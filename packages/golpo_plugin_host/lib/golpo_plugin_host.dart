@@ -2,6 +2,8 @@
 /// plugins in the QuickJS sandbox behind the capability-gated host API.
 library;
 
+export 'package:golpo_core/net_io.dart';
+
 export 'src/enrichment/book_enrichment_service.dart';
 export 'src/enrichment/book_metadata_store.dart';
 export 'src/enrichment/enrichment_cover_fetcher.dart';
@@ -65,7 +67,6 @@ export 'src/runtime/runtime_errors.dart';
 export 'src/runtime/runtime_state.dart';
 export 'src/runtime/watchdog.dart';
 export 'src/runtime/worker_protocol.dart' show SandboxLimits;
-export 'src/services/address_policy.dart';
 export 'src/services/host_api.dart';
 export 'src/services/host_service_router.dart';
 export 'src/services/host_services_directory.dart';

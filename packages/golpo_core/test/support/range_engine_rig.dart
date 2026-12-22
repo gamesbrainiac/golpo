@@ -165,9 +165,14 @@ final class _RecordingPartFile implements PartFileHandle {
 
 /// A fake range server, a temp directory and the real engine on them.
 final class RangeEngineRig {
-  RangeEngineRig._(this.server, this.directory, {int? progressBytes}) {
+  RangeEngineRig._(
+    this.server,
+    this.directory, {
+    int? progressBytes,
+    TransferConnectionPolicy? connectionPolicy,
+  }) {
     engine = HttpRangeEngine(
-      policy: policy,
+      policy: connectionPolicy ?? policy,
       clock: clock,
       files: files,
       progressBytes: progressBytes ?? 256 * 1024,
@@ -176,14 +181,21 @@ final class RangeEngineRig {
   }
 
   /// Starts a server (unless [server] is given) and a temp directory, both
-  /// removed in tear-down.
+  /// removed in tear-down. [connectionPolicy] replaces the permissive
+  /// [policy] (which then sees no checks).
   static Future<RangeEngineRig> start({
     FakeRangeServer? server,
     int? progressBytes,
+    TransferConnectionPolicy? connectionPolicy,
   }) async {
     final s = server ?? await FakeRangeServer.start();
     final dir = await Directory.systemTemp.createTemp('golpo-range-');
-    final rig = RangeEngineRig._(s, dir, progressBytes: progressBytes);
+    final rig = RangeEngineRig._(
+      s,
+      dir,
+      progressBytes: progressBytes,
+      connectionPolicy: connectionPolicy,
+    );
     addTearDown(rig.close);
     return rig;
   }

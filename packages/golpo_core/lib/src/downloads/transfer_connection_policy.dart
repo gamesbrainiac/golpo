@@ -4,9 +4,10 @@
 /// The engine never follows a redirect by itself: the first request and
 /// every redirect hop are put to [TransferConnectionPolicy.check] first, and
 /// a refusal fails the transfer with [TransferFailureKind.unsafeLink].
-/// There is deliberately no default implementation: task 3.7 supplies the
-/// production policy (HTTPS only, allowlist, private-address refusal), and
-/// tests supply a permissive one for the plain-HTTP loopback fake server.
+/// There is deliberately no default implementation: the production policy
+/// is `SecureTransferPolicy` (task 3.7; HTTPS only, allowlist,
+/// private-address refusal, pinned addresses), and tests supply a permissive
+/// one for the plain-HTTP loopback fake server.
 library;
 
 import 'transfer_engine.dart';
@@ -16,8 +17,10 @@ sealed class ConnectionDecision {
   const ConnectionDecision();
 }
 
-/// The engine may connect.
-final class ConnectionAllowed extends ConnectionDecision {
+/// The engine may connect. The production policy answers with its
+/// subclass `PinnedConnectionAllowed` (`package:golpo_core/downloads_io.dart`),
+/// which carries the vetted addresses the engine must connect to.
+base class ConnectionAllowed extends ConnectionDecision {
   const ConnectionAllowed();
 }
 

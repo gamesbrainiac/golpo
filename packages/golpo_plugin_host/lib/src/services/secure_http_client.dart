@@ -123,12 +123,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/net_io.dart';
 
 import '../install/crc32.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
-import 'address_policy.dart';
-import 'pinned_tls_socket.dart';
 
 /// Why a secure request failed: the error `code` and `reason` delivered to
 /// plugin code, and a fixed message that never names an address.
@@ -223,64 +222,6 @@ final class SecureHttpException implements Exception {
   String toString() =>
       'SecureHttpException(${failure.code}/${failure.reason}'
       '${detail == null ? '' : ': $detail'})';
-}
-
-/// Resolves host names to addresses. Injected so tests never touch real
-/// DNS.
-abstract interface class HostResolver {
-  /// Every address [host] (a normalised name, never an IP literal)
-  /// resolves to.
-  Future<List<InternetAddress>> lookup(String host);
-}
-
-/// [HostResolver] backed by the system resolver.
-final class SystemHostResolver implements HostResolver {
-  const SystemHostResolver();
-
-  @override
-  Future<List<InternetAddress>> lookup(String host) =>
-      InternetAddress.lookup(host);
-}
-
-/// Opens a TCP connection to one exact address. Injected so tests can route
-/// connections to loopback servers while recording the vetted address.
-abstract interface class PinnedConnector {
-  /// Starts a TCP connection to [address] (already vetted) on [port],
-  /// without resolving anything. A [RawSocket], so the client keeps a
-  /// handle it can close during the TLS handshake (see
-  /// `pinned_tls_socket.dart`).
-  PendingConnection startConnect(InternetAddress address, int port);
-}
-
-/// A TCP connection being made.
-final class PendingConnection {
-  PendingConnection(this.socket, this.cancel);
-
-  /// Completes with the connected socket.
-  final Future<RawSocket> socket;
-
-  /// Stops the attempt if it has not connected yet.
-  final void Function() cancel;
-}
-
-/// [PinnedConnector] backed by [RawSocket.startConnect].
-final class SystemPinnedConnector implements PinnedConnector {
-  const SystemPinnedConnector();
-
-  @override
-  PendingConnection startConnect(InternetAddress address, int port) {
-    ConnectionTask<RawSocket>? task;
-    var cancelled = false;
-    final socket = RawSocket.startConnect(address, port).then((t) {
-      task = t;
-      if (cancelled) t.cancel();
-      return t.socket;
-    });
-    return PendingConnection(socket, () {
-      cancelled = true;
-      task?.cancel();
-    });
-  }
 }
 
 /// The `Cookie` header made of the caller's [existing] header followed by

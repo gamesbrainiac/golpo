@@ -63,6 +63,22 @@ abstract final class DownloadLimits {
   /// Longest wait for a connection.
   static const transferConnectTimeout = Duration(seconds: 30);
 
+  /// Longest wait for the name lookup of one hop (task 3.7); a lookup that
+  /// takes longer counts as a network error and is retried.
+  static const transferDnsTimeout = Duration(seconds: 10);
+
+  /// Most addresses of one DNS answer that are tried when connecting
+  /// (task 3.7). Every address of the answer is vetted, and one that is not
+  /// public refuses the hop, whether or not it would have been tried.
+  static const maxTransferResolvedAddresses = 16;
+
+  /// The only port a transfer connects to: HTTPS's default (task 3.7).
+  static const transferHttpsPort = 443;
+
+  /// Longest entry id `DownloadPaths` accepts as a directory name (task
+  /// 3.7); host-generated ids are UUIDs of 36 characters.
+  static const maxEntryIdLength = 64;
+
   /// Longest silence while a body is arriving before the connection counts
   /// as dropped.
   static const transferIdleTimeout = Duration(seconds: 60);
