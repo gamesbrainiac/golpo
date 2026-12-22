@@ -3,10 +3,6 @@
 /// old chapter list to a new one.
 library;
 
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
-
 import 'align.dart';
 import 'normalise.dart';
 
@@ -40,7 +36,21 @@ String matchFingerprint({
       ..write(k)
       ..write('\u0001');
   }
-  return sha256.convert(utf8.encode(b.toString())).toString();
+  return _hash(b.toString());
+}
+
+/// Two 32-bit FNV-1a hashes with different seeds, as 16 hex digits. Not a
+/// security hash (the input is local and the fingerprint only detects
+/// change; the companion folder keeps cryptography out of matching).
+String _hash(String input) {
+  var h1 = 0x811c9dc5;
+  var h2 = 0x01000193 ^ 0x9e3779b9;
+  for (final c in input.codeUnits) {
+    h1 = ((h1 ^ c) * 0x01000193) & 0xffffffff;
+    h2 = ((h2 ^ (c + 31)) * 0x01000193) & 0xffffffff;
+  }
+  return h1.toRadixString(16).padLeft(8, '0') +
+      h2.toRadixString(16).padLeft(8, '0');
 }
 
 /// Where each chapter of the [oldTitles] list sits in [newTitles], or null
