@@ -22,7 +22,10 @@
 /// * **Hand-off data.** The entry's `metadataJson` carries the source link
 ///   `golpo://plugin/<pluginId>/book/<itemId>` ([pluginBookSourceUrl]) as
 ///   `sourceUrl`; the `audiobook` hand-off handler (task 3.14) records it
-///   with the book.
+///   with the book. It also carries the optional `playback` object
+///   ([downloadPlaybackFromDescriptor]: chapters and, for one file, its
+///   length) that `DownloadBookSource` shows while the book plays from its
+///   staged files.
 library;
 
 import 'dart:async';
@@ -267,6 +270,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     if (violation != null) {
       return DownloadDescriptorRejected(violation.code, violation.userMessage);
     }
+    final playback = downloadPlaybackFromDescriptor(descriptor);
     final EnqueueOutcome enqueued;
     try {
       enqueued = await _manager.enqueue(
@@ -279,6 +283,10 @@ final class AcquisitionEnqueuer implements DownloadStarter {
           descriptor: descriptor,
           metadataJson: jsonEncode({
             'sourceUrl': pluginBookSourceUrl(title.pluginId, title.sourceId),
+            // What the descriptor says about chapters and lengths, so a
+            // book played while it downloads shows them; absent when the
+            // plugin gave nothing usable.
+            downloadPlaybackKey: ?playback,
           }),
         ),
       );

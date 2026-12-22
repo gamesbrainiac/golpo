@@ -147,6 +147,7 @@ final class DownloadPlaybackRig {
     bool knownLengths = true,
     List<String?>? names,
     List<PlayableChapter> chapters = const [],
+    String? metadataJson,
   }) async {
     final outcome = await downloads.manager.enqueue(
       DownloadRequest(
@@ -155,15 +156,17 @@ final class DownloadPlaybackRig {
         title: title,
         author: author,
         descriptor: DownloadManagerRig.descriptor(slug: title, files: files),
-        metadataJson: jsonEncode({
-          downloadPlaybackKey: downloadPlaybackMetadata(
-            fileNames: names ?? const [],
-            fileDurations: !knownLengths
-                ? const []
-                : lengths ?? List.filled(files, length),
-            chapters: chapters,
-          ),
-        }),
+        metadataJson:
+            metadataJson ??
+            jsonEncode({
+              downloadPlaybackKey: downloadPlaybackMetadata(
+                fileNames: names ?? const [],
+                fileDurations: !knownLengths
+                    ? const []
+                    : lengths ?? List.filled(files, length),
+                chapters: chapters,
+              ),
+            }),
       ),
     );
     final record = (outcome as EnqueueAccepted).record;

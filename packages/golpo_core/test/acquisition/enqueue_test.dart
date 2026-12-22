@@ -10,6 +10,7 @@ import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/download_playback_rig.dart';
 
 const _title = PluginTitle(
   pluginId: 'mock-store',
@@ -57,6 +58,121 @@ void main() {
         'sourceUrl': 'golpo://plugin/mock-store/book/dracula',
       });
       expect(enqueuer.statusOf(_title), same(out));
+    });
+
+    group('playback metadata', () {
+      DownloadDescriptor withChapters(
+        List<PluginChapter> chapters, {
+        List<int> sizes = const [1000],
+      }) {
+        final base = DownloadManagerRig.descriptor(sizes: sizes);
+        return DownloadDescriptor(files: base.files, chapters: chapters);
+      }
+
+      Future<Map<String, Object?>> metadata(DownloadDescriptor d) async {
+        descriptors = FakeDownloadDescriptorPort.returning(d);
+        enqueuer = AcquisitionEnqueuer(descriptors: descriptors, manager: sink);
+        await start();
+        return jsonDecode(sink.requests.last.metadataJson!)
+            as Map<String, Object?>;
+      }
+
+      test('chapters with lengths become the timeline; one file gets the '
+          'total', () async {
+        final m = await metadata(
+          withChapters(const [
+            PluginChapter(title: 'One', durationSeconds: 60),
+            PluginChapter(title: 'Two', durationSeconds: 90),
+          ]),
+        );
+        expect(m['playback'], {
+          'files': [
+            {'durationMs': 150000},
+          ],
+          'chapters': [
+            {'title': 'One', 'startMs': 0, 'endMs': 60000},
+            {'title': 'Two', 'startMs': 60000, 'endMs': 150000},
+          ],
+        });
+        expect(m['sourceUrl'], isNotNull);
+      });
+
+      test('several files: chapters only, no file lengths guessed', () async {
+        final m = await metadata(
+          withChapters(
+            const [PluginChapter(title: 'One', durationSeconds: 60)],
+            sizes: const [1000, 2000],
+          ),
+        );
+        expect(
+          (m['playback']! as Map)['files'],
+          isEmpty,
+          reason: 'nothing says which file a chapter ends',
+        );
+        expect((m['playback']! as Map)['chapters'], hasLength(1));
+      });
+
+      test('a chapter without a length, or none at all: nothing is '
+          'written', () async {
+        for (final chapters in [
+          const <PluginChapter>[],
+          const [
+            PluginChapter(title: 'One', durationSeconds: 60),
+            PluginChapter(title: 'Two'),
+          ],
+          const [PluginChapter(title: 'Zero', durationSeconds: 0)],
+          const [PluginChapter(title: '\u0000\u0001', durationSeconds: 5)],
+        ]) {
+          final m = await metadata(withChapters(chapters));
+          expect(m.containsKey('playback'), isFalse);
+        }
+      });
+
+      test('titles are sanitised and bounded again, counts are bounded', () {
+        final long = 'x' * (ContractLimits.chapterTitleMaxLength + 1);
+        expect(
+          downloadPlaybackFromDescriptor(
+            withChapters([PluginChapter(title: long, durationSeconds: 5)]),
+          ),
+          isNull,
+        );
+        expect(
+          downloadPlaybackFromDescriptor(
+            withChapters([
+              for (var i = 0; i <= ContractLimits.maxChapters; i++)
+                PluginChapter(title: 'c$i', durationSeconds: 1),
+            ]),
+          ),
+          isNull,
+        );
+        final spaced = downloadPlaybackFromDescriptor(
+          withChapters(const [
+            PluginChapter(title: 'A\tB\u202E', durationSeconds: 5),
+          ]),
+        )!;
+        final title = ((spaced['chapters']! as List).single as Map)['title'];
+        expect(title, isNot(contains('\u202E')));
+        expect(title, isNot(contains('\t')));
+      });
+
+      test('the book source reads what the enqueuer wrote', () async {
+        final m = await metadata(
+          withChapters(const [
+            PluginChapter(title: 'One', durationSeconds: 60),
+          ]),
+        );
+        final rig = DownloadPlaybackRig();
+        addTearDown(rig.close);
+        final id = await rig.enqueue(
+          'Played',
+          files: 1,
+          metadataJson: jsonEncode(m),
+        );
+        final book = await rig.source.open(id);
+        expect(book.files.single.duration, const Duration(seconds: 60));
+        expect(book.chapters.single.title, 'One');
+        expect(book.chapters.single.end, const Duration(seconds: 60));
+      });
     });
 
     test('free, owned and credit paths are the same call', () async {
