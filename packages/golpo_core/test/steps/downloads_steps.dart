@@ -11,11 +11,14 @@ library;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/fake_range_server.dart';
 import '../support/range_engine_rig.dart';
+import '../support/secure_transfer_fakes.dart';
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -267,6 +270,124 @@ Future<void> _expectRestartedFromZero(ScenarioContext ctx) async {
   await _expectWholeFile(s, s.size);
 }
 
+// ---------------------------------------- transfer network security (3.7)
+
+const _securityKey = 'downloads.security';
+const _hostileNameKey = 'downloads.hostile-name';
+
+/// A transfer-network-security scenario: the real engine under the
+/// production [SecureTransferPolicy] with a scripted resolver and a
+/// recording connector (no real DNS, no connection leaves loopback), and
+/// fake range servers that stand in for allowlisted hosts on the wire
+/// ([LoopbackStandInPolicy], test only). The transfer runs under a manager
+/// whose plugin allowlist is [rigFileHost].
+final class _SecurityScenario {
+  final resolver = ScriptedResolver();
+  final connector = RecordingConnector(1);
+  late final policy = SecureTransferPolicy(
+    resolver: resolver,
+    connector: connector,
+  );
+  final List<FakeRangeServer> servers = [];
+  final Map<String, String> headers = {};
+  late Uri url;
+  LoopbackStandInPolicy? standIn;
+  DownloadManagerRig? manager;
+  TransferEvent? last;
+
+  static const size = 1000;
+  static const title = 'Security';
+
+  /// The value the descriptor sends for header [name].
+  static String secretFor(String name) => 'secret-$name';
+
+  /// Runs the file under a manager over a fresh engine until the engine's
+  /// last event has been handled.
+  Future<void> run() async {
+    final standIn = this.standIn = LoopbackStandInPolicy([
+      for (final s in servers) s.base,
+    ], policy);
+    final engine = HttpRangeEngine(policy: standIn, clock: InstantClock());
+    addTearDown(engine.close);
+    final dir = await Directory.systemTemp.createTemp('golpo-security-');
+    addTearDown(() => dir.delete(recursive: true));
+    final manager = this.manager = DownloadManagerRig(
+      transferEngine: engine,
+      downloadsRoot: dir.path,
+    );
+    addTearDown(manager.close);
+    final done = engine.events.firstWhere(
+      (e) => e is TransferCompleted || e is TransferFailed,
+    );
+    await manager.enqueue(
+      title,
+      descriptor: DownloadDescriptor(
+        files: [
+          DownloadFile(
+            url: url,
+            sizeBytes: size,
+            mimeType: 'audio/mpeg',
+            headers: headers,
+          ),
+        ],
+      ),
+    );
+    last = await done;
+    await manager.settle();
+  }
+}
+
+_SecurityScenario _security(ScenarioContext ctx) =>
+    (ctx[_securityKey] ??= _SecurityScenario()) as _SecurityScenario;
+
+Future<FakeRangeServer> _securityServer(_SecurityScenario s) async {
+  final server = await FakeRangeServer.start();
+  s.servers.add(server);
+  return server;
+}
+
+/// Display reasons of `Needs attention: <reason>` to the entry's
+/// `state_reason`. Only the reasons whose scenarios are implemented are
+/// listed; the Downloads tab (task 3.19) owns the wording itself.
+const _attentionReasons = {'Blocked an unsafe link': 'unsafe-link'};
+
+/// The manager whose entry a scenario looks at.
+DownloadManagerRig _entryManager(ScenarioContext ctx) {
+  final security = ctx[_securityKey] as _SecurityScenario?;
+  final range = ctx[_rangeKey] as _RangeScenario?;
+  return security?.manager ?? range?.manager ?? _rig(ctx);
+}
+
+Future<void> _expectEntryShows(ScenarioContext ctx, String text) async {
+  final manager = _entryManager(ctx);
+  final entries = await manager.store.queue();
+  expect(entries, isNotEmpty, reason: 'no entry');
+  final entry = entries.last;
+  final colon = text.indexOf(': ');
+  final label = colon < 0 ? text : text.substring(0, colon);
+  final detail = colon < 0 ? null : text.substring(colon + 2);
+  if (label != 'Needs attention' || detail == null) {
+    throw UnimplementedError('the entry shows "$text"');
+  }
+  final reason =
+      _attentionReasons[detail] ??
+      (throw UnimplementedError('the entry shows "$text"'));
+  expect(entry.state, DownloadEntryState.needsAttention);
+  expect(entry.stateReason, reason);
+}
+
+/// Completes every transfer running in the fake engine of the scenario's
+/// manager, file by file, until none is left.
+Future<void> _downloadAll(ScenarioContext ctx) async {
+  final rig = _rig(ctx);
+  await rig.settle();
+  expect(rig.engine.running, isNotEmpty, reason: 'nothing is transferring');
+  while (rig.engine.running.isNotEmpty) {
+    rig.engine.complete(rig.engine.running.first);
+    await rig.settle();
+  }
+}
+
 /// Registers the steps of `features/downloads` tagged `@domain`.
 void registerDownloadsSteps(StepRegistry registry) {
   registry
@@ -291,10 +412,29 @@ void registerDownloadsSteps(StepRegistry registry) {
       await pumpEventQueue();
       expect(_rig(ctx).cancelPrompts, [args[0]]);
     })
-    ..define(
-      'a descriptor suggests the file name {string}',
-      (ctx, args) => _pending('a descriptor suggests the file name {string}'),
-    )
+    ..define('a descriptor suggests the file name {string}', (ctx, args) async {
+      // The name arrives everywhere a plugin or server could put it: the
+      // title, the item id, the URL path and a Content-Disposition header.
+      final name = args[0]! as String;
+      ctx[_hostileNameKey] = name;
+      await _rig(ctx).enqueue(
+        name,
+        itemId: name,
+        descriptor: DownloadDescriptor(
+          files: [
+            DownloadFile(
+              url: Uri.https(
+                rigFileHost,
+                '/files/${Uri.encodeComponent(name)}',
+              ),
+              sizeBytes: 1000,
+              mimeType: 'audio/mpeg',
+              headers: {'Content-Disposition': 'attachment; filename="$name"'},
+            ),
+          ],
+        ),
+      );
+    })
     ..define(
       'a descriptor with a content key',
       (ctx, args) => _pending('a descriptor with a content key'),
@@ -418,12 +558,17 @@ void registerDownloadsSteps(StepRegistry registry) {
       'a fake import service that rejects the import',
       (ctx, args) => _pending('a fake import service that rejects the import'),
     )
-    ..define(
-      'a file URL redirects to a domain the plugin did not declare',
-      (ctx, args) => _pending(
-        'a file URL redirects to a domain the plugin did not declare',
-      ),
-    )
+    ..define('a file URL redirects to a domain the plugin did not declare', (
+      ctx,
+      args,
+    ) async {
+      final s = _security(ctx);
+      final server = await _securityServer(s);
+      s.url = server.file('book.bin', {
+        'size': _SecurityScenario.size,
+        'redirect': 'https://undeclared.example.com/book.bin',
+      });
+    })
     ..define(
       'a file is transferring',
       (ctx, args) => _pending('a file is transferring'),
@@ -470,10 +615,21 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('a progress ring with {string} on the trailing side'),
     )
-    ..define(
-      'a redirect crosses to another allowlisted host',
-      (ctx, args) => _pending('a redirect crosses to another allowlisted host'),
-    )
+    ..define('a redirect crosses to another allowlisted host', (
+      ctx,
+      args,
+    ) async {
+      // Two fake range servers on different ports: two origins, both
+      // standing in for allowlisted hosts.
+      final s = _security(ctx);
+      final first = await _securityServer(s);
+      final second = await _securityServer(s);
+      s.url = first.file('book.bin', {
+        'size': _SecurityScenario.size,
+        'redirect':
+            '${second.file('book.bin', {'size': _SecurityScenario.size})}',
+      });
+    })
     ..define(
       'a request returns {int} before expiresAt',
       (ctx, args) => _pending('a request returns {int} before expiresAt'),
@@ -539,11 +695,15 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(await rig.pause(active.first), isTrue);
       expect(await rig.titlesIn(DownloadEntryState.paused), [active.first]);
     })
-    ..define(
-      'an allowlisted host name resolves to a private address',
-      (ctx, args) =>
-          _pending('an allowlisted host name resolves to a private address'),
-    )
+    ..define('an allowlisted host name resolves to a private address', (
+      ctx,
+      args,
+    ) {
+      final s = _security(ctx)..url = Uri.https(rigFileHost, '/book.mp3');
+      s.resolver.answer(rigFileHost, [
+        [InternetAddress('10.0.0.7')],
+      ]);
+    })
     ..define(
       'an audiobook is enqueued',
       (ctx, args) => _pending('an audiobook is enqueued'),
@@ -693,10 +853,14 @@ void registerDownloadsSteps(StepRegistry registry) {
       'its source shows the plugin name {string}',
       (ctx, args) => _pending('its source shows the plugin name {string}'),
     )
-    ..define(
-      'no connection is made to the private address',
-      (ctx, args) => _pending('no connection is made to the private address'),
-    )
+    ..define('no connection is made to the private address', (ctx, args) {
+      final s = _security(ctx);
+      expect(s.resolver.lookups, [rigFileHost]);
+      expect(s.connector.connected, isEmpty);
+      final last = s.last;
+      expect(last, isA<TransferFailed>());
+      expect((last! as TransferFailed).kind, TransferFailureKind.unsafeLink);
+    })
     ..define(
       'no decryption step runs',
       (ctx, args) => _pending('no decryption step runs'),
@@ -820,10 +984,10 @@ void registerDownloadsSteps(StepRegistry registry) {
         'the database says a file is partial but its part file is gone',
       ),
     )
-    ..define(
-      'the descriptor carries the header {string}',
-      (ctx, args) => _pending('the descriptor carries the header {string}'),
-    )
+    ..define('the descriptor carries the header {string}', (ctx, args) {
+      final name = args[0]! as String;
+      _security(ctx).headers[name] = _SecurityScenario.secretFor(name);
+    })
     ..define(
       'the descriptor expired',
       (ctx, args) => _pending('the descriptor expired'),
@@ -944,7 +1108,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the entry shows {string}',
-      (ctx, args) => _pending('the entry shows {string}'),
+      (ctx, args) => _expectEntryShows(ctx, args[0]! as String),
     )
     ..define(
       'the entry shows {string} at {int} percent with the action {string}',
@@ -1050,10 +1214,7 @@ void registerDownloadsSteps(StepRegistry registry) {
         expect(record.files.single.bytesDone, 0);
       }
     })
-    ..define(
-      'the file is downloaded',
-      (ctx, args) => _pending('the file is downloaded'),
-    )
+    ..define('the file is downloaded', (ctx, args) => _downloadAll(ctx))
     ..define('the file is not marked complete', (ctx, args) async {
       // Not at the short length: the only completion is the full file.
       final s = _range(ctx);
@@ -1069,9 +1230,22 @@ void registerDownloadsSteps(StepRegistry registry) {
     })
     ..define(
       'the file is stored under a host-generated name inside the downloads directory',
-      (ctx, args) => _pending(
-        'the file is stored under a host-generated name inside the downloads directory',
-      ),
+      (ctx, args) {
+        final rig = _rig(ctx);
+        final name = ctx[_hostileNameKey]! as String;
+        final id = rig.idOf(name);
+        final paths = DownloadPaths('/downloads');
+        expect(rig.engine.started.single.partFile, paths.partFile(id, 0));
+        final staged = rig.audiobooks.requests.single.files.single.path;
+        expect(staged, paths.stagedFile(id, 0));
+        for (final path in [rig.engine.started.single.partFile, staged]) {
+          expect(path, startsWith('/downloads/$id/'));
+          expect(path.split('/'), isNot(contains('..')));
+          expect(path, isNot(contains('library.db')));
+        }
+        // And a name like it can never be an entry directory.
+        expect(() => paths.entryDirectory(name), throwsArgumentError);
+      },
     )
     ..define('the file is treated as interrupted and resumed', (
       ctx,
@@ -1103,11 +1277,21 @@ void registerDownloadsSteps(StepRegistry registry) {
       'the global setting is Wi-Fi only',
       (ctx, args) => _pending('the global setting is Wi-Fi only'),
     )
-    ..define(
-      'the header {string} is not sent to the new host',
-      (ctx, args) =>
-          _pending('the header {string} is not sent to the new host'),
-    )
+    ..define('the header {string} is not sent to the new host', (
+      ctx,
+      args,
+    ) async {
+      final name = args[0]! as String;
+      // The fake range server logs this one request header.
+      expect(name.toLowerCase(), 'authorization');
+      final s = _security(ctx);
+      expect(s.last, isA<TransferCompleted>());
+      final origin = await s.servers[0].requestsFor('book.bin');
+      final other = await s.servers[1].requestsFor('book.bin');
+      expect(origin.single['authorization'], _SecurityScenario.secretFor(name));
+      expect(other, hasLength(1));
+      expect(other.single['authorization'], isNull);
+    })
     ..define(
       'the island briefly expands with the title, {string} and a Play action on iOS {int} or later',
       (ctx, args) => _pending(
@@ -1250,10 +1434,16 @@ void registerDownloadsSteps(StepRegistry registry) {
         hasLength(DownloadLimits.maxActiveEntries),
       );
     })
-    ..define(
-      'the redirect is not followed',
-      (ctx, args) => _pending('the redirect is not followed'),
-    )
+    ..define('the redirect is not followed', (ctx, args) async {
+      final s = _security(ctx);
+      final checks = s.standIn!.checks;
+      expect(checks.map((c) => c.hop), [0, 1]);
+      expect(checks.last.decision, isA<ConnectionRefused>());
+      expect(s.resolver.lookups, isEmpty);
+      expect(s.connector.connected, isEmpty);
+      expect(await s.servers.single.requestsFor('book.bin'), hasLength(1));
+      expect((s.last! as TransferFailed).kind, TransferFailureKind.unsafeLink);
+    })
     ..define(
       'the refreshed descriptor is rejected',
       (ctx, args) => _pending('the refreshed descriptor is rejected'),
@@ -1333,7 +1523,7 @@ void registerDownloadsSteps(StepRegistry registry) {
     )
     ..define(
       'the transfer follows the redirect',
-      (ctx, args) => _pending('the transfer follows the redirect'),
+      (ctx, args) => _security(ctx).run(),
     )
     ..define('the transfer is aborted at the declared size plus one byte', (
       ctx,
@@ -1358,6 +1548,8 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) => _transferOnEngine(_range(ctx)),
     )
     ..define('the transfer runs', (ctx, args) async {
+      final security = ctx[_securityKey] as _SecurityScenario?;
+      if (security != null) return security.run();
       final s = ctx[_rangeKey] as _RangeScenario?;
       if (s == null) {
         await _rig(ctx).settle();

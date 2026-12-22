@@ -27,7 +27,13 @@
 /// Every connection, the first and each redirect hop, is first put to the
 /// injected [TransferConnectionPolicy]; redirects are never followed by the
 /// client itself. Descriptor headers go only to the origin (scheme, host and
-/// port) of the request's own URL.
+/// port) of the request's own URL, never to a redirect target on another
+/// origin. When the policy answers [PinnedConnectionAllowed] (the
+/// production [SecureTransferPolicy] always does), the hop runs on a fresh
+/// client of that decision, connected only to the vetted addresses and
+/// closed when the hop ends (task 3.7); a policy error that is an
+/// [IOException] (a failed name lookup) is retried like a dropped
+/// connection.
 ///
 /// Progress is reported once a response's headers arrive (with the
 /// validators the server sent) and then at most every
@@ -44,6 +50,7 @@ import '../download_limits.dart';
 import '../transfer_connection_policy.dart';
 import '../transfer_engine.dart';
 import '../transfer_retry.dart';
+import 'secure_transfer_policy.dart';
 
 /// A part file opened for appending.
 abstract interface class PartFileHandle {
@@ -124,9 +131,10 @@ final class HttpRangeEngine implements TransferEngine {
   /// `policy` decides every connection (no default: task 3.7 supplies the
   /// production policy). `clock` times backoff waits and the progress
   /// cadence. `files` is the disk. [client] defaults to a new `HttpClient`
-  /// (task 3.7 may pass one with a `connectionFactory` that refuses private
-  /// addresses); either way the engine turns off automatic decompression and
-  /// sets [DownloadLimits.transferConnectTimeout]. `progressBytes` overrides
+  /// and serves only hops a policy allows without pins (test policies on the
+  /// plain-HTTP fake server); pinned hops get their own client. Either way
+  /// the engine turns off automatic decompression and sets
+  /// [DownloadLimits.transferConnectTimeout]. `progressBytes` overrides
   /// [DownloadLimits.transferProgressBytes] (tests use a smaller step).
   HttpRangeEngine({
     required this._policy,
@@ -313,20 +321,36 @@ final class HttpRangeEngine implements TransferEngine {
     final ifRange = resuming ? state.ifRange : null;
     var url = request.url;
     for (var hop = 0; ; hop++) {
-      final decision = await _policy.check(request, url, hop: hop);
+      final ConnectionDecision decision;
+      try {
+        decision = await _policy.check(request, url, hop: hop);
+      } on IOException {
+        if (run.stopped) return const _Stopped();
+        return const _Retry(TransferFailureKind.network, 'name lookup failed');
+      }
       if (run.stopped) return const _Stopped();
       if (decision case ConnectionRefused(:final reason)) {
         return _Fatal(TransferFailureKind.unsafeLink, reason);
       }
+      run.closeHopClient();
+      var client = _client;
+      var target = url;
+      if (decision is PinnedConnectionAllowed) {
+        client = run.hopClient = decision.newClient();
+        target = decision.pinnedUrl(url);
+      }
       final HttpClientResponse response;
       try {
-        final http = await _client.getUrl(url);
+        final http = await client.getUrl(target);
         run.http = http;
         if (run.stopped) {
           http.abort();
           return const _Stopped();
         }
         http.followRedirects = false;
+        if (decision is PinnedConnectionAllowed) {
+          http.persistentConnection = false;
+        }
         if (_sameOrigin(url, request.url)) {
           request.headers.forEach(http.headers.set);
         }
@@ -590,6 +614,10 @@ final class _Run {
   bool stopped = false;
   final Completer<bool> _stopped = Completer<bool>();
   HttpClientRequest? http;
+
+  /// The client of the current hop when the policy pinned it; closed when
+  /// the next hop starts or the transfer ends.
+  HttpClient? hopClient;
   Timer? _timer;
   Completer<void>? _waiting;
 
@@ -608,6 +636,12 @@ final class _Run {
   void abortHttp() {
     http?.abort();
     http = null;
+    closeHopClient();
+  }
+
+  void closeHopClient() {
+    hopClient?.close(force: true);
+    hopClient = null;
   }
 
   /// Waits [delay] on [clock]; returns early when stopped.

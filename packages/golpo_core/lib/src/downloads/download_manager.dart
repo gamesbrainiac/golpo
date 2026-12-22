@@ -183,8 +183,19 @@ final class DownloadPaths {
   /// The downloads directory.
   final String root;
 
-  /// Everything of one entry.
-  String entryDirectory(String entryId) => '$root/$entryId';
+  /// Everything of one entry. [entryId] must be one path segment of
+  /// letters, digits, `-` and `_` (task 3.7: a name from anywhere else can
+  /// never become a path); anything else is an [ArgumentError].
+  String entryDirectory(String entryId) {
+    if (!_safeSegment.hasMatch(entryId)) {
+      throw ArgumentError.value(entryId, 'entryId', 'not a host-generated id');
+    }
+    return '$root/$entryId';
+  }
+
+  static final _safeSegment = RegExp(
+    '^[A-Za-z0-9_-]{1,${DownloadLimits.maxEntryIdLength}}\$',
+  );
 
   /// The part file the engine appends to.
   String partFile(String entryId, int ordinal) =>
