@@ -10,14 +10,12 @@ Feature: Reader chrome and gestures
     Then the text scrolls
     And the player stays open
 
-  @wip @TXT-214
   Scenario: Contents list
     Given the Text tab is open on a text with 3 chapters
     When the user opens the text contents
     Then a list of the 3 chapters opens with the current chapter highlighted
     And choosing the third chapter jumps to it
 
-  @wip @TXT-214
   Scenario: Contents unavailable
     Given the Text tab is open on a TXT with no detectable chapters
     When the user opens the text contents
