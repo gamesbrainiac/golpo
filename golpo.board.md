@@ -15045,11 +15045,15 @@ Log:
 - 2026-12-22T15:26:19Z srd-339: done
 
 ### SRD-340 Name staged files with extensions in core, delete staged at confirmation, resume downloads after any sign-in, write playback metadata at enqueue
-status: backlog
+status: done
+agent: srd-340
 depends: SRD-337,SRD-315
 group: add-search-and-downloads
-updated: 2026-12-22T13:14:26Z
+updated: 2026-12-22T15:31:41Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
+- 2026-12-22T15:31:41Z srd-340: claimed
+- 2026-12-22T15:31:41Z srd-340: four download follow-ups done, final gate green
+- 2026-12-22T15:31:41Z srd-340: done
 
