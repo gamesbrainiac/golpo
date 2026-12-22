@@ -509,6 +509,7 @@ agents:
   txt-216: { model: sonnet, role: builder }
   txt-120: { model: sonnet, role: builder }
   txt-220: { model: opus, role: builder }
+  fnd-303: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -884,16 +885,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-303 Write the `Containerfile` with the pinned Flutter, Android SDK, JDK, Node, lefthook and gitleaks, running as a non-root user
-status: backlog
+status: doing
+agent: fnd-303
+lease: 2026-12-22T22:23:52Z
 depends: FND-102
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-22T21:38:52Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `podman build -t golpo-dev .` succeeds and `podman run --rm golpo-dev flutter --version` prints the pinned version
+
+Log:
+- 2026-12-22T21:38:12Z fnd-303: claimed
+- 2026-12-22T21:38:52Z fnd-303: heartbeat
 
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
 status: backlog
@@ -13064,26 +13072,29 @@ Log:
 - 2026-12-22T20:09:42Z txt-307: done
 
 ### TXT-308 Add the match summary ("N of M audio chapters matched", to check, matched by order, no-chapters message) to the card
-status: doing
+status: done
 agent: txt-308
-lease: 2026-12-22T22:06:20Z
 depends: TXT-307, TXT-114
 group: add-companion-texts
 priority: low
 tags: model:haiku, chapter matching
-updated: 2026-12-22T21:21:20Z
+updated: 2026-12-22T21:47:46Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.8. Model tier: haiku.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/match_summary_test.dart passes with semantics
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/match_summary_test.dart passes with semantics
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T20:24:10Z txt-308: claimed
 - 2026-12-22T20:24:13Z txt-308: heartbeat
 - 2026-12-22T21:18:02Z txt-308: heartbeat
 - 2026-12-22T21:21:20Z txt-308: heartbeat
+- 2026-12-22T21:46:21Z txt-308: checked acceptance item 1
+- 2026-12-22T21:46:22Z txt-308: checked acceptance item 2
+- 2026-12-22T21:46:22Z txt-308: Match summary on the linked card (N of M, to check, matched by order, no chapters, dropped notice); ChapterMatcher wired into the composition; gate green
+- 2026-12-22T21:47:46Z txt-308: done
 
 ### TXT-309 Build the Review chapter matches screen: per-row chapter picker, No match, uncertain highlighting, Reset to automatic with confirmation, drag-free operation
 status: backlog
