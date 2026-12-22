@@ -119,6 +119,17 @@ abstract final class DownloadLimits {
   /// much time, whichever comes first (and at every response and the end).
   static const transferProgressBytes = 4 * 1024 * 1024;
   static const transferProgressInterval = Duration(milliseconds: 500);
+
+  /// `getDownload` calls one entry may make to refresh its descriptor per
+  /// run (design D10: "Maximum 3 refreshes per run"; task 3.10). A run ends
+  /// when the app stops or the user retries the entry (or signs in). Not
+  /// shared with [maxTransferRetries].
+  static const maxDescriptorRefreshes = 3;
+
+  /// The wait before calling `getDownload` again after a plugin timeout,
+  /// crash or other transient failure of a refresh (task 3.10's choice;
+  /// the design names only the cap).
+  static const descriptorRefreshRetryDelay = Duration(seconds: 5);
 }
 
 /// Which limit a descriptor broke.

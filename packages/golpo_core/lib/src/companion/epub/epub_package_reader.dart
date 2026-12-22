@@ -3,8 +3,9 @@
 /// contents from the navigation document or NCX with a spine fallback.
 ///
 /// It reads only files the archive guard staged ([EpubArchiveStaged]), only
-/// through the given file system, and parses them with the safe reader of
-/// `xml_reader.dart` (no DTD, no external entity). It converts no content
+/// through the given file system, and parses them with the configured
+/// `package:xml` entry point of `xml_reader.dart` (no DTD, no external
+/// entity). It converts no content
 /// document (task 2.4) and extracts no image (task 2.5). It never throws for
 /// file content: a package that cannot be used is an [EpubPackageRefused].
 library;
@@ -119,6 +120,45 @@ String? _decodePercent(String value) {
   }
 }
 
+/// Up to [max] bytes of the staged [file]; null when it is larger than
+/// [max] and [prefix] is false. Throws [ImportIoException] when it is
+/// missing or cannot be read.
+Future<Uint8List?> readStagedEpubFile(
+  ImportFileSystem fs,
+  StagedEpubFile file,
+  int max, {
+  bool prefix = false,
+}) async {
+  final info = await fs.stat(file.path);
+  if (info == null || !info.isFile) {
+    throw ImportIoException(
+      ImportIoErrorKind.notFound,
+      '${file.name} is missing',
+    );
+  }
+  if (info.sizeBytes > max && !prefix) return null;
+  final length = info.sizeBytes < max ? info.sizeBytes : max;
+  final reader = await fs.openRead(file.path);
+  try {
+    final out = Uint8List(length);
+    var filled = 0;
+    while (filled < length) {
+      final chunk = Uint8List(length - filled);
+      final n = await reader.readInto(chunk, chunk.length);
+      if (n <= 0) break;
+      out.setRange(filled, filled + n, chunk);
+      filled += n;
+    }
+    return Uint8List.sublistView(out, 0, filled);
+  } finally {
+    try {
+      await reader.close();
+    } on Object {
+      // Best effort.
+    }
+  }
+}
+
 final class _Refuse implements Exception {
   const _Refuse(this.problem, this.detail);
   final EpubPackageProblem problem;
@@ -205,8 +245,6 @@ final class _Reader {
     }
   }
 
-  /// Up to [max] bytes of [file]; null when it is larger than [max] and
-  /// [prefix] is false.
   Future<Uint8List?> _readFile(
     StagedEpubFile file,
     int max, {
@@ -216,27 +254,7 @@ final class _Reader {
     if (info == null || !info.isFile) {
       throw _Refuse(EpubPackageProblem.unreadable, '${file.name} is missing');
     }
-    if (info.sizeBytes > max && !prefix) return null;
-    final length = info.sizeBytes < max ? info.sizeBytes : max;
-    final reader = await _fs.openRead(file.path);
-    try {
-      final out = Uint8List(length);
-      var filled = 0;
-      while (filled < length) {
-        final chunk = Uint8List(length - filled);
-        final n = await reader.readInto(chunk, chunk.length);
-        if (n <= 0) break;
-        out.setRange(filled, filled + n, chunk);
-        filled += n;
-      }
-      return Uint8List.sublistView(out, 0, filled);
-    } finally {
-      try {
-        await reader.close();
-      } on Object {
-        // Best effort.
-      }
-    }
+    return readStagedEpubFile(_fs, file, max, prefix: prefix);
   }
 
   Future<EpubPackage> _package(String packagePath, XmlElement opf) async {
