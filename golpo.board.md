@@ -458,6 +458,7 @@ agents:
   srd-336: { model: haiku, role: builder }
   ref-711: { model: sonnet, role: builder }
   srd-335: { model: sonnet, role: builder }
+  txt-114: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12195,24 +12196,27 @@ Log:
 - 2026-12-22T04:49:14Z txt-203: done
 
 ### TXT-204 Implement the XHTML to model converter for structure and inline spans, dropping scripts, frames, objects, forms, event attributes and remote URLs so the model cannot express them
-status: doing
+status: done
 agent: txt-204
-lease: 2026-12-22T07:15:03Z
 depends: TXT-203
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
-updated: 2026-12-22T06:30:03Z
+updated: 2026-12-22T06:58:58Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.4. Model tier: opus.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/xhtml_converter_test.dart test/companion/sanitization_test.dart passes
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/xhtml_converter_test.dart test/companion/sanitization_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T05:52:10Z txt-204: claimed
 - 2026-12-22T06:30:03Z txt-204: heartbeat
+- 2026-12-22T06:58:56Z txt-204: checked acceptance item 1
+- 2026-12-22T06:58:57Z txt-204: checked acceptance item 2
+- 2026-12-22T06:58:57Z txt-204: XHTML converter on package:xml, package reader moved onto it; 2 scenarios green; make check 5 PASS
+- 2026-12-22T06:58:58Z txt-204: done
 
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
 status: backlog
