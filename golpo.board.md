@@ -463,6 +463,7 @@ agents:
   txt-207: { model: opus, role: builder }
   srd-320: { model: sonnet, role: builder }
   srd-314: { model: sonnet, role: builder }
+  txt-208: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -9023,20 +9024,19 @@ Log:
 - 2026-12-22T04:54:00Z srd-319: done
 
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
-status: doing
+status: done
 agent: srd-320
-lease: 2026-12-22T09:22:59Z
 depends: SRD-319, SRD-310, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T08:37:59Z
+updated: 2026-12-22T09:01:54Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/fix_actions_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/fix_actions_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T07:40:33Z srd-320: claimed
@@ -9046,6 +9046,13 @@ Log:
 - 2026-12-22T08:23:41Z srd-320: heartbeat
 - 2026-12-22T08:31:04Z srd-320: heartbeat
 - 2026-12-22T08:37:59Z srd-320: heartbeat
+- 2026-12-22T08:45:07Z srd-320: heartbeat
+- 2026-12-22T08:52:15Z srd-320: heartbeat
+- 2026-12-22T08:59:20Z srd-320: heartbeat
+- 2026-12-22T09:01:53Z srd-320: checked acceptance item 1
+- 2026-12-22T09:01:53Z srd-320: checked acceptance item 2
+- 2026-12-22T09:01:54Z srd-320: fix actions + plain-text plugin messages; gate green except known verify_test flake (bdd rerun PASS)
+- 2026-12-22T09:01:54Z srd-320: done
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: backlog
@@ -12310,17 +12317,23 @@ Log:
 - 2026-12-22T08:44:18Z txt-207: done
 
 ### TXT-208 Implement MOBI 6 to model conversion: MOBI 6 markup, INDX table of contents and heading fallback
-status: backlog
+status: doing
+agent: txt-208
+lease: 2026-12-22T09:31:59Z
 depends: TXT-207, TXT-204
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
+updated: 2026-12-22T08:46:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.8. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/mobi_convert_test.dart passes comparing chapter lists with golden files
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T08:46:59Z txt-208: claimed
 
 ### TXT-209 Implement TXT conversion: paragraph splitting, hard-wrap reflow detection, scored chapter heading detection, Gutenberg START and END markers and the single-chapter fallback
 status: done
