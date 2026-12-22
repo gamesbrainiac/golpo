@@ -1532,10 +1532,11 @@ final class PlaybackEngine {
       bookId: a.bookId,
       bookTitle: a.book.title,
       fileIndex: index,
-      fileName: fileDisplayName(a.book.files[index].location),
+      fileName: a.book.files[index].displayName,
       position: position,
       canRetry: failure == BookSourceFailure.missingFiles,
       message: e.toString(),
+      downloadStop: e is BookSourceException ? e.downloadStop : null,
     );
   }
 
@@ -1798,7 +1799,7 @@ final class PlaybackEngine {
       bookId: a.bookId,
       bookTitle: a.book.title,
       fileIndex: index,
-      fileName: valid ? fileDisplayName(files[index].location) : null,
+      fileName: valid ? files[index].displayName : null,
       position: position,
       canRetry: true,
       canSkip: fileError && valid && index < files.length - 1,
@@ -1819,7 +1820,7 @@ final class PlaybackEngine {
     final named =
         fileName ??
         (fileIndex != null && fileIndex >= 0 && fileIndex < files.length
-            ? fileDisplayName(files[fileIndex].location)
+            ? files[fileIndex].displayName
             : null);
     _setState(
       _state.copyWith(

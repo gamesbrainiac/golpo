@@ -50,6 +50,7 @@ final class FakeImportService {
     if (script.isNotEmpty) return script.removeAt(0)();
     final earlier = keys[d.idempotencyKey];
     if (earlier != null) {
+      await d.onCommitted?.call();
       await _removeStaged(d);
       return CompletedDownloadAdded(
         book: _book(books[earlier]!),
@@ -70,6 +71,7 @@ final class FakeImportService {
     if (!committed.isCompleted) committed.complete();
     final dies = diesAfterCommit;
     if (dies != null) await dies;
+    await d.onCommitted?.call();
     await _removeStaged(d);
     return CompletedDownloadAdded(book: _book(d));
   }

@@ -945,11 +945,6 @@ void registerDownloadsSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('a download at {int} percent and no other live activity'),
     )
-    ..define(
-      'a download book source with file {int} of {int} complete',
-      (ctx, args) =>
-          _pending('a download book source with file {int} of {int} complete'),
-    )
     ..define('a download is enqueued', (ctx, args) async {
       final rig = _rig(ctx);
       // The shared offline step only records the fact.
@@ -1526,26 +1521,6 @@ void registerDownloadsSteps(StepRegistry registry) {
       );
     })
     ..define(
-      'playback continues at the same position from the library copy',
-      (ctx, args) => _pending(
-        'playback continues at the same position from the library copy',
-      ),
-    )
-    ..define(
-      'playback of completed files continues until they end',
-      (ctx, args) =>
-          _pending('playback of completed files continues until they end'),
-    )
-    ..define(
-      'playback reaches the end of the last complete file',
-      (ctx, args) =>
-          _pending('playback reaches the end of the last complete file'),
-    )
-    ..define(
-      'playback then stops with {string}',
-      (ctx, args) => _pending('playback then stops with {string}'),
-    )
-    ..define(
       'tapping Pause pauses the download without opening the app',
       (ctx, args) =>
           _pending('tapping Pause pauses the download without opening the app'),
@@ -1643,10 +1618,6 @@ void registerDownloadsSteps(StepRegistry registry) {
     ..define(
       'the device reboots with paused and active entries',
       (ctx, args) => _rebootWithPausedAndActive(ctx),
-    )
-    ..define(
-      'the download completes during playback',
-      (ctx, args) => _pending('the download completes during playback'),
     )
     ..define('the download completes or is cancelled', (ctx, args) async {
       // Both: the keyed download completes, and a second keyed one is
@@ -2122,17 +2093,6 @@ void registerDownloadsSteps(StepRegistry registry) {
       expect(files.any((f) => f.bytesDone > 0), isTrue);
       expect(files.every((f) => f.state != DownloadFileState.failed), isTrue);
     })
-    ..define(
-      'the player is playing file {int}',
-      (ctx, args) => _pending('the player is playing file {int}'),
-    )
-    ..define(
-      'the player resumes automatically when the next file completes',
-      (ctx, args) => _pending(
-        'the player resumes automatically when the next file completes',
-      ),
-    )
-    ..define('the player waits', (ctx, args) => _pending('the player waits'))
     ..define('the plugin {string} is set to {string}', (ctx, args) async {
       final name = args[0]! as String;
       final mode = switch (args[1]! as String) {
@@ -2315,10 +2275,6 @@ void registerDownloadsSteps(StepRegistry registry) {
       );
       await rig.settle();
     })
-    ..define(
-      'the user cancels the download while listening',
-      (ctx, args) => _pending('the user cancels the download while listening'),
-    )
     ..define('the user frees space and returns to the app', (ctx, args) async {
       final rig = _rig(ctx);
       rig.freeSpace!.free = 100 * _gigabyte;

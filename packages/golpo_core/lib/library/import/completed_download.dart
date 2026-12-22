@@ -12,7 +12,10 @@
 /// - The staged files are copied once into the library's storage (the
 ///   pipeline's chunked copy) and deleted from the staging directory only
 ///   after the book is committed, so the hand-off is a move that a retry can
-///   finish. Any failure leaves the staged files untouched.
+///   finish. Any failure leaves the staged files untouched. Between the
+///   commit and that deletion [CompletedDownload.onCommitted] is awaited
+///   (also when a repeat finishes an earlier move), so a player still
+///   reading the staged files can move to the library copy first.
 /// - Supplied title, author and cover fill gaps only: tags read from the
 ///   files win; a title or cover is never written over a user's edit
 ///   because the book is new.
@@ -43,6 +46,7 @@ final class CompletedDownload {
     this.author,
     this.coverFilePath,
     this.parentId,
+    this.onCommitted,
   }) : files = List.unmodifiable(files);
 
   /// The book id the manager assigned at enqueue.
@@ -72,6 +76,11 @@ final class CompletedDownload {
 
   /// Destination folder; null for the library root.
   final String? parentId;
+
+  /// Awaited once the library holds the book and before the staged [files]
+  /// are deleted (add-search-and-downloads task 3.15: the player moves off
+  /// the staged copies first). An error it throws is ignored.
+  final Future<void> Function()? onCommitted;
 }
 
 /// How a hand-off ended.
@@ -184,6 +193,7 @@ final class CompletedDownloadImporter {
     final earlier = await _alreadyAdded(d);
     if (earlier != null) {
       // A crash after the commit may have left staged files: finish the move.
+      await _committed(d);
       await _removeStaged(d);
       return CompletedDownloadAdded(book: earlier, repeated: true);
     }
@@ -205,6 +215,7 @@ final class CompletedDownloadImporter {
       case ImportSucceeded(:final book, :final files):
       case ImportReplaced(:final book, :final files):
         await _remember(d, book.id);
+        await _committed(d);
         await _removeStaged(d);
         return CompletedDownloadAdded(
           book: book,
@@ -246,6 +257,14 @@ final class CompletedDownloadImporter {
 
   Future<void> _remember(CompletedDownload d, String bookId) =>
       settings.setString(completedDownloadSettingKey(d.idempotencyKey), bookId);
+
+  Future<void> _committed(CompletedDownload d) async {
+    try {
+      await d.onCommitted?.call();
+    } on Object {
+      // The book is committed; the hook cannot undo that.
+    }
+  }
 
   /// Deletes the staged files; one that cannot be deleted stays for the
   /// manager's own sweep.
