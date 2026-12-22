@@ -497,6 +497,7 @@ agents:
   txt-121: { model: sonnet, role: builder }
   txt-117: { model: sonnet, role: builder }
   txt-214: { model: sonnet, role: builder }
+  txt-226: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -9142,12 +9143,12 @@ Log:
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: doing
 agent: srd-321
-lease: 2026-12-22T18:13:47Z
+lease: 2026-12-22T19:03:08Z
 depends: SRD-315, SRD-319, PLY-113
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T17:28:47Z
+updated: 2026-12-22T18:18:08Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.21. Model tier: sonnet.
 
@@ -9159,6 +9160,7 @@ Log:
 - 2026-12-22T15:49:58Z srd-321: claimed
 - 2026-12-22T16:37:50Z srd-321: heartbeat
 - 2026-12-22T17:28:47Z srd-321: heartbeat
+- 2026-12-22T18:18:08Z srd-321: heartbeat
 
 ### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
 status: done
@@ -12257,24 +12259,29 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-121 Build the replace confirmation and the Unlink dialog (Keep file, Delete file, Cancel) and return the player to Cover when the link disappears
-status: doing
+status: done
 agent: txt-121
-lease: 2026-12-22T17:53:25Z
 depends: TXT-114, TXT-108
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-22T17:08:25Z
+updated: 2026-12-22T18:20:36Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/replace_unlink_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/replace_unlink_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T17:07:59Z txt-121: claimed
 - 2026-12-22T17:08:25Z txt-121: heartbeat
+- 2026-12-22T17:59:00Z txt-121: heartbeat
+- 2026-12-22T17:59:31Z txt-121: heartbeat
+- 2026-12-22T18:20:35Z txt-121: checked acceptance item 1
+- 2026-12-22T18:20:35Z txt-121: checked acceptance item 2
+- 2026-12-22T18:20:36Z txt-121: replace/unlink dialogs and player tab watcher built; gate green
+- 2026-12-22T18:20:36Z txt-121: done
 
 ### TXT-122 Build the Settings, Storage, Unlinked texts list with link, delete, total size and empty state
 status: done
@@ -15157,11 +15164,15 @@ Log:
 - 2026-12-22T17:00:15Z txt-128: done
 
 ### TXT-226 Open confirmed external links from the reader with url_launcher behind ExternalLinkLauncher
-status: backlog
+status: doing
+agent: txt-226
+lease: 2026-12-22T18:44:24Z
 depends: TXT-213
 group: add-companion-texts
-updated: 2026-12-22T17:58:18Z
+updated: 2026-12-22T17:59:24Z
 
 Log:
 - 2026-12-22T17:58:18Z lead: added by lead
+- 2026-12-22T17:59:19Z txt-226: claimed
+- 2026-12-22T17:59:24Z txt-226: heartbeat
 
