@@ -462,6 +462,7 @@ agents:
   txt-205: { model: sonnet, role: builder }
   txt-207: { model: opus, role: builder }
   srd-320: { model: sonnet, role: builder }
+  srd-314: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8567,12 +8568,12 @@ Log:
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
 status: doing
 agent: srd-214
-lease: 2026-12-22T08:14:36Z
+lease: 2026-12-22T09:02:54Z
 depends: SRD-208, SRD-304
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
-updated: 2026-12-22T07:29:36Z
+updated: 2026-12-22T08:17:54Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -8586,6 +8587,7 @@ Log:
 - 2026-12-22T06:37:51Z srd-214: heartbeat
 - 2026-12-22T06:38:53Z srd-214: heartbeat
 - 2026-12-22T07:29:36Z srd-214: heartbeat
+- 2026-12-22T08:17:54Z srd-214: heartbeat
 
 ### SRD-215 Turn every @book-acquisition step definition green and document the confirmation and audit flow in `docs/acquisition.md`
 status: backlog
@@ -9023,12 +9025,12 @@ Log:
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
 status: doing
 agent: srd-320
-lease: 2026-12-22T08:43:31Z
+lease: 2026-12-22T09:08:41Z
 depends: SRD-319, SRD-310, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T07:58:31Z
+updated: 2026-12-22T08:23:41Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.20. Model tier: sonnet.
 
@@ -9040,6 +9042,8 @@ Log:
 - 2026-12-22T07:40:33Z srd-320: claimed
 - 2026-12-22T07:40:37Z srd-320: heartbeat
 - 2026-12-22T07:58:31Z srd-320: heartbeat
+- 2026-12-22T08:18:05Z srd-320: heartbeat
+- 2026-12-22T08:23:41Z srd-320: heartbeat
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: backlog
@@ -12281,17 +12285,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-207 Implement the MOBI container reader: PalmDB and MOBI headers, PalmDOC and HUFF/CDIC decompression, EXTH metadata, image records, with link-time rejection of unsupported compression
-status: backlog
+status: doing
+agent: txt-207
+lease: 2026-12-22T09:00:21Z
 depends: TXT-202, TXT-106
 group: add-companion-texts
 priority: low
 tags: model:opus, text reader
+updated: 2026-12-22T08:15:21Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.7. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/mobi_container_test.dart passes with generated and sample files
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T08:15:21Z txt-207: claimed
 
 ### TXT-208 Implement MOBI 6 to model conversion: MOBI 6 markup, INDX table of contents and heading fallback
 status: backlog
@@ -14730,11 +14740,13 @@ Log:
 - 2026-12-22T06:56:27Z srd-335: done
 
 ### SRD-336 Apply owner decisions of 2026-12-22: exclude download network settings from backups, label the plugin book cover, AES-CTR note in plugin docs (tasks.md 3.36)
-status: backlog
+status: done
 depends: SRD-311,SRD-213
 group: add-search-and-downloads
-updated: 2026-12-22T05:50:03Z
+updated: 2026-12-22T08:23:30Z
 
 Log:
 - 2026-12-22T05:50:03Z lead: added by lead
+- 2026-12-22T08:23:30Z srd-336: backup excludes download network settings; cover labelled; AES-CTR guidance; gate green on merged tree
+- 2026-12-22T08:23:30Z srd-336: done
 
