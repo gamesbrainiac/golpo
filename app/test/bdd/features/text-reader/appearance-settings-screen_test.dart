@@ -21,7 +21,7 @@ void main() {
       await theUserIncreasesTheFontSizeSteps(tester, 2);
       await theTextReflowsImmediately(tester);
       await theSameParagraphStaysAtTheTopOfTheView(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Theme follows the app''', (tester) async {
       await theTextTabIsOpenInTheDarkTheme(tester);
       await theAppSwitchesFromDarkToLight(tester);

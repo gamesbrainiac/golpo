@@ -21,7 +21,7 @@ void main() {
       await theUserPicksTheLargestFontSizeAndWidestMargins(tester);
       await theMarkerGutterRemainsVisible(tester);
       await itDoesNotOverlapText(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Tap a paragraph''', (tester) async {
       await theTextTabIsOpenOnAParagraphThatContainsNoLink(tester);
       await theUserTapsTheParagraph(tester);
@@ -33,6 +33,6 @@ void main() {
         44,
       );
       await theSheetDismissesOnTapOutside(tester);
-    }, tags: ['wip']);
+    });
   });
 }

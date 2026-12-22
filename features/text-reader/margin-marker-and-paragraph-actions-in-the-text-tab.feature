@@ -3,14 +3,12 @@ Feature: Margin marker and paragraph actions in the Text tab
   The reader reserves a gutter for the "Audio is about here" marker and opens
   paragraph actions on a tap.
 
-  @wip @TXT-213
   Scenario: Gutter at any font size
     Given the Text tab is open
     When the user picks the largest font size and widest margins
     Then the marker gutter remains visible
     And it does not overlap text
 
-  @wip @TXT-213
   Scenario: Tap a paragraph
     Given the Text tab is open on a paragraph that contains no link
     When the user taps the paragraph
