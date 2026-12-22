@@ -1,6 +1,6 @@
 /// Step definitions for the `book-acquisition` domain features. A step that
 /// still calls `_pending` throws until the task named by its scenario's `@wip`
-/// tag (SRD-334) implements it. The fake account plugins are the declarative
+/// tag implements it. The fake account plugins are the declarative
 /// fixtures in `test/fixtures/fake_plugins` (see its README).
 library;
 
@@ -33,20 +33,30 @@ void registerBookAcquisitionSteps(StepRegistry registry) {
         'a confirmed acquire call fails without an answer the host records an unknown',
       ),
     )
-    ..define(
-      'entitlement checking of {string} continues in the background',
-      (ctx, args) => _pending(
-        'entitlement checking of {string} continues in the background',
-      ),
-    )
-    ..define(
-      'the Downloads list shows {string} as {string}',
-      (ctx, args) => _pending('the Downloads list shows {string} as {string}'),
-    )
-    ..define(
-      'the user leaves the details screen',
-      (ctx, args) => _pending('the user leaves the details screen'),
-    );
+    ..define('entitlement checking of {string} continues in the background', (
+      ctx,
+      args,
+    ) {
+      final world = _CostWorld.of(ctx);
+      final watch = world.pendingService!.watches.singleWhere(
+        (w) => w.bookTitle == args.single,
+      );
+      // The screen's controller is gone; the shared watch is not.
+      expect(watch.phase, PendingPhase.waiting);
+      expect(world.pendingService!.find(watch.title), same(watch));
+    })
+    ..define('the Downloads list shows {string} as {string}', (
+      ctx,
+      args,
+    ) async {
+      final items = await _CostWorld.of(ctx).downloadsList!.list();
+      final item = items.singleWhere((i) => i.bookTitle == args[0]);
+      expect(item.status, PendingStatus.waiting);
+      expect(AcquisitionStrings.waitingForConfirmation, args[1]);
+    })
+    ..define('the user leaves the details screen', (ctx, args) {
+      _CostWorld.of(ctx).opened.dispose();
+    });
 }
 
 /// The library database and audit store of one scenario. The fake plugin
@@ -333,6 +343,8 @@ final class _CostWorld {
   FakeAcquirePort? acquirePort;
   FakeAccountPort? accountPort;
   FakeEntitlementPort? entitlementPort;
+  PendingAcquisitions? pendingService;
+  PendingDownloads? downloadsList;
 
   /// Account refreshes made before the first `acquire` call.
   int? accountCallsAtAcquire;
@@ -399,6 +411,13 @@ final class _CostWorld {
       audit: (await _AuditWorld.of(ctx)).store,
     );
     addTearDown(pending.dispose);
+    pendingService = pending;
+    final list = downloadsList = PendingDownloads(
+      audit: (await _AuditWorld.of(ctx)).store,
+      pending: pending,
+      clock: clock,
+    );
+    addTearDown(list.dispose);
     final starter = enqueuer = AcquisitionEnqueuer(
       descriptors: descriptorPort!,
       manager: downloadSink,

@@ -11,11 +11,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/book_detail/plugin_book_ports.dart';
+import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
+import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/platform/storage/free_space.dart';
+import 'package:golpo_core/acquisition/testing.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
@@ -369,4 +373,99 @@ void main() {
     expect(rig.controller, isA<ManagerDownloadsController>());
     expect(await rig.controller.items.first, isEmpty);
   });
+
+  test('a pending acquisition survives a restart, shows as Waiting for '
+      'confirmation, and once verified becomes ONE download row', () async {
+    final entitlement = FakeEntitlementPort.answering(
+      const EntitlementDenied(),
+    );
+    final acquire = FakeAcquirePort.answering(const AcquireNotSent('never'));
+    rig.bookPorts = _ScriptedBookPorts(entitlement, acquire);
+    await rig.launch();
+    final audio = await rig.sha256Of(wiringAudio);
+    rig.offer('dracula', 'dracula.mp3', wiringAudio, sha256: audio);
+
+    // A spend whose answer was `pending`, then the app is killed.
+    final services = await rig.container.read(
+      acquisitionServicesProvider.future,
+    );
+    await services.audit.start(
+      pluginId: wiringPluginId,
+      pluginName: 'Mock Store',
+      sourceId: 'dracula',
+      title: 'Dracula',
+      creditCost: 1,
+    );
+    await rig.relaunch();
+
+    // The tab lists it, from the store, before anything is confirmed.
+    final seen = <List<DownloadItem>>[];
+    final sub = rig.controller.items.listen(seen.add);
+    addTearDown(sub.cancel);
+    final waiting = await rig.itemsWhere(
+      (items) => items.any((i) => i.pending != null),
+    );
+    final row = waiting.singleWhere((i) => i.pending != null);
+    expect(row.entry.title, 'Dracula');
+    expect(row.sourceName, 'Mock Store');
+    // The stepping clock runs the whole 2 minute schedule at once: the store
+    // has said "not yet" every time.
+    expect(row.pending!.status, PendingStatus.notOwned);
+
+    // The store confirms; the network comes back (offline, then online).
+    entitlement.handler = (_) async => const EntitlementVerified();
+    rig.clock.advance(const Duration(minutes: 1));
+    rig.connectivity.kind = NetworkKind.offline;
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    rig.connectivity.kind = NetworkKind.wifi;
+    final done = await rig.entryIn('Dracula', DownloadEntryState.finished);
+    expect(done.pending, isNull);
+    // Never a second spend, never two rows of the title.
+    expect(acquire.calls, isEmpty);
+    expect(rig.plugins.calls.where((c) => c == 'dracula'), isNotEmpty);
+    for (final items in seen) {
+      expect(
+        items.where((i) => i.entry.title == 'Dracula'),
+        hasLength(lessThanOrEqualTo(1)),
+        reason: 'one row per title at every moment',
+      );
+    }
+    final rows = await rig.controller.items.first;
+    expect(rows.where((i) => i.pending != null), isEmpty);
+    final after = await rig.container.read(acquisitionServicesProvider.future);
+    expect(
+      [for (final a in await after.audit.list()) a.outcome],
+      [AcquisitionOutcome.completed],
+    );
+  });
+}
+
+/// Scripted plugin ports for the pending checks; everything else is unused.
+final class _ScriptedBookPorts implements PluginBookPorts {
+  _ScriptedBookPorts(this.entitlement, this.acquire);
+
+  @override
+  final EntitlementPort entitlement;
+
+  @override
+  final AcquirePort acquire;
+
+  @override
+  AcquisitionTextRedactor get auditRedactor =>
+      (_, text) => text;
+
+  @override
+  DetailsPort get details => throw UnimplementedError();
+
+  @override
+  AccountPort get account => throw UnimplementedError();
+
+  @override
+  SignInPort get signIn => throw UnimplementedError();
+
+  @override
+  PluginBookDetails? fullDetails(PluginTitle title) => null;
+
+  @override
+  Future<DomainAllowlist?> allowlistOf(String pluginId) async => null;
 }

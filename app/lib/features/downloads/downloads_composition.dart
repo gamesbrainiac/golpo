@@ -25,6 +25,7 @@ import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
+import 'package:golpo/features/downloads/pending_downloads_providers.dart';
 import 'package:golpo/features/library/import/library_importer.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
@@ -623,6 +624,7 @@ class DownloadsStarter extends ConsumerStatefulWidget {
 
 class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
   ProviderSubscription<AsyncValue<DownloadsComposition>>? _sub;
+  ProviderSubscription<AsyncValue<PendingDownloads>>? _pending;
 
   @override
   void initState() {
@@ -632,11 +634,14 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
         logDownloadsProblem('Downloads could not be set up', error);
       }
     });
+    // Keeps checking the pending acquisitions from launch (task SRD-334).
+    _pending = ref.listenManual(pendingDownloadsProvider, (_, _) {});
   }
 
   @override
   void dispose() {
     _sub?.close();
+    _pending?.close();
     super.dispose();
   }
 
