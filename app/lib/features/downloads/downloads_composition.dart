@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
+import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
@@ -266,6 +267,7 @@ final class DownloadsComposition {
     required NetworkConnectivity connectivity,
     required void Function(String bookId) openBook,
     DownloadsOptions options = const DownloadsOptions(),
+    HandoffHandler? textHandoff,
   }) {
     const fs = IoImportFileSystem();
     final clock = options.clock;
@@ -307,6 +309,8 @@ final class DownloadsComposition {
               options.interceptHandoff?.call(addToLibrary) ?? addToLibrary,
         ),
       );
+    // Companion texts (add-companion-texts 1.18, wired by 1.28).
+    if (textHandoff != null) handoff.register(DownloadKind.text, textHandoff);
     final engine = HttpRangeEngine(
       policy: options.transferPolicy,
       clock: clock,
@@ -554,6 +558,13 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
   final repository = await ref.watch(libraryRepositoryProvider.future);
   final settings = await ref.watch(downloadNetworkSettingsProvider.future);
   final plugins = await ref.watch(downloadsPluginSideProvider.future);
+  HandoffHandler? textHandoff;
+  try {
+    textHandoff = (await ref.watch(companionTextCompositionProvider.future))
+        .textHandoff;
+  } on Object catch (e) {
+    logDownloadsProblem('Text downloads are not available', e);
+  }
   final composition = DownloadsComposition.build(
     database: database,
     storageRoot: storageRoot,
@@ -563,6 +574,7 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
     connectivity: ref.watch(platformConnectivityProvider),
     openBook: ref.watch(downloadsOpenBookProvider),
     options: ref.watch(downloadsOptionsProvider),
+    textHandoff: textHandoff,
   );
   final signIns = resumeDownloadsOnSignIn(
     ref.read(downloadsAccountChangesProvider),
