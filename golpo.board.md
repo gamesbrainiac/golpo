@@ -8033,12 +8033,12 @@ Log:
 ### SRD-114 Turn every @unified-search step definition green and document the search architecture in `docs/search.md`
 status: doing
 agent: srd-114
-lease: 2026-12-22T02:43:18Z
+lease: 2026-12-22T03:16:14Z
 depends: SRD-113
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
-updated: 2026-12-22T01:58:18Z
+updated: 2026-12-22T02:31:14Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.14. Model tier: haiku.
 
@@ -8049,6 +8049,7 @@ Acceptance:
 Log:
 - 2026-12-22T01:57:42Z srd-114: claimed
 - 2026-12-22T01:58:18Z srd-114: heartbeat
+- 2026-12-22T02:31:14Z srd-114: heartbeat
 
 ### SRD-115 Include `texts`-capability plugins as search sources: eligibility, a per-plugin text section with the "Free text" badge and formats rendered from a fake texts source, default-on queries, and the sources-sheet entries with the privacy note
 status: done
@@ -8459,12 +8460,12 @@ Log:
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
 status: doing
 agent: srd-212
-lease: 2026-12-22T02:43:14Z
+lease: 2026-12-22T03:19:17Z
 depends: SRD-202, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
-updated: 2026-12-22T01:58:14Z
+updated: 2026-12-22T02:34:17Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
 
@@ -8475,6 +8476,7 @@ Acceptance:
 Log:
 - 2026-12-22T01:58:14Z srd-212: claimed
 - 2026-12-22T01:58:14Z srd-212: heartbeat
+- 2026-12-22T02:34:17Z srd-212: heartbeat
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: done
@@ -8746,7 +8748,7 @@ depends: SRD-308, PLG-405, PLG-307
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T02:07:11Z
+updated: 2026-12-22T02:38:06Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.9. Model tier: opus.
 
@@ -8756,6 +8758,7 @@ Acceptance:
 
 Log:
 - 2026-12-22T02:07:11Z srd-309: claimed
+- 2026-12-22T02:38:06Z srd-309: blocked after green baseline: no streaming AES-GCM in deps (cryptography 2.9.0 GCM buffers whole file); options sent to lead, no code written
 
 ### SRD-310 Implement `DescriptorRefresher` for expiry, 401, 403 and 410 with structural equality check, 3-refresh cap and auth-required and not-entitled mapping
 status: backlog
