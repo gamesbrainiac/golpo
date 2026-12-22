@@ -365,8 +365,8 @@ Uint8List sampleMobi({
   rec0.setUint32(24, 2); // MOBI type: book
   rec0.setUint32(28, 65001); // UTF-8
   rec0.setUint32(36, 6); // MOBI version
-  rec0.setUint32(16 + 84, 16 + mobiHeaderLength); // full name offset
-  rec0.setUint32(16 + 88, titleBytes.length);
+  rec0.setUint32(84, 16 + mobiHeaderLength); // full name offset
+  rec0.setUint32(88, titleBytes.length);
   final record0 = rec0.buffer.asUint8List();
   record0.setRange(
     16 + mobiHeaderLength,

@@ -17,6 +17,8 @@ import '../../../library/import/import_cancel_token.dart';
 import '../../../library/import/import_file_system.dart';
 import '../../../library/import/zip_import.dart' show ZipInflaterFactory;
 import '../../plugins/contracts/text_item.dart' show TextFormat;
+import '../mobi/mobi_container.dart' show checkMobiSupported;
+import '../mobi/mobi_result.dart' show MobiFailure;
 import 'decode_text.dart';
 import 'drm_check.dart';
 import 'epub_archive_guard.dart';
@@ -396,6 +398,12 @@ final class _PrepareRun {
         _drm(await checkStagedEpubDrm(fs, epub));
       case TextFormat.mobi:
         _drm(await checkMobiDrm(fs, original));
+        // Link-time refusal of a compression or encoding the MOBI reader
+        // cannot decode (task 2.7, spec scenario "Undecodable MOBI").
+        if (await checkMobiSupported(fs, original)
+            case final MobiFailure<void> refused) {
+          _refuse(refused.reason, refused.detail);
+        }
       case TextFormat.txt:
         text = switch (await decodeTextFile(fs, original)) {
           final TextDecoded decoded => decoded,

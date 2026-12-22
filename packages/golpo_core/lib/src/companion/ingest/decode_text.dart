@@ -302,6 +302,11 @@ String _utf16(Uint8List b, int start, {required bool little}) {
   return String.fromCharCodes(Uint16List.sublistView(units, 0, n));
 }
 
+/// Decodes [bytes] as Windows-1252 (the MOBI reader's legacy encoding).
+/// Never throws; the five unassigned bytes map to their C1 code points.
+String decodeWindows1252(Uint8List bytes) =>
+    _legacy(bytes, TextEncoding.windows1252);
+
 String _legacy(Uint8List b, TextEncoding encoding) {
   final table = _table(encoding);
   final units = Uint16List(b.length);

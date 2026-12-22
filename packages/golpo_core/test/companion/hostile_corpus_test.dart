@@ -24,6 +24,7 @@ import '../support/companion_link_world.dart';
 import '../support/drm_fixtures.dart';
 import '../support/epub_hostile_corpus.dart';
 import '../support/fake_text_converter.dart';
+import '../support/mobi_fixtures.dart';
 import '../support/zip_fixtures.dart';
 
 late CompanionLinkWorld _w;
@@ -443,6 +444,134 @@ void main() {
 
     test('a protected MOBI named .txt is still refused as DRM', () async {
       await _expectRefusal('protected.txt', mobiFile(encryption: 2), drm);
+    });
+  });
+
+  group('MOBI the reader cannot decode', () {
+    const unsupported = TextRefusal.mobiUnsupported;
+
+    test('an unsupported compression scheme is refused at link time', () async {
+      await _expectRefusal('odd.mobi', buildMobi(compression: 99), unsupported);
+    });
+
+    test('an unsupported text encoding is refused at link time', () async {
+      await _expectRefusal('odd.mobi', buildMobi(encoding: 1200), unsupported);
+    });
+
+    test('an unsupported compression named .epub is still refused', () async {
+      await _expectRefusal('odd.epub', buildMobi(compression: 3), unsupported);
+    });
+
+    test('encryption is DRM before the compression is looked at', () async {
+      await _expectRefusal(
+        'odd.mobi',
+        buildMobi(compression: 99, encryption: 2),
+        TextRefusal.drmProtected,
+      );
+    });
+  });
+
+  group('the MOBI container on hostile files', () {
+    // The container is read when the book is converted (task 2.8 onwards);
+    // these cases drive it directly over a staged file, and each must end
+    // in a typed refusal, never an exception or an unbounded read.
+    Future<MobiResult<Object?>> containerRead(Uint8List bytes) async {
+      final path = '${_w.tmp.path}/hostile.mobi';
+      File(path).writeAsBytesSync(bytes);
+      final opened = await openMobiContainer(const IoImportFileSystem(), path);
+      if (opened case MobiOk(value: final c)) {
+        try {
+          for (final part in [?c.mobi6, ?c.kf8]) {
+            final text = await part.readText();
+            if (text is MobiFailure) return text;
+          }
+          return await c.readImage(0);
+        } finally {
+          await c.close();
+          File(path).deleteSync();
+        }
+      }
+      File(path).deleteSync();
+      return opened;
+    }
+
+    void expectTyped(MobiResult<Object?> r, Set<MobiProblem> problems) {
+      expect(r, isA<MobiFailure<Object?>>(), reason: '$r');
+      final f = r as MobiFailure<Object?>;
+      expect(problems, contains(f.problem), reason: '$f');
+      expect(f.detail, isNot(startsWith('unexpected')));
+    }
+
+    test('a MOBI cut at any point', () async {
+      final valid = buildMobi(compression: MobiCodes.huffCdic, extraFlags: 3);
+      for (var cut = 0; cut < valid.length; cut += 97) {
+        final r = await containerRead(Uint8List.sublistView(valid, 0, cut));
+        // A cut inside the last records can still leave a readable book.
+        if (r is MobiOk) continue;
+        expectTyped(r, {
+          MobiProblem.truncated,
+          MobiProblem.notMobi,
+          MobiProblem.corrupt,
+          MobiProblem.overLimit,
+        });
+      }
+    });
+
+    test('a back-reference before the start of the text', () async {
+      final file = buildMobi();
+      expectTyped(
+        await containerRead(
+          patched(file, (d) => d.setUint16(recordOffset(file, 1), 0x8008)),
+        ),
+        {MobiProblem.corrupt},
+      );
+    });
+
+    test('a HUFF/CDIC dictionary phrase that refers to itself', () async {
+      // Every top byte of the code table names the same compressed phrase.
+      final file = buildMobi(compression: MobiCodes.huffCdic);
+      final c = (await MobiContainer.openBytes(file)) as MobiOk<MobiContainer>;
+      final huff = c.value.primary.header.huffRecordIndex!;
+      await c.value.close();
+      final cdic = recordOffset(file, huff + 2); // the second CDIC record
+      final d0 = ByteData.sublistView(file);
+      final entry = cdic + 16 + d0.getUint16(cdic + 16 + 2); // phrase 257
+      final hostile = patched(file, (d) {
+        // Phrase 257 ("chapter", compressed) now decodes to phrase 257.
+        final code = HuffCdicTable.encodeSymbols([257, 257]);
+        d
+          ..setUint8(entry + 2, code[0])
+          ..setUint8(entry + 3, code[1]);
+      });
+      expectTyped(await containerRead(hostile), {
+        MobiProblem.corrupt,
+        MobiProblem.overLimit,
+      });
+    });
+
+    test('a record table pointing past the file', () async {
+      final file = buildMobi();
+      expectTyped(
+        await containerRead(
+          patched(file, (d) => d.setUint32(78 + 8 * 2, 0x7FFFFFFF)),
+        ),
+        {MobiProblem.truncated},
+      );
+    });
+
+    test('a declared record size and text length past the ceilings', () async {
+      final file = buildMobi();
+      final r0 = recordOffset(file, 0);
+      for (final edit in <void Function(ByteData)>[
+        (d) => d.setUint16(r0 + 10, 0xFFFF),
+        (d) => d.setUint32(r0 + 4, 0xFFFFFFFF),
+        (d) => d.setUint16(r0 + 8, 0xFFFF),
+      ]) {
+        expectTyped(await containerRead(patched(file, edit)), {
+          MobiProblem.overLimit,
+          MobiProblem.truncated,
+        });
+      }
     });
   });
 

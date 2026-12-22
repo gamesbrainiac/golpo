@@ -6,6 +6,7 @@ library;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import '../support/companion_link_world.dart';
 import '../support/epub_convert_support.dart';
 import '../support/model_walk.dart';
 import '../support/text_reader_fixtures.dart';
@@ -28,6 +29,37 @@ Future<void> _convertEpub(ScenarioContext ctx) async {
 
 List<TextChapter> _chapters(ScenarioContext ctx) =>
     ctx.state[_epubChaptersKey]! as List<TextChapter>;
+
+const _mobiBytesKey = 'textReader.mobiBytes';
+const _mobiLinkKey = 'textReader.mobiLink';
+
+/// A MOBI link through the real service over a temporary storage root
+/// (TXT-207): the book it was linked to and the outcome.
+final class _MobiLink {
+  _MobiLink(this.world);
+
+  final CompanionLinkWorld world;
+  String? bookId;
+  CompanionLinkOutcome? outcome;
+}
+
+_MobiLink _mobiLink(ScenarioContext ctx) {
+  final existing = ctx.state[_mobiLinkKey] as _MobiLink?;
+  if (existing != null) return existing;
+  final link = _MobiLink(CompanionLinkWorld.create());
+  addTearDown(link.world.dispose);
+  return ctx.state[_mobiLinkKey] = link;
+}
+
+/// Links the scenario's MOBI to a new library book.
+Future<void> _linkMobi(ScenarioContext ctx) async {
+  final bytes = ctx.state[_mobiBytesKey] as List<int>?;
+  expect(bytes, isNotNull, reason: 'no MOBI was given');
+  final s = _mobiLink(ctx);
+  final bookId = s.bookId = await s.world.addBook('Tiny Novel');
+  final source = await s.world.pick('book.mobi', bytes!);
+  s.outcome = await s.world.service.link(source, bookId: bookId).outcome;
+}
 
 Never _pending(String step) => throw UnimplementedError(step);
 
@@ -230,10 +262,7 @@ void registerTextReaderSteps(StepRegistry registry) {
       'the sample non-DRM MOBI of a novel',
       (ctx, args) => _pending('the sample non-DRM MOBI of a novel'),
     )
-    ..define(
-      'the MOBI is linked',
-      (ctx, args) => _pending('the MOBI is linked'),
-    )
+    ..define('the MOBI is linked', (ctx, args) => _linkMobi(ctx))
     ..define(
       'the text has the same chapters and images in the same model as an EPUB',
       (ctx, args) => _pending(
@@ -261,16 +290,26 @@ void registerTextReaderSteps(StepRegistry registry) {
       (ctx, args) =>
           _pending('a MOBI with neither falls back to the TXT heuristics'),
     )
-    ..define(
-      'a MOBI that uses an unsupported compression scheme',
-      (ctx, args) =>
-          _pending('a MOBI that uses an unsupported compression scheme'),
-    )
-    ..define(
-      'linking fails with {string}',
-      (ctx, args) => _pending('linking fails with {string}'),
-    )
-    ..define('nothing is linked', (ctx, args) => _pending('nothing is linked'))
+    ..define('a MOBI that uses an unsupported compression scheme', (ctx, args) {
+      ctx.state[_mobiBytesKey] = sampleMobi(
+        compression: unsupportedMobiCompression,
+      );
+    })
+    ..define('linking fails with {string}', (ctx, args) {
+      final outcome = _mobiLink(ctx).outcome;
+      expect(outcome, isA<CompanionLinkNotStored>(), reason: '$outcome');
+      final ingest = (outcome! as CompanionLinkNotStored).ingest;
+      expect(ingest, isA<TextIngestRefused>(), reason: '$ingest');
+      expect((ingest as TextIngestRefused).message, args[0]! as String);
+    })
+    ..define('nothing is linked', (ctx, args) async {
+      final s = _mobiLink(ctx);
+      expect(await s.world.allTextRows(), isEmpty);
+      expect(await s.world.service.linkOf(s.bookId!), isNull);
+      expect(await s.world.service.unlinkedTexts(), isEmpty);
+      expect(s.world.stagingEmpty, isTrue, reason: 'staging is not empty');
+      expect(s.world.filesBelow(s.world.textsDirectory), isEmpty);
+    })
     ..define(
       'the user read to paragraph 40 of chapter 6 and force-quit the app',
       (ctx, args) => _pending(
