@@ -168,11 +168,13 @@ void main() {
           DownloadFileState.downloaded,
       (FileEvent.recover, DownloadFileState.decrypting):
           DownloadFileState.downloaded,
+      (FileEvent.lost, DownloadFileState.downloaded): DownloadFileState.pending,
+      (FileEvent.lost, DownloadFileState.complete): DownloadFileState.pending,
     };
 
-    test('covers all 77 pairs: 17 allowed, the rest refused', () {
-      expect(FileEvent.values.length * S.length, 77);
-      expect(allowed.length, 17);
+    test('covers all 84 pairs: 19 allowed, the rest refused', () {
+      expect(FileEvent.values.length * S.length, 84);
+      expect(allowed.length, 19);
     });
 
     for (final event in FileEvent.values) {
@@ -210,13 +212,18 @@ void main() {
       );
     });
 
-    test('a complete file accepts nothing', () {
+    test('a complete file accepts nothing but lost data at launch', () {
       for (final event in FileEvent.values) {
-        expect(
-          fileTransition(DownloadFileState.complete, event, errorCode: 'x'),
-          isA<FileRefused>(),
-          reason: '$event',
+        final result = fileTransition(
+          DownloadFileState.complete,
+          event,
+          errorCode: 'x',
         );
+        if (event == FileEvent.lost) {
+          expect(result, const FileMoved(DownloadFileState.pending));
+        } else {
+          expect(result, isA<FileRefused>(), reason: '$event');
+        }
       }
     });
   });

@@ -23,6 +23,7 @@ final class SweepEntry {
     required this.id,
     required this.fileCount,
     required this.isActive,
+    this.isFinished = false,
   });
 
   final String id;
@@ -34,6 +35,10 @@ final class SweepEntry {
   /// its folder is left alone (the restart recovery of task 3.13 re-queues
   /// it; the next launch sweeps it).
   final bool isActive;
+
+  /// The entry is handed off: nothing in its folder is needed any more
+  /// (task 3.13), so the whole folder goes.
+  final bool isFinished;
 }
 
 /// What a sweep did.
@@ -96,8 +101,9 @@ final class DownloadCleanup implements DownloadFileRemover {
   }
 
   /// Removes, below the downloads root only: entry folders (and loose
-  /// `.part` files) no entry in [entries] refers to; in a known entry's folder
-  /// everything except `<n>.part` (n below its file count) and `staged`.
+  /// `.part` files) no entry in [entries] refers to; a finished entry's whole
+  /// folder; in another known entry's folder everything except `<n>.part`
+  /// (n below its file count) and `staged`.
   /// Active entries
   /// and the ones [isBusy] names are skipped. Never throws.
   Future<DownloadSweepReport> sweep(
@@ -139,6 +145,10 @@ final class DownloadCleanup implements DownloadFileRemover {
       }
       if (entry.isActive || isBusy(entry.id)) continue;
       if (!await _isSafeBelow(root, path)) continue;
+      if (entry.isFinished) {
+        await remove(path);
+        continue;
+      }
       final List<String> inside;
       try {
         inside = await _fs.list(path);
