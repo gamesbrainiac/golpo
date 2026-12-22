@@ -434,6 +434,7 @@ agents:
   txt-201: { model: sonnet, role: builder }
   srd-117: { model: haiku, role: builder }
   plg-620: { model: haiku, role: builder }
+  srd-213: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8449,17 +8450,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
-status: backlog
+status: doing
+agent: srd-213
+lease: 2026-12-22T01:22:09Z
 depends: SRD-210, SRD-211
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, book acquisition
+updated: 2026-12-22T00:37:09Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/book_detail/a11y_test.dart` and goldens pass
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T00:37:09Z srd-213: claimed
+- 2026-12-22T00:37:09Z srd-213: heartbeat
 
 ### SRD-214 Add acquisition-to-download enqueue wiring with the free and owned paths, post-acquisition retry that never respends, and descriptor rejection handling
 status: backlog
@@ -8652,12 +8660,12 @@ Log:
 ### SRD-307 Enforce transfer network security in the Dart engine: allowlist, HTTPS only, redirect re-check, private-address refusal, header scoping to the file host and host-generated file names
 status: doing
 agent: srd-307
-lease: 2026-12-22T00:51:05Z
+lease: 2026-12-22T01:21:05Z
 depends: SRD-306, PLG-303
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T00:06:05Z
+updated: 2026-12-22T00:36:05Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.7. Model tier: opus.
 
@@ -8670,6 +8678,7 @@ Log:
 - 2026-12-21T23:52:29Z srd-307: heartbeat
 - 2026-12-22T00:05:32Z srd-307: heartbeat
 - 2026-12-22T00:06:05Z srd-307: heartbeat
+- 2026-12-22T00:36:05Z srd-307: heartbeat
 
 ### SRD-308 Implement size and SHA-256 verification in an isolate with one retry then failure
 status: backlog
@@ -14385,12 +14394,11 @@ Log:
 - 2026-12-21T22:38:28Z txt-126: done
 
 ### TXT-127 Sweep orphaned `Texts/<id>` folders at start-up in `CompanionTextService.start()`
-status: doing
+status: done
 agent: txt-127
-lease: 2026-12-22T00:58:41Z
 depends: TXT-108
 group: add-companion-texts
-updated: 2026-12-22T00:13:41Z
+updated: 2026-12-22T00:40:43Z
 
 Log:
 - 2026-12-21T21:58:57Z lead: added by lead
@@ -14399,6 +14407,8 @@ Log:
 - 2026-12-21T23:27:35Z txt-127: heartbeat
 - 2026-12-21T23:53:08Z txt-127: heartbeat
 - 2026-12-22T00:13:41Z txt-127: heartbeat
+- 2026-12-22T00:40:43Z txt-127: Start-up sweep removes unreferenced Texts/ folders; failures use PendingDelete/text-<id>; 7 tests green
+- 2026-12-22T00:40:43Z txt-127: done
 
 ### PLG-620 Ask for confirmation before signing out of a plugin account on the plugin detail screen
 status: backlog
