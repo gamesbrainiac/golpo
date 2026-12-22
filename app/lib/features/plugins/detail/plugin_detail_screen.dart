@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/plugins/detail/plugin_access_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
+import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/detail/plugin_include_in_search.dart';
 import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
@@ -424,6 +425,7 @@ class _Loaded extends ConsumerWidget {
           heading(updatesHeading),
           PluginUpdateSection(pluginId: p.pluginId, pluginName: p.name),
         ],
+        PluginAcquisitionHistory(pluginId: p.pluginId),
         heading(activityHeading),
         _LogLink(plugin: p),
         const SizedBox(height: GolpoSpacing.xxl),
