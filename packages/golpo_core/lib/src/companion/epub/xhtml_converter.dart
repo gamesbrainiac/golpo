@@ -5,11 +5,13 @@
 /// It is an allowlist: it reads the document tree of `xml_reader.dart` and
 /// builds only the blocks and spans of `text_model.dart`. The only
 /// attributes it ever reads are `id`, `href`, `src`, `alt`, `start`,
-/// `alttext`, `class`, `role` and `epub:type`; the only URLs it keeps are
-/// `http` and `https` link addresses, as [ExternalLinkTarget]. Scripts,
+/// `alttext`, `class`, `role` and `epub:type`, and, only when the context
+/// carries a [CssBook] (task 2.23), `style`, `type`, `media` and `rel` for
+/// the CSS subset of `css_subset.dart`, whose output is typed flags only.
+/// The only URLs it keeps are `http` and `https` link addresses, as [ExternalLinkTarget]. Scripts,
 /// styles, frames, objects, embeds, forms and inputs, audio and video,
 /// canvases, image maps, SVG (except an `image` of the book's own) and
-/// MathML (except its `alttext`), event attributes, `style` attributes,
+/// MathML (except its `alttext`), event attributes,
 /// `javascript:`, `data:`, `file:` and every other non-web URL, remote
 /// images, `base` and `meta` produce nothing, so the model cannot express
 /// them. The text of an element it does not know is kept as plain text.
@@ -24,6 +26,7 @@ import 'dart:convert';
 import '../ingest/limits.dart';
 import '../model/text_cache_codec.dart' show encodeTextChapter;
 import '../model/text_model.dart';
+import 'css_subset.dart';
 import 'epub_package_reader.dart' show resolveEpubHref;
 import 'xml_reader.dart';
 
@@ -34,6 +37,7 @@ final class XhtmlDocumentContext {
     required this.chapterId,
     this.chapterIdOfPath = const {},
     this.imageOfPath = const {},
+    this.styles,
   });
 
   /// The archive path of the document; its hrefs resolve against it.
@@ -49,6 +53,10 @@ final class XhtmlDocumentContext {
   /// Model image path (`img/<name>`) of each archive path that is an image
   /// manifest item the reader may show. Any other image is dropped.
   final Map<String, String> imageOfPath;
+
+  /// The book's style sheets (task 2.23). Null means no CSS at all: `style`
+  /// attributes and sheets are ignored, as before.
+  final CssBook? styles;
 }
 
 /// One converted content document.
@@ -146,7 +154,7 @@ XhtmlConversion convertXhtml(String source, XhtmlDocumentContext context) {
       'read tolerantly with $repairs repairs',
     );
   }
-  return _Converter(context, warnings).run(root, repairs);
+  return _convertTree(root, context, warnings, repairs);
 }
 
 /// Converts a document tree that is already built: the MOBI 6 reader (task
@@ -156,7 +164,24 @@ XhtmlConversion convertXhtmlTree(
   XmlElement root,
   XhtmlDocumentContext context, {
   int repairs = 0,
-}) => _Converter(context, <String>[]).run(root, repairs);
+}) => _convertTree(root, context, <String>[], repairs);
+
+/// Runs the converter; when the style matching budget runs out, converts
+/// the chapter again with no styles and says so.
+XhtmlConversion _convertTree(
+  XmlElement root,
+  XhtmlDocumentContext context,
+  List<String> warnings,
+  int repairs,
+) {
+  final first = _Converter(context, [...warnings], useStyles: true);
+  final result = first.run(root, repairs);
+  if (!first.stylesExhausted) return result;
+  warnings.add(
+    '${context.path}: too costly to style; converted with no styles',
+  );
+  return _Converter(context, warnings, useStyles: false).run(root, repairs);
+}
 
 /// [block] with [anchors] as its anchor ids (everything else unchanged).
 TextBlock textBlockWithAnchors(TextBlock block, List<String> anchors) =>
@@ -270,6 +295,29 @@ final RegExp _noteClass = RegExp(
   caseSensitive: false,
 );
 
+/// What [_Converter._cssEnter] changed, to undo.
+final class _CssFrame {
+  _CssFrame(this.hidden, this.stack, this.style, this.pushed);
+  final bool hidden;
+  final List<_Wrap> stack;
+  final CssStyle style;
+  final bool pushed;
+}
+
+/// Elements that are content by themselves, not containers of text: left
+/// out when `visibility: hidden`.
+const _leaves = {
+  'br',
+  'hr',
+  'img',
+  'listing',
+  'math',
+  'plaintext',
+  'pre',
+  'svg',
+  'xmp',
+};
+
 sealed class _Wrap {
   const _Wrap();
 }
@@ -315,10 +363,23 @@ final class _Truncate implements Exception {
 }
 
 final class _Converter {
-  _Converter(this._ctx, this._warnings);
+  _Converter(this._ctx, this._warnings, {required this.useStyles});
 
   final XhtmlDocumentContext _ctx;
   final List<String> _warnings;
+  final bool useStyles;
+
+  /// The rules of this document; null when it has none or styles are off.
+  CssStyleIndex? _cssIndex;
+
+  /// Style handling is on: a [CssBook] was given and styles are used.
+  bool _cssOn = false;
+  CssStyle _cssStyle = CssStyle.initial;
+  final List<CssElement> _cssChain = [];
+
+  /// True when the style matching budget ran out (the caller converts again
+  /// without styles).
+  bool get stylesExhausted => _cssIndex?.exhausted ?? false;
 
   /// Archive path to model path of each image referenced.
   final Map<String, String> _images = {};
@@ -341,8 +402,27 @@ final class _Converter {
     var truncated = false;
     try {
       final body = root.name == 'html' ? root.child('body') ?? root : root;
-      _children(body, top);
-      _flush(top);
+      var visible = true;
+      final styles = _ctx.styles;
+      if (useStyles && styles != null) {
+        _cssOn = true;
+        _cssIndex =
+            styles.indexFor(_cssSources(root)) ?? CssStyleIndex.parse('');
+        _cssIndex!.beginChapter();
+        for (final el
+            in root.name == 'html' && !identical(body, root)
+                ? [root, body]
+                : [root]) {
+          if (_cssEnter(el, el.name.toLowerCase()).hidden) {
+            visible = false;
+            break;
+          }
+        }
+      }
+      if (visible) {
+        _children(body, top);
+        _flush(top);
+      }
     } on _Truncate catch (e) {
       truncated = true;
       _warn('chapter cut short: ${e.why}');
@@ -431,7 +511,7 @@ final class _Converter {
   }
 
   void _text(String text, _Sink sink) {
-    if (text.isEmpty) return;
+    if (text.isEmpty || _cssStyle.invisible) return;
     _chars += text.length;
     if (_chars > CompanionTextLimits.maxXhtmlChapterChars) {
       throw const _Truncate('too much text');
@@ -451,6 +531,122 @@ final class _Converter {
   void _element(XmlElement e, _Sink sink) {
     final name = e.name.toLowerCase();
     if (_dropped.contains(name)) return;
+    if (!_cssOn) {
+      _elementBody(e, name, sink);
+      return;
+    }
+    final frame = _cssEnter(e, name);
+    try {
+      if (frame.hidden) return;
+      if (_cssStyle.invisible && _leaves.contains(name)) return;
+      _elementBody(e, name, sink);
+    } finally {
+      _cssLeave(frame);
+    }
+  }
+
+  // CSS (task 2.23).
+
+  /// The style sources of the document, in document order.
+  List<CssSource> _cssSources(XmlElement root) {
+    final out = <CssSource>[];
+    final todo = <XmlElement>[root];
+    var seen = 0;
+    while (todo.isNotEmpty &&
+        out.length < CompanionTextLimits.maxCssSourcesPerDocument &&
+        ++seen <= CompanionTextLimits.maxXhtmlElements) {
+      final e = todo.removeLast();
+      final name = e.name.toLowerCase();
+      if (name == 'script' || name == 'template' || name == 'noscript') {
+        continue;
+      }
+      final type = (e.attributes['type'] ?? '').trim().toLowerCase();
+      final typeOk = type.isEmpty || type == 'text/css';
+      final media = e.attributes['media'] ?? '';
+      if (name == 'style' && typeOk && cssMediaAccepted(media)) {
+        final text = e.text;
+        if (text.trim().isNotEmpty) out.add(CssSource.inline(text, _ctx.path));
+        continue;
+      }
+      if (name == 'link') {
+        final rel = (e.attributes['rel'] ?? '')
+            .toLowerCase()
+            .split(_space)
+            .toSet();
+        final href = e.attributes['href'];
+        if (rel.contains('stylesheet') &&
+            !rel.contains('alternate') &&
+            typeOk &&
+            cssMediaAccepted(media) &&
+            href != null) {
+          final path = resolveEpubHref(_ctx.path, href.trim()).path;
+          if (path == null) {
+            _warn('a remote or unusable style sheet was ignored');
+          } else {
+            out.add(CssSource.link(path));
+          }
+        }
+        continue;
+      }
+      final kids = e.elements.toList();
+      for (var i = kids.length - 1; i >= 0; i--) {
+        todo.add(kids[i]);
+      }
+    }
+    return out;
+  }
+
+  /// Computes the style of [e], makes it current and returns what to undo.
+  /// A hidden element (`display: none`) is not entered.
+  _CssFrame _cssEnter(XmlElement e, String name) {
+    if (!_cssOn) return _CssFrame(false, _stack, _cssStyle, false);
+    final index = _cssIndex!;
+    final classes = (e.attributes['class'] ?? '').trim();
+    final element = CssElement(
+      name,
+      e.attributes['id']?.trim(),
+      classes.isEmpty ? const [] : classes.split(_space).take(32).toList(),
+    );
+    final style = index.resolve(
+      element,
+      _cssChain,
+      _cssStyle,
+      inlineStyle: e.attributes['style'],
+    );
+    if (index.exhausted) throw const _Truncate('style matching too costly');
+    if (style.hidden) return _CssFrame(true, _stack, _cssStyle, false);
+    final frame = _CssFrame(false, _stack, _cssStyle, true);
+    var stack = _stack;
+    void add(TextSpanStyle s) {
+      if (stack.length >= CompanionTextLimits.maxXhtmlSpanNesting) return;
+      if (stack.any((w) => w is _StyleWrap && w.style == s)) return;
+      stack = [...stack, _StyleWrap(s)];
+    }
+
+    if (style.italic) add(TextSpanStyle.emphasis);
+    if (style.bold) add(TextSpanStyle.strong);
+    switch (style.vertical) {
+      case CssVerticalAlign.sub:
+        add(TextSpanStyle.subscript);
+      case CssVerticalAlign.superscript:
+        add(TextSpanStyle.superscript);
+      case CssVerticalAlign.baseline:
+        break;
+    }
+    _stack = stack;
+    _cssStyle = style;
+    _cssChain.add(element);
+    return frame;
+  }
+
+  void _cssLeave(_CssFrame frame) {
+    if (!frame.pushed) return;
+    _stack = frame.stack;
+    _cssStyle = frame.style;
+    _cssChain.removeLast();
+  }
+
+  void _elementBody(XmlElement e, String name, _Sink sink) {
     switch (name) {
       case 'br':
         _id(e);
@@ -627,9 +823,15 @@ final class _Converter {
       if (c is XmlElement && c.name.toLowerCase() == 'li') {
         endLoose();
         final item = _Sink(sink.depth + 1);
-        _id(c);
-        _children(c, item);
-        _flush(item);
+        final frame = _cssEnter(c, 'li');
+        try {
+          if (frame.hidden) continue;
+          _id(c);
+          _children(c, item);
+          _flush(item);
+        } finally {
+          _cssLeave(frame);
+        }
         if (item.blocks.isNotEmpty) {
           _count();
           items.add(TextListItem(item.blocks));
@@ -664,9 +866,15 @@ final class _Converter {
           _text(text, sink);
         case XmlElement(name: 'dt'):
           _flush(sink);
-          _id(c);
-          _within(_StyleWrap(TextSpanStyle.strong), c, sink);
-          _flush(sink);
+          final frame = _cssEnter(c, 'dt');
+          try {
+            if (frame.hidden) continue;
+            _id(c);
+            _within(_StyleWrap(TextSpanStyle.strong), c, sink);
+            _flush(sink);
+          } finally {
+            _cssLeave(frame);
+          }
         case XmlElement():
           _element(c, sink);
       }
@@ -682,15 +890,21 @@ final class _Converter {
       for (final c in el.children) {
         switch (c) {
           case XmlText(:final text):
-            out.write(text);
+            if (!_cssStyle.invisible) out.write(text);
           case XmlElement():
             final name = c.name.toLowerCase();
             if (_dropped.contains(name)) continue;
-            _id(c);
-            if (name == 'br') {
-              out.write('\n');
-            } else {
-              walk(c);
+            final frame = _cssEnter(c, name);
+            try {
+              if (frame.hidden) continue;
+              _id(c);
+              if (name == 'br') {
+                if (!_cssStyle.invisible) out.write('\n');
+              } else {
+                walk(c);
+              }
+            } finally {
+              _cssLeave(frame);
             }
         }
       }
@@ -719,21 +933,35 @@ final class _Converter {
     final rows = <List<TextTableCell>>[];
     var cut = false;
     void row(XmlElement tr) {
-      _id(tr);
+      final rowFrame = _cssEnter(tr, 'tr');
       final cells = <TextTableCell>[];
-      for (final c in tr.elements) {
-        final name = c.name.toLowerCase();
-        if (name != 'td' && name != 'th') continue;
-        if (cells.length >= CompanionTextLimits.maxTableColumns) {
-          cut = true;
-          break;
+      try {
+        if (rowFrame.hidden) return;
+        _id(tr);
+        for (final c in tr.elements) {
+          final name = c.name.toLowerCase();
+          if (name != 'td' && name != 'th') continue;
+          if (cells.length >= CompanionTextLimits.maxTableColumns) {
+            cut = true;
+            break;
+          }
+          final cell = _Sink(sink.depth + 1);
+          final frame = _cssEnter(c, name);
+          try {
+            if (frame.hidden) continue;
+            _id(c);
+            _children(c, cell);
+            _flush(cell);
+          } finally {
+            _cssLeave(frame);
+          }
+          _count();
+          cells.add(
+            TextTableCell(_inlineOf(cell.blocks), header: name == 'th'),
+          );
         }
-        final cell = _Sink(sink.depth + 1);
-        _id(c);
-        _children(c, cell);
-        _flush(cell);
-        _count();
-        cells.add(TextTableCell(_inlineOf(cell.blocks), header: name == 'th'));
+      } finally {
+        _cssLeave(rowFrame);
       }
       if (cells.isEmpty) return;
       if (rows.length >= CompanionTextLimits.maxTableRows) {
@@ -748,15 +976,27 @@ final class _Converter {
         case 'tr':
           row(c);
         case 'thead' || 'tbody' || 'tfoot':
-          _id(c);
-          for (final tr in c.elements) {
-            if (tr.name.toLowerCase() == 'tr') row(tr);
+          final frame = _cssEnter(c, c.name.toLowerCase());
+          try {
+            if (frame.hidden) continue;
+            _id(c);
+            for (final tr in c.elements) {
+              if (tr.name.toLowerCase() == 'tr') row(tr);
+            }
+          } finally {
+            _cssLeave(frame);
           }
         case 'caption':
           _flush(sink);
-          _id(c);
-          _children(c, sink);
-          _flush(sink);
+          final frame = _cssEnter(c, 'caption');
+          try {
+            if (frame.hidden) continue;
+            _id(c);
+            _children(c, sink);
+            _flush(sink);
+          } finally {
+            _cssLeave(frame);
+          }
         default:
           break;
       }

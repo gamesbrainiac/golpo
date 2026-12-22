@@ -155,7 +155,10 @@ enum DownloadLimitViolation {
   /// its tag, or an IV missing, misplaced or of the wrong length (the
   /// contract parser refuses these too; a descriptor built in code is
   /// checked again here).
-  contentKeyMismatch('This download cannot be unlocked.');
+  contentKeyMismatch('This download cannot be unlocked.'),
+
+  /// A `text` entry whose descriptor is not exactly one file.
+  textNeedsOneFile('A text is one file.');
 
   const DownloadLimitViolation(this.userMessage);
 

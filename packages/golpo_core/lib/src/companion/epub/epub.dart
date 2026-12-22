@@ -2,6 +2,16 @@
 /// tasks 2.3 and 2.4).
 library;
 
+export 'css_subset.dart'
+    show
+        CssAlign,
+        CssBook,
+        CssElement,
+        CssSource,
+        CssStyle,
+        CssStyleIndex,
+        CssVerticalAlign,
+        cssMediaAccepted;
 export 'epub_content_converter.dart';
 export 'epub_image_extractor.dart';
 export 'epub_package.dart';

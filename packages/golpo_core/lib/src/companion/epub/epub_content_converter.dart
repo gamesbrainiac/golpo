@@ -11,12 +11,15 @@
 /// `extractEpubImages` (task 2.5) stores them.
 library;
 
+import 'dart:convert';
+
 import '../../../library/import/import_file_system.dart';
 import '../ingest/epub_archive_guard.dart';
 import '../ingest/limits.dart';
 import '../ingest/sniff.dart' show TextRefusal;
 import '../model/text_links.dart';
 import '../model/text_model.dart';
+import 'css_subset.dart';
 import 'epub_package.dart';
 import 'epub_package_reader.dart' show readStagedEpubFile;
 import 'xhtml_converter.dart';
@@ -24,7 +27,9 @@ import 'xml_reader.dart';
 
 /// The version of the EPUB converter (column `converted_version`, design
 /// D7): raise it when the output for the same book changes.
-const epubConverterVersion = 1;
+///
+/// 2: the CSS subset (task 2.23) styles the text and omits hidden content.
+const epubConverterVersion = 2;
 
 /// One image the chapters reference: the model [path] (`img/<name>`) and
 /// the staged [archivePath] it comes from.
@@ -199,6 +204,7 @@ Future<EpubContentResult> convertEpubContent({
   );
   final chapters = <TextChapter>[];
   final failures = <EpubChapterFailure>[];
+  final sheets = <String, String>{};
   final truncated = <String>[];
   final usedImages = <String>[];
   final warnings = <String>[];
@@ -207,6 +213,40 @@ Future<EpubContentResult> convertEpubContent({
       warnings.add(message);
     }
   }
+
+  // The book's local style sheets, read up to the per-book byte limit; the
+  // converter never reads any other file for CSS and fetches nothing.
+  var cssBytes = 0;
+  for (final item in package.manifest) {
+    final path = item.path;
+    if (path == null ||
+        item.mediaType.toLowerCase() != 'text/css' ||
+        sheets.containsKey(path)) {
+      continue;
+    }
+    final file = files[path];
+    if (file == null) continue;
+    try {
+      final bytes = await readStagedEpubFile(
+        fileSystem,
+        file,
+        CompanionTextLimits.maxStylesheetBytes,
+      );
+      if (bytes == null) {
+        warn('$path: style sheet over the size limit; ignored');
+        continue;
+      }
+      cssBytes += bytes.length;
+      if (cssBytes > CompanionTextLimits.maxCssBytesPerBook) {
+        warn('too much CSS in the book; the remaining sheets are ignored');
+        break;
+      }
+      sheets[path] = utf8.decode(bytes, allowMalformed: true);
+    } on Object {
+      continue;
+    }
+  }
+  final styles = CssBook(readSheet: (path) => sheets[path]);
 
   for (final doc in package.spine) {
     if (!doc.linear) continue;
@@ -259,6 +299,7 @@ Future<EpubContentResult> convertEpubContent({
           chapterId: doc.chapterId,
           chapterIdOfPath: context.chapterIdOfPath,
           imageOfPath: context.imageOfPath,
+          styles: styles,
         ),
       );
       result.warnings.forEach(warn);
@@ -285,6 +326,7 @@ Future<EpubContentResult> convertEpubContent({
       }
     }
   }
+  styles.warnings.forEach(warn);
   final links = resolveBookLinks(chapters);
   final linkWarning = links.warning;
   if (linkWarning != null) warn(linkWarning);

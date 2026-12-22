@@ -213,6 +213,7 @@ final class DownloadManagerRig {
     int? freeBytes,
     ImportFileSystem? fileSystem,
     HandoffHandler? audiobookHandler,
+    HandoffHandler? textHandler,
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
        finisher = finisher ?? StubFileFinisher(),
        freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes),
@@ -227,7 +228,7 @@ final class DownloadManagerRig {
     store = wrapStore == null ? drift : wrapStore(drift);
     registry
       ..register(DownloadKind.audiobook, audiobookHandler ?? audiobooks)
-      ..register(DownloadKind.text, texts);
+      ..register(DownloadKind.text, textHandler ?? texts);
     _newManager = () => DownloadManager(
       store: store,
       engine: transferEngine ?? engine,
