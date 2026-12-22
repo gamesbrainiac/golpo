@@ -35,3 +35,20 @@ Special files:
   chapters" and the whole-book switch off by default.
 - `large-500-by-500.json` stores a `generate` recipe instead of 1,000 titles; the
   performance test builds the lists from it.
+
+## Real-world fixtures (`real-world/`)
+
+Chapter lists of well-known public-domain books, audio side in the style of LibriVox
+recordings and text side in the style of Project Gutenberg editions. They were written from
+memory, not fetched, and no book text is included beyond chapter titles. They live in a
+subfolder so the loaders and tests above (which read only the top-level files) do not pick
+them up; `test/companion/matching/golden_test.dart` runs them. Same format as above, plus:
+
+| Key | Meaning |
+| --- | --- |
+| `source` | Where the list came from: always "written from memory, not fetched", with the parts the author is less sure of |
+| `knownLimitation` | `true` when the real pairing is many-to-one (one audio section covering several text chapters). `expected` then records what the one-to-one aligner should do (match the first chapter of each group, leave the rest unmatched), not an ideal |
+
+`expected` is what a careful human would say is right. Where the aligner disagrees, the test
+asserts the exact differences (`_knownDisagreements` in `golden_test.dart`) instead of
+editing `expected`, so a fix to the aligner makes that test fail until the entry is removed.
