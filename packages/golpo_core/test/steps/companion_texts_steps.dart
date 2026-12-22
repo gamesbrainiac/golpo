@@ -555,11 +555,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       await d.finish();
     })
     ..define(
-      'each remaining result shows its {string} size when known',
-      (ctx, args) =>
-          _pending('each remaining result shows its {string} size when known'),
-    )
-    ..define(
       'it shows an audio line of {int} MB and a {string} line of {int} MB separately',
       (ctx, args) {
         final book = ctx.state[_storageViewKey] as BookStorage?;
@@ -621,10 +616,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       }
     })
     ..define(
-      'only results offering {string} remain',
-      (ctx, args) => _pending('only results offering {string} remain'),
-    )
-    ..define(
       'parsing is refused for that file without expanding the entities',
       (ctx, args) async {
         final s = _link(ctx);
@@ -647,18 +638,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       );
       expect(await _guardWorld(ctx)!.fs.list(_guardStaging), isEmpty);
     })
-    ..define(
-      'the Link a text search for {string} is answered by both plugins',
-      (ctx, args) => _pending(
-        'the Link a text search for {string} is answered by both plugins',
-      ),
-    )
-    ..define(
-      'the Link a text search for {string} is answered with results in the formats {string} and {string}',
-      (ctx, args) => _pending(
-        'the Link a text search for {string} is answered with results in the formats {string} and {string}',
-      ),
-    )
     ..define('the backup contains no text file bytes', (ctx, args) {
       final zip = readZip(Uint8List.fromList(_backup(ctx).backup!));
       for (final name in zip.keys) {
@@ -722,12 +701,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       (ctx, args) =>
           expect(_decodedText(ctx).text.startsWith('\uFEFF'), isFalse),
     )
-    ..define(
-      'the enabled texts plugins {string} and {string} in that order',
-      (ctx, args) => _pending(
-        'the enabled texts plugins {string} and {string} in that order',
-      ),
-    )
     ..define('the free space is {int} MB', (ctx, args) {
       _link(ctx).w.freeSpace.bytes = (args[0]! as int) * _megabyte;
     })
@@ -776,23 +749,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
     ..define(
       'the plugin {string} is installed on a new device',
       (ctx, args) => _backup(ctx).installedPlugins.add(args[0]! as String),
-    )
-    ..define(
-      'the results are in {int} sections named {string} and {string} in plugin management order',
-      (ctx, args) => _pending(
-        'the results are in {int} sections named {string} and {string} in plugin management order',
-      ),
-    )
-    ..define(
-      'the search state has the section {string} with results badged {string}',
-      (ctx, args) => _pending(
-        'the search state has the section {string} with results badged {string}',
-      ),
-    )
-    ..define(
-      'the section {string} comes after the section of {string}',
-      (ctx, args) =>
-          _pending('the section {string} comes after the section of {string}'),
     )
     ..define('the text file and the derived data are removed', (
       ctx,
@@ -984,10 +940,6 @@ void registerCompanionTextsSteps(StepRegistry registry) {
       );
       ctx.state[_storageViewKey] = await usage.bookUsage(bookId);
     })
-    ..define(
-      'the user selects the format filter {string}',
-      (ctx, args) => _pending('the user selects the format filter {string}'),
-    )
     ..define('the book {string} has no companion text', (ctx, args) async {
       final s = _link(ctx);
       final bookId = await s.book(args[0]! as String);

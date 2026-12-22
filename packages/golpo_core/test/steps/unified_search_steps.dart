@@ -174,6 +174,17 @@ final class _QueryWorld {
   String? tappedSection;
   List<String> rowsBeforeTap = const [];
 
+  /// The format filter the Link a text screen has selected.
+  TextFormatFilter formatFilter = TextFormatFilter.all;
+
+  /// What each text plugin answers when a scenario scripts it: (id, title,
+  /// format, size) rows; the fixture's text otherwise.
+  final Map<String, List<(String, String, TextFormat, int?)>> scriptedTexts =
+      {};
+
+  /// The text sections of the state, filtered as the screen has them.
+  TextSearchView get textView => TextSearchView.of(state, filter: formatFilter);
+
   /// Adds the enabled texts plugin [name] (its fixture, else the
   /// Project Gutenberg one) answering one free text through the real
   /// [TextSearchSource] over a scripted [TextSearchPort].
@@ -194,18 +205,28 @@ final class _QueryWorld {
       clock: clock,
       sequence: sequence,
       latency: fixture.latency,
-      answer: (query, page) => textPageOf([
-        for (final t in texts.cast<Map<String, Object?>>())
-          TextItem(
-            id: t['id']! as String,
-            title: t['title']! as String,
-            authors: (t['authors']! as List).cast<String>(),
-            formats: const [
-              TextFormatOffer(format: TextFormat.epub),
-              TextFormatOffer(format: TextFormat.txt),
-            ],
-          ),
-      ]),
+      answer: (query, page) => scriptedTexts[name] != null
+          ? textPageOf([
+              for (final (id, title, format, size) in scriptedTexts[name]!)
+                TextItem(
+                  id: id,
+                  title: title,
+                  authors: const ['Bram Stoker'],
+                  formats: [TextFormatOffer(format: format, sizeBytes: size)],
+                ),
+            ])
+          : textPageOf([
+              for (final t in texts.cast<Map<String, Object?>>())
+                TextItem(
+                  id: t['id']! as String,
+                  title: t['title']! as String,
+                  authors: (t['authors']! as List).cast<String>(),
+                  formats: const [
+                    TextFormatOffer(format: TextFormat.epub),
+                    TextFormatOffer(format: TextFormat.txt),
+                  ],
+                ),
+            ]),
       log: searchLog,
     );
     plugins[name] = fake;
@@ -792,6 +813,114 @@ void registerUnifiedSearchSteps(StepRegistry registry) {
       _world(ctx)
         ..addPlugin(args[0]! as String)
         ..addPlugin(args[1]! as String);
+    })
+    ..define('the enabled texts plugins {string} and {string} in that order', (
+      ctx,
+      args,
+    ) {
+      _world(ctx)
+        ..addTextPlugin(args[0]! as String)
+        ..addTextPlugin(args[1]! as String);
+    })
+    ..define(
+      'the Link a text search for {string} is answered by both plugins',
+      (ctx, args) async {
+        final w = _world(ctx);
+        w.controller.submit(args[0]! as String);
+        await settle();
+        await w.allFinished();
+      },
+    )
+    ..define(
+      'the Link a text search for {string} is answered with results in the formats {string} and {string}',
+      (ctx, args) async {
+        final w = _world(ctx);
+        final formats = [
+          for (final i in [1, 2])
+            TextFormat.fromWireName((args[i]! as String).toLowerCase())!,
+        ];
+        // The plugin's answer: one text per format, sizes known for EPUB.
+        w.scriptedTexts[w.plugins.keys.single] = [
+          for (var i = 0; i < formats.length; i++)
+            (
+              'text-$i',
+              'Dracula ${formats[i].wireName}',
+              formats[i],
+              formats[i] == TextFormat.epub ? 1100000 : 800000,
+            ),
+        ];
+        w.controller.submit(args[0]! as String);
+        await settle();
+        await w.allFinished();
+      },
+    )
+    ..define('the user selects the format filter {string}', (ctx, args) {
+      _world(ctx).formatFilter = TextFormatFilter.values.byName(
+        (args[0]! as String).toLowerCase(),
+      );
+    })
+    ..define('only results offering {string} remain', (ctx, args) {
+      final format = TextFormat.fromWireName(
+        (args[0]! as String).toLowerCase(),
+      );
+      final rows = [for (final s in _world(ctx).textView.sections) ...s.rows];
+      expect(rows, isNotEmpty);
+      for (final r in rows) {
+        expect(r.result.formatOffers.map((o) => o.format), contains(format));
+      }
+      expect(
+        rows.map((r) => r.result.formatOffers.map((o) => o.format).toList()),
+        everyElement(contains(format)),
+      );
+      expect(rows, hasLength(1), reason: 'the other format was filtered out');
+    })
+    ..define('each remaining result shows its {string} size when known', (
+      ctx,
+      args,
+    ) {
+      final format = TextFormat.fromWireName(
+        (args[0]! as String).toLowerCase(),
+      );
+      for (final s in _world(ctx).textView.sections) {
+        for (final r in s.rows) {
+          expect(r.offer.format, format);
+          expect(r.offer.sizeBytes, isNotNull);
+          expect(r.offer.sizeBytes, 1100000);
+        }
+      }
+    })
+    ..define(
+      'the results are in {int} sections named {string} and {string} in plugin management order',
+      (ctx, args) {
+        final sections = _world(ctx).textView.sections;
+        expect(sections, hasLength(args[0]! as int));
+        expect(sections.map((s) => s.source.displayName), [args[1], args[2]]);
+        for (final s in sections) {
+          expect(s.state.status, SourceStatus.results);
+        }
+      },
+    )
+    ..define(
+      'the search state has the section {string} with results badged {string}',
+      (ctx, args) async {
+        final w = _world(ctx);
+        final section = await w.finished(args[0]! as String);
+        expect(section.status, SourceStatus.results);
+        for (final r in section.results) {
+          expect(r.badge?.label, args[1]);
+        }
+      },
+    )
+    ..define('the section {string} comes after the section of {string}', (
+      ctx,
+      args,
+    ) {
+      final w = _world(ctx);
+      final ids = [for (final s in w.state.sections) s.source.id];
+      final mine = ids.indexOf(w.source(args[0]! as String).source.id);
+      final other = ids.indexOf(w.source(args[1]! as String).source.id);
+      expect(other, isNonNegative, reason: 'no section of ${args[1]}');
+      expect(mine, greaterThan(other), reason: '$ids');
     })
     ..define('the enabled texts plugin {string}', (ctx, args) {
       _world(ctx).addTextPlugin(args[0]! as String);

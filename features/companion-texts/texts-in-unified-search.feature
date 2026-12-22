@@ -3,7 +3,6 @@ Feature: Texts in unified search
   The Search tab queries enabled texts plugins and shows their results in a
   section per plugin below the audiobook sections.
 
-  @wip @TXT-116
   Scenario: Text section appears
     Given the enabled search plugin "Fast Store"
     And the enabled texts plugin "Project Gutenberg"

@@ -23,6 +23,7 @@ final class SearchResultVm {
     this.libraryBookId,
     this.libraryMatch,
     this.formats = const [],
+    this.formatOffers = const [],
   });
 
   /// From a validated text item: the "Free text" badge, the offered formats
@@ -39,6 +40,7 @@ final class SearchResultVm {
           for (final offer in item.formats)
             SearchStrings.formatName(offer.format),
         ]),
+        formatOffers: List.unmodifiable(item.formats),
       );
 
   /// From a validated plugin item (the validator already dropped price items
@@ -93,6 +95,10 @@ final class SearchResultVm {
   /// audiobook row.
   final List<String> formats;
 
+  /// The formats of a text result with their sizes (null when unknown), in
+  /// the plugin's order; empty for an audiobook row.
+  final List<TextFormatOffer> formatOffers;
+
   /// Whether this row is a text result.
   bool get isText => source.kind == SearchSourceKind.text;
 
@@ -127,6 +133,7 @@ final class SearchResultVm {
         : libraryBookId,
     libraryMatch: match.kind,
     formats: formats,
+    formatOffers: formatOffers,
   );
 
   /// The row's accessibility label: title, authors, source and badge, each
@@ -155,6 +162,7 @@ final class SearchResultVm {
       other.coverPath == coverPath &&
       other.badge == badge &&
       _same(other.formats, formats) &&
+      _same(other.formatOffers, formatOffers) &&
       other.libraryBookId == libraryBookId &&
       other.libraryMatch == libraryMatch;
 
@@ -170,6 +178,7 @@ final class SearchResultVm {
     coverPath,
     badge,
     Object.hashAll(formats),
+    Object.hashAll(formatOffers),
     libraryBookId,
     libraryMatch,
   );
@@ -178,7 +187,7 @@ final class SearchResultVm {
   String toString() => 'SearchResultVm(${source.id}, $itemId, "$title")';
 }
 
-bool _same(List<String> a, List<String> b) {
+bool _same<T>(List<T> a, List<T> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
     if (a[i] != b[i]) return false;
