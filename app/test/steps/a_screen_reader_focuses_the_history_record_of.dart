@@ -1,12 +1,11 @@
 import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
-
 import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart'
     show detailListKey;
 
-import '../support/plugin_ui_harness.dart';
 import '../support/player_ui_harness.dart';
+import '../support/plugin_ui_harness.dart';
 import '../support/shell_harness.dart';
 
 /// Usage: a screen reader focuses the history record of {'Dracula'}
