@@ -20,6 +20,15 @@ Read this before starting a board task. The lead's task message adds the task-sp
 - `heartbeat <TASK-ID>` about every 20 minutes (the lease is 45 minutes).
 - End: `check <TASK-ID> 1`, `check <TASK-ID> 2`, `log <TASK-ID> "<one line>"`, `done <TASK-ID>`.
 
+## Finding code: use codegraph first
+The repo is indexed by codegraph (a local code graph; CLI `codegraph`, version 1.6.7, telemetry off). Use it BEFORE grep, `find` or reading whole files when you need to locate a symbol, see who calls something, or judge what a change touches: one query replaces several searches and file reads. The index lives in the main checkout and describes `main`, so from a worktree always pass `-p /Users/nafiul/Code/golpo`:
+- `codegraph query <name> -p /Users/nafiul/Code/golpo --limit 10` (find a class, function or method by name; `--kind class|function|method`)
+- `codegraph callers <symbol> -p /Users/nafiul/Code/golpo` and `codegraph callees <symbol> -p ...` (who calls it, what it calls)
+- `codegraph impact <symbol> -p /Users/nafiul/Code/golpo` (what is affected by changing it: check this before editing a shared type)
+- `codegraph affected <files...> -p /Users/nafiul/Code/golpo` (test files touched by a change: run those first, before the full gate)
+- `codegraph explore "<question>" -p /Users/nafiul/Code/golpo` (source and call paths for a topic in one answer; it is long, about 25 KB, so use it once at the start of a task, not repeatedly)
+Then read only the files and line ranges the answer names. The index does not see your worktree's uncommitted edits or files that are new on your branch: for those, read the file directly. Generated files (`*.g.dart`) appear in results: ignore them. Never run `codegraph init`, `index`, `sync`, `install` or `upgrade` (the lead keeps the index current), and never create a `.codegraph/` folder in a worktree. If the command is missing or errors, fall back to grep and say so in your report.
+
 ## Project facts
 - Decisions are in `openspec/config.yaml` (read "BDD:", "Method: BDD" and "Decisions made during implementation"); each change has `openspec/changes/<change>/design.md` (binding), `specs/<capability>/spec.md` and `tasks.md`. Board id `PLY-106` is task 1.6 of `add-playback`; prefixes: FND bootstrap-foundation, LIB add-library, PLY add-playback, PLG add-plugin-runtime, REF add-reference-plugins, SRD add-search-and-downloads, TXT add-companion-texts, OPN add-open-distribution.
 - Packages: `app/` (Flutter; tests run from inside `app/`; this Flutter 3.50 uses the separate `material_ui` package, go_router 18, flutter_riverpod 3: read real APIs in the pub cache instead of relying on memory), `packages/golpo_core` (pure Dart: no Flutter imports), `packages/golpo_plugin_host`, `packages/golpo_bdd` (dev-only BDD runner and step registry).
