@@ -446,6 +446,8 @@ agents:
   ply-409: { model: sonnet, role: builder }
   srd-312: { model: sonnet, role: builder }
   lib-113: { model: sonnet, role: builder }
+  txt-113: { model: sonnet, role: builder }
+  txt-203: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8473,12 +8475,12 @@ Log:
 ### SRD-212 Add the acquisition history list to the plugin detail screen with accessible record sentences
 status: doing
 agent: srd-212
-lease: 2026-12-22T03:54:05Z
+lease: 2026-12-22T04:20:42Z
 depends: SRD-202, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
-updated: 2026-12-22T03:09:05Z
+updated: 2026-12-22T03:35:42Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.12. Model tier: haiku.
 
@@ -8492,6 +8494,7 @@ Log:
 - 2026-12-22T02:34:17Z srd-212: heartbeat
 - 2026-12-22T02:53:35Z srd-212: heartbeat
 - 2026-12-22T03:09:05Z srd-212: heartbeat
+- 2026-12-22T03:35:42Z srd-212: heartbeat
 
 ### SRD-213 Accessibility and layout pass on the detail screen: reading order, sticky action at 200% text, 320 pt width, polite announcements
 status: done
@@ -12078,17 +12081,24 @@ Log:
 - 2026-12-22T03:07:51Z lead: done
 
 ### TXT-203 Implement the EPUB package reader: container, package document, spine, manifest, navigation document and NCX table of contents with spine fallback, XML parsing with DTD and external entities disabled
-status: backlog
+status: doing
+agent: txt-203
+lease: 2026-12-22T04:00:58Z
 depends: TXT-202, TXT-104
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-22T03:15:58Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/epub_package_test.dart passes for EPUB 2, EPUB 3 and the missing-navigation case
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T03:15:54Z txt-203: claimed
+- 2026-12-22T03:15:58Z txt-203: heartbeat
 
 ### TXT-204 Implement the XHTML to model converter for structure and inline spans, dropping scripts, frames, objects, forms, event attributes and remote URLs so the model cannot express them
 status: backlog
