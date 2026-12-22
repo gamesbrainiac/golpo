@@ -72,6 +72,14 @@ final downloadPathsProvider = FutureProvider<DownloadPaths>((ref) async {
   return DownloadPaths(p.join(root.path, downloadsDirectoryName));
 });
 
+/// The clock of the download store's timestamps. Separate from
+/// [downloadsOptionsProvider] so that opening the player never builds the
+/// downloads options (which need the platform free-space probe). Tests that
+/// replace the options clock replace this one too.
+final downloadsStoreClockProvider = Provider<Clock>(
+  (ref) => const SystemClock(),
+);
+
 /// The ONE download store of the scope, observed: the manager and the
 /// Downloads tab use it, and the book source of the player follows its
 /// changes. Closed with the scope.
@@ -79,9 +87,8 @@ final downloadsObservedStoreProvider = FutureProvider<ObservedDownloadStore>((
   ref,
 ) async {
   final database = await ref.watch(libraryDatabaseProvider.future);
-  final options = ref.watch(downloadsOptionsProvider);
   final store = ObservedDownloadStore(
-    DriftDownloadStore(database, clock: options.clock),
+    DriftDownloadStore(database, clock: ref.watch(downloadsStoreClockProvider)),
   );
   ref.onDispose(() => unawaited(store.close()));
   return store;

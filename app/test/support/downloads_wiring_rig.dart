@@ -207,6 +207,7 @@ final class WiringRig {
           (ref) async => const PluginHostUnavailable(startFailedReason),
         ),
         downloadsPluginSideProvider.overrideWith((ref) async => plugins),
+        downloadsStoreClockProvider.overrideWithValue(clock),
         downloadsOptionsProvider.overrideWithValue(
           DownloadsOptions(
             transferPolicy: const LoopbackTransferPolicy(),

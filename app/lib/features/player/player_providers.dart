@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/library_first_book_source.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/audio_session_adapter.dart';
@@ -102,7 +103,7 @@ final bookSourceProvider = FutureProvider<BookSource>((ref) async {
   final library = await ref.watch(libraryBookSourceProvider.future);
   final store = await ref.watch(downloadsObservedStoreProvider.future);
   final paths = await ref.watch(downloadPathsProvider.future);
-  final source = DownloadBookSource(
+  final downloads = DownloadBookSource(
     store: store,
     changes: store.changes,
     paths: paths,
@@ -110,6 +111,7 @@ final bookSourceProvider = FutureProvider<BookSource>((ref) async {
     clock: ref.watch(playbackClockProvider),
     library: library,
   );
+  final source = LibraryFirstBookSource(library: library, downloads: downloads);
   ref.onDispose(() => unawaited(source.dispose()));
   return source;
 });
