@@ -8635,17 +8635,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-216 Add Settings, Acquisition history listing records of removed plugins with accessible sentences
-status: backlog
+status: done
 depends: SRD-202, SRD-212
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, book acquisition
+updated: 2026-12-22T12:18:57Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 2.16. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/settings/acquisition_history_test.dart` passes including a removed plugin
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/settings/acquisition_history_test.dart` passes including a removed plugin
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T12:18:53Z srd-216: checked acceptance item 1
+- 2026-12-22T12:18:56Z srd-216: checked acceptance item 2
+- 2026-12-22T12:18:57Z srd-216: Settings > Acquisition history screen (all plugins' records, removed-plugin groups, 200 cap); make check green on merged tree
+- 2026-12-22T12:18:57Z srd-216: done
 
 ### SRD-301 Write `features/downloads/*.feature` for every downloads spec scenario (tagged @downloads) with failing step definitions, and add `tools/fake-range-server/` (range, validators, throttling, fault injection) run in podman
 status: done
