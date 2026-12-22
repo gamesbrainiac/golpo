@@ -43,6 +43,22 @@ abstract interface class HandoffHandler {
   Future<void> handOff(HandoffRequest request);
 }
 
+/// A handler refuses for good: the entry goes to needs-attention with [code]
+/// (and [fix], the manager's retry fix when null) and its files stay. Any
+/// other error thrown by a handler gets the manager's `handoff-failed` code.
+final class HandoffRefused implements Exception {
+  const HandoffRefused(this.code, {this.fix});
+
+  /// Stable code of why the destination refused.
+  final String code;
+
+  /// Stable code of the fix to offer; null for the default (retry).
+  final String? fix;
+
+  @override
+  String toString() => 'HandoffRefused($code)';
+}
+
 /// No handler is registered for [kind].
 final class UnknownHandoffKind implements Exception {
   const UnknownHandoffKind(this.kind);
