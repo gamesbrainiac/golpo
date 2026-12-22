@@ -1,0 +1,221 @@
+{
+  "scenarios": [
+    "Matching by title"
+  ],
+  "description": "Three parts of four chapters. Chapter numbers restart in each part, so the title alone is ambiguous; the monotonic order decides. Part headings in the text are unmatched.",
+  "audio": [
+    {
+      "index": 1,
+      "title": "Part 1, Chapter 1"
+    },
+    {
+      "index": 2,
+      "title": "Part 1, Chapter 2"
+    },
+    {
+      "index": 3,
+      "title": "Part 1, Chapter 3"
+    },
+    {
+      "index": 4,
+      "title": "Part 1, Chapter 4"
+    },
+    {
+      "index": 5,
+      "title": "Part 2, Chapter 1"
+    },
+    {
+      "index": 6,
+      "title": "Part 2, Chapter 2"
+    },
+    {
+      "index": 7,
+      "title": "Part 2, Chapter 3"
+    },
+    {
+      "index": 8,
+      "title": "Part 2, Chapter 4"
+    },
+    {
+      "index": 9,
+      "title": "Part 3, Chapter 1"
+    },
+    {
+      "index": 10,
+      "title": "Part 3, Chapter 2"
+    },
+    {
+      "index": 11,
+      "title": "Part 3, Chapter 3"
+    },
+    {
+      "index": 12,
+      "title": "Part 3, Chapter 4"
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "PART I",
+      "kind": "part"
+    },
+    {
+      "index": 2,
+      "title": "Chapter 1",
+      "kind": "chapter",
+      "part": 1
+    },
+    {
+      "index": 3,
+      "title": "Chapter 2",
+      "kind": "chapter",
+      "part": 1
+    },
+    {
+      "index": 4,
+      "title": "Chapter 3",
+      "kind": "chapter",
+      "part": 1
+    },
+    {
+      "index": 5,
+      "title": "Chapter 4",
+      "kind": "chapter",
+      "part": 1
+    },
+    {
+      "index": 6,
+      "title": "PART II",
+      "kind": "part"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 1",
+      "kind": "chapter",
+      "part": 2
+    },
+    {
+      "index": 8,
+      "title": "Chapter 2",
+      "kind": "chapter",
+      "part": 2
+    },
+    {
+      "index": 9,
+      "title": "Chapter 3",
+      "kind": "chapter",
+      "part": 2
+    },
+    {
+      "index": 10,
+      "title": "Chapter 4",
+      "kind": "chapter",
+      "part": 2
+    },
+    {
+      "index": 11,
+      "title": "PART III",
+      "kind": "part"
+    },
+    {
+      "index": 12,
+      "title": "Chapter 1",
+      "kind": "chapter",
+      "part": 3
+    },
+    {
+      "index": 13,
+      "title": "Chapter 2",
+      "kind": "chapter",
+      "part": 3
+    },
+    {
+      "index": 14,
+      "title": "Chapter 3",
+      "kind": "chapter",
+      "part": 3
+    },
+    {
+      "index": 15,
+      "title": "Chapter 4",
+      "kind": "chapter",
+      "part": 3
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 1,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 13,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 14,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 15,
+        "confidence": "confident"
+      }
+    ],
+    "unmatchedText": [
+      1,
+      6,
+      11
+    ],
+    "summary": {
+      "text": "12 of 12 audio chapters matched",
+      "matched": 12,
+      "total": 12,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

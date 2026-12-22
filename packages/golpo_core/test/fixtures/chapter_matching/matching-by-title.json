@@ -1,0 +1,358 @@
+{
+  "scenarios": [
+    "Matching by title",
+    "Full match"
+  ],
+  "description": "Audio \"Chapter 1\"..\"Chapter 24\" against text \"CHAPTER I.\" to \"CHAPTER XXIV.\": same count, same order, numerals in two styles.",
+  "audio": [
+    {
+      "index": 1,
+      "title": "Chapter 1"
+    },
+    {
+      "index": 2,
+      "title": "Chapter 2"
+    },
+    {
+      "index": 3,
+      "title": "Chapter 3"
+    },
+    {
+      "index": 4,
+      "title": "Chapter 4"
+    },
+    {
+      "index": 5,
+      "title": "Chapter 5"
+    },
+    {
+      "index": 6,
+      "title": "Chapter 6"
+    },
+    {
+      "index": 7,
+      "title": "Chapter 7"
+    },
+    {
+      "index": 8,
+      "title": "Chapter 8"
+    },
+    {
+      "index": 9,
+      "title": "Chapter 9"
+    },
+    {
+      "index": 10,
+      "title": "Chapter 10"
+    },
+    {
+      "index": 11,
+      "title": "Chapter 11"
+    },
+    {
+      "index": 12,
+      "title": "Chapter 12"
+    },
+    {
+      "index": 13,
+      "title": "Chapter 13"
+    },
+    {
+      "index": 14,
+      "title": "Chapter 14"
+    },
+    {
+      "index": 15,
+      "title": "Chapter 15"
+    },
+    {
+      "index": 16,
+      "title": "Chapter 16"
+    },
+    {
+      "index": 17,
+      "title": "Chapter 17"
+    },
+    {
+      "index": 18,
+      "title": "Chapter 18"
+    },
+    {
+      "index": 19,
+      "title": "Chapter 19"
+    },
+    {
+      "index": 20,
+      "title": "Chapter 20"
+    },
+    {
+      "index": 21,
+      "title": "Chapter 21"
+    },
+    {
+      "index": 22,
+      "title": "Chapter 22"
+    },
+    {
+      "index": 23,
+      "title": "Chapter 23"
+    },
+    {
+      "index": 24,
+      "title": "Chapter 24"
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "CHAPTER I.",
+      "kind": "chapter"
+    },
+    {
+      "index": 2,
+      "title": "CHAPTER II.",
+      "kind": "chapter"
+    },
+    {
+      "index": 3,
+      "title": "CHAPTER III.",
+      "kind": "chapter"
+    },
+    {
+      "index": 4,
+      "title": "CHAPTER IV.",
+      "kind": "chapter"
+    },
+    {
+      "index": 5,
+      "title": "CHAPTER V.",
+      "kind": "chapter"
+    },
+    {
+      "index": 6,
+      "title": "CHAPTER VI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 7,
+      "title": "CHAPTER VII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 8,
+      "title": "CHAPTER VIII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 9,
+      "title": "CHAPTER IX.",
+      "kind": "chapter"
+    },
+    {
+      "index": 10,
+      "title": "CHAPTER X.",
+      "kind": "chapter"
+    },
+    {
+      "index": 11,
+      "title": "CHAPTER XI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 12,
+      "title": "CHAPTER XII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 13,
+      "title": "CHAPTER XIII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 14,
+      "title": "CHAPTER XIV.",
+      "kind": "chapter"
+    },
+    {
+      "index": 15,
+      "title": "CHAPTER XV.",
+      "kind": "chapter"
+    },
+    {
+      "index": 16,
+      "title": "CHAPTER XVI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 17,
+      "title": "CHAPTER XVII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 18,
+      "title": "CHAPTER XVIII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 19,
+      "title": "CHAPTER XIX.",
+      "kind": "chapter"
+    },
+    {
+      "index": 20,
+      "title": "CHAPTER XX.",
+      "kind": "chapter"
+    },
+    {
+      "index": 21,
+      "title": "CHAPTER XXI.",
+      "kind": "chapter"
+    },
+    {
+      "index": 22,
+      "title": "CHAPTER XXII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 23,
+      "title": "CHAPTER XXIII.",
+      "kind": "chapter"
+    },
+    {
+      "index": 24,
+      "title": "CHAPTER XXIV.",
+      "kind": "chapter"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 1,
+        "text": 1,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 2,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 3,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 5,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 7,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 10,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 13,
+        "text": 13,
+        "confidence": "confident"
+      },
+      {
+        "audio": 14,
+        "text": 14,
+        "confidence": "confident"
+      },
+      {
+        "audio": 15,
+        "text": 15,
+        "confidence": "confident"
+      },
+      {
+        "audio": 16,
+        "text": 16,
+        "confidence": "confident"
+      },
+      {
+        "audio": 17,
+        "text": 17,
+        "confidence": "confident"
+      },
+      {
+        "audio": 18,
+        "text": 18,
+        "confidence": "confident"
+      },
+      {
+        "audio": 19,
+        "text": 19,
+        "confidence": "confident"
+      },
+      {
+        "audio": 20,
+        "text": 20,
+        "confidence": "confident"
+      },
+      {
+        "audio": 21,
+        "text": 21,
+        "confidence": "confident"
+      },
+      {
+        "audio": 22,
+        "text": 22,
+        "confidence": "confident"
+      },
+      {
+        "audio": 23,
+        "text": 23,
+        "confidence": "confident"
+      },
+      {
+        "audio": 24,
+        "text": 24,
+        "confidence": "confident"
+      }
+    ],
+    "summary": {
+      "text": "24 of 24 audio chapters matched",
+      "matched": 24,
+      "total": 24,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

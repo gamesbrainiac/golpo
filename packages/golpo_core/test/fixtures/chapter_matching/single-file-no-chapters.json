@@ -1,0 +1,189 @@
+{
+  "scenarios": [
+    "Single file, no chapters",
+    "Opting in to the whole-book estimate",
+    "Opting out again",
+    "Whole-book estimate can be corrected"
+  ],
+  "description": "A one-file audiobook without chapters and a 27-chapter text. No chapter matching is attempted; the whole-book estimate switch is off by default.",
+  "audio": [
+    {
+      "index": 1,
+      "title": "whole-book.m4b",
+      "source": "single-file",
+      "durationMs": 39600000
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "CHAPTER I.",
+      "kind": "chapter",
+      "words": 3050
+    },
+    {
+      "index": 2,
+      "title": "CHAPTER II.",
+      "kind": "chapter",
+      "words": 3100
+    },
+    {
+      "index": 3,
+      "title": "CHAPTER III.",
+      "kind": "chapter",
+      "words": 3150
+    },
+    {
+      "index": 4,
+      "title": "CHAPTER IV.",
+      "kind": "chapter",
+      "words": 3200
+    },
+    {
+      "index": 5,
+      "title": "CHAPTER V.",
+      "kind": "chapter",
+      "words": 3250
+    },
+    {
+      "index": 6,
+      "title": "CHAPTER VI.",
+      "kind": "chapter",
+      "words": 3300
+    },
+    {
+      "index": 7,
+      "title": "CHAPTER VII.",
+      "kind": "chapter",
+      "words": 3350
+    },
+    {
+      "index": 8,
+      "title": "CHAPTER VIII.",
+      "kind": "chapter",
+      "words": 3400
+    },
+    {
+      "index": 9,
+      "title": "CHAPTER IX.",
+      "kind": "chapter",
+      "words": 3450
+    },
+    {
+      "index": 10,
+      "title": "CHAPTER X.",
+      "kind": "chapter",
+      "words": 3500
+    },
+    {
+      "index": 11,
+      "title": "CHAPTER XI.",
+      "kind": "chapter",
+      "words": 3550
+    },
+    {
+      "index": 12,
+      "title": "CHAPTER XII.",
+      "kind": "chapter",
+      "words": 3600
+    },
+    {
+      "index": 13,
+      "title": "CHAPTER XIII.",
+      "kind": "chapter",
+      "words": 3650
+    },
+    {
+      "index": 14,
+      "title": "CHAPTER XIV.",
+      "kind": "chapter",
+      "words": 3700
+    },
+    {
+      "index": 15,
+      "title": "CHAPTER XV.",
+      "kind": "chapter",
+      "words": 3750
+    },
+    {
+      "index": 16,
+      "title": "CHAPTER XVI.",
+      "kind": "chapter",
+      "words": 3800
+    },
+    {
+      "index": 17,
+      "title": "CHAPTER XVII.",
+      "kind": "chapter",
+      "words": 3850
+    },
+    {
+      "index": 18,
+      "title": "CHAPTER XVIII.",
+      "kind": "chapter",
+      "words": 3900
+    },
+    {
+      "index": 19,
+      "title": "CHAPTER XIX.",
+      "kind": "chapter",
+      "words": 3950
+    },
+    {
+      "index": 20,
+      "title": "CHAPTER XX.",
+      "kind": "chapter",
+      "words": 4000
+    },
+    {
+      "index": 21,
+      "title": "CHAPTER XXI.",
+      "kind": "chapter",
+      "words": 4050
+    },
+    {
+      "index": 22,
+      "title": "CHAPTER XXII.",
+      "kind": "chapter",
+      "words": 4100
+    },
+    {
+      "index": 23,
+      "title": "CHAPTER XXIII.",
+      "kind": "chapter",
+      "words": 4150
+    },
+    {
+      "index": 24,
+      "title": "CHAPTER XXIV.",
+      "kind": "chapter",
+      "words": 4200
+    },
+    {
+      "index": 25,
+      "title": "CHAPTER XXV.",
+      "kind": "chapter",
+      "words": 4250
+    },
+    {
+      "index": 26,
+      "title": "CHAPTER XXVI.",
+      "kind": "chapter",
+      "words": 4300
+    },
+    {
+      "index": 27,
+      "title": "CHAPTER XXVII.",
+      "kind": "chapter",
+      "words": 4350
+    }
+  ],
+  "expected": {
+    "pairs": [],
+    "chapterMessage": "This audiobook has no chapters",
+    "wholeBookSwitch": {
+      "label": "Estimate position over the whole book (rough)",
+      "default": false
+    }
+  }
+}

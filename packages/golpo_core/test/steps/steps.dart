@@ -10,6 +10,7 @@ library;
 import 'audio_output_steps.dart';
 import 'book_acquisition_steps.dart';
 import 'bookmarks_steps.dart';
+import 'chapter_matching_steps.dart';
 import 'companion_texts_steps.dart';
 import 'downloads_playback_steps.dart';
 import 'downloads_steps.dart';
@@ -32,6 +33,7 @@ StepRegistry buildDomainRegistry() {
   registerPlaybackBackgroundSteps(registry);
   registerAudioOutputSteps(registry);
   registerBookmarksSteps(registry);
+  registerChapterMatchingSteps(registry);
   registerPlaybackEngineSteps(registry);
   registerLibraryPersistenceSteps(registry);
   registerLibraryImportSteps(registry);
