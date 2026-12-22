@@ -43,7 +43,10 @@ final class _FlakyFs implements ImportFileSystem {
   @override
   Future<void> delete(String path) async {
     if (failDeletes && path.contains('/Texts/')) {
-      throw ImportIoException(ImportIoErrorKind.other, 'injected failure');
+      throw const ImportIoException(
+        ImportIoErrorKind.other,
+        'injected failure',
+      );
     }
     return _inner.delete(path);
   }
@@ -133,7 +136,7 @@ void main() {
     );
 
     test('keeps the folder and staging of an ingest still running', () async {
-      final fs = const IoImportFileSystem();
+      const fs = IoImportFileSystem();
       final rig = _rig(fs);
       final committing = Completer<void>();
       final release = Completer<void>();
