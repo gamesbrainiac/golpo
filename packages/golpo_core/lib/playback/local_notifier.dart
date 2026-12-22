@@ -1,0 +1,111 @@
+/// Local notifications as the playback domain sees them (add-playback task
+/// 4.9): a port the sleep timer posts through, so no plugin type reaches the
+/// domain and tests run with a fake.
+library;
+
+import 'notification_permission.dart';
+
+/// How loud a notification channel is. Android keeps the user's own choice
+/// per channel; this is only the importance it is created with.
+enum LocalNotificationImportance {
+  /// Shown in the shade without sound or a heads-up banner.
+  low,
+
+  /// Makes a sound.
+  normal,
+}
+
+/// An Android notification channel (ignored where the platform has none).
+final class LocalNotificationChannel {
+  /// Creates a channel description.
+  const LocalNotificationChannel({
+    required this.id,
+    required this.name,
+    required this.description,
+    this.importance = LocalNotificationImportance.low,
+  });
+
+  /// The stable id. Never change one once shipped: Android keeps the user's
+  /// settings per id.
+  final String id;
+
+  /// The name shown in the system notification settings.
+  final String name;
+
+  /// The description shown in the system notification settings.
+  final String description;
+
+  /// The importance the channel is created with.
+  final LocalNotificationImportance importance;
+}
+
+/// A button on a notification.
+final class LocalNotificationAction {
+  /// Creates an action.
+  const LocalNotificationAction({required this.id, required this.label});
+
+  /// What the app is told when the action is tapped.
+  final String id;
+
+  /// The button's text.
+  final String label;
+}
+
+/// A notification. Text is plain: it is never parsed as markup, so nothing a
+/// book supplies can add any.
+final class LocalNotification {
+  /// Creates a notification.
+  const LocalNotification({
+    required this.id,
+    required this.channel,
+    required this.title,
+    required this.body,
+    this.actions = const [],
+    this.ongoing = false,
+    this.payload,
+  });
+
+  /// The notification's id; showing the same id again updates it.
+  final int id;
+
+  /// The channel it belongs to.
+  final LocalNotificationChannel channel;
+
+  /// The headline, plain text.
+  final String title;
+
+  /// The body, plain text.
+  final String body;
+
+  /// The buttons, at most three are shown.
+  final List<LocalNotificationAction> actions;
+
+  /// Whether the user cannot swipe it away.
+  final bool ongoing;
+
+  /// Handed back when the notification or an action is tapped.
+  final String? payload;
+}
+
+/// The platform's local notifications.
+///
+/// Implementations never prompt by themselves: [requestPermission] is the
+/// only place a prompt can appear, and callers decide when.
+abstract interface class LocalNotifier {
+  /// Creates [channel] when the platform has channels and it does not exist
+  /// yet. Safe to call before every post.
+  Future<void> ensureChannel(LocalNotificationChannel channel);
+
+  /// The permission now; never prompts.
+  Future<NotificationPermissionStatus> permissionStatus();
+
+  /// Shows the system prompt where the platform has one and completes with
+  /// the answer.
+  Future<NotificationPermissionStatus> requestPermission();
+
+  /// Shows the notification, or updates the one with the same id.
+  Future<void> show(LocalNotification notification);
+
+  /// Removes the notification with [id]; nothing happens when there is none.
+  Future<void> cancel(int id);
+}

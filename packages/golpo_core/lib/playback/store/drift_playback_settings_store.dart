@@ -45,6 +45,9 @@ abstract final class PlaybackSettingKeys {
   /// The sleep timer shake-to-extend: `1` or `0`; absent means on.
   static const shakeToExtend = 'shakeToExtend';
 
+  /// The "Sleep timer" notification type: `1` or `0`; absent means on.
+  static const sleepTimerNotifications = 'sleepTimerNotifications';
+
   /// The sleep timer auto-activate window: `enabled,start,end,minutes`
   /// (see `SleepTimerWindow.encode`); absent means off.
   static const sleepAutoWindow = 'sleepAutoWindow';
@@ -206,6 +209,14 @@ final class DriftPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setShakeToExtend({required bool on}) =>
       _write(PlaybackSettingKeys.shakeToExtend, on ? '1' : '0');
+
+  @override
+  Future<bool> sleepTimerNotifications() async =>
+      await _read(PlaybackSettingKeys.sleepTimerNotifications) != '0';
+
+  @override
+  Future<void> setSleepTimerNotifications({required bool on}) =>
+      _write(PlaybackSettingKeys.sleepTimerNotifications, on ? '1' : '0');
 
   @override
   Future<SleepTimerWindow> sleepAutoWindow() async =>

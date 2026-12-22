@@ -8,6 +8,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
+import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_sheet.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -16,6 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/device_fixtures.dart';
 import '../../support/player_harness.dart';
 import '../../support/player_ui_harness.dart';
+import '../../support/shell_harness.dart';
 import '../../support/sleep_timer_harness.dart';
 import '../../theme/font_loader.dart';
 
@@ -171,6 +174,10 @@ void main() {
   testWidgets('the timer follows the fade-out and shake settings', (
     tester,
   ) async {
+    await pumpGolpoApp(
+      tester,
+      overrides: [shakeAvailableProvider.overrideWithValue(true)],
+    );
     await ensureBookLoaded(tester);
     final timer = await appSleepTimer(tester);
     expect(timer.fadeOut, isTrue);
@@ -182,6 +189,28 @@ void main() {
     await settlePlayer(tester);
     expect(timer.fadeOut, isFalse);
     expect(timer.shakeToExtend, isFalse);
+  });
+
+  testWidgets('shake to extend counts as off while no sensor exists', (
+    tester,
+  ) async {
+    await ensureBookLoaded(tester);
+    final timer = await appSleepTimer(tester);
+    expect(appContainer(tester).read(shakeAvailableProvider), isFalse);
+    expect(timer.shakeToExtend, isFalse);
+    final settings = appContainer(tester)
+        .read(playbackSettingsProvider.notifier);
+    await settings.setShakeToExtend(on: true);
+    await settlePlayer(tester);
+    expect(timer.shakeToExtend, isFalse);
+    // The stored preference is untouched, ready for a real sensor.
+    expect(
+      await appContainer(tester)
+          .read(playbackSettingsStoreProvider)
+          .requireValue
+          .shakeToExtend(),
+      isTrue,
+    );
   });
 
   testWidgets('the timer follows the auto-activate window', (tester) async {

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/platform/notifications/flutter_local_notifier.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 // The sleep timer's wiring (add-playback task 4.7).
@@ -24,26 +25,59 @@ class _NoShakes implements ShakeSource {
 /// package). Tests override it with a `ManualShakeSource`.
 final shakeSourceProvider = Provider<ShakeSource>((ref) => const _NoShakes());
 
+/// Whether the app can detect a shake. False: the app has no sensor (owner
+/// decision of 2026-12-22: tap only for now), so "Shake to extend" is hidden,
+/// the stored preference is left as it is and counts as off. Turn it on only
+/// together with a real [shakeSourceProvider].
+final shakeAvailableProvider = Provider<bool>((ref) => false);
+
+/// The platform's local notifications. Tests must override it with a
+/// `FakeLocalNotifier` (the test harnesses do); the real one only talks to
+/// the plugin on Android and iOS and never prompts by itself.
+final localNotifierProvider = Provider<LocalNotifier>(
+  (ref) => FlutterLocalNotifier(),
+);
+
+/// The sleep timer's notification type: its switch, channel and permission
+/// rules over the notifier and the settings store.
+final sleepTimerNotificationsProvider = FutureProvider<SleepTimerNotifications>(
+  (ref) async => SleepTimerNotifications(
+    notifier: ref.watch(localNotifierProvider),
+    settings: await ref.watch(playbackSettingsStoreProvider.future),
+  ),
+);
+
 /// The one sleep timer of the playback engine. Follows the fade-out and
 /// shake-to-extend settings, now and when they change.
 final sleepTimerProvider = FutureProvider<SleepTimer>((ref) async {
   final engine = await ref.watch(playbackEngineProvider.future);
   final settings = await ref.watch(playbackSettingsStoreProvider.future);
+  final shakeAvailable = ref.watch(shakeAvailableProvider);
+  final notifications = await ref.watch(sleepTimerNotificationsProvider.future);
   final timer = SleepTimer(
     engine: engine,
     clock: ref.watch(playbackClockProvider),
     fadeOut: await settings.sleepFadeOut(),
-    shakeToExtend: await settings.shakeToExtend(),
+    shakeToExtend: shakeAvailable && await settings.shakeToExtend(),
     autoWindow: await settings.sleepAutoWindow(),
     shakes: ref.watch(shakeSourceProvider),
   );
   ref.onDispose(() => unawaited(timer.dispose()));
+  // The first timer start asks for the notification permission, once (never
+  // at launch; the rules are in SleepTimerNotifications).
+  var wasRunning = timer.state.status == SleepTimerStatus.running;
+  final starts = timer.states.listen((state) {
+    final running = state.status == SleepTimerStatus.running;
+    if (running && !wasRunning) unawaited(notifications.onTimerStarted());
+    wasRunning = running;
+  });
+  ref.onDispose(() => unawaited(starts.cancel()));
   ref.listen(playbackSettingsProvider, (_, next) {
     final values = next.value;
     if (values == null) return;
     timer
       ..fadeOut = values.sleepFadeOut
-      ..shakeToExtend = values.shakeToExtend
+      ..shakeToExtend = shakeAvailable && values.shakeToExtend
       ..autoWindow = values.sleepAutoWindow;
   });
   return timer;

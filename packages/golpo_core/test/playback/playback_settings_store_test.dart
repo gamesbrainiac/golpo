@@ -86,6 +86,7 @@ void main() {
       expect(await store.autoBookmarkOnSkip(), isTrue);
       expect(await store.sleepFadeOut(), isTrue);
       expect(await store.shakeToExtend(), isTrue);
+      expect(await store.sleepTimerNotifications(), isTrue);
       expect(await store.sleepAutoWindow(), const SleepTimerWindow());
       expect(await store.all(), isEmpty);
     });
@@ -111,6 +112,7 @@ void main() {
       await store.setAutoBookmarkOnSkip(on: false);
       await store.setSleepFadeOut(on: false);
       await store.setShakeToExtend(on: false);
+      await store.setSleepTimerNotifications(on: false);
       const window = SleepTimerWindow(
         enabled: true,
         startMinute: 21 * 60,
@@ -133,6 +135,7 @@ void main() {
       expect(await again.autoBookmarkOnSkip(), isFalse);
       expect(await again.sleepFadeOut(), isFalse);
       expect(await again.shakeToExtend(), isFalse);
+      expect(await again.sleepTimerNotifications(), isFalse);
       expect(await again.sleepAutoWindow(), window);
       expect(await again.notificationPermissionAsked(), isTrue);
       expect(await again.all(), {
@@ -145,6 +148,7 @@ void main() {
         'skipBackSeconds': '20',
         'shakeToExtend': '0',
         'sleepFadeOut': '0',
+        'sleepTimerNotifications': '0',
         'skipForwardSeconds': '45',
         'sleepAutoWindow': '1,1260,300,45',
         'smartRewind': custom.encode(),

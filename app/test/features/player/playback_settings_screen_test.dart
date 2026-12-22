@@ -52,6 +52,28 @@ Future<void> _toggle(WidgetTester tester, Key key) async {
 void main() {
   setUpAll(loadGolpoFonts);
 
+  group('shake to extend', () {
+    testWidgets('is hidden while the app has no shake sensor', (tester) async {
+      await _pump(tester);
+      await openPlaybackSettings(tester);
+      expect(find.byKey(sleepFadeSwitchKey), findsOneWidget);
+      expect(find.byKey(shakeToExtendSwitchKey), findsNothing);
+      expect(find.text('Shake to extend'), findsNothing);
+    });
+
+    testWidgets('is shown when shake is available', (tester) async {
+      await pumpGolpoApp(
+        tester,
+        overrides: [shakeAvailableProvider.overrideWithValue(true)],
+      );
+      await openPlaybackSettings(tester);
+      expect(
+        spokenText(nodeOf(tester, shakeToExtendSwitchKey)),
+        endsWith('Shake to extend, on'),
+      );
+    });
+  });
+
   group('reaching the screen', () {
     testWidgets('the Settings tab opens it and back returns', (tester) async {
       await _pump(tester);
@@ -93,10 +115,6 @@ void main() {
       expect(
         spokenText(nodeOf(tester, sleepFadeSwitchKey)),
         endsWith('Fade out, on'),
-      );
-      expect(
-        spokenText(nodeOf(tester, shakeToExtendSwitchKey)),
-        endsWith('Shake to extend, on'),
       );
       expect(
         [for (var i = 0; i < 5; i++) _label(tester, smartRewindStepKey(i))],
@@ -390,7 +408,6 @@ void main() {
         ),
       );
       await _toggle(tester, sleepFadeSwitchKey);
-      await _toggle(tester, shakeToExtendSwitchKey);
       await restartGolpoApp(tester);
       await openPlaybackSettings(tester);
       expect(_label(tester, sleepAutoStartRowKey), 'From, 9:30 PM');
@@ -404,10 +421,6 @@ void main() {
         contains('Start timer automatically, on'),
       );
       expect(spokenText(nodeOf(tester, sleepFadeSwitchKey)), 'Fade out, off');
-      expect(
-        spokenText(nodeOf(tester, shakeToExtendSwitchKey)),
-        'Shake to extend, off',
-      );
     });
 
     testWidgets('values survive a restart of the app', (tester) async {
@@ -418,9 +431,7 @@ void main() {
       await _toggle(tester, mixWithOthersSwitchKey);
       await _toggle(tester, bookmarkOnPlaySwitchKey);
       await _toggle(tester, sleepFadeSwitchKey);
-      await _toggle(tester, shakeToExtendSwitchKey);
       expect(await _store(tester).sleepFadeOut(), isFalse);
-      expect(await _store(tester).shakeToExtend(), isFalse);
       expect(await _store(tester).autoBookmarkOnPlay(), isFalse);
       expect(await _store(tester).autoBookmarkOnSkip(), isTrue);
       await restartGolpoApp(tester);
@@ -436,10 +447,6 @@ void main() {
       expect(
         spokenText(nodeOf(tester, sleepFadeSwitchKey)),
         endsWith('Fade out, off'),
-      );
-      expect(
-        spokenText(nodeOf(tester, shakeToExtendSwitchKey)),
-        endsWith('Shake to extend, off'),
       );
       expect(_label(tester, skipBackRowKey), 'Skip back, 5 seconds');
       expect(spokenText(nodeOf(tester, autoPlaySwitchKey)), endsWith(', off'));
@@ -497,7 +504,6 @@ void main() {
           mixWithOthersSwitchKey,
           volumeBoostSwitchKey,
           sleepFadeSwitchKey,
-          shakeToExtendSwitchKey,
           sleepAutoSwitchKey,
           sleepAutoStartRowKey,
           sleepAutoEndRowKey,

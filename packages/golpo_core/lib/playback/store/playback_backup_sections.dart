@@ -39,6 +39,7 @@ const Set<String> _restorableSettings = {
   PlaybackSettingKeys.autoBookmarkOnSkip,
   PlaybackSettingKeys.sleepFadeOut,
   PlaybackSettingKeys.shakeToExtend,
+  PlaybackSettingKeys.sleepTimerNotifications,
   PlaybackSettingKeys.sleepAutoWindow,
 };
 

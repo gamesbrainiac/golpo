@@ -27,7 +27,7 @@ void main() {
     testWidgets('''Switch in settings''', (tester) async {
       await theUserOpensNotificationSettings(tester);
       await aSwitchIsShownOnByDefault(tester, 'Sleep timer');
-    }, tags: ['wip']);
+    });
     testWidgets('''Android channel''', (tester) async {
       await androidOrLater(tester, 8);
       await theFirstSleepTimerNotificationIsShown(tester);
@@ -35,12 +35,12 @@ void main() {
         tester,
         'Sleep timer',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''iOS asks at first timer''', (tester) async {
       await iosAndPermissionNeverRequested(tester);
       await theUserStartsASleepTimerForTheFirstTime(tester);
       await thePermissionPromptIsShownOnceAndNotAtAppLaunch(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Permission denied''', (tester) async {
       await notificationPermissionIsDenied(tester);
       await aTimerRuns(tester);

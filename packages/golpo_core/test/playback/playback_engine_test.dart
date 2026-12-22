@@ -2547,6 +2547,13 @@ void main() {
 /// A settings store whose every call throws.
 final class _FailingSettings implements PlaybackSettingsStore {
   @override
+  Future<bool> sleepTimerNotifications() => Future.error(StateError('gone'));
+
+  @override
+  Future<void> setSleepTimerNotifications({required bool on}) =>
+      Future.error(StateError('gone'));
+
+  @override
   Future<PlaybackSpeed> defaultSpeed() => Future.error(StateError('gone'));
 
   @override

@@ -88,6 +88,13 @@ abstract interface class PlaybackSettingsStore {
   /// Saves the shake-to-extend switch.
   Future<void> setShakeToExtend({required bool on});
 
+  /// Whether the sleep timer may post notifications (the "Sleep timer"
+  /// notification type); on when never set.
+  Future<bool> sleepTimerNotifications();
+
+  /// Saves the "Sleep timer" notification switch.
+  Future<void> setSleepTimerNotifications({required bool on});
+
   /// The sleep timer's auto-activate window; off (22:00 to 06:00, 30
   /// minutes) when never set.
   Future<SleepTimerWindow> sleepAutoWindow();
@@ -129,6 +136,7 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   bool _bookmarkOnSkip = true;
   bool _sleepFade = true;
   bool _shakeToExtend = true;
+  bool _sleepNotifications = true;
   SleepTimerWindow _autoWindow = const SleepTimerWindow();
   bool _asked = false;
   bool _nearbyAnswered = false;
@@ -211,6 +219,13 @@ final class InMemoryPlaybackSettingsStore implements PlaybackSettingsStore {
   @override
   Future<void> setShakeToExtend({required bool on}) async =>
       _shakeToExtend = on;
+
+  @override
+  Future<bool> sleepTimerNotifications() async => _sleepNotifications;
+
+  @override
+  Future<void> setSleepTimerNotifications({required bool on}) async =>
+      _sleepNotifications = on;
 
   @override
   Future<bool> notificationPermissionAsked() async => _asked;

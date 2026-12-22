@@ -1,0 +1,158 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart'
+    as fln;
+import 'package:golpo_core/golpo_core.dart';
+
+/// golpo_core's [LocalNotifier] on `flutter_local_notifications` (add-playback
+/// task 4.9). The only file that names the plugin's types.
+///
+/// **Lifecycle.** The plugin is initialised on first use, never at launch,
+/// and initialising never asks for a permission (every iOS `request*` flag is
+/// off): [requestPermission] is the only prompt. Android 13 and later asks
+/// for `POST_NOTIFICATIONS` there; iOS asks for alert and sound. Platforms
+/// other than Android and iOS (hosts, tests) answer
+/// [NotificationPermissionStatus.denied] and post nothing, never touching the
+/// plugin.
+final class FlutterLocalNotifier implements LocalNotifier {
+  /// Creates the notifier. [plugin] and [platform] are seams for tests.
+  FlutterLocalNotifier({
+    fln.FlutterLocalNotificationsPlugin? plugin,
+    TargetPlatform? platform,
+  }) : _plugin = plugin ?? fln.FlutterLocalNotificationsPlugin(),
+       _platform = platform ?? (kIsWeb ? null : defaultTargetPlatform);
+
+  /// The small icon, the same drawable the media notification uses.
+  static const String androidIcon = '@drawable/ic_stat_golpo';
+
+  final fln.FlutterLocalNotificationsPlugin _plugin;
+  final TargetPlatform? _platform;
+  Future<void>? _initialised;
+  final Set<String> _channels = {};
+
+  bool get _android => _platform == TargetPlatform.android;
+  bool get _ios => _platform == TargetPlatform.iOS;
+
+  Future<void> _init() => _initialised ??= _plugin.initialize(
+    settings: const fln.InitializationSettings(
+      android: fln.AndroidInitializationSettings(androidIcon),
+      iOS: fln.DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestSoundPermission: false,
+        requestBadgePermission: false,
+      ),
+    ),
+  );
+
+  @override
+  Future<void> ensureChannel(LocalNotificationChannel channel) async {
+    if (!_android || _channels.contains(channel.id)) return;
+    await _init();
+    final low = channel.importance == LocalNotificationImportance.low;
+    await _plugin
+        .resolvePlatformSpecificImplementation<
+          fln.AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(
+          fln.AndroidNotificationChannel(
+            channel.id,
+            channel.name,
+            description: channel.description,
+            importance: low
+                ? fln.Importance.low
+                : fln.Importance.defaultImportance,
+            playSound: !low,
+            enableVibration: !low,
+            showBadge: false,
+          ),
+        );
+    _channels.add(channel.id);
+  }
+
+  @override
+  Future<NotificationPermissionStatus> permissionStatus() async {
+    if (_android) {
+      await _init();
+      final on = await _plugin
+          .resolvePlatformSpecificImplementation<
+            fln.AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.areNotificationsEnabled();
+      return on ?? false
+          ? NotificationPermissionStatus.granted
+          : NotificationPermissionStatus.denied;
+    }
+    if (_ios) {
+      await _init();
+      final options = await _plugin
+          .resolvePlatformSpecificImplementation<
+            fln.IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.checkPermissions();
+      return options?.isEnabled ?? false
+          ? NotificationPermissionStatus.granted
+          : NotificationPermissionStatus.denied;
+    }
+    return NotificationPermissionStatus.denied;
+  }
+
+  @override
+  Future<NotificationPermissionStatus> requestPermission() async {
+    if (_android) {
+      await _init();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            fln.AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestNotificationsPermission();
+    } else if (_ios) {
+      await _init();
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            fln.IOSFlutterLocalNotificationsPlugin
+          >()
+          ?.requestPermissions(alert: true, sound: true);
+    }
+    return permissionStatus();
+  }
+
+  @override
+  Future<void> show(LocalNotification notification) async {
+    if (!_android && !_ios) return;
+    await _init();
+    final channel = notification.channel;
+    await _plugin.show(
+      id: notification.id,
+      title: notification.title,
+      body: notification.body,
+      payload: notification.payload,
+      notificationDetails: fln.NotificationDetails(
+        android: fln.AndroidNotificationDetails(
+          channel.id,
+          channel.name,
+          channelDescription: channel.description,
+          icon: androidIcon,
+          importance: channel.importance == LocalNotificationImportance.low
+              ? fln.Importance.low
+              : fln.Importance.defaultImportance,
+          priority: channel.importance == LocalNotificationImportance.low
+              ? fln.Priority.low
+              : fln.Priority.defaultPriority,
+          ongoing: notification.ongoing,
+          onlyAlertOnce: true,
+          actions: [
+            for (final a in notification.actions)
+              fln.AndroidNotificationAction(a.id, a.label),
+          ],
+        ),
+        iOS: const fln.DarwinNotificationDetails(presentSound: false),
+      ),
+    );
+  }
+
+  @override
+  Future<void> cancel(int id) async {
+    if (!_android && !_ios) return;
+    await _init();
+    await _plugin.cancel(id: id);
+  }
+}
