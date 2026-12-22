@@ -498,6 +498,7 @@ agents:
   txt-117: { model: sonnet, role: builder }
   txt-214: { model: sonnet, role: builder }
   txt-226: { model: haiku, role: builder }
+  txt-119: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9143,12 +9144,12 @@ Log:
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: doing
 agent: srd-321
-lease: 2026-12-22T19:03:08Z
+lease: 2026-12-22T19:20:28Z
 depends: SRD-315, SRD-319, PLY-113
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-22T18:18:08Z
+updated: 2026-12-22T18:35:28Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.21. Model tier: sonnet.
 
@@ -9161,6 +9162,7 @@ Log:
 - 2026-12-22T16:37:50Z srd-321: heartbeat
 - 2026-12-22T17:28:47Z srd-321: heartbeat
 - 2026-12-22T18:18:08Z srd-321: heartbeat
+- 2026-12-22T18:35:28Z srd-321: heartbeat
 
 ### SRD-322 Add the storage summary footer, delete of partial entries and the link to the library storage view
 status: done
@@ -12241,17 +12243,24 @@ Log:
 - 2026-12-22T11:37:03Z lead: done
 
 ### TXT-119 Show text downloads in the card and in the Downloads tab as "Text for <book>" with waiting, failure and retry states
-status: backlog
+status: doing
+agent: txt-119
+lease: 2026-12-22T19:19:49Z
 depends: TXT-118, TXT-114, SRD-319
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T18:34:49Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.19. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/companion_text/text_download_ui_test.dart test/features/downloads/text_row_test.dart passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T18:34:32Z txt-119: claimed
+- 2026-12-22T18:34:49Z txt-119: heartbeat
 
 ### TXT-120 Open the Choose an audiobook sheet from text results of the Search tab (sections and "Free text" badge come from add-search-and-downloads 1.15), with the sheet ranking library books by title and author similarity, with the empty-library and already-linked cases
 status: backlog
@@ -12668,12 +12677,12 @@ Log:
 ### TXT-214 Build reader chrome: chapter title, text contents sheet with current chapter highlight, single-entry fallback, and the appearance sheet
 status: doing
 agent: txt-214
-lease: 2026-12-22T18:41:24Z
+lease: 2026-12-22T19:46:18Z
 depends: TXT-213
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T17:56:24Z
+updated: 2026-12-22T19:01:18Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.14. Model tier: sonnet.
 
@@ -12684,6 +12693,8 @@ Acceptance:
 Log:
 - 2026-12-22T17:56:00Z txt-214: claimed
 - 2026-12-22T17:56:24Z txt-214: heartbeat
+- 2026-12-22T18:38:17Z txt-214: heartbeat
+- 2026-12-22T19:01:18Z txt-214: heartbeat
 
 ### TXT-215 Add the Cover / Text switch to the player header, the text slot in the cover area, per-book remembered tab, dismissal gestures bound to the header only
 status: backlog
@@ -12900,17 +12911,27 @@ Log:
 - 2026-12-22T16:41:48Z txt-303: done
 
 ### TXT-304 Implement pair scoring and the monotonic dynamic-programming alignment with gap penalty, order-only fallback, confidence and the uncertain flag
-status: backlog
+status: done
+agent: txt-304
 depends: TXT-302, TXT-303
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-22T19:04:15Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/matching/align_test.dart passes for numbered, titled, order-only and collection cases
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/matching/align_test.dart passes for numbered, titled, order-only and collection cases
+- [x] `make check` passes
+
+Log:
+- 2026-12-22T18:46:51Z txt-304: claimed
+- 2026-12-22T18:46:51Z txt-304: claimed
+- 2026-12-22T19:04:15Z txt-304: checked acceptance item 1
+- 2026-12-22T19:04:15Z txt-304: checked acceptance item 2
+- 2026-12-22T19:04:15Z txt-304: align.dart/score.dart: monotonic DP alignment, order-only, uncertain flag; fixtures + 4 scenarios green
+- 2026-12-22T19:04:15Z txt-304: done
 
 ### TXT-305 Add golden fixtures from real-world chapter lists (numbered, titled, Roman numeral, parts and chapters, story collections, credits) with determinism and 500 by 500 performance tests
 status: backlog
@@ -15172,16 +15193,17 @@ Log:
 - 2026-12-22T17:00:15Z txt-128: done
 
 ### TXT-226 Open confirmed external links from the reader with url_launcher behind ExternalLinkLauncher
-status: doing
+status: done
 agent: txt-226
-lease: 2026-12-22T19:08:13Z
 depends: TXT-213
 group: add-companion-texts
-updated: 2026-12-22T18:23:13Z
+updated: 2026-12-22T18:37:19Z
 
 Log:
 - 2026-12-22T17:58:18Z lead: added by lead
 - 2026-12-22T17:59:19Z txt-226: claimed
 - 2026-12-22T17:59:24Z txt-226: heartbeat
 - 2026-12-22T18:23:13Z txt-226: heartbeat
+- 2026-12-22T18:37:19Z txt-226: url_launcher behind ExternalLinkLauncher; http/https only; external app mode
+- 2026-12-22T18:37:19Z txt-226: done
 

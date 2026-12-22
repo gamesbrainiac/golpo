@@ -73,6 +73,7 @@ dependencies:
   # Network type for the download policy and Search (task 3.38); merges
   # ACCESS_NETWORK_STATE; newest release, builds on Flutter's compile SDK.
   connectivity_plus: ^7.3.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

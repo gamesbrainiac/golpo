@@ -30,6 +30,7 @@ import 'package:golpo/platform/text_picker/text_file_picker.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
+import 'external_link_launcher_override.dart';
 import 'fake_connectivity_source.dart' show quietConnectivityOverride;
 
 /// The title of [wiringEpub].
@@ -242,6 +243,7 @@ final class CompanionWiringRig {
           (ref) async => const PluginHostUnavailable(startFailedReason),
         ),
         quietConnectivityOverride(),
+        quietExternalLinkLauncherOverride(),
         textFilePickerProvider.overrideWithValue(picker),
         if (!realConfirmations)
           companionTextConfirmationsProvider.overrideWithValue(confirmations),

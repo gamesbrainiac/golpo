@@ -13,6 +13,7 @@ import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_fixtures.dart';
+import 'external_link_launcher_override.dart';
 import 'fake_connectivity_source.dart';
 import 'library_harness.dart';
 
@@ -67,6 +68,7 @@ Future<void> pumpGolpoApp(
         initialThemeModeProvider.overrideWithValue(initialMode),
         appInfoProvider.overrideWithValue(appInfo),
         quietConnectivityOverride(),
+        quietExternalLinkLauncherOverride(),
         ...libraryOverrides(database: database, storagePath: storagePath),
         ...overrides,
       ],
