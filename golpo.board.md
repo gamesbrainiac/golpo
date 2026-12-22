@@ -435,6 +435,7 @@ agents:
   srd-117: { model: haiku, role: builder }
   plg-620: { model: haiku, role: builder }
   srd-213: { model: sonnet, role: builder }
+  txt-111: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8061,12 +8062,12 @@ Log:
 ### SRD-116 Add the "Include in search" switch to each search-capable or texts-capable plugin's settings screen, sharing state with the sources sheet
 status: doing
 agent: srd-116
-lease: 2026-12-22T00:48:05Z
+lease: 2026-12-22T01:42:55Z
 depends: SRD-112, PLG-602
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, unified search
-updated: 2026-12-22T00:03:05Z
+updated: 2026-12-22T00:57:55Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 1.16. Model tier: haiku.
 
@@ -8078,6 +8079,7 @@ Log:
 - 2026-12-21T23:25:31Z srd-116: claimed
 - 2026-12-22T00:02:32Z srd-116: heartbeat
 - 2026-12-22T00:03:05Z srd-116: heartbeat
+- 2026-12-22T00:57:55Z srd-116: heartbeat
 
 ### SRD-201 Write `features/book-acquisition/*.feature` for every book-acquisition spec scenario (tagged @book-acquisition) with failing step definitions using a fake account plugin, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -8658,20 +8660,19 @@ Log:
 - 2026-12-21T23:05:33Z srd-306: done
 
 ### SRD-307 Enforce transfer network security in the Dart engine: allowlist, HTTPS only, redirect re-check, private-address refusal, header scoping to the file host and host-generated file names
-status: doing
+status: done
 agent: srd-307
-lease: 2026-12-22T01:21:05Z
 depends: SRD-306, PLG-303
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T00:36:05Z
+updated: 2026-12-22T01:05:32Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.7. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/security_test.dart` passes redirect, rebinding, header and `../` name cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/security_test.dart` passes redirect, rebinding, header and `../` name cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-21T23:25:43Z srd-307: claimed
@@ -8679,6 +8680,10 @@ Log:
 - 2026-12-22T00:05:32Z srd-307: heartbeat
 - 2026-12-22T00:06:05Z srd-307: heartbeat
 - 2026-12-22T00:36:05Z srd-307: heartbeat
+- 2026-12-22T01:05:30Z srd-307: checked acceptance item 1
+- 2026-12-22T01:05:31Z srd-307: checked acceptance item 2
+- 2026-12-22T01:05:32Z srd-307: SecureTransferPolicy + pinned per-hop clients; address policy moved to golpo_core (2cc538e6, efd19166)
+- 2026-12-22T01:05:32Z srd-307: done
 
 ### SRD-308 Implement size and SHA-256 verification in an isolate with one retry then failure
 status: backlog
@@ -11716,17 +11721,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-111 Add the optional `companionTexts` backup section, which add-library accepts as a forward-extensible optional section (links, manual match rows, correction points, whole-book flag, reading positions, no file bytes) to export and import with the `fileMissing` restore state
-status: backlog
+status: doing
+agent: txt-111
+lease: 2026-12-22T01:27:56Z
 depends: TXT-108, LIB-111, LIB-112
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-22T00:42:56Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/backup_section_test.dart passes with a golden backup and a backup read by a build without the section
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T00:42:55Z txt-111: claimed
+- 2026-12-22T00:42:56Z txt-111: heartbeat
 
 ### TXT-112 Extend the library delete flow with the "Also delete its text" option, removing link, matches and position in the same transaction and keeping the file as unlinked by default
 status: done
