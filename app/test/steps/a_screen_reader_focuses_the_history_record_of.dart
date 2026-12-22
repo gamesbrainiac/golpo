@@ -6,6 +6,8 @@ import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart'
     show detailListKey;
 
 import '../support/plugin_ui_harness.dart';
+import '../support/player_ui_harness.dart';
+import '../support/shell_harness.dart';
 
 /// Usage: a screen reader focuses the history record of {'Dracula'}
 ///
