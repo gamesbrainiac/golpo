@@ -461,6 +461,7 @@ agents:
   txt-114: { model: sonnet, role: builder }
   txt-205: { model: sonnet, role: builder }
   txt-207: { model: opus, role: builder }
+  srd-320: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -8906,26 +8907,29 @@ Log:
 - 2026-12-22T04:14:12Z srd-312: done
 
 ### SRD-313 Implement `DownloadReconciler` for restart, process death and reboot, including missing part files and natively finished files processed exactly once
-status: doing
+status: done
 agent: srd-313
-lease: 2026-12-22T07:56:06Z
 depends: SRD-308, SRD-312
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-22T07:11:06Z
+updated: 2026-12-22T07:40:22Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.13. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test test/downloads/reconcile_test.dart` passes kill-at-every-step cases
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test test/downloads/reconcile_test.dart` passes kill-at-every-step cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-22T05:52:15Z srd-313: claimed
 - 2026-12-22T06:37:52Z srd-313: heartbeat
 - 2026-12-22T06:40:37Z srd-313: heartbeat
 - 2026-12-22T07:11:06Z srd-313: heartbeat
+- 2026-12-22T07:40:14Z srd-313: DownloadReconciler + DownloadManager.launch (reconcile, sweep, schedule); kill-at-every-step harness; 4 survival scenarios green
+- 2026-12-22T07:40:21Z srd-313: checked acceptance item 1
+- 2026-12-22T07:40:21Z srd-313: checked acceptance item 2
+- 2026-12-22T07:40:22Z srd-313: done
 
 ### SRD-314 Implement the `audiobook` hand-off handler: call `addCompletedDownload` with the `bookId` assigned at enqueue and an idempotency key (entry id), record source id and source URL, and handle failure and retry
 status: backlog
@@ -9017,17 +9021,24 @@ Log:
 - 2026-12-22T04:54:00Z srd-319: done
 
 ### SRD-320 Build the Needs attention fix actions (sign-in resuming all entries of a plugin, manage storage, retry, remove) and plain-text attributed plugin messages
-status: backlog
+status: doing
+agent: srd-320
+lease: 2026-12-22T08:25:37Z
 depends: SRD-319, SRD-310, PLG-407
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-22T07:40:37Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/fix_actions_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-22T07:40:33Z srd-320: claimed
+- 2026-12-22T07:40:37Z srd-320: heartbeat
 
 ### SRD-321 Add play-from-downloading action on the Downloads row and the mini-player hand-over of the book source
 status: backlog
@@ -12236,12 +12247,12 @@ Log:
 ### TXT-205 Implement image extraction for chapters: bounded decode (40 megapixels), downscaling, alternative text carry-over and omission of remote images
 status: doing
 agent: txt-205
-lease: 2026-12-22T07:47:08Z
+lease: 2026-12-22T08:23:32Z
 depends: TXT-204
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T07:02:08Z
+updated: 2026-12-22T07:38:32Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.5. Model tier: sonnet.
 
@@ -12252,6 +12263,7 @@ Acceptance:
 Log:
 - 2026-12-22T07:02:04Z txt-205: claimed
 - 2026-12-22T07:02:08Z txt-205: heartbeat
+- 2026-12-22T07:38:32Z txt-205: heartbeat
 
 ### TXT-206 Implement internal link and footnote resolution to model anchors, broken-link tolerance and external link classification
 status: backlog
