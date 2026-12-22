@@ -1,6 +1,7 @@
 /// Download queue persistence (add-search-and-downloads design D8).
 library;
 
+export 'audiobook_handoff_handler.dart';
 export 'content_decryption.dart';
 export 'descriptor_refresher.dart';
 export 'download_cleanup.dart';

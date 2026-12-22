@@ -3,11 +3,14 @@
 /// implements it. The fixtures are in `../support/text_reader_fixtures.dart`.
 library;
 
+import 'dart:typed_data';
+
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../support/companion_link_world.dart';
 import '../support/epub_convert_support.dart';
+import '../support/mobi_fixtures.dart' show buildMobi;
 import '../support/model_walk.dart';
 import '../support/text_reader_fixtures.dart';
 import 'library_storage_steps.dart' show runUnderNetworkGuard;
@@ -63,6 +66,41 @@ Future<void> _linkMobi(ScenarioContext ctx) async {
   final bookId = s.bookId = await s.world.addBook('Tiny Novel');
   final source = await s.world.pick('book.mobi', bytes!);
   s.outcome = await s.world.service.link(source, bookId: bookId).outcome;
+}
+
+const _mobiConvertedKey = 'textReader.mobiConverted';
+
+/// A MOBI 6 novel of [chapters] chapters with no table of contents: each
+/// opens on a page break and an `h2` heading when [structured], else on a
+/// "CHAPTER I." paragraph with neither.
+Uint8List _mobiNovel({required bool structured, int chapters = 3}) {
+  const numerals = ['I', 'II', 'III', 'IV', 'V'];
+  final b = StringBuffer('<html><head><guide></guide></head><body>');
+  for (var c = 0; c < chapters; c++) {
+    final title = 'CHAPTER ${numerals[c]}.';
+    b.write(structured ? '<mbp:pagebreak/><h2>$title</h2>' : '<p>$title</p>');
+    for (var p = 0; p < 3; p++) {
+      b.write(
+        '<p>The boats came in at dusk, one behind the other, and the '
+        'harbour filled with voices, lamps and the smell of tar.</p>',
+      );
+    }
+  }
+  b.write('</body></html>');
+  return buildMobi(html: b.toString(), title: 'Harbour Lights');
+}
+
+Future<MobiContentConverted> _convertMobi(Uint8List bytes) async {
+  final opened = await MobiContainer.openBytes(bytes);
+  expect(opened, isA<MobiOk<MobiContainer>>(), reason: '$opened');
+  final container = (opened as MobiOk<MobiContainer>).value;
+  try {
+    final result = await convertMobi6Content(container);
+    expect(result, isA<MobiContentConverted>(), reason: '$result');
+    return result as MobiContentConverted;
+  } finally {
+    await container.close();
+  }
 }
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -131,18 +169,28 @@ void registerTextReaderSteps(StepRegistry registry) {
         for (var i = 1; i <= 24; i++) 'Chapter $i',
       ]);
     })
-    ..define(
-      'an EPUB with a link to a missing anchor',
-      (ctx, args) => _pending('an EPUB with a link to a missing anchor'),
-    )
-    ..define(
-      'the link is resolved',
-      (ctx, args) => _pending('the link is resolved'),
-    )
-    ..define(
-      'it resolves to no target',
-      (ctx, args) => _pending('it resolves to no target'),
-    )
+    ..define('an EPUB with a link to a missing anchor', (ctx, args) {
+      ctx.state[_epubBytesKey] = epubWithChapters({
+        'c1':
+            '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>See '
+            '<a href="#missing">there</a>.</p></body></html>',
+      });
+    })
+    ..define('the link is resolved', (ctx, args) async {
+      await _convertEpub(ctx);
+    })
+    ..define('it resolves to no target', (ctx, args) {
+      final epub = ctx.state[_epubConvertedKey]! as ConvertedEpub;
+      final chapters = _chapters(ctx);
+      final converted = epub.result as EpubContentConverted;
+      expect(converted.brokenLinkCount, 1);
+      // No error: the book converted whole.
+      expect(converted.failures, isEmpty);
+      expect(TextAnchorIndex.build(chapters).resolve('c1', 'missing'), isNull);
+      // Nothing dangling is left in the model: the text stays, not the link.
+      expect(chapters.single.blocks.single.plainText, 'See there.');
+      expect(modelSpans(chapters.single.blocks).whereType<LinkSpan>(), isEmpty);
+    })
     ..define('the sample Gutenberg-style EPUB', (ctx, args) {
       ctx.state[_epubBytesKey] = sampleEpub3();
     })
@@ -303,27 +351,43 @@ void registerTextReaderSteps(StepRegistry registry) {
         'the text has the same chapters and images in the same model as an EPUB',
       ),
     )
-    ..define(
-      'a MOBI with no table of contents but headings and page breaks',
-      (ctx, args) => _pending(
-        'a MOBI with no table of contents but headings and page breaks',
-      ),
-    )
-    ..define(
-      'the MOBI is converted',
-      (ctx, args) => _pending('the MOBI is converted'),
-    )
-    ..define(
-      'the chapters are detected from the headings and page breaks',
-      (ctx, args) => _pending(
-        'the chapters are detected from the headings and page breaks',
-      ),
-    )
-    ..define(
-      'a MOBI with neither falls back to the TXT heuristics',
-      (ctx, args) =>
-          _pending('a MOBI with neither falls back to the TXT heuristics'),
-    )
+    ..define('a MOBI with no table of contents but headings and page breaks', (
+      ctx,
+      args,
+    ) {
+      ctx.state[_mobiBytesKey] = _mobiNovel(structured: true);
+    })
+    ..define('the MOBI is converted', (ctx, args) async {
+      final bytes = ctx.state[_mobiBytesKey] as Uint8List?;
+      expect(bytes, isNotNull, reason: 'no MOBI was given');
+      ctx.state[_mobiConvertedKey] = await _convertMobi(bytes!);
+    })
+    ..define('the chapters are detected from the headings and page breaks', (
+      ctx,
+      args,
+    ) {
+      final d = ctx.state[_mobiConvertedKey]! as MobiContentConverted;
+      expect(d.tocSource, MobiTocSource.pageBreaksAndHeadings);
+      expect(
+        [for (final c in d.chapters) c.title],
+        ['CHAPTER I.', 'CHAPTER II.', 'CHAPTER III.'],
+      );
+      for (final c in d.chapters) {
+        expect(c.blocks.first, isA<HeadingBlock>());
+        expect(c.blocks, hasLength(4));
+      }
+    })
+    ..define('a MOBI with neither falls back to the TXT heuristics', (
+      ctx,
+      args,
+    ) async {
+      final d = await _convertMobi(_mobiNovel(structured: false));
+      expect(d.tocSource, MobiTocSource.headingHeuristics);
+      expect(
+        [for (final c in d.chapters) c.title],
+        ['CHAPTER I.', 'CHAPTER II.', 'CHAPTER III.'],
+      );
+    })
     ..define('a MOBI that uses an unsupported compression scheme', (ctx, args) {
       ctx.state[_mobiBytesKey] = sampleMobi(
         compression: unsupportedMobiCompression,

@@ -158,6 +158,13 @@ abstract final class CompanionTextLimits {
   /// Not a design number.
   static const maxExternalUrlChars = 2048;
 
+  /// Most blocks of a note body shown in place. Not a design number.
+  static const maxNoteBodyBlocks = 8;
+
+  /// Most characters of a note body shown in place; a longer note is
+  /// followed as a jump instead. Not a design number.
+  static const maxNoteBodyChars = 4000;
+
   /// Most warnings an EPUB package reader reports. Not a design number.
   static const maxEpubWarnings = 50;
 
@@ -346,6 +353,52 @@ abstract final class CompanionTextLimits {
 
   /// Most warnings the MOBI reader reports.
   static const maxMobiWarnings = 50;
+
+  /// MOBI 6 conversion (task 2.8). Not design numbers either: they bound
+  /// the markup tokenizer, the table of contents reader and the chapter
+  /// split so that hostile markup only ever yields a typed outcome.
+  ///
+  /// Most markup tokens (tags and text runs) read from one book; past it the
+  /// book is converted up to that point and marked cut short.
+  static const maxMobiTokens = 16 * 1024 * 1024;
+
+  /// Longest tag read; a `<` whose tag does not end within it is text.
+  static const maxMobiTagBytes = 16 * 1024;
+
+  /// Source bytes after which a conversion unit ends at the next point where
+  /// no block is open (units are converted one at a time).
+  static const mobiSegmentBytes = 256 * 1024;
+
+  /// Source bytes after which a conversion unit ends even inside a block
+  /// (only hostile markup keeps a block open this long).
+  static const maxMobiSegmentBytes = 1024 * 1024;
+
+  /// Most distinct `filepos` link targets (the anchor table); links past it
+  /// are kept as plain text.
+  static const maxMobiLinkTargets = 100000;
+
+  /// Most distinct images (`recindex`) referenced.
+  static const maxMobiImageReferences = 5000;
+
+  /// Most table of contents entries read (INDX, contents page) and most
+  /// page breaks used as chapter boundaries.
+  static const maxMobiTocEntries = 5000;
+
+  /// Most INDX data records and CNCX (label) records of the NCX index.
+  static const maxMobiIndexRecords = 64;
+
+  /// Bytes after the guide's contents page searched for its links when no
+  /// page break ends the page.
+  static const maxMobiContentsPageBytes = 1024 * 1024;
+
+  /// Longest chapter title kept, in UTF-16 code units.
+  static const maxMobiTitleChars = 200;
+
+  /// A MOBI chapter is split into parts "(2)", "(3)" past these, so each
+  /// cached chapter file stays small.
+  static const mobiMaxSectionChars = 1000000;
+  static const mobiMaxSectionBlocks = 50000;
+  static const mobiMaxSectionNodes = 250000;
 
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep

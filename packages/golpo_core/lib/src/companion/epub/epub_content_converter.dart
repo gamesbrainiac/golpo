@@ -15,6 +15,7 @@ import '../../../library/import/import_file_system.dart';
 import '../ingest/epub_archive_guard.dart';
 import '../ingest/limits.dart';
 import '../ingest/sniff.dart' show TextRefusal;
+import '../model/text_links.dart';
 import '../model/text_model.dart';
 import 'epub_package.dart';
 import 'epub_package_reader.dart' show readStagedEpubFile;
@@ -93,6 +94,7 @@ final class EpubContentConverted extends EpubContentResult {
     required this.truncatedChapterIds,
     required this.images,
     required this.warnings,
+    this.brokenLinkCount = 0,
   });
 
   /// One chapter per linear spine document, in reading order, with the ids
@@ -109,6 +111,10 @@ final class EpubContentConverted extends EpubContentResult {
 
   /// Non-fatal findings, English, for logs.
   final List<String> warnings;
+
+  /// Internal links and note references that pointed at a missing target
+  /// and became plain text (task 2.6).
+  final int brokenLinkCount;
 
   /// The chapter list with each chapter's block count.
   List<TextChapterRef> get chapterRefs => [
@@ -279,8 +285,12 @@ Future<EpubContentResult> convertEpubContent({
       }
     }
   }
+  final links = resolveBookLinks(chapters);
+  final linkWarning = links.warning;
+  if (linkWarning != null) warn(linkWarning);
   return EpubContentConverted(
-    chapters: List.unmodifiable(chapters),
+    brokenLinkCount: links.brokenLinks + links.brokenNotes,
+    chapters: List.unmodifiable(links.chapters),
     failures: List.unmodifiable(failures),
     truncatedChapterIds: List.unmodifiable(truncated),
     images: List.unmodifiable([for (final p in usedImages) images[p]!]),

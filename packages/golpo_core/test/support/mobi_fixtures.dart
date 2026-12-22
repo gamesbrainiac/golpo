@@ -446,6 +446,9 @@ Uint8List _record0({
 ///   records); [cover] is written as EXTH 201;
 /// * [kf8Html] adds a KF8 part after a BOUNDARY record (EXTH 121);
 ///   [kf8Only] writes a KF8-only file with [html] as its text;
+/// * [indxRecords] are the NCX index records (main, data, CNCX; see
+///   [buildNcxIndex]) the header's INDX field names; [indx] alone writes
+///   one placeholder record;
 /// * [mobiHeaderLength] is the MOBI header's declared length (232 for
 ///   MOBI 6 and 264 for KF8 by default; longer is allowed).
 Uint8List buildMobi({
@@ -461,6 +464,7 @@ Uint8List buildMobi({
   List<Uint8List> images = const [],
   int? cover,
   bool indx = false,
+  List<Uint8List>? indxRecords,
   String? kf8Html,
   bool kf8Only = false,
   int? mobiHeaderLength,
@@ -504,7 +508,12 @@ Uint8List buildMobi({
     layout.firstImage = next;
     next += images.length;
   }
-  if (indx) layout.indx = next++;
+  if (indxRecords != null) {
+    layout.indx = next;
+    next += indxRecords.length;
+  } else if (indx) {
+    layout.indx = next++;
+  }
   if (!kf8Only) {
     layout
       ..flis = next++
@@ -575,7 +584,9 @@ Uint8List buildMobi({
     ..addAll(textRecs)
     ..addAll(huffRecs)
     ..addAll(images);
-  if (indx) {
+  if (indxRecords != null) {
+    records.addAll(indxRecords);
+  } else if (indx) {
     records.add(Uint8List.fromList([...'INDX'.codeUnits, 0, 0, 0, 0xC0]));
   }
   if (!kf8Only) {
@@ -659,3 +670,127 @@ Uint8List patched(Uint8List file, void Function(ByteData d) edit) {
   edit(ByteData.sublistView(copy));
   return copy;
 }
+
+/// A forward variable-width integer (7 bits a byte, the last byte marked by
+/// its high bit), as INDX entries and CNCX labels store them.
+List<int> forwardVwi(int value) {
+  final groups = <int>[value & 0x7F];
+  for (var v = value >> 7; v > 0; v >>= 7) {
+    groups.insert(0, v & 0x7F);
+  }
+  groups[groups.length - 1] |= 0x80;
+  return groups;
+}
+
+/// The NCX index records of a MOBI 6 table of contents: a main INDX record
+/// with a TAGX table (tags 1 offset, 2 length, 3 label, 4 depth, one control
+/// byte), one data INDX record with an IDXT table and one CNCX record with
+/// the labels. [entries] are (byte offset, title, depth).
+List<Uint8List> buildNcxIndex(
+  List<(int, String, int)> entries, {
+  int encoding = 65001,
+}) {
+  const headerLength = 0xC0;
+  final cncx = BytesBuilder();
+  final labelAt = <int>[];
+  for (final (_, title, _) in entries) {
+    labelAt.add(cncx.length);
+    final bytes = encodeMobiText(title, encoding);
+    cncx
+      ..add(forwardVwi(bytes.length))
+      ..add(bytes);
+  }
+
+  Uint8List header(int length, {int idxt = 0, int count = 0}) {
+    final h = ByteData(length);
+    for (var i = 0; i < 4; i++) {
+      h.setUint8(i, 'INDX'.codeUnitAt(i));
+    }
+    h
+      ..setUint32(4, headerLength)
+      ..setUint32(20, idxt)
+      ..setUint32(24, count)
+      ..setUint32(28, encoding);
+    return h.buffer.asUint8List();
+  }
+
+  final tagx = <int>[
+    ...'TAGX'.codeUnits,
+    ..._u32(12 + 5 * 4),
+    ..._u32(1),
+    1, 1, 0x01, 0, //
+    2, 1, 0x02, 0,
+    3, 1, 0x04, 0,
+    4, 1, 0x08, 0,
+    0, 0, 0, 1,
+  ];
+  final main = header(headerLength, count: 1);
+  ByteData.sublistView(main)
+    ..setUint32(36, entries.length)
+    ..setUint32(52, 1);
+
+  final body = BytesBuilder()..add(Uint8List(headerLength));
+  final starts = <int>[];
+  for (var i = 0; i < entries.length; i++) {
+    final (offset, title, depth) = entries[i];
+    starts.add(body.length);
+    final name = i.toString().padLeft(3, '0').codeUnits;
+    body
+      ..addByte(name.length)
+      ..add(name)
+      ..addByte(0x0F)
+      ..add(forwardVwi(offset))
+      ..add(forwardVwi(title.length))
+      ..add(forwardVwi(labelAt[i]))
+      ..add(forwardVwi(depth));
+  }
+  final idxt = body.length;
+  body.add('IDXT'.codeUnits);
+  for (final s in starts) {
+    body.add([s >> 8 & 0xFF, s & 0xFF]);
+  }
+  final data = body.toBytes()
+    ..setRange(
+      0,
+      headerLength,
+      header(headerLength, idxt: idxt, count: entries.length),
+    );
+  return [
+    Uint8List.fromList([...main, ...tagx]),
+    data,
+    cncx.toBytes(),
+  ];
+}
+
+/// [template] with its link placeholders filled in: `{{at:x}}` marks byte
+/// offset `x` (and is removed), `{{pos:x}}` becomes that offset as ten
+/// digits, the way MOBI writers spell `filepos`. Offsets count bytes of the
+/// text in [encoding].
+String withFilepos(String template, {int encoding = 65001}) {
+  final marker = RegExp(r'\{\{(at|pos):([A-Za-z0-9_-]+)\}\}');
+  final out = StringBuffer();
+  final at = <String, int>{};
+  var bytes = 0;
+  var last = 0;
+  for (final m in marker.allMatches(template)) {
+    final chunk = template.substring(last, m.start);
+    out.write(chunk);
+    bytes += encodeMobiText(chunk, encoding).length;
+    if (m.group(1) == 'at') {
+      at[m.group(2)!] = bytes;
+    } else {
+      out.write('{{P:${m.group(2)}}}');
+      bytes += 10;
+    }
+    last = m.end;
+  }
+  out.write(template.substring(last));
+  return out.toString().replaceAllMapped(
+    RegExp(r'\{\{P:([A-Za-z0-9_-]+)\}\}'),
+    (m) => at[m.group(1)!]!.toString().padLeft(10, '0'),
+  );
+}
+
+/// The byte offset of the first [needle] in [html] encoded in [encoding].
+int byteOffsetOf(String html, String needle, {int encoding = 65001}) =>
+    encodeMobiText(html.substring(0, html.indexOf(needle)), encoding).length;

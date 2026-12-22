@@ -314,6 +314,13 @@ final class ControlDeclined extends ControlOutcome {
   const ControlDeclined();
 }
 
+/// Cancel only: the finished book is being handed to the library, or was
+/// already; the hand-off is not undone, the book stays in the library and
+/// nothing is deleted (owner decision of 2026-12-22).
+final class ControlAlreadyFinished extends ControlOutcome {
+  const ControlAlreadyFinished();
+}
+
 /// Cancel only: a confirmation for the entry is already open; this call did
 /// nothing.
 final class ControlBusy extends ControlOutcome {
@@ -1161,25 +1168,34 @@ final class DownloadManager {
       ],
     );
     _launch(() async {
-      var ok = true;
+      HandoffRefused? failure;
       try {
         await _handoff.handOff(request);
+      } on HandoffRefused catch (e) {
+        failure = e;
       } on Object {
-        ok = false;
+        failure = const HandoffRefused(handoffFailed);
       }
-      if (_closed) return;
-      await _serial(() => _onHandedOff(work, ok: ok));
+      try {
+        if (_closed) return;
+        await _serial(() => _onHandedOff(work, failure: failure));
+      } finally {
+        work.done.complete();
+      }
     });
   }
 
-  Future<void> _onHandedOff(_HandingOff work, {required bool ok}) async {
+  Future<void> _onHandedOff(
+    _HandingOff work, {
+    required HandoffRefused? failure,
+  }) async {
     if (_work[work.entryId] != work) return;
     _forget(work.entryId);
     final record = await _store.find(work.entryId);
     if (record == null || record.entry.state != DownloadEntryState.active) {
       return;
     }
-    if (ok) {
+    if (failure == null) {
       final moved = _entryMove(record.entry.state, EntryEvent.finish);
       // Keys go BEFORE `finished` is written: the destination holds the
       // files now, and a death in between only repeats the idempotent
@@ -1200,7 +1216,12 @@ final class DownloadManager {
       _refresher?.forget(work.entryId);
       _endOverride(work.entryId);
     } else {
-      await _needAttention(work.entryId, record.entry.state, handoffFailed);
+      await _needAttention(
+        work.entryId,
+        record.entry.state,
+        failure.code,
+        fix: failure.fix ?? retryFix,
+      );
     }
     await _fill();
   }
@@ -1210,7 +1231,17 @@ final class DownloadManager {
   /// Pauses a queued, waiting or active entry: persists, then stops its
   /// transfer keeping the part file, frees the slot and starts the next
   /// title. A late event of the stopped transfer is ignored.
-  Future<ControlOutcome> pause(String entryId) => _serial(() async {
+  ///
+  /// While the entry is being handed to the library the pause waits for the
+  /// hand-off's result, then meets the entry as it is (finished or needing
+  /// attention: refused by the machine).
+  Future<ControlOutcome> pause(String entryId) async {
+    final handing = _work[entryId];
+    if (handing is _HandingOff) await handing.done.future;
+    return _pause(entryId);
+  }
+
+  Future<ControlOutcome> _pause(String entryId) => _serial(() async {
     final record = await _store.find(entryId);
     if (record == null) return const ControlNotFound();
     final moved = entryTransition(record.entry.state, EntryEvent.pause);
@@ -1319,6 +1350,7 @@ final class DownloadManager {
     if (_closed) throw StateError('DownloadManager is disposed');
     if (!_asking.add(entryId)) return const ControlBusy();
     try {
+      if (_work[entryId] is _HandingOff) return const ControlAlreadyFinished();
       final first = await _store.find(entryId);
       if (first == null) return const ControlNotFound();
       final probe = entryTransition(first.entry.state, EntryEvent.cancel);
@@ -1331,6 +1363,10 @@ final class DownloadManager {
       }
       if (!confirmed) return const ControlDeclined();
       return await _serial(() async {
+        // The hand-off may have begun while the user was confirming.
+        if (_work[entryId] is _HandingOff) {
+          return const ControlAlreadyFinished();
+        }
         final record = await _store.find(entryId);
         if (record == null) return const ControlNotFound();
         final t = entryTransition(record.entry.state, EntryEvent.cancel);
@@ -1552,4 +1588,7 @@ final class _Finishing extends _Work {
 /// The hand-off handler running.
 final class _HandingOff extends _Work {
   _HandingOff(super.entryId);
+
+  /// Completes when the hand-off's result is applied (or dropped).
+  final Completer<void> done = Completer<void>();
 }
