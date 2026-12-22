@@ -12509,12 +12509,12 @@ Log:
 ### TXT-210 Register the EPUB, MOBI and TXT converters behind `TextConverter`, build the chapter cache at link time with progress, and rebuild it on missing or corrupt cache
 status: doing
 agent: txt-210
-lease: 2026-12-22T14:59:50Z
+lease: 2026-12-22T16:02:58Z
 depends: TXT-205, TXT-206, TXT-208, TXT-209, TXT-107, TXT-223, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-22T14:14:50Z
+updated: 2026-12-22T15:17:58Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.10. Model tier: sonnet.
 
@@ -12526,6 +12526,7 @@ Log:
 - 2026-12-22T13:16:27Z txt-210: claimed
 - 2026-12-22T13:59:07Z txt-210: heartbeat
 - 2026-12-22T14:14:50Z txt-210: heartbeat
+- 2026-12-22T15:17:58Z txt-210: heartbeat
 
 ### TXT-211 Implement the reading position store (chapter, block, offset) with debounced saves on scroll end, tab leave, background and close, and the font-size-stable restore
 status: done
@@ -15003,23 +15004,23 @@ Log:
 ### SRD-338 Supply real connectivity with connectivity_plus behind the core interface for downloads and Search
 status: doing
 agent: srd-338
-lease: 2026-12-22T14:59:33Z
+lease: 2026-12-22T15:48:58Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T14:14:33Z
+updated: 2026-12-22T15:03:58Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
 - 2026-12-22T13:16:25Z srd-338: claimed
 - 2026-12-22T14:14:33Z srd-338: heartbeat
+- 2026-12-22T15:03:58Z srd-338: heartbeat
 
 ### SRD-339 Free-space platform channel wired into downloads, the footer and the companion text space check
-status: doing
+status: done
 agent: srd-339
-lease: 2026-12-22T15:42:54Z
 depends: SRD-337
 group: add-search-and-downloads
-updated: 2026-12-22T14:57:54Z
+updated: 2026-12-22T15:26:19Z
 
 Log:
 - 2026-12-22T13:14:26Z lead: added by lead
@@ -15027,6 +15028,8 @@ Log:
 - 2026-12-22T13:16:29Z srd-339: heartbeat
 - 2026-12-22T14:03:48Z srd-339: heartbeat
 - 2026-12-22T14:57:54Z srd-339: heartbeat
+- 2026-12-22T15:26:19Z srd-339: free-space channel (Kotlin+Swift) wired into downloads
+- 2026-12-22T15:26:19Z srd-339: done
 
 ### SRD-340 Name staged files with extensions in core, delete staged at confirmation, resume downloads after any sign-in, write playback metadata at enqueue
 status: backlog
