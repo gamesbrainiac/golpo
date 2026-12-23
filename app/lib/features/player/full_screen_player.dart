@@ -81,14 +81,6 @@ const double _tabletCoverWidth = 600;
 /// the cover further.
 const double _minCover = 96;
 
-/// Smallest reader width in portrait while Text shows: the
-/// reader's chrome row (title and two 48 point buttons) needs about 160 points
-/// of width, and a cover can be narrower (a 360 by 640 phone has 159), so the
-/// reader is widened around the cover's centre; nothing else moves. The reader is the
-/// cover square plus the titles' height tall, so the height needs no floor of
-/// its own (the 320 point floor for large text was removed with that change).
-const double _minTextSide = 160;
-
 /// Windows narrower than this (a 320 point phone) use tighter gutters and
 /// smaller transport controls.
 const double _compactWidth = 360;
@@ -482,7 +474,6 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                       slotTakesTitles: hideTitles,
                       maxCover: coverMax,
                       minCover: _minCover,
-                      minTextWidth: _minTextSide,
                       topGap: GolpoSpacing.md,
                       rest: Column(
                         children: [
@@ -513,8 +504,9 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
 }
 
 /// The portrait body: [cover] on top, then [titles] (title and author), then
-/// [rest]. With [slotTakesTitles] (Text on) the first child is as tall as the
-/// cover square plus the titles' height and paints over them; nothing else
+/// [rest]. With [slotTakesTitles] (Text on) the first child is as wide as the
+/// body and as tall as the cover square plus the titles' height, and paints
+/// over them; nothing else
 /// moves. The cover square's side is computed as if the titles were shown.
 ///  The cover is a
 /// square as big as the room that [rest] leaves in the window (the minimum
@@ -530,7 +522,6 @@ class _CoverAndRest extends MultiChildRenderObjectWidget {
     required this.slotTakesTitles,
     required this.maxCover,
     required this.minCover,
-    required this.minTextWidth,
     required this.topGap,
   }) : super(children: [cover, titles, rest]);
 
@@ -538,17 +529,11 @@ class _CoverAndRest extends MultiChildRenderObjectWidget {
 
   final double maxCover;
   final double minCover;
-  final double minTextWidth;
   final double topGap;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderCoverAndRest(
-    maxCover,
-    minCover,
-    topGap,
-    slotTakesTitles,
-    minTextWidth,
-  );
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCoverAndRest(maxCover, minCover, topGap, slotTakesTitles);
 
   @override
   void updateRenderObject(
@@ -559,7 +544,6 @@ class _CoverAndRest extends MultiChildRenderObjectWidget {
       ..maxCover = maxCover
       ..minCover = minCover
       ..topGap = topGap
-      ..minTextWidth = minTextWidth
       ..slotTakesTitles = slotTakesTitles;
   }
 }
@@ -581,16 +565,7 @@ class _RenderCoverAndRest extends RenderBox
     this._minCover,
     this._topGap,
     this._slotTakesTitles,
-    this._minTextWidth,
   );
-
-  double _minTextWidth;
-
-  set minTextWidth(double value) {
-    if (value == _minTextWidth) return;
-    _minTextWidth = value;
-    markNeedsLayout();
-  }
 
   bool _slotTakesTitles;
 
@@ -664,9 +639,9 @@ class _RenderCoverAndRest extends RenderBox
     final below = titlesHeight + _rest.size.height;
     final (side, height) = _plan(constraints, below);
     final slotHeight = _slotTakesTitles ? side + titlesHeight : side;
-    // The slot is at least [_minTextWidth] wide in both tabs (the reader sits
-    // offstage under Cover and its chrome row needs it) even where the cover is narrower; the height and everything below stay.
-    final slotWidth = math.min(width, math.max(side, _minTextWidth));
+    // Text: the reader takes the whole content width (and the cover's top
+    // down to the titles' bottom); Cover: the square, as before.
+    final slotWidth = _slotTakesTitles ? width : side;
     _cover.layout(BoxConstraints.tight(Size(slotWidth, slotHeight)));
     size = constraints.constrain(Size(width, height));
     final extra = height - (_topGap + side + below);

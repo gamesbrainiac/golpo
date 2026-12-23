@@ -19,6 +19,9 @@ const playerTextSlotKey = ValueKey('player-text-slot');
 /// How long the reader fades in (and the titles out) when the tab changes.
 const Duration playerTabFade = Duration(milliseconds: 150);
 
+/// The size the hidden reader is laid out at under Cover.
+const double _offstageMin = 320;
+
 /// What a screen reader says once when the tab changes.
 String tabAnnouncement(PlayerTab tab) =>
     tab == PlayerTab.text ? 'Showing the text' : 'Showing the cover';
@@ -179,7 +182,23 @@ class _SlotState extends ConsumerState<PlayerCoverTextSlot> {
       fit: StackFit.expand,
       children: [
         Offstage(offstage: widget.showText, child: widget.cover),
-        if (reader != null) Offstage(offstage: !widget.showText, child: reader),
+        if (reader != null)
+          Offstage(
+            offstage: !widget.showText,
+            // Under Cover the slot is the cover's square, too small for the
+            // reader's chrome; the hidden reader is laid out at this size
+            // instead (it is never seen). Under Text the constraints pass.
+            child: LayoutBuilder(
+              builder: (context, box) => OverflowBox(
+                alignment: Alignment.topLeft,
+                minWidth: widget.showText ? box.maxWidth : _offstageMin,
+                maxWidth: widget.showText ? box.maxWidth : _offstageMin,
+                minHeight: widget.showText ? box.maxHeight : _offstageMin,
+                maxHeight: widget.showText ? box.maxHeight : _offstageMin,
+                child: reader,
+              ),
+            ),
+          ),
       ],
     );
   }

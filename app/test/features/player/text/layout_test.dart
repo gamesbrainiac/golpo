@@ -206,7 +206,11 @@ void main() {
             // slot the cover had and reaches down over the title and author.
             final cell = tester.getRect(find.byKey(playerTextSlotKey));
             expect(slot.top, closeTo(cell.top, 1));
-            expect(slot.width, greaterThanOrEqualTo(cell.width));
+            expect(
+              slot.width,
+              closeTo(cover[const ValueKey('scrubber')]!.width, 1),
+              reason: 'the whole content width, like the scrubber',
+            );
             expect(slot.center.dx, closeTo(cell.center.dx, 0.5));
             expect(slot.top, closeTo(square.top, 1));
             expect(slot.bottom, greaterThanOrEqualTo(author.bottom - 0.5));
@@ -228,8 +232,8 @@ void main() {
     ) async {
       await openTextTabAt(tester, const Size(800, 1280));
       final slot = tester.getRect(find.byKey(playerTextSlotKey));
-      expect(slot.width, 400);
-      expect(slot.height, greaterThan(slot.width));
+      expect(slot.width, 560);
+      expect(slot.height, greaterThan(400), reason: 'cover square plus titles');
       final paragraph = paragraphRect(tester, 'C1P12S1');
       expect((paragraph.center.dx - slot.center.dx).abs(), lessThan(30));
       expect(paragraph.right, lessThanOrEqualTo(slot.right));
@@ -315,8 +319,8 @@ void main() {
       tester,
     ) async {
       await openTextTabAt(tester, const Size(360, 640));
-      final slot = tester.getRect(find.byKey(playerTextSlotKey));
       await tapTab(tester, playerTabCoverKey);
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
       final cover = tester.getRect(find.byKey(playerCoverKey));
       expect(cover.width, closeTo(slot.width, 1.5));
       expect(cover.center.dx, closeTo(slot.center.dx, 1));
@@ -399,7 +403,7 @@ void main() {
 
     testWidgets('a scrolled position survives a turn too', (tester) async {
       await openTextTabAt(tester, const Size(360, 640));
-      await tester.fling(find.byType(ReaderView), const Offset(0, -600), 1500);
+      await tester.fling(find.byType(ReaderView), const Offset(0, -420), 1500);
       await settleText(tester);
       final here = readerTop(tester);
       expect(here.blockIndex, greaterThan(12));
