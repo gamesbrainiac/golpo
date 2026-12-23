@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/reader_blocks.dart';
+import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
@@ -366,14 +367,56 @@ class _ReaderViewState extends State<ReaderView> {
 
   void _afterLanding() {
     if (!mounted) return;
+    final landedAt = _intraChar;
+    var jumped = false;
     if (_intraChar > 0 && _scroll.hasClients) {
       final y = _offsetOfChar(_landing, _intraChar);
-      if (y != null && y > 0.5) _scroll.jumpTo(y);
+      if (y != null && y > 0.5) {
+        _scroll.jumpTo(y);
+        jumped = true;
+      }
     }
     _intraChar = 0;
+    // After a jump the rows move on the next layout only: read the top line
+    // then, so the line start remembered is the one the next turn will see.
+    if (jumped) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _rememberAnchor(landedAt);
+      });
+    } else {
+      _rememberAnchor(landedAt);
+    }
     _scheduleResidency();
     _scheduleReport();
     widget.controller?._changed();
+  }
+
+  // The character the view last landed on and the first character of the
+  // line it then showed at the top. The top line starts earlier or later when
+  // the width changes, so landing again on the line start alone would creep
+  // backwards a line at a time with every rotation; while the top line is
+  // still the one seen after that landing (nobody scrolled), the remembered
+  // character is the place to keep.
+  int? _anchorBlock;
+  int _anchorChar = 0;
+  int _anchorLineStart = 0;
+
+  void _rememberAnchor(int landedAt) {
+    final here = _currentLocation();
+    if (here == null || landedAt <= 0) {
+      _anchorBlock = null;
+      return;
+    }
+    _anchorBlock = _starts[here.chapterIndex] + here.blockIndex;
+    _anchorChar = landedAt;
+    _anchorLineStart = here.charOffset;
+  }
+
+  int? _anchoredChar(TextLocation here) {
+    if (_anchorBlock != _starts[here.chapterIndex] + here.blockIndex) {
+      return null;
+    }
+    return here.charOffset == _anchorLineStart ? _anchorChar : null;
   }
 
   /// Re-lands at the block now at the top, before layout redoes the rows:
@@ -383,7 +426,7 @@ class _ReaderViewState extends State<ReaderView> {
     final here = _currentLocation();
     if (here == null) return;
     _landing = _starts[here.chapterIndex] + here.blockIndex;
-    _intraChar = here.charOffset;
+    _intraChar = _anchoredChar(here) ?? here.charOffset;
     if (_scroll.hasClients) {
       final position = _scroll.position;
       if (position is ScrollPositionWithSingleContext) position.goIdle();
@@ -888,7 +931,7 @@ class _ReaderViewState extends State<ReaderView> {
     final insetUnit = scaler.scale(readerInsetStep * percent);
     final spacingUnit = scaler.scale(readerSpacingStep * percent);
     final bodySize = scaler.scale(styles.body.fontSize ?? 18);
-    final maxColumn = readerMaxColumnEms * bodySize;
+    final maxColumn = readerMaxColumn(styles, scaler);
     final column = math.min(width, maxColumn);
     final margin = styles.horizontalMargin;
     final textWidth = math.max(0.0, column - 2 * margin - readerGutterWidth);

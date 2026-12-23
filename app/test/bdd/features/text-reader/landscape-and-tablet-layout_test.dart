@@ -23,12 +23,12 @@ void main() {
       await theTextSitsBesideTheControls(tester);
       await theSameParagraphStaysInView(tester);
       await playbackIsNotInterrupted(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Tablet column''', (tester) async {
       await a12inchTablet(tester);
       await theTextTabOpens(tester);
       await theTextColumnDoesNotExceedCharacters(tester, 70);
       await theColumnIsCentred(tester);
-    }, tags: ['wip']);
+    });
   });
 }

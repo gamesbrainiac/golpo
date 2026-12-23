@@ -87,6 +87,14 @@ const double _minCover = 96;
 /// reader gets exactly the cover's area and nothing else moves.
 const double _minTextSlot = 320;
 
+/// Smallest reader area in portrait while Text shows at any text scale: the
+/// reader's chrome row (title and two 48 point buttons) needs about 130 points
+/// of width and a few lines of height, and the cover's own minimum is smaller,
+/// so a small phone or a text size of 130 percent overflowed it. Where the
+/// room is less, the body scrolls. A 360 by 640 phone at 100 percent gets
+/// 159 points from the cover's area and is not moved by this.
+const double _minTextSide = 160;
+
 /// Windows narrower than this (a 320 point phone) use tighter gutters and
 /// smaller transport controls.
 const double _compactWidth = 360;
@@ -270,6 +278,10 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
   // One key per section: the arrangement may change (rotation) but a section
   // keeps its element and state.
   final _coverKey = GlobalKey(debugLabel: 'player cover section');
+  // The cover area (cover and reader) is a section too: turning the device
+  // moves the reader with its scroll position, loaded chapters, back stack and
+  // follow state instead of opening the text again.
+  final _slotKey = GlobalKey(debugLabel: 'player cover and text slot');
   final _titlesKey = GlobalKey(debugLabel: 'player titles section');
   final _scrubberKey = GlobalKey(debugLabel: 'player scrubber section');
   final _transportKey = GlobalKey(debugLabel: 'player transport section');
@@ -310,10 +322,11 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       ),
     );
     // The cover area: the cover, or the reader of the book (task 2.15).
-    Widget slot(Widget inner) => PlayerCoverTextSlot(
+    Widget slot() => PlayerCoverTextSlot(
+      key: _slotKey,
       bookId: state.bookId!,
       showText: widget.showText,
-      cover: inner,
+      cover: Center(child: cover),
     );
     final titles = KeyedSubtree(
       key: _titlesKey,
@@ -401,8 +414,7 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
     if (landscape) {
       return _LandscapeArrangement(
         close: widget.close,
-        cover: cover,
-        slot: slot,
+        slot: slot(),
         titles: titles,
         scrubber: scrubber,
         error: error,
@@ -437,11 +449,13 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                     // The cover takes what the other parts leave, never
                     // less than [_minCover] (then the body scrolls).
                     child: _CoverAndRest(
-                      cover: slot(cover),
+                      cover: slot(),
                       maxCover: coverMax,
-                      minCover: widget.showText && largeText
+                      minCover: !widget.showText
+                          ? _minCover
+                          : largeText
                           ? _minTextSlot
-                          : _minCover,
+                          : _minTextSide,
                       topGap: GolpoSpacing.md,
                       rest: Column(
                         children: [
@@ -641,7 +655,6 @@ class _CoverSection extends StatelessWidget {
 class _LandscapeArrangement extends StatelessWidget {
   const _LandscapeArrangement({
     required this.close,
-    required this.cover,
     required this.slot,
     required this.titles,
     required this.scrubber,
@@ -651,8 +664,7 @@ class _LandscapeArrangement extends StatelessWidget {
   });
 
   final Widget close;
-  final Widget cover;
-  final Widget Function(Widget) slot;
+  final Widget slot;
   final Widget titles;
   final Widget scrubber;
   final Widget? error;
@@ -675,7 +687,7 @@ class _LandscapeArrangement extends StatelessWidget {
                     GolpoSpacing.screenPadding,
                     GolpoSpacing.screenPadding,
                   ),
-                  child: slot(Center(child: cover)),
+                  child: slot,
                 ),
               ),
             ],

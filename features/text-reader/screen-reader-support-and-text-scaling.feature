@@ -17,7 +17,6 @@ Feature: Screen reader support and text scaling
     When the Text tab moves to chapter 7 titled "The Letter"
     Then a polite announcement states "Chapter 7, The Letter"
 
-  @wip @TXT-217
   Scenario: Large system text
     Given the text scale is 200 percent
     When the Text tab is open
