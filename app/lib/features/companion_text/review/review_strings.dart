@@ -56,7 +56,8 @@ abstract final class ChapterReviewText {
   static String resetDone(String summary) =>
       'Matches reset to automatic. $summary';
 
-  /// "Audio chapter 3, The Garden, matched to Chapter III, to check".
+  /// "Audio chapter 3, The Garden, matched to text chapter, Chapter III, to
+  /// check".
   static String rowSentence({
     required int number,
     required String audioTitle,
@@ -67,7 +68,7 @@ abstract final class ChapterReviewText {
     final parts = [
       'Audio chapter $number',
       audioTitle,
-      textTitle == null ? 'not matched' : 'matched to $textTitle',
+      textTitle == null ? 'not matched' : 'matched to text chapter, $textTitle',
       if (uncertain) 'to check',
       if (manual) 'changed by you',
     ];

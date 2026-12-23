@@ -10,7 +10,6 @@ Feature: Match summary and confidence
     When 20 of 24 audio chapters are matched and 3 matches are uncertain
     Then the summary reads "20 of 24 audio chapters matched, 3 to check" with a "Review chapter matches" action
 
-  @wip @TXT-313
   Scenario: Summary is read by screen readers
     When a screen reader focuses the summary
     Then it reads the whole sentence including the number to check

@@ -178,20 +178,24 @@ class _ReaderContentsSheetState extends State<ReaderContentsSheet> {
             ),
           ),
         ),
-        SizedBox(
-          height: height,
-          child: ListView.builder(
-            key: readerContentsListKey,
-            controller: _controller,
-            itemExtent: rowHeight,
-            itemCount: count,
-            itemBuilder: (context, index) => _Row(
-              index: index,
-              entry: widget.entries[index],
-              chapterCount: widget.chapterCount,
-              isCurrent: index == widget.current,
-              palette: palette,
-              onTap: () => _pick(widget.entries[index]),
+        // Flexible: in a short slot at large text the list takes what is left
+        // under the heading instead of overflowing it.
+        Flexible(
+          child: SizedBox(
+            height: height,
+            child: ListView.builder(
+              key: readerContentsListKey,
+              controller: _controller,
+              itemExtent: rowHeight,
+              itemCount: count,
+              itemBuilder: (context, index) => _Row(
+                index: index,
+                entry: widget.entries[index],
+                chapterCount: widget.chapterCount,
+                isCurrent: index == widget.current,
+                palette: palette,
+                onTap: () => _pick(widget.entries[index]),
+              ),
             ),
           ),
         ),

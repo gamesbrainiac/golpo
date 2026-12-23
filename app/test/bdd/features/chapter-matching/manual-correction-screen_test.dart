@@ -35,6 +35,6 @@ void main() {
         'Audio chapter 5, Chapter 5, matched to text chapter, Chapter 5',
         44,
       );
-    }, tags: ['wip']);
+    });
   });
 }

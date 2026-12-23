@@ -109,7 +109,9 @@ void main() {
       await f.settle(tester);
       expect(f.controller.location, before);
       expect(f.title(tester), 'Title 0');
-      expect(f.rig.said, isEmpty);
+      // Following ended by the scroll is said once (TXT-313); the later audio
+      // changes say nothing.
+      expect(f.rig.said, ['Estimated position, off']);
     });
 
     testWidgets('a mouse wheel counts as the user', (tester) async {

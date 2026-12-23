@@ -14,7 +14,6 @@ Feature: Manual correction screen
     When the user taps "Reset to automatic" and confirms
     Then all manual edits are discarded and the automatic match is restored
 
-  @wip @TXT-313
   Scenario: Correction screen is accessible
     When a screen reader user edits a row
     Then each row announces "Audio chapter 5, Chapter 5, matched to text chapter, Chapter 5" and the picker is operable without drag gestures at 44 pt targets

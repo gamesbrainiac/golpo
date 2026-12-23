@@ -218,6 +218,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     _followState = _follow.state;
     _commands = _follow.commands.listen(_onJump);
     _states = _follow.states.listen((state) {
+      _announceIndicator(_followState.indicator, state.indicator);
       _followState = state;
       _rebuild();
     });
@@ -388,8 +389,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       logCompanionTextProblem('A follow move failed', e);
     }
     // The chrome says "Chapter N, title" once for a move it sees; a move the
-    // follow machine did not mark as announced is not said at all.
-    if (!jump.announce) {
+    // follow machine did not mark as announced is not said at all, except the
+    // jump of the user's own tap on the indicator, which the toggle cannot
+    // describe: where the text went is said once.
+    if (!jump.announce && jump.reason != FollowJumpReason.toggle) {
       _spoken = _controller.currentChapter ?? jump.textChapter;
     }
     if (mounted) _follow.jumpSettled(jump.id);
@@ -416,11 +419,28 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     }
   }
 
+  /// The user's own tap on the indicator is read by the toggle itself.
+  bool _tapping = false;
+
+  /// Following ending by a scroll or a link is said once, politely; the tap
+  /// is not (the focused toggle reads its new state), and nothing is said
+  /// while the Text tab is hidden.
+  void _announceIndicator(FollowIndicator before, FollowIndicator now) {
+    if (_tapping || !widget.textShown || !mounted) return;
+    if (before.on && !now.on && now.enabled) {
+      announceToScreenReader(context, '${now.label}, off');
+    }
+  }
+
   void _onIndicator() {
     try {
+      _tapping = true;
       _follow.indicatorTapped();
     } on Object catch (e) {
       logCompanionTextProblem('The follow toggle failed', e);
+    } finally {
+      // The state arrives as a stream event, queued before this microtask.
+      scheduleMicrotask(() => _tapping = false);
     }
   }
 
@@ -482,6 +502,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   void _speakChapter() {
     final chapter = _chapter;
     if (!mounted || chapter == null || chapter == _spoken) return;
+    // Nothing is said while the cover is showing.
+    if (!widget.textShown) return;
     _spoken = chapter;
     announceToScreenReader(
       context,
