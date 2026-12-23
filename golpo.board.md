@@ -9177,25 +9177,28 @@ Log:
 - 2026-12-23T15:16:37Z srd-316: done
 
 ### SRD-317 Implement the iOS background URLSession engine with relaunch handling, pre-resolution and redirect checks and deferred finalisation in `app/ios/` and `app/lib/platform/downloads/`
-status: doing
+status: done
 agent: srd-317
-lease: 2026-12-23T19:05:47Z
 depends: SRD-307, SRD-311, FND-308
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-23T18:20:47Z
+updated: 2026-12-23T18:35:41Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.17. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/downloads/ios_engine_test.dart` passes with a fake channel and `make build-ios` succeeds on macOS
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/downloads/ios_engine_test.dart` passes with a fake channel and `make build-ios` succeeds on macOS
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T17:48:09Z srd-317: claimed
 - 2026-12-23T18:18:22Z srd-317: heartbeat
 - 2026-12-23T18:20:47Z srd-317: heartbeat
+- 2026-12-23T18:35:41Z srd-317: checked acceptance item 1
+- 2026-12-23T18:35:41Z srd-317: checked acceptance item 2
+- 2026-12-23T18:35:41Z srd-317: iOS background URLSession engine behind GOLPO_NATIVE_TRANSFER; fake-channel tests, Swift vectors on host, make build-ios green; device checklist in docs/ios-transfer-engine.md
+- 2026-12-23T18:35:41Z srd-317: done
 
 ### SRD-318 Add notification tap routing (go_router deep links `/downloads`, `/plugins/<id>/sign-in`, `/player/<bookId>`) and the "Notifications are off" hint with a link to system settings
 status: backlog
