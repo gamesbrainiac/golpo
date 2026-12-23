@@ -544,6 +544,10 @@ agents:
   srd-341: { model: sonnet, role: builder }
   txt-231: { model: opus, role: builder }
   srd-342: { model: sonnet, role: builder }
+  dbr-101: { model: sonnet, role: builder }
+  dbr-401: { model: sonnet, role: builder }
+  dbr-301: { model: sonnet, role: builder }
+  dbr-201: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15806,23 +15810,23 @@ Log:
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
 status: doing
 agent: srd-341
-lease: 2026-12-23T19:57:02Z
+lease: 2026-12-23T20:41:37Z
 depends: SRD-339
 group: add-search-and-downloads
-updated: 2026-12-23T19:12:02Z
+updated: 2026-12-23T19:56:37Z
 
 Log:
 - 2026-12-23T19:10:52Z lead: added by lead
 - 2026-12-23T19:11:42Z srd-341: claimed
 - 2026-12-23T19:12:02Z srd-341: heartbeat
+- 2026-12-23T19:56:37Z srd-341: heartbeat
 
 ### SRD-342 Find and fix why the Android engine self-test store stage reports a changed request on a device
-status: doing
+status: done
 agent: srd-342
-lease: 2026-12-23T20:20:13Z
 depends: SRD-316
 group: add-search-and-downloads
-updated: 2026-12-23T19:35:13Z
+updated: 2026-12-23T20:03:35Z
 
 Log:
 - 2026-12-23T19:10:53Z lead: added by lead
@@ -15830,26 +15834,33 @@ Log:
 - 2026-12-23T19:12:13Z srd-342: heartbeat
 - 2026-12-23T19:34:33Z srd-342: heartbeat
 - 2026-12-23T19:35:13Z srd-342: heartbeat
+- 2026-12-23T20:03:34Z srd-342: Allowlist lacked value equality; fixed, self-test names fields
+- 2026-12-23T20:03:35Z srd-342: done
 
 ### TXT-231 Fix chapter detection for the Gutenberg EPUB of The Beacon Second Reader; add it as a golden; one no-match notice
 status: doing
 agent: txt-231
-lease: 2026-12-23T19:57:05Z
+lease: 2026-12-23T20:27:42Z
 depends: TXT-230
 group: add-companion-texts
-updated: 2026-12-23T19:12:05Z
+updated: 2026-12-23T19:42:42Z
 
 Log:
 - 2026-12-23T19:10:53Z lead: added by lead
 - 2026-12-23T19:12:05Z txt-231: claimed
+- 2026-12-23T19:42:42Z txt-231: heartbeat
 
 ### DBR-101 Write the feature files for secret settings (plugin package and host API)
-status: backlog
+status: doing
+agent: dbr-101
+lease: 2026-12-23T20:27:07Z
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:35Z
+updated: 2026-12-23T19:42:07Z
 
 Log:
 - 2026-12-23T19:40:35Z lead: added by lead
+- 2026-12-23T19:41:26Z dbr-101: claimed
+- 2026-12-23T19:42:07Z dbr-101: heartbeat
 
 ### DBR-102 Add the secret setting type to the SDK schema, validator, vectors and limits
 status: backlog
