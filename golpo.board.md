@@ -541,6 +541,9 @@ agents:
   txt-322: { model: sonnet, role: builder }
   fnd-312: { model: sonnet, role: builder }
   srd-317: { model: opus, role: builder }
+  srd-341: { model: sonnet, role: builder }
+  txt-231: { model: opus, role: builder }
+  srd-342: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15801,29 +15804,40 @@ Log:
 - 2026-12-23T17:28:42Z lead: added by lead
 
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
-status: backlog
+status: doing
+agent: srd-341
+lease: 2026-12-23T19:57:02Z
 depends: SRD-339
 group: add-search-and-downloads
-updated: 2026-12-23T19:10:52Z
+updated: 2026-12-23T19:12:02Z
 
 Log:
 - 2026-12-23T19:10:52Z lead: added by lead
+- 2026-12-23T19:11:42Z srd-341: claimed
+- 2026-12-23T19:12:02Z srd-341: heartbeat
 
 ### SRD-342 Find and fix why the Android engine self-test store stage reports a changed request on a device
-status: backlog
+status: doing
+agent: srd-342
+lease: 2026-12-23T19:57:13Z
 depends: SRD-316
 group: add-search-and-downloads
-updated: 2026-12-23T19:10:53Z
+updated: 2026-12-23T19:12:13Z
 
 Log:
 - 2026-12-23T19:10:53Z lead: added by lead
+- 2026-12-23T19:12:13Z srd-342: claimed
+- 2026-12-23T19:12:13Z srd-342: heartbeat
 
 ### TXT-231 Fix chapter detection for the Gutenberg EPUB of The Beacon Second Reader; add it as a golden; one no-match notice
-status: backlog
+status: doing
+agent: txt-231
+lease: 2026-12-23T19:57:05Z
 depends: TXT-230
 group: add-companion-texts
-updated: 2026-12-23T19:10:53Z
+updated: 2026-12-23T19:12:05Z
 
 Log:
 - 2026-12-23T19:10:53Z lead: added by lead
+- 2026-12-23T19:12:05Z txt-231: claimed
 
