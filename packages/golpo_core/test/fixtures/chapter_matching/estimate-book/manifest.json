@@ -1,0 +1,163 @@
+{
+  "title": "The Lantern Ledger (synthetic)",
+  "description": "A synthetic companion text and audiobook chapter list with known word counts, for the estimated-position scenarios (task 3.15) and the integration test of task 3.25. Every word is invented filler; no book text is included.",
+  "scenarios": [
+    "Halfway through the audio",
+    "Excluded front matter is not counted",
+    "Very short chapter",
+    "Unmatched chapter",
+    "Audio is unaffected",
+    "Round trip"
+  ],
+  "wordRule": "A position at fraction f of a matched chapter maps to counted word max(1, ceil(f * counted words)), 1-based; front and back blocks (kind front or back) are not counted. The estimated paragraph is the block holding that word; its index is the block's place in the chapter's full block list, front blocks included.",
+  "blockEncoding": "Each blocks entry is one block, or a run when it has repeat N (N identical blocks). Words are counted by splitting on whitespace. A block has either text (literal) or generate (a prefix: the block text is prefix1 prefix2 ... up to its word count).",
+  "audio": [
+    {
+      "index": 0,
+      "title": "Opening credits",
+      "durationMs": 45000,
+      "text": null,
+      "note": "Unmatched audio chapter"
+    },
+    {
+      "index": 1,
+      "title": "Chapter 1",
+      "durationMs": 3000000,
+      "text": 1,
+      "note": "Matched to a text chapter that begins with front matter"
+    },
+    {
+      "index": 2,
+      "title": "Chapter 2",
+      "durationMs": 3600000,
+      "text": 2,
+      "note": "4,000 counted words; the chapter the halfway scenario uses"
+    },
+    {
+      "index": 3,
+      "title": "Chapter 3",
+      "durationMs": 20000,
+      "text": 3,
+      "note": "Very short: under 30 seconds and under 100 words"
+    },
+    {
+      "index": 4,
+      "title": "Chapter 4",
+      "durationMs": 32400000,
+      "text": 4,
+      "note": "Very long: 100,000 counted words over nine hours"
+    }
+  ],
+  "text": [
+    {
+      "index": 1,
+      "title": "Chapter 1",
+      "kind": "chapter",
+      "countedWords": 3700,
+      "rawWords": 4000,
+      "blocks": [
+        { "kind": "front", "words": 120, "generate": "preamble" },
+        { "kind": "front", "words": 180, "generate": "credit" },
+        { "kind": "story", "words": 100, "generate": "tide", "repeat": 37 }
+      ]
+    },
+    {
+      "index": 2,
+      "title": "Chapter 2",
+      "kind": "chapter",
+      "countedWords": 4000,
+      "rawWords": 4000,
+      "blocks": [
+        { "kind": "story", "words": 100, "generate": "reef", "repeat": 19 },
+        { "kind": "story", "words": 120, "generate": "shoal" },
+        { "kind": "story", "words": 100, "generate": "swell", "repeat": 19 },
+        { "kind": "story", "words": 80, "generate": "ebb" }
+      ]
+    },
+    {
+      "index": 3,
+      "title": "Chapter 3",
+      "kind": "chapter",
+      "countedWords": 53,
+      "rawWords": 53,
+      "blocks": [
+        {
+          "kind": "story",
+          "words": 25,
+          "text": "The lamp keeper climbed the stair, counted every rung, and trimmed the wick before the fog rolled in from the cold grey sea that evening."
+        },
+        {
+          "kind": "story",
+          "words": 28,
+          "text": "Far below, the ferry horn sounded twice, and the old man smiled, because it meant the last boat was home and the long night could begin at last."
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "title": "Chapter 4",
+      "kind": "chapter",
+      "countedWords": 100000,
+      "rawWords": 100000,
+      "blocks": [
+        { "kind": "story", "words": 100, "generate": "gale", "repeat": 1000 }
+      ]
+    },
+    {
+      "index": 5,
+      "title": "Afterword",
+      "kind": "chapter",
+      "countedWords": 640,
+      "rawWords": 640,
+      "note": "Unmatched text chapter: no audio chapter maps to it",
+      "blocks": [
+        { "kind": "story", "words": 160, "generate": "coda", "repeat": 4 }
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "name": "Chapter 2 halfway",
+      "audioChapter": 2,
+      "atMs": 1800000,
+      "expectedWord": 2000,
+      "expectedBlock": 19
+    },
+    {
+      "name": "Chapter 1 halfway skips front matter",
+      "audioChapter": 1,
+      "atMs": 1500000,
+      "expectedWord": 1850,
+      "expectedBlock": 20
+    },
+    {
+      "name": "Chapter boundary, last millisecond of chapter 1",
+      "audioChapter": 1,
+      "atMs": 2999999,
+      "expectedWord": 3700,
+      "expectedBlock": 38
+    },
+    {
+      "name": "Chapter boundary, first millisecond of chapter 2",
+      "audioChapter": 2,
+      "atMs": 0,
+      "expectedWord": 1,
+      "expectedBlock": 0
+    },
+    {
+      "name": "Very short chapter shows its start",
+      "audioChapter": 3,
+      "atMs": 15000,
+      "expectedWord": null,
+      "expectedBlock": 0,
+      "note": "Chapters under 30 seconds or 100 words use the chapter start; no fraction mapping applies"
+    },
+    {
+      "name": "Very long chapter, one third",
+      "audioChapter": 4,
+      "atMs": 10800000,
+      "expectedWord": 33334,
+      "expectedBlock": 333
+    }
+  ]
+}

@@ -52,3 +52,18 @@ them up; `test/companion/matching/golden_test.dart` runs them. Same format as ab
 `expected` is what a careful human would say is right. Where the aligner disagrees, the test
 asserts the exact differences (`_knownDisagreements` in `golden_test.dart`) instead of
 editing `expected`, so a fix to the aligner makes that test fail until the entry is removed.
+
+## Estimate book (`estimate-book/`)
+
+A synthetic companion text and audiobook chapter list with known word counts for the
+estimated-position scenarios (task 3.15 of `add-companion-texts`) and the integration test of
+task 3.25. `manifest.json` states, per text chapter, the counted and raw word counts and every
+block's kind (`front`, `story`) and words, and per audio chapter its duration and the text chapter
+it maps to (`null` for the unmatched "Opening credits"). It covers a chapter with 300 words of
+front matter, an unmatched audio chapter, an unmatched text chapter ("Afterword"), a 20-second
+and 53-word chapter, a 100,000-word chapter and a chapter boundary. `probes` give the expected
+word and block for audio positions under the `wordRule` stated in the manifest.
+`test/support/estimate_book_fixture.dart` loads it and rebuilds the text;
+`estimate_book_fixture_test.dart` checks every count against a plain whitespace count (the
+companion word counter of task 3.16 does not exist yet; switch the test to it then). It sits in
+a subfolder so the loaders above do not pick it up.
