@@ -88,3 +88,23 @@ fake-range-server-up: ## Build the fake range server image and run it with podma
 fake-range-server-down: ## Stop and remove the fake range server container
 	sh tools/fake-range-server/container.sh down
 # --- fake range server container (SRD-301, podman only) END ---
+
+# --- dev container targets (FND-304, podman only) BEGIN ---
+.PHONY: container-build container-check container-shell container-clean
+
+container-build: ## Build the golpo-dev image with podman when missing or out of date
+	sh tools/container/ensure-image.sh
+
+container-check: ## Run `make check` inside the golpo-dev container (podman)
+	sh tools/container/run.sh make check
+
+container-shell: ## Open a shell in the golpo-dev container on a copy of the working tree
+	sh tools/container/run.sh bash
+
+container-clean: ## Remove this working tree's golpo-work-* volume (podman)
+	sh tools/container/clean.sh
+
+# container-<target> runs `make <target>` in the container, e.g. make container-format
+container-%:
+	sh tools/container/run.sh make $*
+# --- dev container targets (FND-304, podman only) END ---

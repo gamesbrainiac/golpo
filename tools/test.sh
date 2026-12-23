@@ -178,4 +178,12 @@ else
   status=1
 fi
 
+# Dev container make targets (FND-304): ensure-image.sh and run.sh against a fake podman.
+if sh "$REPO_ROOT/tools/container/test/run_test.sh"; then
+  echo "dev container run scripts: PASS"
+else
+  echo "dev container run scripts: FAIL"
+  status=1
+fi
+
 exit "$status"
