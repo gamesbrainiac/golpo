@@ -10,6 +10,6 @@ Feature: Listen from about here
     Then the audio position moves to the estimated time of paragraph 50 and playback stays paused
 
   @wip
-  Scenario: Unmatched chapter
+  Scenario: Unmatched text chapter offers no listen action
     When the reader shows a text chapter with no audio match
     Then "Listen from about here" is not offered

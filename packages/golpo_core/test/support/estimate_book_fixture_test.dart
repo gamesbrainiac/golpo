@@ -3,6 +3,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:golpo_core/golpo_core.dart' show countWords;
 import 'package:test/test.dart';
 
 import 'estimate_book_fixture.dart';
@@ -22,7 +23,7 @@ void main() {
       test('${c['title']}: block, counted and raw counts match the text', () {
         final blocks = estimateBookBlocks(c);
         for (final b in blocks) {
-          expect(plainWordCount(b.text), b.declaredWords);
+          expect(countWords(b.text), b.declaredWords);
         }
         final raw = blocks.fold<int>(0, (n, b) => n + b.declaredWords);
         final counted = blocks

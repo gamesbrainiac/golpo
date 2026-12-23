@@ -6,7 +6,58 @@
 /// loads through `../support/estimate_book_fixture.dart`.
 library;
 
+import 'dart:io';
+
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../support/companion_link_world.dart';
+import '../support/word_index_support.dart';
 import 'registry.dart';
+
+/// The word-index scenarios' world (TXT-316): the real service over a
+/// temporary storage root, with a converter that writes a real cache.
+final class _IndexWorld {
+  _IndexWorld(this.converter, this.world);
+
+  final CachingTextConverter converter;
+  final CompanionLinkWorld world;
+  late CompanionLinked linked;
+  Map<String, int?>? before;
+
+  String get chapters => '${world.textsDirectory}/${linked.link.id}/chapters';
+}
+
+const _worldKey = 'estimate.indexWorld';
+
+_IndexWorld _indexWorld(ScenarioContext ctx) {
+  final existing = ctx.state[_worldKey] as _IndexWorld?;
+  if (existing != null) return existing;
+  final converter = CachingTextConverter(
+    sampleWordDocument(),
+    version: currentConverterVersion(TextFormat.epub),
+  );
+  final world = CompanionLinkWorld.create(realConverter: converter);
+  addTearDown(world.dispose);
+  return ctx.state[_worldKey] = _IndexWorld(converter, world);
+}
+
+Future<void> _link(_IndexWorld w) async {
+  final book = await w.world.addBook('The Sample');
+  final source = await w.world.pick(
+    'book.epub',
+    w.world.fixture('sample-book.epub'),
+  );
+  final outcome = await w.world.service.link(source, bookId: book).outcome;
+  expect(outcome, isA<CompanionLinked>(), reason: '$outcome');
+  w.linked = outcome as CompanionLinked;
+}
+
+Future<OpenedCompanionText> _open(_IndexWorld w) async {
+  final opened = await w.world.newOpener().open(w.linked.link.id);
+  expect(opened, isA<CompanionTextOpened>());
+  return (opened as CompanionTextOpened).text;
+}
 
 /// One step per sentence of the estimate scenarios, in feature order. A
 /// sentence that already exists elsewhere is not listed again.
@@ -22,10 +73,6 @@ const _pendingSteps = [
   'the audio is at 50 percent of its chapter',
   'the estimate is the paragraph containing story word 1,850',
   // Cheap recomputation from a link-time index
-  'a text is linked',
-  'the word-offset index exists before the Text tab first opens and no parsing happens on open',
-  'the converted cache is rebuilt from the stored file',
-  'the index is rebuilt with it and the estimate gives the same results as before',
   'a 100,000-word chapter plays with the Text tab open in the performance test',
   'each recomputation stays within 1 millisecond and audio output shows no underruns or position drift',
   // Auto-scroll while following
@@ -71,6 +118,53 @@ const _pendingSteps = [
 
 /// Registers the estimate steps; each one fails until its task implements it.
 void registerChapterMatchingEstimateSteps(StepRegistry registry) {
+  registry
+    ..define('a text is linked', (ctx, args) async {
+      await _link(_indexWorld(ctx));
+    })
+    ..define(
+      'the word-offset index exists before the Text tab first opens and no '
+      'parsing happens on open',
+      (ctx, args) async {
+        final w = _indexWorld(ctx);
+        expect(File('${w.chapters}/words.json').existsSync(), isTrue);
+        final runs = w.converter.runs;
+        final opened = await _open(w);
+        expect(opened.rebuilt, isFalse);
+        final index = await opened.wordIndex();
+        expect(
+          index,
+          buildWordIndex(
+            sampleWordDocument(
+              version: currentConverterVersion(TextFormat.epub),
+            ),
+          ),
+        );
+        expect(w.converter.runs, runs, reason: 'nothing was converted');
+      },
+    )
+    ..define('the converted cache is rebuilt from the stored file', (
+      ctx,
+      args,
+    ) async {
+      final w = _indexWorld(ctx);
+      await _link(w);
+      w.before = blockOfEveryWord((await (await _open(w)).wordIndex())!);
+      Directory(w.chapters).deleteSync(recursive: true);
+      final reopened = await _open(w);
+      expect(reopened.rebuilt, isTrue);
+    })
+    ..define(
+      'the index is rebuilt with it and the estimate gives the same results '
+      'as before',
+      (ctx, args) async {
+        final w = _indexWorld(ctx);
+        expect(File('${w.chapters}/words.json').existsSync(), isTrue);
+        final after = blockOfEveryWord((await (await _open(w)).wordIndex())!);
+        expect(w.before, isNotEmpty);
+        expect(after, w.before);
+      },
+    );
   for (final step in _pendingSteps) {
     registry.define(step, (ctx, args) => throw UnimplementedError(step));
   }

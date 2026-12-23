@@ -27,6 +27,7 @@ import '../ingest/text_converter.dart' show TextConversionNotes;
 import '../ingest/text_converter_registry.dart';
 import '../model/text_cache_store.dart';
 import '../model/text_model.dart';
+import '../position/word_index.dart';
 import 'link_types.dart';
 
 /// What opening a text ended with.
@@ -90,6 +91,12 @@ final class OpenedCompanionText {
   /// What the rebuild left out or repaired (empty when not [rebuilt]).
   final TextConversionNotes notes;
 
+  /// The word-offset index of this text (task 3.16): read from
+  /// `chapters/words.json`, built and written when the file is missing or
+  /// not valid for the cache. Null when it cannot be had (the estimate is
+  /// then unavailable). Never throws.
+  Future<WordIndex?> wordIndex() => _opener._wordIndex(text);
+
   /// The chapter list. Replaced when a chapter file turns out to be damaged
   /// and the cache is rebuilt while reading.
   TextManifest get manifest => _manifest;
@@ -140,6 +147,22 @@ class CompanionTextOpener {
   /// The absolute cache directory of [text].
   String cacheDirectory(CompanionTextLink text) =>
       _pipeline.cacheDirectoryOf(text.id);
+
+  WordIndexStore _wordStore(CompanionTextLink text) =>
+      WordIndexStore(_fs, cacheDirectory(text));
+
+  Future<WordIndex?> _wordIndex(CompanionTextLink text) async {
+    final current = currentConverterVersion(text.format);
+    final store = _wordStore(text);
+    final ready = await store.loadOrBuild(currentVersion: current);
+    if (ready != null) return ready;
+    // The cache itself may need rebuilding; that rebuild builds the index.
+    if (await _store(text).open(currentVersion: current) is TextCacheReady) {
+      return null;
+    }
+    if (await _rebuild(text) is! TextRebuilt) return null;
+    return store.load(currentVersion: current);
+  }
 
   TextCacheStore _store(CompanionTextLink text) =>
       TextCacheStore(_fs, cacheDirectory(text));
@@ -232,6 +255,12 @@ class CompanionTextOpener {
                     convertedVersion: Value(outcome.convertedVersion),
                   ),
                 );
+              }
+              if (outcome is TextRebuilt) {
+                // The cache directory was replaced wholesale, so the old
+                // index is gone: build the new one with it.
+                await _wordStore(text)
+                    .build(currentVersion: outcome.convertedVersion);
               }
               return outcome;
             })

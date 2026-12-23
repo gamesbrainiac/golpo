@@ -33,6 +33,7 @@ import '../../plugins/contracts/text_item.dart' show TextFormat;
 import '../ingest/ingest_pipeline.dart';
 import '../ingest/ingest_prepare.dart';
 import '../ingest/text_converter.dart' show TextConversionNotes;
+import '../position/word_index.dart' show WordIndexStore;
 import 'link_types.dart';
 import 'preserved_book_data.dart';
 
@@ -583,6 +584,7 @@ class CompanionTextService {
     if (ingest is TextIngestSucceeded && id != null) {
       final link = (await textById(id))!;
       var matchHookFailed = false;
+      await _ensureWordIndex(link);
       try {
         await onLinked?.call(bookId, link, true);
       } on Object {
@@ -747,6 +749,7 @@ class CompanionTextService {
     final replacedId = swap.replacedId;
     final replaced = replacedId == null ? null : await textById(replacedId);
     var hookFailed = false;
+    await _ensureWordIndex(link);
     try {
       await onLinked?.call(bookId, link, swap.restored);
     } on Object {
@@ -759,6 +762,20 @@ class CompanionTextService {
       restored: swap.restored,
       notes: notes,
     );
+  }
+
+  /// Builds `chapters/words.json` for [link] when it has none (design D16:
+  /// at link time, before matching). A failure never fails the link: the
+  /// estimate is unavailable and the opener retries on the next open.
+  Future<void> _ensureWordIndex(CompanionTextLink link) async {
+    try {
+      await WordIndexStore(
+        _fs,
+        _pipeline.cacheDirectoryOf(link.id),
+      ).loadOrBuild(currentVersion: link.convertedVersion);
+    } on Object {
+      // Retried lazily.
+    }
   }
 
   RelativePath _originalOf(CompanionTextLink text) =>

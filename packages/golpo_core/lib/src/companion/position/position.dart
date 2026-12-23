@@ -3,3 +3,4 @@ library;
 
 export 'reading_position_saver.dart';
 export 'reading_position_store.dart';
+export 'word_index.dart';

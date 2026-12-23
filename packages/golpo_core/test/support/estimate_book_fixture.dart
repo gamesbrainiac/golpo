@@ -32,12 +32,6 @@ Map<String, Object?> loadEstimateBookManifest() {
   return jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
 }
 
-/// Words by splitting on whitespace. The companion word counter of task
-/// TXT-316 does not exist yet; the fixture test uses this plain count and
-/// should switch to the real counter when it lands.
-int plainWordCount(String text) =>
-    text.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
-
 /// The blocks of the text chapter [chapter] (a manifest `text` entry), runs
 /// expanded and generated text built.
 List<EstimateBlock> estimateBookBlocks(Map<String, Object?> chapter) {

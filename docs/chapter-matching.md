@@ -276,9 +276,43 @@ seconds (30 under the gate).
 - **No position inside a chapter.** Matching claims chapters only; the summary and the review
   screen never show a timestamp-to-text mapping and nothing is highlighted as spoken.
 
+## Word index
+
+`packages/golpo_core/lib/src/companion/position/word_index.dart` (task 3.16). Inside a matched
+chapter the estimate is a fraction of the chapter's **counted words**, so the text is indexed once,
+when it is linked, and never parsed when the Text tab opens.
+
+- **What a word is** (`countWords`): a run of letters, digits and combining marks. An apostrophe or
+  full stop between letters, and a full stop or comma between digits, joins ("don't", "e.g",
+  "1,000"). Hyphens, dashes, underscores and other punctuation separate ("well-known" is two words).
+  Han, Hiragana and Katakana characters count one word each; Thai, Lao, Khmer and Myanmar runs one
+  word per three characters.
+- **What is counted**: paragraphs, headings, quotes, lists, tables and preformatted text. Images and
+  rules count zero. Blocks of front or back matter inside a chapter count zero too: a heading that
+  `classifyMatter` calls matter (for example a licence) excludes itself and what follows up to the
+  next heading of the same or a higher level, and a short "Produced by" or "*** START OF" paragraph
+  is excluded. The chapter's own heading never starts such a run. A chapter whose title is matter
+  keeps its words and carries `matter` front or back, so the whole-book estimate can leave it out.
+- **Every block keeps its place**: excluded and zero-count blocks stay in the array, so block
+  indexes equal the model's (and the manifest's) after the block normaliser has split blocks.
+- **File**: `Texts/<id>/chapters/words.json`, compact JSON:
+  `{"v":1,"cv":<converter version>,"c":[["<chapter id>",<words>,<matter 0|1|2>,[<first word offset of each block>]],...]}`.
+  `v` also versions the counting and matter rules: change a rule and bump it.
+- **Built** at link time, before the matching hook (`CompanionTextService`), and after every cache
+  rebuild (`CompanionTextOpener`, which replaces the whole `chapters/` directory, so a stale index
+  cannot survive). `OpenedCompanionText.wordIndex()` loads it, and builds it when it is missing or
+  invalid. Chapters are read and counted one at a time; only the offsets are kept. A build failure
+  never fails a link: the estimate is unavailable until the next open.
+- **Trusted never**: the file is read with a size cap and checked against the cache's manifest
+  (format version, converter version, chapter ids and block counts, offsets non-decreasing and not
+  past the total). Anything else, including a truncated or oversized file, counts as absent and is
+  rebuilt. It is written to a temp file and renamed, so a crash leaves the old file.
+- **Use**: `ChapterWordIndex.blockOfWord(word)` (1-based word, binary search) and `blockStarts`.
+  Deleting the text folder removes the file with it.
+
 ## Not described here yet
 
-The estimated position inside a chapter (word-offset index, margin marker, auto-scroll, correction
+The rest of the estimated position inside a chapter (position map, margin marker, auto-scroll, correction
 points, the whole-book estimate for a one-file audiobook without chapters) is tasks 3.15 to 3.26
 of `add-companion-texts`. Its scenarios are tagged `@wip` (`TXT-319`, `TXT-321`, `TXT-323`) and
 this page will cover it with task 3.26.

@@ -230,6 +230,14 @@ abstract final class CompanionTextLimits {
   /// design number.
   static const maxChapterFileBytes = 16 * 1024 * 1024;
 
+  /// Largest `chapters/words.json` read or written: 16 MiB. A larger file is
+  /// treated as absent. Not a design number.
+  static const maxWordIndexFileBytes = 16 * 1024 * 1024;
+
+  /// Most blocks, summed over all chapters, the word index records; a book
+  /// with more gets no index (and so no estimate). Not a design number.
+  static const maxWordIndexBlocks = 1000000;
+
   /// Deepest block nesting (quotes, lists) in the cache. Not a design number.
   static const maxBlockNesting = 16;
 

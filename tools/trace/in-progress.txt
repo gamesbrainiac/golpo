@@ -25,3 +25,4 @@ add-search-and-downloads:book-acquisition
 add-companion-texts:companion-texts
 add-search-and-downloads:downloads
 add-companion-texts:text-reader
+add-companion-texts:chapter-matching

@@ -375,7 +375,7 @@ Tapping a paragraph SHALL also offer "Listen from about here", which seeks the a
 - **WHEN** the user seeks to the estimated time of a paragraph
 - **THEN** the estimate then returns the same paragraph
 
-#### Scenario: Unmatched chapter
+#### Scenario: Unmatched text chapter offers no listen action
 - **WHEN** the reader shows a text chapter with no audio match
 - **THEN** "Listen from about here" is not offered
 
