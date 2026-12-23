@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -313,7 +314,7 @@ void main() {
       final latin = List<int>.from(latin1.encode(text.replaceAll('é', 'é')));
       expect(_ok(latin).encoding, TextEncoding.windows1252);
       sw.stop();
-      expect(sw.elapsed, lessThan(const Duration(seconds: 10)));
+      expect(sw.elapsed, lessThan(budget(const Duration(seconds: 10))));
     });
 
     test('seeded fuzz: random bytes never throw', () {

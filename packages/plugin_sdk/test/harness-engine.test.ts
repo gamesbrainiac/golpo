@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ENGINE_VERSION, QJS, SHIM_API_VERSION } from '../src/harness/engine-constants.g.js';
+import { budgetOf } from './support/performance-budget.mjs';
 import {
   ALLOWED_IMPORTS,
   checkImports,
@@ -205,7 +206,7 @@ describe('same limits as the app: runaway loop', () => {
         expect(fault.reason).toBe('cpu-limit');
         expect(fault.entryPoint).toBe('search');
         expect(elapsed).toBeGreaterThanOrEqual(budget * 0.9);
-        expect(elapsed).toBeLessThan(budget + 5000);
+        expect(elapsed).toBeLessThan(budget + budgetOf(5000));
         // Design D4: the faulted runtime is gone; the next call gets a fresh one.
         expect(engine.loaded).toBe(false);
         await expect(engine.call('ok')).resolves.toBe(1);

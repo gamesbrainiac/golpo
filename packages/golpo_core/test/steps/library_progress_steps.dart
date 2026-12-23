@@ -3,6 +3,7 @@
 library;
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -145,7 +146,10 @@ void registerLibraryProgressSteps(StepRegistry registry) {
       expect((await w.store.getProgress(id))!.positionMs, updates * 250);
       final watch = Stopwatch()..start();
       await w.repo.listChildren(null);
-      expect(watch.elapsed, lessThan(const Duration(milliseconds: 250)));
+      expect(
+        watch.elapsed,
+        lessThan(budget(const Duration(milliseconds: 250))),
+      );
     } finally {
       await w.dispose();
     }

@@ -16,6 +16,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:ffi/ffi.dart';
+import 'package:golpo_bdd/performance_budget.dart' as perf;
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 import 'package:plugin_fixtures/vectors.dart'
     show sandboxForbiddenGlobals, sandboxGlobals;
@@ -615,9 +616,12 @@ void main() {
       // The thread's CPU time never exceeds wall time, so the budget is a
       // lower bound on the wall time; the upper bound is generous.
       expect(sb.cpuUsed, greaterThanOrEqualTo(budget));
-      expect(sb.cpuUsed, lessThan(budget + const Duration(seconds: 1)));
+      expect(
+        sb.cpuUsed,
+        lessThan(budget + perf.budget(const Duration(seconds: 1))),
+      );
       expect(wall, greaterThanOrEqualTo(budget * 0.9));
-      expect(wall, lessThan(const Duration(seconds: 10)));
+      expect(wall, lessThan(perf.budget(const Duration(seconds: 10))));
     }
 
     test('infinite-loop fixture is interrupted and reports the budget', () {
@@ -751,7 +755,7 @@ void main() {
       await canceller;
       _expectFault(r, GOLPO_QJS_E_CANCELLED, sb);
       expect(r.message, 'cancelled by the host');
-      expect(wall, lessThan(const Duration(seconds: 20)));
+      expect(wall, lessThan(perf.budget(const Duration(seconds: 20))));
       expect(golpo_qjs_flag_load(flag), 1);
     });
 
@@ -963,7 +967,11 @@ void main() {
       for (final MapEntry(key: name, value: src) in cases.entries) {
         final (r, wall) = _timed(() => sb.eval(src));
         expect(r.code, GOLPO_QJS_E_EXCEPTION, reason: '$name: $r');
-        expect(wall, lessThan(const Duration(seconds: 2)), reason: name);
+        expect(
+          wall,
+          lessThan(perf.budget(const Duration(seconds: 2))),
+          reason: name,
+        );
         expect(sb.fault, GOLPO_QJS_OK, reason: name);
       }
     });

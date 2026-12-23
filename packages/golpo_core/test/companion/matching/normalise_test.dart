@@ -1,6 +1,7 @@
 @Timeout(Duration(seconds: 30))
 library;
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -368,7 +369,7 @@ void main() {
         final watch = Stopwatch()..start();
         final t = n(title);
         watch.stop();
-        expect(watch.elapsedMilliseconds, lessThan(2000));
+        expect(watch.elapsedMilliseconds, lessThan(budgetOf(2000)));
         expect(
           t.text.length,
           lessThanOrEqualTo(CompanionTextLimits.maxMatchTitleChars * 12),
@@ -397,7 +398,7 @@ void main() {
     final a = normaliseChapterTitles(audio);
     final t = normaliseChapterTitles(text);
     watch.stop();
-    expect(watch.elapsedMilliseconds, lessThan(1000));
+    expect(watch.elapsedMilliseconds, lessThan(budgetOf(1000)));
     for (var i = 0; i < 500; i++) {
       expect(a[i].text, t[i].text);
     }

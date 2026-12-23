@@ -170,6 +170,14 @@ else
   status=1
 fi
 
+# Performance budgets use the one shared CI-allowance helper (static check).
+if node --test "$REPO_ROOT/tools/guardrails/test/performance-budget-usage.test.mjs"; then
+  echo "performance budget usage (node --test): PASS"
+else
+  echo "performance budget usage (node --test): FAIL"
+  status=1
+fi
+
 # Dev container definition (FND-303): static checks, no podman needed.
 if sh "$REPO_ROOT/tools/container/test/containerfile_test.sh"; then
   echo "dev container definition: PASS"

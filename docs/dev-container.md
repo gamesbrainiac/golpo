@@ -196,6 +196,36 @@ function 'sqlite3_initialize'" may be load sensitivity: rerun once.
 variables or contexts are needed), push a branch, open the `check` job. Expect the first run
 (cold caches) to take the longest; record the duration here once it is green.
 
+### Performance budgets: exact on the reference machine, one allowance on CI
+
+Owner decision of 2026-12-23: "Performance budgets in tests are exact on the reference development
+machine (the lead gate) and get one allowance of 50 percent on CI (`CI` set in the environment),
+applied through one shared helper per language so the number lives in one place. No per-test CI
+factors." CircleCI sets `CI=true` and its shared cores are slower, so a budget a test asserts on a
+measured time (wall or CPU) is the reference value on a developer machine and 1.5 times it on CI.
+
+- **Dart** (`packages/golpo_bdd/lib/performance_budget.dart`, import
+  `package:golpo_bdd/performance_budget.dart`; the app's tests import
+  `test/support/performance_budget.dart`, which re-exports it): `budget(Duration)`, `budgetOf(num)`,
+  `onCi`, `ciPerformanceAllowance`.
+- **TypeScript and Node** (`packages/plugin_sdk/test/support/performance-budget.mjs`, imported by
+  relative path from SDK tests, plugin tests and tools tests): `budgetOf(number)`, `onCi()`,
+  `ciPerformanceAllowance`.
+- `CI` counts as set when it is non-empty and not `false` or `0`.
+
+To add a budget: write the reference value (what holds on the reference machine) and wrap it, for
+example `expect(sw.elapsed, lessThan(budget(const Duration(seconds: 2))))` or
+`expect(ms).toBeLessThan(budgetOf(50))`. Do not read `CI` yourself and do not multiply by your own
+factor: `tools/guardrails/test/performance-budget-usage.test.mjs` (part of `make check`) fails on
+`process.env.CI`, `Platform.environment['CI']`, `onCi` used to scale a number, or any use of
+`ciPerformanceAllowance` outside the helpers. Do not wrap functional timeouts (a `@Timeout`, a
+fake-clock duration, a deadline the product enforces, an interval a test waits on): the allowance is
+for measured performance only.
+
+`GOLPO_GATE=1` (exported by `tools/check.sh`) is a separate, older loosening for several gates
+sharing one machine: a test that has one picks its reference value from it first, and the CI
+allowance multiplies whatever that gives.
+
 ### Running the containerised check on a native amd64 Linux machine (local, optional)
 
 `make container-check` is the check of FND-304 and needs podman and a native amd64 machine (it is

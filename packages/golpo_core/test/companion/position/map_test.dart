@@ -9,6 +9,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -19,7 +20,7 @@ import '../../support/estimate_book_index.dart';
 /// run at once, so the time budget is loosened; run alone the spec's 1 ms
 /// applies.
 final bool _underGate = Platform.environment['GOLPO_GATE'] == '1';
-final double _budgetMs = _underGate ? 5 : 1;
+final double _budgetMs = budgetOf(_underGate ? 5 : 1).toDouble();
 
 ChapterWordIndex _chapter(List<int> blockWords) {
   final starts = Int32List(blockWords.length);

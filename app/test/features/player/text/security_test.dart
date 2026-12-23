@@ -43,6 +43,7 @@ import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 import '../../../support/chrome_harness.dart'
     show FakeCardPort, FakeReaderPositions, chromeBook;
 import '../../../support/hostile_book_harness.dart';
+import '../../../support/performance_budget.dart';
 import '../../../theme/font_loader.dart';
 import 'reader_fixtures.dart';
 
@@ -291,7 +292,7 @@ TextChapter _paragraphChapter(String id, List<TextSpanNode> spans) =>
 
 /// Generous wall-clock budget for laying out one hostile paragraph on a
 /// loaded test machine; a hang takes minutes.
-const _layoutBudget = Duration(seconds: 20);
+final _layoutBudget = budget(const Duration(seconds: 20));
 
 // ---------------------------------------------------------------------------
 

@@ -6,6 +6,7 @@
 library;
 
 import 'package:drift/drift.dart' show Value;
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart'
     show
@@ -491,7 +492,7 @@ void registerChapterMatchingSteps(StepRegistry registry) {
       expect(result.summary.matched, 500);
       expect(
         ctx.state['matching.elapsed'] as Duration,
-        lessThan(Duration(seconds: 10 * (args[0]! as int))),
+        lessThan(budget(Duration(seconds: 10 * (args[0]! as int)))),
       );
     })
     ..define('playback is in chapter {int} and the reader is following', (

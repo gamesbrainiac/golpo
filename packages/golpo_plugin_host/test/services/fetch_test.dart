@@ -13,6 +13,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/dart.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
@@ -735,7 +736,7 @@ void main() {
         call('https://example.org/r0', null, svc),
         _network('timeout'),
       );
-      expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+      expect(watch.elapsed, lessThan(budget(const Duration(seconds: 3))));
       expect(h.requests.length, lessThan(6));
       await h.relay.allClosed;
       expect(svc.inFlight, 0);
@@ -780,7 +781,7 @@ void main() {
       await _until(() => svc.waiting == 1);
       final watch = Stopwatch()..start();
       await expectLater(second, _network('timeout'));
-      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      expect(watch.elapsed, lessThan(budget(const Duration(seconds: 2))));
       expect(await first, isA<HostCallError>());
       gate.complete();
       expect(svc.waiting, 0);
@@ -948,7 +949,7 @@ void main() {
       probe.online = false;
       final watch = Stopwatch()..start();
       await expectLater(call('https://example.org/'), _network('offline'));
-      expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+      expect(watch.elapsed, lessThan(budget(const Duration(seconds: 1))));
       expect(h.resolver.lookups, isEmpty);
       expect(h.connector.connected, isEmpty);
       expect(fetcher.inFlight, 0);

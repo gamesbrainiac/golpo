@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
@@ -181,10 +182,13 @@ void main() {
     final sw = Stopwatch()..start();
     final d = convertTxt(text);
     // Bounded, not a tight budget: under `make check` (GOLPO_GATE) several suites share the
-    // machine, and a loaded 4-core CI runner took just over 10 s once. A quadratic split of this
-    // 10 MB line would take minutes, so 30 s still catches it.
+    // machine, so the reference is 30 s there and 10 s alone; CI gets the shared allowance on top.
+    // A quadratic split of this 10 MB line would take minutes, so this still catches it.
     final underGate = Platform.environment['GOLPO_GATE'] == '1';
-    expect(sw.elapsed, lessThan(Duration(seconds: underGate ? 30 : 10)));
+    expect(
+      sw.elapsed,
+      lessThan(budget(Duration(seconds: underGate ? 30 : 10))),
+    );
     for (final c in d.chapters) {
       for (final b in c.blocks) {
         expect(

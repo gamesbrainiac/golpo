@@ -10,6 +10,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/src/install/crc32.dart';
@@ -1148,7 +1149,7 @@ void main() {
         _fails(SecureHttpFailure.responseTooLarge),
       );
       expect(r.bytesReceived, lessThan(limit + 4096 * 1100));
-      expect(clock.elapsed, lessThan(const Duration(seconds: 2)));
+      expect(clock.elapsed, lessThan(budget(const Duration(seconds: 2))));
       await h.relay.allClosed;
     });
   });

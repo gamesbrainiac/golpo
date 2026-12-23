@@ -7,6 +7,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { byteAt, sha256Of, slice } from '../src/content.mjs';
 import { parseRange } from '../src/range.mjs';
 import { startFakeRangeServer } from '../src/server.mjs';
+import { budgetOf } from '../../../packages/plugin_sdk/test/support/performance-budget.mjs';
 
 let fake;
 const url = (path) => `${fake.url}${path}`;
@@ -274,7 +275,7 @@ describe('throttling', () => {
     assert.equal(body.length, 3000);
     // 3000 bytes at 10000 B/s is three 1000-byte ticks of 100 ms: two waits. Allow scheduling slack.
     assert.ok(elapsed >= 180, `finished too fast: ${elapsed} ms`);
-    assert.ok(elapsed < 3000, `finished too slowly: ${elapsed} ms`);
+    assert.ok(elapsed < budgetOf(3000), `finished too slowly: ${elapsed} ms`);
   });
 });
 

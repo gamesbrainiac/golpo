@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:image/image.dart' as img;
@@ -213,7 +214,7 @@ void main() {
       });
       final watch = Stopwatch()..start();
       expect(await fill(Uri.parse('https://$coverHost/slow.png')), isFalse);
-      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(watch.elapsed, lessThan(budget(const Duration(seconds: 5))));
       await expectUntouched();
       await world().https.relay.allClosed;
     });

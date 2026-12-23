@@ -1,6 +1,7 @@
 @Timeout(Duration(seconds: 30))
 library;
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -146,7 +147,7 @@ void main() {
       expect(result.summary.matched, 500);
       expect(result.summary.toCheck, 0);
       // Generous: the formal budget (1 s) is task 3.5's test.
-      expect(watch.elapsedMilliseconds, lessThan(5000));
+      expect(watch.elapsedMilliseconds, lessThan(budgetOf(5000)));
     });
   });
 

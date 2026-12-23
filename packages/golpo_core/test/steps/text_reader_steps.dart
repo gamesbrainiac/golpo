@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
@@ -587,7 +588,10 @@ void registerTextReaderSteps(StepRegistry registry) {
       // asserted: it only measures how long the conversion took, and a
       // quick conversion (about 200 ms) gave exactly 10 and failed.
       expect(run.gaps, isNotEmpty);
-      expect(run.gaps.reduce((a, b) => a > b ? a : b), lessThan(1000));
+      expect(
+        run.gaps.reduce((a, b) => a > b ? a : b),
+        lessThan(budgetOf(1000)),
+      );
     })
     ..define(
       'a linked book whose converted cache is missing or fails its integrity check',

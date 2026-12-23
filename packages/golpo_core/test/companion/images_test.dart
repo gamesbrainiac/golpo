@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart'
     show IoImportFileSystem, createIoZipInflater;
@@ -310,7 +311,7 @@ void main() {
     test('the bound is checked before decoding', () {
       final sw = Stopwatch()..start();
       processEpubImage(_lyingPng(30000, 30000), 'image/png');
-      expect(sw.elapsedMilliseconds, lessThan(500));
+      expect(sw.elapsedMilliseconds, lessThan(budgetOf(500)));
     });
 
     test('declared type differs from the real format', () async {

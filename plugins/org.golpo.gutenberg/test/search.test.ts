@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { bundlePlugin, type HarnessEngine, MockHost } from '@golpo/plugin-sdk';
+import { budgetOf } from '../../../packages/plugin_sdk/test/support/performance-budget.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = JSON.parse(readFileSync(join(DIR, 'manifest.json'), 'utf8'));
@@ -164,12 +165,9 @@ describe('performance on the shipped index', () => {
     }
     const first = Math.min(...firsts);
     console.log(`first search ${first.toFixed(1)} ms, later ${later.map((x) => x.toFixed(1)).join(', ')} ms`);
-    // The targets are for the reference development machine. A shared CI runner has slower cores
-    // (CPU time of 64 ms was measured there for a 50 ms target with unchanged code), so under CI
-    // the same shape is checked with three times the budget: a regression in the algorithm (a scan
-    // of the whole index per query) costs far more than that.
-    const slack = process.env.CI ? 3 : 1;
-    expect(first).toBeLessThan(500 * slack);
-    for (const ms of later) expect(ms).toBeLessThan(50 * slack);
+    // The targets are for the reference development machine; on CI (slower shared cores) the one
+    // shared allowance applies (budgetOf), a regression in the algorithm costs far more than that.
+    expect(first).toBeLessThan(budgetOf(500));
+    for (const ms of later) expect(ms).toBeLessThan(budgetOf(50));
   });
 });

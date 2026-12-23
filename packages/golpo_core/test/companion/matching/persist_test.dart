@@ -5,6 +5,7 @@
 library;
 
 import 'package:drift/drift.dart' show Value;
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
@@ -618,7 +619,7 @@ void main() {
       final again = await _matcher.ensure(_book);
       expect(again.dropped, isEmpty);
       expect(again.snapshot!.rows[10].text, 20);
-      expect(sw.elapsed, lessThan(const Duration(seconds: 20)));
+      expect(sw.elapsed, lessThan(budget(const Duration(seconds: 20))));
     });
 
     test('more than the alignment limit falls back, still stores', () async {

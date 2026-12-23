@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -346,7 +347,7 @@ void main() {
       final sw = Stopwatch()..start();
       await repo.reorder(null, ids.reversed.toList());
       sw.stop();
-      expect(sw.elapsed, lessThan(const Duration(seconds: 30)));
+      expect(sw.elapsed, lessThan(budget(const Duration(seconds: 30))));
       expect((await repo.listChildren(null)).first.id, 'id${n - 1}');
     });
   });

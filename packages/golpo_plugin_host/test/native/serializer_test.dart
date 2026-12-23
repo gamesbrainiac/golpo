@@ -11,6 +11,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 import 'package:golpo_plugin_host/src/policy.dart';
 import 'package:test/test.dart';
@@ -760,7 +761,11 @@ void main() {
         final r = _out(sb, expr);
         sw.stop();
         _expectRejected(r, reason: GOLPO_QJS_REASON_TOO_MANY_ITEMS);
-        expect(sw.elapsed, lessThan(const Duration(seconds: 1)), reason: expr);
+        expect(
+          sw.elapsed,
+          lessThan(budget(const Duration(seconds: 1))),
+          reason: expr,
+        );
       }
       _expectUsable(sb);
     });
@@ -788,7 +793,7 @@ void main() {
         reason: GOLPO_QJS_REASON_TOO_LARGE,
         path: r'$.wrapper',
       );
-      expect(sw.elapsed, lessThan(const Duration(seconds: 1)));
+      expect(sw.elapsed, lessThan(budget(const Duration(seconds: 1))));
       _expectUsable(sb);
       // Still usable for an ordinary call afterwards.
       expect(sb.call('id', '[{"a":[1]}]').json, '{"a":[1]}');
@@ -1276,7 +1281,7 @@ void main() {
       final sw = Stopwatch()..start();
       final r = run(sb, 'getter-trap.js');
       _expectRejected(r, reason: GOLPO_QJS_REASON_ACCESSOR, path: r'$.trap');
-      expect(sw.elapsed, lessThan(const Duration(milliseconds: 500)));
+      expect(sw.elapsed, lessThan(budget(const Duration(milliseconds: 500))));
       expect(sb.fault, GOLPO_QJS_OK);
     });
 

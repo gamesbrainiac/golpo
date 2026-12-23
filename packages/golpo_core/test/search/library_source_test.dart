@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/native.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
@@ -251,7 +252,7 @@ void main() {
           authors: ['Author ${(i * 5) % 50}'],
         );
       }
-      expect(watch.elapsedMilliseconds, lessThan(2000));
+      expect(watch.elapsedMilliseconds, lessThan(budgetOf(2000)));
       expect(
         bigIndex
             .match(

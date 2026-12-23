@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -1711,7 +1712,7 @@ void main() {
       final sw = Stopwatch()..start();
       final r = _search([for (var i = 0; i < 5000; i++) null]);
       expect(r, isA<ContractAccepted<PluginSearchPage>>());
-      expect(sw.elapsedMilliseconds, lessThan(2000));
+      expect(sw.elapsedMilliseconds, lessThan(budgetOf(2000)));
     });
 
     test('huge hostile strings in every string field', () {

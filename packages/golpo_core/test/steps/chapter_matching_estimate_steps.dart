@@ -10,6 +10,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -276,7 +277,7 @@ void _defineMapSteps(StepRegistry registry) {
         expect(ctx.state['estimate.touched'], isEmpty);
         expect(
           ctx.state['estimate.perCallMs']! as double,
-          lessThan(underGate ? 5 : 1),
+          lessThan(budgetOf(underGate ? 5 : 1)),
         );
       },
     )

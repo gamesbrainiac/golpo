@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
@@ -252,7 +253,7 @@ void main() {
       final run = await _guard(bytes);
       watch.stop();
       expect(_refused(run.result).problem, EpubArchiveProblem.tooManyEntries);
-      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      expect(watch.elapsed, lessThan(budget(const Duration(seconds: 2))));
       // Only the end record's tail was read, not the directory.
       expect(
         run.fs.inner.bytesRead['/picked/book.epub'],

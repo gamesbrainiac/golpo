@@ -7,6 +7,7 @@ library;
 
 import 'dart:io';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -21,7 +22,7 @@ final bool _underGate = Platform.environment['GOLPO_GATE'] == '1';
 /// under the gate.
 const _strictBudget = Duration(seconds: 1);
 const _looseBudget = Duration(seconds: 8);
-Duration get _budget => _underGate ? _looseBudget : _strictBudget;
+Duration get _budget => budget(_underGate ? _looseBudget : _strictBudget);
 
 /// What the aligner does differently from the human-correct mapping, per
 /// fixture. A fixture listed here asserts exactly these differences (so the
@@ -399,7 +400,11 @@ void main() {
       expect(
         w.elapsed,
         lessThan(
-          _underGate ? const Duration(seconds: 30) : const Duration(seconds: 8),
+          budget(
+            _underGate
+                ? const Duration(seconds: 30)
+                : const Duration(seconds: 8),
+          ),
         ),
       );
     });

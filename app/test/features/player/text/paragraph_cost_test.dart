@@ -25,16 +25,21 @@ import 'package:golpo/features/player/text/reader/reader_blocks.dart'
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/performance_budget.dart';
 import 'reader_fixtures.dart';
 
 final bool _underGate = Platform.environment['GOLPO_GATE'] == '1';
 
 /// Budget of the landing frame over a converted (normalised) chapter.
-final Duration _converted = Duration(milliseconds: _underGate ? 2000 : 100);
+final Duration _converted = budget(
+  Duration(milliseconds: _underGate ? 2000 : 100),
+);
 
 /// Budget of the landing frame over an unnormalised hostile paragraph the
 /// reader bounds on its own: the plain remainder still has to be laid out.
-final Duration _bounded = Duration(milliseconds: _underGate ? 5000 : 1000);
+final Duration _bounded = budget(
+  Duration(milliseconds: _underGate ? 5000 : 1000),
+);
 
 const _maxSpans = CompanionTextLimits.maxSpansPerBlock;
 const _maxLinks = CompanionTextLimits.maxLinksPerBlock;

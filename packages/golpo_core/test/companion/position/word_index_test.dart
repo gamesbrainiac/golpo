@@ -8,6 +8,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
 import 'package:test/test.dart';
@@ -62,7 +63,7 @@ void main() {
       final big = List.filled(200000, 'word').join(' ');
       final watch = Stopwatch()..start();
       expect(countWords(big), 200000);
-      expect(watch.elapsedMilliseconds, lessThan(3000));
+      expect(watch.elapsedMilliseconds, lessThan(budgetOf(3000)));
     });
   });
 
@@ -492,10 +493,10 @@ void main() {
         );
         expect(index, loaded);
         expect(size, lessThan(10000));
-        expect(build, lessThan(5000));
-        expect(load, lessThan(500));
+        expect(build, lessThan(budgetOf(5000)));
+        expect(load, lessThan(budgetOf(500)));
         // One lookup is far below the spec's 1 ms: allow 100x the average.
-        expect(lookups / 100000, lessThan(100));
+        expect(lookups / 100000, lessThan(budgetOf(100)));
       },
     );
 

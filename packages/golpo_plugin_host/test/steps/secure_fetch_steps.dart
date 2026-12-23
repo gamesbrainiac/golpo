@@ -16,6 +16,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
@@ -242,7 +243,7 @@ void registerSecureFetchSteps(StepRegistry registry) {
       expect(error.reason, args[0]);
       expect(
         ctx['fetch.elapsed']! as Duration,
-        lessThan(const Duration(seconds: 1)),
+        lessThan(budget(const Duration(seconds: 1))),
       );
     })
     ..then('no DNS lookup or connection is made', (ctx, args) async {

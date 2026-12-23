@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -156,6 +157,6 @@ void main() {
     final sw = Stopwatch()..start();
     final hits = await repo.searchLibrary('book 49', limit: 50);
     expect(hits, hasLength(50));
-    expect(sw.elapsedMilliseconds, lessThan(1000));
+    expect(sw.elapsedMilliseconds, lessThan(budgetOf(1000)));
   });
 }

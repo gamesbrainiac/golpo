@@ -10,6 +10,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show Value, Variable, driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:plugin_fixtures/generator.dart' show firstPartyLabel;
@@ -517,7 +518,7 @@ void main() {
       final report = await removeWith(_js(signOut: 'slow'));
       expect(report.signOut, RemoteSignOut.timedOut);
       expect(report.signOut.remoteSessionMayRemain, isTrue);
-      expect(watch.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(watch.elapsed, lessThan(budget(const Duration(seconds: 5))));
     });
 
     test('the plugin is suspended', () async {

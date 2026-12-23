@@ -39,6 +39,7 @@ import 'dart:typed_data';
 import 'package:cryptography/dart.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
@@ -903,7 +904,7 @@ void main() {
       w.resolver.hanging.add('api.example.org');
       final clock = Stopwatch()..start();
       expect(await w.outcome(alpha, 'https://api.example.org/'), _timeout);
-      expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(clock.elapsed, lessThan(budget(const Duration(seconds: 5))));
       expect(w.connected, isEmpty);
     });
   });
@@ -1248,7 +1249,7 @@ void main() {
       });
       final clock = Stopwatch()..start();
       expect(await w.outcome(alpha, 'https://api.example.org/bomb'), _tooLarge);
-      expect(clock.elapsed, lessThan(const Duration(seconds: 5)));
+      expect(clock.elapsed, lessThan(budget(const Duration(seconds: 5))));
     });
 
     test(
@@ -1329,7 +1330,7 @@ void main() {
         });
         final clock = Stopwatch()..start();
         expect(await w.outcome(alpha, 'https://www.example.org/'), _timeout);
-        expect(clock.elapsed, lessThan(const Duration(seconds: 3)));
+        expect(clock.elapsed, lessThan(budget(const Duration(seconds: 3))));
         await host.allClosed;
       },
     );
@@ -1345,7 +1346,7 @@ void main() {
       });
       final clock = Stopwatch()..start();
       expect(await w.outcome(alpha, 'https://www.example.org/'), _timeout);
-      expect(clock.elapsed, lessThan(const Duration(seconds: 3)));
+      expect(clock.elapsed, lessThan(budget(const Duration(seconds: 3))));
       await host.allClosed;
     });
 
@@ -1360,7 +1361,7 @@ void main() {
       });
       final clock = Stopwatch()..start();
       expect(await w.outcome(alpha, 'https://www.example.org/'), _timeout);
-      expect(clock.elapsed, lessThan(const Duration(seconds: 3)));
+      expect(clock.elapsed, lessThan(budget(const Duration(seconds: 3))));
       await host.allClosed;
       expect(alpha.service.inFlight, 0);
     });

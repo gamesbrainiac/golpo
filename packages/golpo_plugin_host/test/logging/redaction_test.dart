@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
+import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -637,7 +638,7 @@ void main() {
         );
         expect(red(out), out, reason: input.substring(0, 20));
       }
-      expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+      expect(watch.elapsed, lessThan(budget(const Duration(seconds: 20))));
     });
 
     test('huge strings are handled', () {
