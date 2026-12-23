@@ -87,5 +87,15 @@ RUN dart --disable-analytics >/dev/null \
  && flutter precache --android --no-ios --no-web --no-linux --no-windows --no-macos --no-fuchsia \
  && rm -rf "$PUB_CACHE"/_temp
 
+# 7. /bin/sh is bash, as on the macOS host: repo scripts run with `sh` use `set -o pipefail` (dash rejects it).
+#    Also clang for Dart native-asset build hooks (native_toolchain_c needs clang on Linux; golpo_plugin_host
+#    compiles quickjs-ng and the workspace tests need it). Last and root-only so the layers above stay cached (FND-304).
+USER root
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends clang lld libc6-dev \
+ && ln -sf /bin/bash /bin/sh \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+USER golpo
+
 WORKDIR /work
 CMD ["bash"]

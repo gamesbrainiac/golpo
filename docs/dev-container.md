@@ -61,15 +61,83 @@ Measured on an Apple-silicon Mac (5 CPUs, 7.45 GiB podman machine, other jobs ru
 secret scan must run on the host or on a native amd64 machine; `lefthook` works. The image size is
 about 4.2 GB, and a build needs roughly 15 GB free in the podman machine at its peak.
 
-## Running with the working tree (for the `container-*` make targets)
+## Make targets
 
-The user inside is `golpo`, uid and gid 1000, working directory `/work`. Rootless podman maps the
-host user to root inside by default, which makes bind-mounted files unwritable for uid 1000. Use:
+| Target | What it does |
+| --- | --- |
+| `make container-build` | Builds `golpo-dev` with `tools/container/build.sh` when it is missing or when `Containerfile`, `tools/versions.env` or a file directly in `tools/container/` changed (the image label `dev.golpo.inputs-hash` holds a hash of those inputs). Unchanged inputs: no build. |
+| `make container-check` | `make check` inside the container. The exit code of the inner command is the exit code of make. |
+| `make container-<target>` | `make <target>` inside the container, for example `make container-format`, `make container-test`. |
+| `make container-shell` | A bash shell in the container on a copy of the working tree. |
+| `make container-smoke` | Runs the `@host` scenario "Containerised check on a clean host" (a real `make container-check` limited to the `trace` step, with builds forbidden). It is opt-in (`GOLPO_CONTAINER_SCENARIOS=1`) and skipped, with a message, in every normal `make check`/`make bdd`, because each run needs a work volume and dependency install. Run it on demand locally; enable it in CI on a native amd64 runner. |
+| `make container-clean` | Removes this working tree's `golpo-work-*` volume (and only that). |
 
-```sh
-podman run --rm --userns=keep-id:uid=1000,gid=1000 -v "$PWD":/work:Z golpo-dev make check
-```
+Every target ensures the image first (`GOLPO_CONTAINER_NO_BUILD=1` turns a missing or stale image into an error instead of a build; the smoke scenario sets it). Only `podman` is ever called. When podman is missing, or its
+engine is unreachable (on macOS: `podman machine start` has not been run), the target stops with a
+clear message; make never starts, creates or changes the podman machine.
 
-`git` already trusts `/work` and the Flutter directory (`safe.directory`). Gradle's `-Xmx` in
-`app/android/gradle.properties` is larger than a small podman machine's memory: size the machine or
-override `org.gradle.jvmargs` for container builds.
+### What is mounted and why the host tree is never touched
+
+A bind-mounted working tree would carry the host's `.dart_tool`, `node_modules` and build outputs
+(host paths, darwin-arm64 native addons, the host's sqlite3 native asset) into a linux/amd64
+container, and the container would overwrite them. So:
+
+- The working tree is mounted **read-only** at `/src`. `tools/container/entry.sh` (runs as uid
+  1000) copies the sources into the named volume `golpo-work-<12 hex of the tree's path hash>`
+  mounted at `/work`. Never copied: `.git`, `.env*`, `.jev`, `.fvm`, `.claude`, `.dart_tool`,
+  `node_modules`, `build`, `.gradle`, `coverage`, `local.properties`, `.flutter-plugins*`.
+  Files deleted on the host are deleted in the copy; the cached directories survive.
+- Dependencies are installed **inside** the container (`flutter pub get`, `npm ci` for every
+  `package-lock.json`), once per distinct set of pubspec and lock files (stamp files).
+- `golpo-home` (mounted at `/home/golpo`: pub, npm and Gradle caches, shared by all working trees)
+  and `golpo-flutter-cache` (`/opt/flutter/bin/cache`) are named volumes, so the root filesystem can
+  be read-only.
+- Result: nothing a container run does can change the host tree (the mount is read-only), and the
+  container never sees a host `.dart_tool` or `node_modules`. Results the host needs come out
+  explicitly: `GOLPO_CONTAINER_EXPORT="app/build/app/outputs/flutter-apk" make container-<target>`
+  copies those paths to `build/container-out/` on the host (this is what `container-build-android`
+  will use).
+- Because there is no `.git` in the copy, scripts that need the repository's git history do not
+  work inside the container.
+
+### Container hardening
+
+`--rm`, `--userns=keep-id:uid=1000,gid=1000` (non-root, no `--privileged`), `--cap-drop=all`,
+`--security-opt=no-new-privileges`, `--read-only` root filesystem with `/tmp` on the per-tree named volume `golpo-work-<hash>-tmp` (cleared at the start of each run; a 1 GB tmpfs ran out of space during `dart test`), default
+(slirp) networking only because pub, npm and Gradle download dependencies; use plain `podman run
+--network none` for offline checks (task 3.5). Environment: only `GOLPO_IN_CONTAINER=1` plus an
+allowlist (`GOLPO_CHECK_STEPS`, `ARGS`, `PLUGINS`), each only when set on the host. A host-side
+`GOLPO_CONTAINER_TIMEOUT=<seconds>` sets a hard limit for the whole run.
+
+`GOLPO_IN_CONTAINER=1` makes `make bdd` skip `@host` scenarios (`tools/bdd/tags.mjs`, the Dart
+runner in `packages/golpo_bdd`), which are reported as host-only.
+
+## Measured on an Apple-silicon Mac under emulation
+
+## Measurements (podman machine: 5 CPUs, 7.45 GiB, linux/amd64 under emulation, other jobs running)
+
+| Step | Time |
+| --- | --- |
+| `make container-build` with every layer cached | under 1 minute |
+| Copy of the working tree into the work volume (each run) | 10 to 30 s |
+| First run on a tree: `flutter pub get` plus `npm ci` in 9 packages | about 5 minutes |
+| `make container-format` (2564 files) | 92 to 160 s |
+| analyze stage of `make check` | about 410 s |
+| `golpo_core` `dart test` (incl. building the sqlite3 and quickjs native assets, about 9 minutes once) | 13 to 14 min |
+| `golpo_plugin_host` `dart test` | 8 to 15 min |
+| app `flutter test` | over 55 min and not finished |
+
+`make container-check` did **not** finish within a 90 minute limit: format and analyze passed,
+the `app` tests were still running. Expect well over two hours under emulation; on a native
+amd64 machine it is the CI path. What fails besides slowness: tests with CPU budgets
+(`cpu-limit` instead of `output-limit`), a 100 MB range-transfer test (30 s timeout), a
+write-only descriptor `pread` that returns EINVAL on Linux where macOS returns EBADF, the gzip
+"concatenated members" test, and `policy_test.dart` cases that expect exit 1 from `xargs` (GNU
+`xargs` returns 123). These are host-versus-Linux or emulation differences in the tests, not
+container plumbing; run `make check` on the host for the authoritative result.
+
+Notes: the `no-docker` guard prints "not inside a git repository" and passes without scanning,
+because the container copy has no `.git`. `make check` itself never calls `gitleaks` (only the
+pre-commit hook does), so its emulation crash does not affect the targets. A C compiler is part of
+the image because `golpo_plugin_host` compiles quickjs-ng in a Dart build hook (clang is what
+`native_toolchain_c` looks for on Linux).
