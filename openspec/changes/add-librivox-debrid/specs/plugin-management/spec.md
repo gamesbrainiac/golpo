@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Secret setting rows
-The plugin detail screen SHALL show each `secret` setting as a row with its label and the state "Not set" or "Set", never the value or any part of it. Tapping the row SHALL open a sheet with a masked text field that is never pre-filled, accepts paste, and offers Save and Cancel. A row that is set SHALL also offer Remove, with a confirmation. A saved value SHALL be trimmed of surrounding white space, SHALL be at most 1024 characters, and SHALL be stored in the platform keychain. The field SHALL be excluded from autofill saving and from the keyboard's learning where the platform allows it.
+The plugin detail screen SHALL show each `secret` setting as a row with its label and the state "Not set" or "Set", never the value or any part of it. Tapping the row SHALL open a sheet with a masked text field that is never pre-filled, accepts paste, and offers Save and Cancel. A row that is set SHALL also offer Remove, with a confirmation that says "Downloads in progress keep using this key until they finish or are cancelled." A saved value SHALL be trimmed of surrounding white space, SHALL be at most 1024 characters, and SHALL be stored in the platform keychain. The field SHALL be excluded from autofill saving and from the keyboard's learning where the platform allows it.
 
 #### Scenario: Setting a key
 - **WHEN** the user opens "TorBox API key", pastes a key and taps Save

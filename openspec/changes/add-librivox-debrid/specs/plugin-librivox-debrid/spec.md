@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the LibriVox plugin download a recording through the listener's own TorBox or Premiumize account. The provider fetches the archive.org item's own torrent and serves the files over HTTPS. The plugin picks the same files as the direct route, and the host checks them against archive.org's sizes and SHA-1.
+Lets the LibriVox plugin download a recording through the listener's own TorBox or Premiumize account. The provider fetches the archive.org item's own torrent and serves the files over HTTPS. The plugin picks the same files as the direct route, and the host checks them against archive.org's sizes.
 
 ## ADDED Requirements
 
@@ -29,15 +29,15 @@ When the route names a provider whose key is not set, `getDownload` SHALL make n
 - **THEN** it rejects with `auth-required` and makes no request to TorBox
 
 ### Requirement: Same files as the direct route
-With any route, `getDownload` SHALL choose the files with the direct route's rules (each section's `listen_url` file, else the 64 kbps MP3 with the section number) from `https://archive.org/metadata/<identifier>`. It SHALL take each file's `sizeBytes` and `sha1` from that metadata, and SHALL return the files in section order with the same chapters. A route SHALL NOT change the number, order, sizes or digests of the files, so a refresh after the user changes the route is accepted. When the archive lists no valid SHA-1 for a chosen file, the descriptor SHALL omit `sha1` for that file only.
+With any route, `getDownload` SHALL choose the files with the direct route's rules (each section's `listen_url` file, else the 64 kbps MP3 with the section number) from `https://archive.org/metadata/<identifier>`. It SHALL take each file's `sizeBytes` from that metadata, never from the provider, and SHALL return the files in section order with the same chapters. A route SHALL NOT change the number, order or sizes of the files, so a refresh after the user changes the route is accepted. No checksum is sent on any route.
 
-#### Scenario: Direct route now carries SHA-1
-- **WHEN** the route is `direct` and the archive metadata lists `sha1` for every chosen file
-- **THEN** each descriptor file carries that `sha1` and its archive size
+#### Scenario: Direct route unchanged
+- **WHEN** the route is `direct`
+- **THEN** each descriptor file carries its archive size and no checksum, exactly as before this change
 
 #### Scenario: Provider route returns the same files
 - **WHEN** the route is `torbox` and the provider has the item ready
-- **THEN** the descriptor lists the same 64 kbps files, in the same order, with the same sizes and `sha1` as the direct descriptor, and only the URLs differ
+- **THEN** the descriptor lists the same 64 kbps files, in the same order, with the same sizes as the direct descriptor, and only the URLs differ
 
 #### Scenario: Provider's copy disagrees with the archive
 - **WHEN** the provider lists a chosen file with a size different from the archive metadata
@@ -73,12 +73,16 @@ While the provider's copy is not complete, `getDownload` SHALL reject with `rate
 - **WHEN** the provider's transfer is at 42%
 - **THEN** `getDownload` rejects with `rate-limited`, `retryAfterSeconds` 30, and a message that contains "42%"
 
+#### Scenario: TorBox finished but still copying
+- **WHEN** TorBox reports `download_finished` true and `download_present` false
+- **THEN** `getDownload` rejects with `rate-limited` and `retryAfterSeconds` 30, because the copy is not ready yet
+
 #### Scenario: Provider transfer failed
 - **WHEN** the provider reports the transfer as failed
 - **THEN** `getDownload` rejects with `network` and the stored id is removed
 
 ### Requirement: Provider links in the descriptor
-When the provider's copy is ready, the descriptor SHALL carry one HTTPS URL per chosen file on a CDN host declared in the manifest, an `expiresAt` 50 minutes after the call, and no `headers`. A Premiumize descriptor SHALL never contain the API key. A TorBox descriptor carries the key only as the `token` parameter that TorBox's CDN requires (design D10; built only after the owner accepts it). A link whose host is not in the manifest SHALL make `getDownload` reject with `network` and the message "TorBox gave a link on a host this plugin does not allow".
+When the provider's copy is ready, the descriptor SHALL carry one HTTPS URL per chosen file on a CDN host declared in the manifest, an `expiresAt` 50 minutes after the call, and no `headers`. A Premiumize descriptor SHALL never contain the API key. A TorBox descriptor carries the key only as the `token` query parameter that TorBox's download hosts require (owner decision of 2026-12-23). Before returning, the plugin SHALL check every link host against its own network list; a host not on it SHALL make `getDownload` reject with `not-entitled` and the message "This TorBox download server is not on the plugin's list yet: <host>", and SHALL write one `warn` log entry naming the host only. Provider requests SHALL NOT use the plugin's response cache.
 
 #### Scenario: Ready descriptor
 - **WHEN** the provider's copy is ready
@@ -88,12 +92,16 @@ When the provider's copy is ready, the descriptor SHALL carry one HTTPS URL per 
 - **WHEN** the host refreshes a provider descriptor after `expiresAt`
 - **THEN** the plugin asks the provider for fresh links and returns the same files with new URLs
 
-#### Scenario: Link on an undeclared host
-- **WHEN** the provider returns a link on a host the manifest does not list
-- **THEN** `getDownload` rejects with `network` and no descriptor is returned
+#### Scenario: Link in an unlisted TorBox region
+- **WHEN** TorBox returns a link on `nexus-7.xyz.tb-cdn.st` and the manifest lists no `*.xyz.tb-cdn.st`
+- **THEN** `getDownload` rejects with `not-entitled` and a message naming the host, the activity log has one warn entry with the host name and no query, and no descriptor is returned
+
+#### Scenario: Provider answers are not cached
+- **WHEN** a TorBox flow runs from add to ready
+- **THEN** no `host.storage` key or value written by the plugin contains the key or a download link
 
 ### Requirement: Provider error mapping
-The plugin SHALL map provider answers to host codes as follows: an invalid or expired key to `auth-required` with "TorBox did not accept the API key" or "Premiumize did not accept the API key"; an account without an active plan, a used-up fair-use or download quota, or a full slot limit to `not-entitled` with the provider's reason in plain words; HTTP 429 or a provider rate-limit code to `rate-limited` with the provider's `Retry-After` (30 seconds when absent); a 5xx, an unreadable answer or an answer of the wrong shape to `network`. It SHALL NEVER put the key, a download link or the provider's account details in a message or a log entry.
+The plugin SHALL map provider answers to host codes as follows: an invalid or expired key to `auth-required` with "TorBox did not accept the API key" or "Premiumize did not accept the API key"; an account without an active plan, a used-up fair-use or download quota, or a full slot limit to `not-entitled` with the provider's reason in plain words; HTTP 429 or a provider rate-limit code to `rate-limited` with the provider's `Retry-After` (30 seconds when absent); a 5xx, an unreadable answer or an answer of the wrong shape to `network`. It SHALL NEVER put the key, a download link, a request URL or the provider's account details in a message or a log entry.
 
 #### Scenario: Bad TorBox key
 - **WHEN** TorBox answers 401 with `BAD_TOKEN`
@@ -116,18 +124,22 @@ The plugin SHALL map provider answers to host codes as follows: an invalid or ex
 - **THEN** `getDownload` rejects with the host's `network` error, unchanged
 
 ### Requirement: No silent fallback
-The plugin SHALL NOT switch to the direct route when a provider fails. A failure SHALL reach the listener with the host's text for its code and the action "Plugin settings", where the listener can choose "LibriVox (archive.org)" and tap Download again.
+The plugin SHALL NOT switch to the direct route when a provider fails. A failure SHALL reach the listener with the host's text for its code and the actions "Try again" and "Plugin settings", where the listener can choose "LibriVox (archive.org)" and tap Download again.
 
 #### Scenario: Provider fails, direct not used
 - **WHEN** the route is `torbox` and TorBox answers 500 to every request
 - **THEN** `getDownload` rejects with `network` and makes no request for archive.org file URLs
 
 ### Requirement: Keys go only to their provider
-The plugin SHALL send the Premiumize key only to `www.premiumize.me`, and the TorBox key only to `api.torbox.app`, over HTTPS through `host.fetch`, in the `Authorization: Bearer` header wherever the provider accepts it. TorBox `requestdl` takes the key only as its `token` query parameter. The plugin SHALL call it with `redirect=false` and SHALL never return the API permalink. The only place a key leaves the plugin otherwise is the TorBox CDN URL of design D10.
+The plugin SHALL send the Premiumize key only to `www.premiumize.me`, and the TorBox key only to `api.torbox.app`, over HTTPS through `host.fetch`, in the `Authorization: Bearer` header wherever the provider accepts it. TorBox `requestdl` takes the key only as its `token` query parameter; the plugin SHALL call it with `redirect=false` and SHALL never return the API permalink. Beyond that, the TorBox key leaves the plugin only inside the TorBox download links of the descriptor, which the host sends only to TorBox's download hosts.
 
 #### Scenario: Premiumize key never sent to a CDN
 - **WHEN** a Premiumize download runs from `getDownload` to a verified file
 - **THEN** no request to a CDN host carries the key in its URL or headers
+
+#### Scenario: TorBox key only to TorBox hosts
+- **WHEN** a TorBox download runs from `getDownload` to a verified file
+- **THEN** every request that carries the key goes to `api.torbox.app` or a host under `tb-cdn.st`
 
 #### Scenario: No TorBox permalink in a descriptor
 - **WHEN** a TorBox descriptor is returned
@@ -138,11 +150,15 @@ The plugin SHALL send the Premiumize key only to `www.premiumize.me`, and the To
 - **THEN** that request carries no `Authorization` header and no key
 
 ### Requirement: Recorded provider fixtures
-The plugin's tests SHALL run on recorded, scrubbed fixtures for both providers (account check, cache check, add, status running, status ready, file list, download links, bad key, quota, 429, 5xx) and SHALL make no live request in `make check`. A fixture check SHALL fail when a fixture contains an `Authorization` value other than a fixed placeholder, a `token=` or `apikey=` parameter other than the placeholder, an email address, or a customer or account id.
+The plugin's tests SHALL run on recorded, scrubbed fixtures for both providers (account check, cache check, add, status running, status ready, file list, download links, bad key, quota, 429, 5xx) and SHALL make no live request in `make check`. Every key in a fixture, as a Bearer value, a `token=` parameter of an API URL or of a TorBox download link, or an `apikey=` parameter, SHALL be the fixed placeholder `TEST-KEY`. A fixture check SHALL fail on any other such value, on any run of 20 or more letters, digits or hyphens after `token=`, on an email address, and on a customer or account id.
 
 #### Scenario: Fixture scrub check
-- **WHEN** a fixture file contains a TorBox `requestdl` URL with a real-looking token
+- **WHEN** a fixture file contains a TorBox download link with a real-looking token
 - **THEN** the fixture check fails and names the file
+
+#### Scenario: Placeholder token accepted
+- **WHEN** every TorBox link in the fixtures carries `token=TEST-KEY`
+- **THEN** the fixture check passes
 
 #### Scenario: Provider flow on fixtures
 - **WHEN** the plugin's tests run the TorBox and Premiumize flows on the fixtures

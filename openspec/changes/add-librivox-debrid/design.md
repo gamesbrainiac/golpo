@@ -33,171 +33,193 @@ The archive item has 362 files (559,389,780 bytes). Its torrent has 360 files (5
 
 Neither provider lets the caller choose files of a torrent at add time, so the provider fetches the whole item (here about 6 times the bytes the listener downloads). Both providers use the archive's web seeds, so for an uncached item the provider is no faster than archive.org. The route pays off when the item is cached or the listener cannot reach archive.org well.
 
+
+## Owner decisions (2026-12-23, recorded in `openspec/config.yaml`)
+
+- Both TorBox and Premiumize are built. The owner accepts three things: a TorBox download link carries the TorBox API key in its address, the key goes to TorBox's own download hosts, and it sits in saved download entries while a download runs. It must never reach a log, a backup, a fixture, an error message, the activity log or a diagnostics export. It goes to no host other than TorBox's API host and TorBox's download hosts.
+- Plugin settings gain a `secret` type in plugin API 1.1 (D1).
+- No SHA-1 check. Downloads stay verified by size only, on every route.
+- When a debrid download fails, or takes longer than 30 minutes, the app offers "Try again" and "Plugin settings". There is no silent fallback and no one-tap direct download.
+- Settled by the lead on this design's recommendations: waiting stops after 30 minutes, and the provider's copy stays in the listener's account.
+
 ## Goals / Non-Goals
 
 **Goals:**
-- A listener with a TorBox or Premiumize key can download a LibriVox recording through that provider, with the same files, chapters and checks as the direct route.
-- API keys are stored in the keychain, never shown again, never logged, backed up or recorded, and sent only to their provider's API host.
-- An item that the provider must fetch first works without the listener tapping again and again, within the existing entry point limits.
-- The contract grows by the smallest additive piece that does the job (host API 1.1).
+- A listener with a TorBox or Premiumize key can download a LibriVox recording through that provider, with the same files, chapters and size checks as the direct route.
+- Keys are stored in the keychain, never shown again, and never logged, backed up, recorded in a fixture or put in a message.
+- The Premiumize key goes only to `www.premiumize.me`. The TorBox key goes only to `api.torbox.app` and TorBox's download hosts.
+- An item the provider must fetch first works without the listener tapping again and again, within the existing entry point limits.
+- The contract grows by one additive piece (host API 1.1: the secret setting).
 
 **Non-Goals:**
-- Other providers, OAuth sign-in, streaming, zip links, other bitrates, silent fallback, cleaning up the provider's copy (see the proposal's out-of-scope list).
-- Any change to the download engines' transport rules.
+- Other providers, OAuth sign-in, streaming, zip links, other bitrates, silent fallback, checksums beyond size, and cleaning up the provider's copy.
+- Any loosening of the download engines' transport rules or of the one-label wildcard rule.
 
 ## Decisions
 
 ### D1. A `secret` setting type in host API 1.1, read through `host.settings.secret`
 
-Packages: `packages/plugin_sdk/schema/manifest.schema.json`, `packages/plugin_sdk/types/host.d.ts`, `packages/plugin_sdk/policy/limits.json`, the manifest vectors, `packages/golpo_core/lib/src/plugins/plugin_manifest.dart` and `api_compatibility.dart`, `packages/golpo_plugin_host/lib/src/services/plugin_settings_service.dart`, a new `secret_settings_store.dart` beside it.
+Packages: `packages/plugin_sdk/schema/manifest.schema.json`, `packages/plugin_sdk/types/host.d.ts`, `packages/plugin_sdk/policy/limits.json`, the manifest vectors, `packages/golpo_core/lib/src/plugins/plugin_manifest.dart` and `api_compatibility.dart`, `packages/golpo_plugin_host/lib/src/services/plugin_settings_service.dart`, and a new `secret_settings_store.dart` beside it.
 
-- Manifest: `type: "secret"`, default must be `""`, allowed only with `apiVersion` 1.1 or later. `options` is ignored as for other non-enum types. `password` stays refused.
-- Storage: the host's own keychain store (the `FlutterSecureKeyValueStore` that content keys use), key `golpo.plugin.<pluginId>.setting.<key>`. It is not the plugin's `host.secureStorage` namespace. The plugin needs no `permissions.secureStorage` and its 32-entry quota is untouched. The value is at most 1024 characters (`secretSettingMaxChars` in `limits.json`), trimmed.
-- Reading: `host.settings.secret(key)` resolves to the string or `null`. Before the value crosses the bridge, the host `add`s it to the plugin's `SecretRegistry`, the same as a `secureStorage` read. When a runtime loads, the host registers every secret setting the plugin has, so a value the plugin copied elsewhere is still redacted. `settings.get(secretKey)` resolves to `null` and `settings.all()` leaves secret keys out, so a plugin that dumps its settings to the log cannot leak them.
-- Exposure: `HostMembersSince['1.1'] = { settings: { secret } }`. Strictly the member sits on `host.settings`, so the type change is to `HostSettings` with a since-1.1 method. A plugin declaring 1.0 gets a compile error that names API 1.1, and at run time the member is absent. `hostSupportedApi` becomes `1.1`.
-- Removal and update: the remove path (`install/remove.dart`) deletes `golpo.plugin.<id>.setting.*`. An update deletes values of secret keys the new manifest no longer declares, or whose type changed.
-- Backups: the values never enter `plugin_settings`, so they never reach `sections/settings.json`. A test proves it, in the same way the content-key tests do.
-- Diagnostics: the settings screen's export and the plugin log export show secret rows as "Set" or "Not set" only.
+- Manifest: `type: "secret"`. The default must be `""`, and the type is allowed only with `apiVersion` 1.1 or later. `options` is ignored, as for other non-enum types. `password` stays refused.
+- Storage: the host's own keychain store (the `FlutterSecureKeyValueStore` that content keys use), under the key `golpo.plugin.<pluginId>.setting.<key>`. This is not the plugin's `host.secureStorage` namespace: the plugin needs no `permissions.secureStorage`, and its 32-entry quota is untouched. A value is at most 1024 characters (`secretSettingMaxChars` in `limits.json`) and is trimmed.
+- Reading: `host.settings.secret(key)` resolves to the string or `null`. Before the value crosses the bridge, the host `add`s it to the plugin's `SecretRegistry`, the same as for a `secureStorage` read. When a runtime loads, the host registers every secret setting the plugin has. `settings.get(secretKey)` resolves to `null`, and `settings.all()` leaves secret keys out.
+- Exposure: `HostSettings.secret` is a since-1.1 member (`ApiMinorsUpTo['1.1']`). A plugin declaring 1.0 gets a compile error naming API 1.1, and at run time the member is absent. `hostSupportedApi` becomes `1.1`.
+- Removal and update: the remove path (`install/remove.dart`) deletes `golpo.plugin.<id>.setting.*`. An update deletes the values of secret keys the new manifest no longer declares, or whose type changed.
+- Backups and exports: the values never enter `plugin_settings`, so they never reach `sections/settings.json`. The settings screen and the log export show secret rows as "Set" or "Not set" only.
 
-Alternatives considered:
-- Ordinary `string` settings with names containing `apikey`: they break the project's own rule and would sit in the database, be returned by `settings.all()` and not be redacted by value. Rejected.
-- `permissions.secureStorage: true` and a plugin-written key: the plugin has no UI to ask for the key, so the host would still need a new UI path. That path would be more contract, not less. Rejected.
-- OAuth with the `account` capability: both providers document OAuth, but it needs a registered client id per provider and the whole account flow (`signIn`, `getAccount`, `acquire`) for free titles. The owner asked for keys in settings. Rejected for now; listed as a later option.
-- Restricting a secret to declared hosts (`sendTo`), with the host refusing a fetch that carries the value elsewhere: a plugin can transform the value, so this only protects against accidents. The allowlist is the real boundary. Not added; noted as an open question.
+Alternatives considered: ordinary `string` settings (they break the project's rule, sit in the database and are not redacted by value); a plugin-written `secureStorage` key (the plugin has no UI to ask for it); OAuth through the `account` capability (it needs a client id per provider and the whole account flow for free titles); a per-secret `sendTo` host list enforced in fetch (a plugin can transform the value, so the allowlist stays the real boundary). All rejected.
 
-### D2. An optional `sha1` on download files (also 1.1)
+### D2. The settings and the route
 
-Packages: `packages/plugin_sdk/types/entry-points.d.ts`, `packages/golpo_core/lib/src/plugins/contracts/download_descriptor.dart`, `packages/golpo_core/lib/src/downloads/file_verification.dart`, `download_store.dart` (the expected digest), `descriptor_refresher.dart`.
+`downloadRoute` (enum `direct`, `torbox`, `premiumize`, default `direct`), `torboxApiKey` (secret) and `premiumizeApiKey` (secret). Both keys may be set; the route picks which one is used. When the chosen provider has no key, `getDownload` throws `auth-required` ("No TorBox API key is set") before any request. The plugin never falls back to the direct route on its own. The route is read on every `getDownload`, refreshes included.
 
-`sha1` is 40 lower-case hex digits. The verifier computes SHA-1 with `package:crypto` (already a `golpo_core` dependency) in the same pass and isolate as SHA-256. A mismatch is a `hashMismatch`. The refresh equality check compares `sha1` too. Where the expected digest is stored: the `download_files` table has an expected `sha256` column. Adding `sha1` needs a column, which is a schema change. To avoid one, the expected digests are stored as the existing text column's value in a tagged form (`sha256:<hex>` or `sha1:<hex>`, or both joined with a space). The reader treats an untagged value as SHA-256, so stored rows stay valid. If the lead prefers a real column, that task needs a schema version from the lead (task 1.8 says so).
+### D3. A refresh after a route change, now that there is no checksum
 
-SHA-1 is broken for collisions, not for second preimages. Here the expected value comes from archive.org's metadata over HTTPS, and the bytes come from a third party. An attacker would need a second preimage of a fixed file, which is not feasible. That makes SHA-1 adequate for this use.
+The host accepts a refreshed descriptor only when it lists the same files in the same order with equal sizes (and equal `sha256`, which LibriVox never sends). SHA-1 would have added a content check. Without it, the following makes a route change safe:
 
-The LibriVox plugin sends `sha1` on both routes (D6), so the direct route gains a checksum too.
+1. Both routes choose the files by the same rule, from the same archive.org metadata, and take every `sizeBytes` from that metadata, never from the provider. So the count, order and sizes are identical on every route by construction.
+2. On a provider route, the plugin matches the provider's files to the chosen files by exact file name. The torrent keeps the archive's names. Before returning a descriptor, the plugin checks that each provider size equals the archive size. A missing file or a different size refuses the descriptor (D6).
+3. New host rule: when a refresh moves a file to a different registrable domain (for example `archive.org` to `energycdn.com`), the manager discards that file's partial bytes and validators and starts it from 0. A partial file is therefore never stitched from two different servers' copies. Files already complete are kept.
+4. After the transfer, the host checks the length of every file, as today.
 
-### D3. The settings and the route
-
-`downloadRoute` (enum `direct`, `torbox`, `premiumize`, default `direct`), `torboxApiKey` (secret), `premiumizeApiKey` (secret). There is one route, not "debrid on/off plus provider", so the screen never shows a meaningless combination. Both keys may be set at once, and the route picks which one is used.
-
-The chosen provider has no key: `getDownload` throws `auth-required` "No TorBox API key is set" before any request. The host shows "Check this plugin's settings" with "Plugin settings" (D8). The plugin never falls back to the direct route on its own.
-
-The route is read on every `getDownload`, including refreshes. Because both routes give the same files, sizes and digests (D6), a refresh after a route change passes the host's equality check and simply carries new URLs. A file in progress restarts from zero when the new server does not honour the old validator. That is the existing behaviour.
+Residual risk, accepted with the owner's "size only": a provider that serves different bytes of exactly the same length is not detected. The bytes come over HTTPS from the provider the listener chose and pays for.
 
 ### D4. The provider flow inside `getDownload`, and "not ready yet"
 
-`getDownload` has 120 seconds and no timers, so it cannot wait for a provider that needs minutes. Polling in a tight loop would burn the provider's rate limit and the request cap. One `getDownload` call therefore does one step and returns:
+`getDownload` has 120 seconds and no timers, so one call does one step and returns:
 
-1. Read the feed record and the archive metadata (as today; both cached for 10 minutes by `Client`). Choose the files (D6).
-2. Read the provider id for `<provider>.<identifier>` from `host.storage` (key `debrid.torbox.<identifier>` or `debrid.premiumize.<identifier>`; the value is the provider's id and the time it was added. It is not secret, because it is useless without the key).
-3. No stored id: ask the provider whether the info hash is already in the account (TorBox `mylist` filtered by hash; Premiumize `transfer/list` by name or hash) or cached (`checkcached`, `cache/check`). If not, fetch the archive's `<identifier>_archive.torrent`. This is 92 KB here and needs the plugin's `bytes` response type and a hand-built multipart body; `host.fetch` sends `{ base64 }` bodies. Upload it with the add call, then store the id. A cached torrent is added the same way, because both providers make a cached add instantly ready.
-4. Read the status. Not finished: throw `rate-limited` with `retryAfterSeconds: 30` and the message "Preparing at TorBox: 42%". Failed (`error` status, or TorBox `download_state` an error or stalled with no progress for 10 minutes since the stored add time): throw `network` "TorBox could not fetch this recording" and remove the stored id. An unknown id (404 or not in the list): remove it and go back to step 3 once in the same call.
-5. Finished: list the files, match them to the chosen files by name (the torrent keeps the archive's file names; TorBox `short_name`, Premiumize `name`), check each size against the archive's, get the links (D5), and return the descriptor with `expiresAt` = now + 50 minutes. TorBox's own documentation gives 1 or 3 hours to start a link. Premiumize gives no number, so 50 minutes is the safe common value. A refresh costs one call per route: TorBox `requestdl/batch`, or Premiumize `folder/list`.
+1. Read the feed record and the archive metadata (cached for 10 minutes by `Client`, as today), and choose the files.
+2. Read the provider's id for the item from `host.storage` (`debrid.torbox.<identifier>` or `debrid.premiumize.<identifier>`: the id and the time it was added. This is not secret, because it is useless without the key.)
+3. With no stored id: look for the info hash in the account (TorBox `mylist`, Premiumize `transfer/list`), then in the provider's cache (`checkcached`, `cache/check`). If it is in neither, fetch `<identifier>_archive.torrent` from archive.org (`bytes` response type) and upload it as a multipart `{ base64 }` body (TorBox with `seed=3` and `allow_zip=false`). Then store the id. A cached torrent is added the same way, and it is ready at once.
+4. Read the status. If it is not ready, throw `rate-limited` with `retryAfterSeconds: 30` and a progress message. If it failed, or is stalled with no progress for 10 minutes since the stored add time, throw `network` and drop the stored id. If the id is unknown to the provider, drop it and repeat step 3 once.
+5. When ready (TorBox `download_present: true`, not only `download_finished`; Premiumize `finished` with a `folder_id`): list the files, match and check them (D3), get the links (D7), and return the descriptor with `expiresAt` set to now plus 50 minutes.
 
-The number of requests per call stays within a bounded cap per route (the `Client` cap rises from 3 to 8 for the provider routes: feed, metadata, list or cache check, torrent, add, status, file list, links). TorBox `requestdl/batch` gives every link in one call. Premiumize's folder list already carries every link.
+Provider requests never go through `Client`'s 10-minute response cache. That cache keys entries by request URL in `host.storage`, and a TorBox `requestdl` URL carries the key. Its answer carries the key too. The request cap for a provider call is 8.
 
-On the host side, `rate-limited` with `retryAfterSeconds` already means "call again after that". The download step today turns every failure into "Download will retry" with a manual "Download now". Task group 2 makes `AcquisitionEnqueuer` honour it for the first request: a new outcome `DownloadPreparing(retryAt, message?)`. The book screen shows "Preparing download" and Cancel. The step calls again after the given seconds, clamped to 10 to 120. It gives up after 30 minutes from the first call (`downloadPrepareCap` in `DownloadLimits`) and then offers "Try again". It keeps nothing across a restart; the plugin's stored id makes a fresh tap continue where it was. The plugin's progress text is not shown, because the rule "plain host text for the user, never plugin text" stays. Only the host's "Preparing download" is shown. This change affects every source plugin that throws `rate-limited` with a retry time on `getDownload`, which is the right generic meaning. The mock store does that only for a real 429, and then waiting is also correct.
+On the host side, `AcquisitionEnqueuer` gets a new outcome, `DownloadPreparing`. When the first `getDownload` fails with `rate-limited` and a `retryAfterSeconds`, the book screen shows "Preparing download" with Cancel. The step calls again after that many seconds, clamped to 10 to 120, until 30 minutes have passed since the first call (`downloadPrepareCap` in `DownloadLimits`). After that it shows "This is taking longer than usual" with "Try again" and "Plugin settings". Nothing is kept across a restart: the plugin's stored id lets a fresh tap continue. The plugin's progress text is not shown, because user-facing text stays host text. A refresh that meets `rate-limited` is `transient`, as today.
 
-A refresh that meets `rate-limited` (the provider evicted its copy and is fetching again) is `DescriptorFetchError.transient`, as today. The refresher's 3-refresh limit then puts the entry in needs-attention with Retry. That is acceptable for a rare case. No new refresh logic is added.
+Measured: the Beacon item (559 MB through web seeds) took 11 minutes on Premiumize and 22 on TorBox. Larger items will pass 30 minutes. The provider keeps fetching, so a later "Try again" finds the item ready.
 
-Ready means: TorBox `download_present: true` (not only `download_finished`, which comes first while TorBox still copies to storage); Premiumize status `finished` with a `folder_id`. Cap of 30 minutes: the Beacon item took 11 minutes on Premiumize and 22 minutes on TorBox, for 559 MB through web seeds at about 1 MB/s. Larger LibriVox items (several GB with all formats) will exceed 30 minutes. They end with "This is taking longer than usual" and "Try again", and the provider keeps fetching in the meantime, so a later tap finds the item ready.
+### D5. Failure handling and the fallback rule
 
-Alternative considered: return a descriptor at once and let the download engine wait. The host requires sizes and HTTPS URLs before anything is queued, and the provider links do not exist yet. Rejected.
+Plugin mapping:
 
-### D5. Network allowlist additions, host by host
+| Provider answer | Code |
+| --- | --- |
+| Bad or missing key | `auth-required` |
+| No plan, quota or fair use used up, slot limit full | `not-entitled`, with the reason in plain words |
+| An unlisted download host (D8) | `not-entitled` |
+| 429 or `rate_limit_reached` | `rate-limited`, with `Retry-After` (30 when absent) |
+| 5xx, an unreadable or wrong-shaped answer, a size mismatch, a failed provider transfer | `network` |
+| The host's own `network` errors | rethrown unchanged |
+
+Host side, for a plugin without the `account` capability:
+
+| Failure | Shown | Actions |
+| --- | --- | --- |
+| `auth-required` | "Check this plugin's settings" | "Plugin settings" |
+| `not-entitled` | "<plugin> could not prepare this download. Its activity log says why." | "Try again", "Plugin settings" |
+| `network` or the 30-minute cap | the existing network or "taking longer" text | "Try again", "Plugin settings" |
+
+The same fixes apply in the Downloads needs-attention table at a refresh. The listener changes the route in Plugin settings and taps Download again: two taps, never silent, no one-tap direct download.
+
+The provider's copy stays in the listener's account. No entry point runs after the host finishes, and both providers expire old items on their own.
+
+### D6. File choice
+
+The provider route reuses the direct route's file choice exactly: the 64 kbps MP3 named by `listen_url`, else the one with the section number. Only the URL source differs. The archive's own `.torrent` is the only torrent used. A chosen file missing from the provider's list after it says ready is `not-entitled`, with the file named. A size mismatch is `network` ("TorBox's copy does not match archive.org").
+
+### D7. Where each key goes, and when TorBox links are made
+
+- Premiumize: the key goes only to `www.premiumize.me`, in `Authorization: Bearer`. Its CDN links carry no key and need no header.
+- TorBox: the key goes to `api.torbox.app` in `Authorization: Bearer`, except `requestdl`, which TorBox accepts only with `token=<key>` in the query. The plugin calls `requestdl/batch` with `redirect=false`. It never returns the `redirect=true` permalink (an `api.torbox.app` URL). The CDN links it returns carry the key as `token`, and the CDN refuses them without it (probe). The owner accepted this. No descriptor file carries `headers` on either route.
+
+Can `requestdl` be called late, just before each file starts? Not without a new contract piece, and the owner chose the simple option. All links are requested in the `getDownload` that returns the descriptor. The existing refresh path then renews them: the host calls `getDownload` again before a file starts or resumes when `expiresAt` is within 60 seconds, and after a 401, 403 or 410. With `expiresAt` 50 minutes ahead, links in the host are at most 50 minutes old when a file starts. A shorter expiry would hit the limit of 3 refreshes per entry per run on long downloads, so 50 minutes stays. The links live in memory, and at rest only in the one store named in D9.
+
+### D8. Allowlist additions, host by host
 
 Added to `permissions.network` in `manifest.json` and `src/index.ts`:
 
-- `api.torbox.app`: the TorBox API (account, cache check, add, status, links). Every TorBox call goes here.
-- `www.premiumize.me`: the Premiumize API. Every Premiumize call goes here.
-- `*.energycdn.com`: Premiumize file links. The probe saw `0-` to `3-cdn2-ovh-fra.energycdn.com`, each one label below `energycdn.com`, with no redirect. A listener in another region gets another server name of the same form.
-- `*.weur.tb-cdn.st` and one entry per other TorBox CDN region: TorBox file links. The probe saw `nexus-294.weur.tb-cdn.st`, two labels below `tb-cdn.st`. The other region labels are not documented. Task 4.3 lists the region labels from TorBox's CDN documentation or from the owner's own requests (D12 step 2). A link in an unlisted region is refused by the plugin with a clear message (below). Held with the TorBox route (Open Question 1).
+- `api.torbox.app`: every TorBox API call.
+- `www.premiumize.me`: every Premiumize API call.
+- `*.energycdn.com`: Premiumize file links. The probe saw `0-` to `3-cdn2-ovh-fra.energycdn.com`, each one label below `energycdn.com`. This form holds for every Premiumize server name seen.
+- `*.weur.tb-cdn.st`: TorBox file links in the region seen (`nexus-294.weur.tb-cdn.st`, two labels below `tb-cdn.st`).
 
-The engines' rules are not loosened. If a provider ever hands out a link two labels deep, the plugin refuses it before returning the descriptor ("TorBox gave a link on a host this plugin does not allow", D7) rather than returning a descriptor the host would refuse. A new wildcard is then added in a plugin update after a check. The probe found no case that needs a multi-label wildcard.
+The other TorBox regions are not documented in the API reference, and the probe saw only `weur`. TorBox documents a keyless endpoint, `GET /v1/api/speedtest` ("Authorization: None needed"), that lists its CDN servers with region and server name. Task 4.3 reads it once, without a key, while writing the manifest. It adds one `*.<region>.tb-cdn.st` entry per region whose server names are `<server>.<region>.tb-cdn.st`, and records the date of the reading in the plugin README. Regions that appear later are unknown until a plugin update.
 
-The permission summary on the consent screen lists the new hosts. Because LibriVox is bundled and first-party, the update consent rules for bundled plugins apply as they do today.
+Unlisted host: before returning a descriptor, the plugin checks every link host against its own network list (the constant shared with `index.ts`). A miss throws `not-entitled` with the message "This TorBox download server is not on the plugin's list yet: <host>". It also writes a `warn` log entry with the host name only, so the list can be extended in a plugin update. The host shows the `not-entitled` text of D5, and the activity log names the host. The plugin checks first because a descriptor the host's allowlist refuses counts as a plugin fault toward suspension. A listener tapping Try again would then suspend LibriVox. The one-label wildcard rule is not loosened.
 
-### D6. File choice and integrity
+### D9. Where a TorBox link exists, and when it is deleted
 
-The provider route reuses the direct route's choice exactly. That is the 64 kbps MP3 named by `listen_url`, else the one with the section number, from the archive metadata. Only the URL source differs. Sizes and `sha1` come from the archive metadata for both routes, never from the provider. The provider's size for each chosen file must equal the archive's, else `network` "TorBox's copy does not match archive.org". A chosen file missing from the provider's list after it says "finished" is `not-entitled` with the file named. The archive's own torrent is the only torrent used. The plugin fetches it from `archive.org/download/<identifier>/` and never accepts a magnet or a torrent from anywhere else. The host then verifies length and SHA-1 of every file after transfer, so a provider or CDN that serves other bytes is caught. A file without a valid `sha1` in the metadata gets no `sha1`, and the size check alone still applies. This can happen with old items, and it is what the direct route does today.
+| Place | Form | Deleted when |
+| --- | --- | --- |
+| The plugin's return value and the bridge | in memory, during one `getDownload` call | the call ends |
+| The gateway's validated descriptor | in memory | it is handed to the manager or refused |
+| `DownloadManager._descriptors` (Dart) | in memory only. The `downloads` and `download_files` tables hold no URL: `download_files` keeps sizes, hashes, MIME type, validators and offsets, and `metadataJson` is documented as "never a URL, header or key" | hand-off (`_descriptors.remove` at finish), cancel and remove, app exit. Plugin removal cancels the plugin's downloads (add-plugin-runtime 6.21), which goes through cancel. An entry in needs-attention keeps it in memory until one of these; this is not at rest. A restart asks `getDownload` again. |
+| Android `TransferSpecStore` | at rest, the current file's request only, AES-256-GCM with a non-exportable Keystore key, in `noBackupFilesDir`. WorkManager's input data holds only the transfer id | the transfer ends (done or failed), is paused, cancelled or acknowledged |
+| iOS `BackgroundTransferEngine` | in memory. `TransferJournal` stores no URL (its header says "Never a URL"). The system's background-transfer daemon holds the `URLRequest` of the running task | the task completes, fails or is cancelled. Golpo cannot wipe the daemon's copy earlier; cancel ends the task |
+| Dart `HttpRangeEngine` (tests, foreground fallback) | in memory, the current request | the transfer ends |
 
-### D7. Failure handling, and the fallback rule
+Task 2.5 proves each deletion row where no test exists today: Dart memory after hand-off, cancel, failure-then-cancel and plugin removal; the Android store after done, failure, pause, cancel and plugin removal; iOS journal contents. Removing the key in Settings does not touch links already in these places. The secret sheet's Remove text says "Downloads in progress keep using this key until they finish or are cancelled."
 
-Mapping (plugin side): a bad or missing key is `auth-required`. No plan, quota or fair-use exhausted, or slot limit full is `not-entitled` with the reason in the message. 429 or `rate_limit_reached` is `rate-limited` with `Retry-After`, or 30 seconds. 5xx, an unreadable answer, a wrong shape or a size mismatch is `network`. A failed provider transfer is `network`. The host's own `network` errors (offline, timeout) are rethrown unchanged.
+### D10. Every place a URL could be logged or shown, and the proof
 
-Fallback: the brief's default was "offer Download directly instead". The host cannot offer that in one tap without knowing the plugin's route setting, which would need another contract piece, for example a `getDownload` option or a manifest marker for "the download route setting". This design instead shows the host's text for the code with the action "Plugin settings" (D8). There the listener picks "LibriVox (archive.org)" and taps Download again: two taps, never silent. A one-tap "Download directly instead" is an owner question (Open Questions 3).
+| Place | Today | Proof (task 2.6) |
+| --- | --- | --- |
+| Android `GolpoTransfer` (`TransferLog.kt`) | host names, ids, exception classes; `clean` strips paths, queries and `token=` | JVM unit test drives a transfer whose URL has `token=<sentinel>` through success, a 403, a redirect refusal and a failure; fails if the sentinel appears in any line |
+| iOS `GolpoTransfer` (`TransferLog.swift`) | the same rules; journal never stores a URL | the host rules check (`make test-ios-rules`) with the same sentinel |
+| Dart engine and `downloads_composition.dart` | `debugPrint` of message and exception type only | Dart test over the same flows, capturing `debugPrint` and the engine's errors |
+| Plugin activity log and its export (`log_exporter.dart`) | host redaction by registered value and by `token=` pattern | test: the plugin logs the link and throws an error containing it; the stored entries and the export contain no sentinel |
+| Downloads tab error details and needs-attention text | host codes and host text only (`errorCode`, `stateReason`) | widget test: a failing sentinel download shows no sentinel in any text or semantics label |
+| Library backup export | download tables hold no URL; secret settings are not in `plugin_settings` | test: the backup after a sentinel download and a set key contains neither value |
+| Crash or diagnostics export | none exists in the app today (the plugin log export is the only export) | none needed; the task states it and re-checks with a search for export code |
 
-The provider's copy is left in the listener's account after the download. Deleting it would need the plugin to run after the host finishes, which no entry point does, and the listener may want it. TorBox and Premiumize expire old items on their own.
+The sentinel is registered as a plugin secret, as `host.settings.secret` does for a real key, so an unexpected host log line is also scrubbed by value. The tests use an unregistered sentinel as well, to prove the engines' own `clean` rules, which do not see the registry.
 
-### D8. "Plugin settings" for `auth-required` from a plugin without an account
+### D11. Redirects of a TorBox link
 
-`AcquisitionController` and the needs-attention fix table map `auth-required` to "Sign in". For a plugin without the `account` capability there is no sign-in, so the host shows "Check this plugin's settings" with "Plugin settings", which opens `PluginDetailScreen` for the plugin. Packages: `packages/golpo_core/lib/acquisition/`, `packages/golpo_core/lib/src/downloads/download_state_machine.dart` (fix kinds), `app/lib/features/book_detail/`, `app/lib/features/downloads/`.
+The token is part of the original URL's query. On a redirect, every engine builds the next request from the server's `Location` only: the original query is not carried over (Dart `http_range_engine.dart`, Kotlin `RangeTransfer.kt` hops, and on iOS the system's redirected request is vetted in the redirect delegate). Every hop must pass the allowlist, HTTPS on port 443 and public addresses before it is sent. So the token reaches another host only if TorBox itself puts it in a `Location`. Even then, only a host on the allowlist can receive it.
 
-### D9. What never reaches logs, backups or fixtures
+The plugin's allowlist also holds archive.org and Premiumize's CDN, so a redirect from TorBox to those would pass today. New host rule: a descriptor file whose URL contains a value registered as a secret of the plugin is transferred with its allowlist narrowed to the patterns under the URL's own registrable domain (`*.weur.tb-cdn.st` and the other `tb-cdn.st` regions for a TorBox link). A redirect off TorBox's download hosts is then refused like any off-allowlist hop. The gateway marks such files at acceptance; it has the registry. The manager passes the narrowed list to whichever engine runs the file, so no engine changes. The probe saw no redirect on either provider's links.
 
-- Keys: never in `plugin_settings`, a backup, a log entry (redacted by value, D1), an error message, `host.storage`, a descriptor, the download tables or a fixture. The plugin never logs a request URL of `requestdl`, because the TorBox key is in its query. The host's `token=` pattern redaction is the second line of defence.
-- Provider ids and account details (email, customer id, plan): never logged by the plugin and never in a message.
-- Download links: in the descriptor and therefore in the download tables, as the mock store's signed URLs already are. Never logged by the plugin. The host's download logs already log host names only (task 4.8 checks this again for the native engines). Premiumize links carry no key. TorBox links carry the key (D10, Open Question 0).
-- Fixtures: recorded with the SDK's record mode and scrubbed. Keys become `TEST-KEY`, links become `https://<host>/fixture/<file>` on the real host name, and ids, emails and customer ids are replaced. A fixture check (`test/fixtures-scrubbed.test.ts`) fails on anything else (spec "Recorded provider fixtures").
+### D12. What never reaches logs, backups or fixtures
 
-### D10. Keys go only to their provider's API host
+- Keys: never in `plugin_settings`, a backup, a log entry, an error message, `host.storage`, `Client`'s cache, a fixture or a diagnostics export. The plugin never logs a request URL, a link or an answer body of a provider.
+- Provider ids and account details (email, customer id, plan): never logged and never in a message.
+- Fixtures: recorded once by the owner with the SDK's record mode, then scrubbed. Every key, in `Authorization: Bearer`, in `token=` (API URLs and CDN links) and in `apikey=`, becomes the fixed placeholder `TEST-KEY`. Links become `https://<real host>/fixture/<file>?token=TEST-KEY` on the real host name, and ids, emails and customer ids are replaced. `test/fixtures-scrubbed.test.ts` fails on any `token`, `apikey` or Bearer value other than `TEST-KEY`, on any run of 20 or more letters, digits and hyphens after `token=`, on an email address, and on fields named `customer_id`, `email` or `auth_id` with a value.
 
-Premiumize: the key goes only to `www.premiumize.me`, in `Authorization: Bearer`. Its CDN links carry no key and need no header. This meets the rule completely.
+### D13. Tests
 
-TorBox: the key goes to `api.torbox.app` in `Authorization: Bearer`, except `requestdl`, which TorBox accepts only with the key as the `token` query parameter. The plugin calls it through `host.fetch` with `redirect=false`. The finding that changes the picture: **the CDN link that `requestdl` returns carries the API key itself as its `token` parameter, and the CDN refuses the link without it.** So a TorBox descriptor cannot avoid the key:
+- SDK and host: manifest vectors for `secret`, `host.settings.secret`, redaction, absence from `all()`, and keychain removal on plugin removal and update.
+- Core: the preparing loop on a fake clock, the non-account fix texts, the secret-URL allowlist narrowing, the restart from 0 on a domain change at refresh, link lifetimes (D9) and leak proofs (D10).
+- App: secret rows, consent, the preparing state, "Try again" and "Plugin settings".
+- Plugin: vitest on the SDK harness with the scrubbed fixtures for both providers. `make check` makes no live request.
+- BDD: feature files for every scenario of the delta specs, tagged `@wip @<task>` until built.
 
-- it would be in every descriptor URL, so in the `download_files` rows and in what Golpo hands to Android WorkManager and the iOS background session, which both persist requests;
-- it would be sent to TorBox's CDN hosts (`*.<region>.tb-cdn.st`), not only to the API host;
-- it is TorBox's full account key, not a per-link token. A leak allows full account access until the key is reset.
-
-Options:
-- (a) Accept it: TorBox requires it, and the CDN is TorBox's own domain. Mitigations: the plugin never logs links; the host's redaction already hides `token=` values and the registered key by value; the download layer logs host names only; `expiresAt` is 50 minutes, so links are refreshed rather than reused; removing the key in settings does not remove it from rows already queued, so the "Remove" sheet says so.
-- (b) Leave TorBox out for now and ship Premiumize, which meets every rule.
-- (c) A new contract piece that lets a descriptor name a secret setting to be added as a query parameter at request time, for the file's own host only. This keeps the key out of Golpo's tables but not out of the OS download stores, so it buys little for its cost.
-
-Recommendation: (b) now, and (a) only on the owner's explicit yes (Open Question 1). The specs describe the TorBox route as the owner asked, with this exception written out. Tasks 4.6 and the TorBox part of 4.3 are held until the owner answers. If the answer is no, the lead removes the TorBox option, the key setting and their scenarios.
-
-No descriptor file carries `headers` on either route.
-
-### D11. Tests
-
-- SDK and host: manifest vectors for `secret` (accepted on 1.1, refused on 1.0, refused with a default), `host.settings.secret` behaviour, redaction, absence from `all()`, keychain removal on plugin removal and update, `sha1` checks in the descriptor validator and the verifier, and the refresh equality check.
-- Core: the preparing loop on a fake clock (two waits then a descriptor, cancel, the 30 minute cap, no retry time), and the auth-required fix kind.
-- App: secret rows (set, replace, remove, blank, masked, accessibility, 200% text), the preparing state and its announcement, and "Plugin settings".
-- Plugin: vitest on the SDK harness with recorded, scrubbed fixtures for both providers (cached, uncached add, running, finished, links, bad key, quota, 429, 5xx, size mismatch, missing file, unknown stored id, link on an undeclared host). `make check` makes no live request.
-- BDD: feature files for every scenario of the four delta specs and the new capability, `@wip @<task>` until built.
-
-### D12. Owner-run device checklist
-
-On the tablet, with the release-like debug build and the owner's keys:
+### D14. Owner-run device checklist
 
 1. LibriVox detail screen: three new rows, keys "Not set". Paste the TorBox key, Save: "Set". Reopen: the field is empty.
-2. Route "TorBox", open "Beacon Second Reader", tap Download: "Preparing download" (or straight "Added to downloads" if it is now cached). It finishes within 30 minutes. Downloads shows 68 files, and the book plays.
-3. Same with "Premiumize" and the Premiumize key, on a second LibriVox title that is likely cached (a popular one).
-4. Remove the TorBox key, keep route "TorBox", tap Download: "Check this plugin's settings" and "Plugin settings". Switch to "LibriVox (archive.org)", tap Download: the direct download starts.
-5. Turn on airplane mode while "Preparing download": an offline message, no crash. Turn it off and tap Download again: it continues without a second add (check the provider's dashboard shows one item).
-6. Export the plugin log and a library backup. Search both for the first 6 characters of each key: no match.
-7. Remove the LibriVox plugin, then restore built-in plugins: both keys are "Not set".
+2. Route "TorBox", "Beacon Second Reader", Download: "Preparing download", then "Added to downloads" within 30 minutes. 68 files download, the book plays.
+3. The same with "Premiumize" on a popular (likely cached) title.
+4. Remove the TorBox key, keep route "TorBox", Download: "Check this plugin's settings" and "Plugin settings". Switch to "LibriVox (archive.org)", Download: the direct download starts.
+5. Airplane mode while "Preparing download": an offline message, no crash. Back online, Download again: the provider's dashboard shows one item, not two.
+6. `adb logcat -s GolpoTransfer` during a TorBox download, then export the plugin log and a library backup. Search all three for the first 8 characters of each key: no match.
+7. Remove the LibriVox plugin, restore built-in plugins: both keys are "Not set".
 
 ## Risks / Trade-offs
 
-- [The provider fetches the whole torrent, about 6 times the bytes the listener needs] -> stated in the settings help text ("TorBox fetches the whole archive item"), and it counts against the listener's provider quota. Neither API offers file selection at add.
-- [Uncached items take minutes, larger items more than 30 minutes] -> the preparing state, the stored id that makes a later tap continue, and "This is taking longer than usual" with "Try again".
-- [The TorBox key travels in one query string to `api.torbox.app`] -> documented by TorBox as the only way. HTTPS only. Never logged by the plugin, and redacted by value and by the `token=` pattern in the host. Never in a descriptor.
-- [CDN host names may change] -> the plugin refuses an undeclared link host with a clear message rather than a host-level invalid descriptor. A plugin update adds the host.
-- [SHA-1 is weak] -> enough against second preimages from a trusted expected value (D2). The size check stays.
-- [A third-party plugin could ask for keys too] -> the consent screen names "Keys you can enter", and the keys reach only the plugin's allowlist. It is the same boundary as any data a plugin handles.
-- [Provider terms] -> both providers' APIs are public and meant for third-party clients. The torrents are archive.org's own public-domain items.
+- [The TorBox key is in TorBox download URLs and at rest in the Android request store while a file runs] -> accepted by the owner. The store is Keystore-encrypted in `noBackupFilesDir` and deleted at the end of each transfer. The URLs are never logged (D10), and redirects are narrowed to TorBox's hosts (D11).
+- [An unknown TorBox region] -> refused before any fault, the host name in the activity log, and the region added in a plugin update.
+- [Size-only verification] -> same-length different bytes from a provider are not detected (D3). Accepted.
+- [The provider fetches the whole item, about 6 times the bytes] -> stated in the settings help text; neither API selects files.
+- [Long preparation] -> the preparing state, the stored id, and "Try again" after 30 minutes.
+- [Provider terms] -> both APIs are public and meant for third-party clients, and the torrents are archive.org's own public-domain items.
 
 ## Migration Plan
 
-Additive. The plugin-package delta MODIFIES "Settings schema" of add-plugin-runtime, so this change is archived after add-plugin-runtime. Order: contract and host (group 1), host download behaviour (group 2), settings UI (group 3), plugin (group 4), docs (group 5). LibriVox moves to API 1.1 only in group 4, after the host supports 1.1. Rollback: reverting the plugin leaves the direct route. Secret values left in the keychain are removed with the plugin, or by the update that drops the settings.
+Additive. The plugin-package delta MODIFIES "Settings schema" of add-plugin-runtime, so this change is archived after add-plugin-runtime. Order: contract and host (group 1), host download behaviour (group 2), settings UI (group 3), plugin (group 4), docs (group 5). LibriVox moves to API 1.1 only in group 4. Rollback: reverting the plugin leaves the direct route. Secret values are removed with the plugin or by the update that drops the settings.
 
 ## Open Questions
 
-0. (Blocks the TorBox route.) TorBox's CDN links carry the account's API key in the URL, and TorBox requires that (D10). Accept the key in TorBox download URLs, sent to TorBox's CDN and kept in the download rows and the OS download stores, or ship Premiumize only for now? Recommended: Premiumize only now; TorBox after an explicit yes.
-1. Contract: add the `secret` setting type and `host.settings.secret` as host API 1.1, which reverses the current rule "secret-typed settings are not allowed"? Recommended: yes (D1). The alternative is OAuth sign-in per provider with the `account` capability, which is more work and needs client registrations.
-2. Contract: add the optional `sha1` on download files in the same 1.1? Recommended: yes. It gives both routes archive.org's checksums at no dependency cost. Without it, provider downloads are checked by size only, as the direct route is today.
-3. Fallback: is "Plugin settings" (two taps, never silent) enough, or does the owner want a one-tap "Download directly instead"? The one-tap version needs one more contract piece (for example a manifest marker naming the route setting, so the host can switch it for this download). Recommended: two taps now, one-tap later if the device run shows it is missed.
-4. Storage of the expected SHA-1: the tagged value in the existing digest column (no schema change, D2), or a new column (schema change)? Recommended: the tagged value.
-5. Preparing cap: 30 minutes, then "Try again"? Recommended: yes. A background wait across app restarts would need a persisted pending state like pending acquisitions.
-6. Leave the provider's copy in the listener's account after the download? Recommended: yes (D7).
+None open. The owner's decisions of 2026-12-23 and the lead's settlement of the cap and the provider's copy answer every earlier question.

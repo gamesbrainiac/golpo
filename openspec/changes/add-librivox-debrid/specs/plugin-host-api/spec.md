@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Host API 1.1
-The host SHALL support host API 1.1, which adds `host.settings.secret` and the optional `sha1` of a download file, and nothing else. A plugin that declares `1.0` SHALL keep running unchanged and SHALL NOT see `host.settings.secret`. A host that supports only 1.0 SHALL refuse a plugin that declares 1.1 with the existing "needs a newer Golpo" message.
+The host SHALL support host API 1.1, which adds `host.settings.secret` and nothing else. A plugin that declares `1.0` SHALL keep running unchanged and SHALL NOT see `host.settings.secret`. A host that supports only 1.0 SHALL refuse a plugin that declares 1.1 with the existing "needs a newer Golpo" message.
 
 #### Scenario: Plugin declaring 1.1 sees the secret reader
 - **WHEN** a plugin declaring `apiVersion` `1.1` reads `host.settings.secret`
@@ -39,14 +39,3 @@ A setting of type `secret` SHALL be read only through `host.settings.secret(key)
 #### Scenario: Secret not in a backup
 - **WHEN** the user exports a library backup after setting `torboxApiKey`
 - **THEN** no file in the backup contains the value or the key name's stored value
-
-### Requirement: SHA-1 of a download file
-A download file MAY carry `sha1`, exactly 40 lower-case hex digits: the SHA-1 of the file as served. A malformed `sha1` SHALL reject the whole descriptor with `plugin-fault` reason `invalid-descriptor`. A file MAY carry both `sha256` and `sha1`, and then both are checked.
-
-#### Scenario: Descriptor with SHA-1 accepted
-- **WHEN** a plugin declaring API 1.1 returns a file with `sha1` `0123456789abcdef0123456789abcdef01234567`
-- **THEN** the host accepts the descriptor and keeps the digest for verification
-
-#### Scenario: Malformed SHA-1 rejected
-- **WHEN** a file carries `sha1` with 39 digits or upper-case letters
-- **THEN** the host rejects the descriptor with `plugin-fault` reason `invalid-descriptor`
