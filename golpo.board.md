@@ -15855,15 +15855,16 @@ Log:
 ### DBR-101 Write the feature files for secret settings (plugin package and host API)
 status: doing
 agent: dbr-101
-lease: 2026-12-23T21:06:11Z
+lease: 2026-12-23T21:34:30Z
 group: add-librivox-debrid
-updated: 2026-12-23T20:21:11Z
+updated: 2026-12-23T20:49:30Z
 
 Log:
 - 2026-12-23T19:40:35Z lead: added by lead
 - 2026-12-23T19:41:26Z dbr-101: claimed
 - 2026-12-23T19:42:07Z dbr-101: heartbeat
 - 2026-12-23T20:21:11Z dbr-101: heartbeat
+- 2026-12-23T20:49:30Z dbr-101: heartbeat
 
 ### DBR-102 Add the secret setting type to the SDK schema, validator, vectors and limits
 status: backlog
@@ -16013,12 +16014,16 @@ Log:
 - 2026-12-23T19:40:41Z lead: added by lead
 
 ### DBR-301 Write the widget feature files for secret setting rows and consent
-status: backlog
+status: done
+agent: dbr-301
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:41Z
+updated: 2026-12-23T20:50:51Z
 
 Log:
 - 2026-12-23T19:40:41Z lead: added by lead
+- 2026-12-23T20:50:39Z dbr-301: claimed
+- 2026-12-23T20:50:51Z dbr-301: secret-settings.feature, 8 wip scenarios
+- 2026-12-23T20:50:51Z dbr-301: done
 
 ### DBR-302 Build the secret setting row and its entry sheet
 status: backlog
