@@ -15800,3 +15800,30 @@ updated: 2026-12-23T17:28:42Z
 Log:
 - 2026-12-23T17:28:42Z lead: added by lead
 
+### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
+status: backlog
+depends: SRD-339
+group: add-search-and-downloads
+updated: 2026-12-23T19:10:52Z
+
+Log:
+- 2026-12-23T19:10:52Z lead: added by lead
+
+### SRD-342 Find and fix why the Android engine self-test store stage reports a changed request on a device
+status: backlog
+depends: SRD-316
+group: add-search-and-downloads
+updated: 2026-12-23T19:10:53Z
+
+Log:
+- 2026-12-23T19:10:53Z lead: added by lead
+
+### TXT-231 Fix chapter detection for the Gutenberg EPUB of The Beacon Second Reader; add it as a golden; one no-match notice
+status: backlog
+depends: TXT-230
+group: add-companion-texts
+updated: 2026-12-23T19:10:53Z
+
+Log:
+- 2026-12-23T19:10:53Z lead: added by lead
+
