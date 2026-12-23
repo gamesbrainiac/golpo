@@ -99,7 +99,8 @@ object TransferSelfTest {
             store.save(spec)
             val back = store.load(spec.id, staging)
             store.delete(spec.id)
-            if (back == spec) pass("store") else fail("store", "round trip changed the request")
+            val differing = spec.differingFields(back)
+            if (differing.isEmpty()) pass("store") else fail("store", "round trip changed: ${differing.joinToString()}")
         } catch (e: Exception) {
             fail("store", TransferLog.describe(e))
         }

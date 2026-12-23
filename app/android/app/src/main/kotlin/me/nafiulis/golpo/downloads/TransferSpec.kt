@@ -271,6 +271,25 @@ data class TransferSpec(
     /** The most bytes this transfer may write. */
     val limit: Long get() = if (unknownSize) maxBytesWhenUnknown!! else expectedBytes
 
+    /** Names (never values) of the fields that differ from [other]; empty when equal. */
+    fun differingFields(other: TransferSpec?): List<String> {
+        if (other == null) return listOf("missing")
+        return buildList {
+            if (entryId != other.entryId) add("entryId")
+            if (ordinal != other.ordinal) add("ordinal")
+            if (url != other.url) add("url")
+            if (partFile != other.partFile) add("partFile")
+            if (expectedBytes != other.expectedBytes) add("expectedBytes")
+            if (maxBytesWhenUnknown != other.maxBytesWhenUnknown) add("maxBytesWhenUnknown")
+            if (headers != other.headers) add("headers")
+            if (etag != other.etag) add("etag")
+            if (lastModified != other.lastModified) add("lastModified")
+            if (allowlist != other.allowlist) add("allowlist")
+            if (title != other.title) add("title")
+            if (unmeteredOnly != other.unmeteredOnly) add("unmeteredOnly")
+        }
+    }
+
     /** Back to the map [parse] reads (persisted encrypted, never in plain). */
     fun toMap(): Map<String, Any?> = mapOf(
         "entryId" to entryId,

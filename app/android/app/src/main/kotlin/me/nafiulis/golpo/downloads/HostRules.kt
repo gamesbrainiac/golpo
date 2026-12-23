@@ -157,6 +157,12 @@ class AllowlistPattern private constructor(val host: String, val isWildcard: Boo
 
     override fun toString(): String = if (isWildcard) "*.$host" else host
 
+    /** Value equality: two parses of the same text are the same pattern. */
+    override fun equals(other: Any?): Boolean =
+        other is AllowlistPattern && other.host == host && other.isWildcard == isWildcard
+
+    override fun hashCode(): Int = 31 * host.hashCode() + isWildcard.hashCode()
+
     companion object {
         /**
          * The pattern [text], which must already be in the normal form the
@@ -179,6 +185,11 @@ class AllowlistPattern private constructor(val host: String, val isWildcard: Boo
 
 /** The allowlist of one transfer. */
 class Allowlist(val patterns: List<AllowlistPattern>) {
+    /** Value equality (SRD-342): without it a loaded spec never equalled the saved one. */
+    override fun equals(other: Any?): Boolean = other is Allowlist && other.patterns == patterns
+
+    override fun hashCode(): Int = patterns.hashCode()
+
     /** `DomainAllowlist.allowsHost`. */
     fun allowsHost(host: String): Boolean {
         val normalized = HostRules.normalizeHostName(host) ?: return false
