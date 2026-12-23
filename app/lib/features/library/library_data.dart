@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
-import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 
 // What the Library list shows and where it comes from: the children of one

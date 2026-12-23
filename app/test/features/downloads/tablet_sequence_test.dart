@@ -5,12 +5,9 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
-import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo_core/golpo_core.dart';
 
