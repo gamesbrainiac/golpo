@@ -310,6 +310,29 @@ when it is linked, and never parsed when the Text tab opens.
 - **Use**: `ChapterWordIndex.blockOfWord(word)` (1-based word, binary search) and `blockStarts`.
   Deleting the text folder removes the file with it.
 
+## Position estimate
+
+`packages/golpo_core/lib/src/companion/position/position_map.dart` (task 3.17). `PositionMap` maps an
+audio position inside one matched chapter to a counted word and block, and back. It is pure Dart:
+its inputs are the matched text chapter's `ChapterWordIndex`, the audio chapter's duration and a
+chapter-relative position in milliseconds (media time), so playback speed cannot reach it.
+
+- **Rule**: word = `max(1, ceil(position / duration * counted words))`, 1-based, position clamped to
+  `0..duration`. Done with integers (`position * words + duration - 1) ~/ duration`), so there is no
+  floating-point drift at 100,000 words over nine hours. The block is `blockOfWord(word)`: always a
+  block with counted words; front and back matter and images are never the estimate, and block
+  indexes are those of the full block list.
+- **Inverse** (`msOfBlock`, for "Listen from about here"): the earliest millisecond whose estimate
+  is that block, so the round trip lands in the same block. A block with no counted words maps to
+  the start of the next counted block, or the chapter end when none follows.
+- **No estimate**: a chapter with 0 counted words, or a zero or unknown duration, gives
+  `noEstimate` (`NoEstimateReason`), never word 1. `wordAt`/`blockAt`/`msOfBlock` return 0/-1 then.
+- **Cost**: two binary searches, no allocation in `wordAt`, `blockAt`, `msOfBlock`.
+- **Anchors**: the map is a list of `(ms, words before)` anchors; today only the chapter start and end.
+  Correction points (task 3.19) add anchors; callers do not change.
+- `proportionalWord(position, duration, totalWords)` is the same rule over any total, for the
+  whole-book estimate over `WordIndex.bodyWords` (not wired yet: task 3.19).
+
 ## Not described here yet
 
 The rest of the estimated position inside a chapter (position map, margin marker, auto-scroll, correction
