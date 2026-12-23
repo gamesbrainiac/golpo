@@ -15808,12 +15808,11 @@ Log:
 - 2026-12-23T17:28:42Z lead: added by lead
 
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
-status: doing
+status: done
 agent: srd-341
-lease: 2026-12-23T21:10:47Z
 depends: SRD-339
 group: add-search-and-downloads
-updated: 2026-12-23T20:25:47Z
+updated: 2026-12-23T20:55:49Z
 
 Log:
 - 2026-12-23T19:10:52Z lead: added by lead
@@ -15821,6 +15820,8 @@ Log:
 - 2026-12-23T19:12:02Z srd-341: heartbeat
 - 2026-12-23T19:56:37Z srd-341: heartbeat
 - 2026-12-23T20:25:47Z srd-341: heartbeat
+- 2026-12-23T20:55:49Z srd-341: storage re-check on tab shown, resume, 15 s timer; Try again; commits 5ce3766a b1fa463b
+- 2026-12-23T20:55:49Z srd-341: done
 
 ### SRD-342 Find and fix why the Android engine self-test store stage reports a changed request on a device
 status: done
