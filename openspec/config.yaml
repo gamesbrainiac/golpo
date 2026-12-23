@@ -405,6 +405,9 @@ context: |
     "Clear acquisition history" (add-search-and-downloads 2.17). Clear removes only resolved
     records (completed, failed, cancelled); unresolved records stay until they resolve, with a
     note, because they prevent a second spend.
+  - Performance budgets in tests are exact on the reference development machine (the lead gate)
+    and get one allowance of 50 percent on CI (`CI` set in the environment), applied through one
+    shared helper per language so the number lives in one place. No per-test CI factors.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
