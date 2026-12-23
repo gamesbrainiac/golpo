@@ -12842,12 +12842,12 @@ Log:
 ### TXT-217 Add landscape, tablet column and text-scaling layouts for the Text tab preserving reading position and playback on rotation
 status: doing
 agent: txt-217
-lease: 2026-12-23T02:22:50Z
+lease: 2026-12-23T02:35:21Z
 depends: TXT-215, PLY-308
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-23T01:37:50Z
+updated: 2026-12-23T01:50:21Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.17. Model tier: sonnet.
 
@@ -12861,6 +12861,7 @@ Log:
 - 2026-12-23T00:50:37Z txt-217: heartbeat
 - 2026-12-23T00:51:07Z txt-217: heartbeat
 - 2026-12-23T01:37:50Z txt-217: heartbeat
+- 2026-12-23T01:50:21Z txt-217: heartbeat
 
 ### TXT-218 Accessibility pass for the reader: reading order, heading roles, image alt text and "Illustration" fallback, polite chapter announcements, 44 pt targets, 200 percent text
 status: backlog
@@ -15468,4 +15469,13 @@ Log:
 - 2026-12-22T23:41:20Z txt-228: heartbeat
 - 2026-12-23T00:21:32Z txt-228: ASCII host shown and launched from one resolver; unshowable hosts refused
 - 2026-12-23T00:21:32Z txt-228: done
+
+### TXT-129 Carry a text result language from TextItem into the search view model and read it in the Link a text result row, restoring the Result row semantics scenario to its original wording; verify: a11y_test.dart passes and the scenario is green with its original Then step; model sonnet
+status: backlog
+depends: TXT-123
+group: add-companion-texts
+updated: 2026-12-23T01:50:42Z
+
+Log:
+- 2026-12-23T01:50:42Z lead: added by lead
 
