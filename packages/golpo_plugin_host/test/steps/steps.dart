@@ -25,6 +25,7 @@ import 'plugin_sandbox_steps.dart';
 import 'release_server_steps.dart';
 import 'revocation_steps.dart';
 import 'same_id_install_steps.dart';
+import 'secret_settings_steps.dart';
 import 'secure_fetch_steps.dart';
 import 'secure_storage_steps.dart';
 import 'settings_log_steps.dart';
@@ -53,6 +54,7 @@ StepRegistry buildHostDomainRegistry() {
   registerReleaseServerSteps(registry);
   registerRevocationSteps(registry);
   registerSameIdInstallSteps(registry);
+  registerSecretSettingsSteps(registry);
   registerSecureFetchSteps(registry);
   registerSecureStorageSteps(registry);
   registerSettingsLogSteps(registry);
