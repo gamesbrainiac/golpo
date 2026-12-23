@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 
 // Steps of the dev-environment scenarios (FND-304). They run the real `make container-check`
 // against this repository, with the inner check narrowed to the fast `trace` step
@@ -16,7 +17,7 @@ const podman = (...args) => spawnSync('podman', args, { encoding: 'utf8' });
 const make = (target, env) =>
   spawnSync('make', [target], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GOLPO_CONTAINER_NO_BUILD: '1', ...env } });
 
-Before({ tags: '@host and @dev-environment' }, function () {
+Before({ tags: '@host and @dev-environment and not @android' }, function () {
   // Opt-in: each run copies the tree into a per-worktree volume and installs dependencies under
   // emulation, so it must not run in every host gate. Enable with `make container-smoke`.
   if (process.env.GOLPO_CONTAINER_SCENARIOS !== '1') {
@@ -54,4 +55,37 @@ Then('the image is built if absent and {string} runs inside it against the worki
 Then('the exit code of the inner command is returned', SLOW, function () {
   const r = make('container-check', { GOLPO_CHECK_STEPS: 'no-such-step' });
   assert.notEqual(r.status, 0, 'an inner failure must fail make container-check');
+});
+
+// "Building the APK" (FND-307). A real Gradle build takes minutes (and under emulation far longer
+// in the container), so it is opt-in and skipped loudly in every normal gate:
+//   make android-smoke                        GOLPO_ANDROID_SCENARIOS=1: runs `make build-android` on the
+//                                             host (the recipe the container runs) and checks APK_DEBUG_PATH
+//   GOLPO_ANDROID_SCENARIOS=container ...     runs the real `make container-build-android` and checks
+//                                             build/container-out/<APK_DEBUG_PATH>
+// The fast, always-on proof of both targets is tools/android/test/build_android_test.sh and
+// tools/container/test/run_test.sh (fake flutter / fake podman).
+const apkRelative = () => /^APK_DEBUG_PATH=(.+)$/m.exec(readFileSync(join(repo, 'tools/versions.env'), 'utf8'))[1].trim();
+
+Before({ tags: '@host and @android' }, function () {
+  const mode = process.env.GOLPO_ANDROID_SCENARIOS;
+  if (mode !== '1' && mode !== 'container') {
+    process.stderr.write('android: skipped, opt-in scenario; run make android-smoke (GOLPO_ANDROID_SCENARIOS=1) to enable\n');
+    return 'skipped';
+  }
+  return undefined;
+});
+
+When('`make container-build-android` completes successfully', { timeout: 90 * 60 * 1000 }, function () {
+  const container = process.env.GOLPO_ANDROID_SCENARIOS === 'container';
+  const r = make(container ? 'container-build-android' : 'build-android', {});
+  this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+  this.apkRoot = container ? join(repo, 'build/container-out') : repo;
+  this.assertExitCode(0);
+});
+
+Then('a debug APK exists at the documented output path', function () {
+  const apk = join(this.apkRoot, apkRelative());
+  assert.ok(existsSync(apk), `no APK at ${apk}`);
+  assert.ok(statSync(apk).size > 1_000_000, `APK at ${apk} is implausibly small`);
 });

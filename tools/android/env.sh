@@ -19,11 +19,12 @@ android_env_init() {
     echo "error: Android SDK not found (set ANDROID_HOME, or install it at ~/Library/Android/sdk or ~/Android/Sdk)" >&2
     return 1
   fi
-  if [[ ! -x "$sdk/platform-tools/adb" ]]; then
+  if [[ "${GOLPO_ANDROID_SDK_ONLY:-}" != "1" && ! -x "$sdk/platform-tools/adb" ]]; then
     echo "error: adb not found at $sdk/platform-tools/adb (install 'Android SDK Platform-Tools' with sdkmanager)" >&2
     return 1
   fi
   export ANDROID_HOME="$sdk"
+  [[ "${GOLPO_ANDROID_SDK_ONLY:-}" == "1" ]] && return 0
   case ":$PATH:" in
     *":$sdk/platform-tools:"*) ;;
     *) export PATH="$sdk/platform-tools:$PATH" ;;

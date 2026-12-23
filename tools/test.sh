@@ -186,6 +186,14 @@ else
   status=1
 fi
 
+# make build-android (FND-307): fake flutter on PATH, no Gradle.
+if bash "$REPO_ROOT/tools/android/test/build_android_test.sh"; then
+  echo "android build script: PASS"
+else
+  echo "android build script: FAIL"
+  status=1
+fi
+
 # CI toolchain script versus the Containerfile (FND-714).
 if sh "$REPO_ROOT/tools/ci/test/toolchain_test.sh"; then
   echo "ci toolchain script: PASS"

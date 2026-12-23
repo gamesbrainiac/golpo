@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android-host install-android run-android test-tools-android test-tools-bench bench-cold-start plugin-fixtures
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-host install-android run-android test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -25,14 +25,20 @@ test: ## Run the Dart package (golpo_core, golpo_bdd, golpo_plugin_host) and app
 run: ## Run the app (extra flags via ARGS=...)
 	tools/run.sh $(ARGS)
 
-build-android-host: ## Build the debug APK on this machine and print its path
+build-android: ## Build the debug APK with the pinned toolchain; prints its path ($(APK_DEBUG_PATH))
 	tools/android/build.sh
+
+# Alias of build-android, kept for install-android, run-android and the docs that name it.
+build-android-host: build-android
 
 install-android: ## Build, install and launch on the one attached Android device
 	tools/android/install.sh
 
 run-android: ## flutter run (hot reload) on the one attached Android device
 	tools/android/run.sh $(ARGS)
+
+android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle build, minutes)
+	GOLPO_ANDROID_SCENARIOS=1 npm --prefix tools test -- --name "Building the APK"
 
 test-tools-android: ## Test the Android install and cold-start bench scripts against a fake adb
 	tools/android/test/install_android_test.sh
@@ -90,7 +96,7 @@ fake-range-server-down: ## Stop and remove the fake range server container
 # --- fake range server container (SRD-301, podman only) END ---
 
 # --- dev container targets (FND-304, podman only) BEGIN ---
-.PHONY: container-build container-check container-shell container-clean container-smoke
+.PHONY: container-build container-build-android container-check container-shell container-clean container-smoke
 
 container-build: ## Build the golpo-dev image with podman when missing or out of date
 	sh tools/container/ensure-image.sh
@@ -100,6 +106,9 @@ container-check: ## Run `make check` inside the golpo-dev container (podman)
 
 container-shell: ## Open a shell in the golpo-dev container on a copy of the working tree
 	sh tools/container/run.sh bash
+
+container-build-android: ## Build the debug APK in the podman container; exported to build/container-out/$(APK_DEBUG_PATH)
+	sh tools/container/build-android.sh
 
 container-clean: ## Remove this working tree's golpo-work-* volume (podman)
 	sh tools/container/clean.sh

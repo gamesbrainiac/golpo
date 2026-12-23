@@ -69,6 +69,9 @@ about 4.2 GB, and a build needs roughly 15 GB free in the podman machine at its 
 | --- | --- |
 | `make container-build` | Builds `golpo-dev` with `tools/container/build.sh` when it is missing or when `Containerfile`, `tools/versions.env` or a file directly in `tools/container/` changed (the image label `dev.golpo.inputs-hash` holds a hash of those inputs). Unchanged inputs: no build. |
 | `make container-check` | `make check` inside the container. The exit code of the inner command is the exit code of make. |
+| `make build-android` | Not a container target. Builds the debug APK on the host with the pinned toolchain (fvm, or plain `flutter` where fvm is absent), fails with a clear message when the Android SDK is missing, checks the file is a valid APK and prints its size, app id (when `aapt` is installed) and path. `make build-android-host` is an alias kept for `install-android`, `run-android` and older docs. |
+| `make container-build-android` | The same `make build-android` inside the container, then the APK is copied to the host at `build/container-out/<APK_DEBUG_PATH>` (never into the host's `app/build/`). It uses two named volumes, filled from the image on first use: `golpo-android-sdk` over `/opt/android-sdk` (Gradle installs SDK packages there) and `golpo-flutter-packages` over `/opt/flutter/packages` (Flutter's Gradle plugin build and `integration_test` are Gradle projects that Gradle writes into; on the read-only root it fails with the misleading "The settings are not yet available for build", then "Configuring project ':integration_test' without an existing directory is not allowed") and a Gradle heap of 3 GB (`GOLPO_GRADLE_JVMARGS`, override it from the host), written to the container's `~/.gradle/gradle.properties`, because the project's `-Xmx8G` is more than the podman machine has. The host's `app/android/gradle.properties` is not changed. Needs network and `golpo-home`. Under emulation on Apple silicon expect a very long build: set `GOLPO_CONTAINER_TIMEOUT`. |
+| `make android-smoke` | Runs the opt-in `@host` scenario "Building the APK" (`GOLPO_ANDROID_SCENARIOS=1`: a real `make build-android`; `GOLPO_ANDROID_SCENARIOS=container`: a real `make container-build-android`). Skipped, with a message, in every normal gate. The fast proof is `tools/android/test/build_android_test.sh` (fake `flutter`) and `tools/container/test/run_test.sh` (fake podman). |
 | `make container-<target>` | `make <target>` inside the container, for example `make container-format`, `make container-test`. |
 | `make container-shell` | A bash shell in the container on a copy of the working tree. |
 | `make container-smoke` | Runs the `@host` scenario "Containerised check on a clean host" (a real `make container-check` limited to the `trace` step, with builds forbidden). It is opt-in (`GOLPO_CONTAINER_SCENARIOS=1`) and skipped, with a message, in every normal `make check`/`make bdd`, because each run needs a work volume and dependency install. Run it on demand locally; enable it in CI on a native amd64 runner. |
@@ -96,9 +99,8 @@ container, and the container would overwrite them. So:
   be read-only.
 - Result: nothing a container run does can change the host tree (the mount is read-only), and the
   container never sees a host `.dart_tool` or `node_modules`. Results the host needs come out
-  explicitly: `GOLPO_CONTAINER_EXPORT="app/build/app/outputs/flutter-apk" make container-<target>`
-  copies those paths to `build/container-out/` on the host (this is what `container-build-android`
-  will use).
+  explicitly: `GOLPO_CONTAINER_EXPORT="<relative path>" make container-<target>`
+  copies those paths to `build/container-out/` on the host (this is what `container-build-android` uses).
 - Because there is no `.git` in the copy, scripts that need the repository's git history do not
   work inside the container.
 
@@ -108,7 +110,7 @@ container, and the container would overwrite them. So:
 `--security-opt=no-new-privileges`, `--read-only` root filesystem with `/tmp` on the per-tree named volume `golpo-work-<hash>-tmp` (cleared at the start of each run; a 1 GB tmpfs ran out of space during `dart test`), default
 (slirp) networking only because pub, npm and Gradle download dependencies; use plain `podman run
 --network none` for offline checks (task 3.5). Environment: only `GOLPO_IN_CONTAINER=1` plus an
-allowlist (`GOLPO_CHECK_STEPS`, `ARGS`, `PLUGINS`), each only when set on the host. A host-side
+allowlist (`GOLPO_CHECK_STEPS`, `ARGS`, `PLUGINS`, `GOLPO_GRADLE_JVMARGS`), each only when set on the host. A host-side
 `GOLPO_CONTAINER_TIMEOUT=<seconds>` sets a hard limit for the whole run.
 
 `GOLPO_IN_CONTAINER=1` makes `make bdd` skip `@host` scenarios (`tools/bdd/tags.mjs`, the Dart
