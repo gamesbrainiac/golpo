@@ -28,3 +28,4 @@ add-companion-texts:text-reader
 add-companion-texts:chapter-matching
 add-librivox-debrid:downloads
 add-librivox-debrid:plugin-management
+add-librivox-debrid:plugin-librivox-debrid
