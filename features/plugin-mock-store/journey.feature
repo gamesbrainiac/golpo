@@ -1,8 +1,9 @@
 @plugin-mock-store @tooling @e2e
 Feature: Full journey against the mock store
-  A CI job starts the mock store with podman and runs the full journey (install
-  by link, accept the unverified warnings, sign in, search, buy with a credit,
-  download, decrypt, library, playback) and the fault scenarios.
+  A CI job starts the mock store as plain Node (CI runs no podman) and runs the full journey on the
+  iOS simulator (install by link, accept the unverified warnings, sign in, search, buy with a credit,
+  download, decrypt, library, playback) and the fault scenarios. The Android emulator run is local
+  only (`make e2e-android`) and is not part of the CircleCI pipeline.
 
   @wip @REF-604
   Scenario: Happy path
@@ -21,5 +22,5 @@ Feature: Full journey against the mock store
 
   @wip @REF-602
   Scenario: Journey stops on a CI failure
-    When the mock store container fails its health check
-    Then the job fails with the container log attached and does not run the journey
+    When the mock store fails its health check
+    Then the job fails with the service log attached and does not run the journey

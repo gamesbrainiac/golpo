@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the release pipeline: a tag-driven GitHub Actions workflow that builds the store and open artefacts only after every gate passes, produces changelog, checksums and signed provenance, ends with a plan the owner publishes by a manual dispatch, publishes atomically to the public releases repository and can withdraw a release.
+Defines the release pipeline: a tag-driven CircleCI workflow that builds the store and open artefacts only after every gate passes, produces changelog, checksums and signed provenance, ends with a plan the owner publishes by triggering a separate pipeline, publishes atomically to the public releases repository and can withdraw a release.
 
 ## ADDED Requirements
 
@@ -77,12 +77,12 @@ For each tag the workflow SHALL build the store Android bundle and store iOS arc
 - **WHEN** the iOS build fails
 - **THEN** nothing is published, including the Android assets
 
-### Requirement: Android release builds run in podman
-Android release builds SHALL run in the pinned podman build image used for development and never with docker. iOS builds SHALL run on the macOS runner outside containers.
+### Requirement: Android release builds run on the pinned CI container
+Android release builds SHALL run in CircleCI's container executor from the pinned base image with the pinned toolchain (the same pin files as development; podman is for local builds only) and never with docker. iOS builds SHALL run on CircleCI's macOS executor outside containers.
 
 #### Scenario: Build image is the pinned one
 - **WHEN** the Android release job starts
-- **THEN** it uses the image built from the repository's Containerfile at the pinned toolchain versions
+- **THEN** it runs on the pinned executor image digest with the toolchain versions of the repository's pin files
 
 #### Scenario: Docker is rejected
 - **WHEN** a release workflow step invokes `docker`
@@ -100,7 +100,7 @@ The workflow SHALL produce a `SHA256SUMS` file, computed after the APKs are sign
 - **THEN** the workflow fails and the release stays unpublished
 
 ### Requirement: Signed provenance
-The workflow SHALL produce a provenance file naming the commit, tag, workflow run, builder image digest and the hash of every asset, and SHALL sign the provenance file and `SHA256SUMS` with the release signing key, publishing the public key and signature files with the release.
+The workflow SHALL produce a provenance file naming the commit, tag, pipeline run, builder identity (executor image digest and the hashes of the toolchain pin files) and the hash of every asset, and SHALL sign the provenance file and `SHA256SUMS` with the release signing key, publishing the public key and signature files with the release.
 
 #### Scenario: Provenance names the commit
 - **WHEN** the provenance file is read
@@ -114,34 +114,34 @@ The workflow SHALL produce a provenance file naming the commit, tag, workflow ru
 - **WHEN** `SHA256SUMS` is edited after signing
 - **THEN** signature verification fails
 
-### Requirement: Path to GitHub attestations
-The pipeline SHALL check on every release whether GitHub artifact attestations are available for the code repository. While they are not, provenance SHALL be signed with the owner-held release key. When they become available (the repository is public or the plan allows it), the pipeline SHALL also publish a GitHub attestation for every asset, and the owner-held signature SHALL be kept until the owner removes it in a reviewed change.
+### Requirement: Seam for hosted attestations
+A release SHALL ship SHA-256 checksums and signatures only: no hosted build attestation is produced for now (owner decision of 2026-12-23). The publish job SHALL call one attestation hook between signing and publishing, `tools/release/attest.mjs` exporting `attest(assets)`, which returns no records in this version, so that a hosted attestation can be added later without changing the pipeline's shape.
 
-#### Scenario: Attestations unavailable
-- **WHEN** a release runs and attestations are not available for the repository
-- **THEN** provenance is signed with the release key only and the release notes state how to verify it
+#### Scenario: Release ships checksums and signatures only
+- **WHEN** a release runs
+- **THEN** every asset is listed in `SHA256SUMS`, the checksums and provenance are signed with the release key, no hosted attestation is published, and the release notes state how to verify the signatures
 
-#### Scenario: Attestations available
-- **WHEN** a release runs and attestations are available
-- **THEN** each asset has a GitHub attestation as well as the release-key signature, and the release notes give both verification commands
+#### Scenario: Attestation hook is a seam
+- **WHEN** the attestation hook returns no records
+- **THEN** the release publishes unchanged, with the same asset list and checksums as before the call
 
 #### Scenario: Attestation step fails
-- **WHEN** attestations are available but creating one fails
+- **WHEN** the attestation hook throws for an asset
 - **THEN** nothing is published and the failure names the asset
 
 ### Requirement: Manual publish step
-Publishing SHALL require the human owner to start a separate `publish.yml` run, by manual dispatch naming the tag and the release run, after reading the plan summary. The release run SHALL end after the build and prepare jobs, and `publish.yml` SHALL refuse any actor other than the owner. The Free plan offers no environment approvals.
+Publishing SHALL require the human owner to trigger a separate publish pipeline, with parameters naming the tag and the release run, after reading the plan summary, and to approve its approval job. The release run SHALL end after the build and prepare jobs, and the publish pipeline SHALL refuse any actor other than the owner before any secret is attached.
 
 #### Scenario: Release run ends before publishing
 - **WHEN** the builds and checks succeed
 - **THEN** the release run ends with a plan summary and publishes nothing
 
 #### Scenario: Owner does not publish
-- **WHEN** the owner never starts `publish.yml`
+- **WHEN** the owner never triggers the publish pipeline
 - **THEN** nothing is published
 
 #### Scenario: Other actor refused
-- **WHEN** an actor other than the owner dispatches `publish.yml`
+- **WHEN** an actor other than the owner triggers the publish pipeline
 - **THEN** the run fails before reading any secret
 
 #### Scenario: Plan summary
@@ -149,7 +149,7 @@ Publishing SHALL require the human owner to start a separate `publish.yml` run, 
 - **THEN** the summary lists version, asset names, hashes of the unsigned build outputs and the changelog, and says the final checksums are computed after signing
 
 ### Requirement: Secrets are scoped and never logged
-Signing keys, passwords and the releases-repository token SHALL exist only as repository secrets referenced only by `publish.yml`, SHALL be available only to the steps that need them, SHALL be masked in logs, and the token SHALL be limited to the releases repository. Pull requests from forks SHALL NOT receive any secret.
+Signing keys, passwords and the releases-repository token SHALL exist only as secrets of a CircleCI context attached only to the publish job of the publish pipeline, SHALL be available only to the steps that need them, SHALL be masked in logs, and the token SHALL be limited to the releases repository. Pipelines from forked pull requests SHALL NOT receive any secret.
 
 #### Scenario: Secrets only in the publish run
 - **WHEN** a build job runs in the release run
@@ -198,7 +198,7 @@ The owner SHALL be able to withdraw a version by one documented command or workf
 - **THEN** it does not announce version 1.4.0
 
 ### Requirement: Dry run
-The workflow SHALL support a dry run, introduced with the first workflow, that performs every step except publication, against a pre-release tag or a manual trigger, and reports what would be published.
+The workflow SHALL support a dry run, introduced with the first workflow, that performs every step except publication, against a pre-release tag or a manually triggered pipeline with the `dry_run` parameter, and reports what would be published.
 
 #### Scenario: Dry run publishes nothing
 - **WHEN** a dry run completes

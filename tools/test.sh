@@ -202,6 +202,27 @@ else
   status=1
 fi
 
+# make build-ios (FND-308): fake flutter, uname and Xcode tools on PATH, no Xcode needed.
+if bash "$REPO_ROOT/tools/ios/test/build_ios_test.sh"; then
+  echo "ios build script: PASS"
+else
+  echo "ios build script: FAIL"
+  status=1
+fi
+
+# Kotlin unit tests of the Android app (FND-312): the script test (fake gradlew), then the real
+# Gradle suite when an Android SDK and a JDK are present (one SKIPPED line, exit 0, otherwise).
+if bash "$REPO_ROOT/tools/android/test/unit_test_test.sh"; then
+  echo "android unit test script: PASS"
+else
+  echo "android unit test script: FAIL"
+  status=1
+fi
+# (the script prints its own "android unit tests (gradle): PASS (<n> tests)" / SKIPPED / FAIL line)
+if ! bash "$REPO_ROOT/tools/android/unit-test.sh"; then
+  status=1
+fi
+
 # QuickJS links libm on Android (static; the built-APK part skips loudly without an APK).
 if bash "$REPO_ROOT/tools/android/test/quickjs_libm_test.sh"; then
   echo "quickjs libm on android: PASS"

@@ -44,7 +44,7 @@ Assets SHALL be named `golpo-open-<version>-<abi>.apk` where `<abi>` is `univers
 - **THEN** the release check fails and nothing is published
 
 ### Requirement: Signing key custody
-The release signing key SHALL be generated and held by the product owner. It MUST NOT be stored in the code repository, the releases repository, container images or workflow logs, and SHALL be available to the signing step only in the publish run the owner starts. A written backup procedure SHALL exist.
+The release signing key SHALL be generated and held by the product owner. It MUST NOT be stored in the code repository, the releases repository, container images or pipeline logs, and SHALL be available to the signing step only in the publish run the owner starts. A written backup procedure SHALL exist.
 
 #### Scenario: Secret scan of repositories
 - **WHEN** the secret scanner runs over both repositories
@@ -55,7 +55,7 @@ The release signing key SHALL be generated and held by the product owner. It MUS
 - **THEN** the log shows no key material or password and shows only the certificate fingerprint
 
 #### Scenario: Signing outside the publish run
-- **WHEN** a workflow other than the owner-started publish run executes
+- **WHEN** a pipeline or job other than the owner-triggered publish run executes
 - **THEN** the signing step cannot read the key
 
 ### Requirement: Stable signing certificate

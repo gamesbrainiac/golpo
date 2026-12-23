@@ -117,7 +117,7 @@ Download descriptor URLs are validated with the same matcher before hand-off, so
 ### D9. Signature, trust, key distribution and revocation
 
 - **Format**: a package is a zip (`.golpo`) containing `manifest.json`, the bundle, optional icon, and `signature` (JSON: `{ keyId, alg: "ed25519", sig }`). The signature covers the RFC 8785 (JCS) canonical form of the manifest, which embeds `bundle.sha256` and `icon.sha256`. Ed25519 and SHA-256 come from `package:cryptography` (audited pure-Dart implementation with platform acceleration).
-- **Keys (v1)**: the owner holds the **first-party plugin key** offline. First-party packages are signed only in a manual, owner-started workflow (add-reference-plugins D5). The app ships the first-party public key in `packages/golpo_plugin_host/assets/trust/`. There is no registry key and no root hierarchy in v1 (deferred, D18).
+- **Keys (v1)**: the owner holds the **first-party plugin key** offline. First-party packages are signed only in a manual, owner-triggered CircleCI pipeline (add-reference-plugins D5). The app ships the first-party public key in `packages/golpo_plugin_host/assets/trust/`. There is no registry key and no root hierarchy in v1 (deferred, D18).
 - **Trust**: first-party key → `first-party`; any other key or no signature → `unverified`. Signed unverified plugins still have their key pinned.
 - **Pinning and same-id installs**: the first install pins `(pluginId → keyId | unsigned)`. Any later package with that id, from any source (app update, link update, file, manifest), goes through the update path: it must be signed by the pinned key or by a new key with a rotation statement signed by the pinned key; an unsigned package never replaces a signed one; downgrades are refused. Unsigned-to-unsigned updates are full unverified re-consent (D14). Data is never inherited by a fresh install under an existing id.
 - **Signature fetch**: for unpacked sources (D15), only not-found (404, 410, absent release asset) means unsigned; any other failure is `package.signature-unavailable`.
@@ -202,7 +202,7 @@ Owner decision: v1 has no registry. Deferred to a later change (working name `ad
 - [Interrupt handler granularity means CPU overshoot of a few milliseconds] → acceptable; the spec allows up to 3 seconds for a 2 second budget.
 - [System auth session cannot return cookies] → in-app web view path exists, with stricter isolation and an explicit domain bar.
 - [Store reviewers may still object to downloadable plugins] → store builds contain only the bundled first-party plugins and no install path at all.
-- [First-party key is a single point of trust] → held offline by the owner, used only in a manual workflow; compromise is handled by an app release shipping a new key and a revocation list entry.
+- [First-party key is a single point of trust] → held offline by the owner, used only in a manual, owner-triggered pipeline; compromise is handled by an app release shipping a new key and a revocation list entry.
 
 ## Migration Plan
 

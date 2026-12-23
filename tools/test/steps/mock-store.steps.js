@@ -141,7 +141,7 @@ When('the developer runs {string} with the provided YAML through {string}', { ti
   startWithMake(this, command);
 });
 
-When('the iOS end-to-end job runs {string} on the macOS runner', function (command) {
+When('an end-to-end job runs {string} on CircleCI', function (command) {
   const [cmd, ...args] = splitArgs(command);
   assert.equal(cmd, 'make');
   const proc = startDetached(this, cmd, args);
@@ -188,12 +188,12 @@ Given('a mock store tree containing a docker command and a {string}', function (
   this.createFixtureRepo();
   this.writeFile(`tools/mock-store/${fileName}`, 'FROM node:22\n');
   this.writeFile('tools/mock-store/run.sh', '#!/bin/sh\ndocker run -p 8443:8443 mock-store\n');
-  this.writeFile('.github/workflows/mock-store.yml', 'name: mock-store\non: push\n');
+  this.writeFile('.circleci/config.yml', 'version: 2.1\njobs:\n  mock-store:\n    steps:\n      - run: make mock-store-node\n');
   this.run('git', ['add', '-A']);
   store(this).state.planted = { fileName, script: 'run.sh' };
 });
 
-When('the repository guardrail scans the mock store, its scripts and workflows', function () {
+When('the repository guardrail scans the mock store, its scripts and the CI configuration', function () {
   const script = join(repoRoot, 'tools/guardrails/no-docker.sh');
   assert.ok(existsSync(script), 'tools/guardrails/no-docker.sh does not exist yet');
   this.run('bash', [script]);
