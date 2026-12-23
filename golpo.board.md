@@ -15555,3 +15555,12 @@ updated: 2026-12-23T05:31:53Z
 Log:
 - 2026-12-23T05:31:53Z lead: added by lead
 
+### TXT-230 Fix the reader landing too early when re-landing on a character deep inside a paragraph taller than the viewport (rotation, width or appearance change); restore the 600 pt fling in layout_test.dart; model sonnet
+status: backlog
+depends: TXT-229
+group: add-companion-texts
+updated: 2026-12-23T05:32:01Z
+
+Log:
+- 2026-12-23T05:32:01Z lead: added by lead
+
