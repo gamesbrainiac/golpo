@@ -314,6 +314,16 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       bookId: state.bookId!,
       showText: widget.showText,
       cover: Center(child: cover),
+      hiddenReaderWidth: landscape
+          ? null
+          : math.min(
+              _portraitMaxContentWidth,
+              width -
+                  2 *
+                      (compactWidth
+                          ? GolpoSpacing.xxl
+                          : GolpoSpacing.screenPadding),
+            ),
     );
     // Portrait with Text on: the reader takes the title and author's area and
     // they are neither painted, hit nor read (task 2.29). Landscape keeps them.

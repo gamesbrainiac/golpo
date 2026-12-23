@@ -136,11 +136,18 @@ class PlayerCoverTextSlot extends ConsumerStatefulWidget {
     required this.bookId,
     required this.showText,
     required this.cover,
+    this.hiddenReaderWidth,
   });
 
   final String bookId;
   final bool showText;
   final Widget cover;
+
+  /// In portrait: the width the reader will have under Text. While Cover
+  /// shows, the hidden reader is laid out that wide (and at least
+  /// [_offstageMin] high), so choosing Text does not change its width and
+  /// the text does not re-wrap or move.
+  final double? hiddenReaderWidth;
 
   @override
   ConsumerState<PlayerCoverTextSlot> createState() => _SlotState();
@@ -189,14 +196,26 @@ class _SlotState extends ConsumerState<PlayerCoverTextSlot> {
             // reader's chrome; the hidden reader is laid out at this size
             // instead (it is never seen). Under Text the constraints pass.
             child: LayoutBuilder(
-              builder: (context, box) => OverflowBox(
-                alignment: Alignment.topLeft,
-                minWidth: widget.showText ? box.maxWidth : _offstageMin,
-                maxWidth: widget.showText ? box.maxWidth : _offstageMin,
-                minHeight: widget.showText ? box.maxHeight : _offstageMin,
-                maxHeight: widget.showText ? box.maxHeight : _offstageMin,
-                child: reader,
-              ),
+              builder: (context, box) {
+                double hiddenWidth(BoxConstraints b) =>
+                    widget.hiddenReaderWidth ?? b.maxWidth;
+                double hiddenHeight(BoxConstraints b) =>
+                    widget.hiddenReaderWidth == null
+                    ? b.maxHeight
+                    : _offstageMin;
+                return OverflowBox(
+                  alignment: Alignment.topLeft,
+                  minWidth: widget.showText ? box.maxWidth : hiddenWidth(box),
+                  maxWidth: widget.showText ? box.maxWidth : hiddenWidth(box),
+                  minHeight: widget.showText
+                      ? box.maxHeight
+                      : hiddenHeight(box),
+                  maxHeight: widget.showText
+                      ? box.maxHeight
+                      : hiddenHeight(box),
+                  child: reader,
+                );
+              },
             ),
           ),
       ],

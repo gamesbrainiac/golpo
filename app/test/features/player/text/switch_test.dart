@@ -98,7 +98,12 @@ void main() {
         expect(tester.getRect(find.byKey(e.key)), e.value, reason: '${e.key}');
       }
       final slot = tester.getRect(find.byKey(playerTextSlotKey));
-      expect(slot.width, cover.width, reason: 'the cover width');
+      expect(
+        slot.width,
+        closeTo(rects[playerScrubberKey]!.width, 1),
+        reason: 'the whole content width',
+      );
+      expect(slot.width, greaterThan(cover.width));
       expect(slot.top, closeTo(cover.top, 1), reason: 'from the cover top');
       expect(
         slot.bottom,
