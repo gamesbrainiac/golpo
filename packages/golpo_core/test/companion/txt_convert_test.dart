@@ -180,7 +180,11 @@ void main() {
     final text = '${'abcdefghi ' * 1000000}tail';
     final sw = Stopwatch()..start();
     final d = convertTxt(text);
-    expect(sw.elapsed, lessThan(const Duration(seconds: 10)));
+    // Bounded, not a tight budget: under `make check` (GOLPO_GATE) several suites share the
+    // machine, and a loaded 4-core CI runner took just over 10 s once. A quadratic split of this
+    // 10 MB line would take minutes, so 30 s still catches it.
+    final underGate = Platform.environment['GOLPO_GATE'] == '1';
+    expect(sw.elapsed, lessThan(Duration(seconds: underGate ? 30 : 10)));
     for (final c in d.chapters) {
       for (final b in c.blocks) {
         expect(
