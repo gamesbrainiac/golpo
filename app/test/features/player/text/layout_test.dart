@@ -1,0 +1,532 @@
+// The Text tab at every window size and text scale (add-companion-texts task
+// 2.17): phone portrait, landscape phone, small and split windows, tablets in
+// both orientations; rotation, resizing and text-scale changes keep the
+// reading position, do not open the reader again and leave playback alone.
+//
+// Goldens are regenerated from the `app/` directory with:
+//   fvm flutter test --update-goldens --tags golden \
+//     test/features/player/text/layout_test.dart
+@Tags(['text-reader'])
+@Timeout(Duration(seconds: 60))
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
+import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/companion_link_watcher.dart'
+    show PlayerTab;
+import 'package:golpo/features/player/text/cover_text_switch.dart';
+import 'package:golpo/features/player/text/reader/reader_column.dart';
+import 'package:golpo/features/player/text/reader/reader_limits.dart';
+import 'package:golpo/features/player/text/reader/reader_view.dart';
+import 'package:golpo/features/player/text/reader_text_styles.dart';
+import 'package:golpo/shell/shell_layout.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../support/chrome_harness.dart';
+import '../../../support/device_fixtures.dart';
+import '../../../support/player_harness.dart';
+import '../../../support/player_text_harness.dart';
+import '../../../support/player_text_layout_harness.dart';
+import '../../../support/player_ui_harness.dart';
+import '../../../theme/font_loader.dart';
+import 'reader_fixtures.dart';
+
+/// The windows the Text tab is checked at: portrait phone, small portrait
+/// phone, landscape phone, short landscape phone, split-screen window, tablet
+/// portrait and tablet landscape.
+const _sizes = <(String, Size)>[
+  ('phone portrait 360x640', Size(360, 640)),
+  ('small phone 320x568', Size(320, 568)),
+  ('phone landscape 844x390', Size(844, 390)),
+  ('short landscape phone 640x360', Size(640, 360)),
+  ('split window 600x480', Size(600, 480)),
+  ('tablet portrait 800x1280', Size(800, 1280)),
+  ('tablet landscape 1280x800', Size(1280, 800)),
+];
+
+const _scales = [1.0, 1.3, 2.0];
+
+void main() {
+  setUpAll(loadGolpoFonts);
+
+  group('geometry at every size and text scale', () {
+    for (final (name, size) in _sizes) {
+      for (final scale in _scales) {
+        testWidgets('$name at ${(scale * 100).round()} percent', (
+          tester,
+        ) async {
+          await openTextTabAt(tester, size, scale: scale);
+          expect(tester.takeException(), isNull);
+          final window = tester.view.physicalSize;
+          final slot = tester.getRect(find.byKey(playerTextSlotKey));
+          expect(slot.left, greaterThanOrEqualTo(0), reason: 'slot in window');
+          expect(slot.right, lessThanOrEqualTo(window.width));
+          expect(slot.top, greaterThanOrEqualTo(0));
+          expect(slot.height, greaterThan(100), reason: 'the text has room');
+          expect(slot.width, greaterThan(100));
+          if (ShellLayout.isLandscape(size)) {
+            expect(slot.right, lessThanOrEqualTo(window.width / 2));
+          }
+          // The reader and its chrome fill the slot; nothing sticks out.
+          expect(tester.getRect(find.byType(ReaderScreenBody)), slot);
+          for (final key in [
+            readerContentsButtonKey,
+            readerAppearanceButtonKey,
+          ]) {
+            final r = tester.getRect(find.byKey(key));
+            expect(slot.contains(r.center), isTrue, reason: '$key');
+            expect(r.width, greaterThanOrEqualTo(44));
+            expect(r.height, greaterThanOrEqualTo(44));
+            expect(find.byKey(key).hitTestable(), findsOneWidget);
+          }
+          // The switch and every control stay reachable.
+          expect(find.byKey(playerTabTextKey).hitTestable(), findsOneWidget);
+          await expectPlayerUsable(tester, '$name $scale');
+          expect(
+            tester.getRect(find.byKey(playerPlayPauseKey)).bottom,
+            greaterThan(0),
+          );
+        });
+      }
+    }
+
+    testWidgets('the text area scrolls at 200 percent on a small phone', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(320, 568), scale: 2);
+      final before = readerTop(tester);
+      await tester.fling(find.byType(ReaderView), const Offset(0, -300), 1500);
+      await settleText(tester);
+      expect(
+        readerTop(tester),
+        isNot(before),
+        reason: 'a swipe scrolls the text',
+      );
+      expect(find.byType(FullScreenPlayer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('safe areas are kept in landscape with a display cutout', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(844, 390), cutout: true);
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
+      final insets = phone.landscapeInsets;
+      expect(slot.left, greaterThanOrEqualTo(insets.left));
+      for (final key in playerTappableKeys) {
+        final r = tester.getRect(find.byKey(key));
+        expect(r.right, lessThanOrEqualTo(844 - insets.right), reason: '$key');
+        expect(r.left, greaterThanOrEqualTo(insets.left), reason: '$key');
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('safe areas are kept in portrait with a notch', (tester) async {
+      await openTextTabAt(tester, const Size(390, 844), cutout: true);
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
+      expect(slot.top, greaterThanOrEqualTo(phone.portraitInsets.top));
+      final controls = tester.getRect(find.byKey(playerOutputKey));
+      expect(
+        controls.bottom,
+        lessThanOrEqualTo(844 - phone.portraitInsets.bottom),
+      );
+    });
+  });
+
+  group('the Text tab sits where the cover sits', () {
+    testWidgets('portrait: the reader takes the cover square exactly', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
+      expect(slot.width, slot.height, reason: 'a square, like the cover');
+      expect(slot.width, lessThanOrEqualTo(320));
+      final titles = tester.getRect(find.byKey(playerTitleKey));
+      expect(slot.bottom, lessThanOrEqualTo(titles.top));
+    });
+
+    testWidgets('landscape: the text sits beside the controls', (tester) async {
+      await openTextTabAt(tester, const Size(844, 390));
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
+      final play = tester.getRect(find.byKey(playerPlayPauseKey));
+      final title = tester.getRect(find.byKey(playerTitleKey));
+      expect(slot.right, lessThanOrEqualTo(play.left));
+      expect(slot.right, lessThanOrEqualTo(title.left));
+      expect(slot.height, greaterThan(250), reason: 'the whole left pane');
+    });
+
+    testWidgets('the Cover tab is unchanged: the cover keeps its size', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
+      await tapTab(tester, playerTabCoverKey);
+      final cover = tester.getRect(find.byKey(playerCoverKey));
+      expect(cover.width, closeTo(slot.width, 1.5));
+      expect(cover.center.dx, closeTo(slot.center.dx, 1));
+    });
+  });
+
+  group('rotation and resizing keep the place', () {
+    testWidgets('phone: portrait to landscape and back', (tester) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      expect(readerTop(tester).blockIndex, 12);
+      expectTopHolds(tester, layoutStart, 'on opening');
+      final first = readerTop(tester);
+      final calls = List.of(testPlayer.backend.calls);
+      final state = tester.state(find.byType(ReaderView));
+      final opens = playerTextScenario.opens;
+
+      await resizeWindow(tester, const Size(640, 360));
+      expect(find.byKey(playerTabTextKey), findsOneWidget);
+      expectTopHolds(tester, layoutStart, 'in landscape');
+      expect(tester.state(find.byType(ReaderView)), same(state));
+      expect(
+        tester.getRect(find.byKey(playerTextSlotKey)).right,
+        lessThanOrEqualTo(320),
+        reason: 'left pane',
+      );
+
+      await resizeWindow(tester, const Size(360, 640));
+      expect(
+        readerTop(tester),
+        first,
+        reason: 'back in portrait the same line is at the top again',
+      );
+      await resizeWindow(tester, const Size(640, 360));
+      await resizeWindow(tester, const Size(360, 640));
+      expect(readerTop(tester), first, reason: 'and after more turns');
+
+      expect(tester.state(find.byType(ReaderView)), same(state));
+      expect(playerTextScenario.opens, opens, reason: 'not opened again');
+      expect(testPlayer.backend.calls, calls, reason: 'playback untouched');
+      expect(testPlayer.backend.status.isSounding, isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('tablet: portrait to landscape', (tester) async {
+      await openTextTabAt(tester, const Size(800, 1280));
+      final state = tester.state(find.byType(ReaderView));
+      final calls = List.of(testPlayer.backend.calls);
+      await resizeWindow(tester, const Size(1280, 800));
+      expectTopHolds(tester, layoutStart, 'tablet landscape');
+      await resizeWindow(tester, const Size(800, 1280));
+      expectTopHolds(tester, layoutStart, 'tablet portrait');
+      expect(tester.state(find.byType(ReaderView)), same(state));
+      expect(testPlayer.backend.calls, calls);
+    });
+
+    testWidgets('a window resized to a split screen and back', (tester) async {
+      await openTextTabAt(tester, const Size(800, 1280));
+      await resizeWindow(tester, const Size(600, 480));
+      expectTopHolds(tester, layoutStart, 'split');
+      await resizeWindow(tester, const Size(300, 600));
+      expectTopHolds(tester, layoutStart, 'narrow');
+      await resizeWindow(tester, const Size(800, 1280));
+      expectTopHolds(tester, layoutStart, 'back');
+    });
+
+    testWidgets('the system text scale changing keeps the place', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      final state = tester.state(find.byType(ReaderView));
+      for (final scale in [1.3, 2.0, 1.0]) {
+        await resizeWindow(tester, const Size(360, 640), scale: scale);
+        expectTopHolds(tester, layoutStart, 'text scale $scale');
+      }
+      await resizeWindow(tester, const Size(640, 360), scale: 2);
+      expectTopHolds(tester, layoutStart, 'landscape at 200 percent');
+      expect(tester.state(find.byType(ReaderView)), same(state));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a scrolled position survives a turn too', (tester) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      await tester.fling(find.byType(ReaderView), const Offset(0, -600), 1500);
+      await settleText(tester);
+      final here = readerTop(tester);
+      expect(here.blockIndex, greaterThan(12));
+      await resizeWindow(tester, const Size(640, 360));
+      expectTopHolds(tester, here, 'scrolled, in landscape');
+      await resizeWindow(tester, const Size(360, 640));
+      expectTopHolds(tester, here, 'scrolled, back in portrait');
+    });
+
+    testWidgets('a turn while Cover shows keeps the place for Text', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      await tapTab(tester, playerTabCoverKey);
+      await resizeWindow(tester, const Size(640, 360));
+      await tapTab(tester, playerTabTextKey);
+      expectTopHolds(tester, layoutStart, 'Cover, turn, Text');
+      expect(playerTextScenario.opens, 1);
+    });
+
+    testWidgets('the Cover or Text choice survives a turn', (tester) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      await resizeWindow(tester, const Size(640, 360));
+      expect(tabLabel(tester, playerTabTextKey), 'Text, selected');
+      await tapTab(tester, playerTabCoverKey);
+      await resizeWindow(tester, const Size(360, 640));
+      expect(tabLabel(tester, playerTabCoverKey), 'Cover, selected');
+      expect(find.byKey(playerCoverKey).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('the Contents sheet stays open through a turn', (tester) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      await tester.tap(find.byKey(readerContentsButtonKey));
+      await settleText(tester);
+      expect(find.byKey(readerContentsListKey), findsOneWidget);
+      await resizeWindow(tester, const Size(640, 360));
+      expect(find.byKey(readerContentsListKey), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      // Closing it shows the text where it was.
+      await tester.tapAt(const Offset(10, 10));
+      await settleText(tester);
+      expect(find.byKey(readerContentsListKey), findsNothing);
+      expectTopHolds(tester, layoutStart, 'after the sheet closed');
+      expect(testPlayer.backend.status.isSounding, isTrue);
+    });
+  });
+
+  group('gestures stay on the header in every layout', () {
+    for (final (name, size) in [
+      ('landscape phone', const Size(844, 390)),
+      ('tablet portrait', const Size(800, 1280)),
+      ('tablet landscape', const Size(1280, 800)),
+    ]) {
+      testWidgets('$name: a drag on the text scrolls it', (tester) async {
+        await openTextTabAt(tester, size);
+        final before = readerTop(tester);
+        await tester.fling(find.byType(ReaderView), const Offset(0, 300), 2000);
+        await tester.fling(
+          find.byType(ReaderView),
+          const Offset(0, -400),
+          1500,
+        );
+        await settleText(tester);
+        await tester.fling(find.byType(ReaderView), const Offset(0, 300), 2000);
+        await settleText(tester);
+        expect(find.byType(FullScreenPlayer), findsOneWidget);
+        expect(before.blockIndex, 12);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('$name: a swipe down on the header closes the player', (
+        tester,
+      ) async {
+        await openTextTabAt(tester, size);
+        final close = tester.getRect(playerHeader);
+        final sw = tester.getRect(tabSwitch);
+        final x = sw.left > close.right
+            ? (close.right + sw.left) / 2
+            : close.right + 2;
+        await tester.flingFrom(
+          Offset(x, close.center.dy),
+          const Offset(0, 300),
+          1500,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(FullScreenPlayer), findsNothing);
+      });
+    }
+  });
+
+  group('the column', () {
+    for (final (name, size) in [
+      ('12-inch tablet landscape', const Size(1366, 1024)),
+      ('12-inch tablet portrait', const Size(1024, 1366)),
+      ('11-inch tablet landscape', const Size(1280, 800)),
+    ]) {
+      testWidgets('$name: at most $layoutMaxLineChars characters, centred', (
+        tester,
+      ) async {
+        await openTextTabAt(tester, size);
+        final paragraph = paragraphNamed(tester, 'C1P12S1');
+        // The first line ends where the far edge of the first row points.
+        final chars = paragraph
+            .getPositionForOffset(Offset(paragraph.size.width - 0.5, 4))
+            .offset;
+        expect(chars, lessThanOrEqualTo(layoutMaxLineChars));
+        expect(chars, greaterThan(20), reason: 'a real line');
+        final slot = tester.getRect(find.byKey(playerTextSlotKey));
+        final box = paragraph.localToGlobal(Offset.zero) & paragraph.size;
+        final styles = ReaderTextStyles.of(
+          tester.element(find.byType(ReaderView)),
+          const ReaderAppearance(typeface: ReaderTypeface.sans),
+        );
+        expect(
+          box.width,
+          lessThanOrEqualTo(readerMaxColumn(styles, TextScaler.noScaling) + 1),
+        );
+        expect(
+          ((box.left + box.right) / 2 - slot.center.dx).abs(),
+          lessThanOrEqualTo(readerGutterWidth),
+          reason: 'centred in the text area',
+        );
+        expect(box.left, greaterThanOrEqualTo(slot.left));
+        expect(box.right, lessThanOrEqualTo(slot.right));
+      });
+    }
+
+    testWidgets('a wide pane: the chrome sits over the column, centred', (
+      tester,
+    ) async {
+      final rig = ChromeRig(
+        FakeReaderSource(layoutChapters()),
+        size: const Size(1280, 800),
+      );
+      await rig.pump(tester);
+      final title = tester.getRect(find.byKey(readerChapterTitleKey));
+      final contents = tester.getRect(find.byKey(readerContentsButtonKey));
+      final appearance = tester.getRect(find.byKey(readerAppearanceButtonKey));
+      final styles = ReaderTextStyles.of(
+        tester.element(find.byType(ReaderView)),
+        const ReaderAppearance(typeface: ReaderTypeface.sans),
+      );
+      final column = readerMaxColumn(styles, TextScaler.noScaling);
+      expect(column, lessThan(1280), reason: 'the pane is wider than a column');
+      final row = title.expandToInclude(contents).expandToInclude(appearance);
+      expect(row.width, lessThanOrEqualTo(column));
+      expect((row.center.dx - 640).abs(), lessThanOrEqualTo(30));
+      expect(appearance.right, lessThanOrEqualTo(640 + column / 2));
+      final box = paragraphRect(tester, 'C0P0S1');
+      expect((box.center.dx - 640).abs(), lessThanOrEqualTo(30));
+      expect(box.left, greaterThan(row.left - 1), reason: 'under the title');
+    });
+
+    testWidgets('a narrow pane is filled: the chrome keeps its edges', (
+      tester,
+    ) async {
+      final rig = ChromeRig(
+        FakeReaderSource(layoutChapters()),
+        size: const Size(360, 640),
+      );
+      await rig.pump(tester);
+      final appearance = tester.getRect(find.byKey(readerAppearanceButtonKey));
+      expect(appearance.right, greaterThan(360 - 16));
+    });
+  });
+
+  group('goldens', () {
+    final cases = <(String, Size, double)>[
+      ('phone_portrait', const Size(360, 640), 1),
+      ('phone_landscape', const Size(640, 360), 1),
+      ('split_window', const Size(600, 480), 1),
+      ('tablet_portrait', const Size(800, 1280), 1),
+      ('tablet_landscape', const Size(1280, 800), 1),
+    ];
+    for (final (name, size, scale) in cases) {
+      for (final dark in [true, false]) {
+        testWidgets(
+          'layout_${name}_${dark ? 'dark' : 'light'}',
+          tags: ['golden'],
+          (tester) async {
+            await openTextTabAt(tester, size, scale: scale, dark: dark);
+            await expectLater(
+              find.byType(FullScreenPlayer),
+              matchesGoldenFile(
+                'goldens/layout_${name}_${dark ? 'dark' : 'light'}.png',
+              ),
+            );
+          },
+        );
+      }
+    }
+    // NOT BUILT: what the portrait phone would look like if the text took the
+    // cover's area and the titles' area (the controls and the scrubber stay).
+    // The design does not say either way, so this is a picture for the owner
+    // to choose from, not a test of the player.
+    testWidgets('mock_phone_portrait_text_over_titles', tags: ['golden'], (
+      tester,
+    ) async {
+      final rig = ChromeRig(
+        FakeReaderSource(layoutChapters()),
+        size: const Size(360, 640),
+        frame: (reader) => _MockPortraitPlayer(reader: reader),
+      );
+      await rig.pump(tester);
+      await expectLater(
+        find.byType(Scaffold).first,
+        matchesGoldenFile(
+          'goldens/layout_mock_phone_portrait_text_over_titles.png',
+        ),
+      );
+    });
+
+    for (final (name, size) in [
+      ('phone_portrait', const Size(360, 640)),
+      ('phone_landscape', const Size(640, 360)),
+    ]) {
+      testWidgets('layout_${name}_text_200', tags: ['golden'], (tester) async {
+        await openTextTabAt(tester, size, scale: 2);
+        await expectLater(
+          find.byType(FullScreenPlayer),
+          matchesGoldenFile('goldens/layout_${name}_text_200.png'),
+        );
+      });
+    }
+  });
+}
+
+/// A stand-in for the portrait player in which the reader takes the cover's
+/// area and the titles' area (a 360 by 640 phone): header with the switch, the
+/// reader, then boxes where the scrubber, the transport row and the four
+/// controls are. Sizes follow the real player at 100 percent text.
+class _MockPortraitPlayer extends StatelessWidget {
+  const _MockPortraitPlayer({required this.reader});
+
+  final Widget reader;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Widget box(String label, double height) => Container(
+      height: height,
+      margin: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(label, style: theme.textTheme.labelMedium),
+    );
+    return SafeArea(
+      child: Column(
+        children: [
+          const SizedBox(
+            height: 56,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                IconButton(
+                  onPressed: null,
+                  icon: Icon(Icons.keyboard_arrow_down),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(right: 12),
+                  child: PlayerTabSwitch(
+                    selected: PlayerTab.text,
+                    onSelect: _ignore,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: reader),
+          const SizedBox(height: 12),
+          box('MOCK, NOT BUILT: scrubber', 40),
+          box('transport controls', 72),
+          box('speed, sleep, bookmarks, output', 64),
+        ],
+      ),
+    );
+  }
+}
+
+void _ignore(PlayerTab tab) {}

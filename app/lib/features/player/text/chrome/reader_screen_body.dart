@@ -15,6 +15,7 @@ import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
+import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_states.dart';
@@ -638,25 +639,33 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  _Chrome(
-                    title: _shownTitle,
-                    indicator: matchesKnown ? _followState.indicator : null,
-                    onIndicator: _onIndicator,
-                    onContents: _source == null ? null : _openContents,
-                    onAppearance: () =>
-                        unawaited(showReaderAppearanceSheet(context)),
+                  // The chrome sits over the reading column, not at the far
+                  // edges of a wide pane (task 2.17).
+                  ReaderColumnFrame(
+                    appearance: appearance,
+                    child: _Chrome(
+                      title: _shownTitle,
+                      indicator: matchesKnown ? _followState.indicator : null,
+                      onIndicator: _onIndicator,
+                      onContents: _source == null ? null : _openContents,
+                      onAppearance: () =>
+                          unawaited(showReaderAppearanceSheet(context)),
+                    ),
                   ),
                   if (note != null) FollowNote(text: note),
                   switch (offer) {
-                    ListenFromAction(:final audioChapter) => Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: GolpoSpacing.screenPadding,
-                        end: GolpoSpacing.sm,
-                      ),
-                      child: ListenFromChapterButton(
-                        key: listenFromChapterKey,
-                        chapterLabel: _chapterLabel(_chapter),
-                        onTap: () => unawaited(_listenFrom(audioChapter)),
+                    ListenFromAction(:final audioChapter) => ReaderColumnFrame(
+                      appearance: appearance,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: GolpoSpacing.screenPadding,
+                          end: GolpoSpacing.sm,
+                        ),
+                        child: ListenFromChapterButton(
+                          key: listenFromChapterKey,
+                          chapterLabel: _chapterLabel(_chapter),
+                          onTap: () => unawaited(_listenFrom(audioChapter)),
+                        ),
                       ),
                     ),
                     ListenFromUnmatched() => const FollowNote(

@@ -39,7 +39,7 @@ void main() {
       await theTextTabIsOpen(tester);
       await theTransportControlsRemainVisible(tester);
       await theTextAreaScrolls(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Image without alt text''', (tester) async {
       await theTextTabShowsAnImageWithoutAlternativeTextAsThe2ndImage(tester);
       await aScreenReaderFocusesTheImage(tester);
