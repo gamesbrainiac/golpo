@@ -524,6 +524,7 @@ agents:
   txt-314: { model: sonnet, role: builder }
   txt-229: { model: sonnet, role: builder }
   txt-315: { model: sonnet, role: builder }
+  txt-316: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -926,12 +927,12 @@ Log:
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
 status: doing
 agent: fnd-304
-lease: 2026-12-23T04:51:41Z
+lease: 2026-12-23T05:42:48Z
 depends: FND-303, FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-23T04:06:41Z
+updated: 2026-12-23T04:57:48Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.4. Model tier: sonnet.
 
@@ -945,6 +946,7 @@ Log:
 - 2026-12-23T01:17:51Z fnd-304: heartbeat
 - 2026-12-23T03:44:09Z fnd-304: heartbeat
 - 2026-12-23T04:06:41Z fnd-304: heartbeat
+- 2026-12-23T04:57:48Z fnd-304: heartbeat
 
 ### FND-305 Pre-warm pub, `flutter precache` artifacts and the app's Gradle dependency cache in an image layer keyed on `pubspec.lock` and the Gradle wrapper and build files
 status: backlog
@@ -13341,17 +13343,25 @@ Log:
 - 2026-12-23T04:41:21Z txt-315: done
 
 ### TXT-316 Build the word-offset index at link time in `packages/golpo_core/lib/src/companion/position/word_index.dart`: counted words per block and chapter, front and back matter excluded, stored as `chapters/words.json` with the link and rebuilt with the cache
-status: backlog
+status: doing
+agent: txt-316
+lease: 2026-12-23T05:54:15Z
 depends: TXT-315, TXT-303, TXT-210
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T05:09:15Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/position/word_index_test.dart passes including cache rebuild
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T04:45:17Z txt-316: claimed
+- 2026-12-23T04:45:17Z txt-316: heartbeat
+- 2026-12-23T05:09:15Z txt-316: heartbeat
 
 ### TXT-317 Implement the proportional mapping and its inverse in `position_map.dart` as pure Dart with binary search, independent of speed, with property-based tests for monotonicity, clamping and round trip within one block
 status: backlog
