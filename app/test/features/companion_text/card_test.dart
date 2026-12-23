@@ -37,6 +37,9 @@ Future<void> _pump(
     ProviderScope(
       overrides: [
         companionTextCardPortProvider.overrideWithValue(port),
+        companionCardBookTitleProvider.overrideWith(
+          (ref, id) async => 'Dracula',
+        ),
         companionTextReadProvider.overrideWithValue(
           onRead == null ? null : (context, id) async => onRead(id),
         ),
@@ -462,7 +465,7 @@ void main() {
       await tester.pump();
       port.emit(const CardLinked(dracula));
       await tester.pump();
-      expect(said, ['Preparing the text', 'Text linked: Dracula']);
+      expect(said, ['Preparing the text', 'Text linked to Dracula']);
     });
   });
 

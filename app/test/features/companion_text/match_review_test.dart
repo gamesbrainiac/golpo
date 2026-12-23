@@ -118,13 +118,13 @@ void main() {
       expect(find.text(ChapterReviewText.notMatched), findsOneWidget);
       expect(
         find.bySemanticsLabel(
-          'Audio chapter 3, Chapter 3, matched to Text chapter 3, to check',
+          'Audio chapter 3, Chapter 3, matched to text chapter, Text chapter 3, to check',
         ),
         findsOneWidget,
       );
       expect(
         find.bySemanticsLabel(
-          'Audio chapter 2, Chapter 2, matched to Text chapter 2, '
+          'Audio chapter 2, Chapter 2, matched to text chapter, Text chapter 2, '
           'changed by you',
         ),
         findsOneWidget,

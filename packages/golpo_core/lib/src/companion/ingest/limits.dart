@@ -248,6 +248,41 @@ abstract final class CompanionTextLimits {
   /// Most cells in one table row. Not a design number.
   static const maxTableColumns = 100;
 
+  /// Per-block cost limits (task 2.27, security findings TXT-220-1 and
+  /// TXT-220-2), enforced by the block normaliser every converter's output
+  /// passes through before the cache (`normaliseTextDocument`): an
+  /// over-limit block is split into consecutive blocks of its kind, never
+  /// truncated. Not design numbers: chosen from the frame time of the real
+  /// reader landing on one paragraph on the development Mac (Flutter test
+  /// binding; `app/test/features/player/text/paragraph_cost_test.dart`). A
+  /// block at all four limits at once lays out in about 28 ms with a screen
+  /// reader on, leaving a factor of 3.5 for a slower tablet within 100 ms.
+  /// No sample or generated book reaches any of them.
+  ///
+  /// Most span nodes (runs, breaks, styles, links, nested ones included) in
+  /// one block. Before the limits 1,000 spans took 18 ms, 5,000 took 80 ms,
+  /// 20,000 took 675 ms and 100,000 took 29 s.
+  static const maxSpansPerBlock = 1000;
+
+  /// Most links and note references in one block. With a screen reader on
+  /// each is a semantics node whose box is measured on the whole paragraph:
+  /// 1,000 links took 121 ms, 5,000 took 2.1 s and 20,000 took 42 s; 100
+  /// links cost about 10 ms. A footnoted paragraph has a handful.
+  static const maxLinksPerBlock = 100;
+
+  /// Most characters of plain text in one block. Prose lays out in linear
+  /// time (50,000 characters took 19 ms, a million 305 ms); a long novel
+  /// paragraph is a few thousand characters, and TXT paragraphs are already
+  /// split at [txtMaxParagraphChars].
+  static const maxCharsPerBlock = 20000;
+
+  /// Longest run of characters with no line-break opportunity in one block:
+  /// a "word" the line breaker has to cut by measuring, in time growing with
+  /// the square of its length (2,000 characters took 3 ms, 10,000 took
+  /// 19 ms, 50,000 took 312 ms and 200,000 took 4.8 s). Longer than any
+  /// word or address a book prints in its text.
+  static const maxUnbrokenRunChars = 1000;
+
   /// TXT conversion (task 2.9). None of these are design numbers except the
   /// 80 percent and 5 columns of reflow detection (design D6); the rest are
   /// chosen here. Longest title of a chapter, in characters.

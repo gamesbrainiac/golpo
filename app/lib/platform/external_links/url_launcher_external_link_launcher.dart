@@ -1,4 +1,5 @@
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
+import 'package:golpo/features/player/text/reader/external_link_target.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 // Opens a confirmed address of a book in the system browser (add-companion-
@@ -29,7 +30,10 @@ final class UrlLauncherExternalLinkLauncher implements ExternalLinkLauncher {
     if (scheme != 'http' && scheme != 'https') return false;
     if (address.host.isEmpty) return false;
     if (address.userInfo.isNotEmpty) return false;
-    return true;
+    // Only exactly what the sheet showed: the address must be its own
+    // resolved form (ASCII host), so nothing else reaches the browser.
+    final resolved = resolveExternalLink(address.toString());
+    return resolved != null && resolved.launchUri.toString() == '$address';
   }
 
   /// Returns true when the system browser took the address. Never throws:

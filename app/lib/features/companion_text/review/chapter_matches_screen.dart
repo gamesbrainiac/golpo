@@ -63,6 +63,13 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
   StreamSubscription<void>? _changes;
   int _loadGeneration = 0;
 
+  /// The summary: where focus goes after a reset, since the row the user
+  /// was on is no longer the point.
+  final FocusNode _summaryFocus = FocusNode(
+    debugLabel: 'chapter-matches-summary',
+    skipTraversal: true,
+  );
+
   ChapterMatchReviewPort get _port => ref.read(chapterMatchReviewPortProvider);
 
   @override
@@ -77,6 +84,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
   @override
   void dispose() {
     unawaited(_changes?.cancel());
+    _summaryFocus.dispose();
     super.dispose();
   }
 
@@ -230,6 +238,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
       if (fresh != null) {
         _refreshCard();
         _say(ChapterReviewText.resetDone(_summaryLine(fresh)));
+        _summaryFocus.requestFocus();
       }
     } on Object {
       if (mounted) _showProblem(ChapterReviewText.resetFailed);
@@ -281,6 +290,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
                   header: _header,
                   summary: summary,
                   snapshot: snapshot,
+                  focus: _summaryFocus,
                 ),
               ),
               SliverList.builder(
@@ -356,8 +366,10 @@ class _Header extends StatelessWidget {
     required this.header,
     required this.summary,
     required this.snapshot,
+    required this.focus,
   });
 
+  final FocusNode focus;
   final ChapterReviewHeader? header;
   final ChapterMatchSummary summary;
   final MatchSnapshot snapshot;
@@ -395,17 +407,20 @@ class _Header extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Semantics(
-            key: chapterMatchesSummaryKey,
-            container: true,
-            liveRegion: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(summary.line, style: theme.textTheme.titleSmall),
-                for (final note in summary.notes) Text(note),
-                for (final note in explanations) Text(note),
-              ],
+          Focus(
+            focusNode: focus,
+            child: Semantics(
+              key: chapterMatchesSummaryKey,
+              container: true,
+              liveRegion: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(summary.line, style: theme.textTheme.titleSmall),
+                  for (final note in summary.notes) Text(note),
+                  for (final note in explanations) Text(note),
+                ],
+              ),
             ),
           ),
         ],

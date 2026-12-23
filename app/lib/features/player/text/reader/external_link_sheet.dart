@@ -1,3 +1,4 @@
+import 'package:golpo/features/player/text/reader/external_link_target.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -43,21 +44,21 @@ Future<void> confirmExternalLink(
   String address,
   ExternalLinkLauncher launcher,
 ) async {
-  final info = classifyExternalLink(address);
-  if (!info.canOpen) return;
+  // One source of truth: the sheet shows, and the launcher is given, what
+  // [resolveExternalLink] derived (TXT-220-3). Anything it refuses is ignored.
+  final link = resolveExternalLink(address);
+  if (link == null) return;
   final confirmed = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => ExternalLinkSheet(info: info),
+    builder: (_) => ExternalLinkSheet(link: link),
   );
   if (confirmed != true) return;
-  final uri = Uri.tryParse(address);
-  if (uri == null) return;
   var opened = false;
   try {
-    opened = await launcher.open(uri);
+    opened = await launcher.open(link.launchUri);
     // A launcher that throws is a link that did not open, nothing more.
   } on Object {
     opened = false;
@@ -71,12 +72,13 @@ Future<void> confirmExternalLink(
 
 /// The content of the confirmation.
 class ExternalLinkSheet extends StatelessWidget {
-  const ExternalLinkSheet({super.key, required this.info});
+  const ExternalLinkSheet({super.key, required this.link});
 
-  final ExternalLinkInfo info;
+  final ResolvedExternalLink link;
 
   @override
   Widget build(BuildContext context) {
+    final info = link.info;
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final shown = neutralizeForDisplay(info.address);
@@ -121,26 +123,41 @@ class ExternalLinkSheet extends StatelessWidget {
                 ),
               ),
             ),
-            if (info.host != null) ...[
-              const SizedBox(height: 8),
-              // The host may still hold an invisible or direction mark the
-              // classifier lets through (U+061C, U+2060, U+FEFF); show it
-              // escaped like the address above (TXT-220).
-              Text(
-                'Site: ${neutralizeForDisplay(info.host!)}',
-                style: theme.textTheme.bodyMedium,
+            const SizedBox(height: 8),
+            // The host the browser will contact, in ASCII (TXT-220-3). Read
+            // first, as text.
+            Text(
+              'Site: ${link.host}',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: link.hostDiffers ? FontWeight.w700 : null,
               ),
-            ],
+            ),
+            if (link.hostDiffers)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  'Written in the book as: '
+                  '${neutralizeForDisplay(link.writtenHost)}',
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
             if (info.mixedScriptHost)
               _Warning(
                 'The site name mixes letters from different alphabets, a '
                 'common way to imitate another site. Be careful.',
                 color: palette.danger,
               )
+            else if (link.hostDiffers)
+              _Warning(
+                'The site name uses international characters. Your browser '
+                'will open the plain-letter form on the Site line, which can '
+                'look very different from how the book wrote it. Be careful.',
+                color: palette.danger,
+              )
             else if (info.internationalizedHost)
               _Warning(
-                'The site name uses international characters (shown above as '
-                'its plain-letter form).',
+                'The site name uses international characters, shown here in '
+                'its encoded form (xn--). Be careful.',
                 color: palette.danger,
               ),
             if (!info.secure)

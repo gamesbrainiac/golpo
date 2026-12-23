@@ -16,6 +16,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
+import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/companion_text/link/link_text_port.dart';
@@ -151,15 +152,16 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
       if (!mounted) return;
       switch (result) {
         case CardActionResult.done:
+          _announceFileOutcome();
           _back();
         case CardActionResult.cancelled:
           break;
         case CardActionResult.notAvailable:
-          _say(CompanionCardText.notAvailable);
+          _fail(CompanionCardText.notAvailable);
         case CardActionResult.sourceGone:
-          _say(CompanionCardText.sourceGone);
+          _fail(CompanionCardText.sourceGone);
         case CardActionResult.failed:
-          _say(CompanionCardText.actionFailed);
+          _fail(CompanionCardText.actionFailed);
       }
     } finally {
       _busy = false;
@@ -169,6 +171,25 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
   void _say(String message) {
     setState(() => _message = message);
     announceToScreenReader(context, message);
+  }
+
+  /// A failure: "Could not link: ..." on the screen and to a screen reader.
+  void _fail(String reason) => _say(CompanionCardText.couldNotLink(reason));
+
+  /// The card under this screen is covered, so it stays quiet: what the
+  /// picked file ended in is said here, once.
+  void _announceFileOutcome() {
+    final state = ref.read(companionCardStateProvider(widget.bookId)).value;
+    final book = ref.read(linkTextBookProvider(widget.bookId)).value;
+    final text = switch (state) {
+      CardLinked() => LinkTextStrings.linked(book?.title ?? ''),
+      CardError(:final failure) => CompanionCardText.couldNotLink(
+        failure.message,
+      ),
+      CardConverting() => CompanionCardText.converting,
+      _ => null,
+    };
+    if (text != null) announceToScreenReader(context, text);
   }
 
   /// Asks the replace question when the book has a text; false when the user
@@ -209,7 +230,7 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
               ?.showSnackBar(SnackBar(content: Text(message)));
           _back();
         case LinkTextFailed(:final message):
-          _say(message);
+          _fail(message);
       }
     } finally {
       _busy = false;
@@ -286,7 +307,12 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
       filter: _filter,
       device: TextOnDeviceIndex.of([...device.unlinked, ?device.current]),
     );
-    ref.listen(linkTextStateProvider, (_, next) {
+    ref.listen(linkTextStateProvider, (previous, next) {
+      if (next.offline && !(previous?.offline ?? false)) {
+        announceToScreenReader(context, LinkTextStrings.offlineNote);
+        return;
+      }
+      if (next.offline) return;
       if (next.isComplete &&
           next.sections.isNotEmpty &&
           _announcedGeneration != next.generation) {
@@ -592,6 +618,17 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
                 format: SearchStrings.formatName(row.offer.format),
                 sizeBytes: size,
                 source: source.displayName,
+                offers: [
+                  for (final o in row.result.formatOffers)
+                    if (_filter.format == null || o.format == _filter.format)
+                      [
+                        SearchStrings.formatName(o.format),
+                        if (o.sizeBytes != null)
+                          formatStorageSize(o.sizeBytes!),
+                      ].join(' '),
+                ],
+                language: SearchStrings.languageName(row.result.language),
+                badge: LinkTextStrings.freeText,
                 disabledReason:
                     size != null && size > CompanionTextLimits.maxFileBytes
                     ? LinkTextStrings.tooLarge

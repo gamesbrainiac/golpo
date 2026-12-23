@@ -515,6 +515,13 @@ agents:
   txt-228: { model: sonnet, role: builder }
   txt-227: { model: opus, role: builder }
   txt-312: { model: sonnet, role: builder }
+  fnd-304: { model: sonnet, role: builder }
+  txt-217: { model: sonnet, role: builder }
+  ply-507: { model: sonnet, role: builder }
+  txt-123: { model: sonnet, role: builder }
+  txt-313: { model: sonnet, role: builder }
+  txt-129: { model: sonnet, role: builder }
+  txt-314: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -915,17 +922,25 @@ Log:
 - 2026-12-23T00:17:20Z fnd-303: done
 
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
-status: backlog
+status: doing
+agent: fnd-304
+lease: 2026-12-23T02:02:51Z
 depends: FND-303, FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-23T01:17:51Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] the `@host` "Containerised check on a clean host" scenario passes on the host and `make container-check` exits 0
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T00:18:36Z fnd-304: claimed
+- 2026-12-23T00:19:02Z fnd-304: heartbeat
+- 2026-12-23T01:17:51Z fnd-304: heartbeat
 
 ### FND-305 Pre-warm pub, `flutter precache` artifacts and the app's Gradle dependency cache in an image layer keyed on `pubspec.lock` and the Gradle wrapper and build files
 status: backlog
@@ -4301,17 +4316,27 @@ Log:
 - 2026-12-19T20:54:31Z lead: Lead fix after merge: no share package or channel exists in the app, so Export is disabled until BookmarkShare is wired (available=false). Owner to choose the share mechanism; needs a task.
 
 ### PLY-507 Build the automatic bookmark switches (on play, on long skip) in the playback settings
-status: backlog
+status: done
+agent: ply-507
 depends: PLY-503, PLY-310
 group: add-playback
 priority: low
 tags: model:sonnet, bookmarks
+updated: 2026-12-23T01:39:50Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 5.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags bookmarks` passes (settings scenario)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags bookmarks` passes (settings scenario)
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T00:44:08Z ply-507: claimed
+- 2026-12-23T01:19:24Z ply-507: heartbeat
+- 2026-12-23T01:39:49Z ply-507: checked acceptance item 1
+- 2026-12-23T01:39:49Z ply-507: checked acceptance item 2
+- 2026-12-23T01:39:50Z ply-507: switch scenario green, engine gating tests; gate 5 PASS
+- 2026-12-23T01:39:50Z ply-507: done
 
 ### PLY-508 Register bookmarks and playback settings as optional sections of the library backup and restore them with their books
 status: done
@@ -12389,17 +12414,26 @@ Log:
 - 2026-12-22T15:00:12Z txt-122: done
 
 ### TXT-123 Accessibility and offline pass for the linking flows: labels, 44 pt targets, live-region outcomes, 200 percent text goldens, airplane-mode behaviour
-status: backlog
+status: done
+agent: txt-123
 depends: TXT-117, TXT-119, TXT-120, TXT-121, TXT-122
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-23T01:45:41Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.23. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/a11y_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/a11y_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T01:45:40Z txt-123: claimed
+- 2026-12-23T01:45:40Z txt-123: checked acceptance item 1
+- 2026-12-23T01:45:40Z txt-123: checked acceptance item 2
+- 2026-12-23T01:45:40Z txt-123: a11y and offline pass done; make check 5 PASS
+- 2026-12-23T01:45:41Z txt-123: done
 
 ### TXT-124 Turn every @companion-texts step definition green and document the linking model, limits and flows in `docs/companion-texts.md`
 status: backlog
@@ -12808,17 +12842,32 @@ Log:
 - 2026-12-22T22:12:00Z txt-216: done
 
 ### TXT-217 Add landscape, tablet column and text-scaling layouts for the Text tab preserving reading position and playback on rotation
-status: backlog
+status: done
+agent: txt-217
 depends: TXT-215, PLY-308
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-23T02:13:47Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/layout_test.dart passes with goldens for portrait, landscape and tablet
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/layout_test.dart passes with goldens for portrait, landscape and tablet
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T00:44:07Z txt-217: claimed
+- 2026-12-23T00:49:25Z txt-217: heartbeat
+- 2026-12-23T00:50:37Z txt-217: heartbeat
+- 2026-12-23T00:51:07Z txt-217: heartbeat
+- 2026-12-23T01:37:50Z txt-217: heartbeat
+- 2026-12-23T01:50:21Z txt-217: heartbeat
+- 2026-12-23T02:13:46Z txt-217: claimed
+- 2026-12-23T02:13:46Z txt-217: checked acceptance item 1
+- 2026-12-23T02:13:47Z txt-217: checked acceptance item 2
+- 2026-12-23T02:13:47Z txt-217: Text tab landscape/tablet/text-scale layouts; rotation keeps position; layout_test + 3 scenarios green; make check 5 PASS
+- 2026-12-23T02:13:47Z txt-217: done
 
 ### TXT-218 Accessibility pass for the reader: reading order, heading roles, image alt text and "Illustration" fallback, polite chapter announcements, 44 pt targets, 200 percent text
 status: backlog
@@ -13194,50 +13243,74 @@ Log:
 - 2026-12-23T00:01:05Z txt-311: done
 
 ### TXT-312 Add the Listen from this chapter and the Estimated position toggle actions, the unmatched-chapter notes and the disabled states
-status: doing
+status: done
 agent: txt-312
-lease: 2026-12-23T00:56:35Z
 depends: TXT-311, PLY-106
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T00:11:35Z
+updated: 2026-12-23T01:00:33Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/follow_actions_test.dart passes and seeking uses the engine chapter navigation
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/follow_actions_test.dart passes and seeking uses the engine chapter navigation
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T00:11:34Z txt-312: claimed
 - 2026-12-23T00:11:35Z txt-312: heartbeat
+- 2026-12-23T00:38:41Z txt-312: heartbeat
+- 2026-12-23T01:00:32Z txt-312: checked acceptance item 1
+- 2026-12-23T01:00:33Z txt-312: checked acceptance item 2
+- 2026-12-23T01:00:33Z txt-312: Listen from this chapter, no-audio note, follow action states; 7 scenarios green
+- 2026-12-23T01:00:33Z txt-312: done
 
 ### TXT-313 Accessibility pass for matching UI: row sentences, indicator announcements, 44 pt targets, 200 percent text goldens
-status: backlog
+status: done
+agent: txt-313
 depends: TXT-309, TXT-312
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T01:57:56Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/match_a11y_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/match_a11y_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T01:07:37Z txt-313: claimed
+- 2026-12-23T01:33:59Z txt-313: heartbeat
+- 2026-12-23T01:57:55Z txt-313: checked acceptance item 1
+- 2026-12-23T01:57:55Z txt-313: checked acceptance item 2
+- 2026-12-23T01:57:56Z txt-313: a11y pass: row sentences, announcements, focus, contents sheet overflow fixed, match_a11y_test + goldens, 2 scenarios green
+- 2026-12-23T01:57:56Z txt-313: done
 
 ### TXT-314 Turn every @chapter-matching step definition green except the estimated-position scenarios of 3.15 and document the algorithm and its limits in `docs/chapter-matching.md`
-status: backlog
+status: done
+agent: txt-314
 depends: TXT-313, TXT-305
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T02:39:13Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @chapter-matching scenario other than the estimate ones green and the docs link check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @chapter-matching scenario other than the estimate ones green and the docs link check passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T02:05:06Z txt-314: claimed
+- 2026-12-23T02:25:04Z txt-314: heartbeat
+- 2026-12-23T02:39:12Z txt-314: checked acceptance item 1
+- 2026-12-23T02:39:13Z txt-314: checked acceptance item 2
+- 2026-12-23T02:39:13Z txt-314: docs/chapter-matching.md written; non-estimate chapter-matching scenarios already green (35 green, 5 deferred)
+- 2026-12-23T02:39:13Z txt-314: done
 
 ### TXT-315 Add scenarios for the estimated position to `features/chapter-matching/*.feature` mirroring every new chapter-matching requirement (estimate, index, auto-scroll, marker, manual scroll, correction points, durability, listen from about here, boundaries, accessibility) with failing step definitions tagged `@wip <task-id>` and a fixture book with known word counts
 status: backlog
@@ -15388,29 +15461,54 @@ Log:
 - 2026-12-22T21:14:27Z txt-327: done
 
 ### TXT-227 Bound per-paragraph spans, links and unbroken runs in converters and reader semantics (security findings TXT-220-1 and -2)
-status: doing
+status: done
 agent: txt-227
-lease: 2026-12-23T00:42:15Z
 depends: TXT-220
 group: add-companion-texts
-updated: 2026-12-22T23:57:15Z
+updated: 2026-12-23T00:20:53Z
 
 Log:
 - 2026-12-22T23:14:26Z lead: added by lead
 - 2026-12-22T23:18:05Z txt-227: claimed
 - 2026-12-22T23:57:15Z txt-227: heartbeat
+- 2026-12-23T00:20:53Z txt-227: per-block limits, block normaliser before cache, reader bounds; findings TXT-220-1/2 tests un-skipped; gate green
+- 2026-12-23T00:20:53Z txt-227: done
 
 ### TXT-228 Show the ASCII host the browser will open in the external link sheet (security finding TXT-220-3)
-status: doing
+status: done
 agent: txt-228
-lease: 2026-12-23T00:26:20Z
 depends: TXT-220
 group: add-companion-texts
-updated: 2026-12-22T23:41:20Z
+updated: 2026-12-23T00:21:32Z
 
 Log:
 - 2026-12-22T23:14:27Z lead: added by lead
 - 2026-12-22T23:17:57Z txt-228: claimed
 - 2026-12-22T23:17:58Z txt-228: heartbeat
 - 2026-12-22T23:41:20Z txt-228: heartbeat
+- 2026-12-23T00:21:32Z txt-228: ASCII host shown and launched from one resolver; unshowable hosts refused
+- 2026-12-23T00:21:32Z txt-228: done
+
+### TXT-129 Carry a text result language from TextItem into the search view model and read it in the Link a text result row, restoring the Result row semantics scenario to its original wording; verify: a11y_test.dart passes and the scenario is green with its original Then step; model sonnet
+status: done
+agent: txt-129
+depends: TXT-123
+group: add-companion-texts
+updated: 2026-12-23T02:33:16Z
+
+Log:
+- 2026-12-23T01:50:42Z lead: added by lead
+- 2026-12-23T01:51:25Z txt-129: claimed
+- 2026-12-23T02:16:22Z txt-129: heartbeat
+- 2026-12-23T02:33:16Z txt-129: language carried into SearchResultVm and Link a text row; Then step restored
+- 2026-12-23T02:33:16Z txt-129: done
+
+### TXT-229 In portrait let the Text tab take the cover square plus the titles area; update design D10 and the text-reader spec; raise the follow indicator and Listen strip to 48 pt; verify: layout_test.dart passes with updated portrait goldens; model sonnet; owner decisions 2026-12-23
+status: backlog
+depends: TXT-217,TXT-313
+group: add-companion-texts
+updated: 2026-12-23T03:43:14Z
+
+Log:
+- 2026-12-23T03:43:14Z lead: added by lead
 

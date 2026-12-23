@@ -136,6 +136,7 @@ FakeReviewPort reviewPort({
   Set<int> manual = const {},
   Set<int> none = const {},
   List<String>? audioTitles,
+  String textPrefix = 'Text chapter',
 }) {
   final textCount = text ?? audio;
   return FakeReviewPort(
@@ -148,7 +149,7 @@ FakeReviewPort reviewPort({
     ),
     meta: reviewMeta(
       audioTitles: audioTitles ?? numberedTitles(audio),
-      textTitles: numberedTitles(textCount, 'Text chapter'),
+      textTitles: numberedTitles(textCount, textPrefix),
     ),
   );
 }

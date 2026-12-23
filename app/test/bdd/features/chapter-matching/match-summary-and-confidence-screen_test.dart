@@ -32,6 +32,6 @@ void main() {
     testWidgets('''Summary is read by screen readers''', (tester) async {
       await aScreenReaderFocusesTheSummary(tester);
       await itReadsTheWholeSentenceIncludingTheNumberToCheck(tester);
-    }, tags: ['wip']);
+    });
   });
 }

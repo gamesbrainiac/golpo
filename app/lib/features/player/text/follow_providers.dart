@@ -4,6 +4,8 @@ import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/player_announcer.dart'
+    show chapterAnnouncement;
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -143,3 +145,39 @@ final textFollowControllerProvider = Provider.autoDispose
         }, fireImmediately: true);
       return controller;
     });
+
+/// What "Listen from this chapter" needs of playback (task 3.12): the book
+/// that is loaded and the engine's chapter navigation. A seam so tests record
+/// the calls (the engine itself cannot be faked).
+abstract interface class ListenFromPort {
+  /// The id of the book the engine has loaded, or null.
+  Future<String?> loadedBookId();
+
+  /// Moves to the start of audio chapter [index] through the engine's chapter
+  /// navigation, keeping the play state, and returns what to announce (null
+  /// for a book without chapters).
+  Future<String?> seekToChapter(int index);
+}
+
+/// The port over the real engine: [PlaybackEngine.seekToChapter], nothing
+/// else.
+final listenFromPortProvider = Provider<ListenFromPort>(
+  _EngineListenFromPort.new,
+);
+
+final class _EngineListenFromPort implements ListenFromPort {
+  _EngineListenFromPort(this._ref);
+
+  final Ref _ref;
+
+  @override
+  Future<String?> loadedBookId() async =>
+      (await _ref.read(playbackEngineProvider.future)).state.bookId;
+
+  @override
+  Future<String?> seekToChapter(int index) async {
+    final engine = await _ref.read(playbackEngineProvider.future);
+    await engine.seekToChapter(index);
+    return chapterAnnouncement(engine.state);
+  }
+}

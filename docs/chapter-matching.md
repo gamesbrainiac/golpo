@@ -1,0 +1,296 @@
+# Chapter matching
+
+A book can have a companion text (an EPUB, MOBI or TXT file) linked to its audiobook. Chapter
+matching decides which text chapter goes with which audio chapter, so the Text tab can follow the
+audio. This page describes how it works and where it stops working. The requirements are in
+`openspec/changes/add-companion-texts/specs/chapter-matching/spec.md`; the behaviour is checked
+by the scenarios in `features/chapter-matching/`.
+
+Matching only ever works on **chapter titles and chapter order**. It does not listen to the audio,
+read the text, or place a position inside a chapter. (The estimated position inside a chapter is
+separate work, listed at the end.)
+
+All of the matching code is pure Dart in `packages/golpo_core/lib/src/companion/matching/`. The
+alignment is a function of two lists of strings: no clock, no randomness, no locale, no network and
+no plugin. A test (`packages/golpo_core/test/companion/matching/golden_test.dart`) scans the
+folder and fails if one of those appears.
+
+## What is matched to what
+
+- **Audio side** (`audio_chapters.dart`): the chapter list the player shows, so the audio chapter
+  numbers stored with a match are the numbers the player reports. Three cases, in this order:
+  1. the book has stored chapter metadata (`AudioChapterOrigin.metadata`);
+  2. otherwise several files: one chapter per file, titled by the file name without its extension,
+     "Part N" when that is blank (`files`);
+  3. otherwise one chapter for the whole book (`wholeBook`).
+  At most `AudioChapterLimits.maxChapters` (5000) are read.
+- **Text side**: the chapter titles of the converted text, in reading order. A text with no
+  detectable chapters has one chapter.
+- **Result**: one row per audio chapter. A row names one text chapter or none. A text chapter
+  with no row pointing at it is "unmatched text" and is still readable.
+
+## Title normalisation
+
+`normalise.dart` (with `title_fold.dart` and `title_lexicon.dart`) turns a title into numerals and
+a name. The same normalisation is applied to both sides.
+
+- **Folding**: one pass over at most `CompanionTextLimits.maxMatchTitleChars` (512) code points.
+  Full-width forms, Unicode digits (Arabic-Indic, Devanagari and others), circled and superscript
+  digits, Roman numeral characters and ligatures are folded to plain forms; zero-width and bidi
+  controls and combining marks are dropped; quotes and apostrophes vanish inside words; other
+  punctuation and white space separate words; text is lower case without diacritics. Letters and
+  digits split apart ("file01" is "file" and "01"). A trailing file extension is removed first
+  (`mp3 m4a m4b aac ogg opus flac wav wma txt`).
+- **Numerals** are read from digits ("4", "04", "4th"), English number words ("four", "twenty-one",
+  "one hundred and five", "fourth", "the twenty-first", up to 999,999) and strictly valid Roman
+  numerals (1 to 3999, any case). At most `maxMatchTitleOrdinals` (8) numerals are kept per title.
+- **Keywords** that say what is numbered (`TitleLexicon.english`): chapter (`chapter chap chapters ch`,
+  and also `stave` and `canto`), part (`part parts pt`), book (`book books bk`), section
+  (`section sections sec`), volume (`volume vol`), episode (`act episode`) and track (`track file
+  disc disk cd`). The abbreviations and the ordinary words (`ch sec pt bk act episode track file disc
+  disk cd`) count as keywords only when a numeral follows. Up to three connector words (`the no nr
+  number`) may stand between a keyword and its numeral ("Chapter No. 4"). "The fourth chapter" and
+  "Second Part" are read too.
+- **Bare numerals** at the start of a title with no keyword ("XII. The Storm", "4. The Storm",
+  "01 - The Lamp") count as a numeral of kind `bare`, which fits any keyword kind.
+- **Lone Roman letters** ("V", "C", "M", and words such as "mix") are numerals only after a keyword,
+  or as the whole title, or at the start of a title when a neighbour in the same list is a Roman
+  numeral one apart (`normaliseChapterTitles` resolves "IV", "V.", "VI" together).
+- **Ranges**: "Chapters 4-5", "4 to 5", "4 through 5", "4 & 5" are read as starting at the first
+  number, with the end remembered. The end must be written like the start, be larger, and close the
+  title or be followed by punctuation, so "Chapter 4 - 5 Ways" and "Part 1 - Chapter 2" are not
+  ranges. "Chapter one and two" is not a range.
+- **Name**: what is left after dropping the noise words `the a an` and the keywords with their
+  numerals.
+- **Language**: the lexicon is English only. `TitleLexicon.merge` is the extension point for other
+  languages; none are shipped.
+
+## Front and back matter
+
+`matter.dart` classifies a title as body, front matter or back matter by name: title page,
+contents, preface, foreword, introduction, dedication, copyright, licence (placed by position),
+opening and end credits, disclaimer, about the edition, acknowledgements (by position), Project
+Gutenberg header and footer, afterword, appendix, notes, glossary, index and about the author.
+Matter takes no part in numbering. It pairs only with matter of the same kind, or (weakly) with a
+body title that starts with the matter's name ("Preface" against "Preface to the Second Edition").
+
+## Scoring
+
+`score.dart` scores one (audio title, text title) pair from 0 to 1. A score of 0 means the pair
+must not be matched. The weights, with their values:
+
+| Constant | Value | Used when |
+| --- | --- | --- |
+| `kExactTitleScore` | 1.0 | Same normalised title (also: same name, no numbers to compare) |
+| `kOrdinalAgreeScore` | 0.9 | Same finest numeral (same kind, or one is bare; coarser levels agree) |
+| `kNameDisagreePenalty` | 0.15 | Taken from 0.9 when both titles have names and share no word (0.75) |
+| `kNameJaccardWeight` | 0.7 | Names without numbers: 0.7 times the word overlap (Jaccard) |
+| `kNameContainedScore` | 0.75 | All significant words (at least two) of the shorter name are in the longer one |
+| `kNameContainedOneWordScore` | 0.6 | The same with a single shared significant word |
+| `kMatterKindScore` | 0.8 | Two matter titles of the same kind, names differ |
+| `kMatterPrefixScore` | 0.6 | Matter title against a body title that starts with it |
+| `kRangeStartScore` | 0.65 | One title is a range and the numbers agree at its start |
+| `kRenumberedScore` | 0.6 | Equal names, different numbers (a renumbered edition) |
+| `kNeutralScore` | 0.2 | Nothing to compare ("Chapter 5" against "The Garden") |
+| `kOrderOnlyScore` | 0.75 | A pair made by the order-only fallback |
+| `kOverLimitScore` | 0.5 | A pair made by the over-limit fallback |
+
+Contradicting numbers with different names score 0. `kContainmentStopWords` (`of in on at to for
+with by from and or his her its my our their is as`) are ignored when testing containment, and equal
+word sets in another order are not containment. The values marked "chosen" in the code are
+judgement calls: the design (D8) gives only 1.0, 0.9, 0.7, the uncertain threshold and the
+order-only ceiling.
+
+## Alignment
+
+`align.dart` (`alignChapters`) finds the best pairing with dynamic programming over the pair
+scores.
+
+- **Order-preserving**: pairs never cross; both the audio and the text positions increase.
+- **One to one**: a text chapter serves at most one audio chapter, and the other way round.
+- **Gap penalty**: the result maximises the sum of pair scores minus `kGapPenalty` (0.15) for every
+  chapter left unmatched on either side. A skipped chapter costs less than a weak pair gains, but
+  one coincidence cannot pay for jumping over several chapters. Ties prefer matching, then leaving an
+  audio chapter unmatched, then a text chapter.
+- **Order-only fallback**: when no body pair scores above `kOrderOnlyCeiling` (0.3), both sides hold
+  the same number of body (non-matter) chapters, and no pair at the same rank has contradicting
+  numbers, body chapters are paired by rank at `kOrderOnlyScore`. The summary then says the match
+  was by order ("Track 01" to "Track 12" against twelve unrelated titles, or files named
+  `file01.mp3`).
+- **To check (uncertain)**: a pair is uncertain when its score is below `kUncertainBelow` (0.7), or
+  when both neighbouring matches sit at another audio-to-text offset than this one (an isolated
+  pair). Uncertain matches still make the reader follow; the card says "N to check" and offers
+  "Review chapter matches".
+- **Summary**: "N of M audio chapters matched", plus ", K to check" when K is above 0. M counts all
+  audio chapters, opening credits included.
+- **The cap**: more than `kMaxAlignChapters` (1000) chapters on either side skips scoring (the
+  matrix would be too large for untrusted input). The first min(n, m, 1000) chapters are paired by
+  position at `kOverLimitScore` (0.5), all uncertain, and the result is flagged `overLimit`. A
+  one-file audiobook without chapters (`wholeBook`) is not aligned at all: nothing is matched.
+- **Algorithm version**: `kAlignAlgorithmVersion` (now 2: `stave` and `canto`, ranges, name
+  containment) is part of the fingerprint of stored matches. Bump it whenever a change can alter a
+  result; every book is then re-matched once, and manual rows are kept (next section).
+
+## Manual changes
+
+On the Review chapter matches screen (`app/lib/features/companion_text/review/`) the user can:
+
+- **Change a match**: pick a text chapter for an audio chapter. The row becomes manual (confidence
+  1, never "to check"). If an automatic row held that text chapter it loses it. If another manual
+  row holds it, the edit is refused (`MatchEditProblem.textChapterTaken`).
+- **No match**: set an audio chapter to "No match". This is a manual row with no text chapter and
+  stays unmatched on re-matching.
+- **Reset to automatic**: after a confirmation, every manual row is discarded and every row is
+  computed again.
+
+Manual rows are anchors in the alignment (`fixed` argument): their chapters are removed from the
+automatic pool, the ones that keep both positions increasing are forced into the result, and the
+rest of the book is aligned around them.
+
+## Re-matching and relinking
+
+`ChapterMatcher.ensure` (`chapter_matcher.dart`) is cheap when nothing changed. It reads both title
+lists, clips each to `maxStoredMatchChapters` (5000) chapters of at most 512 characters, computes a
+fingerprint, and compares it with the stored one. The fingerprint hashes the algorithm version,
+the no-chapters flag, and the normalised titles and counts of both lists (`rematch.dart`), so
+renaming "Chapter 1" to "CHAPTER I." does not trigger a re-match. Only a difference runs the
+alignment.
+
+When it does run, manual rows are carried over (`carryManualRows`). Old chapters are found in
+the new lists by normalised title plus occurrence number; a chapter whose title is not found
+follows its index if both lists have the same length (a rename) and is gone otherwise. A manual
+row whose audio or text chapter is gone, or that collides with another manual row, is dropped.
+The result reports it: "1 manual match was dropped" or "N manual matches were dropped".
+
+Matching runs when a text is linked (`recomputeAfterLink`), whenever the card or the reader asks
+for the matches, and after a cache rebuild. Operations on one book run one after the other. Matches
+belong to the linked text: with no linked text nothing is computed and nothing is shown. Unlinking
+with "Keep file" keeps the stored rows and manual rows; relinking the same text to the same book
+brings them back, and they are removed when the file or the audiobook is deleted or another text
+takes the link (task 1.26).
+
+## Storage
+
+`match_store.dart` keeps the matches in two places, with no schema of its own:
+
+- table `text_chapter_matches`: one row per audio chapter (book, audio chapter index, text chapter
+  index or null, origin `auto` or `manual`, confidence);
+- one `settings` row per book, key `companion.matches.<book id>` (JSON, version 1): the
+  fingerprint, the text id, the flags (order only, no chapters, over limit), the audio indexes of
+  the uncertain pairs, and the chapter titles of both lists, so a later re-match can carry manual
+  rows over by title.
+
+Each write replaces all rows of the book and the settings row in one transaction. The titles
+kept are capped by `maxStoredMatchChapters` (5000) per side and `maxMatchTitleChars` (512)
+each. Rows without the settings row (a restored backup, an older build) count as stale and are
+computed again. The matches are derived data and are not part of a backup; the manual rows
+travel in the `companionTexts` backup section.
+
+## Following the audio
+
+`text_follow_controller.dart` is a pure state machine; the UI feeds it audio chapter changes,
+matches, reader scroll reports, the indicator tap and tab changes, and carries out the jumps it
+asks for. It has two states, following and free.
+
+- **Following**: entering a matched audio chapter while the Text tab is open issues one jump to
+  the matched text chapter, announced politely. One jump runs at a time; chapters entered meanwhile
+  coalesce to the last one. Entering an unmatched audio chapter issues nothing: the reader stays and
+  a note says "No matching text for this chapter", and the indicator is disabled with "No matching
+  text for this audio chapter". Uncertain matches are followed like confident ones. Playback state
+  does not matter: a seek while paused is the same input.
+- **Free**: any user scroll, text contents pick or internal link turns following off. A scroll
+  caused by the controller's own jump does not. A user scroll while a jump is in flight wins. While
+  free, audio chapter changes and match changes never move the reader.
+- **Turning it back on**: tapping the indicator ("Estimated position" with On or Off), switching to
+  Cover and back to Text, or "Listen from this chapter".
+- **Opening the Text tab**: the first time for a book it shows the matched chapter of the playing
+  audio chapter, unless a reading position was saved in that same chapter while the user was reading
+  by hand; the saved place then wins.
+- **Listen from this chapter** (`app/lib/features/player/text/chrome/listen_from_chapter.dart`):
+  offered when the text chapter in view matches an audio chapter other than the playing one. It
+  seeks to the start of that audio chapter through the engine's chapter navigation, keeps the
+  play or pause state, and sets following. It is not shown when the reader already shows the
+  matched chapter, and a text chapter with no audio shows the note "No matching audio chapter"
+  instead.
+
+## Real-world fixtures and the golden test
+
+`packages/golpo_core/test/fixtures/chapter_matching/real-world/` holds eight chapter lists of
+well-known public-domain books: audio titles in the style of LibriVox recordings, text titles in the
+style of Project Gutenberg editions. They were written from memory, not fetched, and hold only
+titles. Each file has a hand-written `expected` block, which is what a careful person would
+say is right. `golden_test.dart` runs `alignChapters` on each and compares every pair, its
+confident or uncertain flag, the unmatched text chapters and the summary sentence.
+
+| Fixture | Audio chapters | Text chapters | Matched | To check |
+| --- | --- | --- | --- | --- |
+| pride-and-prejudice | 63 | 64 | 61 | 0 |
+| alices-adventures-in-wonderland | 12 | 15 | 12 | 0 |
+| treasure-island | 34 | 42 | 34 | 0 |
+| a-tale-of-two-cities | 45 | 50 | 45 | 0 |
+| adventures-of-sherlock-holmes | 12 | 15 | 12 | 0 |
+| frankenstein | 29 | 31 | 29 | 0 |
+| a-christmas-carol | 6 | 8 | 5 | 0 |
+| grouped-sections | 4 | 11 | 3 | 3 |
+
+Today the aligner agrees with the expected mapping on every pair of all eight fixtures (205 audio
+chapters, 201 matched, 3 of them to check; `_knownDisagreements` in the test is empty). The
+unmatched audio chapters are the opening and end credits. Every scenario fixture next to them
+(`test/fixtures/chapter_matching/*.json`) passes too. Three real findings were fixed earlier (task
+3.27): `stave` as a chapter word, names contained in one another, and ranges. The
+`grouped-sections` fixture is marked `knownLimitation`: see the limits below.
+
+The same test file checks determinism (the same input 50 times, other list types, unrelated calls
+in between), that the matching code imports nothing from the network, plugin or IO layers, and the
+time budgets: 500 by 500 chapters in under 1 second when run alone (8 seconds under `make check`,
+which loads the machine; the median of five runs after a warm-up), and 1000 by 1000 in under 8
+seconds (30 under the gate).
+
+## Limits
+
+- **One to one only.** One audio chapter that reads several text chapters ("Chapters 1-3" as one
+  recording section), or two audio chapters for one text chapter, cannot be expressed. Only the
+  first chapter of a group is matched, flagged "to check", and the rest stay unmatched (the
+  `grouped-sections` fixture: 3 of 4 matched, 3 to check, 8 unmatched text chapters).
+- **Front and back matter** is recognised by English names only. A title the classifier misses is
+  treated as a body chapter and can shift or cost a match.
+- **Untitled or number-only chapters.** Files with no title are named from the file name.
+  Equal numbered titles on both sides match by number; "Chapter" repeated with no number matches by
+  rank; titles that carry nothing in common are matched by order only when both sides have the same
+  number of body chapters and no number contradicts, otherwise they stay unmatched.
+- **Multi-part works.** Part and chapter numbers must both agree where both titles state them.
+  A text numbered straight through against audio that restarts at 1 in each part (or the reverse)
+  disagrees and is not matched.
+- **Abridged audio, different editions.** Chapters missing from one side are skipped at the gap
+  penalty, but a different order, merged or split chapters, or a renumbered edition produce
+  "to check" rows or no match. A renumbered edition with equal names is flagged
+  (`kRenumberedScore`, below the threshold).
+- **Non-Latin titles.** Words of any script are compared as folded words and digits of other
+  scripts are read, but chapter words, number words and matter names are English only. A book in
+  another language matches by digits, Roman numerals and shared words, or by order.
+- **Size and speed.** Alignment is quadratic in the chapter count. Over 1000 chapters on a side the
+  match is by position and entirely "to check". Titles are cut at 512 characters and lists at 5000
+  chapters before storing.
+- **Known disagreements.** None with the fixtures today. That says nothing about books that are
+  not in the fixture set, which was written from memory.
+- **No position inside a chapter.** Matching claims chapters only; the summary and the review
+  screen never show a timestamp-to-text mapping and nothing is highlighted as spoken.
+
+## Not described here yet
+
+The estimated position inside a chapter (word-offset index, margin marker, auto-scroll, correction
+points, the whole-book estimate for a one-file audiobook without chapters) is tasks 3.15 to 3.26
+of `add-companion-texts`. Its scenarios are tagged `@wip` (`TXT-319`, `TXT-321`, `TXT-323`) and
+this page will cover it with task 3.26.
+
+## Tests and features
+
+- Feature files: `features/chapter-matching/` (`@domain` and `@widget`; the widget copies are
+  generated into `app/test/bdd/features/` by `tools/bdd/sync-features.sh`).
+- Domain steps: `packages/golpo_core/test/steps/chapter_matching_steps.dart`; widget steps:
+  `app/test/steps/`.
+- Unit tests: `packages/golpo_core/test/companion/matching/` (`normalise_test.dart`,
+  `matter_test.dart`, `align_test.dart`, `follow_test.dart`, `persist_test.dart`,
+  `audio_chapters_test.dart`, `golden_test.dart`); fixtures in
+  `packages/golpo_core/test/fixtures/chapter_matching/` (see its `README.md`).
+- Run everything with `make bdd`.

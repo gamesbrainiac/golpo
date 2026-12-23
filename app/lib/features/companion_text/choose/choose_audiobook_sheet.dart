@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/choose/choose_audiobook_port.dart';
 import 'package:golpo/features/companion_text/choose/choose_audiobook_strings.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
@@ -210,7 +211,7 @@ class _ChooseAudiobookSheetState extends ConsumerState<ChooseAudiobookSheet> {
               ?.showSnackBar(SnackBar(content: Text(message)));
           Navigator.of(context).pop();
         case LinkTextFailed(:final message):
-          _say(message);
+          _say(CompanionCardText.couldNotLink(message));
       }
     } finally {
       _busy = false;
@@ -267,9 +268,10 @@ class _ChooseAudiobookSheetState extends ConsumerState<ChooseAudiobookSheet> {
               ],
             ),
           ),
+          // Announced once by `_say`, not through a live region.
           if (_message != null)
             Semantics(
-              liveRegion: true,
+              container: true,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(

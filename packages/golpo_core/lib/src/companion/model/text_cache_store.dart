@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import '../../../library/import/import_file_system.dart';
 import '../ingest/limits.dart';
+import 'block_normaliser.dart';
 import 'text_cache_codec.dart';
 import 'text_model.dart';
 
@@ -91,7 +92,12 @@ final class TextCacheStore {
   /// longer cache. Throws [ImportIoException] for storage failures and
   /// [ArgumentError] for a document that breaks the model's rules (ids,
   /// limits), which is a converter bug.
-  Future<void> write(TextDocument document) async {
+  ///
+  /// Every block passes through [normaliseTextDocument] first (task 2.27):
+  /// this is the one place the EPUB, MOBI and TXT converters all write
+  /// through, so no converter can cache a block over the per-block limits.
+  Future<void> write(TextDocument original) async {
+    final document = normaliseTextDocument(original);
     _validate(document);
     await fileSystem.createDirectory(directory, recursive: true);
     await fileSystem.delete(_path(manifestName));
@@ -172,6 +178,15 @@ final class TextCacheStore {
         return TextChapterRebuildNeeded(
           TextCacheRebuildReason.corrupt,
           'chapter $index disagrees with the manifest',
+        );
+      }
+      // A block over the per-block limits was not written by the current
+      // converters (an older cache or a tampered one): rebuild, so the
+      // reader never lays it out (task 2.27).
+      if (!identical(normaliseChapter(chapter), chapter)) {
+        return TextChapterRebuildNeeded(
+          TextCacheRebuildReason.corrupt,
+          'chapter $index has a block over the per-block limits',
         );
       }
       return TextChapterReady(chapter);

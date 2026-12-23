@@ -377,6 +377,14 @@ context: |
     confirmation sheet and only for addresses `classifyExternalLink` allows (task
     add-companion-texts 2.26).
 
+  Owner decisions of 2026-12-23, binding:
+  - In portrait, while the player shows Text, the reader takes the cover square plus the title,
+    author and chapter area below it. The header, scrubber, transport buttons and the control row
+    stay where they are. Title and author are hidden while Text is on; the reader's own title row
+    carries the chapter. Landscape is unchanged (add-companion-texts 2.29).
+  - The Text tab's follow indicator and "Listen from this chapter" strip are at least 48 pt tall on
+    every platform (was 44), to meet the Android accessibility guideline (add-companion-texts 2.29).
+
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
     packages/golpo_core/      pure Dart domain logic, no Flutter imports

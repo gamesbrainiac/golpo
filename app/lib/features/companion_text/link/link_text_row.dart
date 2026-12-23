@@ -5,7 +5,8 @@ library;
 
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/link/link_text_strings.dart';
-import 'package:golpo_core/golpo_core.dart' show formatStorageSize;
+import 'package:golpo_core/golpo_core.dart'
+    show GolpoRadii, SearchStrings, formatStorageSize;
 import 'package:material_ui/material_ui.dart';
 
 /// Key of a plugin result row.
@@ -27,6 +28,9 @@ class LinkTextRow extends StatelessWidget {
     required this.inkKey,
     this.note,
     this.disabledReason,
+    this.offers,
+    this.badge,
+    this.language,
     super.key,
   });
 
@@ -43,6 +47,18 @@ class LinkTextRow extends StatelessWidget {
   /// A status the row carries besides its source ("on this device").
   final String? note;
 
+  /// Every format the result is offered in with its size ("EPUB 1.1 MB"),
+  /// read as one list; null for a text on the device (then [format] and
+  /// [sizeBytes] speak).
+  final List<String>? offers;
+
+  /// The language's name ("English"), shown and read after the author; null
+  /// leaves it out.
+  final String? language;
+
+  /// The badge words ("Free text"): shown as text and read last.
+  final String? badge;
+
   /// Why the row cannot be chosen, or null when it can.
   final String? disabledReason;
   final VoidCallback onTap;
@@ -54,22 +70,40 @@ class LinkTextRow extends StatelessWidget {
     final enabled = disabledReason == null;
     final shownTitle = CompanionCardText.clip(title);
     final shownAuthor = CompanionCardText.clip(author);
+    final offered = offers;
+    final shownLanguage = language == null || language!.isEmpty
+        ? null
+        : language;
     final details = [
       if (shownAuthor.isNotEmpty) shownAuthor,
-      format,
-      if (sizeBytes != null) formatStorageSize(sizeBytes!),
+      ?shownLanguage,
+      if (offered != null)
+        SearchStrings.people(offered)
+      else ...[
+        format,
+        if (sizeBytes != null) formatStorageSize(sizeBytes!),
+      ],
       source,
     ].join(' · ');
-    final spoken = LinkTextStrings.rowLabel(
-      title: shownTitle,
-      author: shownAuthor,
-      format: format,
-      sizeBytes: sizeBytes,
-      source: source,
-      note: [?note, ?disabledReason].isEmpty
-          ? null
-          : [?note, ?disabledReason].join(', '),
-    );
+    final extras = [?note, ?disabledReason, ?badge];
+    final spoken = offered != null
+        // A plugin result sits under its plugin's heading: the source is not
+        // repeated.
+        ? [
+            shownTitle,
+            if (shownAuthor.isNotEmpty) shownAuthor,
+            ?shownLanguage,
+            SearchStrings.people(offered),
+            ...extras,
+          ].join(', ')
+        : LinkTextStrings.rowLabel(
+            title: shownTitle,
+            author: shownAuthor,
+            format: format,
+            sizeBytes: sizeBytes,
+            source: source,
+            note: extras.isEmpty ? null : extras.join(', '),
+          );
     final muted = theme.colorScheme.onSurfaceVariant;
     return Semantics(
       button: true,
@@ -105,6 +139,23 @@ class LinkTextRow extends StatelessWidget {
                   Text(note!, style: theme.textTheme.labelMedium),
                 if (disabledReason != null)
                   Text(disabledReason!, style: theme.textTheme.labelMedium),
+                if (badge != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(color: theme.colorScheme.outline),
+                        borderRadius: BorderRadius.circular(GolpoRadii.sm),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        child: Text(badge!, style: theme.textTheme.labelSmall),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),

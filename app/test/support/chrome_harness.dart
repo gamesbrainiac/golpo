@@ -108,7 +108,12 @@ final class ChromeRig {
     this.textScale = 1,
     this.overrides = const [],
     this.textShown,
+    this.frame,
   });
+
+  /// Wraps the reader in other widgets (the layout tests' mock of a reader
+  /// that takes more of the player than the cover's area).
+  final Widget Function(Widget reader)? frame;
 
   /// The follow providers' overrides of a follow mode test; when given, they
   /// replace the default ones (no matches known, nothing playing).
@@ -203,13 +208,17 @@ final class ChromeRig {
             child: child!,
           ),
           home: Scaffold(
-            body: textShown == null
-                ? const ReaderScreenBody(bookId: chromeBook)
-                : ValueListenableBuilder<bool>(
-                    valueListenable: textShown!,
-                    builder: (_, shown, _) =>
-                        ReaderScreenBody(bookId: chromeBook, textShown: shown),
-                  ),
+            body: _framed(
+              textShown == null
+                  ? const ReaderScreenBody(bookId: chromeBook)
+                  : ValueListenableBuilder<bool>(
+                      valueListenable: textShown!,
+                      builder: (_, shown, _) => ReaderScreenBody(
+                        bookId: chromeBook,
+                        textShown: shown,
+                      ),
+                    ),
+            ),
           ),
         ),
       ),
@@ -220,6 +229,8 @@ final class ChromeRig {
       _controller = tester.widget<ReaderView>(view).controller;
     }
   }
+
+  Widget _framed(Widget reader) => frame?.call(reader) ?? reader;
 
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 8; i++) {

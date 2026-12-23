@@ -145,8 +145,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(_result(_gid, 'both'), findsOneWidget);
       expect(_result(_gid, 'txtonly'), findsNothing);
-      expect(find.textContaining('EPUB · 1.1 MB'), findsOneWidget);
-      expect(find.textContaining('TXT ·'), findsNothing);
+      expect(find.textContaining('EPUB 1.1 MB'), findsOneWidget);
+      expect(find.textContaining('TXT 8'), findsNothing);
     });
 
     testWidgets('a row is one sentence and plain text', (tester) async {
@@ -157,8 +157,8 @@ void main() {
       expect(find.text('<b>Bold</b> https://evil.example'), findsOneWidget);
       expect(
         tester.getSemantics(_result(_gid, 'm')).label,
-        '<b>Bold</b> https://evil.example, Bram Stoker, EPUB, 1.1 MB, '
-        '$_gutenberg',
+        '<b>Bold</b> https://evil.example, Bram Stoker, '
+        'EPUB 1.1 MB and TXT 860 KB, Free text',
       );
       handle.dispose();
     });
@@ -248,7 +248,7 @@ void main() {
       _port.downloadResult = const LinkTextFailed('Could not reach it.');
       await tester.tap(_result(_gid, 'g345'));
       await tester.pumpAndSettle();
-      expect(find.text('Could not reach it.'), findsOneWidget);
+      expect(find.text('Could not link: Could not reach it.'), findsOneWidget);
       expect(find.byKey(linkTextFieldKey), findsOneWidget);
     });
 

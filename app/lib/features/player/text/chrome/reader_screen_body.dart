@@ -9,11 +9,13 @@ import 'package:golpo/features/companion_text/companion_text_composition.dart'
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
+import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
+import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_states.dart';
@@ -50,6 +52,10 @@ const readerNoTextKey = ValueKey('reader-no-text');
 
 /// The smallest touch target of the chrome buttons.
 const double _minTarget = 48;
+
+/// The most of the slot's height the chrome (title, indicator, notes and
+/// the action) may take before it scrolls.
+const double _chromeShare = 0.55;
 
 /// The reader of the text linked to [bookId].
 class ReaderScreenBody extends ConsumerWidget {
@@ -213,6 +219,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     _followState = _follow.state;
     _commands = _follow.commands.listen(_onJump);
     _states = _follow.states.listen((state) {
+      _announceIndicator(_followState.indicator, state.indicator);
       _followState = state;
       _rebuild();
     });
@@ -383,8 +390,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       logCompanionTextProblem('A follow move failed', e);
     }
     // The chrome says "Chapter N, title" once for a move it sees; a move the
-    // follow machine did not mark as announced is not said at all.
-    if (!jump.announce) {
+    // follow machine did not mark as announced is not said at all, except the
+    // jump of the user's own tap on the indicator, which the toggle cannot
+    // describe: where the text went is said once.
+    if (!jump.announce && jump.reason != FollowJumpReason.toggle) {
       _spoken = _controller.currentChapter ?? jump.textChapter;
     }
     if (mounted) _follow.jumpSettled(jump.id);
@@ -411,11 +420,55 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     }
   }
 
+  /// The user's own tap on the indicator is read by the toggle itself.
+  bool _tapping = false;
+
+  /// Following ending by a scroll or a link is said once, politely; the tap
+  /// is not (the focused toggle reads its new state), and nothing is said
+  /// while the Text tab is hidden.
+  void _announceIndicator(FollowIndicator before, FollowIndicator now) {
+    if (_tapping || !widget.textShown || !mounted) return;
+    if (before.on && !now.on && now.enabled) {
+      announceToScreenReader(context, '${now.label}, off');
+    }
+  }
+
   void _onIndicator() {
     try {
+      _tapping = true;
       _follow.indicatorTapped();
     } on Object catch (e) {
       logCompanionTextProblem('The follow toggle failed', e);
+    } finally {
+      // The state arrives as a stream event, queued before this microtask.
+      scheduleMicrotask(() => _tapping = false);
+    }
+  }
+
+  bool _listening = false;
+
+  /// "Listen from this chapter": sets following BEFORE the audio moves (so
+  /// the audio chapter change that follows issues no second jump and the
+  /// reader stays where it is), then asks the engine's chapter navigation to
+  /// go to the start of [audioChapter]. The play state is the engine's to
+  /// keep. Announced once, by the engine's landing chapter.
+  Future<void> _listenFrom(int audioChapter) async {
+    if (_listening) return;
+    _listening = true;
+    try {
+      final port = ref.read(listenFromPortProvider);
+      final announce = announcerFor(context);
+      final loaded = await port.loadedBookId();
+      if (!mounted) return;
+      // The reader only shows the playing book's text; never move another.
+      if (loaded != widget.bookId) return;
+      _follow.listenFromChapter(audioChapter);
+      final text = await port.seekToChapter(audioChapter);
+      if (text != null) announce(text);
+    } on Object catch (e) {
+      logCompanionTextProblem('Listen from this chapter failed', e);
+    } finally {
+      _listening = false;
     }
   }
 
@@ -450,6 +503,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   void _speakChapter() {
     final chapter = _chapter;
     if (!mounted || chapter == null || chapter == _spoken) return;
+    // Nothing is said while the cover is showing.
+    if (!widget.textShown) return;
     _spoken = chapter;
     announceToScreenReader(
       context,
@@ -465,6 +520,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     final title = readerPlainTitle(chapters[chapter].title);
     return title.isEmpty ? 'Chapter ${chapter + 1}' : title;
   }
+
+  String _chapterLabel(int? chapter) =>
+      chapter == null ? '' : 'Chapter ${chapter + 1}, ${_titleOf(chapter)}';
 
   String get _shownTitle {
     final chapter = _chapter;
@@ -561,36 +619,86 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
         .watch(followMatchesProvider(widget.bookId))
         .hasValue;
     final note = matchesKnown ? _followState.note : null;
-    return Column(
-      children: [
-        _Chrome(
-          title: _shownTitle,
-          indicator: matchesKnown ? _followState.indicator : null,
-          onIndicator: _onIndicator,
-          onContents: _source == null ? null : _openContents,
-          onAppearance: () => unawaited(showReaderAppearanceSheet(context)),
-        ),
-        if (note != null) FollowNote(text: note),
-        Expanded(
-          child: ReaderHost(
-            key: ValueKey('host-${widget.link.textId}-$_attempt'),
-            open: _open,
-            appearance: appearance,
-            launcher: ref.watch(externalLinkLauncherProvider),
-            controller: _controller,
-            initialLocation: _restore,
-            onLocationChanged: _onLocation,
-            onChapterChanged: _onChapter,
-            onUserScroll: _onUserScroll,
-            onUserNavigated: _onUserNavigated,
-            missingFileAction: fixLabel,
-            onFixMissingFile: () => unawaited(_fixMissing()),
-            onUnlink: () =>
-                unawaited(unlinkFromReader(context, ref, widget.bookId)),
-            external: _externalFor(card),
+    final offer = listenFromOffer(
+      shown: _chapter,
+      playing: _followState.audioChapter,
+      matches: ref.watch(followMatchesProvider(widget.bookId)).value,
+    );
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        children: [
+          // At large text sizes in a small slot the chrome may take at most
+          // this share of the height and scrolls inside it, so the text is
+          // never squeezed to nothing and nothing overflows.
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: box.hasBoundedHeight
+                  ? box.maxHeight * _chromeShare
+                  : double.infinity,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  // The chrome sits over the reading column, not at the far
+                  // edges of a wide pane (task 2.17).
+                  ReaderColumnFrame(
+                    appearance: appearance,
+                    child: _Chrome(
+                      title: _shownTitle,
+                      indicator: matchesKnown ? _followState.indicator : null,
+                      onIndicator: _onIndicator,
+                      onContents: _source == null ? null : _openContents,
+                      onAppearance: () =>
+                          unawaited(showReaderAppearanceSheet(context)),
+                    ),
+                  ),
+                  if (note != null) FollowNote(text: note),
+                  switch (offer) {
+                    ListenFromAction(:final audioChapter) => ReaderColumnFrame(
+                      appearance: appearance,
+                      child: Padding(
+                        padding: const EdgeInsetsDirectional.only(
+                          start: GolpoSpacing.screenPadding,
+                          end: GolpoSpacing.sm,
+                        ),
+                        child: ListenFromChapterButton(
+                          key: listenFromChapterKey,
+                          chapterLabel: _chapterLabel(_chapter),
+                          onTap: () => unawaited(_listenFrom(audioChapter)),
+                        ),
+                      ),
+                    ),
+                    ListenFromUnmatched() => const FollowNote(
+                      text: noMatchingAudioNote,
+                      noteKey: noAudioNoteKey,
+                    ),
+                    ListenFromNothing() => const SizedBox.shrink(),
+                  },
+                ],
+              ),
+            ),
           ),
-        ),
-      ],
+          Expanded(
+            child: ReaderHost(
+              key: ValueKey('host-${widget.link.textId}-$_attempt'),
+              open: _open,
+              appearance: appearance,
+              launcher: ref.watch(externalLinkLauncherProvider),
+              controller: _controller,
+              initialLocation: _restore,
+              onLocationChanged: _onLocation,
+              onChapterChanged: _onChapter,
+              onUserScroll: _onUserScroll,
+              onUserNavigated: _onUserNavigated,
+              missingFileAction: fixLabel,
+              onFixMissingFile: () => unawaited(_fixMissing()),
+              onUnlink: () =>
+                  unawaited(unlinkFromReader(context, ref, widget.bookId)),
+              external: _externalFor(card),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

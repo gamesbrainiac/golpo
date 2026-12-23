@@ -22,6 +22,7 @@ abstract final class LinkTextStrings {
   static const openPlugins = 'Settings, Plugins';
   static const offlineNote =
       'You are offline. Texts already on this device can still be linked.';
+  static const freeText = 'Free text';
   static const tooLarge = 'Larger than the 100 MB limit';
   static const retryDownload = 'That did not work. Try again.';
   static const sourceUnavailable =

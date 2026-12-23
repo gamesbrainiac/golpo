@@ -770,7 +770,7 @@ void main() {
         ),
         (
           'https://\u0430pple.com/',
-          'Site: \u0430pple.com',
+          'Site: xn--pple-43d.com',
           'The site name mixes letters',
         ),
         ('https://evil.example\\@good.example/', 'Site: evil.example', null),
@@ -845,7 +845,7 @@ void main() {
 
     testWidgets(
       'a host with a look-alike slash is shown in the form the browser '
-      'opens (skipped: FINDING TXT-220-3)',
+      'opens, or the link is refused (TXT-220-3)',
       (tester) async {
         // FINDING TXT-220-3 (low, spoofing): the sheet shows a host written
         // in other characters as those characters, with the "international
@@ -871,11 +871,14 @@ void main() {
         );
         await rig.pump(tester);
         await rig.tapText(tester, '[slash]');
-        final line = tester.widget<Text>(find.textContaining('Site: ')).data!;
-        expect(line, isNot(contains('\u2215')));
-        expect(line, startsWith('Site: xn--'));
+        // Task 2.28: the encoder cannot say what a browser makes of U+2215
+        // in a host, so the link is refused (the finding allows "or refuse"):
+        // no sheet, so no host line that could mislead, and nothing launched.
+        expect(find.byType(ExternalLinkSheet), findsNothing);
+        expect(find.textContaining('Site: '), findsNothing);
+        expect(find.textContaining('\u2215'), findsNothing);
+        expect(rig.launches, isEmpty);
       },
-      skip: true,
     );
 
     testWidgets('the longest allowed address is shown in full', (tester) async {
@@ -1012,29 +1015,24 @@ void main() {
           ],
         ],
         true,
-        // FINDING TXT-220-1 (medium, denial of service): laying out this one
-        // paragraph blocks the UI isolate for 30 to 50 s (measured 32 s and
-        // 47 s on the host). The converter allows it: up to
-        // CompanionTextLimits.maxXhtmlElements (250,000) elements per
-        // document and maxNodesPerChapter (1,000,000) nodes, with no cap per
-        // paragraph. Reproduce: remove this skip and run
-        // `fvm flutter test test/features/player/text/security_test.dart
-        // --plain-name "styled spans"`.
-        'FINDING TXT-220-1: 100,000 spans in one paragraph block the UI '
-            'for 30+ s; no per-paragraph span cap (lead to fix)',
+        // FINDING TXT-220-1 (fixed by task 2.27): this paragraph blocked the
+        // UI isolate for 30 to 50 s. The converters now split a block over
+        // CompanionTextLimits.maxSpansPerBlock before caching, and the
+        // reader builds at most that many spans of one block (the rest is
+        // plain text), as here, where the model reaches the reader directly.
+        null,
       ),
       (
         'a paragraph of 20,000 links with a screen reader on',
         () => links(20000),
         true,
-        // FINDING TXT-220-2 (medium, denial of service, worse for screen
-        // reader users): with semantics on, one paragraph of 20,000 links
-        // blocks the UI isolate for 3 min 40 s (4 s with semantics off):
-        // every link is its own semantics node of the paragraph. Reproduce:
-        // remove this skip and run with --plain-name "screen reader on".
-        'FINDING TXT-220-2: 20,000 links in one paragraph block the UI for '
-            'minutes with semantics on; no per-paragraph link cap (lead to '
-            'fix)',
+        // FINDING TXT-220-2 (fixed by task 2.27): with semantics on this
+        // paragraph blocked the UI isolate for 3 min 40 s, every link being
+        // a semantics node. The converters split a block over
+        // CompanionTextLimits.maxLinksPerBlock, and the reader makes at most
+        // that many links of one block (later ones are plain text and the
+        // paragraph's hint says so).
+        null,
       ),
     ];
     for (final (what, spans, semantics, skip) in cases) {

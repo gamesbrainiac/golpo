@@ -63,6 +63,12 @@ final class ReaderEnv extends InheritedWidget {
       old.onLink != onLink;
 }
 
+/// The screen-reader hint of a block with more links than
+/// `CompanionTextLimits.maxLinksPerBlock`, whose later links are plain text.
+const String readerLinksAsTextHint =
+    'This paragraph has too many links; the later ones are shown as plain '
+    'text.';
+
 /// The plain-text character that stands for a first-line indent: a zero-width
 /// space whose letter spacing is the indent. It takes one offset in the
 /// paragraph's text, which [readerIndentChars] tells position code to skip.
@@ -128,6 +134,19 @@ class ReaderBlockView extends StatefulWidget {
 class _ReaderBlockViewState extends State<ReaderBlockView> {
   final List<TapGestureRecognizer> _recognizers = [];
 
+  // Defence in depth for a block over the per-block limits (task 2.27): the
+  // converters split such blocks before caching and the cache read refuses
+  // one, but a model handed to the reader directly is bounded here too. One
+  // block never builds more than `maxSpansPerBlock` spans (the rest of the
+  // text is one plain span: nothing is lost, the style of the excess is) or
+  // more than `maxLinksPerBlock` links (later links are plain text, so with
+  // a screen reader on the paragraph has at most that many link nodes; the
+  // paragraph's hint says so). Counted per build of this block, table cells
+  // together.
+  int _spansLeft = 0;
+  int _linksLeft = 0;
+  bool _linksAsText = false;
+
   void _disposeRecognizers() {
     for (final r in _recognizers) {
       r.dispose();
@@ -144,6 +163,9 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
   @override
   Widget build(BuildContext context) {
     _disposeRecognizers();
+    _spansLeft = CompanionTextLimits.maxSpansPerBlock;
+    _linksLeft = CompanionTextLimits.maxLinksPerBlock;
+    _linksAsText = false;
     final env = ReaderEnv.of(context);
     final block = widget.block;
     final layout = block.layout;
@@ -164,6 +186,9 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
             ? env.styles.paragraphSpacing * 0.8
             : 0);
     Widget content = _content(context, env, block);
+    if (_linksAsText) {
+      content = Semantics(hint: readerLinksAsTextHint, child: content);
+    }
     if (block is! ParagraphBlock && block is! HeadingBlock) {
       // Alignment of a box block (image, rule, preformatted, table); quotes
       // and lists fill the column.
@@ -209,7 +234,29 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     ReaderEnv env,
     List<TextSpanNode> nodes, [
     GestureRecognizer? tap,
-  ]) => [for (final node in nodes) _node(env, node, tap)];
+  ]) {
+    final out = <InlineSpan>[];
+    for (var i = 0; i < nodes.length; i++) {
+      if (_spansLeft <= 0) {
+        // Over the span limit: the rest of this list as one plain span.
+        final rest = StringBuffer();
+        for (var k = i; k < nodes.length; k++) {
+          rest.write(nodes[k].plainText);
+        }
+        out.add(_run(rest.toString(), tap));
+        break;
+      }
+      _spansLeft--;
+      out.add(_node(env, nodes[i], tap));
+    }
+    return out;
+  }
+
+  TextSpan _run(String text, GestureRecognizer? tap) => TextSpan(
+    text: text,
+    recognizer: tap,
+    mouseCursor: tap == null ? null : SystemMouseCursors.click,
+  );
 
   // A tap recognizer belongs to the spans that hold the text (the deepest
   // span at a position answers the hit test), so a link hands its recognizer
@@ -217,11 +264,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
   InlineSpan _node(ReaderEnv env, TextSpanNode node, [GestureRecognizer? tap]) {
     switch (node) {
       case TextRun(:final text):
-        return TextSpan(
-          text: text,
-          recognizer: tap,
-          mouseCursor: tap == null ? null : SystemMouseCursors.click,
-        );
+        return _run(text, tap);
       case LineBreakSpan():
         return const TextSpan(text: '\n');
       case StyledSpan(:final style, :final children):
@@ -250,7 +293,11 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
             children: kids,
           ),
         };
+      case LinkSpan() || NoteReferenceSpan() when _linksLeft <= 0:
+        _linksAsText = true;
+        return _run(node.plainText, tap);
       case LinkSpan(:final target, :final children):
+        _linksLeft--;
         final link = env.styles.link;
         return TextSpan(
           style: TextStyle(
@@ -261,6 +308,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
           children: _nodes(env, children, _recognizer(env, target)),
         );
       case NoteReferenceSpan(:final target, :final children):
+        _linksLeft--;
         final marker = env.styles.footnoteMarker;
         return TextSpan(
           style: TextStyle(
@@ -281,6 +329,23 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     return r;
   }
 
+  // A run longer than `maxUnbrokenRunChars` costs the line breaker time
+  // that grows with the square of its length (a 200,000 character word took
+  // 4.5 s). The converters cut such runs; a block that still has one is laid
+  // out as one line the reader scrolls sideways (one line of 200,000
+  // characters lays out in about 50 ms), so the text and its offsets stay
+  // whole.
+  bool _overlongRun(TextBlock block) {
+    const max = CompanionTextLimits.maxUnbrokenRunChars;
+    final text = block.plainText;
+    return text.length > max && longestUnbrokenRun(text) > max;
+  }
+
+  Widget _unbroken(TextBlock block, Widget text) {
+    if (!_overlongRun(block)) return text;
+    return SingleChildScrollView(scrollDirection: Axis.horizontal, child: text);
+  }
+
   Widget _textTap(Widget child) {
     final tap = widget.onTextTap;
     if (tap == null) return child;
@@ -296,18 +361,22 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     switch (block) {
       case ParagraphBlock():
         return _textTap(
-          Text.rich(
-            _spans(
-              env,
-              block.spans,
-              widget.base,
-              indent: resolveIndent(
-                block.layout,
-                unit: env.insetUnit,
-                columnWidth: env.columnWidth,
+          _unbroken(
+            block,
+            Text.rich(
+              _spans(
+                env,
+                block.spans,
+                widget.base,
+                indent: resolveIndent(
+                  block.layout,
+                  unit: env.insetUnit,
+                  columnWidth: env.columnWidth,
+                ),
               ),
+              textAlign: _textAlign(block.layout.alignment),
+              softWrap: !_overlongRun(block),
             ),
-            textAlign: _textAlign(block.layout.alignment),
           ),
         );
       case HeadingBlock():
@@ -316,18 +385,22 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
           header: true,
           headingLevel: level,
           child: _textTap(
-            Text.rich(
-              _spans(
-                env,
-                block.spans,
-                styles.heading(level),
-                indent: resolveIndent(
-                  block.layout,
-                  unit: env.insetUnit,
-                  columnWidth: env.columnWidth,
+            _unbroken(
+              block,
+              Text.rich(
+                _spans(
+                  env,
+                  block.spans,
+                  styles.heading(level),
+                  indent: resolveIndent(
+                    block.layout,
+                    unit: env.insetUnit,
+                    columnWidth: env.columnWidth,
+                  ),
                 ),
+                textAlign: _textAlign(block.layout.alignment),
+                softWrap: !_overlongRun(block),
               ),
-              textAlign: _textAlign(block.layout.alignment),
             ),
           ),
         );

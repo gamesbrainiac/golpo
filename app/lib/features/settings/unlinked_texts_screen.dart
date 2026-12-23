@@ -222,6 +222,7 @@ class _UnlinkedBodyState extends ConsumerState<_UnlinkedBody> {
       UnlinkedOutcome.failed =>
         'Could not link "${text.title}". Nothing changed.',
     });
+    if (outcome != UnlinkedOutcome.failed) _focusAnchorAfterFrame();
   });
 
   @override
