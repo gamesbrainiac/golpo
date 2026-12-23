@@ -522,6 +522,8 @@ agents:
   txt-313: { model: sonnet, role: builder }
   txt-129: { model: sonnet, role: builder }
   txt-314: { model: sonnet, role: builder }
+  txt-229: { model: sonnet, role: builder }
+  txt-315: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -924,12 +926,12 @@ Log:
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
 status: doing
 agent: fnd-304
-lease: 2026-12-23T02:02:51Z
+lease: 2026-12-23T04:51:41Z
 depends: FND-303, FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-23T01:17:51Z
+updated: 2026-12-23T04:06:41Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.4. Model tier: sonnet.
 
@@ -941,6 +943,8 @@ Log:
 - 2026-12-23T00:18:36Z fnd-304: claimed
 - 2026-12-23T00:19:02Z fnd-304: heartbeat
 - 2026-12-23T01:17:51Z fnd-304: heartbeat
+- 2026-12-23T03:44:09Z fnd-304: heartbeat
+- 2026-12-23T04:06:41Z fnd-304: heartbeat
 
 ### FND-305 Pre-warm pub, `flutter precache` artifacts and the app's Gradle dependency cache in an image layer keyed on `pubspec.lock` and the Gradle wrapper and build files
 status: backlog
@@ -13313,17 +13317,28 @@ Log:
 - 2026-12-23T02:39:13Z txt-314: done
 
 ### TXT-315 Add scenarios for the estimated position to `features/chapter-matching/*.feature` mirroring every new chapter-matching requirement (estimate, index, auto-scroll, marker, manual scroll, correction points, durability, listen from about here, boundaries, accessibility) with failing step definitions tagged `@wip <task-id>` and a fixture book with known word counts
-status: backlog
+status: done
+agent: txt-315
 depends: TXT-314
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T04:41:21Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every new @chapter-matching scenario red, none undefined, and the traceability check passes
-- [ ] `make check` passes
+- [x] make bdd shows every new @chapter-matching scenario red, none undefined, and the traceability check passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T04:03:26Z txt-315: claimed
+- 2026-12-23T04:23:20Z txt-315: heartbeat
+- 2026-12-23T04:41:20Z txt-315: claimed
+- 2026-12-23T04:41:21Z txt-315: checked acceptance item 1
+- 2026-12-23T04:41:21Z txt-315: checked acceptance item 2
+- 2026-12-23T04:41:21Z txt-315: Wrote 35 estimate scenarios (deferred TXT-316..324) with stubs and estimate-book fixture; make check green
+- 2026-12-23T04:41:21Z txt-315: done
 
 ### TXT-316 Build the word-offset index at link time in `packages/golpo_core/lib/src/companion/position/word_index.dart`: counted words per block and chapter, front and back matter excluded, stored as `chapters/words.json` with the link and rebuilt with the cache
 status: backlog
@@ -15504,11 +15519,17 @@ Log:
 - 2026-12-23T02:33:16Z txt-129: done
 
 ### TXT-229 In portrait let the Text tab take the cover square plus the titles area; update design D10 and the text-reader spec; raise the follow indicator and Listen strip to 48 pt; verify: layout_test.dart passes with updated portrait goldens; model sonnet; owner decisions 2026-12-23
-status: backlog
+status: done
+agent: txt-229
 depends: TXT-217,TXT-313
 group: add-companion-texts
-updated: 2026-12-23T03:43:14Z
+updated: 2026-12-23T04:39:09Z
 
 Log:
 - 2026-12-23T03:43:14Z lead: added by lead
+- 2026-12-23T03:43:56Z txt-229: claimed
+- 2026-12-23T03:44:15Z txt-229: heartbeat
+- 2026-12-23T04:20:41Z txt-229: heartbeat
+- 2026-12-23T04:39:09Z txt-229: portrait Text takes cover square plus titles area; 48 pt follow chrome; goldens, tests, D10, spec updated
+- 2026-12-23T04:39:09Z txt-229: done
 
