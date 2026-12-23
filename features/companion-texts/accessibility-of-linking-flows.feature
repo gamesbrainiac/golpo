@@ -7,7 +7,7 @@ Feature: Accessibility of linking flows
     Given a screen reader is on
     And the Link a text screen shows the text result "Dracula" by "Bram Stoker" in "English" from "Project Gutenberg" in the formats "EPUB 1.1 MB and TXT 800 KB"
     When a screen reader focuses the text result "Dracula"
-    Then it reads "Dracula, Bram Stoker, EPUB 1.1 MB and TXT 800 KB, Free text" as one phrase
+    Then it reads "Dracula, Bram Stoker, English, EPUB 1.1 MB and TXT 800 KB, Free text" as one phrase
 
   Scenario: Outcome announced
     Given a screen reader is on

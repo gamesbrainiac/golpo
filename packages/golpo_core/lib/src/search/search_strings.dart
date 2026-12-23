@@ -28,6 +28,47 @@ abstract final class SearchStrings {
     TextFormat.txt => 'TXT',
   };
 
+  static const _languageNames = {
+    'ar': 'Arabic',
+    'bn': 'Bengali',
+    'ca': 'Catalan',
+    'cs': 'Czech',
+    'da': 'Danish',
+    'de': 'German',
+    'el': 'Greek',
+    'en': 'English',
+    'eo': 'Esperanto',
+    'es': 'Spanish',
+    'fi': 'Finnish',
+    'fr': 'French',
+    'he': 'Hebrew',
+    'hi': 'Hindi',
+    'hu': 'Hungarian',
+    'it': 'Italian',
+    'ja': 'Japanese',
+    'ko': 'Korean',
+    'la': 'Latin',
+    'nl': 'Dutch',
+    'no': 'Norwegian',
+    'pl': 'Polish',
+    'pt': 'Portuguese',
+    'ru': 'Russian',
+    'sv': 'Swedish',
+    'tr': 'Turkish',
+    'uk': 'Ukrainian',
+    'zh': 'Chinese',
+  };
+
+  /// The name a screen shows and reads for a BCP 47 [tag] ("en" is
+  /// "English"; "pt-BR" is "Portuguese": the region is not said). Null for a
+  /// missing, empty or unknown tag, so the caller leaves the language out
+  /// and never speaks a raw tag.
+  static String? languageName(String? tag) {
+    if (tag == null) return null;
+    final primary = tag.split(RegExp('[-_]')).first.toLowerCase();
+    return _languageNames[primary];
+  }
+
   /// The name of the text section of a plugin that also has an audiobook
   /// section: "Project Gutenberg texts".
   static String textSection(String pluginName) => '$pluginName texts';

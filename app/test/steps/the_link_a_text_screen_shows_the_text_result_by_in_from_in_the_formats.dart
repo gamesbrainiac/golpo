@@ -9,8 +9,7 @@ import '../support/search_harness.dart';
 /// Usage: the Link a text screen shows the text result {'Dracula'} by {'Bram Stoker'} in {'English'} from {'Project Gutenberg'} in the formats {'EPUB 1.1 MB and TXT 800 KB'}
 ///
 /// The result is offered by the plugin in [formats] ("EPUB 1.1 MB and TXT 800
-/// KB"). The language is set on the text item; the search result of the core
-/// does not carry it yet, so it is not read (reported on task TXT-123).
+/// KB"). [language] is the language's name; the text item holds its tag.
 Future<void> theLinkATextScreenShowsTheTextResultByInFromInTheFormats(
   WidgetTester tester,
   String title,
@@ -29,7 +28,7 @@ Future<void> theLinkATextScreenShowsTheTextResultByInFromInTheFormats(
       id: 'g1',
       title: title,
       authors: [author],
-      language: 'en',
+      language: _tagOf(language),
       formats: offers,
     ),
   ]);
@@ -50,3 +49,10 @@ TextFormatOffer _offer(String text) {
     sizeBytes: (double.parse(parts[1]) * unit).round(),
   );
 }
+
+/// The BCP 47 tag of a language name used in a scenario.
+String _tagOf(String name) => switch (name) {
+  'English' => 'en',
+  'German' => 'de',
+  _ => throw ArgumentError('Unknown language in a scenario: $name'),
+};

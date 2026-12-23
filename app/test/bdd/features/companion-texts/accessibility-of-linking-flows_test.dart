@@ -34,7 +34,7 @@ void main() {
       await aScreenReaderFocusesTheTextResult(tester, 'Dracula');
       await itReadsAsOnePhrase(
         tester,
-        'Dracula, Bram Stoker, EPUB 1.1 MB and TXT 800 KB, Free text',
+        'Dracula, Bram Stoker, English, EPUB 1.1 MB and TXT 800 KB, Free text',
       );
     });
     testWidgets('''Outcome announced''', (tester) async {

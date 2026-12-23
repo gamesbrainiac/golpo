@@ -30,6 +30,7 @@ class LinkTextRow extends StatelessWidget {
     this.disabledReason,
     this.offers,
     this.badge,
+    this.language,
     super.key,
   });
 
@@ -51,6 +52,10 @@ class LinkTextRow extends StatelessWidget {
   /// [sizeBytes] speak).
   final List<String>? offers;
 
+  /// The language's name ("English"), shown and read after the author; null
+  /// leaves it out.
+  final String? language;
+
   /// The badge words ("Free text"): shown as text and read last.
   final String? badge;
 
@@ -66,8 +71,12 @@ class LinkTextRow extends StatelessWidget {
     final shownTitle = CompanionCardText.clip(title);
     final shownAuthor = CompanionCardText.clip(author);
     final offered = offers;
+    final shownLanguage = language == null || language!.isEmpty
+        ? null
+        : language;
     final details = [
       if (shownAuthor.isNotEmpty) shownAuthor,
+      ?shownLanguage,
       if (offered != null)
         SearchStrings.people(offered)
       else ...[
@@ -83,6 +92,7 @@ class LinkTextRow extends StatelessWidget {
         ? [
             shownTitle,
             if (shownAuthor.isNotEmpty) shownAuthor,
+            ?shownLanguage,
             SearchStrings.people(offered),
             ...extras,
           ].join(', ')

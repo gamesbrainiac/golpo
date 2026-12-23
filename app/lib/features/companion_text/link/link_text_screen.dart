@@ -627,6 +627,7 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
                           formatStorageSize(o.sizeBytes!),
                       ].join(' '),
                 ],
+                language: SearchStrings.languageName(row.result.language),
                 badge: LinkTextStrings.freeText,
                 disabledReason:
                     size != null && size > CompanionTextLimits.maxFileBytes

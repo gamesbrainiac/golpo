@@ -818,6 +818,7 @@ void main() {
       id: id,
       title: title,
       authors: const ['Bram Stoker'],
+      language: 'en',
       formats: const [
         TextFormatOffer(format: TextFormat.epub, sizeBytes: 1100000),
         TextFormatOffer(format: TextFormat.txt, sizeBytes: 800000),
@@ -840,7 +841,7 @@ void main() {
         'Already on this device',
         'Emma, Bram Stoker, EPUB, 1.2 MB, Added from this device',
         '$gutenberg, 1 result',
-        'Dracula, Bram Stoker, EPUB 1.1 MB and TXT 800 KB, Free text',
+        'Dracula, Bram Stoker, English, EPUB 1.1 MB and TXT 800 KB, Free text',
       ], 'link screen');
       final headers = [
         for (final d in _traversal(tester))

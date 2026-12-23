@@ -24,6 +24,7 @@ final class SearchResultVm {
     this.libraryMatch,
     this.formats = const [],
     this.formatOffers = const [],
+    this.language,
   });
 
   /// From a validated text item: the "Free text" badge, the offered formats
@@ -41,6 +42,7 @@ final class SearchResultVm {
             SearchStrings.formatName(offer.format),
         ]),
         formatOffers: List.unmodifiable(item.formats),
+        language: item.language,
       );
 
   /// From a validated plugin item (the validator already dropped price items
@@ -99,6 +101,10 @@ final class SearchResultVm {
   /// the plugin's order; empty for an audiobook row.
   final List<TextFormatOffer> formatOffers;
 
+  /// The text's canonical BCP 47 tag ("en"), null when the plugin gave none;
+  /// always null on a non-text row. Say it with [SearchStrings.languageName].
+  final String? language;
+
   /// Whether this row is a text result.
   bool get isText => source.kind == SearchSourceKind.text;
 
@@ -134,6 +140,7 @@ final class SearchResultVm {
     libraryMatch: match.kind,
     formats: formats,
     formatOffers: formatOffers,
+    language: language,
   );
 
   /// The row's accessibility label: title, authors, source and badge, each
@@ -164,7 +171,8 @@ final class SearchResultVm {
       _same(other.formats, formats) &&
       _same(other.formatOffers, formatOffers) &&
       other.libraryBookId == libraryBookId &&
-      other.libraryMatch == libraryMatch;
+      other.libraryMatch == libraryMatch &&
+      other.language == language;
 
   @override
   int get hashCode => Object.hash(
@@ -181,6 +189,7 @@ final class SearchResultVm {
     Object.hashAll(formatOffers),
     libraryBookId,
     libraryMatch,
+    language,
   );
 
   @override
