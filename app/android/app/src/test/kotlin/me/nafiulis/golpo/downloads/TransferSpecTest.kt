@@ -64,6 +64,64 @@ class TransferSpecTest {
         refused(args(s) { remove("partFile") })
     }
 
+    /**
+     * The SRD-316 device defect: Android's filesDir is `/data/user/0/<pkg>`,
+     * a symlink to `/data/data/<pkg>`. Dart spells the part file with the
+     * symlink, the engine's root is canonical; the same file must pass.
+     */
+    @Test
+    fun theDartSpellingOfASymlinkedRootIsAccepted() {
+        val real = temp.newFolder("data", "data", "pkg", "files")
+        val userDir = File(temp.root, "user")
+        userDir.mkdirs()
+        val link = File(userDir, "0").toPath()
+        try {
+            java.nio.file.Files.createSymbolicLink(link, File(temp.root, "data/data").toPath())
+        } catch (e: Exception) {
+            return // No symlinks on this file system.
+        }
+        val dartFilesDir = File(link.toFile(), "pkg/files")
+        val staging = StagingDirectory(File(dartFilesDir, "Downloads"))
+        assertEquals(File(real, "Downloads").canonicalFile, staging.root)
+        val claimed = File(dartFilesDir, "Downloads/entry-1/0.part").path
+        val spec = TransferSpec.parse(args(staging) { put("partFile", claimed) }, staging)
+        assertEquals(File(real, "Downloads/entry-1/0.part").canonicalPath, spec.partFile.path)
+        // Still exactly that file: another entry or a dot segment is refused.
+        refused(args(staging) { put("partFile", File(dartFilesDir, "Downloads/entry-2/0.part").path) }, staging)
+        refused(args(staging) { put("partFile", File(dartFilesDir, "Downloads/./entry-1/0.part").path) }, staging)
+        refused(args(staging) { put("partFile", File(dartFilesDir, "x/../Downloads/entry-1/0.part").path) }, staging)
+    }
+
+    @Test
+    fun redirectLocationsWithCharactersUriRefusesStillResolve() {
+        val base = java.net.URI("https://archive.org/download/item/a.mp3")
+        assertEquals(
+            "https://ia800.us.archive.org/1/items/item/a%7Cb.mp3",
+            UrlRules.resolve(base, "https://ia800.us.archive.org/1/items/item/a|b.mp3").toString(),
+        )
+        assertEquals(
+            "https://archive.org/download/item/b%C3%BC.mp3",
+            UrlRules.resolve(base, "b\u00fc.mp3").toString(),
+        )
+        assertEquals("https://archive.org/x?y=1", UrlRules.resolve(base, "/x?y=1").toString())
+        // A host that would need encoding stays refused.
+        val uri = UrlRules.parse("https://b\u00fccher.example/")!!
+        assertTrue(UrlRules.check(uri, Allowlist.parse(listOf("xn--bcher-kva.example"))!!) is UrlDecision.Refused)
+    }
+
+    @Test
+    fun logLinesCarryNoPathsQueriesOrSecrets() {
+        val line = TransferLog.describe(
+            java.io.FileNotFoundException("/data/user/0/pkg/files/Downloads/e/0.part: open failed: EACCES"),
+        )
+        assertFalse(line, line.contains("/data"))
+        assertTrue(line, line.startsWith("FileNotFoundException"))
+        val q = TransferLog.clean("GET https://archive.org/a.mp3?token=abc failed")
+        assertFalse(q, q.contains("token") || q.contains("abc") || q.contains("a.mp3"))
+        val auth = TransferLog.clean("header Authorization: Bearer xyz")
+        assertFalse(auth, auth.contains("xyz"))
+    }
+
     @Test
     fun hostileEntryIdsAndOrdinalsNeverBecomePaths() {
         val s = staging()

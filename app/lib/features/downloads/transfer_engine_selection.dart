@@ -1,5 +1,6 @@
 /// Which transfer engine the download pipeline uses (task 3.16 of
-/// add-search-and-downloads, design D8): on Android the WorkManager engine
+/// add-search-and-downloads, design D8): on Android, when enabled (see
+/// [nativeTransferEngineBuilderProvider]), the WorkManager engine
 /// ([AndroidTransferEngine]), so transfers go on in a `dataSync` foreground
 /// service while the app is in the background; everywhere else (iOS until
 /// task 3.17, hosts, every test) none, and the composition uses the Dart
@@ -21,10 +22,27 @@ import 'package:golpo/platform/downloads/android_transfer_engine.dart';
 /// Android engine asks for the notification permission at the first
 /// download through the same once-ever policy as the first play (PLY-409),
 /// never waiting for the answer.
+///
+/// OFF by default until it is proven on a device (SRD-316 failed on the
+/// owner's tablet): only a build with `--dart-define=GOLPO_NATIVE_TRANSFER=1`
+/// (or `=true`) uses it; every other build keeps the Dart engine.
 final nativeTransferEngineBuilderProvider =
     Provider<NativeTransferEngineBuilder?>((ref) {
-      if (kIsWeb || !Platform.isAndroid) return null;
+      if (!useNativeTransferEngine(
+        android: !kIsWeb && Platform.isAndroid,
+        flag: nativeTransferFlag,
+      )) {
+        return null;
+      }
       return AndroidTransferEngine.builder(
         askNotificationPermission: ref.read(notificationPermissionAskProvider),
       );
     });
+
+/// The build's `GOLPO_NATIVE_TRANSFER` define (empty when not given).
+const nativeTransferFlag = String.fromEnvironment('GOLPO_NATIVE_TRANSFER');
+
+/// Whether the native engine runs: on Android, and only when [flag] is `1`
+/// or `true`.
+bool useNativeTransferEngine({required bool android, required String flag}) =>
+    android && (flag == '1' || flag == 'true');

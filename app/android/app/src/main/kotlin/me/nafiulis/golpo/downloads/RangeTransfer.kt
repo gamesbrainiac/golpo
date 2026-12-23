@@ -115,7 +115,11 @@ class RangeTransfer(
     private val nowMs: () -> Long = System::currentTimeMillis,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
     private val progressBytes: Long = NativeTransferLimits.PROGRESS_BYTES,
+    /** One line per state change; host names and exception classes only. */
+    private val log: (String) -> Unit = {},
 ) {
+    private fun note(line: String) = log("${spec.id}: $line")
+
     private var length = 0L
     private var etag: String? = spec.etag
     private var lastModified: String? = spec.lastModified
@@ -147,11 +151,16 @@ class RangeTransfer(
             if (isStorageFull(e)) {
                 NativeEvent.Failed(FailureKind.storageFull, "no space left for the part file")
             } else {
-                NativeEvent.Failed(FailureKind.unknown, "part file error")
+                NativeEvent.Failed(FailureKind.unknown, "part file error (${e.javaClass.simpleName})")
             }
         }
         coroutineContext.ensureActive()
         if (event is NativeEvent.Failed && event.kind == FailureKind.tooMuchData) spec.partFile.delete()
+        when (event) {
+            is NativeEvent.Completed -> note("completed, ${event.bytes} bytes")
+            is NativeEvent.Failed -> note("failed: ${event.kind.name} (${event.detail})")
+            else -> {}
+        }
         emit(event)
         return event
     }
@@ -163,6 +172,7 @@ class RangeTransfer(
         ) {
             truncate(file)
         }
+        note("start: part has $length of ${spec.expectedBytes} bytes, host ${spec.url.host}")
         if (!spec.unknownSize && length > 0 && length == spec.expectedBytes) {
             return NativeEvent.Completed(length)
         }
@@ -177,12 +187,14 @@ class RangeTransfer(
                     if (++restarts > NativeTransferLimits.MAX_TRANSFER_RESTARTS) {
                         return NativeEvent.Failed(FailureKind.server, "restarted too often (${outcome.detail})")
                     }
+                    note("restart from zero: ${outcome.detail}")
                     truncate(file)
                 }
                 is Outcome.Retry -> {
                     if (length > before) failures = 0
                     val wait = transferRetryDelayMs(++failures, outcome.retryAfterMs)
                         ?: return NativeEvent.Failed(outcome.kind, outcome.detail)
+                    note("retry $failures in ${wait}ms: ${outcome.kind.name} (${outcome.detail})")
                     sleep(wait)
                 }
             }
@@ -210,13 +222,21 @@ class RangeTransfer(
                 policy.check(spec, url)
             } catch (e: IOException) {
                 coroutineContext.ensureActive()
-                return Outcome.Retry(FailureKind.network, "name lookup failed")
+                note("hop $hop to ${url.host}: name lookup failed (${TransferLog.describe(e)})")
+                return Outcome.Retry(FailureKind.network, "name lookup failed (${e.javaClass.simpleName})")
             }
             coroutineContext.ensureActive()
             val allowed = when (decision) {
-                is HopDecision.Refused -> return Outcome.Fatal(FailureKind.unsafeLink, decision.reason)
+                is HopDecision.Refused -> {
+                    note("hop $hop to ${url.host}: refused, ${decision.reason}")
+                    return Outcome.Fatal(FailureKind.unsafeLink, decision.reason)
+                }
                 is HopDecision.Allowed -> decision
             }
+            note(
+                "hop $hop to ${allowed.target.host}: allowed, " +
+                    allowed.addresses.joinToString(",") { if (it is java.net.Inet6Address) "IPv6" else "IPv4" },
+            )
             val headers = ArrayList<Pair<String, String>>()
             // Descriptor headers go only to the origin of the descriptor's
             // own URL (Dart: `_sameOrigin(url, request.url)`).
@@ -235,8 +255,11 @@ class RangeTransfer(
                     if (hop >= NativeTransferLimits.MAX_TRANSFER_REDIRECTS) {
                         return Outcome.Fatal(FailureKind.unknown, "too many redirects")
                     }
-                    url = UrlRules.resolve(url, step.location)
-                        ?: return Outcome.Fatal(FailureKind.unknown, "bad redirect")
+                    url = UrlRules.resolve(url, step.location) ?: run {
+                        note("hop $hop: redirect location unreadable")
+                        return Outcome.Fatal(FailureKind.unknown, "bad redirect")
+                    }
+                    note("hop $hop: redirect to ${url.host}")
                     hop++
                 }
             }
@@ -273,14 +296,28 @@ class RangeTransfer(
                 transport.exchange(allowed.target.host, allowed.addresses, head, closer::set)
             } catch (e: SSLException) {
                 coroutineContext.ensureActive()
-                return@coroutineScope HopStep.Done(Outcome.Fatal(FailureKind.unsafeLink, "secure connection failed"))
+                note("TLS to ${allowed.target.host} failed: ${TransferLog.describe(e)}")
+                // A certificate the platform does not trust for the host is
+                // a policy refusal (Dart: TlsException); a connection lost
+                // during the handshake is a network error, retried.
+                return@coroutineScope HopStep.Done(
+                    if (isTrustFailure(e)) {
+                        Outcome.Fatal(FailureKind.unsafeLink, "secure connection failed (${e.javaClass.simpleName})")
+                    } else {
+                        Outcome.Retry(FailureKind.network, "secure connection dropped (${e.javaClass.simpleName})")
+                    },
+                )
             } catch (e: IOException) {
                 // Also a response that is not HTTP/1.1 we accept
                 // ([ProtocolException]): Dart's HttpClient fails those with
                 // an HttpException, an IOException it retries.
                 coroutineContext.ensureActive()
-                return@coroutineScope HopStep.Done(Outcome.Retry(FailureKind.network, "connection failed"))
+                note("connection to ${allowed.target.host} failed: ${TransferLog.describe(e)}")
+                return@coroutineScope HopStep.Done(
+                    Outcome.Retry(FailureKind.network, "connection failed (${e.javaClass.simpleName})"),
+                )
             }
+            note("${allowed.target.host} answered HTTP ${response.status}")
             closer.set(response)
             response.use {
                 coroutineContext.ensureActive()
@@ -465,6 +502,18 @@ class RangeTransfer(
         fun contentRangeStart(value: String?): Long? {
             val m = CONTENT_RANGE.matchEntire(value?.trim() ?: "") ?: return null
             return m.groupValues[1].toLongOrNull()
+        }
+
+        /** A certificate or host name failure, not a dropped connection. */
+        fun isTrustFailure(e: SSLException): Boolean {
+            if (e is javax.net.ssl.SSLPeerUnverifiedException) return true
+            var t: Throwable? = e
+            while (t != null) {
+                if (t is java.security.cert.CertificateException) return true
+                if (t is java.net.SocketException || t is java.io.EOFException) return false
+                t = t.cause
+            }
+            return e is javax.net.ssl.SSLHandshakeException
         }
 
         fun isStorageFull(e: Throwable): Boolean {
