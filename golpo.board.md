@@ -540,6 +540,7 @@ agents:
   fnd-308: { model: sonnet, role: builder }
   txt-322: { model: sonnet, role: builder }
   fnd-312: { model: sonnet, role: builder }
+  srd-317: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -9176,17 +9177,23 @@ Log:
 - 2026-12-23T15:16:37Z srd-316: done
 
 ### SRD-317 Implement the iOS background URLSession engine with relaunch handling, pre-resolution and redirect checks and deferred finalisation in `app/ios/` and `app/lib/platform/downloads/`
-status: backlog
+status: doing
+agent: srd-317
+lease: 2026-12-23T18:33:09Z
 depends: SRD-307, SRD-311, FND-308
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-23T17:48:09Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.17. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/downloads/ios_engine_test.dart` passes with a fake channel and `make build-ios` succeeds on macOS
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T17:48:09Z srd-317: claimed
 
 ### SRD-318 Add notification tap routing (go_router deep links `/downloads`, `/plugins/<id>/sign-in`, `/player/<bookId>`) and the "Notifications are off" hint with a link to system settings
 status: backlog
