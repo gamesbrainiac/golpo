@@ -15503,3 +15503,12 @@ Log:
 - 2026-12-23T02:33:16Z txt-129: language carried into SearchResultVm and Link a text row; Then step restored
 - 2026-12-23T02:33:16Z txt-129: done
 
+### TXT-229 In portrait let the Text tab take the cover square plus the titles area; update design D10 and the text-reader spec; raise the follow indicator and Listen strip to 48 pt; verify: layout_test.dart passes with updated portrait goldens; model sonnet; owner decisions 2026-12-23
+status: backlog
+depends: TXT-217,TXT-313
+group: add-companion-texts
+updated: 2026-12-23T03:43:14Z
+
+Log:
+- 2026-12-23T03:43:14Z lead: added by lead
+
