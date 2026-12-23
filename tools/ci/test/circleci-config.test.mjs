@@ -68,9 +68,11 @@ test('no podman, no docker command, no contexts, no secrets, no registry login',
 });
 
 test('circleci config validate (only when the CLI is installed)', (t) => {
-  const probe = spawnSync('circleci', ['version'], { encoding: 'utf8' });
-  if (probe.error) {
-    t.skip('circleci CLI not installed: skipped');
+  // CircleCI's own containers put a different program named `circleci` (the job agent) on PATH,
+  // which has no `config` command: probe for the command itself, not just the name.
+  const probe = spawnSync('circleci', ['config', 'validate', '--help'], { encoding: 'utf8' });
+  if (probe.error || probe.status !== 0) {
+    t.skip('circleci CLI with `config validate` not installed: skipped');
     return;
   }
   const r = spawnSync('circleci', ['config', 'validate', path], { encoding: 'utf8' });
