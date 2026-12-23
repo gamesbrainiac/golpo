@@ -13504,24 +13504,28 @@ Log:
 - 2026-12-23T08:42:27Z txt-320: done
 
 ### TXT-321 Build the margin marker and the "Estimated position" indicator in `app/lib/features/player/text/`, wire the auto-scroll controller in portrait and landscape and the on and off states of the "Estimated position" toggle including re-engaging when switching Cover and back to Text
-status: doing
+status: done
 agent: txt-321
-lease: 2026-12-23T16:00:40Z
 depends: TXT-320, TXT-311, TXT-217
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T15:15:40Z
+updated: 2026-12-23T15:33:59Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/auto_scroll_test.dart passes with goldens for portrait, landscape and reduced motion
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/auto_scroll_test.dart passes with goldens for portrait, landscape and reduced motion
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T14:22:44Z txt-321: claimed
 - 2026-12-23T15:15:40Z txt-321: heartbeat
+- 2026-12-23T15:19:03Z txt-321: heartbeat
+- 2026-12-23T15:33:58Z txt-321: checked acceptance item 1
+- 2026-12-23T15:33:59Z txt-321: checked acceptance item 2
+- 2026-12-23T15:33:59Z txt-321: auto-scroll controller, margin marker, toggle action, 9 scenarios green, make check 5 PASS
+- 2026-12-23T15:33:59Z txt-321: done
 
 ### TXT-322 Build the paragraph action sheet with "I'm hearing this" and "Listen from about here" (tap, no long-press, link taps and selection preserved) and the inverse seek keeping the play or pause state
 status: backlog
