@@ -15838,29 +15838,31 @@ Log:
 - 2026-12-23T20:03:35Z srd-342: done
 
 ### TXT-231 Fix chapter detection for the Gutenberg EPUB of The Beacon Second Reader; add it as a golden; one no-match notice
-status: doing
+status: done
 agent: txt-231
-lease: 2026-12-23T20:27:42Z
 depends: TXT-230
 group: add-companion-texts
-updated: 2026-12-23T19:42:42Z
+updated: 2026-12-23T20:22:00Z
 
 Log:
 - 2026-12-23T19:10:53Z lead: added by lead
 - 2026-12-23T19:12:05Z txt-231: claimed
 - 2026-12-23T19:42:42Z txt-231: heartbeat
+- 2026-12-23T20:21:59Z txt-231: EPUB cut at contents targets (Beacon 5->64 chapters, 35/68 matched, 0 wrong), part-number normaliser, one notice; commits 306a40e9 + merge 3fcb2c64
+- 2026-12-23T20:22:00Z txt-231: done
 
 ### DBR-101 Write the feature files for secret settings (plugin package and host API)
 status: doing
 agent: dbr-101
-lease: 2026-12-23T20:27:07Z
+lease: 2026-12-23T21:06:11Z
 group: add-librivox-debrid
-updated: 2026-12-23T19:42:07Z
+updated: 2026-12-23T20:21:11Z
 
 Log:
 - 2026-12-23T19:40:35Z lead: added by lead
 - 2026-12-23T19:41:26Z dbr-101: claimed
 - 2026-12-23T19:42:07Z dbr-101: heartbeat
+- 2026-12-23T20:21:11Z dbr-101: heartbeat
 
 ### DBR-102 Add the secret setting type to the SDK schema, validator, vectors and limits
 status: backlog
