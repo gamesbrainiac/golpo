@@ -202,6 +202,14 @@ else
   status=1
 fi
 
+# make build-ios (FND-308): fake flutter, uname and Xcode tools on PATH, no Xcode needed.
+if bash "$REPO_ROOT/tools/ios/test/build_ios_test.sh"; then
+  echo "ios build script: PASS"
+else
+  echo "ios build script: FAIL"
+  status=1
+fi
+
 # QuickJS links libm on Android (static; the built-APK part skips loudly without an APK).
 if bash "$REPO_ROOT/tools/android/test/quickjs_libm_test.sh"; then
   echo "quickjs libm on android: PASS"

@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 // Steps of the dev-environment scenarios (FND-304). They run the real `make container-check`
 // against this repository, with the inner check narrowed to the fast `trace` step
@@ -17,7 +18,7 @@ const podman = (...args) => spawnSync('podman', args, { encoding: 'utf8' });
 const make = (target, env) =>
   spawnSync('make', [target], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GOLPO_CONTAINER_NO_BUILD: '1', ...env } });
 
-Before({ tags: '@host and @dev-environment and not @android' }, function () {
+Before({ tags: '@host and @dev-environment and not @android and not @ios' }, function () {
   // Opt-in: each run copies the tree into a per-worktree volume and installs dependencies under
   // emulation, so it must not run in every host gate. Enable with `make container-smoke`.
   if (process.env.GOLPO_CONTAINER_SCENARIOS !== '1') {
@@ -88,4 +89,52 @@ Then('a debug APK exists at the documented output path', function () {
   const apk = join(this.apkRoot, apkRelative());
   assert.ok(existsSync(apk), `no APK at ${apk}`);
   assert.ok(statSync(apk).size > 1_000_000, `APK at ${apk} is implausibly small`);
+});
+
+// "Building for the simulator" (FND-308): a real unsigned Xcode build, minutes, macOS only; opt-in
+// like the Android one (make ios-smoke, GOLPO_IOS_SCENARIOS=1) and skipped loudly otherwise.
+// "Non-macOS host" is always on: on Linux it runs the real `make build-ios`; on macOS it runs it
+// with a fake `uname` first on PATH, so the refusal is exercised locally too. Fast proof of the
+// script: tools/ios/test/build_ios_test.sh.
+const iosAppRelative = () => /^IOS_SIM_APP_PATH=(.+)$/m.exec(readFileSync(join(repo, 'tools/versions.env'), 'utf8'))[1].trim();
+
+Before({ tags: '@host and @ios' }, function () {
+  if (process.env.GOLPO_IOS_SCENARIOS !== '1') {
+    process.stderr.write('ios: skipped, opt-in scenario; run make ios-smoke (GOLPO_IOS_SCENARIOS=1) to enable\n');
+    return 'skipped';
+  }
+  if (process.platform !== 'darwin') {
+    process.stderr.write('ios: skipped, the simulator build needs a macOS host\n');
+    return 'skipped';
+  }
+  return undefined;
+});
+
+When('`make build-ios` runs on a macOS host with the pinned Xcode', { timeout: 90 * 60 * 1000 }, function () {
+  const r = make('build-ios', {});
+  this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+  this.assertExitCode(0);
+});
+
+Then('an unsigned simulator build of the app is produced', function () {
+  const app = join(repo, iosAppRelative());
+  assert.ok(existsSync(join(app, 'Info.plist')), `no simulator app at ${app}`);
+  assert.ok(!existsSync(join(app, '_CodeSignature')), `${app} is signed`);
+});
+
+When('`make build-ios` runs on Linux', function () {
+  let env = {};
+  if (process.platform !== 'linux') {
+    // not Linux here: put a fake `uname` that says Linux first on PATH
+    const dir = mkdtempSync(join(tmpdir(), 'golpo-uname-'));
+    writeFileSync(join(dir, 'uname'), '#!/bin/sh\necho Linux\n', { mode: 0o755 });
+    env = { PATH: `${dir}:${process.env.PATH}` };
+  }
+  const r = make('build-ios', env);
+  this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+});
+
+Then('it exits non-zero with a message that iOS builds need macOS', function () {
+  assert.notEqual(this.result.code, 0);
+  this.assertOutputContains('iOS builds need macOS');
 });

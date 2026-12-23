@@ -12,3 +12,12 @@ Feature: Podman dev container
   Scenario: Building the APK
     When `make container-build-android` completes successfully
     Then a debug APK exists at the documented output path
+
+  @host @ios
+  Scenario: Building for the simulator
+    When `make build-ios` runs on a macOS host with the pinned Xcode
+    Then an unsigned simulator build of the app is produced
+
+  Scenario: Non-macOS host
+    When `make build-ios` runs on Linux
+    Then it exits non-zero with a message that iOS builds need macOS

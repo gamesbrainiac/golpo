@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-host install-android run-android test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-ios ios-smoke build-android-host install-android run-android test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -30,6 +30,12 @@ build-android: ## Build the debug APK with the pinned toolchain; prints its path
 
 # Alias of build-android, kept for install-android, run-android and the docs that name it.
 build-android-host: build-android
+
+build-ios: ## Unsigned iOS simulator debug build (macOS with Xcode only); prints its path ($(IOS_SIM_APP_PATH))
+	tools/ios/build.sh
+
+ios-smoke: ## Run the opt-in "Building for the simulator" scenario (a real Xcode build, minutes; macOS)
+	GOLPO_IOS_SCENARIOS=1 npm --prefix tools test -- --name "Building for the simulator"
 
 install-android: ## Build, install and launch on the one attached Android device
 	tools/android/install.sh
