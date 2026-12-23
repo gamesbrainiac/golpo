@@ -12412,17 +12412,26 @@ Log:
 - 2026-12-22T15:00:12Z txt-122: done
 
 ### TXT-123 Accessibility and offline pass for the linking flows: labels, 44 pt targets, live-region outcomes, 200 percent text goldens, airplane-mode behaviour
-status: backlog
+status: done
+agent: txt-123
 depends: TXT-117, TXT-119, TXT-120, TXT-121, TXT-122
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-23T01:45:41Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.23. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/companion_text/a11y_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/companion_text/a11y_test.dart passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T01:45:40Z txt-123: claimed
+- 2026-12-23T01:45:40Z txt-123: checked acceptance item 1
+- 2026-12-23T01:45:40Z txt-123: checked acceptance item 2
+- 2026-12-23T01:45:40Z txt-123: a11y and offline pass done; make check 5 PASS
+- 2026-12-23T01:45:41Z txt-123: done
 
 ### TXT-124 Turn every @companion-texts step definition green and document the linking model, limits and flows in `docs/companion-texts.md`
 status: backlog
