@@ -55,6 +55,7 @@ run 21 "not an iOS simulator binary" -- "${OK[@]}" FAKE_PLATFORM=IOS
 run 21 "no arm64 slice" -- "${OK[@]}" FAKE_LIPO=x86_64
 run 1 "" -- "${OK[@]}" FAKE_FLUTTER_EXIT=1
 # without GOLPO_IOS_APP the default is IOS_SIM_APP_PATH from versions.env
-run 20 "$ROOT/$APP_REL" -- FAKE_MAKE_APP=no GOLPO_SKIP_BUILD=1
+# (a real earlier build may have left the app there: then the check passes and still names the path)
+if [[ -d "$ROOT/$APP_REL" ]]; then run 0 "app: $ROOT/$APP_REL" -- GOLPO_SKIP_BUILD=1; else run 20 "$ROOT/$APP_REL" -- GOLPO_SKIP_BUILD=1; fi
 [[ "$fail" -eq 0 ]] || exit 1
 echo "build ios test: PASS"
