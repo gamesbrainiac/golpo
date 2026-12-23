@@ -15410,16 +15410,17 @@ Log:
 - 2026-12-23T00:20:53Z txt-227: done
 
 ### TXT-228 Show the ASCII host the browser will open in the external link sheet (security finding TXT-220-3)
-status: doing
+status: done
 agent: txt-228
-lease: 2026-12-23T00:26:20Z
 depends: TXT-220
 group: add-companion-texts
-updated: 2026-12-22T23:41:20Z
+updated: 2026-12-23T00:21:32Z
 
 Log:
 - 2026-12-22T23:14:27Z lead: added by lead
 - 2026-12-22T23:17:57Z txt-228: claimed
 - 2026-12-22T23:17:58Z txt-228: heartbeat
 - 2026-12-22T23:41:20Z txt-228: heartbeat
+- 2026-12-23T00:21:32Z txt-228: ASCII host shown and launched from one resolver; unshowable hosts refused
+- 2026-12-23T00:21:32Z txt-228: done
 
