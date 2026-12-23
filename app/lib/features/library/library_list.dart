@@ -398,7 +398,7 @@ class LibraryRow extends ConsumerWidget {
             customActions: customActions,
             title: book.title,
             author: book.author,
-            sourceLabel: sourceLabelFor(book.sourceId),
+            sourceLabel: ref.watch(sourceLabelProvider(book.sourceId)),
             imageBytes: coverPath == null
                 ? null
                 : ref.watch(coverBytesProvider(coverPath)).value,

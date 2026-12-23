@@ -43,6 +43,8 @@ final class CompletedDownload {
     required this.sourceId,
     required this.sourceUrl,
     this.title,
+    this.fileTitles,
+    this.requestedTitleWins = false,
     this.author,
     this.coverFilePath,
     this.parentId,
@@ -64,8 +66,18 @@ final class CompletedDownload {
   /// The canonical link of the book at its source.
   final String sourceUrl;
 
-  /// Title for a book whose files carry none.
+  /// Title for a book whose files carry none (or, with
+  /// [requestedTitleWins], the title of the book).
   final String? title;
+
+  /// One title per file, in [files] order (null: the source gave none); the
+  /// library names each file's chapter by it, or "Part N", never by the
+  /// staged file's name. Null: no such list.
+  final List<String?>? fileTitles;
+
+  /// The source's [title] is the book's title even when the files' tags say
+  /// otherwise: it is what the user chose in search.
+  final bool requestedTitleWins;
 
   /// Author for a book whose files carry none.
   final String? author;
@@ -204,6 +216,8 @@ final class CompletedDownloadImporter {
         idempotencyKey: d.idempotencyKey,
         parentId: d.parentId,
         title: d.title,
+        fileTitles: d.fileTitles,
+        requestedTitleWins: d.requestedTitleWins,
         author: d.author,
         sourceId: d.sourceId,
         sourceUrl: d.sourceUrl,

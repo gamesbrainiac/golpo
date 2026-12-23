@@ -211,6 +211,37 @@ void main() {
       expect(env.booksTree(), hasLength(4));
     });
 
+    test('a download names its chapters by the source titles, never by the '
+        'staged file names, and keeps the source title', () async {
+      final a = env.source('untagged.mp3', '0.mp3', 'a');
+      final b = env.source('untagged.mp3', '1.mp3', 'b');
+      final c = env.source('untagged.mp3', '2.mp3', 'c');
+      final reader = _reader({
+        '0.mp3': _meta(album: 'The Album', ms: 1000),
+        '1.mp3': _meta(album: 'The Album', ms: 1000),
+        '2.mp3': _meta(album: 'The Album', ms: 1000),
+      });
+      final outcome = await env
+          .pipeline(reader: reader)
+          .import(
+            ImportRequest(
+              sourcePaths: [a, b, c],
+              title: 'Plugin Title',
+              requestedTitleWins: true,
+              fileTitles: const ['Preface', null, 'Chapter Two'],
+            ),
+          );
+      final details = (await env.repo.getBook(
+        (outcome as ImportSucceeded).bookId,
+      ))!;
+      expect(details.book.title, 'Plugin Title');
+      expect(details.chapters.map((c) => (c.title, c.startMs, c.endMs)), [
+        ('Preface', 0, 1000),
+        ('Part 2', 1000, 2000),
+        ('Chapter Two', 2000, 3000),
+      ]);
+    });
+
     test(
       'keeps a pre-assigned book id and echoes the idempotency key',
       () async {

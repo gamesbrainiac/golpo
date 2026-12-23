@@ -86,6 +86,11 @@ abstract final class DownloadPlaybackStrings {
 /// The key of the playback object in an entry's `metadataJson`.
 const downloadPlaybackKey = 'playback';
 
+/// The key in an entry's `metadataJson` of the per-file titles (a list of
+/// strings, one per file, `''` for none): what the library names each file's
+/// chapter at hand-over.
+const downloadFileTitlesKey = 'fileTitles';
+
 /// The `playback` object for an entry's `metadataJson`: per file (by
 /// ordinal) a display name and a duration, and the chapters on the book's
 /// timeline. Entries may be null or missing (unknown).
@@ -122,6 +127,21 @@ Map<String, Object?> downloadPlaybackMetadata({
         },
     ],
   };
+}
+
+/// The per-file titles for an entry's `metadataJson` ([downloadFileTitlesKey]):
+/// the descriptor's chapter titles when there is one chapter per file, `''`
+/// for a title that is not displayable; null otherwise.
+List<String>? downloadFileTitlesFromDescriptor(DownloadDescriptor descriptor) {
+  if (descriptor.chapters.length != descriptor.files.length) return null;
+  return [
+    for (final c in descriptor.chapters)
+      readDisplayText(
+            c.title,
+            maxLength: ContractLimits.chapterTitleMaxLength,
+          ).text ??
+          '',
+  ];
 }
 
 /// The `playback` object for a book that is being enqueued, from what the
