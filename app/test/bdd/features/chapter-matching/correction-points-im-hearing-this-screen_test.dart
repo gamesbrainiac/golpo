@@ -15,6 +15,6 @@ void main() {
       await theParagraphActionsOpenWithoutALongpressAndTextSelectionAndLinkTapsStillWork(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

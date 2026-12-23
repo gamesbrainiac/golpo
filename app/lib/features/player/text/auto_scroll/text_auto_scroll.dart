@@ -196,6 +196,11 @@ class TextAutoScroll {
       _playback?.audioChapter == audioChapter &&
       _follow.state.audioChapter == audioChapter;
 
+  /// The estimate of audio chapter [audioChapter] as it is now, or null when
+  /// it is not known (see [estimateKnownFor]). For the paragraph actions.
+  ChapterEstimate? estimateFor(int audioChapter) =>
+      estimateKnownFor(audioChapter) ? _estimate : null;
+
   void dispose() {
     if (_disposed) return;
     _disposed = true;

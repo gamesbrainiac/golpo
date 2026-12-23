@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
+import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_blocks.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
@@ -15,6 +16,9 @@ import 'package:golpo/features/player/text/reader_text_styles.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:golpo/features/player/text/reader/paragraph_actions.dart'
+    show readerHearingThisKey, readerListenFromHereKey;
 
 // The reader widget (add-companion-texts task 2.13, design D7): a scroll view
 // of blocks in which at most two chapters are in memory.
@@ -42,12 +46,6 @@ final Set<LogicalKeyboardKey> _scrollKeys = {
 
 /// Key of the Back control shown after an internal link was followed.
 const readerBackKey = ValueKey('reader-back');
-
-/// Key of the "I'm hearing this" action.
-const readerHearingThisKey = ValueKey('reader-action-hearing');
-
-/// Key of the "Listen from about here" action.
-const readerListenFromHereKey = ValueKey('reader-action-listen');
 
 /// Key of a chapter's retry row.
 const readerChapterRetryKey = ValueKey('reader-chapter-retry');
@@ -157,6 +155,7 @@ class ReaderView extends StatefulWidget {
     this.onUserNavigated,
     this.onHearingThis,
     this.onListenFromHere,
+    this.paragraphOffer,
   });
 
   final ReaderTextSource source;
@@ -189,6 +188,10 @@ class ReaderView extends StatefulWidget {
 
   /// "Listen from about here" on a tapped paragraph, with the tapped place.
   final ValueChanged<TextLocation>? onListenFromHere;
+
+  /// What the paragraph sheet offers for a tapped place; both actions are
+  /// enabled when absent.
+  final ParagraphOfferOf? paragraphOffer;
 
   @override
   State<ReaderView> createState() => _ReaderViewState();
@@ -260,6 +263,11 @@ class _ReaderViewState extends State<ReaderView> {
   int _pointersDown = 0;
   bool _userInput = false;
   bool _userReported = false;
+  bool _hasSelection = false;
+
+  /// Whether text was selected when the current press began: the tap that
+  /// clears a selection is not a tap on the paragraph.
+  bool _selectionAtDown = false;
   Timer? _userInputTimer;
 
   int get _chapterCount => widget.source.manifest.chapters.length;
@@ -1068,15 +1076,35 @@ class _ReaderViewState extends State<ReaderView> {
       blockIndex: g - _starts[c],
       charOffset: _charAtGlobal(g, global),
     );
-    final choice = await showModalBottomSheet<_ParagraphAction>(
+    // A tap while text is selected only ends the selection.
+    if (_selectionAtDown || _hasSelection) {
+      // A tap clears a selection (the selection area reports it, but not
+      // always before this tap is handled), so the next tap is a paragraph tap.
+      _selectionAtDown = false;
+      _hasSelection = false;
+      return;
+    }
+    final blocks = _loaded[c]?.chapter.blocks;
+    final b = here.blockIndex;
+    final excerpt = blocks == null || b < 0 || b >= blocks.length
+        ? ''
+        : paragraphExcerpt(blocks[b].plainText);
+    ParagraphOffer offer;
+    try {
+      offer = widget.paragraphOffer?.call(here) ?? const ParagraphOffer();
+    } on Object {
+      offer = const ParagraphOffer();
+    }
+    final choice = await showModalBottomSheet<ParagraphChoice>(
       context: context,
       showDragHandle: true,
-      builder: (_) => const _ParagraphActionsSheet(),
+      isScrollControlled: true,
+      builder: (_) => ParagraphActionsSheet(excerpt: excerpt, offer: offer),
     );
     switch (choice) {
-      case _ParagraphAction.hearingThis:
+      case ParagraphChoice.hearingThis:
         widget.onHearingThis?.call(here);
-      case _ParagraphAction.listenFromHere:
+      case ParagraphChoice.listenFromHere:
         widget.onListenFromHere?.call(here);
       case null:
         break;
@@ -1246,6 +1274,8 @@ class _ReaderViewState extends State<ReaderView> {
       child: DefaultSelectionStyle(
         selectionColor: styles.selectionBackground,
         child: SelectionArea(
+          onSelectionChanged: (content) =>
+              _hasSelection = content != null && content.plainText.isNotEmpty,
           child: Focus(
             canRequestFocus: false,
             skipTraversal: true,
@@ -1253,6 +1283,7 @@ class _ReaderViewState extends State<ReaderView> {
             child: Listener(
               behavior: HitTestBehavior.translucent,
               onPointerDown: (_) {
+                if (_pointersDown == 0) _selectionAtDown = _hasSelection;
                 _pointersDown++;
                 _userReported = false;
               },
@@ -1385,39 +1416,6 @@ class _Message extends StatelessWidget {
             ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-enum _ParagraphAction { hearingThis, listenFromHere }
-
-class _ParagraphActionsSheet extends StatelessWidget {
-  const _ParagraphActionsSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(
-            key: readerHearingThisKey,
-            minTileHeight: 56,
-            leading: const Icon(Icons.hearing),
-            title: const Text("I'm hearing this"),
-            onTap: () =>
-                Navigator.of(context).pop(_ParagraphAction.hearingThis),
-          ),
-          ListTile(
-            key: readerListenFromHereKey,
-            minTileHeight: 56,
-            leading: const Icon(Icons.play_arrow),
-            title: const Text('Listen from about here'),
-            onTap: () =>
-                Navigator.of(context).pop(_ParagraphAction.listenFromHere),
-          ),
-        ],
       ),
     );
   }

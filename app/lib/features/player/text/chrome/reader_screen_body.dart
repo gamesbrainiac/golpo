@@ -12,10 +12,12 @@ import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dar
 import 'package:golpo/features/player/text/auto_scroll/text_auto_scroll.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
+import 'package:golpo/features/player/text/chrome/paragraph_actions_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
+import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
@@ -208,6 +210,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   bool _savedFree = false;
   bool? _lastFreeWritten;
   ReaderPositions? _positions;
+  WordIndex? _wordIndex;
 
   // Auto-scroll and the margin marker (task 3.21).
   late final TextAutoScroll _autoScroll;
@@ -325,7 +328,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     if (source is! WordIndexSource) return;
     try {
       final index = await (source as WordIndexSource).wordIndex();
-      if (mounted && identical(_source, source)) _autoScroll.indexReady(index);
+      if (mounted && identical(_source, source)) {
+        _wordIndex = index;
+        _autoScroll.indexReady(index);
+      }
     } on Object catch (e) {
       logCompanionTextProblem('The word index is not available', e);
     }
@@ -574,6 +580,155 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     }
   }
 
+  // ------------------------------------------------- paragraph actions (3.22)
+
+  /// What the paragraph sheet offers for [place], from what is known now.
+  ParagraphOffer _offerFor(TextLocation place) {
+    final playback = ref.read(autoScrollPlaybackProvider(widget.bookId));
+    final matches = ref.read(followMatchesProvider(widget.bookId)).value;
+    final wholeBook = playback?.origin == AudioChapterOrigin.wholeBook;
+    final audio = wholeBook ? 0 : matches?.audioFor(place.chapterIndex);
+    final estimate = playback == null
+        ? null
+        : _autoScroll.estimateFor(playback.audioChapter);
+    final wholeBookOff =
+        wholeBook &&
+        estimate != null &&
+        estimate.reason == NoEstimateReason.wholeBookOff;
+    // Mark: only inside the chapter that is playing.
+    final ParagraphActionState hearing;
+    if (playback == null) {
+      hearing = const ParagraphActionState.disabled(hearingNeedsPlayback);
+    } else if (!wholeBook && matches == null) {
+      hearing = const ParagraphActionState.disabled(hearingMatchesNotReady);
+    } else if (!wholeBook && audio != playback.audioChapter) {
+      hearing = const ParagraphActionState.disabled(hearingOtherChapter);
+    } else if (wholeBookOff) {
+      hearing = const ParagraphActionState.disabled(hearingWholeBookOff);
+    } else if (estimate == null) {
+      hearing = const ParagraphActionState.disabled(hearingNoEstimate);
+    } else if (estimate.kind == EstimateKind.startOnly) {
+      hearing = const ParagraphActionState.disabled(hearingTooShort);
+    } else if (!estimate.hasEstimate || estimate.space == null) {
+      hearing = const ParagraphActionState.disabled(hearingNoEstimate);
+    } else if (estimate.firstWordOfBlock(place.chapterIndex, place.blockIndex) <
+        0) {
+      hearing = const ParagraphActionState.disabled(hearingNoWords);
+    } else {
+      hearing = const ParagraphActionState.enabled();
+    }
+    // Listen: not offered where the text chapter has no audio.
+    final ParagraphActionState listen;
+    if (audio == null || wholeBookOff) {
+      listen = const ParagraphActionState.hidden();
+    } else if (playback == null) {
+      listen = const ParagraphActionState.disabled(listenNeedsPlayback);
+    } else if (_wordIndex == null) {
+      listen = const ParagraphActionState.disabled(listenTextNotReady);
+    } else {
+      listen = const ParagraphActionState.enabled();
+    }
+    return ParagraphOffer(hearingThis: hearing, listenFromHere: listen);
+  }
+
+  bool _marking = false;
+
+  /// "I'm hearing this": stores a correction point at the playback position
+  /// now for the first word of the paragraph. The estimate, the marker and
+  /// the auto-scroll follow from the stored point by themselves.
+  Future<void> _hearingThis(TextLocation place) async {
+    if (_marking) return;
+    _marking = true;
+    try {
+      final announce = announcerFor(context);
+      final offer = _offerFor(place);
+      final playback = ref.read(autoScrollPlaybackProvider(widget.bookId));
+      final estimate = playback == null
+          ? null
+          : _autoScroll.estimateFor(playback.audioChapter);
+      if (offer.hearingThis is! ParagraphActionEnabled ||
+          playback == null ||
+          estimate == null ||
+          estimate.space == null) {
+        return;
+      }
+      final store = await ref.read(correctionPointStoreProvider.future);
+      final outcome = await store.add(
+        bookId: widget.bookId,
+        audioChapter: playback.origin == AudioChapterOrigin.wholeBook
+            ? 0
+            : playback.audioChapter,
+        audioMs: playback.positionMs,
+        word: estimate.firstWordOfBlock(place.chapterIndex, place.blockIndex),
+        chapter: estimate.space!,
+        durationMs: playback.durationMs,
+      );
+      if (!mounted) return;
+      final stored = outcome.status == CorrectionStatus.stored;
+      if (stored && _follow.state.following) _autoScroll.refollowed();
+      final text = stored ? hearingMarked : hearingNotMarked;
+      announce(text);
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
+        );
+    } on Object catch (e) {
+      logCompanionTextProblem('Marking the paragraph failed', e);
+    } finally {
+      _marking = false;
+    }
+  }
+
+  /// "Listen from about here": moves the audio to the estimated time of the
+  /// paragraph through the engine's position API (the play or pause state is
+  /// the engine's to keep), turns following on and lets the reader land at
+  /// the estimate once.
+  Future<void> _listenFromHere(TextLocation place) async {
+    if (_listening) return;
+    _listening = true;
+    try {
+      final port = ref.read(paragraphActionsPortProvider);
+      final announce = announcerFor(context);
+      final loaded = await port.loadedBookId();
+      if (!mounted || loaded != widget.bookId) return;
+      final matches = ref.read(followMatchesProvider(widget.bookId)).value;
+      final playback = ref.read(autoScrollPlaybackProvider(widget.bookId));
+      final wholeBook = playback?.origin == AudioChapterOrigin.wholeBook;
+      final audio = wholeBook ? 0 : matches?.audioFor(place.chapterIndex);
+      final index = _wordIndex;
+      if (audio == null || index == null) return;
+      final facts = await port.chapterFacts(audio);
+      if (!mounted || facts == null) return;
+      final db = await ref.read(chapterEstimateSourceProvider.future);
+      final estimate = await db.estimate(
+        bookId: widget.bookId,
+        audioChapter: audio,
+        index: index,
+        origin: facts.origin,
+        durationMs: facts.durationMs,
+        textChapter: wholeBook ? null : place.chapterIndex,
+      );
+      if (!mounted) return;
+      final ms = estimate.msOfBlock(place.chapterIndex, place.blockIndex);
+      if (ms < 0) {
+        announce(listenNoEstimate);
+        return;
+      }
+      // Following is set BEFORE the audio moves, as for "Listen from this
+      // chapter": the audio chapter change that may follow issues no second
+      // jump, and the next sample lands at the new estimate once.
+      _follow.listenFromChapter(audio);
+      _autoScroll.refollowed();
+      await port.seekInChapter(audio, ms);
+      announce(listenAnnouncement);
+    } on Object catch (e) {
+      logCompanionTextProblem('Listen from about here failed', e);
+    } finally {
+      _listening = false;
+    }
+  }
+
   void _onLocation(TextLocation location) {
     try {
       final free = !_follow.state.following;
@@ -793,6 +948,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
               onChapterChanged: _onChapter,
               onUserScroll: _onUserScroll,
               onUserNavigated: _onUserNavigated,
+              paragraphOffer: _offerFor,
+              onHearingThis: (place) => unawaited(_hearingThis(place)),
+              onListenFromHere: (place) => unawaited(_listenFromHere(place)),
               missingFileAction: fixLabel,
               onFixMissingFile: () => unawaited(_fixMissing()),
               onUnlink: () =>
