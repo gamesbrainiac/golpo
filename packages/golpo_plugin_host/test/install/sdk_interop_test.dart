@@ -88,7 +88,7 @@ void main() {
   List<Map<String, Object?>> items(String path) =>
       (readJson(path)['items']! as List<Object?>).cast<Map<String, Object?>>();
 
-  group('Dart-generated packages verify in the SDK CLI', () {
+  group('Dart-generated packages verify in the SDK verifier', () {
     late Directory gen;
     late Map<String, String> trustByKeyId;
 
