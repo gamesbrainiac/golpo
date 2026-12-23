@@ -15819,15 +15819,17 @@ Log:
 ### SRD-342 Find and fix why the Android engine self-test store stage reports a changed request on a device
 status: doing
 agent: srd-342
-lease: 2026-12-23T19:57:13Z
+lease: 2026-12-23T20:20:13Z
 depends: SRD-316
 group: add-search-and-downloads
-updated: 2026-12-23T19:12:13Z
+updated: 2026-12-23T19:35:13Z
 
 Log:
 - 2026-12-23T19:10:53Z lead: added by lead
 - 2026-12-23T19:12:13Z srd-342: claimed
 - 2026-12-23T19:12:13Z srd-342: heartbeat
+- 2026-12-23T19:34:33Z srd-342: heartbeat
+- 2026-12-23T19:35:13Z srd-342: heartbeat
 
 ### TXT-231 Fix chapter detection for the Gutenberg EPUB of The Beacon Second Reader; add it as a golden; one no-match notice
 status: doing
@@ -15840,4 +15842,297 @@ updated: 2026-12-23T19:12:05Z
 Log:
 - 2026-12-23T19:10:53Z lead: added by lead
 - 2026-12-23T19:12:05Z txt-231: claimed
+
+### DBR-101 Write the feature files for secret settings (plugin package and host API)
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:35Z
+
+Log:
+- 2026-12-23T19:40:35Z lead: added by lead
+
+### DBR-102 Add the secret setting type to the SDK schema, validator, vectors and limits
+status: backlog
+depends: DBR-101
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:36Z
+
+Log:
+- 2026-12-23T19:40:36Z lead: added by lead
+
+### DBR-103 Read the secret type in the core manifest and raise the host API to 1.1
+status: backlog
+depends: DBR-102
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:36Z
+
+Log:
+- 2026-12-23T19:40:36Z lead: added by lead
+
+### DBR-104 Add the host secret settings store and host.settings.secret with log redaction
+status: backlog
+depends: DBR-103
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:36Z
+
+Log:
+- 2026-12-23T19:40:36Z lead: added by lead
+
+### DBR-105 Wipe secret setting values on plugin removal and on an update that drops them
+status: backlog
+depends: DBR-104
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:37Z
+
+Log:
+- 2026-12-23T19:40:37Z lead: added by lead
+
+### DBR-106 Add the API 1.1 SDK types and harness support for secret settings
+status: backlog
+depends: DBR-102
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:37Z
+
+Log:
+- 2026-12-23T19:40:37Z lead: added by lead
+
+### DBR-107 Add conformance cases for secret settings and regenerate the references
+status: backlog
+depends: DBR-106
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:37Z
+
+Log:
+- 2026-12-23T19:40:37Z lead: added by lead
+
+### DBR-108 Turn the group 1 scenarios green
+status: backlog
+depends: DBR-104,DBR-105,DBR-107
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:38Z
+
+Log:
+- 2026-12-23T19:40:38Z lead: added by lead
+
+### DBR-201 Write the feature files for preparing downloads and the plugin settings fix
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:38Z
+
+Log:
+- 2026-12-23T19:40:38Z lead: added by lead
+
+### DBR-202 Add DownloadPreparing: automatic re-asking with a 30 minute cap
+status: backlog
+depends: DBR-201
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:38Z
+
+Log:
+- 2026-12-23T19:40:38Z lead: added by lead
+
+### DBR-203 Show the right fix text for plugins without an account
+status: backlog
+depends: DBR-201
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:39Z
+
+Log:
+- 2026-12-23T19:40:39Z lead: added by lead
+
+### DBR-204 Mark secret-bearing URLs and narrow their allowlist to their own domain
+status: backlog
+depends: DBR-104,DBR-201
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:39Z
+
+Log:
+- 2026-12-23T19:40:39Z lead: added by lead
+
+### DBR-205 Restart a file from byte 0 when a refresh moves it to another domain
+status: backlog
+depends: DBR-201
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:39Z
+
+Log:
+- 2026-12-23T19:40:39Z lead: added by lead
+
+### DBR-206 Prove token URLs are deleted in the Dart, Android and iOS engines
+status: backlog
+depends: DBR-204
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:40Z
+
+Log:
+- 2026-12-23T19:40:40Z lead: added by lead
+
+### DBR-207 Add the sentinel-token leak test over every log, screen and export
+status: backlog
+depends: DBR-206
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:40Z
+
+Log:
+- 2026-12-23T19:40:40Z lead: added by lead
+
+### DBR-208 Build the Preparing, Try again and Plugin settings UI in Downloads
+status: backlog
+depends: DBR-202,DBR-203
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:40Z
+
+Log:
+- 2026-12-23T19:40:40Z lead: added by lead
+
+### DBR-209 Turn the group 2 scenarios green
+status: backlog
+depends: DBR-205,DBR-207,DBR-208
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:41Z
+
+Log:
+- 2026-12-23T19:40:41Z lead: added by lead
+
+### DBR-301 Write the widget feature files for secret setting rows and consent
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:41Z
+
+Log:
+- 2026-12-23T19:40:41Z lead: added by lead
+
+### DBR-302 Build the secret setting row and its entry sheet
+status: backlog
+depends: DBR-104,DBR-301
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:41Z
+
+Log:
+- 2026-12-23T19:40:41Z lead: added by lead
+
+### DBR-303 List "Keys you can enter" on the install and update consent screens
+status: backlog
+depends: DBR-103,DBR-301
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:42Z
+
+Log:
+- 2026-12-23T19:40:42Z lead: added by lead
+
+### DBR-304 Prove secrets are absent from backup, log export and screen text
+status: backlog
+depends: DBR-302
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:42Z
+
+Log:
+- 2026-12-23T19:40:42Z lead: added by lead
+
+### DBR-305 Turn the group 3 scenarios green
+status: backlog
+depends: DBR-302,DBR-303,DBR-304
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:42Z
+
+Log:
+- 2026-12-23T19:40:42Z lead: added by lead
+
+### DBR-401 Write the LibriVox debrid feature files and register them for trace
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:43Z
+
+Log:
+- 2026-12-23T19:40:43Z lead: added by lead
+
+### DBR-402 Record scrubbed TorBox and Premiumize fixtures with a leak check
+status: backlog
+depends: DBR-401
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:43Z
+
+Log:
+- 2026-12-23T19:40:43Z lead: added by lead
+
+### DBR-403 Move the LibriVox manifest to API 1.1 with settings, hosts and TorBox regions
+status: backlog
+depends: DBR-106,DBR-107,DBR-401
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:43Z
+
+Log:
+- 2026-12-23T19:40:43Z lead: added by lead
+
+### DBR-404 Add the download route switch and the debrid provider interface
+status: backlog
+depends: DBR-403
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:44Z
+
+Log:
+- 2026-12-23T19:40:44Z lead: added by lead
+
+### DBR-405 Implement the TorBox provider
+status: backlog
+depends: DBR-402,DBR-404
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:44Z
+
+Log:
+- 2026-12-23T19:40:44Z lead: added by lead
+
+### DBR-406 Implement the Premiumize provider
+status: backlog
+depends: DBR-402,DBR-404
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:44Z
+
+Log:
+- 2026-12-23T19:40:44Z lead: added by lead
+
+### DBR-407 Prove no secret reaches any log or error in every plugin flow
+status: backlog
+depends: DBR-405,DBR-406
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:45Z
+
+Log:
+- 2026-12-23T19:40:45Z lead: added by lead
+
+### DBR-408 Turn the group 4 scenarios green and update the plugin README
+status: backlog
+depends: DBR-407,DBR-209,DBR-305
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:45Z
+
+Log:
+- 2026-12-23T19:40:45Z lead: added by lead
+
+### DBR-501 Document secret settings in the security and source guides
+status: backlog
+depends: DBR-107,DBR-204
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:46Z
+
+Log:
+- 2026-12-23T19:40:46Z lead: added by lead
+
+### DBR-502 Write the debrid device checklist document
+status: backlog
+depends: DBR-408
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:46Z
+
+Log:
+- 2026-12-23T19:40:46Z lead: added by lead
+
+### DBR-503 Owner-run: debrid device checklist on the tablet
+status: backlog
+depends: DBR-502
+group: add-librivox-debrid
+updated: 2026-12-23T19:40:46Z
+
+Log:
+- 2026-12-23T19:40:46Z lead: added by lead
 
