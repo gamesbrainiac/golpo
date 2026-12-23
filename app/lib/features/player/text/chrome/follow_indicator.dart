@@ -97,9 +97,17 @@ class FollowIndicatorButton extends StatelessWidget {
 
 /// The persistent note above the text for an audio chapter without a match.
 class FollowNote extends StatelessWidget {
-  const FollowNote({super.key, required this.text});
+  const FollowNote({
+    super.key,
+    required this.text,
+    this.noteKey = followNoteKey,
+  });
 
   final String text;
+
+  /// The key of the note's container (the audio-side and text-side notes
+  /// differ).
+  final Key noteKey;
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +117,7 @@ class FollowNote extends StatelessWidget {
       label: text,
       excludeSemantics: true,
       child: Container(
-        key: followNoteKey,
+        key: noteKey,
         width: double.infinity,
         color: theme.colorScheme.surfaceContainerHighest,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
