@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://www.premiumize.me/api/transfer/create",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "status": "error",
+            "message": "Your account limit is reached.",
+            "code": "account_limit_reached"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://www.premiumize.me/api/folder/list?id=TEST-FOLDER-5XX",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 502,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "status": "error",
+            "message": "Bad gateway."
+          }
+        }
+      }
+    }
+  ]
+}

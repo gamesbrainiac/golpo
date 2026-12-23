@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/myitem?id=4500&bypass_cache=true",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 503,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": false,
+            "error": "SERVICE_UNAVAILABLE",
+            "detail": "Try again later.",
+            "data": null
+          }
+        }
+      }
+    }
+  ]
+}

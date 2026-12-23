@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.torbox.app/v1/api/torrents/createtorrent",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 429,
+        "headers": {
+          "content-type": "application/json",
+          "retry-after": "45"
+        },
+        "body": {
+          "json": {
+            "success": false,
+            "error": "RATE_LIMIT_EXCEEDED",
+            "detail": "Too many requests.",
+            "data": null
+          }
+        }
+      }
+    }
+  ]
+}

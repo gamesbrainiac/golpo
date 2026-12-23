@@ -1,4 +1,9 @@
-import { Given } from '@cucumber/cucumber';
+import { Given, When, Then } from '@cucumber/cucumber';
+import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import { PLUGIN_DIR } from '../support/librivox.js';
 
 // Steps of the @plugin-librivox-debrid scenarios (task DBR-401). Every step here is a stub that
 // fails with "pending (<task>)": the implementing tasks of add-librivox-debrid (DBR-402 to DBR-408)
@@ -27,10 +32,6 @@ stub('DBR-405', 'TorBox answers 429 with "Retry-After: 45"');
 stub('DBR-405', 'getDownload rejects with "rate-limited" and retryAfterSeconds 45');
 stub('DBR-404', 'the provider\'s API cannot be reached');
 stub('DBR-404', 'getDownload rejects with the host\'s "network" error, unchanged');
-stub('DBR-402', 'a fixture file contains a TorBox download link with a real-looking token');
-stub('DBR-402', 'the fixture check fails and names the file');
-stub('DBR-402', 'every TorBox link in the fixtures carries "token=TEST-KEY"');
-stub('DBR-402', 'the fixture check passes');
 stub('DBR-408', 'the plugin\'s tests run the TorBox and Premiumize flows on the fixtures');
 stub('DBR-408', 'they pass with no network access');
 stub('DBR-406', 'a Premiumize download runs from getDownload to a verified file');
@@ -87,3 +88,43 @@ stub('DBR-404', 'the download route is "torbox" and the provider id is stored an
 stub('DBR-404', 'the plugin only reads the status and adds nothing');
 stub('DBR-404', 'the download route is "torbox" and the stored provider id is unknown to the provider');
 stub('DBR-404', 'the plugin forgets the stored id and goes through the add step again in the same call');
+
+// ---------------------------------------------------------------- recorded fixtures (DBR-402)
+// The scrub rules live in the plugin's test/support/fixture-scrub.mjs, shared with its vitest file.
+
+const scrub = () => import(join(PLUGIN_DIR, 'test/support/fixture-scrub.mjs'));
+const FIXTURES = () => join(PLUGIN_DIR, 'fixtures', 'debrid');
+
+When(/^a fixture file contains a TorBox download link with a real-looking token$/, async function () {
+  // A temp copy of the debrid fixtures plus one planted file; the committed fixtures stay clean.
+  const dir = mkdtempSync(join(tmpdir(), 'debrid-fixtures-'));
+  cpSync(FIXTURES(), dir, { recursive: true });
+  const planted = 'abcdefghijklmnopqrstuvwxyz0123456789';
+  writeFileSync(
+    join(dir, 'planted-link.json'),
+    JSON.stringify({ format: 1, fixtures: [{ request: { method: 'GET', url: 'https://api.torbox.app/v1/api/user/me' }, response: { status: 200, body: { json: { data: `https://nexus-1.weur.tb-cdn.st/dl/x/f.mp3?token=${planted}` } } } }] }),
+  );
+  this.fixtureDir = dir;
+  this.problems = (await scrub()).checkFixtureDir(dir);
+});
+
+Then(/^the fixture check fails and names the file$/, function () {
+  assert.ok(this.problems.length > 0, 'the fixture check did not fail');
+  assert.deepEqual([...new Set(this.problems.map((p) => p.file))], ['planted-link.json']);
+});
+
+When(/^every TorBox link in the fixtures carries "token=TEST-KEY"$/, async function () {
+  const { readdirSync, readFileSync } = await import('node:fs');
+  const all = readdirSync(FIXTURES())
+    .filter((f) => f.endsWith('.json'))
+    .map((f) => readFileSync(join(FIXTURES(), f), 'utf8'))
+    .join('\n');
+  const links = [...all.matchAll(/https:\/\/[^"]*tb-cdn\.st[^"]*/g)].map((m) => m[0]);
+  assert.ok(links.length > 0, 'no TorBox link in the fixtures');
+  for (const link of links) assert.match(link, /\?token=TEST-KEY$/);
+  this.problems = (await scrub()).checkFixtureDir(FIXTURES());
+});
+
+Then(/^the fixture check passes$/, function () {
+  assert.deepEqual(this.problems, []);
+});

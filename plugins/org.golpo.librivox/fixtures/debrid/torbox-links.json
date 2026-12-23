@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/requestdl?token=TEST-KEY&torrent_id=4203&file_id=1&redirect=false"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "Requested download link",
+            "data": "https://nexus-1.weur.tb-cdn.st/dl/fixture/beacon_test_librivox_01_64kb.mp3?token=TEST-KEY"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/requestdl?token=TEST-KEY&torrent_id=4203&file_id=2&redirect=false"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "Requested download link",
+            "data": "https://nexus-1.weur.tb-cdn.st/dl/fixture/beacon_test_librivox_02_64kb.mp3?token=TEST-KEY"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/requestdl?token=TEST-KEY&torrent_id=4203&file_id=3&redirect=false"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "Requested download link",
+            "data": "https://nexus-1.weur.tb-cdn.st/dl/fixture/beacon_test_librivox_03_64kb.mp3?token=TEST-KEY"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/requestdl/batch?token=TEST-KEY&torrent_id=4203&file_ids=1,2,3&redirect=false"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "Requested download links",
+            "data": [
+              {
+                "file_id": 1,
+                "link": "https://nexus-1.weur.tb-cdn.st/dl/fixture/beacon_test_librivox_01_64kb.mp3?token=TEST-KEY"
+              },
+              {
+                "file_id": 2,
+                "link": "https://nexus-1.weur.tb-cdn.st/dl/fixture/beacon_test_librivox_02_64kb.mp3?token=TEST-KEY"
+              },
+              {
+                "file_id": 3,
+                "link": "https://nexus-1.weur.tb-cdn.st/dl/fixture/beacon_test_librivox_03_64kb.mp3?token=TEST-KEY"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.torbox.app/v1/api/torrents/createtorrent",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 403,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": false,
+            "error": "ACTIVE_LIMIT",
+            "detail": "You have reached the limit of active torrents for your plan.",
+            "data": null
+          }
+        }
+      }
+    }
+  ]
+}

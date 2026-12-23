@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://www.premiumize.me/api/account/info",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "status": "error",
+            "message": "Not logged in.",
+            "code": "authentication_failed"
+          }
+        }
+      }
+    }
+  ]
+}

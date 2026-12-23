@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://www.premiumize.me/api/transfer/create",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "status": "success",
+            "id": "TEST-TRANSFER-1",
+            "name": "beacon_test_librivox",
+            "type": "torrent"
+          }
+        }
+      }
+    }
+  ]
+}

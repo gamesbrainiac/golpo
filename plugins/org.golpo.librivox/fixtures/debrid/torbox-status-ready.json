@@ -1,0 +1,65 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/myitem?id=4203&bypass_cache=true",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "ok",
+            "data": {
+              "id": 4203,
+              "hash": "1111111111222222222233333333334444444444",
+              "name": "beacon_test_librivox",
+              "size": 6291456,
+              "progress": 1,
+              "download_state": "completed",
+              "download_finished": true,
+              "download_present": true,
+              "cached": true,
+              "eta": 0,
+              "files": [
+                {
+                  "id": 1,
+                  "short_name": "beacon_test_librivox_01_64kb.mp3",
+                  "name": "beacon_test_librivox/beacon_test_librivox_01_64kb.mp3",
+                  "size": 1048576,
+                  "mimetype": "audio/mpeg",
+                  "md5": ""
+                },
+                {
+                  "id": 2,
+                  "short_name": "beacon_test_librivox_02_64kb.mp3",
+                  "name": "beacon_test_librivox/beacon_test_librivox_02_64kb.mp3",
+                  "size": 2097152,
+                  "mimetype": "audio/mpeg",
+                  "md5": ""
+                },
+                {
+                  "id": 3,
+                  "short_name": "beacon_test_librivox_03_64kb.mp3",
+                  "name": "beacon_test_librivox/beacon_test_librivox_03_64kb.mp3",
+                  "size": 3145728,
+                  "mimetype": "audio/mpeg",
+                  "md5": ""
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/user/me",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": false,
+            "error": "BAD_TOKEN",
+            "detail": "Invalid authentication token.",
+            "data": null
+          }
+        }
+      }
+    }
+  ]
+}

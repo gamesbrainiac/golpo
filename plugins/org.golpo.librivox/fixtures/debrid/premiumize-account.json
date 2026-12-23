@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://www.premiumize.me/api/account/info",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "status": "success",
+            "premium_until": 4070908800,
+            "limit_used": 0.05,
+            "space_used": 1234567
+          }
+        }
+      }
+    }
+  ]
+}

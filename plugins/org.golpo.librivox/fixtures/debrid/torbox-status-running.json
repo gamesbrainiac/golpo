@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/myitem?id=4201&bypass_cache=true",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "ok",
+            "data": {
+              "id": 4201,
+              "hash": "1111111111222222222233333333334444444444",
+              "name": "beacon_test_librivox",
+              "size": 6291456,
+              "progress": 0.4,
+              "download_state": "downloading",
+              "download_finished": false,
+              "download_present": false,
+              "cached": false,
+              "eta": 600,
+              "files": []
+            }
+          }
+        }
+      }
+    }
+  ]
+}

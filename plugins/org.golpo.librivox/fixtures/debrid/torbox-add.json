@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "https://api.torbox.app/v1/api/torrents/createtorrent",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "Torrent Added Successfully",
+            "data": {
+              "torrent_id": 4201,
+              "hash": "1111111111222222222233333333334444444444"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+# Debrid fixtures (TorBox and Premiumize)
+
+Scrubbed answers for the debrid route of the LibriVox plugin (add-librivox-debrid, tasks 4.5 to 4.8), in the
+SDK fixture format. They live in this subfolder so the direct-route tests, which load `fixtures/*.json`
+and check the manifest allowlist, are unaffected. Load them with `loadFixtureDir(<plugin>/fixtures/debrid)`
+or pass a copy of single files.
+
+**Every file is one self-contained scenario.** Files for the same endpoint (for example
+`torbox-cache-miss.json` and `torbox-cache-hit.json`) answer the same URL differently, so a test loads
+the files it needs, not the whole folder. The status files use distinct ids (TorBox 4201 running, 4202
+copying, 4203 ready, 4204 ready with an unlisted region, 4500 server error), so those can be combined.
+
+All values are invented. The key is `TEST-KEY` (`authorization: Bearer TEST-KEY`, `token=TEST-KEY`). The item
+is `beacon_test_librivox` with three 64 kbps files; the info hash is `1111111111222222222233333333334444444444`.
+No account id, customer id or e-mail appears. TorBox links are `https://nexus-1.weur.tb-cdn.st/dl/fixture/<file>?token=TEST-KEY`;
+Premiumize links are on `0-cdn2-ovh-fra.energycdn.com`. Two files use an invented host that no plugin list holds:
+`nexus-9.zzreg.tb-cdn.st` and `files.unlisted-cdn.example`.
+
+`test/fixtures-scrubbed.test.ts` checks the rules of design D12 on this folder (rules in `test/support/fixture-scrub.mjs`).
+
+Source: "probe" = a shape in the design's probe table (the owner's live probe of 2026-12-23), written with
+invented values. "unverified" = not in the probe table or its summary; written from the provider's public API
+documentation shape as far as the design cites it, and to be confirmed against a real answer. The fixture
+format has no room for a flag inside a file, so this table is the mark.
+
+| File | Shape | Source |
+| --- | --- | --- |
+| `torbox-account` | `GET /user/me`: `plan`, `is_subscribed` | probe |
+| `torbox-account-bad-key` | 401 `BAD_TOKEN` | probe (`NO_AUTH` is the same shape and is not a fixture: it has no header to match) |
+| `torbox-cache-miss` | `checkcached` empty list | probe |
+| `torbox-cache-hit` | `checkcached` list entry (`hash`, `name`, `size`, `files`) | **unverified** |
+| `torbox-add` | `createtorrent`: `torrent_id`, `hash` | probe |
+| `torbox-add-quota` | 403 `ACTIVE_LIMIT` | **unverified** (status and code name) |
+| `torbox-add-rate-limited` | 429 `RATE_LIMIT_EXCEEDED`, `Retry-After: 45` | probe (code and header named in the design) |
+| `torbox-status-running` | `myitem`: `downloading`, `progress` 0.4 | probe |
+| `torbox-status-copying` | `myitem`: `uploading (no peers)`, `download_finished: true`, `download_present: false` | probe |
+| `torbox-status-ready` | `myitem`: `completed`, `download_present: true`, `files[]` (ids, names, sizes) | probe |
+| `torbox-status-server-error` | 503 | **unverified** (body) |
+| `torbox-links` | `requestdl` `data` = link (single call) | probe; the `requestdl/batch` answer (a list of `file_id` and `link`) is **unverified** (probe says only that `file_ids` are integers) |
+| `torbox-links-unlisted-region` | the same on `nexus-9.zzreg.tb-cdn.st` | invented host, shape as above (batch **unverified**) |
+| `premiumize-account` | `account/info`: `premium_until`, `limit_used` | probe |
+| `premiumize-account-bad-key` | 200, `status: error`, `authentication_failed` | probe |
+| `premiumize-cache-miss` | `cache/check`: `response: [false]` | probe |
+| `premiumize-cache-hit` | `response: [true]` | **unverified** (the other arrays are a guess) |
+| `premiumize-add` | `transfer/create`: `id`, `type: torrent` | probe |
+| `premiumize-add-quota` | `account_limit_reached` | code from the design; body **unverified** |
+| `premiumize-add-rate-limited` | `rate_limit_reached` | code from the design; body **unverified** |
+| `premiumize-status-running` | `transfer/list`: `running`, `message` | probe |
+| `premiumize-status-copying` | `running`, "File n of N uploaded" | probe |
+| `premiumize-status-finished` | `finished`, `folder_id` | probe |
+| `premiumize-status-error` | `status: error` transfer | **unverified** |
+| `premiumize-files` | `folder/list`: `name`, `size`, `mime_type`, `crc32`, `link` | probe |
+| `premiumize-files-unlisted-host` | the same with an unlisted host | invented host |
+| `premiumize-server-error` | 502 | **unverified** (body) |
