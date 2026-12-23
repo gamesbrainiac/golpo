@@ -292,8 +292,9 @@ void main() {
         expect(_manifest.permissions.secureStorage, isTrue);
         expect(
           {for (final s in _manifest.settings) s.type},
-          SettingType.values.toSet(),
-          reason: 'a setting of each type',
+          // The fixture declares API 1.0, which cannot carry a `secret`.
+          SettingType.values.toSet()..remove(SettingType.secret),
+          reason: 'a setting of each ordinary type',
         );
       },
     );

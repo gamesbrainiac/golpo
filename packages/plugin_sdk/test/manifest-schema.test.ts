@@ -81,6 +81,11 @@ const VALIDATOR_ONLY: readonly { rule: string; fields: RegExp; vectors: readonly
     ],
   },
   {
+    rule: 'A secret setting needs apiVersion 1.1 or later: a rule across two members.',
+    fields: /^settings\[\d+\]\.type$/,
+    vectors: ['secret-setting-api-1-0', 'secret-setting-second-entry-api-1-0'],
+  },
+  {
     rule: 'Uniqueness and cross-references among settings: duplicate setting keys, duplicate option values, a default that is not an option value.',
     fields: /^settings\[/,
     vectors: [
