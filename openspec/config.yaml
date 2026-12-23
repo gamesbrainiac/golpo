@@ -429,6 +429,10 @@ context: |
   - When a debrid download fails or takes longer than 30 minutes the app offers "Try again" and
     "Plugin settings" (where the route can be changed). No silent fallback to the direct route and
     no one-tap direct download.
+  - A partial download restarts from byte 0 when a refreshed link moves it to another registrable
+    domain. The owner accepts the remaining gap (2026-12-24): after a route change followed by an app
+    restart, a partial file may resume from bytes of the earlier source, because links and their
+    domains are not stored. No sidecar file and no schema column is added for this.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
