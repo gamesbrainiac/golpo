@@ -23,9 +23,9 @@ const code = commands.join('\n');
 // Comment-free view of the file for the "never" checks (the header comments name the rules).
 const body = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-test('parses as version 2.1 with one job', () => {
+test('parses as version 2.1 with the check job first and the docs job', () => {
   assert.equal(config.version, 2.1);
-  assert.equal(Object.keys(config.jobs).length, 1);
+  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs']);
   assert.ok(job.resource_class, 'resource_class is set (one line to resize)');
 });
 
@@ -77,4 +77,17 @@ test('circleci config validate (only when the CLI is installed)', (t) => {
   }
   const r = spawnSync('circleci', ['config', 'validate', path], { encoding: 'utf8' });
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
+});
+
+test('the docs job builds the docs, runs every docs check and the offline package check, in a container', () => {
+  const docs = config.jobs.docs;
+  assert.ok(Array.isArray(docs.docker) && docs.docker.length >= 1, 'docker (container) executor');
+  assert.match(docs.docker[0].image, /@sha256:[0-9a-f]{64}$/);
+  const text = docs.steps.flatMap((s) => (s.run ? [typeof s.run === 'string' ? s.run : s.run.command] : [])).join('\n');
+  assert.match(text, /npm run docs:build/);
+  assert.match(text, /npm run check:docs\b/);
+  assert.match(text, /npm run check:package/);
+  assert.match(text, /golpo-plugin\.js docs/);
+  const wf = Object.values(config.workflows).find((w) => Array.isArray(w?.jobs));
+  assert.ok(wf.jobs.includes('docs'), 'the push workflow runs the docs job');
 });
