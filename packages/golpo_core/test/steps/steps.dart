@@ -13,6 +13,7 @@ import 'bookmarks_steps.dart';
 import 'chapter_matching_estimate_steps.dart';
 import 'chapter_matching_steps.dart';
 import 'companion_texts_steps.dart';
+import 'downloads_debrid_steps.dart';
 import 'downloads_playback_steps.dart';
 import 'downloads_steps.dart';
 import 'library_import_steps.dart';
@@ -48,6 +49,7 @@ StepRegistry buildDomainRegistry() {
   registerBookAcquisitionSteps(registry);
   registerCompanionTextsSteps(registry);
   registerDownloadsSteps(registry);
+  registerDownloadsDebridSteps(registry);
   registerDownloadsPlaybackSteps(registry);
   registerTextReaderSteps(registry);
   return registry;

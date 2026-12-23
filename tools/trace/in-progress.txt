@@ -26,3 +26,4 @@ add-companion-texts:companion-texts
 add-search-and-downloads:downloads
 add-companion-texts:text-reader
 add-companion-texts:chapter-matching
+add-librivox-debrid:downloads
