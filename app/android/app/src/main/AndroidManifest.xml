@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Background downloads (SRD-316): WorkManager's foreground service runs
+         transfers as type dataSync, which Android 14 requires to be declared. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <!-- Plugin network access and the sign-in web view (PLG-408). -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Nearby devices (add-playback task 7.21), asked for only when the "Play on"
@@ -109,6 +112,19 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON"/>
             </intent-filter>
         </receiver>
+        <!-- Background downloads (SRD-316, design D13): WorkManager's own
+             foreground service, merged with the dataSync type the transfer
+             workers ask for. Not exported, no intent filter; the workers are
+             started only by WorkManager inside this app. -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            android:exported="false"
+            tools:node="merge"/>
+        <!-- WorkManager's diagnostics broadcast (DUMP-protected) is not needed. -->
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            tools:node="remove"/>
         <!-- Cast framework options (PLY-708): the receiver application id. -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"

@@ -82,7 +82,20 @@ dependencies {
     // it, so the open flavour can scope this line to `storeImplementation`
     // and ship a stub CastChannel (add-open-distribution task 2.11).
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
+    // Background downloads (SRD-316, design D13): WorkManager runs each file
+    // as work in a dataSync foreground service. Pinned exactly; 2.11.2 needs
+    // compileSdk 35 or later (we compile against 36). It brings
+    // kotlinx-coroutines-android 1.9.0 (CoroutineWorker) and merges
+    // WAKE_LOCK, ACCESS_NETWORK_STATE, RECEIVE_BOOT_COMPLETED and
+    // FOREGROUND_SERVICE into the manifest.
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
+    // JVM unit tests of the native transfer rules (test classpath only;
+    // never in the APK): `cd app/android && ./gradlew :app:testDebugUnitTest`.
+    testImplementation("junit:junit:4.13.2")
 }
+
+// The Kotlin unit tests read the same security vectors as the Dart tests.
+android.sourceSets.getByName("test").resources.srcDir("../../test/platform/downloads/fixtures")
 
 flutter {
     source = "../.."

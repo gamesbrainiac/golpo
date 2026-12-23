@@ -4,11 +4,15 @@
 /// plugin host are settled, launched once (reconcile, sweep, schedule) and
 /// disposed with its provider.
 ///
-/// What runs where today: every transfer runs in the foreground Dart engine
-/// ([HttpRangeEngine] with the production [SecureTransferPolicy]) on every
-/// platform. The native background engines (tasks 3.16 and 3.17) do not
-/// exist yet, so the reconciler gets no [TransferRecoverySource]: a transfer
-/// dies with the process and resumes from its part file at the next launch.
+/// What runs where: on Android every transfer runs in the WorkManager engine
+/// ([AndroidTransferEngine], task 3.16, chosen by
+/// [nativeTransferEngineBuilderProvider]), which goes on in the background
+/// and is also the reconciler's [TransferRecoverySource] (work that finished
+/// or still runs after the process died). Elsewhere (iOS until task 3.17,
+/// hosts, tests) the foreground Dart engine ([HttpRangeEngine] with the
+/// production [SecureTransferPolicy]) runs it and the reconciler gets no
+/// recovery source: a transfer dies with the process and resumes from its
+/// part file at the next launch.
 ///
 /// Seams tests replace: [downloadsPluginSideProvider] (the gateway side) and
 /// [downloadsOptionsProvider] (connection policy, connectivity, clock).
@@ -27,11 +31,13 @@ import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/downloads/pending_downloads_providers.dart';
+import 'package:golpo/features/downloads/transfer_engine_selection.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/download_handover_providers.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
+import 'package:golpo/platform/downloads/android_transfer_engine.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo/shell/root_navigator.dart';
@@ -230,7 +236,7 @@ final class DownloadsComposition {
     required this.plugins,
     required this.networkSettings,
     required this.textStarter,
-    required this._engine,
+    required this._closeEngine,
     required this._reconciler,
     required this._allowlists,
   });
@@ -249,6 +255,7 @@ final class DownloadsComposition {
     ObservedDownloadStore? observedStore,
     LibraryCommitted? onLibraryCommitted,
     HandoffHandler? textHandoff,
+    NativeTransferEngineBuilder? nativeEngine,
   }) {
     const fs = IoImportFileSystem();
     final clock = options.clock;
@@ -295,11 +302,23 @@ final class DownloadsComposition {
       );
     // Companion texts (add-companion-texts 1.18, wired by 1.28).
     if (textHandoff != null) handoff.register(DownloadKind.text, textHandoff);
-    final engine = HttpRangeEngine(
-      policy: options.transferPolicy,
-      clock: clock,
-      progressBytes: options.progressBytes,
+    // The platform's background engine when there is one (Android), else
+    // the foreground Dart engine.
+    final native = nativeEngine?.call(
+      NativeEngineInputs(
+        paths: paths,
+        store: store,
+        networkSettings: networkSettings,
+      ),
     );
+    final dartEngine = native == null
+        ? HttpRangeEngine(
+            policy: options.transferPolicy,
+            clock: clock,
+            progressBytes: options.progressBytes,
+          )
+        : null;
+    final TransferEngine engine = native ?? dartEngine!;
     final source = plugins.descriptors;
     final probe = options.freeSpaceProbe;
     final freeSpace =
@@ -353,12 +372,13 @@ final class DownloadsComposition {
       controller: controller,
       plugins: plugins,
       networkSettings: networkSettings,
-      engine: engine,
+      closeEngine: native?.close ?? dartEngine!.close,
       reconciler: DownloadReconciler(
         store: store,
         paths: paths,
         fileSystem: fs,
         fileRemover: cleanup,
+        recovery: native,
       ),
       allowlists: allowlists,
     );
@@ -377,7 +397,11 @@ final class DownloadsComposition {
   /// `downloadNetworkSettingsProvider`, so a change in Settings re-runs the
   /// scheduler at once.
   final DownloadNetworkSettings networkSettings;
-  final HttpRangeEngine _engine;
+
+  /// Closes the engine: the Dart engine stops its transfers (part files
+  /// kept); the native one only stops listening (its work goes on and is
+  /// reconciled at the next launch).
+  final Future<void> Function() _closeEngine;
   final DownloadReconciler _reconciler;
   final Map<String, DomainAllowlist> _allowlists;
   Future<DownloadLaunchReport?>? _launch;
@@ -414,7 +438,7 @@ final class DownloadsComposition {
   Future<void> dispose() async {
     await _launch;
     await manager.dispose();
-    await _engine.close();
+    await _closeEngine();
     controller.dispose();
   }
 }
@@ -589,6 +613,7 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
     observedStore: observedStore,
     onLibraryCommitted: ref.read(downloadLibraryCommittedProvider),
     textHandoff: textHandoff,
+    nativeEngine: ref.watch(nativeTransferEngineBuilderProvider),
   );
   final signIns = resumeDownloadsOnSignIn(
     ref.read(downloadsAccountChangesProvider),
