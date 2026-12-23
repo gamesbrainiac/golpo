@@ -549,6 +549,8 @@ agents:
   dbr-301: { model: sonnet, role: builder }
   dbr-201: { model: sonnet, role: builder }
   dbr-202: { model: opus, role: builder }
+  dbr-102: { model: sonnet, role: builder }
+  dbr-402: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -11870,20 +11872,19 @@ Log:
 - 2026-12-17T13:10:57Z ref-723: done
 
 ### REF-724 Ship the built docs and Markdown sources inside the SDK package, add `golpo-plugin docs`, and add the CI job that builds docs, runs every docs check and the offline package check
-status: doing
+status: done
 agent: ref-724
-lease: 2026-12-23T21:46:22Z
 depends: REF-720, REF-721, REF-722, REF-723
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-23T21:01:22Z
+updated: 2026-12-23T21:50:27Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.24. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/plugin_sdk && npm pack --dry-run lists docs-dist and docs sources and golpo-plugin docs prints the entry path offline; the docs CI job is green
-- [ ] `make check` passes
+- [x] cd packages/plugin_sdk && npm pack --dry-run lists docs-dist and docs sources and golpo-plugin docs prints the entry path offline; the docs CI job is green
+- [x] `make check` passes
 
 Log:
 - 2026-12-18T23:54:42Z ref-724: claimed
@@ -11892,6 +11893,11 @@ Log:
 - 2026-12-19T00:30:01Z ref-724: released
 - 2026-12-23T21:01:04Z ref-724: claimed
 - 2026-12-23T21:01:22Z ref-724: heartbeat
+- 2026-12-23T21:27:46Z ref-724: heartbeat
+- 2026-12-23T21:50:26Z ref-724: checked acceptance item 1
+- 2026-12-23T21:50:26Z ref-724: checked acceptance item 2
+- 2026-12-23T21:50:26Z ref-724: CircleCI docs job added; docs command and package check already on main; gate green
+- 2026-12-23T21:50:27Z ref-724: done
 
 ### REF-725 Turn the @plugin-author-docs step definitions green and confirm the plugin-sdk documentation requirement is satisfied by this capability
 status: backlog
@@ -15874,13 +15880,18 @@ Log:
 - 2026-12-23T21:10:29Z dbr-101: done
 
 ### DBR-102 Add the secret setting type to the SDK schema, validator, vectors and limits
-status: backlog
+status: doing
+agent: dbr-102
+lease: 2026-12-23T22:30:29Z
 depends: DBR-101
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:36Z
+updated: 2026-12-23T21:45:29Z
 
 Log:
 - 2026-12-23T19:40:36Z lead: added by lead
+- 2026-12-23T21:12:40Z dbr-102: claimed
+- 2026-12-23T21:13:04Z dbr-102: heartbeat
+- 2026-12-23T21:45:29Z dbr-102: heartbeat
 
 ### DBR-103 Read the secret type in the core manifest and raise the host API to 1.1
 status: backlog
@@ -15951,14 +15962,16 @@ Log:
 ### DBR-202 Add DownloadPreparing: automatic re-asking with a 30 minute cap
 status: doing
 agent: dbr-202
-lease: 2026-12-23T21:46:25Z
+lease: 2026-12-23T22:17:03Z
 depends: DBR-201
 group: add-librivox-debrid
-updated: 2026-12-23T21:01:25Z
+updated: 2026-12-23T21:32:03Z
 
 Log:
 - 2026-12-23T19:40:38Z lead: added by lead
 - 2026-12-23T21:01:25Z dbr-202: claimed
+- 2026-12-23T21:30:23Z dbr-202: heartbeat
+- 2026-12-23T21:32:03Z dbr-202: heartbeat
 
 ### DBR-203 Show the right fix text for plugins without an account
 status: backlog
@@ -16084,13 +16097,17 @@ Log:
 - 2026-12-23T21:10:45Z dbr-401: done
 
 ### DBR-402 Record scrubbed TorBox and Premiumize fixtures with a leak check
-status: backlog
+status: doing
+agent: dbr-402
+lease: 2026-12-23T22:24:58Z
 depends: DBR-401
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:43Z
+updated: 2026-12-23T21:39:58Z
 
 Log:
 - 2026-12-23T19:40:43Z lead: added by lead
+- 2026-12-23T21:13:05Z dbr-402: claimed
+- 2026-12-23T21:39:58Z dbr-402: heartbeat
 
 ### DBR-403 Move the LibriVox manifest to API 1.1 with settings, hosts and TorBox regions
 status: backlog
