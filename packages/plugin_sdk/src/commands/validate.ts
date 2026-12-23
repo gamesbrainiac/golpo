@@ -12,7 +12,7 @@
 //
 // What `validate` does not do yet, by design of the task plan: it checks the
 // manifest only. The bundle hash and icon (1.7 build, 1.9 verify), the package
-// layout and the "newer API minor" warning (1.17) will be added as further
+// layout will be added as further
 // checks next to `checkManifestFile` and append to the same `errors` and
 // `warnings` lists, so one run keeps reporting everything at once.
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
@@ -20,6 +20,7 @@ import { join, resolve } from 'node:path';
 import { makeError, type PackageError } from '../manifest/errors.js';
 import type { PluginManifest } from '../manifest/parse.js';
 import { validateManifestBytes } from '../manifest/validate.js';
+import { formatApiVersion, HOST_API } from '../manifest/versions.js';
 import { getLimits } from '../policy/limits.js';
 import type { CommandContext } from '../sign/commands.js';
 
@@ -70,6 +71,20 @@ function unreadable(file: string, detail: string): PackageError {
   return makeError('package.unreadable', { field: MANIFEST_FILE, detail: `${detail} (${file})` });
 }
 
+/**
+ * The warning for a manifest whose `apiVersion` is a newer minor (same major) than the host API this SDK targets
+ * (HOST_API): the SDK has no types for it. Warnings never change the exit code. A newer major or a retired major is
+ * the app's `package.api-too-new` / `package.api-unsupported` verdict, reported when the package is checked.
+ */
+export function apiMinorWarnings(manifest: PluginManifest): string[] {
+  const declared = manifest.apiVersion;
+  if (declared.major !== HOST_API.major || declared.minor <= HOST_API.minor) return [];
+  const text = formatApiVersion(declared);
+  return [
+    `apiVersion ${text} is newer than the host API ${formatApiVersion(HOST_API)} this SDK targets: types for API version ${text} are unavailable; update @golpo/plugin-sdk`,
+  ];
+}
+
 /** Reads and validates the manifest at `target`: a plugin directory or a manifest file. */
 export function checkManifestFile(targetPath: string, cwd: string = process.cwd()): ValidationReport {
   const target = resolve(cwd, targetPath);
@@ -89,7 +104,7 @@ export function checkManifestFile(targetPath: string, cwd: string = process.cwd(
   }
   const result = validateManifestBytes(bytes);
   return result.ok
-    ? { file, manifest: result.manifest, errors: [], warnings: [] }
+    ? { file, manifest: result.manifest, errors: [], warnings: apiMinorWarnings(result.manifest) }
     : { file, errors: result.errors, warnings: [] };
 }
 

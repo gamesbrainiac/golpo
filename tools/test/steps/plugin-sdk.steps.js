@@ -1,6 +1,7 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import {
   GOOD_ENTRIES,
@@ -179,8 +180,15 @@ Given('a plugin project declaring only the capability {string}', function (cap) 
   writeSource(this);
 });
 
+// Offline = the proxy and npm offline settings plus a guard preloaded into every node process the CLI starts
+// (support/no-network.cjs): it refuses TCP, DNS, HTTP and fetch use and logs each attempt for the check below.
 Given('the machine has no network access', function () {
-  Object.assign(sdk(this).env, OFFLINE_ENV);
+  const s = sdk(this);
+  const log = join(this.repoDir, '.no-network.log');
+  writeFileSync(log, '');
+  s.networkLog = log;
+  const guard = join(dirname(fileURLToPath(import.meta.url)), '../support/no-network.cjs');
+  Object.assign(s.env, OFFLINE_ENV, { GOLPO_NO_NETWORK_LOG: log, NODE_OPTIONS: `--require ${guard}` });
 });
 
 Given('a generated signing key {string}', function (file) {
@@ -241,8 +249,10 @@ Given('a vector in the shared set that the SDK validator disagrees with', functi
   s.env.GOLPO_PLUGIN_VECTORS = dir;
 });
 
-Given('the SDK targets host API minor {string}', function (minor) {
-  pending('REF-117', `needs the SDK's stated target minor (${minor}) to be readable and asserted`);
+Given('the SDK targets host API minor {string}', async function (minor) {
+  requireCli();
+  const { HOST_API, formatApiVersion } = await import(pathToFileURL(join(sdkDir, 'dist/manifest/versions.js')).href);
+  assert.equal(formatApiVersion(HOST_API), minor, 'the SDK states a different target host API minor');
 });
 
 // ---- actions ------------------------------------------------------------------------------
@@ -440,7 +450,9 @@ Then('the test fails naming the request {string}', function (request) {
 });
 
 Then('no network connection was attempted', function () {
-  assert.doesNotMatch(output(this), /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|127\.0\.0\.1:9/);
+  assert.doesNotMatch(output(this), /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|ENETUNREACH|127\.0\.0\.1:9/);
+  const log = sdk(this).networkLog;
+  if (log !== undefined) assert.equal(readFileSync(log, 'utf8'), '', 'a network attempt was made');
 });
 
 Then('the harness rejects the result naming the accessor property {string}', function (property) {
@@ -489,7 +501,15 @@ Then('no search, source or account checks are run', function () {
 
 Then('the documentation defined by plugin-author-docs is present', function () {
   const files = JSON.parse(this.result.stdout)[0].files.map((f) => f.path);
-  assert.ok(files.some((f) => /^docs(-dist)?\//.test(f)), `no documentation among: ${files.join(', ')}`);
+  const required = [
+    'docs-dist/index.html',
+    'docs-dist/guides/getting-started.html',
+    ...['search', 'source', 'account', 'metadata', 'progress-sync', 'texts'].map((c) => `docs-dist/guides/${c}.html`),
+    'docs-dist/guides/combined.html',
+    ...['manifest', 'host-api', 'entry-points', 'errors', 'limits'].map((r) => `docs-dist/reference/${r}.html`),
+  ];
+  const missing = required.filter((f) => !files.includes(f));
+  assert.deepEqual(missing, [], `documentation missing from the package: ${missing.join(', ')}`);
 });
 
 Then('the run fails naming the vector {string}', function (name) {

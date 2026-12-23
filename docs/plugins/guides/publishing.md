@@ -89,7 +89,7 @@ The app handles an incompatible plugin in two ways:
 
 A major number below the host's is `package.api-unsupported`. Both codes are in the [error reference](../reference/errors.md).
 
-`golpo-plugin validate`, `pack` and `verify` do not check `apiVersion` against the host today. The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 and the message "plugin declares API 2.0, which is newer; host supports API 1.0". It does so when the plugin declares a newer API. Run it before every release.
+`golpo-plugin validate` prints a warning, and still exits 0, when `apiVersion` is a newer minor than the SDK targets: "types for API version 1.9 are unavailable". `pack` and `verify` do not check `apiVersion` against the host. The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 and the message "plugin declares API 2.0, which is newer; host supports API 1.0". It does so when the plugin declares a newer API. Run it before every release.
 
 The [entry points](glossary.md#entry-point) and host members of each API minor are in the [host API reference](../reference/host-api.md) and the [entry point reference](../reference/entry-points.md).
 

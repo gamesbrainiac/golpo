@@ -480,8 +480,8 @@ describe('the command', () => {
       return o;
     };
     const a = io();
-    expect(await runAsync(['test', dir], a.io)).toBe(2);
-    expect(a.err).toContain('only the conformance suite is available so far');
+    expect(await runAsync(['test', dir, 'other'], a.io)).toBe(2);
+    expect(a.err).toContain('test takes at most one path');
     const b = io();
     expect(await runAsync(['test', '--conformance', '--bogus'], b.io)).toBe(2);
     expect(b.err).toContain('unknown option --bogus');

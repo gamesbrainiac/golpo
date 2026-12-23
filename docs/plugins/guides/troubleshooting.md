@@ -313,9 +313,9 @@ Yes. `pack` writes an unsigned package and prints a warning. Give `--allow-unsig
 
 The key file can be read or written by other users. `sign` prints the `chmod 600` command that fixes it. It never prints key material.
 
-### Why does a plain `test` command fail?
+### What does `golpo-plugin test` run?
 
-`golpo-plugin test` runs only the conformance suite for now. Run `golpo-plugin test --conformance`. A plain `test` exits with code 2.
+`golpo-plugin test` runs the conformance suite, the only suite there is. `golpo-plugin test --conformance` does the same.
 
 ### Why does the conformance suite ask for a fixture?
 

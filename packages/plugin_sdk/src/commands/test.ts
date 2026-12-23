@@ -1,4 +1,4 @@
-// `golpo-plugin test --conformance [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]` (REF-114).
+// `golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]` (REF-114).
 //
 // Runs the conformance suite (src/conformance/) against the plugin: for every capability the manifest declares,
 // checks that the entry points exist, return results the app's validators accept, report failures with
@@ -28,7 +28,7 @@ export const EXIT_TEST_UNUSABLE = 2;
 
 export function testUsage(): string {
   return [
-    'Usage: golpo-plugin test --conformance [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]',
+    'Usage: golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]',
     '',
     'Runs the conformance suite: for every capability the manifest declares, the plugin is loaded in the',
     "harness (the app's engine, limits and host rules) and its entry points are called the way the app calls",
@@ -61,10 +61,7 @@ export async function testCommand(args: readonly string[], { io, cwd }: CommandC
     io.out(testUsage());
     return EXIT_CONFORMANT;
   }
-  if (!parsed.flags.has('--conformance')) {
-    io.err(`only the conformance suite is available so far: run golpo-plugin test --conformance\n${testUsage()}`);
-    return EXIT_TEST_UNUSABLE;
-  }
+  // The conformance suite is the only suite, so a plain `test` runs it; `--conformance` stays as an explicit spelling.
   if (parsed.positionals.length > 1) {
     io.err(`test takes at most one path, got ${parsed.positionals.length}\n${testUsage()}`);
     return EXIT_TEST_UNUSABLE;

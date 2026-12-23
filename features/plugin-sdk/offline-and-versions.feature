@@ -3,7 +3,6 @@ Feature: SDK works offline and tracks API versions
   After installation the CLI and harness need no network, and a manifest newer
   than the SDK's target minor is flagged.
 
-  @wip @REF-117
   Scenario: Offline build and test
     Given a plugin project declaring the capabilities "search"
     And the machine has no network access
@@ -11,8 +10,8 @@ Feature: SDK works offline and tracks API versions
     And the author successfully runs "golpo-plugin test"
     And the author successfully runs "golpo-plugin pack --out plugin.golpo"
     Then all commands succeeded
+    And no network connection was attempted
 
-  @wip @REF-117
   Scenario: Newer API minor warns
     Given a plugin project declaring the capabilities "search"
     And the manifest sets "apiVersion" to "1.9"
