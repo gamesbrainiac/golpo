@@ -376,6 +376,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
+            const SizedBox(height: 8),
             const Text(CompanionCardText.fileMissing),
           ],
         ),
