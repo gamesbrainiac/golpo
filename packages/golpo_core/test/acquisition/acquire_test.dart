@@ -171,6 +171,9 @@ final class _DelegatingStore extends AcquisitionAuditStore {
   @override
   Future<List<AcquisitionAttempt>> list({String? pluginId, String? sourceId}) =>
       w.store.list(pluginId: pluginId, sourceId: sourceId);
+
+  @override
+  Future<AcquisitionClearCount> clearResolved() => w.store.clearResolved();
 }
 
 final class _BrokenStore extends AcquisitionAuditStore {
@@ -201,6 +204,10 @@ final class _BrokenStore extends AcquisitionAuditStore {
     String? pluginId,
     String? sourceId,
   }) async => [];
+
+  @override
+  Future<AcquisitionClearCount> clearResolved() =>
+      throw StateError('disk full');
 }
 
 void main() {
@@ -758,6 +765,53 @@ void main() {
       expect(plainReasonText(text), 'a' * 199);
       expect(plainReasonText('  \u0007 '), isNull);
       expect(plainReasonText(null), isNull);
+    });
+  });
+
+  group('a clear keeps the records that guard a second spend (SRD-217)', () {
+    Future<void> seed(_World w, AcquisitionOutcome outcome) async {
+      final a = await w.store.start(
+        pluginId: _title.pluginId,
+        pluginName: _title.pluginName,
+        sourceId: _title.sourceId,
+        title: 'Dracula',
+        creditCost: 1,
+      );
+      if (outcome != AcquisitionOutcome.pending) {
+        await w.store.resolve(a.id, outcome, errorCode: 'x');
+      }
+    }
+
+    test('an unknown record survives a clear and the next sheet still '
+        'warns', () async {
+      final w = _World();
+      await seed(w, AcquisitionOutcome.completed);
+      await seed(w, AcquisitionOutcome.unknown);
+      final count = await w.store.clearResolved();
+      expect((count.deleted, count.kept), (1, 1));
+
+      final again = w.build();
+      await again.load();
+      expect(await again.tapPrimaryAction(), ActionGate.confirm);
+      expect(
+        (again.state as AcquisitionConfirming).sheet.warning,
+        ConfirmationStrings.duplicateRisk,
+      );
+      expect(w.port.calls, isEmpty);
+    });
+
+    test('a pending record survives a clear and still blocks a second '
+        'spend', () async {
+      final w = _World();
+      await seed(w, AcquisitionOutcome.completed);
+      await seed(w, AcquisitionOutcome.pending);
+      await w.store.clearResolved();
+
+      final again = w.build();
+      await again.load();
+      expect(await again.tapPrimaryAction(), isNot(ActionGate.confirm));
+      expect(w.port.calls, isEmpty);
+      expect((await w.rows()).single.outcome, AcquisitionOutcome.pending);
     });
   });
 }

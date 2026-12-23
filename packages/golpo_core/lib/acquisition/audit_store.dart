@@ -81,9 +81,21 @@ abstract class AcquisitionAuditStore {
   /// Attempts, newest first, optionally of one plugin and/or one book
   /// ([sourceId], the plugin's item id).
   Future<List<AcquisitionAttempt>> list({String? pluginId, String? sourceId});
+
+  /// Deletes every RESOLVED record (see [isFinalAcquisitionOutcome]) of every
+  /// plugin, removed ones included, in one transaction. Unresolved records
+  /// (pending, unknown, unverified) are kept: they block a second spend and
+  /// list paid downloads still in progress. Returns how many were deleted and
+  /// how many were kept.
+  Future<AcquisitionClearCount> clearResolved();
 }
 
-/// Whether [outcome] ends an attempt for good.
+/// The result of [AcquisitionAuditStore.clearResolved].
+typedef AcquisitionClearCount = ({int deleted, int kept});
+
+/// Whether [outcome] ends an attempt for good. This is the ONE definition of
+/// "resolved" that [AcquisitionAuditStore.clearResolved] uses: an outcome not
+/// positively listed here is kept.
 bool isFinalAcquisitionOutcome(AcquisitionOutcome outcome) => switch (outcome) {
   AcquisitionOutcome.completed ||
   AcquisitionOutcome.failed ||

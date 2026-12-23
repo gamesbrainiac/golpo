@@ -7,6 +7,7 @@ import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/settings/acquisition_clear_text.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -45,6 +46,13 @@ final allAcquisitionRecordsProvider =
       final services = await ref.watch(acquisitionServicesProvider.future);
       return services.audit.list();
     });
+
+/// The audit store the history screen clears through. Overridable in tests.
+final acquisitionAuditStoreProvider =
+    FutureProvider.autoDispose<AcquisitionAuditStore>(
+      (ref) async =>
+          (await ref.watch(acquisitionServicesProvider.future)).audit,
+    );
 
 /// The Settings row that opens the history. Placed after the Plugins row.
 class AcquisitionHistorySettingsSection extends StatelessWidget {
@@ -89,7 +97,7 @@ class AcquisitionHistoryScreen extends StatelessWidget {
         icon: const Icon(Icons.arrow_back),
         onPressed: () => _back(context),
       ),
-      children: [Expanded(child: _Body())],
+      children: [const Expanded(child: _Body())],
     );
   }
 
@@ -102,9 +110,64 @@ class AcquisitionHistoryScreen extends StatelessWidget {
   }
 }
 
-class _Body extends ConsumerWidget {
+/// Smallest target: 44 pt (the iOS minimum; the row is taller on Android).
+const double _clearMinTarget = 44;
+
+/// Keys of the parts of the screen, for tests.
+const acquisitionClearKey = ValueKey('acquisition-history-clear');
+const acquisitionClearMessageKey = ValueKey(
+  'acquisition-history-clear-message',
+);
+const acquisitionKeptNoteKey = ValueKey('acquisition-history-kept-note');
+
+class _Body extends ConsumerStatefulWidget {
+  const _Body();
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Body> createState() => _BodyState();
+}
+
+class _BodyState extends ConsumerState<_Body> {
+  String? _message;
+
+  /// Clears every resolved record after a confirmation. Unresolved records
+  /// stay: they block a second spend and list paid downloads in progress.
+  Future<void> _confirmAndClear() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text(acquisitionClearConfirmTitle),
+        content: const Text(acquisitionClearConfirmBody),
+        actions: [
+          TextButton(
+            autofocus: true,
+            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(acquisitionClearCancel),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text(acquisitionClearConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    final store = await ref.read(acquisitionAuditStoreProvider.future);
+    final count = await store.clearResolved();
+    ref.invalidate(allAcquisitionRecordsProvider);
+    if (mounted) {
+      setState(() {
+        _message = count.kept == 0
+            ? acquisitionClearedText
+            : acquisitionClearedKeptText(count.kept);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final records = ref.watch(allAcquisitionRecordsProvider);
     final installed = ref.watch(installedPluginsProvider).value;
     final theme = Theme.of(context);
@@ -113,9 +176,24 @@ class _Body extends ConsumerWidget {
 
     final all = [...?records.value]
       ..sort((a, b) => b.startedAt.compareTo(a.startedAt));
+    // Resolved = final (isFinalAcquisitionOutcome, the store's one rule).
+    final kept = all.where((a) => !isFinalAcquisitionOutcome(a.outcome)).length;
+    final resolved = all.length - kept;
+    final message = _message == null
+        ? null
+        : Semantics(
+            liveRegion: true,
+            child: Text(
+              _message!,
+              key: acquisitionClearMessageKey,
+              style: theme.textTheme.bodySmall,
+            ),
+          );
+
     if (all.isEmpty) {
       return ListView(
         children: [
+          ?message,
           Padding(
             padding: const EdgeInsets.symmetric(vertical: GolpoSpacing.xxl),
             child: Text(
@@ -140,6 +218,40 @@ class _Body extends ConsumerWidget {
     return ListView(
       key: const ValueKey('acquisition-history-list'),
       children: [
+        ?message,
+        if (kept > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: GolpoSpacing.sm),
+            child: Text(
+              acquisitionKeptNote(kept),
+              key: acquisitionKeptNoteKey,
+              style: theme.textTheme.bodySmall?.copyWith(color: palette.muted),
+            ),
+          ),
+        // Enabled only when a resolved record exists; a disabled action is
+        // still labelled, so a screen reader says why it does nothing.
+        Semantics(
+          button: true,
+          enabled: resolved > 0,
+          label: acquisitionClearAction,
+          container: true,
+          excludeSemantics: true,
+          onTap: resolved > 0 ? () => unawaited(_confirmAndClear()) : null,
+          child: InkWell(
+            key: acquisitionClearKey,
+            onTap: resolved > 0 ? () => unawaited(_confirmAndClear()) : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _clearMinTarget),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  acquisitionClearAction,
+                  style: TextStyle(color: resolved > 0 ? null : palette.muted),
+                ),
+              ),
+            ),
+          ),
+        ),
         for (final entry in groups.entries)
           _Group(
             pluginId: entry.key,

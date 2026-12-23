@@ -88,4 +88,12 @@ final class InMemoryAcquisitionAuditStore extends AcquisitionAuditStore {
         });
     return [for (final m in matches) m.$2];
   }
+
+  @override
+  Future<AcquisitionClearCount> clearResolved() async {
+    final before = _attempts.length;
+    _attempts.removeWhere((a) => isFinalAcquisitionOutcome(a.outcome));
+    final kept = _attempts.length;
+    return (deleted: before - kept, kept: kept);
+  }
 }
