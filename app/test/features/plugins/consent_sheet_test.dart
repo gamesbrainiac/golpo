@@ -136,7 +136,10 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
   );
 }
 
-const _slow = Timeout(Duration(minutes: 2));
+// A real plugin host starts a worker isolate and a native JavaScript runtime. Alone it takes
+// seconds; at the end of a full parallel run on a 4 vCPU CI machine it exceeded 2 minutes
+// (first native CircleCI run), so the limit is generous. Assertions are unchanged.
+const _slow = Timeout(Duration(minutes: 6));
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

@@ -186,4 +186,20 @@ else
   status=1
 fi
 
+# CI toolchain script versus the Containerfile (FND-714).
+if sh "$REPO_ROOT/tools/ci/test/toolchain_test.sh"; then
+  echo "ci toolchain script: PASS"
+else
+  echo "ci toolchain script: FAIL"
+  status=1
+fi
+
+# CircleCI config (FND-714): static checks, no network, no account.
+if node --test "$REPO_ROOT/tools/ci/test/circleci-config.test.mjs"; then
+  echo "circleci config (node --test): PASS"
+else
+  echo "circleci config (node --test): FAIL"
+  status=1
+fi
+
 exit "$status"

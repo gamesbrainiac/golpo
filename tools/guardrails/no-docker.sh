@@ -8,14 +8,20 @@
 #     names the rule ("never docker", "Docker is never used") does not match.
 # openspec/ and this script are not scanned for commands. A path listed in tools/guardrails/no-docker.allow
 # (one path per line, with a comment for each entry) is skipped by both checks.
-# Runs against the git repository it is invoked in.
+# Runs against the git repository it is invoked in. Without a git repository (the dev container works
+# on a copy of the tree with no .git) it scans every file under the script's repository root instead
+# (skipping .git, node_modules, .dart_tool, build and .gradle), so it can never pass without scanning.
+# It scans .circleci/ like every other tracked path.
 # Usage: sh tools/guardrails/no-docker.sh      (exit 0 clean, 1 offenders, 2 git error)
 set -eu
 
-top=$(git rev-parse --show-toplevel 2>/dev/null) || {
-  echo "no-docker: not inside a git repository" >&2
-  exit 2
-}
+here=$(cd "$(dirname "$0")" && pwd)
+if top=$(git rev-parse --show-toplevel 2>/dev/null); then
+  mode=git
+else
+  top=$(cd "$here/../.." && pwd)
+  mode=walk
+fi
 cd "$top"
 
 allow=tools/guardrails/no-docker.allow
@@ -38,7 +44,16 @@ report() {
 }
 
 # 1. Tracked file names that Docker tooling reads.
-files=$(git ls-files)
+# The file list: tracked files, or (no git) every file below the root except generated directories.
+list_files() {
+  if [ "$mode" = git ]; then
+    git ls-files
+  else
+    find . \( -name .git -o -name node_modules -o -name .dart_tool -o -name build -o -name .gradle \) -prune \
+      -o -type f -print | sed 's|^\./||'
+  fi
+}
+files=$(list_files)
 while IFS= read -r path; do
   base=${path##*/}
   case $base in
@@ -53,8 +68,14 @@ EOF
 
 # 2. Tracked text files that invoke docker as a command.
 set +e
-hits=$(git grep -n -I -E -e "$pattern" -- . ":(exclude)openspec" ":(exclude)$self" 2>/dev/null)
-rc=$?
+if [ "$mode" = git ]; then
+  hits=$(git grep -n -I -E -e "$pattern" -- . ":(exclude)openspec" ":(exclude)$self" 2>/dev/null)
+  rc=$?
+else
+  hits=$(printf '%s\n' "$files" | grep -v -e '^openspec/' -e "^$self\$" | tr '\n' '\0' \
+    | xargs -0 grep -H -n -I -E -e "$pattern" 2>/dev/null)
+  rc=0 # xargs returns 123 when any grep call matched nothing; the hits themselves are what count
+fi
 set -e
 case $rc in
   0 | 1) ;;
@@ -75,4 +96,4 @@ if [ "$offenders" -gt 0 ]; then
   echo "no-docker: $offenders offender(s). Golpo uses podman only: use a Containerfile and podman (see tools/mock-store/README.md)." >&2
   exit 1
 fi
-echo "no-docker: ok (no docker commands or Docker files among tracked files)"
+echo "no-docker: ok (no docker commands or Docker files among scanned files, $mode mode)"

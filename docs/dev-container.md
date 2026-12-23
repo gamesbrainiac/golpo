@@ -7,9 +7,11 @@ Podman only; never docker.
 ## Build
 
 ```sh
-podman build -t golpo-dev .       # or: tools/container/build.sh
+tools/container/build.sh          # = make container-build; podman build --format docker
 podman run --rm golpo-dev flutter --version
 ```
+
+Build only through this script: the Containerfile's `SHELL ["/bin/bash", "-euo", "pipefail", "-c"]` is honoured only in the docker image format (`--format docker`); podman's default OCI format ignores it with a warning and every `RUN` would run under plain `sh` without `-e`/`pipefail`.
 
 The first build downloads several GB. Re-builds reuse the layers.
 
@@ -141,3 +143,62 @@ because the container copy has no `.git`. `make check` itself never calls `gitle
 pre-commit hook does), so its emulation crash does not affect the targets. A C compiler is part of
 the image because `golpo_plugin_host` compiles quickjs-ng in a Dart build hook (clang is what
 `native_toolchain_c` looks for on Linux).
+
+## CI: CircleCI runs `make check` on every push (FND-714)
+
+Owner decisions of 2026-12-23: CircleCI runs the check on every push, in CircleCI's own container;
+podman is for local runs only. CI therefore does not use podman or this image at all.
+`.circleci/config.yml` has one workflow, `push` (no branch or tag filter), and one job, `check`.
+
+**What runs on a push.** The job starts in a container from the Debian base digest the
+Containerfile uses (`resource_class: large`: 4 vCPU, 8 GB; change that one line to resize; check
+your plan for the credit rate). It installs git, checks out, runs `tools/ci/install-toolchain.sh`
+as root (pinned Node and Flutter through `tools/container/fetch.sh` and `checksums.txt`, versions
+from `tools/versions.env`, clang, `/bin/sh` as bash, user `golpo` uid 1000; no JDK, Android SDK,
+gitleaks or lefthook because `make check` does not use them), runs `tools/ci/prepare.sh`
+(`flutter pub get`, `npm ci` per lock file) and then `make check` as `golpo` with
+`GOLPO_IN_CONTAINER=1`. No secrets, contexts, registry login or tokens. The `docker:` key in the
+file names CircleCI's executor; no docker command is ever run (the no-docker guard scans
+`.circleci/` and passes that key).
+
+**Cache.** Toolchain (`/opt/flutter`, `/opt/node`) keyed on `tools/versions.env` and
+`checksums.txt`; pub and npm caches keyed on `pubspec.lock`.
+
+**Keeping CI and the image in step.** `tools/ci/test/toolchain_test.sh` asserts that the install
+script holds no version number, downloads only through `fetch.sh` and installs only apt packages
+the Containerfile also installs; `tools/ci/test/circleci-config.test.mjs` checks the config
+(and runs `circleci config validate` when the CLI is installed).
+
+**Goldens are compared on macOS only.** The golden PNGs are recorded on macOS and checked on
+macOS (the lead gate); Linux renders text and edges differently (2 to 5 percent of pixels), so
+`app/test/flutter_test_config.dart` installs a comparator (`app/test/support/golden_policy.dart`)
+that SKIPS the comparison when the host is not macOS and prints one line per test file:
+`goldens: comparison skipped on linux (recorded and checked on macOS)`. Nothing else is relaxed:
+semantics, sizes, overflow checks and pumps in those tests still run, `--update-goldens` still
+writes files, and there is no pixel tolerance. `app/test/support/golden_policy_test.dart` tests the
+choice. So a green CI run says nothing about pixels: look at the macOS gate for that.
+
+**Offline npm scenarios.** "Scaffold a search plugin" and "Tutorial commands run" install the
+Plugin SDK offline from the npm cache. `tools/ci/warm-npm-cache.sh` (run by `make setup` and
+`tools/ci/prepare.sh`) caches the SDK's exact runtime dependencies (read from
+`packages/plugin_sdk/package.json`) including the platform packages for the current os and cpu.
+`sh tools/ci/test/offline-cache-proof.sh` proves it against an empty cache (needs network once,
+so it is not part of `make check`).
+
+**Reading a failed run.** Open the `check` job: the "make check" step has the whole output, the
+"Result lines" step the `PASS|FAIL <stage>` lines. Artifacts: `check/check.log` and
+`check/bdd-results.json`. A failure naming a CPU budget, a timeout or "Couldn't resolve native
+function 'sqlite3_initialize'" may be load sensitivity: rerun once.
+
+**Owner's first-run checklist.** Connect the repository in CircleCI (use the existing config; no
+variables or contexts are needed), push a branch, open the `check` job. Expect the first run
+(cold caches) to take the longest; record the duration here once it is green.
+
+### Running the containerised check on a native amd64 Linux machine (local, optional)
+
+`make container-check` is the check of FND-304 and needs podman and a native amd64 machine (it is
+unusably slow emulated on Apple silicon). On amd64 Linux: install podman (`apt install podman
+uidmap slirp4netns`), make sure `/etc/subuid` and `/etc/subgid` have a range for your user, then
+`make container-build && make container-check`. Rootless podman needs a user session; without
+systemd, put `[engine]` `cgroup_manager = "cgroupfs"` and `events_logger = "file"` in
+`~/.config/containers/containers.conf`.

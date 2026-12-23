@@ -1213,7 +1213,8 @@ final class _Body {
 /// describes the last member only, so the check above fails unless every
 /// earlier member decodes to nothing (then the output would be exactly the
 /// verified last member and nothing lost; `dart:io`'s decoder refuses an
-/// empty member followed by another anyway). Members after the first get
+/// empty member followed by another on macOS and delivers the last member on
+/// Linux, both safe). Members after the first get
 /// their headers checked by zlib, which skips optional fields without
 /// storing them.
 ///

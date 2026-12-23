@@ -1,4 +1,4 @@
-# Golpo dev container (podman only). Build:  podman build -t golpo-dev .   (or tools/container/build.sh)
+# Golpo dev container (podman only). Build: tools/container/build.sh (make container-build). Never a bare `podman build`: it needs --format docker for SHELL.
 #
 # Every tool version comes from tools/versions.env, copied in below and sourced in each RUN; every
 # download is checked against tools/container/checksums.txt. There are no version numbers in this
