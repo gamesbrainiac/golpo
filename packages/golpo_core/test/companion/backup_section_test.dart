@@ -268,6 +268,16 @@ void main() {
     expect((await b.textRows()).map((r) => r.id), ['good']);
   });
 
+  test('the whole-book switch of a text comes back as the backup says for '
+      'the same audiobook (task 1.30)', () async {
+    await a.book('x');
+    await a.link('x');
+    expect(await WholeBookEstimateStore(a.db).set('x', on: true), isTrue);
+    final backup = await a.export();
+    await b.import(backup, BackupImportMode.merge);
+    expect(await WholeBookEstimateStore(b.db).isOn('x'), isTrue);
+  });
+
   test('a book whose hash differs is not mapped', () async {
     await a.book('x');
     final doc = {

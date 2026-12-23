@@ -730,9 +730,18 @@ class CompanionTextService {
     } else {
       linkedId = existingTextId!;
       final updated =
-          await (_db.update(_db.companionTexts)
-                ..where((t) => t.id.equals(linkedId) & t.bookId.isNull()))
-              .write(CompanionTextsCompanion(bookId: Value(bookId)));
+          await (_db.update(
+            _db.companionTexts,
+          )..where((t) => t.id.equals(linkedId) & t.bookId.isNull())).write(
+            CompanionTextsCompanion(
+              bookId: Value(bookId),
+              // Only a restoring relink keeps the whole-book switch; any
+              // other link starts it off (task 1.30).
+              wholeBookEstimate: restored
+                  ? const Value.absent()
+                  : const Value(false),
+            ),
+          );
       if (updated != 1) {
         throw _SwapRefused(CompanionLinkTextUnavailable(linkedId));
       }

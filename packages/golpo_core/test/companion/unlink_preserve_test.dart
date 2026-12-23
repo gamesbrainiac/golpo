@@ -42,6 +42,17 @@ Future<(String, CompanionTextLink)> _kept([String title = 'Dracula']) async {
   return (book, text);
 }
 
+/// A book with a linked text, seeded data and the whole-book switch on, then
+/// unlinked with Keep file.
+Future<(String, CompanionTextLink)> _keptFlagged() async {
+  final book = await _w.addBook('Dracula', chapters: 2);
+  final text = await _link(book);
+  await _w.seedBookData(book);
+  expect(await WholeBookEstimateStore(_w.db).set(book, on: true), isTrue);
+  await _service.unlink(book, choice: UnlinkChoice.keepFile);
+  return (book, text);
+}
+
 void main() {
   setUp(() {
     _w = CompanionLinkWorld.create();
@@ -168,5 +179,56 @@ void main() {
 
     expect(await _w.bookData(book), _none);
     expect(await _w.db.preservedTextOf(book), isNull);
+  });
+
+  test('keep then relink to the same audiobook keeps the flag on', () async {
+    final (book, text) = await _keptFlagged();
+    final store = WholeBookEstimateStore(_w.db);
+    expect(await store.isOn(book), isFalse, reason: 'unlinked: no estimate');
+
+    final outcome = await _service.linkUnlinkedText(text.id, bookId: book);
+
+    expect((outcome as CompanionLinked).restored, isTrue);
+    expect(await store.isOn(book), isTrue);
+  });
+
+  test(
+    'keep then link the text to another audiobook turns the flag off',
+    () async {
+      final (_, text) = await _keptFlagged();
+      final store = WholeBookEstimateStore(_w.db);
+      final other = await _w.addBook('Carmilla', chapters: 2);
+
+      final outcome = await _service.linkUnlinkedText(text.id, bookId: other);
+
+      expect((outcome as CompanionLinked).restored, isFalse);
+      expect(await store.isOn(other), isFalse);
+      expect((await _service.textById(text.id))!.wholeBookEstimate, isFalse);
+    },
+  );
+
+  test('a brand-new linked text starts with the flag off', () async {
+    final book = await _w.addBook('Dracula', chapters: 2);
+    await _link(book);
+    expect(await WholeBookEstimateStore(_w.db).isOn(book), isFalse);
+  });
+
+  test('replacing the text: the new text starts off, and the old text '
+      'resets on its next link to another audiobook', () async {
+    final book = await _w.addBook('Dracula', chapters: 2);
+    final first = await _link(book);
+    final store = WholeBookEstimateStore(_w.db);
+    await store.set(book, on: true);
+
+    final second = await _link(book, replace: true, title: 'Another');
+    expect(second.id, isNot(first.id));
+    expect(await store.isOn(book), isFalse);
+
+    // The old text is unlinked and its row still says on; it does not matter:
+    // its next link to another audiobook starts the switch off.
+    expect((await _service.textById(first.id))!.wholeBookEstimate, isTrue);
+    final other = await _w.addBook('Carmilla', chapters: 2);
+    await _service.linkUnlinkedText(first.id, bookId: other);
+    expect(await store.isOn(other), isFalse);
   });
 }

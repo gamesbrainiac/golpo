@@ -365,8 +365,9 @@ chapter-relative position in milliseconds (media time), so playback speed cannot
   `(text chapter, block)`. Correction points are keyed like any chapter's, audio chapter `"0"`, with
   `word_offset` the body word and `text_block` the flat block. The very short rule is not applied.
   Turning the switch off removes the estimate only: points are kept and used again when it is turned
-  on. The flag lives on the text row, so it follows the text through unlink with Keep file and relink,
-  and it is already in the `companionTexts` backup entry.
+  on. The flag lives on the text row, so it follows the text through unlink with Keep file and relink
+  to the same audiobook; any other link of the text (another audiobook, or a new text taking the
+  link) starts it off (task 1.30), and it is in the `companionTexts` backup entry.
 - **The façade**: `buildChapterEstimate(...)` (pure) and `ChapterEstimateSource(db)` (`estimate`,
   `watch`) give a `ChapterEstimate` of kind `proportional`, `corrected`, `startOnly`, `wholeBook` or
   `none` (with a `NoEstimateReason`: `noWords`, `noDuration`, `unmatched`, `noIndex`,
