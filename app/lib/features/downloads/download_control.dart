@@ -15,8 +15,12 @@ class DownloadControl extends StatefulWidget {
     required this.text,
     required this.label,
     required this.onPressed,
+    this.target = downloadTarget,
     super.key,
   });
+
+  /// Smallest tap target in logical pixels (48 for "Try again").
+  final double target;
 
   final String text;
   final String label;
@@ -49,7 +53,7 @@ class _DownloadControlState extends State<DownloadControl> {
     child: TextButton(
       onPressed: _busy ? null : () => unawaited(_tap()),
       style: TextButton.styleFrom(
-        minimumSize: const Size(downloadTarget, downloadTarget),
+        minimumSize: Size(widget.target, widget.target),
       ),
       child: Text(widget.text),
     ),

@@ -188,6 +188,10 @@ final class FakeFreeSpace implements DownloadFreeSpaceProbe {
     _changes.add(null);
   }
 
+  /// Sets the figure without announcing it (the real probe announces
+  /// nothing when the user frees space in another app).
+  void setQuietly(int value) => _free = value;
+
   @override
   Future<int> freeBytes() async {
     reads++;

@@ -180,6 +180,12 @@ abstract interface class DownloadsController {
   /// already being added to the library stays and is not counted.
   Future<int> cancelAllForPlugin(String pluginId);
 
+  /// Reads free space again and lets every entry waiting for storage apply
+  /// the same rule that paused it (it goes on if it now fits). Also sends the
+  /// footer a fresh figure. Used when the tab is shown, when the app returns
+  /// to the foreground, on the "Try again" action and by the timer.
+  Future<void> recheckStorage();
+
   /// The footer's figures: bytes of partial files, bytes of finished audio
   /// and free space on the device. Read-only; a new value is sent whenever
   /// the queue or the storage changes (a cancel frees its partial bytes).
@@ -265,6 +271,9 @@ final class UnwiredDownloadsController implements DownloadsController {
 
   @override
   Future<int> resumeAfterSignIn(String pluginId) async => 0;
+
+  @override
+  Future<void> recheckStorage() async {}
 
   @override
   Stream<DownloadStorageSummary> get storage =>

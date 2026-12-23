@@ -102,6 +102,12 @@ abstract final class DownloadsText {
   /// "Manage storage for Dracula".
   static String manageStorageLabel(String title) => 'Manage storage for $title';
 
+  /// The action beside "Manage storage" that reads free space again.
+  static const tryAgain = 'Try again';
+
+  /// "Try again for Dracula".
+  static String tryAgainLabel(String title) => 'Try again for $title';
+
   // Remove confirmation.
   static const keepEntry = 'Keep';
   static String removeTitle(String title) => 'Remove $title?';

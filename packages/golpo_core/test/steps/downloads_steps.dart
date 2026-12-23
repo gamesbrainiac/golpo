@@ -2288,6 +2288,16 @@ void registerDownloadsSteps(StepRegistry registry) {
       );
       await rig.settle();
     })
+    ..define(
+      'space is freed while the app stays open and storage is checked again',
+      (ctx, args) async {
+        final rig = _rig(ctx);
+        // No announcement, as when the user frees space in another app.
+        rig.freeSpace!.setQuietly(100 * _gigabyte);
+        await rig.manager.recheckStorage();
+        await rig.settle();
+      },
+    )
     ..define('the user frees space and returns to the app', (ctx, args) async {
       final rig = _rig(ctx);
       rig.freeSpace!.free = 100 * _gigabyte;

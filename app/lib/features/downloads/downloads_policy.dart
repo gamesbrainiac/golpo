@@ -31,6 +31,12 @@ abstract final class DownloadsPolicy {
   /// shows (spec "Needs attention fixes"; the rest is cut with an ellipsis).
   static const maxPluginMessageChars = 200;
 
+  /// How often free space is read again while at least one entry waits for
+  /// storage (task 3.41): often enough that freed space is noticed within a
+  /// quarter of a minute, rare enough to cost nothing (one volume read). The
+  /// timer exists only while such an entry does.
+  static const storageRecheckInterval = Duration(seconds: 15);
+
   /// Bytes in a megabyte as the row shows sizes (decimal, as stores quote).
   static const bytesPerMegabyte = 1000000;
 }

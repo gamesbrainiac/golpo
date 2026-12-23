@@ -10,6 +10,7 @@ library;
 import 'dart:async';
 
 import 'package:golpo/features/downloads/downloads_models.dart';
+import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -23,7 +24,10 @@ final class ManagerDownloadsController implements DownloadsController {
     this._sourceName,
     this._freeSpace,
   }) : _manager = manager {
-    _managerChanges = manager.changes.listen((_) => _poke());
+    _managerChanges = manager.changes.listen((_) {
+      _poke();
+      unawaited(_syncStorageTimer());
+    });
   }
 
   final DownloadManager _manager;
@@ -36,6 +40,8 @@ final class ManagerDownloadsController implements DownloadsController {
   final _changes = StreamController<void>.broadcast();
   final _notices = StreamController<String>.broadcast();
   late final StreamSubscription<void> _managerChanges;
+  Timer? _storageTimer;
+  bool _disposed = false;
   PendingDownloads? _pendingList;
   StreamSubscription<void>? _pendingChanges;
 
@@ -59,8 +65,46 @@ final class ManagerDownloadsController implements DownloadsController {
     if (!_changes.isClosed) _changes.add(null);
   }
 
+  /// The timer of task 3.41: while at least one entry waits for storage, free
+  /// space is read again every [DownloadsPolicy.storageRecheckInterval]; with
+  /// none waiting there is no timer.
+  Future<void> _syncStorageTimer() async {
+    if (_disposed) return;
+    List<DownloadEntry> waiting;
+    try {
+      waiting = await _store.queue(states: {DownloadEntryState.waiting});
+    } on Object {
+      return;
+    }
+    if (_disposed) return;
+    final any = waiting.any((e) => e.stateReason == WaitingReason.storage.code);
+    if (any && _storageTimer == null) {
+      _storageTimer = _clock.scheduleRepeating(
+        DownloadsPolicy.storageRecheckInterval,
+        () => unawaited(recheckStorage()),
+      );
+    } else if (!any && _storageTimer != null) {
+      _storageTimer?.cancel();
+      _storageTimer = null;
+    }
+  }
+
+  /// Whether the storage timer is running (tests).
+  bool get storageTimerRunning => _storageTimer != null;
+
+  @override
+  Future<void> recheckStorage() async {
+    if (_disposed) return;
+    await _manager.recheckStorage();
+    // The footer figure is read afresh by every new snapshot.
+    _poke();
+  }
+
   /// Stops listening to the manager.
   void dispose() {
+    _disposed = true;
+    _storageTimer?.cancel();
+    _storageTimer = null;
     unawaited(_managerChanges.cancel());
     unawaited(_pendingChanges?.cancel());
     unawaited(_changes.close());

@@ -325,6 +325,35 @@ void main() {
     expect(DownloadsText.storageSummary(after), endsWith('50 GB free'));
   });
 
+  test('space freed with no platform announcement is noticed by the timer '
+      'and by "Try again"', () async {
+    rig.freeSpace = FakeFreeSpaceProbe(100);
+    await rig.launch();
+    rig.offer('big', 'big.mp3', wiringAudio);
+    expect(await rig.acquire('big', 'Too Big'), isA<DownloadStarted>());
+    await rig.entryIn('Too Big', DownloadEntryState.waiting);
+    final controller = rig.controller as ManagerDownloadsController;
+    // The timer runs while the entry waits.
+    while (!controller.storageTimerRunning) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(rig.clock.repeating, hasLength(1));
+
+    // Still no room: a tick changes nothing.
+    rig.clock.tickRepeating();
+    await controller.recheckStorage();
+    await rig.entryIn('Too Big', DownloadEntryState.waiting);
+
+    // Space is freed and nothing is announced: the next tick resumes it.
+    rig.freeSpace!.free = 50 * 1000 * 1000 * 1000;
+    rig.clock.tickRepeating();
+    await rig.entryIn('Too Big', DownloadEntryState.finished);
+    while (controller.storageTimerRunning) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    expect(rig.clock.repeating, isEmpty);
+  });
+
   test('unknown free space never blocks and the footer says so', () async {
     rig.freeSpace = FakeFreeSpaceProbe();
     await rig.launch();

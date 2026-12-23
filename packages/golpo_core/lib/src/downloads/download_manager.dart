@@ -759,6 +759,17 @@ final class DownloadManager {
     unawaited(_serial(_reschedule));
   }
 
+  /// Looks at the free space again (a fresh read) and applies the same
+  /// storage rule that paused an entry: one that now fits goes on by itself,
+  /// one that still does not stays waiting. Called when the Downloads tab is
+  /// shown, the app returns to the foreground, a timer ticks while an entry
+  /// waits for storage, and by the "Try again" action (task 3.41). Completes
+  /// when the scheduler has finished its pass.
+  Future<void> recheckStorage() {
+    if (_closed) return Future<void>.value();
+    return _serial(_reschedule);
+  }
+
   /// Re-evaluates after a policy input changed: stops active transfers the
   /// network policy now refuses, then lets [_fill] hold, release and start.
   Future<void> _reschedule() async {

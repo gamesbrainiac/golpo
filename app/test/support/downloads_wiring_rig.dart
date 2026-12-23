@@ -75,9 +75,27 @@ final class SteppingClock implements Clock {
         callback();
       });
 
+  /// The callbacks of the repeating timers still running, fired by hand with
+  /// [tickRepeating] (the real period never elapses in a test).
+  final repeating = <Timer, void Function()>{};
+
   @override
-  Timer scheduleRepeating(Duration period, void Function() callback) =>
-      throw UnsupportedError('no repeating timers in the downloads');
+  Timer scheduleRepeating(Duration period, void Function() callback) {
+    late final Timer timer;
+    timer = _Registered(
+      Timer(const Duration(days: 365), () {}),
+      () => repeating.remove(timer),
+    );
+    repeating[timer] = callback;
+    return timer;
+  }
+
+  /// Runs every running repeating timer once.
+  void tickRepeating() {
+    for (final callback in repeating.values.toList()) {
+      callback();
+    }
+  }
 }
 
 /// The network the test sets, as the platform would report it: the app's
@@ -430,4 +448,24 @@ final class WiringRig {
   /// Library books, from the app's repository provider.
   Future<List<LibraryBook>> libraryBooks() async =>
       allLibraryBooks(await container.read(libraryRepositoryProvider.future));
+}
+
+/// A one-year timer that also forgets itself when cancelled.
+final class _Registered implements Timer {
+  _Registered(this._inner, this._onCancel);
+
+  final Timer _inner;
+  final void Function() _onCancel;
+
+  @override
+  void cancel() {
+    _inner.cancel();
+    _onCancel();
+  }
+
+  @override
+  bool get isActive => _inner.isActive;
+
+  @override
+  int get tick => _inner.tick;
 }

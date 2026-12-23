@@ -21,3 +21,10 @@ Feature: Storage checks
     And an entry paused for storage
     When the user frees space and returns to the app
     Then the entry resumes automatically
+
+  @SRD-341
+  Scenario: Space freed without leaving the app
+    Given a download manager with a fake transfer engine
+    And an entry paused for storage
+    When space is freed while the app stays open and storage is checked again
+    Then the entry resumes automatically

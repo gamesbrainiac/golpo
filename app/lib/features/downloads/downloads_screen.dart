@@ -31,7 +31,8 @@ class DownloadsScreen extends ConsumerStatefulWidget {
   ConsumerState<DownloadsScreen> createState() => _DownloadsScreenState();
 }
 
-class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
+class _DownloadsScreenState extends ConsumerState<DownloadsScreen>
+    with WidgetsBindingObserver {
   final _announcements = DownloadAnnouncementPolicy();
 
   /// One focus target per section heading, so focus has somewhere to go when
@@ -58,8 +59,37 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     });
   }
 
+  /// Whether the tab is the one on screen (the shell keeps visited tabs
+  /// alive but switches their tickers off).
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TickerMode.of(context);
+    if (shown && !_shown) _recheckStorage();
+    _shown = shown;
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _shown) _recheckStorage();
+  }
+
+  /// Free space is read again (task 3.41): the footer's figure and any entry
+  /// waiting for storage follow it.
+  void _recheckStorage() =>
+      unawaited(ref.read(downloadsControllerProvider).recheckStorage());
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_notices?.cancel());
     for (final n in [..._headingFocus.values, ..._rowFocus.values]) {
       n.dispose();

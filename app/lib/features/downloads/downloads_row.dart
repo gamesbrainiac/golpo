@@ -357,6 +357,15 @@ class _Controls extends ConsumerWidget {
             onPressed: () async =>
                 ref.read(downloadsManageStorageProvider)(context),
           ),
+        if (entry.state == DownloadEntryState.waiting &&
+            entry.stateReason == WaitingReason.storage.code)
+          DownloadControl(
+            key: downloadControlKey(id, 'try-again'),
+            text: DownloadsText.tryAgain,
+            label: DownloadsText.tryAgainLabel(title),
+            target: 48,
+            onPressed: controller.recheckStorage,
+          ),
         cancel(),
       ],
       DownloadEntryState.needsAttention => const <Widget>[],

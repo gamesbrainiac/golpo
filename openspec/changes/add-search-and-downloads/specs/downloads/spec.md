@@ -441,6 +441,26 @@ Before starting an entry the manager SHALL require free space of the remaining b
 - **WHEN** a screen reader focuses the entry
 - **THEN** it reads the shortfall in plain words, such as "Needs 1.2 gigabytes more"
 
+#### Scenario: Space freed without leaving the app
+- **GIVEN** an entry paused for storage
+- **WHEN** space is freed while the app stays open and storage is checked again
+- **THEN** the entry resumes automatically by the same rule that paused it
+
+#### Scenario: Try again for an entry waiting for storage
+- **GIVEN** an entry waiting for storage
+- **WHEN** the user taps "Try again" beside "Manage storage"
+- **THEN** free space is read again and the entry resumes if it now fits
+- **AND** the action is at least 48 points and is spoken with the book's title
+
+#### Scenario: Waiting for storage is rechecked on a timer
+- **GIVEN** an entry waiting for storage
+- **WHEN** space is freed without a platform announcement and the recheck interval passes
+- **THEN** the entry leaves waiting by itself, and the timer stops once no entry waits for storage
+
+#### Scenario: Free space is read again when the tab is shown
+- **WHEN** the Downloads tab is shown again or the app returns to the foreground
+- **THEN** free space is read again and the footer's figure and any waiting entry follow it
+
 ### Requirement: Partial data cleanup
 The manager SHALL delete part files, temporary decrypted files and keys when an entry is cancelled, removed, failed beyond retry by the user's choice, or superseded, and SHALL on every launch delete orphaned part files and temporary files that belong to no entry. Cleanup SHALL never touch library files.
 

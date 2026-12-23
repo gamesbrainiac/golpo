@@ -63,6 +63,16 @@ class FakeDownloadsController implements DownloadsController {
   @override
   Future<void> retry(String entryId) => _record('retry:$entryId');
 
+  @override
+  Future<void> recheckStorage() async {
+    rechecks++;
+    await hold?.future;
+  }
+
+  /// How many times free space was asked to be read again (kept out of
+  /// [calls]: the tab asks by itself when it is shown).
+  int rechecks = 0;
+
   /// The entry id of the last [cancel].
   String? cancelledId;
 
