@@ -1,0 +1,640 @@
+{
+  "about": "Shared by app/test/platform/downloads/android_engine_test.dart (Dart rules) and app/android/app/src/test/.../SecurityVectorsTest.kt (native rules, SRD-316). \"allowed\", \"normalized\" and \"category\" are the Dart answers; \"native\" names a stricter native answer, which may only refuse more.",
+  "hostPatterns": [
+    "librivox.org",
+    "*.archive.org",
+    "xn--bcher-kva.example",
+    "xn--85x722f.xn--fiqs8s",
+    "api.example.co.uk"
+  ],
+  "hosts": [
+    {
+      "host": "librivox.org",
+      "allowed": true,
+      "normalized": "librivox.org"
+    },
+    {
+      "host": "LibriVox.ORG",
+      "allowed": true,
+      "normalized": "librivox.org"
+    },
+    {
+      "host": "librivox.org.",
+      "allowed": true,
+      "normalized": "librivox.org"
+    },
+    {
+      "host": "librivox.org..",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "www.librivox.org",
+      "allowed": false,
+      "normalized": "www.librivox.org"
+    },
+    {
+      "host": "ibrivox.org",
+      "allowed": false,
+      "normalized": "ibrivox.org"
+    },
+    {
+      "host": "evillibrivox.org",
+      "allowed": false,
+      "normalized": "evillibrivox.org"
+    },
+    {
+      "host": "librivox.org.evil.com",
+      "allowed": false,
+      "normalized": "librivox.org.evil.com"
+    },
+    {
+      "host": "ia800.archive.org",
+      "allowed": true,
+      "normalized": "ia800.archive.org"
+    },
+    {
+      "host": "IA800.Archive.org.",
+      "allowed": true,
+      "normalized": "ia800.archive.org"
+    },
+    {
+      "host": "archive.org",
+      "allowed": false,
+      "normalized": "archive.org"
+    },
+    {
+      "host": "a.b.archive.org",
+      "allowed": false,
+      "normalized": "a.b.archive.org"
+    },
+    {
+      "host": ".archive.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "ia800.archive.org.evil.com",
+      "allowed": false,
+      "normalized": "ia800.archive.org.evil.com"
+    },
+    {
+      "host": "evilarchive.org",
+      "allowed": false,
+      "normalized": "evilarchive.org"
+    },
+    {
+      "host": "-x.archive.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "x-.archive.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "x_y.archive.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "xn--bcher-kva.example",
+      "allowed": true,
+      "normalized": "xn--bcher-kva.example"
+    },
+    {
+      "host": "XN--BCHER-KVA.EXAMPLE",
+      "allowed": true,
+      "normalized": "xn--bcher-kva.example"
+    },
+    {
+      "host": "bücher.example",
+      "allowed": true,
+      "normalized": "xn--bcher-kva.example"
+    },
+    {
+      "host": "BÜCHER.example",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "bucher.example",
+      "allowed": false,
+      "normalized": "bucher.example"
+    },
+    {
+      "host": "xn--bcher-kvb.example",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "食狮.中国",
+      "allowed": true,
+      "normalized": "xn--85x722f.xn--fiqs8s"
+    },
+    {
+      "host": "xn--85x722f.xn--fiqs8s",
+      "allowed": true,
+      "normalized": "xn--85x722f.xn--fiqs8s"
+    },
+    {
+      "host": "ｌｉｂｒｉｖｏｘ.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "api.example.co.uk",
+      "allowed": true,
+      "normalized": "api.example.co.uk"
+    },
+    {
+      "host": "API.EXAMPLE.CO.UK",
+      "allowed": true,
+      "normalized": "api.example.co.uk"
+    },
+    {
+      "host": "example.co.uk",
+      "allowed": false,
+      "normalized": "example.co.uk"
+    },
+    {
+      "host": "127.0.0.1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "2130706433",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "0x7f.0.0.1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "[::1]",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "::1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "localhost",
+      "allowed": false,
+      "normalized": "localhost"
+    },
+    {
+      "host": "",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": ".",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "librivox.org:443",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "user@librivox.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "librivox%2eorg",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "librivox.org/",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "librivox .org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "xn--a.archive.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "ab--cd.archive.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "xn--.archive.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "a.b",
+      "allowed": false,
+      "normalized": "a.b"
+    }
+  ],
+  "urlPatterns": [
+    "librivox.org",
+    "*.archive.org",
+    "xn--bcher-kva.example"
+  ],
+  "urls": [
+    {
+      "url": "https://librivox.org/a.mp3",
+      "allowed": true
+    },
+    {
+      "url": "https://LIBRIVOX.org:443/a",
+      "allowed": true
+    },
+    {
+      "url": "https://librivox.org./a",
+      "allowed": true
+    },
+    {
+      "url": "https://librivox.org",
+      "allowed": true
+    },
+    {
+      "url": "http://librivox.org/a",
+      "allowed": false
+    },
+    {
+      "url": "https://librivox.org:8443/a",
+      "allowed": false
+    },
+    {
+      "url": "https://user:pw@librivox.org/a",
+      "allowed": false
+    },
+    {
+      "url": "https://user@librivox.org/a",
+      "allowed": false
+    },
+    {
+      "url": "https://127.0.0.1/a",
+      "allowed": false
+    },
+    {
+      "url": "https://[::1]/a",
+      "allowed": false
+    },
+    {
+      "url": "https://2130706433/a",
+      "allowed": false
+    },
+    {
+      "url": "https://evil.com/a",
+      "allowed": false
+    },
+    {
+      "url": "https://ia800.archive.org/x?y=1",
+      "allowed": true
+    },
+    {
+      "url": "https://librivox.org.evil.com/",
+      "allowed": false
+    },
+    {
+      "url": "https://evil.com#@librivox.org/",
+      "allowed": false
+    },
+    {
+      "url": "https://evil.com?@librivox.org/",
+      "allowed": false
+    },
+    {
+      "url": "https://librivox%2Eorg/",
+      "allowed": true,
+      "native": false,
+      "nativeNote": "java.net.URI gives no host for a percent-encoded authority; Dart decodes it. Native refuses (fail closed)."
+    },
+    {
+      "url": "https://bücher.example/f",
+      "allowed": true,
+      "native": false,
+      "nativeNote": "java.net.URI gives no host for a non-ASCII authority; Dart converts it to its A-label. Native refuses (fail closed); Dart sends the platform the checked A-label host, so a first URL like this still works."
+    },
+    {
+      "url": "https://xn--bcher-kva.example/f",
+      "allowed": true
+    },
+    {
+      "url": "ftp://librivox.org/a",
+      "allowed": false
+    },
+    {
+      "url": "https:///path",
+      "allowed": false
+    },
+    {
+      "url": "https:librivox.org/a",
+      "allowed": false
+    },
+    {
+      "url": "//librivox.org/a",
+      "allowed": false
+    },
+    {
+      "url": "HTTPS://librivox.org/a",
+      "allowed": true
+    },
+    {
+      "url": "https://librivox.org:/a",
+      "allowed": true
+    },
+    {
+      "url": "https://librivox.org:0443/a",
+      "allowed": true
+    }
+  ],
+  "addresses": [
+    {
+      "address": "8.8.8.8",
+      "category": "public"
+    },
+    {
+      "address": "1.1.1.1",
+      "category": "public"
+    },
+    {
+      "address": "93.184.216.34",
+      "category": "public"
+    },
+    {
+      "address": "0.0.0.0",
+      "category": "unspecified"
+    },
+    {
+      "address": "0.1.2.3",
+      "category": "unspecified"
+    },
+    {
+      "address": "10.0.0.1",
+      "category": "private"
+    },
+    {
+      "address": "10.255.255.255",
+      "category": "private"
+    },
+    {
+      "address": "100.63.255.255",
+      "category": "public"
+    },
+    {
+      "address": "100.64.0.1",
+      "category": "sharedAddressSpace"
+    },
+    {
+      "address": "100.127.255.255",
+      "category": "sharedAddressSpace"
+    },
+    {
+      "address": "100.128.0.0",
+      "category": "public"
+    },
+    {
+      "address": "127.0.0.1",
+      "category": "loopback"
+    },
+    {
+      "address": "127.255.255.254",
+      "category": "loopback"
+    },
+    {
+      "address": "169.254.169.254",
+      "category": "linkLocal"
+    },
+    {
+      "address": "172.15.255.255",
+      "category": "public"
+    },
+    {
+      "address": "172.16.0.1",
+      "category": "private"
+    },
+    {
+      "address": "172.31.255.255",
+      "category": "private"
+    },
+    {
+      "address": "172.32.0.0",
+      "category": "public"
+    },
+    {
+      "address": "192.0.0.1",
+      "category": "reserved"
+    },
+    {
+      "address": "192.0.2.1",
+      "category": "documentation"
+    },
+    {
+      "address": "192.88.99.1",
+      "category": "reserved"
+    },
+    {
+      "address": "192.168.1.1",
+      "category": "private"
+    },
+    {
+      "address": "198.17.255.255",
+      "category": "public"
+    },
+    {
+      "address": "198.18.0.1",
+      "category": "benchmarking"
+    },
+    {
+      "address": "198.19.255.255",
+      "category": "benchmarking"
+    },
+    {
+      "address": "198.20.0.0",
+      "category": "public"
+    },
+    {
+      "address": "198.51.100.1",
+      "category": "documentation"
+    },
+    {
+      "address": "203.0.113.1",
+      "category": "documentation"
+    },
+    {
+      "address": "224.0.0.1",
+      "category": "multicast"
+    },
+    {
+      "address": "239.255.255.255",
+      "category": "multicast"
+    },
+    {
+      "address": "240.0.0.1",
+      "category": "reserved"
+    },
+    {
+      "address": "255.255.255.255",
+      "category": "broadcast"
+    },
+    {
+      "address": "11.0.0.1",
+      "category": "public"
+    },
+    {
+      "address": "::",
+      "category": "unspecified"
+    },
+    {
+      "address": "::1",
+      "category": "loopback"
+    },
+    {
+      "address": "::ffff:10.0.0.1",
+      "category": "private"
+    },
+    {
+      "address": "::ffff:8.8.8.8",
+      "category": "public"
+    },
+    {
+      "address": "::10.0.0.1",
+      "category": "private"
+    },
+    {
+      "address": "::8.8.8.8",
+      "category": "public"
+    },
+    {
+      "address": "64:ff9b::10.0.0.1",
+      "category": "private"
+    },
+    {
+      "address": "64:ff9b::808:808",
+      "category": "public"
+    },
+    {
+      "address": "64:ff9b:1::a00:1",
+      "category": "private"
+    },
+    {
+      "address": "64:ff9b:1:808:8:800::",
+      "category": "public"
+    },
+    {
+      "address": "64:ff9b:1::",
+      "category": "unspecified"
+    },
+    {
+      "address": "ff02::1",
+      "category": "multicast"
+    },
+    {
+      "address": "fe80::1",
+      "category": "linkLocal"
+    },
+    {
+      "address": "febf::1",
+      "category": "linkLocal"
+    },
+    {
+      "address": "fec0::1",
+      "category": "private"
+    },
+    {
+      "address": "fc00::1",
+      "category": "private"
+    },
+    {
+      "address": "fd12:3456::1",
+      "category": "private"
+    },
+    {
+      "address": "100::1",
+      "category": "reserved"
+    },
+    {
+      "address": "5f00::1",
+      "category": "reserved"
+    },
+    {
+      "address": "2001:db8::1",
+      "category": "documentation"
+    },
+    {
+      "address": "3fff::1",
+      "category": "documentation"
+    },
+    {
+      "address": "3fff:1000::1",
+      "category": "public"
+    },
+    {
+      "address": "2001:2::1",
+      "category": "benchmarking"
+    },
+    {
+      "address": "2001:2:1::1",
+      "category": "public"
+    },
+    {
+      "address": "2001:10::1",
+      "category": "reserved"
+    },
+    {
+      "address": "2001:20::1",
+      "category": "reserved"
+    },
+    {
+      "address": "2001:30::1",
+      "category": "public"
+    },
+    {
+      "address": "2002:a00:1::1",
+      "category": "private"
+    },
+    {
+      "address": "2002:808:808::1",
+      "category": "public"
+    },
+    {
+      "address": "2001:0:808:808::f5f5:f7f7",
+      "category": "private"
+    },
+    {
+      "address": "2001:0:808:808::f7f7:f7f7",
+      "category": "public"
+    },
+    {
+      "address": "2001:0:a00:1::f7f7:f7f7",
+      "category": "private"
+    },
+    {
+      "address": "2606:4700:4700::1111",
+      "category": "public"
+    },
+    {
+      "address": "2a00:1450:4001::200e",
+      "category": "public"
+    },
+    {
+      "address": "4000::1",
+      "category": "reserved"
+    },
+    {
+      "address": "1fff::1",
+      "category": "reserved"
+    }
+  ]
+}

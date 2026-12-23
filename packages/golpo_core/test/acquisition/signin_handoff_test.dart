@@ -612,6 +612,10 @@ final class _BrokenStore extends AcquisitionAuditStore {
       throw StateError('database is locked');
 
   @override
+  Future<AcquisitionClearCount> clearResolved() =>
+      throw StateError('database is locked');
+
+  @override
   Future<AcquisitionAttempt?> find(String attemptId) async => null;
 
   @override

@@ -320,6 +320,58 @@ void main() {
     return {'series': series.id, 'empty': empty.id};
   }
 
+  group('acquisition history stays out of backups (SRD-217)', () {
+    var ids = 0;
+    DriftAcquisitionAuditStore storeOf(_Device d) => DriftAcquisitionAuditStore(
+      d.db,
+      redact: (_, text) => text,
+      newId: () => 'record-${++ids}',
+    );
+
+    Future<void> addDracula(_Device d) async {
+      final store = storeOf(d);
+      final attempt = await store.start(
+        pluginId: 'mock-store',
+        pluginName: 'Mock Store',
+        sourceId: 'dracula',
+        title: 'Dracula',
+        creditCost: 1,
+      );
+      await store.complete(attempt.id, libraryBookId: 'book-1');
+    }
+
+    test('an export holds no acquisition record, even with history on the '
+        'device', () async {
+      await seed(a);
+      await addDracula(a);
+      expect(await storeOf(a).list(), hasLength(1));
+
+      final zip = readZip(await a.export());
+
+      expect(zip, isNotEmpty);
+      for (final entry in zip.values) {
+        expect(entry.name, isNot(contains('acquisition')), reason: entry.name);
+        expect(entry.text, isNot(contains('Dracula')), reason: entry.name);
+        expect(entry.text, isNot(contains('mock-store')), reason: entry.name);
+      }
+    });
+
+    test('an import creates no acquisition record and keeps the history '
+        'the device already has', () async {
+      await seed(a);
+      await addDracula(a);
+      final backup = await a.export();
+      await seed(b);
+      expect(await storeOf(b).list(), isEmpty);
+
+      await b.import(backup, BackupImportMode.replace);
+      expect(await storeOf(b).list(), isEmpty);
+
+      await a.import(backup, BackupImportMode.replace);
+      expect(await storeOf(a).list(), hasLength(1));
+    });
+  });
+
   group('round trip', () {
     test('replace on the same device restores everything as it was', () async {
       await seed(a);

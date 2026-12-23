@@ -298,6 +298,10 @@ The host SHALL record every acquisition attempt, including cancelled confirmatio
 - **WHEN** the plugin is removed
 - **THEN** its acquisition records remain readable under Settings
 
+#### Scenario: Acquisition history is cleared
+- **WHEN** the user taps "Clear acquisition history" on the acquisition history screen and confirms
+- **THEN** every resolved record (completed, failed, cancelled) of every plugin is removed, unfinished records (pending, unknown, unverified) stay with a note, and the cleared history stays cleared after an app restart
+
 #### Scenario: History is readable by assistive tech
 - **WHEN** a screen reader reads a record
 - **THEN** it reads one sentence such as "5 March, Dracula, 1 credit, completed"

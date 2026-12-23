@@ -112,6 +112,19 @@ final class DriftAcquisitionAuditStore extends AcquisitionAuditStore {
       ]);
     return [for (final row in await query.get()) _toAttempt(row)];
   }
+
+  @override
+  Future<AcquisitionClearCount> clearResolved() => _db.transaction(() async {
+    final resolved = [
+      for (final o in AcquisitionOutcome.values)
+        if (isFinalAcquisitionOutcome(o)) o,
+    ];
+    final deleted = await (_db.delete(
+      _db.acquisitionAttempts,
+    )..where((t) => t.outcome.isIn([for (final o in resolved) o.name]))).go();
+    final kept = await _db.select(_db.acquisitionAttempts).get();
+    return (deleted: deleted, kept: kept.length);
+  });
 }
 
 AcquisitionAttempt _toAttempt(AcquisitionAttemptRow r) => AcquisitionAttempt(

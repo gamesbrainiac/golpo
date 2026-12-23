@@ -11,6 +11,7 @@ import android.os.Bundle
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import me.nafiulis.golpo.downloads.DownloadsChannel
 import me.nafiulis.golpo.engine_hook.EngineHookPlugin
 
 /**
@@ -27,7 +28,8 @@ import me.nafiulis.golpo.engine_hook.EngineHookPlugin
  * sign-in, notices, the system volume ([SystemVolumeChannel]), free space ([FreeSpaceChannel]) and the output
  * switcher ([OutputSwitcherChannel], which starts settings screens as a new
  * task and reports `failed` when the system switcher needs a foreground app)
- * and Cast discovery ([CastChannel], `unavailable` without Play services).
+ * and Cast discovery ([CastChannel], `unavailable` without Play services),
+ * and the background download engine ([DownloadsChannel], SRD-316).
  * The notification permission and the Nearby devices permission need an
  * activity to prompt through (PLY-606): on every engine they first answer
  * [registerActivityChannelsUnavailable]'s `unavailable`, [MainActivity]
@@ -81,6 +83,7 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         FreeSpaceChannel.register(messenger, this)
         OutputSwitcherChannel.register(messenger, this)
         CastChannel.register(messenger, this)
+        DownloadsChannel.register(messenger, this)
         registerActivityChannelsUnavailable(messenger)
     }
 

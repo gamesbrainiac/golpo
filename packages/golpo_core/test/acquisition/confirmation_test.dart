@@ -174,6 +174,9 @@ final class _ThrowingStore extends AcquisitionAuditStore {
     String? pluginId,
     String? sourceId,
   }) async => const [];
+
+  @override
+  Future<AcquisitionClearCount> clearResolved() => throw StateError('boom');
 }
 
 /// `lib/acquisition` of golpo_core, wherever the test runs from.
