@@ -73,6 +73,10 @@ object PinnedTlsTransport : HopTransport {
                 break
             } catch (e: IOException) {
                 lastError = e
+                TransferLog.i(
+                    "connect to $host over ${if (address is java.net.Inet6Address) "IPv6" else "IPv4"} failed: " +
+                        TransferLog.describe(e),
+                )
                 try {
                     socket.close()
                 } catch (ignored: IOException) {

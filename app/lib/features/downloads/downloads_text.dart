@@ -192,7 +192,11 @@ abstract final class DownloadsText {
     'not-found': 'The source no longer has this file.',
     'unsafe-link': 'The download link was blocked because it was not safe.',
     'too-much-data': 'The source sent more data than it promised.',
-    'transfer-failed': 'The transfer was interrupted.',
+    // An engine failure that is not the network's (SRD-316): never
+    // worded as a lost connection.
+    'transfer-failed':
+        'The download stopped because of a problem in Golpo. '
+        'Try again.',
     'file-failed': 'A file of this book could not be downloaded.',
     'descriptor-unavailable':
         'The source did not give a download link. Try again.',

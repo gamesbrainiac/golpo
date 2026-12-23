@@ -3,6 +3,7 @@ package me.nafiulis.golpo.downloads
 import java.io.File
 import java.net.URI
 import java.net.URISyntaxException
+import java.util.Locale
 
 /** Limits of the native engine: the values of golpo_core's `DownloadLimits`. */
 object NativeTransferLimits {
@@ -65,13 +66,25 @@ class StagingDirectory(root: File) {
     /** Whether [file] (canonical) lies strictly inside [root]. */
     fun contains(file: File): Boolean = file.path.startsWith(root.path + File.separator)
 
-    /** [claimed] must name exactly [partFile] of [entryId] and [ordinal]. */
+    /**
+     * [claimed] must name the same file as [partFile] of [entryId] and
+     * [ordinal]: absolute, ending in `<entryId>/<ordinal>.part`, no `.` or
+     * `..` segment, and the same canonical file. The root may be spelled
+     * differently: Android's `filesDir` is `/data/user/0/<pkg>/files`, a
+     * symlink to `/data/data/<pkg>/files` (SRD-316 device defect: comparing
+     * the spellings refused every transfer on the tablet).
+     */
     fun checkClaimed(claimed: String, entryId: String, ordinal: Int): File {
         val expected = partFile(entryId, ordinal)
         val given = File(claimed)
         if (!given.isAbsolute) throw InvalidTransferSpec("part file path is not absolute")
-        if (given.path != expected.path || given.canonicalFile.path != expected.path) {
+        val segments = claimed.split('/')
+        if (segments.any { it == "." || it == ".." }) throw InvalidTransferSpec("part file path has dot segments")
+        if (given.name != "$ordinal.part" || given.parentFile?.name != entryId) {
             throw InvalidTransferSpec("part file is not the engine's own path")
+        }
+        if (given.canonicalFile.path != expected.path) {
+            throw InvalidTransferSpec("part file is outside the downloads directory")
         }
         return expected
     }
@@ -118,10 +131,32 @@ object UrlRules {
         if (text.length > NativeTransferLimits.URL_MAX_LENGTH * 2) return null
         if (ambiguousText.containsMatchIn(text)) return null
         return try {
-            URI(text)
+            URI(encodeIllegal(text))
         } catch (e: URISyntaxException) {
             null
         }
+    }
+
+    /**
+     * Percent-encodes (UTF-8) the characters `java.net.URI` refuses but URL
+     * parsers (Dart's `Uri`, browsers) encode for you: non-ASCII and
+     * `"<>^`{|}`. A server's `Location` with such a character in its path
+     * would otherwise end the transfer as "bad redirect". Whitespace,
+     * controls and backslashes never get here ([ambiguousText]). A host
+     * that needed encoding gets no host from `URI` and is refused.
+     */
+    private fun encodeIllegal(text: String): String {
+        val sb = StringBuilder()
+        for (cp in text.codePoints().toArray()) {
+            if (cp < 0x80 && cp.toChar() !in "\"<>^`{|}") {
+                sb.append(cp.toChar())
+            } else {
+                for (b in String(Character.toChars(cp)).toByteArray(Charsets.UTF_8)) {
+                    sb.append('%').append(String.format(Locale.ROOT, "%02X", b.toInt() and 0xFF))
+                }
+            }
+        }
+        return sb.toString()
     }
 
     fun check(uri: URI, allowlist: Allowlist): UrlDecision {

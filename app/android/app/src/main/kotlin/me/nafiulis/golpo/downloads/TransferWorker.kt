@@ -13,6 +13,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -116,11 +117,36 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     override suspend fun doWork(): Result {
         val id = inputData.getString(KEY_ID) ?: return Result.failure()
+        TransferLog.i("$id: worker started (attempt ${runAttemptCount + 1})")
+        try {
+            return work(id)
+        } catch (e: CancellationException) {
+            TransferLog.i("$id: worker stopped (${stopReasonText()})")
+            throw e
+        } catch (e: Throwable) {
+            // Never a silent end: Dart hears an engine failure, not a
+            // network one, and the log names the exception class.
+            TransferLog.i("$id: engine error ${TransferLog.describe(e)}")
+            val event = NativeEvent.Failed(FailureKind.unknown, "engine error (${e.javaClass.simpleName})")
+            TransferHub.emit(id, event)
+            TransferSpecStore(applicationContext).delete(id)
+            return Result.success(failedData(event.kind, event.detail))
+        }
+    }
+
+    private fun stopReasonText(): String =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) "reason $stopReason" else "stopped"
+
+    private suspend fun work(id: String): Result {
         val staging = stagingDirectory(applicationContext)
         val store = TransferSpecStore(applicationContext)
-        val spec = store.load(id, staging) ?: return Result.failure(
-            failedData(FailureKind.unknown, "transfer details missing"),
-        )
+        val spec = store.load(id, staging)
+        if (spec == null) {
+            val event = NativeEvent.Failed(FailureKind.unknown, "transfer details missing or unreadable")
+            TransferLog.i("$id: failed: ${event.detail}")
+            TransferHub.emit(id, event)
+            return Result.success(failedData(event.kind, event.detail))
+        }
         title = spec.title
         promote(null)
         return TransferHub.exclusive(id) {
@@ -132,6 +158,7 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     TransferHub.emit(id, event)
                     if (event is NativeEvent.Progress) progress(spec, event.bytesDone)
                 },
+                log = TransferLog::i,
             )
             val result = when (val event = transfer.run()) {
                 is NativeEvent.Completed -> Result.success(
@@ -142,6 +169,7 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
             }
             // The request (with its headers) is not needed any more.
             store.delete(id)
+            TransferLog.i("$id: worker done")
             result
         }
     }
@@ -164,12 +192,15 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private suspend fun promote(percent: Int?) {
         try {
             setForeground(DownloadNotifications.foregroundInfo(applicationContext, title, percent))
-        } catch (e: IllegalStateException) {
+            TransferLog.i("${inputData.getString(KEY_ID)}: foreground service started")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             // Android 12 and later refuse to start a foreground service from
             // the background (ForegroundServiceStartNotAllowedException is
-            // an IllegalStateException): the transfer runs as plain work.
-        } catch (e: SecurityException) {
-            // A missing foreground service permission must not stop it either.
+            // an IllegalStateException), and a missing permission is a
+            // SecurityException: the transfer runs as plain work either way.
+            TransferLog.i("${inputData.getString(KEY_ID)}: no foreground service: ${TransferLog.describe(e)}")
         }
     }
 

@@ -72,12 +72,18 @@ class DownloadsChannel private constructor(private val context: Context) :
                 }
                 main.post { result.success(answer) }
             } catch (e: InvalidTransferSpec) {
+                // The message is fixed text, never a value from the request.
+                TransferLog.i("$method ${idText(args)}: refused, ${e.message}")
                 main.post { result.error("invalid", e.message, null) }
             } catch (e: Exception) {
+                TransferLog.i("$method ${idText(args)}: failed, ${TransferLog.describe(e)}")
                 main.post { result.error("failed", e.javaClass.simpleName, null) }
             }
         }
     }
+
+    private fun idText(args: Map<*, *>?): String =
+        (args?.get("id") as? String)?.takeIf { splitId(it) != null } ?: "(no valid id)"
 
     private fun idOf(args: Map<*, *>?): String {
         val id = args?.get("id") as? String ?: throw InvalidTransferSpec("id missing")
@@ -104,10 +110,15 @@ class DownloadsChannel private constructor(private val context: Context) :
             .addTag(ID_TAG_PREFIX + spec.id)
             .build()
         work.enqueueUniqueWork(nameOf(spec.id), ExistingWorkPolicy.REPLACE, request).result.get()
+        TransferLog.i(
+            "${spec.id}: enqueued, host ${spec.url.host}, ${spec.expectedBytes} bytes, " +
+                if (spec.unmeteredOnly) "unmetered only" else "any network",
+        )
         return null
     }
 
     private fun stop(id: String, deletePart: Boolean): Any? {
+        TransferLog.i("$id: ${if (deletePart) "cancel" else "stop"} requested")
         TransferHub.silence(id)
         work.cancelUniqueWork(nameOf(id)).result.get()
         waitStopped(id)
@@ -147,6 +158,7 @@ class DownloadsChannel private constructor(private val context: Context) :
                 else -> {}
             }
         }
+        TransferLog.i("recovered: ${out.joinToString { "${it["id"]} ${it["state"]}" }.ifEmpty { "none" }}")
         return out
     }
 

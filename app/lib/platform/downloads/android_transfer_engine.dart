@@ -157,6 +157,7 @@ final class AndroidTransferEngine implements NativeTransferEngine {
     _running[id] = token;
     _askOnce();
     final refusal = SecureTransferPolicy.urlRefusal(request, request.url);
+    _note('$id: start, host ${request.url.host}');
     if (refusal != null) {
       _failLater(id, token, TransferFailureKind.unsafeLink, refusal);
       return;
@@ -202,14 +203,16 @@ final class AndroidTransferEngine implements NativeTransferEngine {
     if (!identical(_running[id], token)) return;
     try {
       await _channel.invokeMethod<void>('start', args);
+      _note('$id: handed to the platform');
     } on PlatformException catch (e) {
+      // `invalid` carries fixed text naming the check (never a value).
       _fail(
         id,
         token,
         TransferFailureKind.unknown,
         e.code == 'invalid'
-            ? 'the transfer engine refused the request'
-            : 'the transfer engine failed (${e.code})',
+            ? 'the transfer engine refused the request: ${e.message}'
+            : 'the transfer engine failed (${e.code}: ${e.message})',
       );
     } on MissingPluginException {
       _fail(id, token, TransferFailureKind.unknown, 'no transfer engine');
@@ -225,6 +228,7 @@ final class AndroidTransferEngine implements NativeTransferEngine {
   Future<void> _stop(String id, String method) async {
     // Forgotten first: whatever the platform still sends for it is dropped.
     if (_running.remove(id) == null) return;
+    _note('$id: $method');
     try {
       await _channel.invokeMethod<void>(method, {'id': id});
     } on Object catch (e) {
@@ -246,6 +250,7 @@ final class AndroidTransferEngine implements NativeTransferEngine {
       final parsed = _recovered(item);
       if (parsed != null) out.add(parsed);
     }
+    _note('recovered ${out.length} transfer(s)');
     return out;
   }
 
@@ -321,6 +326,7 @@ final class AndroidTransferEngine implements NativeTransferEngine {
   void _fail(String id, Object token, TransferFailureKind kind, String detail) {
     if (!identical(_running[id], token)) return;
     _running.remove(id);
+    _note('$id: failed before the platform ran it: ${kind.name} ($detail)');
     _add(TransferFailed(id, kind, detail: detail));
   }
 
@@ -345,15 +351,18 @@ final class AndroidTransferEngine implements NativeTransferEngine {
           ),
         );
       case 'restarted':
+        _note('$id: restarted from zero');
         _add(TransferRestarted(id));
       case 'completed':
         final bytes = raw['bytes'];
         if (bytes is! int || bytes < 0) return;
         // Forgotten before the event, so a listener may start it again.
         _running.remove(id);
+        _note('$id: completed, $bytes bytes');
         _add(TransferCompleted(id, bytes: bytes));
       case 'failed':
         _running.remove(id);
+        _note('$id: failed: ${raw['kind']} (${_string(raw['detail'])})');
         _add(
           TransferFailed(
             id,
@@ -410,4 +419,10 @@ final class AndroidTransferEngine implements NativeTransferEngine {
   static void _log(String what, Object error) => debugPrint(
     'Golpo: downloads: Android engine: $what: ${error.runtimeType}',
   );
+
+  /// A state change, in debug builds only: ids, host names, kinds and
+  /// fixed details; never a path, query, header or token.
+  static void _note(String line) {
+    if (kDebugMode) debugPrint('GolpoTransfer: $line');
+  }
 }

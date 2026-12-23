@@ -12,6 +12,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import me.nafiulis.golpo.downloads.DownloadsChannel
+import me.nafiulis.golpo.downloads.TransferSelfTest
 import me.nafiulis.golpo.engine_hook.EngineHookPlugin
 
 /**
@@ -54,6 +55,8 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
 
     override fun onCreate() {
         super.onCreate()
+        // Debug builds only, and only when the trigger file exists (SRD-316).
+        TransferSelfTest.runIfRequested(this)
         registerActivityLifecycleCallbacks(
             object : ActivityLifecycleCallbacks {
                 override fun onActivityCreated(activity: Activity, state: Bundle?) {

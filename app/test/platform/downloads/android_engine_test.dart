@@ -201,7 +201,7 @@ void main() {
       await engine.start(_request());
       final failed = events.single as TransferFailed;
       expect(failed.kind, TransferFailureKind.unknown);
-      expect(failed.detail, isNot(contains('bad header')));
+      expect(failed.detail, contains('refused the request: bad header'));
       expect(engine.running, isEmpty);
     });
 
@@ -583,6 +583,15 @@ void main() {
         expect(classifyAddressText(text).name, v['category'], reason: text);
       }
     });
+  });
+
+  test('the native engine is off unless the build enables it', () {
+    expect(useNativeTransferEngine(android: true, flag: ''), isFalse);
+    expect(useNativeTransferEngine(android: true, flag: '0'), isFalse);
+    expect(useNativeTransferEngine(android: true, flag: '1'), isTrue);
+    expect(useNativeTransferEngine(android: true, flag: 'true'), isTrue);
+    expect(useNativeTransferEngine(android: false, flag: '1'), isFalse);
+    expect(nativeTransferFlag, isEmpty, reason: 'tests build without it');
   });
 
   test('the Dart engine stays selected off Android (hosts, tests, iOS)', () {
