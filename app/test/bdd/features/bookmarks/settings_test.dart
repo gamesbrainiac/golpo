@@ -13,6 +13,6 @@ void main() {
     testWidgets('''Turn off on play''', (tester) async {
       await theUserTurnsOffAutomaticBookmarksOnPlayAndRestartsTheApp(tester);
       await theSwitchIsStillOffAndStartingPlaybackCreatesNoBookmark(tester);
-    }, tags: ['wip']);
+    });
   });
 }

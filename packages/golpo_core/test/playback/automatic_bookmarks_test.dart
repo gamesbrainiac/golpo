@@ -56,4 +56,38 @@ void main() {
         .map((b) => b.positionMs);
     expect(auto, contains(const Duration(minutes: 30).inMilliseconds));
   });
+  test('on play off: starting playback adds none, at once', () async {
+    await w.settings.setAutoBookmarkOnPlay(on: false);
+    await w.play();
+    expect(await _all(w), isEmpty);
+    await w.pause();
+    await w.settings.setAutoBookmarkOnPlay(on: true);
+    await w.play();
+    expect(await _all(w), hasLength(1));
+  });
+
+  test('on skip off: a long seek adds none, a short one never does', () async {
+    await w.settings.setAutoBookmarkOnPlay(on: false);
+    await w.settings.setAutoBookmarkOnSkip(on: false);
+    await w.seek(const Duration(minutes: 10));
+    await w.seek(const Duration(minutes: 10, seconds: 5));
+    expect(await _all(w), isEmpty);
+    await w.settings.setAutoBookmarkOnSkip(on: true);
+    await w.seek(const Duration(minutes: 10, seconds: 10));
+    expect(await _all(w), isEmpty, reason: 'a short move adds none');
+    // Turning on never back-fills; the next long seek does.
+    await w.seek(const Duration(minutes: 40));
+    expect(await _all(w), hasLength(1));
+  });
+
+  test('both off: manual bookmarks still work', () async {
+    await w.settings.setAutoBookmarkOnPlay(on: false);
+    await w.settings.setAutoBookmarkOnSkip(on: false);
+    await w.play();
+    await w.seek(const Duration(minutes: 30));
+    await w.bookmarks.add(PlaybackWorld.bookId, 1000);
+    final all = await _all(w);
+    expect(all, hasLength(1));
+    expect(all.single.isManual, isTrue);
+  });
 }
