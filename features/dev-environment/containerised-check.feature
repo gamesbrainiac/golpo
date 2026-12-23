@@ -7,3 +7,8 @@ Feature: Podman dev container
     When a contributor with only podman and make installed runs "make container-check"
     Then the image is built if absent and "make check" runs inside it against the working tree
     And the exit code of the inner command is returned
+
+  @host @android
+  Scenario: Building the APK
+    When `make container-build-android` completes successfully
+    Then a debug APK exists at the documented output path

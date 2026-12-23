@@ -76,4 +76,20 @@ done
 # the work volume name is stable per tree and prefixed golpo-work-
 case $runline in *' -v golpo-work-'*) ;; *) fail "work volume not named golpo-work-*: $runline" ;; esac
 
+# 5. container-build-android: exports APK_DEBUG_PATH to the host out dir, SDK volume, heap override.
+reset
+apk=$(sed -n 's/^APK_DEBUG_PATH=//p' "$root/tools/versions.env")
+PATH="$tmp/bin:$PATH" FAKE_PODMAN_LABEL="$want" sh "$root/tools/container/build-android.sh" >/dev/null 2>&1 || fail "build-android.sh failed"
+runline=$(grep '^run ' "$log")
+for need in '-e GOLPO_GRADLE_JVMARGS' '-e GOLPO_CONTAINER_EXPORT' '-v golpo-android-sdk:/opt/android-sdk' '-v golpo-flutter-packages:/opt/flutter/packages' ':/out:Z' 'entry.sh make build-android'; do
+  case $runline in *"$need"*) ;; *) fail "build-android run line lacks '$need': $runline" ;; esac
+done
+case $runline in *"$root/app/build"*) fail "build-android mounts the host app/build" ;; esac
+[ -d "$root/build/container-out" ] || fail "no build/container-out dir"
+# the export value is the one path from versions.env (read in the container by entry.sh)
+[ -n "$apk" ] || fail "APK_DEBUG_PATH empty"
+reset
+PATH="$tmp/bin:$PATH" FAKE_PODMAN_LABEL="$want" sh "$root/tools/container/run.sh" make check >/dev/null 2>&1
+case $(grep '^run ' "$log") in *golpo-android-sdk*|*JVMARGS*) fail "plain run.sh leaks the SDK volume or heap" ;; esac
+
 echo "container run test: PASS"

@@ -20,7 +20,7 @@ tty=""; if [ -t 0 ] && [ -t 1 ]; then tty="-it"; fi
 
 # Explicit allowlist of environment variables passed through (only when set on the host).
 envargs=""
-for v in GOLPO_CHECK_STEPS ARGS PLUGINS; do
+for v in GOLPO_CHECK_STEPS ARGS PLUGINS GOLPO_GRADLE_JVMARGS; do
   eval "set_=\${$v+x}"
   [ -z "$set_" ] || envargs="$envargs -e $v"
 done
@@ -31,6 +31,13 @@ if [ -n "${GOLPO_CONTAINER_EXPORT:-}" ]; then
   export_mount="-v $root/build/container-out:/out:Z"
   export_env="-e GOLPO_CONTAINER_EXPORT"
 fi
+
+# GOLPO_CONTAINER_SDK_VOLUME=1 (Android builds): named volumes, copied from the image on first use and
+# owned by the container user, over the Android SDK (Gradle installs SDK packages there) and over
+# Flutter's Gradle plugin build (flutter_tools/gradle, an included build that Gradle writes into);
+# neither is writable under --read-only otherwise.
+sdk_mount=""
+[ -z "${GOLPO_CONTAINER_SDK_VOLUME:-}" ] || sdk_mount="-v golpo-android-sdk:/opt/android-sdk -v golpo-flutter-packages:/opt/flutter/packages"
 
 # Optional hard limit in seconds (host env GOLPO_CONTAINER_TIMEOUT): podman kills the container.
 limit=""; [ -z "${GOLPO_CONTAINER_TIMEOUT:-}" ] || limit="--timeout $GOLPO_CONTAINER_TIMEOUT"
@@ -46,6 +53,6 @@ exec podman run --rm $tty $limit \
   -v "$work-tmp":/tmp \
   -v golpo-home:/home/golpo \
   -v golpo-flutter-cache:/opt/flutter/bin/cache \
-  $export_mount \
+  $export_mount $sdk_mount \
   -w /work \
   golpo-dev bash /src/tools/container/entry.sh "$@"
