@@ -5,7 +5,7 @@
 # Usage: tools/container/ensure-image.sh
 set -eu
 root=$(cd "$(dirname "$0")/../.." && pwd)
-command -v podman >/dev/null 2>&1 || { echo "container: podman is not installed (podman only; docker is never used)" >&2; exit 1; }
+command -v podman >/dev/null 2>&1 || { echo "container: podman is not installed (this repository uses podman only)" >&2; exit 1; }
 if ! podman info >/dev/null 2>&1; then
   echo "container: podman cannot reach its engine. On macOS or Windows start the machine yourself (podman machine start); this script never starts or changes it." >&2
   exit 1
