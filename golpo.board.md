@@ -531,6 +531,7 @@ agents:
   txt-318: { model: sonnet, role: builder }
   txt-319: { model: sonnet, role: builder }
   fnd-307: { model: sonnet, role: builder }
+  txt-320: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -13457,17 +13458,24 @@ Log:
 - 2026-12-23T07:33:29Z txt-319: done
 
 ### TXT-320 Implement `AutoScrollPolicy` (dead band, minimum interval, no backward scroll for small seeks, reduced-motion jump) and stop auto-scroll whenever `TextFollowController` is free
-status: backlog
+status: doing
+agent: txt-320
+lease: 2026-12-23T08:20:58Z
 depends: TXT-319, TXT-310
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T07:35:58Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/position/scroll_policy_test.dart passes with fake clocks and seeks, and follow_test.dart still passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T07:35:48Z txt-320: claimed
+- 2026-12-23T07:35:58Z txt-320: heartbeat
 
 ### TXT-321 Build the margin marker and the "Estimated position" indicator in `app/lib/features/player/text/`, wire the auto-scroll controller in portrait and landscape and the on and off states of the "Estimated position" toggle including re-engaging when switching Cover and back to Text
 status: backlog
@@ -15625,4 +15633,40 @@ Log:
 - 2026-12-23T06:07:23Z txt-230: heartbeat
 - 2026-12-23T06:24:11Z txt-230: reader lands on exact line in tall paragraphs; 600pt fling restored
 - 2026-12-23T06:24:11Z txt-230: done
+
+### FND-715 Rewrite bootstrap-foundation tasks 7.1 to 7.13 and any other text naming GitHub Actions for CircleCI; verify: no openspec line names GitHub Actions except as history, openspec validate and make trace pass; model sonnet; owner decision 2026-12-23
+status: backlog
+depends: FND-714
+group: bootstrap-foundation
+updated: 2026-12-23T07:38:56Z
+
+Log:
+- 2026-12-23T07:38:56Z lead: added by lead
+
+### PLG-621 Cancel a plugin in-progress downloads when it is removed and say so in the remove confirmation; verify: remove_cancels_downloads_test.dart; model sonnet; owner decision 2026-12-23
+status: backlog
+depends: PLG-620
+group: add-plugin-runtime
+updated: 2026-12-23T07:38:57Z
+
+Log:
+- 2026-12-23T07:38:57Z lead: added by lead
+
+### SRD-217 Add Clear acquisition history to Settings with a confirmation; history excluded from backups; verify: clear_acquisition_history_test.dart; model haiku; owner decision 2026-12-23
+status: backlog
+depends: SRD-216
+group: add-search-and-downloads
+updated: 2026-12-23T07:38:57Z
+
+Log:
+- 2026-12-23T07:38:57Z lead: added by lead
+
+### TXT-130 Reset the whole-book estimate flag when an unlinked text is linked to a different audiobook; verify: unlink_preserve_test.dart both cases; model haiku
+status: backlog
+depends: TXT-319,TXT-126
+group: add-companion-texts
+updated: 2026-12-23T07:38:57Z
+
+Log:
+- 2026-12-23T07:38:57Z lead: added by lead
 

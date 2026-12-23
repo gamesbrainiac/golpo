@@ -391,6 +391,18 @@ context: |
     "podman is for local test runs, not for ci". CI runs no docker commands and builds or pushes
     no image (bootstrap-foundation 7.14). The GitHub Actions workflows of group 7 are otherwise
     unchanged until the owner says so.
+  - All CI runs on CircleCI. The GitHub Actions workflows planned in bootstrap-foundation group 7
+    (and wherever else a task names `.github/workflows/`) are rewritten as CircleCI jobs and
+    pipelines, including the macOS iOS simulator build and the owner-started signing pipeline
+    (bootstrap-foundation 7.15).
+  - Golden images are recorded and compared on macOS only (the lead gate). On any other host the
+    pixel comparison is skipped with a printed notice and the rest of each test still runs. No
+    second set of images and no pixel tolerance.
+  - Removing a plugin cancels that plugin's in-progress downloads (audiobooks and companion
+    texts). The remove confirmation states how many are in progress and that they will be
+    cancelled. Finished books and texts stay (add-plugin-runtime 6.21).
+  - Acquisition history stays on the device, is not included in backups, and Settings offers
+    "Clear acquisition history" (add-search-and-downloads 2.17).
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
