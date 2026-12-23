@@ -525,6 +525,9 @@ agents:
   txt-229: { model: sonnet, role: builder }
   txt-315: { model: sonnet, role: builder }
   txt-316: { model: sonnet, role: builder }
+  fnd-714: { model: sonnet, role: builder }
+  txt-317: { model: sonnet, role: builder }
+  txt-230: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -13367,17 +13370,28 @@ Log:
 - 2026-12-23T05:22:37Z txt-316: done
 
 ### TXT-317 Implement the proportional mapping and its inverse in `position_map.dart` as pure Dart with binary search, independent of speed, with property-based tests for monotonicity, clamping and round trip within one block
-status: backlog
+status: done
+agent: txt-317
 depends: TXT-316
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T06:16:54Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/position/map_test.dart passes with 1,000 generated cases and a 100,000-word chapter under 1 ms per call
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/position/map_test.dart passes with 1,000 generated cases and a 100,000-word chapter under 1 ms per call
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T05:33:42Z txt-317: claimed
+- 2026-12-23T05:33:45Z txt-317: heartbeat
+- 2026-12-23T05:58:04Z txt-317: heartbeat
+- 2026-12-23T06:16:53Z txt-317: checked acceptance item 1
+- 2026-12-23T06:16:54Z txt-317: checked acceptance item 2
+- 2026-12-23T06:16:54Z txt-317: position_map.dart proportional map + inverse; 5 scenarios green
+- 2026-12-23T06:16:54Z txt-317: done
 
 ### TXT-318 Implement the correction point store (table `text_correction_points` from 1.2, contradiction replacement keeping both axes monotonic), persistence across restarts, the `companionTexts` backup entries, discard on unlink, replace and match change, and clear per chapter and per book
 status: backlog
@@ -15547,20 +15561,28 @@ Log:
 - 2026-12-23T04:39:09Z txt-229: done
 
 ### FND-714 Add .circleci/config.yml running make container-check with podman on a native amd64 machine executor on every push, with image layer caching; fix or mark the Linux-only test differences; verify: static test on the config, first pushed run green (owner-run); model sonnet; owner decision 2026-12-23
-status: backlog
+status: doing
+agent: fnd-714
+lease: 2026-12-23T06:18:27Z
 depends: FND-303
 group: bootstrap-foundation
-updated: 2026-12-23T05:31:53Z
+updated: 2026-12-23T05:33:27Z
 
 Log:
 - 2026-12-23T05:31:53Z lead: added by lead
+- 2026-12-23T05:33:27Z fnd-714: claimed
 
 ### TXT-230 Fix the reader landing too early when re-landing on a character deep inside a paragraph taller than the viewport (rotation, width or appearance change); restore the 600 pt fling in layout_test.dart; model sonnet
-status: backlog
+status: doing
+agent: txt-230
+lease: 2026-12-23T06:52:23Z
 depends: TXT-229
 group: add-companion-texts
-updated: 2026-12-23T05:32:01Z
+updated: 2026-12-23T06:07:23Z
 
 Log:
 - 2026-12-23T05:32:01Z lead: added by lead
+- 2026-12-23T05:33:43Z txt-230: claimed
+- 2026-12-23T05:33:46Z txt-230: heartbeat
+- 2026-12-23T06:07:23Z txt-230: heartbeat
 
