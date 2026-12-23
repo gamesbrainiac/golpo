@@ -35,6 +35,20 @@ abstract final class CompanionCardText {
   static const actionFailed = 'That did not work. Try again.';
   static const unlinkedKept = 'Text unlinked. The file is kept on this device.';
   static const unlinkedDeleted = 'Text unlinked and its file deleted.';
+  static const downloadingAgain = 'Downloading the text';
+  static const cancelConverting = 'Cancel preparing the text';
+  static const cancelDownload = 'Cancel the text download';
+  static const cellularSpoken = 'Download now on cellular, the text download';
+  static const dismissSpoken = 'Dismiss the message about the text';
+  static const offlineAction =
+      'You are offline. Try again when you are back online.';
+
+  /// "Text linked to Dracula": the outcome of a link, naming the audiobook.
+  static String linkedTo(String book) => 'Text linked to $book';
+
+  /// "Could not link: " and the reason.
+  static String couldNotLink(String reason) => 'Could not link: $reason';
+
   static const sourceDevice = 'Added from this device';
 
   /// Appended to the match summary when matching used order only.

@@ -18,6 +18,7 @@ import 'package:golpo/features/companion_text/companion_text_confirmations.dart'
 import 'package:golpo/features/companion_text/review/chapter_matches_route.dart';
 import 'package:golpo/features/companion_text/text_download_card.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
 import 'package:material_ui/material_ui.dart';
 
@@ -63,10 +64,14 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
   final _unlinkFocus = FocusNode(debugLabel: 'companion-unlink');
   final _changeFocus = FocusNode(debugLabel: 'companion-change');
 
+  /// "Find a text": where focus goes when the text has been unlinked.
+  final _findFocus = FocusNode(debugLabel: 'companion-find');
+
   @override
   void dispose() {
     _unlinkFocus.dispose();
     _changeFocus.dispose();
+    _findFocus.dispose();
     super.dispose();
   }
 
@@ -86,12 +91,25 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
         case CardActionResult.sourceGone:
           _say(CompanionCardText.sourceGone);
         case CardActionResult.failed:
-          _say(CompanionCardText.actionFailed);
+          _say(
+            _offline()
+                ? CompanionCardText.offlineAction
+                : CompanionCardText.actionFailed,
+          );
       }
     } on Object {
       if (mounted) _say(CompanionCardText.actionFailed);
     } finally {
       _busy = false;
+    }
+  }
+
+  /// Whether the device has no network (never throws).
+  bool _offline() {
+    try {
+      return !ref.read(platformConnectivityProvider).isOnline;
+    } on Object {
+      return false;
     }
   }
 
@@ -109,8 +127,11 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       format: text.formatLabel,
       sizeLabel: text.sizeLabel,
     );
-    if (mounted) _unlinkFocus.requestFocus();
-    if (choice == null) return CardActionResult.cancelled;
+    if (choice == null) {
+      // Cancelled: focus is back on the control that opened the dialog.
+      if (mounted) _unlinkFocus.requestFocus();
+      return CardActionResult.cancelled;
+    }
     final result = await _port.unlink(widget.bookId, choice);
     if (result == CardActionResult.done && mounted) {
       announceToScreenReader(
@@ -119,6 +140,12 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
             ? CompanionCardText.unlinkedKept
             : CompanionCardText.unlinkedDeleted,
       );
+      // The Unlink control is gone: the next sensible one is "Find a text".
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _findFocus.requestFocus();
+      });
+    } else if (mounted) {
+      _unlinkFocus.requestFocus();
     }
     return result;
   });
@@ -134,16 +161,60 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
 
   /// Announced once when the card changes kind (not on the first state, not
   /// per progress tick).
-  String? _announcement(CompanionCardState? before, CompanionCardState now) {
+  ///
+  /// The start of a download is said by the screen that started it (Link a
+  /// text); only a restart from this card (Retry, Download again) is said
+  /// here. Failures are "Could not link: " and the reason.
+  String? _announcement(
+    CompanionCardState? before,
+    CompanionCardState now,
+    String? book,
+  ) {
     if (before == null || before.runtimeType == now.runtimeType) return null;
     return switch (now) {
       CardConverting() => CompanionCardText.converting,
-      CardDownloading() => CompanionCardText.downloading,
-      CardDownloadFailed(:final sentence) => sentence,
-      CardLinked(:final text) => 'Text linked: ${text.title}',
-      CardError(:final failure) => failure.message,
+      CardDownloading()
+          when before is CardDownloadFailed || before is CardFileMissing =>
+        CompanionCardText.downloadingAgain,
+      CardDownloadFailed(:final sentence) => CompanionCardText.couldNotLink(
+        sentence,
+      ),
+      CardLinked(:final text) => CompanionCardText.linkedTo(
+        book ?? CompanionCardText.clip(text.title),
+      ),
+      CardError(:final failure) => CompanionCardText.couldNotLink(
+        failure.message,
+      ),
       _ => null,
     };
+  }
+
+  /// Whether this card is what the user is looking at: not covered by
+  /// another route (Link a text, a dialog) and not on a hidden tab. A
+  /// covering screen says its own outcomes.
+  bool get _visible =>
+      TickerMode.valuesOf(context).enabled &&
+      (ModalRoute.of(context)?.isCurrent ?? true);
+
+  Future<void> _announceChange(
+    CompanionCardState? before,
+    CompanionCardState now,
+  ) async {
+    if (before == null || before.runtimeType == now.runtimeType) return;
+    if (!_visible) return;
+    String? book;
+    if (now is CardLinked) {
+      try {
+        book = await ref.read(
+          companionCardBookTitleProvider(widget.bookId).future,
+        );
+      } on Object {
+        book = null;
+      }
+      if (!mounted) return;
+    }
+    final text = _announcement(before, now, book);
+    if (text != null) announceToScreenReader(context, text);
   }
 
   @override
@@ -151,8 +222,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
     ref.listen(companionCardStateProvider(widget.bookId), (previous, next) {
       final now = next.value;
       if (now == null) return;
-      final text = _announcement(previous?.value, now);
-      if (text != null) announceToScreenReader(context, text);
+      unawaited(_announceChange(previous?.value, now));
     });
     var state =
         ref.watch(companionCardStateProvider(widget.bookId)).value ??
@@ -194,10 +264,11 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
     CompanionCardState state,
   ) => switch (state) {
     CardUnlinked() => _column([
-      const Text(CompanionCardText.unlinkedExplanation),
+      _sentence(const Text(CompanionCardText.unlinkedExplanation)),
       _actions([
         _Action(
           key: companionFindKey,
+          focusNode: _findFocus,
           label: CompanionCardText.findText,
           onPressed: () => _run(() => _port.findText(widget.bookId)),
         ),
@@ -220,7 +291,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
     ),
     CardDownloadFailed(:final entryId, :final sentence, :final canRetry) =>
       _column([
-        Semantics(container: true, liveRegion: true, child: Text(sentence)),
+        _sentence(Text(sentence)),
         _actions([
           if (canRetry)
             _Action(
@@ -291,12 +362,25 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       ]),
     ]),
     CardFileMissing(:final text, :final actionLabel) => _column([
-      Text(
-        CompanionCardText.clip(text.title),
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
+      Semantics(
+        container: true,
+        label:
+            '${CompanionCardText.clip(text.title)}, '
+            '${CompanionCardText.fileMissing}',
+        excludeSemantics: true,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              CompanionCardText.clip(text.title),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 8),
+            const Text(CompanionCardText.fileMissing),
+          ],
+        ),
       ),
-      const Text(CompanionCardText.fileMissing),
       _actions([
         _Action(
           key: companionFixKey,
@@ -318,15 +402,12 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       ]),
     ]),
     CardError(:final failure) => _column([
-      Semantics(
-        container: true,
-        liveRegion: true,
-        child: Text(failure.message),
-      ),
+      _sentence(Text(failure.message)),
       _actions([
         _Action(
           key: companionDismissKey,
           label: CompanionCardText.dismiss,
+          spoken: CompanionCardText.dismissSpoken,
           onPressed: () => unawaited(_port.dismissError(widget.bookId)),
         ),
       ]),
@@ -348,7 +429,13 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
           children: [
             Text(label),
             const SizedBox(height: 8),
-            LinearProgressIndicator(key: companionProgressKey, value: fraction),
+            LinearProgressIndicator(
+              key: companionProgressKey,
+              // Reduced motion: a still track; the state is in the words.
+              value:
+                  fraction ??
+                  (MediaQuery.disableAnimationsOf(context) ? 0 : null),
+            ),
           ],
         ),
       ),
@@ -358,6 +445,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
         _Action(
           key: companionCellularKey,
           label: CompanionCardText.downloadNowOnCellular,
+          spoken: CompanionCardText.cellularSpoken,
           onPressed: () => unawaited(
             ref
                 .read(cardTextDownloadsProvider)
@@ -367,7 +455,9 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       _Action(
         key: companionCancelKey,
         label: CompanionCardText.cancel,
-        spoken: 'Cancel: $label',
+        spoken: download == null
+            ? CompanionCardText.cancelConverting
+            : CompanionCardText.cancelDownload,
         filled: false,
         onPressed: () {
           final entryId = download?.entryId;
@@ -380,6 +470,10 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       ),
     ]),
   ]);
+
+  /// A sentence of its own node, so it is read after the heading and before
+  /// the actions (loose text would merge into the card and be read first).
+  Widget _sentence(Widget text) => Semantics(container: true, child: text);
 
   Widget _column(List<Widget> children) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,

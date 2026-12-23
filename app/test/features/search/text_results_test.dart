@@ -206,8 +206,8 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.byKey(chooseAudiobookMessageKey)).data,
-        'Another text is already downloading for this audiobook. Cancel it '
-        'in Downloads first.',
+        'Could not link: Another text is already downloading for this '
+        'audiobook. Cancel it in Downloads first.',
       );
       // The user can try another book.
       _link.downloadResult = const LinkTextDone('ok');

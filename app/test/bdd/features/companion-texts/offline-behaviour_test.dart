@@ -23,7 +23,7 @@ void main() {
       await theUserOpensTheTextTabOf(tester, 'Dracula');
       await theTextOpens(tester);
       await allReaderControlsWork(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Search offline''', (tester) async {
       await theDeviceIsOffline(tester);
       await theEnabledTextsPluginIsShownOnTheLinkATextScreenFor(
@@ -37,6 +37,6 @@ void main() {
         tester,
         'Choose a file',
       );
-    }, tags: ['wip']);
+    });
   });
 }

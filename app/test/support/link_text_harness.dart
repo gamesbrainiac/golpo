@@ -1,7 +1,7 @@
 // The Link a text screen over fakes, for its widget test and its BDD steps
 // (task TXT-117): the app on the screen's route with a fake port and fake
 // confirmations, and the texts plugins of the search harness.
-import 'package:flutter/widgets.dart' show Brightness;
+import 'package:flutter/widgets.dart' show Brightness, Key;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/companion_text/link/link_text_port.dart';
@@ -23,6 +23,12 @@ class LinkScenario {
   /// The fake port, once the screen is open.
   FakeLinkTextPort? port;
   final confirm = FakeConfirmations();
+
+  /// The texts on the device when the screen opens (none by default).
+  LinkTextDevice? device;
+
+  /// The key of the result row a step put on screen.
+  Key? resultKey;
 }
 
 LinkScenario? _scenario;
@@ -63,7 +69,7 @@ Future<FakeLinkTextPort> openLinkScreen(
       title: s.bookTitle,
       author: s.bookAuthor,
     ),
-    device: device,
+    device: device ?? s.device,
   );
   addTearDown(port.close);
   tester.platformDispatcher.platformBrightnessTestValue = dark

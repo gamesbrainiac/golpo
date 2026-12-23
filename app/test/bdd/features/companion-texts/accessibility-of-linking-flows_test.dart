@@ -34,9 +34,9 @@ void main() {
       await aScreenReaderFocusesTheTextResult(tester, 'Dracula');
       await itReadsAsOnePhrase(
         tester,
-        'Dracula, Bram Stoker, English, EPUB 1.1 MB and TXT 800 KB, Free text',
+        'Dracula, Bram Stoker, EPUB 1.1 MB and TXT 800 KB, Free text',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Outcome announced''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theBookDetailScreenOfTheLibraryBookHasNoLinkedText(
@@ -47,12 +47,12 @@ void main() {
       await aLiveregionAnnouncementReads(tester, 'Text linked to Dracula');
       await aLinkToFails(tester, 'Dracula');
       await aLiveregionAnnouncementStatesTheFailure(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Large text''', (tester) async {
       await theSystemTextScaleIs(tester, 200);
       await theLinkATextScreenOpensFor(tester, 'Dracula');
       await noTextIsClipped(tester);
       await everyActionRemainsReachable(tester);
-    }, tags: ['wip']);
+    });
   });
 }
