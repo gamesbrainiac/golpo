@@ -6,7 +6,6 @@ Future<void> theBookScreenOffersAnd(
   String param1,
   String param2,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the book screen offers {string} and {string}',
-  );
+  expect(find.text(param1), findsOneWidget);
+  expect(find.text(param2), findsOneWidget);
 }

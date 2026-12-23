@@ -18,6 +18,7 @@ import 'package:golpo/features/downloads/downloads_row_keys.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
+import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -29,6 +30,8 @@ enum AttentionFix {
   signIn('sign-in'),
   manageStorage('storage'),
   retry('retry'),
+  tryAgain('try-again'),
+  pluginSettings('plugin-settings'),
   remove('remove');
 
   const AttentionFix(this.keyName);
@@ -58,6 +61,16 @@ List<AttentionFix> attentionFixesFor(DownloadItem item) {
       AttentionFix.remove,
     ],
     DownloadManager.retryFix => const [AttentionFix.retry, AttentionFix.remove],
+    // A plugin without an account (add-librivox-debrid): its own settings.
+    PluginSettingsAttentionFix.settingsOnly => const [
+      AttentionFix.pluginSettings,
+      AttentionFix.remove,
+    ],
+    PluginSettingsAttentionFix.retryAndSettings => const [
+      AttentionFix.tryAgain,
+      AttentionFix.pluginSettings,
+      AttentionFix.remove,
+    ],
     _ => const [AttentionFix.remove],
   };
 }
@@ -175,6 +188,22 @@ class AttentionControls extends ConsumerWidget {
               DownloadsText.retry,
               DownloadsText.label(DownloadsText.retry, title),
               () => controller.retry(id),
+            ),
+            AttentionFix.tryAgain => button(
+              fix,
+              PluginSettingsFixStrings.tryAgain,
+              DownloadsText.label(PluginSettingsFixStrings.tryAgain, title),
+              () => controller.retry(id),
+            ),
+            AttentionFix.pluginSettings => button(
+              fix,
+              PluginSettingsFixStrings.pluginSettings,
+              DownloadsText.label(
+                PluginSettingsFixStrings.pluginSettings,
+                title,
+              ),
+              () async =>
+                  unawaited(context.push(pluginDetailLocation(pluginId))),
             ),
             AttentionFix.remove => button(
               fix,

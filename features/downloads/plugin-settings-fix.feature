@@ -2,7 +2,6 @@
 Feature: Fixes for a plugin without an account
   A plugin that cannot sign in is fixed in its own settings, so its failures offer "Plugin settings".
 
-  @wip @DBR-208
   Scenario: First download with a bad key
     Given the "LibriVox" book screen is open
     And getDownload of "LibriVox" rejects with "auth-required"
@@ -10,7 +9,6 @@ Feature: Fixes for a plugin without an account
     Then the book screen shows "Check this plugin's settings"
     And "Plugin settings" opens the "LibriVox" detail screen
 
-  @wip @DBR-208
   Scenario: Provider cannot prepare the download
     Given the "LibriVox" book screen is open
     And getDownload of "LibriVox" rejects with "not-entitled"
@@ -18,7 +16,6 @@ Feature: Fixes for a plugin without an account
     Then the book screen shows "LibriVox could not prepare this download. Its activity log says why."
     And the book screen offers "Try again" and "Plugin settings"
 
-  @wip @DBR-208
   Scenario: Refresh with a key that was revoked
     Given the Downloads tab shows a "LibriVox" entry whose link needs a refresh
     And getDownload of "LibriVox" rejects with "auth-required"

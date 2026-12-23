@@ -23,7 +23,7 @@ void main() {
       await theUserTapsOnTheBookScreen(tester, 'Download');
       await theBookScreenShows(tester, 'Check this plugin\'s settings');
       await opensTheDetailScreen(tester, 'Plugin settings', 'LibriVox');
-    }, tags: ['wip']);
+    });
     testWidgets('''Provider cannot prepare the download''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfRejectsWith(tester, 'LibriVox', 'not-entitled');
@@ -33,7 +33,7 @@ void main() {
         'LibriVox could not prepare this download. Its activity log says why.',
       );
       await theBookScreenOffersAnd(tester, 'Try again', 'Plugin settings');
-    }, tags: ['wip']);
+    });
     testWidgets('''Refresh with a key that was revoked''', (tester) async {
       await theDownloadsTabShowsAEntryWhoseLinkNeedsARefresh(
         tester,
@@ -46,6 +46,6 @@ void main() {
         'Needs attention: Check this plugin\'s settings',
         'Plugin settings',
       );
-    }, tags: ['wip']);
+    });
   });
 }

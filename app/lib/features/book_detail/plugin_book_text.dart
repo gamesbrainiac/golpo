@@ -6,6 +6,7 @@ abstract final class PluginBookText {
   static const back = 'Back';
   static const loading = 'Loading details';
   static const tryAgain = 'Try again';
+  static const cancel = 'Cancel';
   static const showAllChapters = 'Show all chapters';
   static const showFewerChapters = 'Show fewer chapters';
   static const chaptersHeading = 'Chapters';

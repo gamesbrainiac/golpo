@@ -34,14 +34,14 @@ void main() {
       await theUserTapsOnTheBookScreen(tester, 'Download');
       await theBookScreenShowsForAboutAMinute(tester, 'Preparing download');
       await theBookScreenThenShows(tester, 'Added to downloads');
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancel while preparing''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await theBookScreenShows(tester, 'Preparing download');
       await theUserTapsOnTheBookScreen(tester, 'Cancel');
       await noFurtherGetdownloadCallIsMade(tester);
       await theBookScreenOffersAgain(tester, 'Download');
-    }, tags: ['wip']);
+    });
     testWidgets('''Preparing takes too long''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfKeepsFailingWithForMinutes(
@@ -53,7 +53,7 @@ void main() {
       await theUserTapsOnTheBookScreen(tester, 'Download');
       await theBookScreenShows(tester, 'This is taking longer than usual');
       await theBookScreenOffersAnd(tester, 'Try again', 'Plugin settings');
-    }, tags: ['wip']);
+    });
     testWidgets('''Preparing is announced''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theBookScreenIsOpen(tester, 'LibriVox');
@@ -61,6 +61,6 @@ void main() {
       await aPoliteAnnouncementReads(tester, 'Preparing download');
       await theAnnouncementIsMadeOnce(tester);
       await theButtonTapTargetIsAtLeastPoints(tester, 'Cancel', 44);
-    }, tags: ['wip']);
+    });
   });
 }

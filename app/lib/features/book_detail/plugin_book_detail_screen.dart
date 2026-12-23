@@ -13,12 +13,14 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/plugin_book_announcements.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/book_detail/plugin_book_text.dart';
 import 'package:golpo/features/book_detail/plugin_sample_control.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/search/search_covers.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -27,6 +29,8 @@ import 'package:material_ui/material_ui.dart';
 const pluginBookBackKey = ValueKey('plugin-book-back');
 const pluginBookPrimaryKey = ValueKey('plugin-book-primary');
 const pluginBookRetryKey = ValueKey('plugin-book-retry');
+const pluginBookCancelKey = ValueKey('plugin-book-cancel');
+const pluginBookSettingsKey = ValueKey('plugin-book-plugin-settings');
 const pluginBookLoadingKey = ValueKey('plugin-book-loading');
 const pluginBookChaptersToggleKey = ValueKey('plugin-book-chapters-toggle');
 const pluginBookCoverKey = ValueKey('plugin-book-cover');
@@ -322,25 +326,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
         );
       case AcquisitionDownload():
         lead.add(_Message(_attributed(s)));
-        if (s.actionLabel != null) {
-          actions.add(
-            _ActionSpec(
-              label: s.actionLabel!,
-              onPressed: () => unawaited(
-                ref
-                    .read(pluginBookActionsProvider)
-                    .startDownload(
-                      context,
-                      PluginBookActionTarget(
-                        controller: _controller,
-                        title: _title,
-                        action: const DownloadOwnedAction(),
-                      ),
-                    ),
-              ),
-            ),
-          );
-        }
+        _downloadActions(s, actions);
       case AcquisitionCheckingCost() ||
           AcquisitionConfirming() ||
           AcquisitionConfirmed() ||
@@ -370,6 +356,70 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       tail: tail,
       slivers: s is AcquisitionReady ? _chapterSlivers(details) : const [],
     );
+  }
+
+  Future<void> _startDownloadAgain() => ref
+      .read(pluginBookActionsProvider)
+      .startDownload(
+        context,
+        PluginBookActionTarget(
+          controller: _controller,
+          title: _title,
+          action: const DownloadOwnedAction(),
+        ),
+      );
+
+  /// "Plugin settings": the plugin's own detail screen.
+  void _openPluginSettings() =>
+      unawaited(context.push(pluginDetailLocation(widget.request.pluginId)));
+
+  _ActionSpec get _tryAgainSpec => _ActionSpec(
+    key: pluginBookRetryKey,
+    label: PluginSettingsFixStrings.tryAgain,
+    onPressed: () => unawaited(_startDownloadAgain()),
+  );
+
+  _ActionSpec get _settingsSpec => _ActionSpec(
+    key: pluginBookSettingsKey,
+    label: PluginSettingsFixStrings.pluginSettings,
+    onPressed: _openPluginSettings,
+  );
+
+  /// The buttons of a download outcome: Cancel while preparing; "Try again"
+  /// and "Plugin settings" after the 30 minutes or a failure of a plugin
+  /// without an account; "Download now" after a failed start.
+  void _downloadActions(AcquisitionDownload s, List<_ActionSpec> actions) {
+    switch (s.outcome) {
+      case DownloadPreparing():
+        actions.add(
+          _ActionSpec(
+            key: pluginBookCancelKey,
+            label: PluginBookText.cancel,
+            onPressed: () => _controller.cancelPreparing(),
+          ),
+        );
+      case DownloadPrepareTooLong():
+        actions
+          ..add(_tryAgainSpec)
+          ..add(_settingsSpec);
+      case DownloadNeedsPluginSettings(:final failure):
+        for (final fix in failure.fixes) {
+          actions.add(switch (fix) {
+            PluginSettingsFix.tryAgain => _tryAgainSpec,
+            PluginSettingsFix.pluginSettings => _settingsSpec,
+          });
+        }
+      default:
+        final label = s.actionLabel;
+        if (label != null) {
+          actions.add(
+            _ActionSpec(
+              label: label,
+              onPressed: () => unawaited(_startDownloadAgain()),
+            ),
+          );
+        }
+    }
   }
 
   String _attributed(AcquisitionState s) => switch (s) {

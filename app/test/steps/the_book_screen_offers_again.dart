@@ -5,7 +5,7 @@ Future<void> theBookScreenOffersAgain(
   WidgetTester tester,
   String param1,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the book screen offers {string} again',
-  );
+  await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  expect(find.text(param1), findsOneWidget);
+  expect(find.text('Preparing download'), findsNothing);
 }
