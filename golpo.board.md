@@ -553,6 +553,7 @@ agents:
   dbr-402: { model: sonnet, role: builder }
   ref-116: { model: sonnet, role: builder }
   dbr-203: { model: sonnet, role: builder }
+  dbr-205: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -15885,18 +15886,19 @@ Log:
 - 2026-12-23T21:10:29Z dbr-101: done
 
 ### DBR-102 Add the secret setting type to the SDK schema, validator, vectors and limits
-status: doing
+status: done
 agent: dbr-102
-lease: 2026-12-23T22:30:29Z
 depends: DBR-101
 group: add-librivox-debrid
-updated: 2026-12-23T21:45:29Z
+updated: 2026-12-23T22:08:51Z
 
 Log:
 - 2026-12-23T19:40:36Z lead: added by lead
 - 2026-12-23T21:12:40Z dbr-102: claimed
 - 2026-12-23T21:13:04Z dbr-102: heartbeat
 - 2026-12-23T21:45:29Z dbr-102: heartbeat
+- 2026-12-23T22:08:50Z dbr-102: secret setting type in SDK schema/validator, shared vectors section, secretSettingMaxChars; make check green
+- 2026-12-23T22:08:51Z dbr-102: done
 
 ### DBR-103 Read the secret type in the core manifest and raise the host API to 1.1
 status: backlog
@@ -16002,13 +16004,17 @@ Log:
 - 2026-12-23T19:40:39Z lead: added by lead
 
 ### DBR-205 Restart a file from byte 0 when a refresh moves it to another domain
-status: backlog
+status: doing
+agent: dbr-205
+lease: 2026-12-23T22:50:06Z
 depends: DBR-201
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:39Z
+updated: 2026-12-23T22:05:06Z
 
 Log:
 - 2026-12-23T19:40:39Z lead: added by lead
+- 2026-12-23T22:05:05Z dbr-205: claimed
+- 2026-12-23T22:05:06Z dbr-205: heartbeat
 
 ### DBR-206 Prove token URLs are deleted in the Dart, Android and iOS engines
 status: backlog
