@@ -417,6 +417,18 @@ context: |
   - The Kotlin unit tests of the Android app (`gradlew :app:testDebugUnitTest`) run in the test
     stage of `make check` when an Android SDK is present and are skipped with a printed notice
     otherwise (bootstrap-foundation 3.12).
+  - LibriVox debrid downloads (change add-librivox-debrid): both TorBox and Premiumize are built.
+    The owner accepts that a TorBox download link carries the TorBox API key in its address, so
+    that key is sent to TorBox's own download hosts and sits in saved download entries while a
+    download is in progress. It must still never reach a log, a backup, a fixture or an error
+    message, and it is sent to no host other than TorBox's API and download hosts.
+  - Plugin settings gain a `secret` type in plugin API 1.1: the value is kept in the platform
+    keychain, masked on screen, never in backups or logs, and wiped when the plugin is removed.
+    This replaces the earlier rule that secret-typed settings are not allowed.
+  - No SHA-1 check is added. LibriVox downloads stay verified by size only, on every route.
+  - When a debrid download fails or takes longer than 30 minutes the app offers "Try again" and
+    "Plugin settings" (where the route can be changed). No silent fallback to the direct route and
+    no one-tap direct download.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
