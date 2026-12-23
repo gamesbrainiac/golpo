@@ -13290,23 +13290,27 @@ Log:
 - 2026-12-23T01:57:56Z txt-313: done
 
 ### TXT-314 Turn every @chapter-matching step definition green except the estimated-position scenarios of 3.15 and document the algorithm and its limits in `docs/chapter-matching.md`
-status: doing
+status: done
 agent: txt-314
-lease: 2026-12-23T02:50:06Z
 depends: TXT-313, TXT-305
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T02:05:06Z
+updated: 2026-12-23T02:39:13Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @chapter-matching scenario other than the estimate ones green and the docs link check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @chapter-matching scenario other than the estimate ones green and the docs link check passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T02:05:06Z txt-314: claimed
+- 2026-12-23T02:25:04Z txt-314: heartbeat
+- 2026-12-23T02:39:12Z txt-314: checked acceptance item 1
+- 2026-12-23T02:39:13Z txt-314: checked acceptance item 2
+- 2026-12-23T02:39:13Z txt-314: docs/chapter-matching.md written; non-estimate chapter-matching scenarios already green (35 green, 5 deferred)
+- 2026-12-23T02:39:13Z txt-314: done
 
 ### TXT-315 Add scenarios for the estimated position to `features/chapter-matching/*.feature` mirroring every new chapter-matching requirement (estimate, index, auto-scroll, marker, manual scroll, correction points, durability, listen from about here, boundaries, accessibility) with failing step definitions tagged `@wip <task-id>` and a fixture book with known word counts
 status: backlog
@@ -15486,14 +15490,16 @@ Log:
 - 2026-12-23T00:21:32Z txt-228: done
 
 ### TXT-129 Carry a text result language from TextItem into the search view model and read it in the Link a text result row, restoring the Result row semantics scenario to its original wording; verify: a11y_test.dart passes and the scenario is green with its original Then step; model sonnet
-status: doing
+status: done
 agent: txt-129
-lease: 2026-12-23T02:36:25Z
 depends: TXT-123
 group: add-companion-texts
-updated: 2026-12-23T01:51:25Z
+updated: 2026-12-23T02:33:16Z
 
 Log:
 - 2026-12-23T01:50:42Z lead: added by lead
 - 2026-12-23T01:51:25Z txt-129: claimed
+- 2026-12-23T02:16:22Z txt-129: heartbeat
+- 2026-12-23T02:33:16Z txt-129: language carried into SearchResultVm and Link a text row; Then step restored
+- 2026-12-23T02:33:16Z txt-129: done
 
