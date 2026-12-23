@@ -69,6 +69,9 @@ extension PreservedBookData on LibraryDatabase {
     await (delete(
       textCorrectionPoints,
     )..where((t) => t.bookId.equals(bookId))).go();
+    await (delete(
+      settings,
+    )..where((t) => t.key.equals('companion.readingFree.$bookId'))).go();
     // The details of the matches (see `match_store.dart`).
     await (delete(
       settings,

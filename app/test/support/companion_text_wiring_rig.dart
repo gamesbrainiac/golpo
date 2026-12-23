@@ -238,6 +238,7 @@ final class CompanionWiringRig {
     bool awaitLaunch = true,
     bool realConfirmations = false,
     bool realMatchSummary = false,
+    List<dynamic> overrides = const [],
   }) async {
     _container = ProviderContainer(
       overrides: [
@@ -259,6 +260,7 @@ final class CompanionWiringRig {
           chapterMatchSummaryProvider.overrideWith(
             (ref, bookId) => Stream<ChapterMatchSummary?>.value(null),
           ),
+        ...overrides.cast(),
       ],
     );
     final composition = await container.read(

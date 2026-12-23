@@ -20,7 +20,7 @@ void main() {
         tester,
         4,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Indicator visible''', (tester) async {
       await theReaderIsFollowing(tester);
       await itShowsOrAsATextLabelNotColourAlone(
@@ -28,6 +28,6 @@ void main() {
         'Following the audio chapter',
         'Estimated position',
       );
-    }, tags: ['wip']);
+    });
   });
 }

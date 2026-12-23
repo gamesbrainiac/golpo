@@ -9,6 +9,7 @@ import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
@@ -46,6 +47,19 @@ final class FakeReaderSession implements ReaderPositionSession {
 final class FakeReaderPositions implements ReaderPositions {
   TextLocation restoredAt = TextLocation.start;
   final sessions = <FakeReaderSession>[];
+
+  /// What was saved while free (the stored mark), and every write of it.
+  bool freeMark = false;
+  final freeWrites = <bool>[];
+
+  @override
+  Future<bool> savedWhileFree(String bookId) async => freeMark;
+
+  @override
+  Future<void> setSavedWhileFree(String bookId, {required bool free}) async {
+    freeMark = free;
+    freeWrites.add(free);
+  }
 
   @override
   Future<TextLocation> restore(
@@ -92,7 +106,16 @@ final class ChromeRig {
     this.dark = true,
     this.size = const Size(360, 640),
     this.textScale = 1,
+    this.overrides = const [],
+    this.textShown,
   });
+
+  /// The follow providers' overrides of a follow mode test; when given, they
+  /// replace the default ones (no matches known, nothing playing).
+  final List<dynamic> overrides;
+
+  /// Whether the Text tab shows; the reader is told through it.
+  final ValueNotifier<bool>? textShown;
 
   final FakeReaderSource source;
   final ReaderLink? link;
@@ -156,6 +179,12 @@ final class ChromeRig {
                 },
           ),
           readerPositionsProvider.overrideWith((ref) async => positions),
+          if (overrides.isEmpty) ...[
+            followMatchesProvider.overrideWith(
+              (ref, id) => const Stream<FollowMatches>.empty(),
+            ),
+            followAudioChapterProvider.overrideWith((ref, id) => null),
+          ],
           readerAppearanceProvider.overrideWith(
             (ref) => Stream.value(
               const ReaderAppearance(typeface: ReaderTypeface.sans),
@@ -163,6 +192,7 @@ final class ChromeRig {
           ),
           companionTextCardPortProvider.overrideWithValue(card),
           externalLinkLauncherProvider.overrideWithValue(launcher),
+          ...overrides.cast(),
         ],
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
@@ -172,7 +202,15 @@ final class ChromeRig {
                 .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child!,
           ),
-          home: const Scaffold(body: ReaderScreenBody(bookId: chromeBook)),
+          home: Scaffold(
+            body: textShown == null
+                ? const ReaderScreenBody(bookId: chromeBook)
+                : ValueListenableBuilder<bool>(
+                    valueListenable: textShown!,
+                    builder: (_, shown, _) =>
+                        ReaderScreenBody(bookId: chromeBook, textShown: shown),
+                  ),
+          ),
         ),
       ),
     );

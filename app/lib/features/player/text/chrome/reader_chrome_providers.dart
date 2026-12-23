@@ -69,6 +69,13 @@ abstract interface class ReaderPositions {
     ReaderTextSource source,
   );
 
+  /// Whether the place saved for [bookId] was saved while the reader was not
+  /// following the audio (task 3.11).
+  Future<bool> savedWhileFree(String bookId);
+
+  /// Records whether the place being saved for [bookId] is a free one.
+  Future<void> setSavedWhileFree(String bookId, {required bool free});
+
   /// A saver for the text, which starts from [restored].
   ReaderPositionSession session(
     String bookId,
@@ -107,6 +114,13 @@ final class StoreReaderPositions implements ReaderPositions {
     manifest: source.manifest,
     loadChapter: source.loadChapter,
   );
+
+  @override
+  Future<bool> savedWhileFree(String bookId) => _store.savedWhileFree(bookId);
+
+  @override
+  Future<void> setSavedWhileFree(String bookId, {required bool free}) =>
+      _store.setSavedWhileFree(bookId, free: free);
 
   @override
   ReaderPositionSession session(

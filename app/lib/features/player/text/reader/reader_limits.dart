@@ -49,3 +49,7 @@ const double readerMaxImageHeightFactor = 1.6;
 /// before the slot gives up and shows the failure state (Retry stays).
 /// Every progress report restarts the wait.
 const Duration readerOpenStallLimit = Duration(seconds: 90);
+
+/// How long after a mouse wheel, trackpad or scroll key event a scroll still
+/// counts as made by the user (follow mode, task 3.11).
+const Duration readerUserInputWindow = Duration(milliseconds: 400);

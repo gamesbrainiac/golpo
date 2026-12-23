@@ -9,6 +9,7 @@ import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
+import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
@@ -107,6 +108,9 @@ List<dynamic> playerTextOverrides({FakeCardPort? port}) {
           },
     ),
     readerPositionsProvider.overrideWith((ref) async => s.positions),
+    followMatchesProvider.overrideWith(
+      (ref, id) => const Stream<FollowMatches>.empty(),
+    ),
     readerAppearanceProvider.overrideWith(
       (ref) =>
           Stream.value(const ReaderAppearance(typeface: ReaderTypeface.sans)),
