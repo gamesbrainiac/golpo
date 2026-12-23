@@ -15546,3 +15546,12 @@ Log:
 - 2026-12-23T04:39:09Z txt-229: portrait Text takes cover square plus titles area; 48 pt follow chrome; goldens, tests, D10, spec updated
 - 2026-12-23T04:39:09Z txt-229: done
 
+### FND-714 Add .circleci/config.yml running make container-check with podman on a native amd64 machine executor on every push, with image layer caching; fix or mark the Linux-only test differences; verify: static test on the config, first pushed run green (owner-run); model sonnet; owner decision 2026-12-23
+status: backlog
+depends: FND-303
+group: bootstrap-foundation
+updated: 2026-12-23T05:31:53Z
+
+Log:
+- 2026-12-23T05:31:53Z lead: added by lead
+

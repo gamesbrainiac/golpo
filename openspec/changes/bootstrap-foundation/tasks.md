@@ -93,6 +93,7 @@
 - [ ] 7.11 Add the pull request title check requiring a Conventional Commit title (verify: "Pull request title not conventional" scenario passes against fixture titles; model: haiku; depends: 7.1)
 - [ ] 7.12 Add `main.yml` running the same jobs on pushes to main, uploading `app-debug.apk` and the simulator app as artifacts, and reporting direct pushes by opening an issue when the pushed commit belongs to no merged pull request (verify: `actionlint .github/workflows/main.yml` passes and the "Direct push to main is reported" scenario passes against a fake `gh`; model: sonnet; depends: 7.3, 7.4)
 - [ ] 7.13 Wire the test-removal and skip-marker detector from 5.8 into `pr.yml` (verify: "Skipped or deleted tests" fails on a test branch that deletes a test file; model: haiku; depends: 7.1, 5.8)
+- [ ] 7.14 Add `.circleci/config.yml` running `make container-check` with podman on a native amd64 machine executor on every push, with image layer caching, and fix or mark the Linux-only test differences the container run exposed (owner decision 2026-12-23) (verify: `circleci config validate` passes where the CLI is available, a static test asserts the config never invokes docker build or run and calls `make container-check`, and the first pushed run is green: owner-run; model: sonnet; depends: 3.4)
 
 ## 8. Integration check
 

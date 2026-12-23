@@ -384,6 +384,10 @@ context: |
     carries the chapter. Landscape is unchanged (add-companion-texts 2.29).
   - The Text tab's follow indicator and "Listen from this chapter" strip are at least 48 pt tall on
     every platform (was 44), to meet the Android accessibility guideline (add-companion-texts 2.29).
+  - The containerised check (`make container-check`) runs on CircleCI on every git push, on a native
+    amd64 machine executor with podman, because the image is amd64-only and cannot pass under
+    emulation on the owner's Mac (bootstrap-foundation 7.14). The GitHub Actions workflows of
+    group 7 are otherwise unchanged until the owner says so.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
