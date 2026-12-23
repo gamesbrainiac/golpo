@@ -128,31 +128,6 @@ final class _RecordingIo extends IOOverrides {
   }
 }
 
-/// One step per sentence of the estimate scenarios, in feature order. A
-/// sentence that already exists elsewhere is not listed again.
-const _pendingSteps = [
-  // Estimated position inside a chapter
-  // Cheap recomputation from a link-time index
-  // Auto-scroll while following
-  'the reader is following and the estimated paragraph is inside the comfortable zone',
-  'the audio advances a few seconds',
-  'the reader does not scroll',
-  'the estimated paragraph moves below the comfortable zone',
-  'the reader scrolls once with a short ease so that paragraph sits near the upper third of the text area',
-  'the user seeks back 5 seconds and the estimated paragraph is still in view',
-  'the system asks for reduced motion',
-  'auto-scroll is needed',
-  'the reader moves without animation and with the same dead band',
-  // Manual scroll turns following off
-  'the user scrolled by hand inside chapter 4',
-  'the audio enters chapter 5',
-  'the reader does not move and following stays off',
-  // Correction points ("I'm hearing this")
-  // Correction points are durable and clearable
-  // Listen from about here
-  // Estimate boundaries and fallbacks
-];
-
 /// Registers the estimate steps; each one fails until its task implements it.
 void registerChapterMatchingEstimateSteps(StepRegistry registry) {
   registry
@@ -205,9 +180,7 @@ void registerChapterMatchingEstimateSteps(StepRegistry registry) {
   _defineMapSteps(registry);
   _defineCorrectionSteps(registry);
   _definePiecewiseSteps(registry);
-  for (final step in _pendingSteps) {
-    registry.define(step, (ctx, args) => throw UnimplementedError(step));
-  }
+  _defineScrollSteps(registry);
 }
 
 /// The steps of the position map (task 3.17).
@@ -646,5 +619,175 @@ void _definePiecewiseSteps(StepRegistry registry) {
         isTrue,
         reason: 'no position, so no marker and no scroll',
       );
+    });
+}
+
+/// The auto-scroll scenarios' world (TXT-320): the real policy on a fake
+/// clock beside the real follow controller, and the reader's viewport as the
+/// app would report it.
+final class _ScrollWorld {
+  _ScrollWorld() {
+    controller.commands.listen(jumps.add);
+    controller
+      ..matchesChanged(FollowMatches(List<int?>.generate(8, (i) => i)))
+      ..audioChapterChanged(4)
+      ..textOpened();
+    sample(inZone); // held: the open jump is in flight
+    controller.jumpSettled(jumps.last.id);
+    policy.followJumpLanded();
+    clock += const Duration(seconds: 3);
+    jumps.clear();
+  }
+
+  Duration clock = Duration.zero;
+  late final AutoScrollPolicy policy = AutoScrollPolicy(now: () => clock);
+  final TextFollowController controller = TextFollowController();
+  final List<FollowJump> jumps = [];
+  final List<ScrollCommand> commands = [];
+  bool reducedMotion = false;
+  int chapter = 4;
+  int block = 10;
+
+  static const inZone = ViewportFacts(markerFraction: 0.4, blockInView: true);
+
+  /// One 1 Hz sample; finishes any command at once, like an instant reader.
+  ScrollCommand? sample(ViewportFacts view, {int? atBlock}) {
+    clock += const Duration(seconds: 1);
+    block = atBlock ?? block;
+    final c = policy.sample(
+      following: controller.state.following,
+      position: EstimatedPosition(
+        chapter: chapter,
+        block: block,
+        word: block * 100 + 1,
+        blockFraction: 0.25,
+      ),
+      viewport: view,
+      jumpInFlight: controller.state.jumpPending,
+      reducedMotion: reducedMotion,
+    );
+    if (c != null) {
+      commands.add(c);
+      policy.scrollFinished(c.id);
+    }
+    return c;
+  }
+}
+
+const _scrollKey = 'estimate.scrollWorld';
+
+_ScrollWorld _scrollWorld(ScenarioContext ctx) =>
+    (ctx.state[_scrollKey] as _ScrollWorld?) ??
+    (ctx.state[_scrollKey] = _ScrollWorld());
+
+/// The steps of the scroll policy (task 3.20).
+void _defineScrollSteps(StepRegistry registry) {
+  registry
+    ..define(
+      'the reader is following and the estimated paragraph is inside the '
+      'comfortable zone',
+      (ctx, args) {
+        final w = _scrollWorld(ctx);
+        expect(w.controller.state.following, isTrue);
+        expect(w.sample(_ScrollWorld.inZone), isNull);
+      },
+    )
+    ..define('the audio advances a few seconds', (ctx, args) {
+      final w = _scrollWorld(ctx);
+      for (var i = 0; i < 4; i++) {
+        w.sample(_ScrollWorld.inZone);
+      }
+    })
+    ..define('the reader does not scroll', (ctx, args) {
+      expect(_scrollWorld(ctx).commands, isEmpty);
+    })
+    ..define('the estimated paragraph moves below the comfortable zone', (
+      ctx,
+      args,
+    ) {
+      final w = _scrollWorld(ctx);
+      expect(
+        w.sample(
+          const ViewportFacts(markerFraction: 0.8, blockInView: true),
+          atBlock: 14,
+        ),
+        isNotNull,
+      );
+    })
+    ..define(
+      'the reader scrolls once with a short ease so that paragraph sits near '
+      'the upper third of the text area',
+      (ctx, args) {
+        final w = _scrollWorld(ctx);
+        expect(w.commands, hasLength(1));
+        final c = w.commands.single;
+        expect(c.block, 14);
+        expect(c.animated, isTrue);
+        expect(c.duration, const Duration(milliseconds: 400));
+        expect(c.viewportAnchor, closeTo(0.3, 0.05));
+      },
+    )
+    ..define(
+      'the user seeks back 5 seconds and the estimated paragraph is still in '
+      'view',
+      (ctx, args) {
+        final w = _scrollWorld(ctx);
+        w.sample(_ScrollWorld.inZone, atBlock: 12);
+        w.commands.clear();
+        w.sample(
+          const ViewportFacts(markerFraction: 0.1, blockInView: true),
+          atBlock: 11,
+        );
+      },
+    )
+    ..define('the system asks for reduced motion', (ctx, args) {
+      _scrollWorld(ctx).reducedMotion = true;
+    })
+    ..define('auto-scroll is needed', (ctx, args) {
+      final w = _scrollWorld(ctx);
+      expect(
+        w.sample(
+          const ViewportFacts(markerFraction: 0.8, blockInView: true),
+          atBlock: 14,
+        ),
+        isNotNull,
+      );
+    })
+    ..define('the reader moves without animation and with the same dead band', (
+      ctx,
+      args,
+    ) {
+      final w = _scrollWorld(ctx);
+      expect(w.commands, hasLength(1));
+      expect(w.commands.single.animated, isFalse);
+      expect(w.commands.single.duration, Duration.zero);
+      w.clock += const Duration(seconds: 3);
+      // The same zone edges as without reduced motion: inside is quiet.
+      expect(
+        w.sample(const ViewportFacts(markerFraction: 0.65, blockInView: true)),
+        isNull,
+      );
+      expect(
+        w.sample(const ViewportFacts(markerFraction: 0.66, blockInView: true)),
+        isNotNull,
+      );
+    })
+    ..define('the user scrolled by hand inside chapter 4', (ctx, args) {
+      final w = _scrollWorld(ctx);
+      w.controller.readerScrolled(4, byUser: true);
+      expect(w.controller.state.following, isFalse);
+    })
+    ..define('the audio enters chapter 5', (ctx, args) {
+      final w = _scrollWorld(ctx);
+      w.controller.audioChapterChanged(5);
+      w.chapter = 5;
+      w.block = 0;
+      w.sample(const ViewportFacts.notLaidOut());
+    })
+    ..define('the reader does not move and following stays off', (ctx, args) {
+      final w = _scrollWorld(ctx);
+      expect(w.jumps, isEmpty, reason: 'no jump to the new chapter');
+      expect(w.commands, isEmpty, reason: 'no scroll either');
+      expect(w.controller.state.following, isFalse);
     });
 }

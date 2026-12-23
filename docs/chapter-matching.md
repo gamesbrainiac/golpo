@@ -213,6 +213,36 @@ asks for. It has two states, following and free.
   matched chapter, and a text chapter with no audio shows the note "No matching audio chapter"
   instead.
 
+## Auto-scroll
+
+`position/auto_scroll_policy.dart` (`AutoScrollPolicy`) decides when the reader scrolls by itself
+while following. It is pure Dart with an injected clock. The app samples it about once a second
+(`kAutoScrollSampleRate`) and carries out the one `ScrollCommand` it may return; a command names a
+text chapter, a block and a fraction of the block, never pixels.
+
+| Constant | Value |
+| --- | --- |
+| `kAutoScrollZoneTop`, `kAutoScrollZoneBottom` | 0.15 and 0.65 of the viewport height (the comfortable zone) |
+| `kAutoScrollMinInterval` | 2 s since the last scroll |
+| `kAutoScrollAnchor` | 0.30: the estimated place goes to 30 percent of the viewport |
+| `kAutoScrollDuration` | 400 ms ease-out; an instant jump when reduced motion is on |
+
+- A scroll is issued only when the estimated place (the block's top plus its estimated fraction)
+  leaves the zone. A need inside the interval waits and is issued when the interval has passed, if it
+  still exists.
+- A backward move (a seek) scrolls only when the block is out of view. Seeks are not detected as
+  such: backward is the estimated place compared with the previous sample's.
+- Free never scrolls, including on audio chapter changes, and drops any pending need. Following again
+  (a free to following change, `refollowed()`) lands once at the estimate whatever the interval.
+- A chapter change lands at the new chapter's estimate. While a `FollowJump` is in flight
+  (`TextFollowState.jumpPending`) the policy issues nothing, and `followJumpLanded()` on its
+  settling counts as the landing, so one event never scrolls twice. After an `openSaved` jump
+  (`atEstimate: false`) nothing scrolls until the estimate has been seen inside the zone.
+- A very short chapter (`EstimateKind.startOnly`) gets one landing at its start, then nothing.
+- Reduced motion changes only `animated`; the decisions and the zone are the same.
+- 9 simulated hours at 1 Hz over 810 blocks gives 345 scrolls, about one per screenful, none closer
+  than 2 s.
+
 ## Real-world fixtures and the golden test
 
 `packages/golpo_core/test/fixtures/chapter_matching/real-world/` holds eight chapter lists of
