@@ -9179,12 +9179,12 @@ Log:
 ### SRD-317 Implement the iOS background URLSession engine with relaunch handling, pre-resolution and redirect checks and deferred finalisation in `app/ios/` and `app/lib/platform/downloads/`
 status: doing
 agent: srd-317
-lease: 2026-12-23T18:33:09Z
+lease: 2026-12-23T19:05:47Z
 depends: SRD-307, SRD-311, FND-308
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-23T17:48:09Z
+updated: 2026-12-23T18:20:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.17. Model tier: opus.
 
@@ -9194,6 +9194,8 @@ Acceptance:
 
 Log:
 - 2026-12-23T17:48:09Z srd-317: claimed
+- 2026-12-23T18:18:22Z srd-317: heartbeat
+- 2026-12-23T18:20:47Z srd-317: heartbeat
 
 ### SRD-318 Add notification tap routing (go_router deep links `/downloads`, `/plugins/<id>/sign-in`, `/player/<bookId>`) and the "Notifications are off" hint with a link to system settings
 status: backlog
@@ -13550,25 +13552,29 @@ Log:
 - 2026-12-23T15:33:59Z txt-321: done
 
 ### TXT-322 Build the paragraph action sheet with "I'm hearing this" and "Listen from about here" (tap, no long-press, link taps and selection preserved) and the inverse seek keeping the play or pause state
-status: doing
+status: done
 agent: txt-322
-lease: 2026-12-23T18:22:52Z
 depends: TXT-321, TXT-312, PLY-106
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T17:37:52Z
+updated: 2026-12-23T18:35:14Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.22. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/paragraph_actions_test.dart passes and seeking uses the engine position API
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/paragraph_actions_test.dart passes and seeking uses the engine position API
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T16:51:43Z txt-322: claimed
 - 2026-12-23T16:51:59Z txt-322: heartbeat
 - 2026-12-23T17:37:52Z txt-322: heartbeat
+- 2026-12-23T18:18:46Z txt-322: heartbeat
+- 2026-12-23T18:35:13Z txt-322: checked acceptance item 1
+- 2026-12-23T18:35:14Z txt-322: checked acceptance item 2
+- 2026-12-23T18:35:14Z txt-322: paragraph action sheet done, gate green
+- 2026-12-23T18:35:14Z txt-322: done
 
 ### TXT-323 Build the Clear corrections actions for one chapter and the whole book with confirmation, and the no-chapters card message with the opt-in whole-book estimate switch
 status: backlog
