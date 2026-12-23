@@ -15768,17 +15768,19 @@ Log:
 - 2026-12-23T14:20:09Z lead: added by lead
 
 ### FND-312 Run the Kotlin unit tests in make check when an Android SDK is present, skip with a notice otherwise; model sonnet; owner decision 2026-12-23
-status: doing
+status: done
 agent: fnd-312
-lease: 2026-12-23T18:14:46Z
 depends: FND-307
 group: bootstrap-foundation
-updated: 2026-12-23T17:29:46Z
+updated: 2026-12-23T18:07:15Z
 
 Log:
 - 2026-12-23T17:28:42Z lead: added by lead
 - 2026-12-23T17:29:28Z fnd-312: claimed
 - 2026-12-23T17:29:46Z fnd-312: heartbeat
+- 2026-12-23T17:52:50Z fnd-312: heartbeat
+- 2026-12-23T18:07:15Z fnd-312: Kotlin unit tests wired into make check (32 tests, skip without SDK)
+- 2026-12-23T18:07:15Z fnd-312: done
 
 ### FND-716 Apply owner decisions to plan text: no emulator in CI, no hosted attestations; model haiku
 status: backlog
