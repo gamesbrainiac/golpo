@@ -307,7 +307,7 @@ void main() {
 
     test('an unsupported API version is refused', () {
       for (final v in const [
-        ApiVersion(1, 1),
+        ApiVersion(1, 2),
         ApiVersion(2, 0),
         ApiVersion(0, 9),
       ]) {
@@ -329,7 +329,11 @@ void main() {
           HostApiSurface(members: [...hostApiMembers, m]);
       final bad = <HostApiMember>[
         // Newer than the supported API.
-        const HostApiMember('next', kind: HostMemberKind.async, since: _v1_1),
+        const HostApiMember(
+          'next',
+          kind: HostMemberKind.async,
+          since: ApiVersion(1, 2),
+        ),
         // Another major.
         const HostApiMember(
           'old',
@@ -611,7 +615,8 @@ void main() {
 
     test('a runtime for an unsupported version cannot be created', () {
       expect(
-        () => PluginRuntime(_bundle(_runner, apiVersion: _v1_1)),
+        () =>
+            PluginRuntime(_bundle(_runner, apiVersion: const ApiVersion(1, 2))),
         throwsArgumentError,
       );
     });

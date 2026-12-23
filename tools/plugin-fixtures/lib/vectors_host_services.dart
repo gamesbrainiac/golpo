@@ -243,9 +243,9 @@ List<Map<String, Object?>> _grants() => [
   ),
   _grant(
     'a newer minor than the host',
-    'Section 1: a plugin declaring API 1.1 is refused by a 1.0 host, so '
+    'Section 1: a plugin declaring API 1.2 is refused by a 1.1 host, so '
         'it has no host object at all.',
-    apiVersion: '1.1',
+    apiVersion: '1.2',
     capabilities: ['search'],
     members: null,
   ),

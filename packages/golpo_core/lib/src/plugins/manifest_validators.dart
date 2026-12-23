@@ -14,6 +14,7 @@ import 'package_error.dart';
 import 'plugin_manifest.dart';
 import 'sign_in_domains.dart';
 import 'strict_manifest_reader.dart' as strict;
+import 'versions.dart';
 
 /// Limits of the manifest rules. Lengths count Unicode code points.
 abstract final class ManifestLimits {
@@ -255,6 +256,11 @@ class StoragePermissionValidator implements ManifestValidator {
   }
 }
 
+/// `secret` settings arrived with API 1.1: the declared version must be 1.1
+/// or later of the same major.
+bool _secretAllowed(ApiVersion v) =>
+    v.major > 1 || (v.major == 1 && v.minor >= 1);
+
 final _settingKeyPattern = RegExp(r'^[A-Za-z][A-Za-z0-9_]*$');
 
 /// The `settings` schema: well-formed unique keys, labels, defaults that fit
@@ -308,6 +314,10 @@ class SettingsSchemaValidator implements ManifestValidator {
         );
       }
       _checkDefault(s, bad);
+      if (s.type == SettingType.secret &&
+          !_secretAllowed(manifest.apiVersion)) {
+        bad('type', 'a secret setting needs apiVersion 1.1 or later');
+      }
     }
     return errors;
   }
@@ -335,6 +345,13 @@ class SettingsSchemaValidator implements ManifestValidator {
         }
       case SettingType.enumeration:
         _checkEnum(s, bad);
+      case SettingType.secret:
+        if (d != '') {
+          bad(
+            'default',
+            'a secret has no default: it must be the empty string',
+          );
+        }
     }
   }
 

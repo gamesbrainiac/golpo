@@ -38,14 +38,18 @@ enum SettingType {
   string('string'),
   boolean('boolean'),
   enumeration('enum'),
-  integer('integer');
+  integer('integer'),
+
+  /// A key the user types, such as a provider API key (plugin API 1.1). Its
+  /// default is always `""`; the value is never kept with ordinary settings.
+  secret('secret');
 
   const SettingType(this.wireName);
 
   /// The name used in `manifest.json`.
   final String wireName;
 
-  /// The type named [name], or null when unknown (including `password`).
+  /// The type named [name], or null when unknown (including `password`, which stays refused).
   static SettingType? fromWireName(String name) {
     for (final value in values) {
       if (value.wireName == name) return value;

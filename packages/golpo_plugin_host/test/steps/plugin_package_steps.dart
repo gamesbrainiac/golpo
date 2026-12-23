@@ -449,6 +449,20 @@ void _registerManifestSteps(StepRegistry registry) {
     ) {
       _expectError(ctx, args[0]! as String, field: args[1]! as String);
     })
+    ..define('the error says a secret has no default', (ctx, args) {
+      _expectError(
+        ctx,
+        'manifest.invalid-setting',
+        detailContains: 'a secret has no default',
+      );
+    })
+    ..define('the error says the type needs API 1.1', (ctx, args) {
+      _expectError(
+        ctx,
+        'manifest.invalid-setting',
+        detailContains: 'needs apiVersion 1.1 or later',
+      );
+    })
     ..define('the setting {string} is available to the settings screen', (
       ctx,
       args,

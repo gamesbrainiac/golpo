@@ -136,6 +136,9 @@ bool _fits(SettingField field, Object? value) => switch (field.type) {
   SettingType.integer => value is int,
   SettingType.enumeration =>
     value is String && field.options.any((o) => o.value == value),
+  // A secret is never read from ordinary stored settings (1.4 adds
+  // `host.settings.secret`), so a stored value never fits.
+  SettingType.secret => false,
 };
 
 HostCallError _invalid(String message) =>

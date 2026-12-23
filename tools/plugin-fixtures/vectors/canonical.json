@@ -2904,6 +2904,102 @@
       }
     },
     {
+      "name": "secret-setting-valid-api-1-1",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-valid-api-1-1, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "406032939b0fef4ddaf008ab1b124268f189164e684e51e81966593f26925585"
+      }
+    },
+    {
+      "name": "secret-setting-valid-with-other-types",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-valid-with-other-types, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "6e7937a456abf34374adf257b9602f3c82e8bb861d6e7bf08932d6ecdea4ecaf"
+      }
+    },
+    {
+      "name": "secret-setting-valid-api-1-2",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-valid-api-1-2, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "1032d89ca64621c3a6cd6d6d4f6212a643712fd526b63a37516ae249b9802efb"
+      }
+    },
+    {
+      "name": "secret-setting-default-not-empty",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-default-not-empty, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "6b7d6e038191cf7cc69edc09148c1946d57db29b4e8ebbe55de787398b265883"
+      }
+    },
+    {
+      "name": "secret-setting-default-space",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-default-space, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "d9bfb9c76a94295e9b8ae90a4f27853a9e18eac613248c36518abb3965d8952f"
+      }
+    },
+    {
+      "name": "secret-setting-default-wrong-type",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-default-wrong-type, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "005d085e3dba7da79e3294ee0b5ca2db772d6b2cd6ef18752ac776ce60ea9597"
+      }
+    },
+    {
+      "name": "secret-setting-default-missing",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-default-missing, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "66fff95f51b66934b9f83ee0a9c27fbd5fb4b6ebfed86042038ffea3f09063cb"
+      }
+    },
+    {
+      "name": "secret-setting-api-1-0",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-api-1-0, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "b68c1dd2ce55ba51ca659d092ddd9c68eb237e6fcbb74877eace8cdbc4c1e945"
+      }
+    },
+    {
+      "name": "secret-setting-api-1-0-and-default",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-api-1-0-and-default, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "3e0f3a59b6f3852899a8c6a27a27f9c9c0e909d54b381c41471ae8e4efe00c38"
+      }
+    },
+    {
+      "name": "secret-setting-second-entry-api-1-0",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-second-entry-api-1-0, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "8eedb555e6591801caa9664b431a92a903d567b6bcb1a19519c9ab701b90eef1"
+      }
+    },
+    {
+      "name": "secret-setting-type-wrong-case",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-type-wrong-case, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "258410772072639c02c972e88da3ead72cd5d3ad4bb6df55d3339f5615f8f679"
+      }
+    },
+    {
+      "name": "secret-setting-password-still-refused",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case secret-setting-password-still-refused, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "2195266cb62964e24efedabd4f133d639749054c22903dc26b8d2e78ca062787"
+      }
+    },
+    {
       "name": "bundle-missing",
       "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case bundle-missing, as the host computes it.",
       "expected": {

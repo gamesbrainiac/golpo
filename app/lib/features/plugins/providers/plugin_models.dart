@@ -144,7 +144,12 @@ final class InstalledPluginView {
     networkDomains: info?.networkDomains ?? const [],
     signInDomains: info?.signInDomains ?? const [],
     usesSecureStorage: info?.usesSecureStorage ?? false,
-    settings: info?.settings ?? const [],
+    // Secret settings are left out of the ordinary rows: they are never shown
+    // here (their sheet is task 3.2 of add-librivox-debrid).
+    settings: [
+      for (final s in info?.settings ?? const <SettingField>[])
+        if (s.type != SettingType.secret) s,
+    ],
   );
 
   final String pluginId;

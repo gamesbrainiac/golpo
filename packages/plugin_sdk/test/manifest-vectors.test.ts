@@ -1,9 +1,7 @@
-// Runs the `secretSettingCases` section of the shared manifest vectors
+// Runs the `secret-setting-*` cases of the shared manifest vectors
 // (tools/plugin-fixtures/vectors/manifest.json) through the SDK's manifest
-// rules: the `secret` setting type of plugin API 1.1.
-//
-// The Dart host does not run this section yet (task 1.3 of add-librivox-debrid
-// does, then folds the cases into `cases`; see the vectors README). The
+// rules: the `secret` setting type of plugin API 1.1. validate.test.ts runs
+// them too, with every other case; this file keeps them findable. The
 // comparison is the one of validate.test.ts: the SET of (code, field) pairs
 // equals the expected errors, and the first error equals `code` and `field`.
 import { describe, expect, it } from 'vitest';
@@ -13,7 +11,7 @@ import { casesOf, loadVectors } from '../src/testing/vectors.js';
 
 type Json = Record<string, unknown>;
 
-const cases = casesOf(loadVectors('manifest.json'), 'secretSettingCases');
+const cases = casesOf(loadVectors('manifest.json'), 'cases').filter((c) => c.name.startsWith('secret-setting-'));
 const pairs = (errors: readonly { code: string; field?: string | undefined }[]): string[] =>
   [...new Set(errors.map((e) => `${e.code} @ ${e.field ?? '(none)'}`))].sort();
 

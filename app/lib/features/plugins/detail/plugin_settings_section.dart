@@ -274,6 +274,9 @@ class _SettingRowState extends ConsumerState<_SettingRow> {
         return value is String && value.isNotEmpty ? value : settingEmptyValue;
       case SettingType.integer:
         return '$value';
+      case SettingType.secret:
+        // Never show a secret; the secret sheet is task 3.2.
+        return settingEmptyValue;
     }
   }
 

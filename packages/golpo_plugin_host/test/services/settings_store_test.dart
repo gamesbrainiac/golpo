@@ -49,6 +49,12 @@ List<SettingField>? _declared(String id) => id == 'org.example.ghost'
           defaultValue: 1,
         ),
         SettingField(
+          key: 'apiKey',
+          label: 'API key',
+          type: SettingType.secret,
+          defaultValue: '',
+        ),
+        SettingField(
           key: 'quality',
           label: 'Quality',
           type: SettingType.enumeration,
@@ -134,6 +140,20 @@ void main() {
     await refused(store.set(_a, 'quality', null));
     expect(await store.valuesFor(_a), isEmpty);
     await store.set(_a, 'name', 'x' * ManifestLimits.stringDefaultMaxLength);
+  });
+
+  test('a secret is never written to the settings table', () async {
+    await refused(store.set(_a, 'apiKey', 'TEST-KEY'));
+    await refused(store.set(_a, 'apiKey', ''));
+    expect(await store.valuesFor(_a), isEmpty);
+    final service = PluginSettingsService(
+      store: InMemoryPluginSettingsStore({
+        _a: {'apiKey': 'TEST-KEY'},
+      }),
+      declarations: _declared,
+    );
+    expect(await service.get(_a, 'apiKey'), isNot('TEST-KEY'));
+    expect((await service.all(_a)).values, isNot(contains('TEST-KEY')));
   });
 
   test('reset restores the declared default', () async {

@@ -161,4 +161,6 @@ String? _problem(SettingField field, Object? value) => switch (field.type) {
     value is String && field.options.any((o) => o.value == value)
         ? null
         : 'the value is not one of the options',
+  // A secret never goes into `plugin_settings` (add-librivox-debrid D1).
+  SettingType.secret => 'a secret is not kept with ordinary settings',
 };

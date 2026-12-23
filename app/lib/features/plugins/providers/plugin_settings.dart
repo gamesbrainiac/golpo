@@ -65,6 +65,9 @@ SettingInput parseSettingInput(SettingField field, String raw) {
       return field.options.any((o) => o.value == raw)
           ? SettingInputValid(raw)
           : const SettingInputInvalid(optionInvalidMessage);
+    // A secret is not edited here and never stored with ordinary settings.
+    case SettingType.secret:
+      return const SettingInputInvalid(valueInvalidMessage);
   }
 }
 
@@ -87,6 +90,8 @@ SettingInput validateSettingValue(SettingField field, Object? value) {
       return value is String
           ? parseSettingInput(field, value)
           : const SettingInputInvalid(valueInvalidMessage);
+    case SettingType.secret:
+      return const SettingInputInvalid(valueInvalidMessage);
   }
 }
 
@@ -99,6 +104,7 @@ bool settingValueFits(SettingField field, Object? value) =>
       SettingType.integer => value is int,
       SettingType.enumeration =>
         value is String && field.options.any((o) => o.value == value),
+      SettingType.secret => false,
     };
 
 /// One setting as a row shows it.

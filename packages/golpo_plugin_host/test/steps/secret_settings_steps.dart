@@ -11,6 +11,12 @@ library;
 
 import 'package:golpo_bdd/golpo_bdd.dart';
 
+/// The two schema "the error says" steps (DBR-103) live in
+/// `plugin_package_steps.dart`, next to the manifest steps they share helpers
+/// with. 'validation passes in the app and in the SDK' stays a stub: the SDK
+/// is a Node package and this suite cannot run it; the SDK runs the same
+/// `secret-setting-*` vector cases in `packages/plugin_sdk/test`.
+///
 /// Every new step phrase used by the secret settings features.
 const _secretSettingsSteps = <String>[
   'a plugin declaring apiVersion {string}',
@@ -23,8 +29,6 @@ const _secretSettingsSteps = <String>[
   'the plugin reads the secret {string} and logs a message that contains it',
   'the user exports a library backup',
   'validation passes in the app and in the SDK',
-  'the error says a secret has no default',
-  'the error says the type needs API 1.1',
   'it is a function',
   'host.apiVersion is {string}',
   'the SDK types make its use a compile error naming API 1.1',

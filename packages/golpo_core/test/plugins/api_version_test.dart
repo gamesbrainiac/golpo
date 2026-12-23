@@ -50,9 +50,16 @@ void main() {
         checkApiCompatibility(const ApiVersion(1, 0)),
         isA<ApiCompatible>(),
       );
+      expect(hostSupportedApi.minor, 1);
       expect(
         checkApiCompatibility(const ApiVersion(1, 1)),
-        isA<ApiIncompatible>(),
+        isA<ApiCompatible>(),
+      );
+      final tooNew = checkApiCompatibility(const ApiVersion(1, 2));
+      expect(tooNew, isA<ApiIncompatible>());
+      expect(
+        (tooNew as ApiIncompatible).error.code,
+        PackageErrorCode.packageApiTooNew,
       );
     });
   });

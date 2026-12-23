@@ -527,7 +527,7 @@ void main() {
     test('a newer API minor needs a newer app', () async {
       final before = await InstallState.capture(root, db);
       final outcome = await installBytes(
-        await _package(_pub, overrides: {'apiVersion': '1.1'}),
+        await _package(_pub, overrides: {'apiVersion': '1.2'}),
         consent: _mustNotAsk,
       );
       expect(outcome, isA<ApiIncompatibleRefused>());

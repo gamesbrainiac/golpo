@@ -350,6 +350,21 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a secret setting gets no row, and no section when alone', (
+      tester,
+    ) async {
+      final secret = SettingField(
+        key: 'torboxApiKey',
+        label: 'TorBox key',
+        type: SettingType.secret,
+        defaultValue: '',
+      );
+      await _open(tester, settings: [secret]);
+      expect(find.byKey(settingsSectionKey), findsNothing);
+      expect(find.byKey(settingRowKey('torboxApiKey')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('one row per setting in manifest order, defaults shown', (
       tester,
     ) async {

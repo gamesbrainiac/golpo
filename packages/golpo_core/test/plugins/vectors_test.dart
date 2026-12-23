@@ -103,10 +103,13 @@ void main() {
   group('headers match the host', () {
     test('manifest.json assumes the host API version and limits', () {
       expect(manifest['format'], 1);
-      expect(
-        manifest['hostApiVersion'],
-        '${hostSupportedApi.major}.${hostSupportedApi.minor}',
-      );
+      // The header names the API the SDK's types describe (1.0 until the
+      // 1.1 types ship, task 1.6 of add-librivox-debrid); the host must
+      // support at least that.
+      final header = ApiVersion.tryParse(
+        manifest['hostApiVersion']! as String,
+      )!;
+      expect(checkApiCompatibility(header), isA<ApiCompatible>());
       expect(manifest['limits'], {
         'manifestMaxBytes': maxManifestBytes,
         'manifestMaxDepth': maxManifestDepth,

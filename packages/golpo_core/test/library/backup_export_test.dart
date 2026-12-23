@@ -432,6 +432,7 @@ void main() {
     test('isBackupSettingExcluded', () {
       expect(isBackupSettingExcluded('a.Password', 'x'), isTrue);
       expect(isBackupSettingExcluded('oauth.refresh', 'x'), isTrue);
+      expect(isBackupSettingExcluded('plugin.torboxApiKey', 'x'), isTrue);
       expect(isBackupSettingExcluded('library.author_sort', 'x'), isFalse);
       expect(isBackupSettingExcluded('theme', 'x'), isFalse);
       expect(isBackupSettingExcluded('downloads.wifiOnly', 'false'), isTrue);

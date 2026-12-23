@@ -11,7 +11,6 @@ Feature: Secret settings schema
     When the manifest is validated
     Then validation passes in the app and in the SDK
 
-  @wip @DBR-103
   Scenario: Secret setting with a default value rejected
     Given a valid manifest
     And the manifest sets "apiVersion" to "1.1"
@@ -20,7 +19,6 @@ Feature: Secret settings schema
     Then validation fails with error "manifest.invalid-setting" naming "torboxApiKey"
     And the error says a secret has no default
 
-  @wip @DBR-103
   Scenario: Secret setting rejected on API 1.0
     Given a valid manifest
     And the manifest sets "apiVersion" to "1.0"

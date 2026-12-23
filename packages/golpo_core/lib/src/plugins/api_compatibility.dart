@@ -18,7 +18,7 @@ class HostApiSupport {
 
 /// The plugin API the host supports. This is the only place the host version
 /// is written.
-const hostSupportedApi = HostApiSupport(major: 1, minor: 0);
+const hostSupportedApi = HostApiSupport(major: 1, minor: 1);
 
 /// Outcome of [checkApiCompatibility].
 sealed class ApiCompatibilityResult {

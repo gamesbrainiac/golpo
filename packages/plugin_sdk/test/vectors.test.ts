@@ -49,7 +49,7 @@ describe('shared vectors loader', () => {
     const allowlist = loadVectors('allowlist.json');
     expect(Object.keys(allowlist.sections)).toEqual(['patternCases', 'listCases', 'matchCases']);
     expect(Object.keys(loadVectors('package.json').sections)).toEqual(['cases']);
-    expect(() => casesOf(manifest, 'nope')).toThrow(/no section "nope" \(has: cases, apiCompatibility, secretSettingCases\)/);
+    expect(() => casesOf(manifest, 'nope')).toThrow(/no section "nope" \(has: cases, apiCompatibility\)/);
   });
 
   it.each(files)("%s: the limits header equals the SDK's limits.json", (file) => {
