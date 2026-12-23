@@ -64,7 +64,10 @@ Future<void> main(List<String> args) async {
       // or process access. BUILDING_QJS_SHARED is not defined either, so the
       // engine's JS_* API is not exported. See native/quickjs/VERSION.
       defines: {if (os == OS.linux) '_FORTIFY_SOURCE': '2'},
-      libraries: [if (os == OS.linux) 'm'],
+      // QuickJS uses libm (scalbn, pow, fmod...). Bionic does not pull it in
+      // through libc: without it the library fails to load on a real Android
+      // device ("cannot locate symbol scalbn"), found on the owner's tablet.
+      libraries: [if (os == OS.linux || os == OS.android) 'm'],
       flags: flags,
       std: 'gnu11',
       optimizationLevel: OptimizationLevel.o2,
