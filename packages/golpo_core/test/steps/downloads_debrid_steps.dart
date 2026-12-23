@@ -1,7 +1,7 @@
 /// Step definitions for the `@domain` scenarios of the downloads delta of
 /// `add-librivox-debrid` (the "Preparing download" rules, files whose address
 /// carries a secret, and a refresh that changes a file's domain). The
-/// preparing rules (DBR-202) are real; every step of a still-deferred
+/// preparing rules (DBR-202) and the domain change (DBR-205) are real; every step of a still-deferred
 /// scenario fails until the task named by its `@wip` tag (DBR-204 to
 /// DBR-207) implements it.
 library;
@@ -14,6 +14,7 @@ import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import 'downloads_steps.dart' show downloadsRigKey;
 import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
@@ -119,16 +120,87 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
   pending('the sentinel appears in none of the Downloads tab texts and labels');
   pending('the sentinel is not in a backup made afterwards');
 
-  // refresh-domain-change.feature (DBR-205)
-  pending(
-    'files 1 to 4 are complete and file 5 is half downloaded from {string}',
-  );
-  pending('a refresh gives file 5 a URL on {string}');
-  pending('file 5 starts again from byte 0');
-  pending('files 1 to 4 stay complete');
+  // refresh-domain-change.feature (DBR-205): the manager over the fake
+  // engine; the refresh follows a refused link of file 5.
+  registry
+    ..define(
+      'files 1 to 4 are complete and file 5 is half downloaded from {string}',
+      (ctx, args) async {
+        final rig = _domainRig(ctx);
+        await rig.enqueue(
+          _domainTitle,
+          descriptor: _fiveFilesOn(args[0]! as String),
+        );
+        for (var i = 0; i < 4; i++) {
+          await rig.completeFile(_domainTitle, i);
+        }
+        rig.engine.emit(
+          TransferProgress(
+            rig.transferOf(_domainTitle, 4),
+            bytesDone: 500,
+            etag: '"v1"',
+          ),
+        );
+        await rig.settle();
+        final file = (await rig.store.find(rig.idOf(_domainTitle)))!.files[4];
+        expect(file.bytesDone, 500);
+        ctx.state[_startsBeforeKey] = rig.engine.started.length;
+      },
+    )
+    ..define('a refresh gives file 5 a URL on {string}', (ctx, args) async {
+      final rig = _domainRig(ctx);
+      rig.refreshSource.answer(_fiveFilesOn(args[0]! as String));
+      rig.engine.fail(
+        rig.transferOf(_domainTitle, 4),
+        TransferFailureKind.linkRejected,
+      );
+      await rig.settle();
+      expect(rig.refreshSource.calls, hasLength(1));
+    })
+    ..define('file 5 starts again from byte 0', (ctx, args) async {
+      final rig = _domainRig(ctx);
+      final id = rig.idOf(_domainTitle);
+      final start = rig.engine.started.last;
+      expect(start.ordinal, 4);
+      expect(start.offset, 0);
+      expect(start.etag, isNull);
+      expect(start.lastModified, isNull);
+      final file = (await rig.store.find(id))!.files[4];
+      expect(file.bytesDone, 0);
+      expect(file.etag, isNull);
+      expect(rig.remover.files, [DownloadPaths('/downloads').partFile(id, 4)]);
+    })
+    ..define('files 1 to 4 stay complete', (ctx, args) async {
+      final rig = _domainRig(ctx);
+      final files = (await rig.store.find(rig.idOf(_domainTitle)))!.files;
+      for (var i = 0; i < 4; i++) {
+        expect(files[i].state, DownloadFileState.complete, reason: 'file $i');
+      }
+      final since = rig.engine.started.skip(
+        ctx.state[_startsBeforeKey]! as int,
+      );
+      expect([for (final r in since) r.ordinal], [4]);
+    });
 }
 
 const _prepKey = 'downloadsDebrid.prepare';
+const _startsBeforeKey = 'downloadsDebrid.startsBefore';
+const _domainTitle = 'Beacon Second Reader';
+
+DownloadManagerRig _domainRig(ScenarioContext ctx) =>
+    ctx[downloadsRigKey]! as DownloadManagerRig;
+
+/// Five 1000-byte files, all at [host].
+DownloadDescriptor _fiveFilesOn(String host) => DownloadDescriptor(
+  files: [
+    for (var i = 0; i < 5; i++)
+      DownloadFile(
+        url: Uri.https(host, '/beacon/$i.mp3'),
+        sizeBytes: 1000,
+        mimeType: 'audio/mpeg',
+      ),
+  ],
+);
 
 _PrepWorld _prep(ScenarioContext ctx) => ctx.state[_prepKey]! as _PrepWorld;
 

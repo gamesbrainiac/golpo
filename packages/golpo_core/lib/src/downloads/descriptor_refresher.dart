@@ -23,6 +23,11 @@
 /// * One refresh per entry at a time: a second request while one runs gets
 ///   the same result.
 ///
+/// * A file whose URL moves to a different registrable domain
+///   ([downloadOriginDomain]) while it has partial bytes is restarted from
+///   byte 0 ([filesMovedToAnotherDomain], add-librivox-debrid design D3): a
+///   part file is never stitched from two servers' copies.
+///
 /// Nothing here holds or prints a URL, header value or key: outcomes carry
 /// stable codes, and `DownloadDescriptor.toString` shows only counts.
 library;
@@ -34,10 +39,42 @@ import '../../playback/clock.dart';
 import '../plugins/contracts/contract_equality.dart';
 import '../plugins/contracts/contract_limits.dart';
 import '../plugins/contracts/download_descriptor.dart';
+import '../plugins/public_suffix.dart';
 import '../search/cancel_token.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
 import 'plugin_settings_fix.dart';
+
+/// The domain a download file's bytes come from, for the restart-from-zero
+/// rule of add-librivox-debrid design D3: the registrable domain (eTLD+1,
+/// from the pinned Public Suffix List snapshot) of [url]'s host, or, when
+/// the host has none (an IP address, `localhost`, a public suffix itself),
+/// the host itself in lower case. `ia800.us.archive.org` and `archive.org`
+/// share `archive.org`; `archive.org` and `energycdn.com` do not.
+String downloadOriginDomain(Uri url) =>
+    registrableDomain(url.host) ?? url.host.toLowerCase();
+
+/// The ordinals of [stored]'s files that an accepted [fresh] descriptor
+/// moves to a different [downloadOriginDomain] than [current] (where their
+/// partial bytes and validators came from) while they still need bytes
+/// (pending or transferring). Those files restart from byte 0. Files whose
+/// bytes are all in (downloaded, verifying, decrypting, complete) or that
+/// failed are never listed. [fresh] must already have passed
+/// [compareRefreshedDescriptor].
+Set<int> filesMovedToAnotherDomain(
+  DownloadRecord stored,
+  DownloadDescriptor current,
+  DownloadDescriptor fresh,
+) => {
+  for (final f in stored.files)
+    if ((f.state == DownloadFileState.pending ||
+            f.state == DownloadFileState.transferring) &&
+        f.ordinal < current.files.length &&
+        f.ordinal < fresh.files.length &&
+        downloadOriginDomain(current.files[f.ordinal].url) !=
+            downloadOriginDomain(fresh.files[f.ordinal].url))
+      f.ordinal,
+};
 
 /// Why the plugin gave no descriptor.
 enum DescriptorFetchError {
@@ -224,11 +261,14 @@ sealed class RefreshOutcome {
 }
 
 /// Use [descriptor] from now on: the fresh files (URLs, headers) and expiry
-/// with the enqueued chapters and content key.
+/// with the enqueued chapters and content key. The files of
+/// [restartFromZero] moved to another domain ([filesMovedToAnotherDomain]):
+/// the manager discards their partial bytes and validators first.
 final class RefreshAccepted extends RefreshOutcome {
-  const RefreshAccepted(this.descriptor);
+  const RefreshAccepted(this.descriptor, {this.restartFromZero = const {}});
 
   final DownloadDescriptor descriptor;
+  final Set<int> restartFromZero;
 
   @override
   String toString() => 'RefreshAccepted($descriptor)';
@@ -384,6 +424,11 @@ final class DescriptorRefresher {
               mismatch: mismatch,
             );
           }
+          final restart = filesMovedToAnotherDomain(
+            record,
+            current,
+            descriptor,
+          );
           final next = record.files
               .where((f) => f.state != DownloadFileState.complete)
               .firstOrNull;
@@ -392,7 +437,11 @@ final class DescriptorRefresher {
             ..acceptedAt = _clock.now()
             ..acceptedMark = next == null
                 ? null
-                : (ordinal: next.ordinal, bytes: next.bytesDone);
+                // A file restarted from 0 has no bytes at acceptance.
+                : (
+                    ordinal: next.ordinal,
+                    bytes: restart.contains(next.ordinal) ? 0 : next.bytesDone,
+                  );
           return RefreshAccepted(
             DownloadDescriptor(
               files: descriptor.files,
@@ -400,6 +449,7 @@ final class DescriptorRefresher {
               contentKey: current.contentKey,
               expiresAt: descriptor.expiresAt,
             ),
+            restartFromZero: restart,
           );
         case DescriptorFetchFailed(
           :final error,

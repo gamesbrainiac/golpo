@@ -13,6 +13,10 @@
 //   the lane and is dropped unless the same refresh is still the entry's
 //   work (a pause, cancel, policy hold or dispose forgets it and abandons
 //   the call).
+// * An accepted refresh that moves a file with partial bytes to another
+//   registrable domain (add-librivox-debrid design D3) resets that file to
+//   byte 0 with no validators and deletes its part file before the next
+//   start, so every engine (Dart or native) gets a from-zero request.
 part of 'download_manager.dart';
 
 /// A descriptor refresh running for an entry.
@@ -105,8 +109,9 @@ extension _DescriptorRefresh on DownloadManager {
       return;
     }
     switch (outcome) {
-      case RefreshAccepted(:final descriptor):
+      case RefreshAccepted(:final descriptor, :final restartFromZero):
         _descriptors[work.entryId] = descriptor;
+        await _restartFromZero(record, restartFromZero);
         await _advance(record.entry);
       case RefreshNeedsAttention(:final attention):
         await _needAttention(
@@ -123,6 +128,40 @@ extension _DescriptorRefresh on DownloadManager {
         return;
     }
     await _fill();
+  }
+
+  /// Discards the partial bytes and validators of the [ordinals] of
+  /// [record] that still need bytes: the rows first (byte 0, no ETag or
+  /// Last-Modified), then the part files, as `retry` does. A file that is
+  /// complete, or got all its bytes meanwhile, is left alone.
+  Future<void> _restartFromZero(
+    DownloadRecord record,
+    Set<int> ordinals,
+  ) async {
+    if (ordinals.isEmpty) return;
+    final restart = [
+      for (final f in record.files)
+        if (ordinals.contains(f.ordinal) &&
+            (f.state == DownloadFileState.pending ||
+                f.state == DownloadFileState.transferring))
+          f.ordinal,
+    ];
+    if (restart.isEmpty) return;
+    await _store.update(
+      record.entry.id,
+      files: [
+        for (final ordinal in restart)
+          DownloadFilePatch(
+            ordinal,
+            bytesDone: 0,
+            etag: const Patch.set(null),
+            lastModified: const Patch.set(null),
+          ),
+      ],
+    );
+    for (final ordinal in restart) {
+      await _files.deleteFile(_paths.partFile(record.entry.id, ordinal));
+    }
   }
 
   void _abandonRefresh(String entryId) {
