@@ -75,7 +75,7 @@
 - [x] 5.4 Build the bookmark sheet with grouped list, empty state, jump and accessible rows (verify: `cd app && flutter test --tags bookmarks` passes (list and jump scenarios green); model: sonnet; depends: 5.2, 3.2)
 - [x] 5.5 Add note editing, delete with 5 second undo and cascade on book deletion (verify: `cd app && flutter test --tags bookmarks` passes (edit and delete scenarios green); model: sonnet; depends: 5.4, add-library/3.12)
 - [x] 5.6 Add plain-text export through the share sheet (verify: `cd app && flutter test --tags bookmarks` passes (export scenarios green and exported text matches a fixture); model: haiku; depends: 5.4)
-- [ ] 5.7 Build the automatic bookmark switches (on play, on long skip) in the playback settings (verify: `cd app && flutter test --tags bookmarks` passes (settings scenario); model: sonnet; depends: 5.3, 3.10)
+- [x] 5.7 Build the automatic bookmark switches (on play, on long skip) in the playback settings (verify: `cd app && flutter test --tags bookmarks` passes (settings scenario); model: sonnet; depends: 5.3, 3.10)
 - [x] 5.8 Register bookmarks and playback settings as optional sections of the library backup and restore them with their books (verify: `cd packages/golpo_core && dart test test/playback/backup_section_test.dart` passes (export, restore, missing book, unknown section skipped); model: sonnet; depends: add-library/1.12, add-library/1.17, 5.2, 1.5)
 
 ## 6. Integration

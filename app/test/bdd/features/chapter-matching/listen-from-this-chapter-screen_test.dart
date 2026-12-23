@@ -27,17 +27,17 @@ void main() {
         tester,
         10,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Not offered when already there''', (tester) async {
       await theReaderShowsTheChapterMatchedToThePlayingAudioChapter(tester);
       await theActionIsNotShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Unmatched text chapter''', (tester) async {
       await theReaderShowsATextChapterWithNoAudioMatch(tester);
       await theActionIsNotShownAndANoteSays(
         tester,
         'No matching audio chapter',
       );
-    }, tags: ['wip']);
+    });
   });
 }

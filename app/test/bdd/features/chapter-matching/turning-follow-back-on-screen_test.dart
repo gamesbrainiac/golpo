@@ -27,16 +27,16 @@ void main() {
         tester,
         4,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Tap the indicator while following''', (tester) async {
       await theReaderIsFollowing(tester);
       await theUserTaps(tester, 'Estimated position');
       await followingTurnsOffAndTheTextStaysWhereItIs(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Audio chapter without text''', (tester) async {
       await audioIsInWithNoMatch(tester, 'Opening credits');
       await theReaderIsOpen(tester);
       await theIndicatorIsDisabledWithTheExplanatoryLabel(tester);
-    }, tags: ['wip']);
+    });
   });
 }

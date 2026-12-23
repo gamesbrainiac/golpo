@@ -13,6 +13,6 @@ void main() {
     testWidgets('''Unmatched text chapter is readable''', (tester) async {
       await theUserOpensATextChapterWithNoAudioMatch(tester);
       await itOpensNormally(tester);
-    }, tags: ['wip']);
+    });
   });
 }
