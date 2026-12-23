@@ -10,12 +10,13 @@
 @Timeout(Duration(seconds: 60))
 library;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/chapter_list_sheet.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
-import 'package:golpo/features/player/text/companion_link_watcher.dart'
-    show PlayerTab;
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
@@ -48,6 +49,49 @@ const _sizes = <(String, Size)>[
 ];
 
 const _scales = [1.0, 1.3, 2.0];
+
+const _portraitSizes = <(String, Size)>[
+  ('phone 360x640', Size(360, 640)),
+  ('small phone 320x568', Size(320, 568)),
+  ('tablet 800x1280', Size(800, 1280)),
+];
+
+/// Every label in the semantics tree.
+List<String> _semanticsLabels(WidgetTester tester) {
+  final labels = <String>[];
+  void walk(SemanticsNode node) {
+    labels.add(node.label);
+    node.visitChildren((child) {
+      walk(child);
+      return true;
+    });
+  }
+
+  walk(tester.getSemantics(find.byType(FullScreenPlayer)));
+  return labels;
+}
+
+/// The rectangles of everything in the player that Text must leave alone.
+Future<Map<Key, Rect>> _partRects(WidgetTester tester) async {
+  final keys = <Key>[
+    playerCloseKey,
+    playerTabSwitchKey,
+    playerChapterButtonKey,
+    playerPreviousChapterKey,
+    playerSkipBackKey,
+    playerPlayPauseKey,
+    playerSkipForwardKey,
+    playerNextChapterKey,
+    playerSpeedKey,
+    playerSleepTimerKey,
+    playerBookmarksKey,
+    playerOutputKey,
+  ];
+  return {
+    for (final key in keys) key: tester.getRect(find.byKey(key)),
+    const ValueKey('scrubber'): tester.getRect(find.byType(PlayerScrubber)),
+  };
+}
 
 void main() {
   setUpAll(loadGolpoFonts);
@@ -137,15 +181,128 @@ void main() {
   });
 
   group('the Text tab sits where the cover sits', () {
-    testWidgets('portrait: the reader takes the cover square exactly', (
+    for (final (name, size) in _portraitSizes) {
+      for (final scale in _scales) {
+        testWidgets(
+          'portrait $name at ${(scale * 100).round()} percent: the reader '
+          'takes the cover square and the title and author area',
+          (tester) async {
+            await openTextTabAt(tester, size, scale: scale);
+            final text = await _partRects(tester);
+            final slot = tester.getRect(find.byKey(playerTextSlotKey));
+            await tapTab(tester, playerTabCoverKey);
+            final cover = await _partRects(tester);
+            final square = tester.getRect(find.byKey(playerCoverKey));
+            final title = tester.getRect(find.byKey(playerTitleKey));
+            final author = tester.getRect(find.byKey(playerAuthorKey));
+
+            // Header, scrubber, transport, control row and the chapter button
+            // do not move or change size between Cover and Text.
+            expect(text.keys, cover.keys);
+            for (final key in cover.keys) {
+              expect(text[key], cover[key], reason: 'same rect for $key');
+            }
+            // The reader starts where the cover starts, is as wide as the
+            // slot the cover had and reaches down over the title and author.
+            final cell = tester.getRect(find.byKey(playerTextSlotKey));
+            expect(slot.top, closeTo(cell.top, 1));
+            expect(
+              slot.width,
+              closeTo(cover[const ValueKey('scrubber')]!.width, 1),
+              reason: 'the whole content width, like the scrubber',
+            );
+            expect(slot.center.dx, closeTo(cell.center.dx, 0.5));
+            expect(slot.top, closeTo(square.top, 1));
+            expect(slot.bottom, greaterThanOrEqualTo(author.bottom - 0.5));
+            expect(slot.bottom, greaterThan(title.top));
+            expect(
+              slot.bottom,
+              lessThanOrEqualTo(cover[playerChapterButtonKey]!.top),
+              reason: 'the chapter button stays below the reader',
+            );
+            expect(slot.height, greaterThan(cell.width), reason: 'taller');
+            expect(tester.takeException(), isNull);
+          },
+        );
+      }
+    }
+
+    testWidgets('a portrait tablet: the whole area, the column centred', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(800, 1280));
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
+      expect(slot.width, 560);
+      expect(slot.height, greaterThan(400), reason: 'cover square plus titles');
+      final paragraph = paragraphRect(tester, 'C1P12S1');
+      expect((paragraph.center.dx - slot.center.dx).abs(), lessThan(30));
+      expect(paragraph.right, lessThanOrEqualTo(slot.right));
+    });
+
+    testWidgets('portrait: title and author are hidden while Text is on', (
       tester,
     ) async {
       await openTextTabAt(tester, const Size(360, 640));
-      final slot = tester.getRect(find.byKey(playerTextSlotKey));
-      expect(slot.width, slot.height, reason: 'a square, like the cover');
-      expect(slot.width, lessThanOrEqualTo(320));
-      final titles = tester.getRect(find.byKey(playerTitleKey));
-      expect(slot.bottom, lessThanOrEqualTo(titles.top));
+      final handle = tester.ensureSemantics();
+      await tester.pump(const Duration(milliseconds: 50));
+      for (final key in [playerTitleKey, playerAuthorKey]) {
+        expect(find.byKey(key).hitTestable(), findsNothing, reason: '$key');
+      }
+      expect(
+        _semanticsLabels(tester),
+        isNot(contains('Dune')),
+        reason: 'not in the semantics tree',
+      );
+      expect(find.byKey(readerChapterTitleKey), findsOneWidget);
+      expect(
+        tester.getSemantics(find.byKey(readerChapterTitleKey)).label,
+        'Title 1',
+        reason: 'the reader title row carries the chapter',
+      );
+      await tapTab(tester, playerTabCoverKey);
+      for (final key in [playerTitleKey, playerAuthorKey]) {
+        expect(find.byKey(key).hitTestable(), findsOneWidget, reason: '$key');
+      }
+      expect(_semanticsLabels(tester), contains('Dune'));
+      handle.dispose();
+    });
+
+    testWidgets('landscape: title and author stay with Text on', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(844, 390));
+      expect(find.byKey(playerTitleKey).hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('portrait: the chapter list stays reachable in Text', (
+      tester,
+    ) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      await tester.tap(find.byKey(playerChapterButtonKey));
+      await settleText(tester);
+      expect(find.byKey(chapterListKey), findsOneWidget);
+    });
+
+    testWidgets('reduced motion: the switch is immediate', (tester) async {
+      await openTextTabAt(tester, const Size(360, 640));
+      await tapTab(tester, playerTabCoverKey);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.tap(find.byKey(playerTabTextKey));
+      await tester.pump();
+      await tester.pump();
+      final opacity = tester.widget<Opacity>(
+        find
+            .descendant(
+              of: find.byKey(playerTextSlotKey),
+              matching: find.byType(Opacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 1);
     });
 
     testWidgets('landscape: the text sits beside the controls', (tester) async {
@@ -162,8 +319,8 @@ void main() {
       tester,
     ) async {
       await openTextTabAt(tester, const Size(360, 640));
-      final slot = tester.getRect(find.byKey(playerTextSlotKey));
       await tapTab(tester, playerTabCoverKey);
+      final slot = tester.getRect(find.byKey(playerTextSlotKey));
       final cover = tester.getRect(find.byKey(playerCoverKey));
       expect(cover.width, closeTo(slot.width, 1.5));
       expect(cover.center.dx, closeTo(slot.center.dx, 1));
@@ -246,7 +403,7 @@ void main() {
 
     testWidgets('a scrolled position survives a turn too', (tester) async {
       await openTextTabAt(tester, const Size(360, 640));
-      await tester.fling(find.byType(ReaderView), const Offset(0, -600), 1500);
+      await tester.fling(find.byType(ReaderView), const Offset(0, -420), 1500);
       await settleText(tester);
       final here = readerTop(tester);
       expect(here.blockIndex, greaterThan(12));
@@ -438,27 +595,6 @@ void main() {
         );
       }
     }
-    // NOT BUILT: what the portrait phone would look like if the text took the
-    // cover's area and the titles' area (the controls and the scrubber stay).
-    // The design does not say either way, so this is a picture for the owner
-    // to choose from, not a test of the player.
-    testWidgets('mock_phone_portrait_text_over_titles', tags: ['golden'], (
-      tester,
-    ) async {
-      final rig = ChromeRig(
-        FakeReaderSource(layoutChapters()),
-        size: const Size(360, 640),
-        frame: (reader) => _MockPortraitPlayer(reader: reader),
-      );
-      await rig.pump(tester);
-      await expectLater(
-        find.byType(Scaffold).first,
-        matchesGoldenFile(
-          'goldens/layout_mock_phone_portrait_text_over_titles.png',
-        ),
-      );
-    });
-
     for (final (name, size) in [
       ('phone_portrait', const Size(360, 640)),
       ('phone_landscape', const Size(640, 360)),
@@ -473,60 +609,3 @@ void main() {
     }
   });
 }
-
-/// A stand-in for the portrait player in which the reader takes the cover's
-/// area and the titles' area (a 360 by 640 phone): header with the switch, the
-/// reader, then boxes where the scrubber, the transport row and the four
-/// controls are. Sizes follow the real player at 100 percent text.
-class _MockPortraitPlayer extends StatelessWidget {
-  const _MockPortraitPlayer({required this.reader});
-
-  final Widget reader;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    Widget box(String label, double height) => Container(
-      height: height,
-      margin: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(label, style: theme.textTheme.labelMedium),
-    );
-    return SafeArea(
-      child: Column(
-        children: [
-          const SizedBox(
-            height: 56,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                IconButton(
-                  onPressed: null,
-                  icon: Icon(Icons.keyboard_arrow_down),
-                ),
-                Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: PlayerTabSwitch(
-                    selected: PlayerTab.text,
-                    onSelect: _ignore,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(child: reader),
-          const SizedBox(height: 12),
-          box('MOCK, NOT BUILT: scrubber', 40),
-          box('transport controls', 72),
-          box('speed, sleep, bookmarks, output', 64),
-        ],
-      ),
-    );
-  }
-}
-
-void _ignore(PlayerTab tab) {}

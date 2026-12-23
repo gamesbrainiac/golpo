@@ -7,7 +7,7 @@ Defines the Text tab inside the full-screen player and how companion texts (EPUB
 ## ADDED Requirements
 
 ### Requirement: Cover and Text switch in the player
-When the audiobook has a linked text, the full-screen player header SHALL show a Cover / Text switch. Selecting Text SHALL show the reader in the area of the cover while the chapter button, scrubber, transport controls and the control row remain visible and operable. Books without a text SHALL show no switch.
+When the audiobook has a linked text, the full-screen player header SHALL show a Cover / Text switch. Selecting Text SHALL show the reader in the area of the cover while the chapter button, scrubber, transport controls and the control row remain visible and operable. In portrait the reader SHALL take the full content width of the player and, vertically, the cover square plus the area of the title and author below it (the chapter button, header, scrubber, transport controls and control row keep their positions and sizes exactly), the title and author SHALL be hidden and not read by a screen reader while Text is on, and the reader's own title row SHALL carry the chapter; in landscape the title and author stay. The Text tab's follow indicator and "Listen from this chapter" strip SHALL be at least 48 points tall at every text size. Books without a text SHALL show no switch.
 
 #### Scenario: Switch appears with a text
 - **GIVEN** a book with a linked text
