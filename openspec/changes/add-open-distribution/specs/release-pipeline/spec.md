@@ -114,19 +114,19 @@ The workflow SHALL produce a provenance file naming the commit, tag, pipeline ru
 - **WHEN** `SHA256SUMS` is edited after signing
 - **THEN** signature verification fails
 
-### Requirement: Path to hosted attestations
-The pipeline SHALL check on every release whether a hosted attestation (a GitHub artifact attestation, or another provider the owner has chosen) is available to the pipeline. While it is not, which is the case for GitHub attestations on CircleCI, provenance SHALL be signed with the owner-held release key. When one becomes available, the pipeline SHALL also publish an attestation for every asset, and the owner-held signature SHALL be kept until the owner removes it in a reviewed change.
+### Requirement: Seam for hosted attestations
+A release SHALL ship SHA-256 checksums and signatures only: no hosted build attestation is produced for now (owner decision of 2026-12-23). The publish job SHALL call one attestation hook between signing and publishing, `tools/release/attest.mjs` exporting `attest(assets)`, which returns no records in this version, so that a hosted attestation can be added later without changing the pipeline's shape.
 
-#### Scenario: Attestations unavailable
-- **WHEN** a release runs and attestations are not available for the repository
-- **THEN** provenance is signed with the release key only and the release notes state how to verify it
+#### Scenario: Release ships checksums and signatures only
+- **WHEN** a release runs
+- **THEN** every asset is listed in `SHA256SUMS`, the checksums and provenance are signed with the release key, no hosted attestation is published, and the release notes state how to verify the signatures
 
-#### Scenario: Attestations available
-- **WHEN** a release runs and attestations are available
-- **THEN** each asset has a hosted attestation as well as the release-key signature, and the release notes give both verification commands
+#### Scenario: Attestation hook is a seam
+- **WHEN** the attestation hook returns no records
+- **THEN** the release publishes unchanged, with the same asset list and checksums as before the call
 
 #### Scenario: Attestation step fails
-- **WHEN** attestations are available but creating one fails
+- **WHEN** the attestation hook throws for an asset
 - **THEN** nothing is published and the failure names the asset
 
 ### Requirement: Manual publish step
