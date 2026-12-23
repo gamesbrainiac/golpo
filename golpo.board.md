@@ -521,6 +521,7 @@ agents:
   txt-123: { model: sonnet, role: builder }
   txt-313: { model: sonnet, role: builder }
   txt-129: { model: sonnet, role: builder }
+  txt-314: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -12841,20 +12842,19 @@ Log:
 - 2026-12-22T22:12:00Z txt-216: done
 
 ### TXT-217 Add landscape, tablet column and text-scaling layouts for the Text tab preserving reading position and playback on rotation
-status: doing
+status: done
 agent: txt-217
-lease: 2026-12-23T02:35:21Z
 depends: TXT-215, PLY-308
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-23T01:50:21Z
+updated: 2026-12-23T02:13:47Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/layout_test.dart passes with goldens for portrait, landscape and tablet
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/layout_test.dart passes with goldens for portrait, landscape and tablet
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T00:44:07Z txt-217: claimed
@@ -12863,6 +12863,11 @@ Log:
 - 2026-12-23T00:51:07Z txt-217: heartbeat
 - 2026-12-23T01:37:50Z txt-217: heartbeat
 - 2026-12-23T01:50:21Z txt-217: heartbeat
+- 2026-12-23T02:13:46Z txt-217: claimed
+- 2026-12-23T02:13:46Z txt-217: checked acceptance item 1
+- 2026-12-23T02:13:47Z txt-217: checked acceptance item 2
+- 2026-12-23T02:13:47Z txt-217: Text tab landscape/tablet/text-scale layouts; rotation keeps position; layout_test + 3 scenarios green; make check 5 PASS
+- 2026-12-23T02:13:47Z txt-217: done
 
 ### TXT-218 Accessibility pass for the reader: reading order, heading roles, image alt text and "Illustration" fallback, polite chapter announcements, 44 pt targets, 200 percent text
 status: backlog
@@ -13285,17 +13290,23 @@ Log:
 - 2026-12-23T01:57:56Z txt-313: done
 
 ### TXT-314 Turn every @chapter-matching step definition green except the estimated-position scenarios of 3.15 and document the algorithm and its limits in `docs/chapter-matching.md`
-status: backlog
+status: doing
+agent: txt-314
+lease: 2026-12-23T02:50:06Z
 depends: TXT-313, TXT-305
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T02:05:06Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @chapter-matching scenario other than the estimate ones green and the docs link check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T02:05:06Z txt-314: claimed
 
 ### TXT-315 Add scenarios for the estimated position to `features/chapter-matching/*.feature` mirroring every new chapter-matching requirement (estimate, index, auto-scroll, marker, manual scroll, correction points, durability, listen from about here, boundaries, accessibility) with failing step definitions tagged `@wip <task-id>` and a fixture book with known word counts
 status: backlog
