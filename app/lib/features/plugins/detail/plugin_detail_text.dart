@@ -140,6 +140,23 @@ String removeDialogBody({required bool hasAccount}) {
       'stay in your library.';
 }
 
+/// "1 download" / "3 downloads".
+String downloadsCountText(int n) => n == 1 ? '1 download' : '$n downloads';
+
+/// The extra sentence of the remove confirmation, only when [inProgress] is
+/// above zero. Downloads already being added to the library are not in the
+/// count: those books stay (the body says finished books stay).
+String? removeDownloadsSentence(int inProgress) => inProgress <= 0
+    ? null
+    : inProgress == 1
+    ? '1 download from this plugin is in progress and will be cancelled.'
+    : '$inProgress downloads from this plugin are in progress and will be '
+          'cancelled.';
+
+/// " 2 downloads cancelled." or empty.
+String _cancelledSuffix(int n) =>
+    n <= 0 ? '' : ' ${downloadsCountText(n)} cancelled.';
+
 const removeConfirmLabel = 'Remove';
 const removeCancelLabel = 'Cancel';
 const removingLabel = 'Removing…';
@@ -150,24 +167,30 @@ const _signOutFailedSentence =
 
 /// The message after a removal, or null when the plugin is still installed
 /// (a failure, shown on the screen instead).
-String? removeOutcomeMessage(String name, PluginRemoveOutcome outcome) =>
-    switch (outcome) {
-      PluginRemoved(:final remoteSession) =>
-        remoteSession.mayRemain
-            ? 'Removed $name. $_signOutFailedSentence'
-            : 'Removed $name',
-      PluginRemovedWithLeftovers(:final remoteSession) =>
-        'Removed $name, but some of its data could not be deleted yet. Golpo '
-            'will try again the next time it starts.'
-            '${remoteSession.mayRemain ? " $_signOutFailedSentence" : ""}',
-      PluginRemoveNotInstalled() ||
-      PluginRemoveSuperseded() => '$name was already removed',
-      PluginRemoveFailed() => null,
-    };
+String? removeOutcomeMessage(String name, PluginRemoveOutcome outcome) {
+  final c = _cancelledSuffix(outcome.cancelledDownloads);
+  return switch (outcome) {
+    PluginRemoved(:final remoteSession) =>
+      remoteSession.mayRemain
+          ? 'Removed $name.$c $_signOutFailedSentence'
+          : c.isEmpty
+          ? 'Removed $name'
+          : 'Removed $name.$c',
+    PluginRemovedWithLeftovers(:final remoteSession) =>
+      'Removed $name, but some of its data could not be deleted yet. Golpo '
+          'will try again the next time it starts.$c'
+          '${remoteSession.mayRemain ? " $_signOutFailedSentence" : ""}',
+    PluginRemoveNotInstalled() || PluginRemoveSuperseded() =>
+      '$name was already removed${c.isEmpty ? "" : ".$c"}',
+    PluginRemoveFailed() => null,
+  };
+}
 
 /// What the screen says when removal failed and the plugin stays.
-String removeFailedText(String name) =>
-    "Couldn't remove $name. It is still installed. Try again.";
+String removeFailedText(String name, {int cancelled = 0}) =>
+    "Couldn't remove $name. It is still installed."
+    '${cancelled > 0 ? " ${downloadsCountText(cancelled)} ${cancelled == 1 ? "was" : "were"} cancelled." : ""}'
+    ' Try again.';
 
 /// The account card's text while plugins cannot start.
 const accountsUnavailableText =

@@ -86,6 +86,7 @@ class PluginDetailScreen extends ConsumerStatefulWidget {
 class _PluginDetailScreenState extends ConsumerState<PluginDetailScreen> {
   var _removing = false;
   var _removeFailed = false;
+  var _cancelledOnFail = 0;
 
   /// The last plugin shown, kept while a removal runs: the host drops the
   /// plugin before the outcome arrives and the screen must not flash empty.
@@ -131,10 +132,15 @@ class _PluginDetailScreenState extends ConsumerState<PluginDetailScreen> {
   Future<void> _remove(InstalledPluginView p) async {
     if (_removing) return;
     final messenger = ScaffoldMessenger.maybeOf(context);
+    final count = await ref
+        .read(pluginActionsProvider.notifier)
+        .inProgressDownloads(p.pluginId);
+    if (!mounted) return;
     final confirmed = await confirmPluginRemoval(
       context,
       name: p.name,
       hasAccount: p.hasAccount,
+      inProgressDownloads: count,
     );
     if (!confirmed || !mounted || _removing) return;
     setState(() {
@@ -151,9 +157,13 @@ class _PluginDetailScreenState extends ConsumerState<PluginDetailScreen> {
         setState(() {
           _removing = false;
           _removeFailed = true;
+          _cancelledOnFail = outcome.cancelledDownloads;
         });
       }
-      _showSnack(messenger, removeFailedText(p.name));
+      _showSnack(
+        messenger,
+        removeFailedText(p.name, cancelled: outcome.cancelledDownloads),
+      );
       return;
     }
     _showSnack(messenger, text);
@@ -441,7 +451,7 @@ class _Loaded extends ConsumerWidget {
             child: Semantics(
               liveRegion: true,
               child: Text(
-                removeFailedText(p.name),
+                removeFailedText(p.name, cancelled: state._cancelledOnFail),
                 key: detailRemoveFailedKey,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: palette.danger,

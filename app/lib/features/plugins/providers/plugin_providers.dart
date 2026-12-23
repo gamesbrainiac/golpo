@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -327,9 +328,32 @@ class PluginActions extends Notifier<Set<String>> {
         }
       });
 
-  /// Removes the plugin and its data (downloaded books stay).
+  /// Counts the plugin's in-progress downloads (what the remove dialog says).
+  /// Zero when the downloads cannot be read.
+  Future<int> inProgressDownloads(String pluginId) async {
+    try {
+      return await ref
+          .read(downloadsControllerProvider)
+          .inProgressCount(pluginId);
+    } on Object {
+      return 0;
+    }
+  }
+
+  /// Cancels the plugin's in-progress downloads (audiobooks and texts), THEN
+  /// removes the plugin and its data (finished books stay). The order keeps
+  /// a download from calling a plugin that is already gone. A cancel that
+  /// fails stops here: the plugin stays installed.
   Future<PluginRemoveOutcome> remove(String pluginId) =>
       _busy(pluginId, () async {
+        var cancelled = 0;
+        try {
+          cancelled = await ref
+              .read(downloadsControllerProvider)
+              .cancelAllForPlugin(pluginId);
+        } on Object {
+          return const PluginRemoveFailed();
+        }
         try {
           final result = await _host.remove(pluginId);
           if (result is Removed || result is RemovedWithLeftovers) {
@@ -338,17 +362,23 @@ class PluginActions extends Notifier<Set<String>> {
           return switch (result) {
             Removed(:final report) => PluginRemoved(
               remoteSession: mapRemoteSignOut(report.signOut),
+              cancelledDownloads: cancelled,
             ),
             RemovedWithLeftovers(:final report) => PluginRemovedWithLeftovers(
               report.failedSteps,
               remoteSession: mapRemoteSignOut(report.signOut),
+              cancelledDownloads: cancelled,
             ),
-            RemoveNotInstalled() => const PluginRemoveNotInstalled(),
-            RemoveFailed() => const PluginRemoveFailed(),
-            RemoveSuperseded() => const PluginRemoveSuperseded(),
+            RemoveNotInstalled() => PluginRemoveNotInstalled(
+              cancelledDownloads: cancelled,
+            ),
+            RemoveFailed() => PluginRemoveFailed(cancelledDownloads: cancelled),
+            RemoveSuperseded() => PluginRemoveSuperseded(
+              cancelledDownloads: cancelled,
+            ),
           };
         } on Object {
-          return const PluginRemoveFailed();
+          return PluginRemoveFailed(cancelledDownloads: cancelled);
         }
       });
 

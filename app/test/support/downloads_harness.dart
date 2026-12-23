@@ -76,6 +76,20 @@ class FakeDownloadsController implements DownloadsController {
     ]);
   }
 
+  /// What [inProgressCount] answers, by plugin id.
+  final inProgress = <String, int>{};
+
+  @override
+  Future<int> inProgressCount(String pluginId) async =>
+      inProgress[pluginId] ?? 0;
+
+  @override
+  Future<int> cancelAllForPlugin(String pluginId) async {
+    calls.add('cancelAll:$pluginId');
+    final n = inProgress.remove(pluginId) ?? 0;
+    return n;
+  }
+
   @override
   Future<int> resumeAfterSignIn(String pluginId) async {
     await _record('resume-after-sign-in:$pluginId');

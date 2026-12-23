@@ -209,6 +209,16 @@ final class ManagerDownloadsController implements DownloadsController {
   }
 
   @override
+  Future<int> inProgressCount(String pluginId) =>
+      _manager.inProgressCountFor(pluginId);
+
+  /// The removal of the plugin was confirmed: the manager cancels without
+  /// asking. A book already being added to the library stays (not counted).
+  @override
+  Future<int> cancelAllForPlugin(String pluginId) async =>
+      (await _manager.cancelAllFor(pluginId)).cancelled;
+
+  @override
   Future<void> downloadNowOnCellular(String entryId) =>
       _manager.downloadNowOnCellular(entryId);
 

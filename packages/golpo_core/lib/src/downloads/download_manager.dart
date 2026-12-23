@@ -322,6 +322,17 @@ sealed class ControlOutcome {
   const ControlOutcome();
 }
 
+/// What [DownloadManager.cancelAllFor] did.
+final class PluginCancelReport {
+  const PluginCancelReport({required this.cancelled, required this.kept});
+
+  /// Entries cancelled and deleted.
+  final int cancelled;
+
+  /// Entries in the hand-over window: the book stays in the library.
+  final int kept;
+}
+
 /// The control was applied and persisted.
 final class ControlDone extends ControlOutcome {
   const ControlDone();
@@ -1473,36 +1484,77 @@ final class DownloadManager {
         confirmed = false;
       }
       if (!confirmed) return const ControlDeclined();
-      return await _serial(() async {
-        // The hand-off may have begun while the user was confirming.
-        if (_work[entryId] is _HandingOff) {
-          return const ControlAlreadyFinished();
-        }
-        final record = await _store.find(entryId);
-        if (record == null) return const ControlNotFound();
-        final t = entryTransition(record.entry.state, EntryEvent.cancel);
-        if (t is! EntryRemoved) return _refused(record.entry.state, t);
-        final work = _work[entryId];
-        await _store.delete(entryId);
-        _endOverride(entryId);
-        _diskFull.remove(entryId);
-        _forget(entryId);
-        _descriptors.remove(entryId);
-        _refresher?.forget(entryId);
-        if (work is _Transfer) await _engine.cancel(work.transferId);
-        try {
-          await _files.deleteDirectory(_paths.entryDirectory(entryId));
-        } on Object {
-          // Rows are gone; an orphan directory is all that can remain, and
-          // the next launch's sweep removes it.
-        }
-        await _deleteKeys(record.entry);
-        await _fill();
-        return const ControlDone();
-      });
+      return await _serial(() => _cancelNow(entryId));
     } finally {
       _asking.remove(entryId);
     }
+  }
+
+  /// The cancel itself, in the lane: no confirmation (the caller has it).
+  Future<ControlOutcome> _cancelNow(String entryId) async {
+    // The hand-off may have begun while the user was confirming.
+    if (_work[entryId] is _HandingOff) return const ControlAlreadyFinished();
+    final record = await _store.find(entryId);
+    if (record == null) return const ControlNotFound();
+    final t = entryTransition(record.entry.state, EntryEvent.cancel);
+    if (t is! EntryRemoved) return _refused(record.entry.state, t);
+    final work = _work[entryId];
+    await _store.delete(entryId);
+    _endOverride(entryId);
+    _diskFull.remove(entryId);
+    _forget(entryId);
+    _descriptors.remove(entryId);
+    _refresher?.forget(entryId);
+    if (work is _Transfer) await _engine.cancel(work.transferId);
+    try {
+      await _files.deleteDirectory(_paths.entryDirectory(entryId));
+    } on Object {
+      // Rows are gone; an orphan directory is all that can remain, and
+      // the next launch's sweep removes it.
+    }
+    await _deleteKeys(record.entry);
+    await _fill();
+    return const ControlDone();
+  }
+
+  /// How many entries of [pluginId] are in progress: every one that is not
+  /// finished and not in the hand-over window (adding to library, which a
+  /// cancel cannot undo: the book stays). Read-only.
+  Future<int> inProgressCountFor(String pluginId) async {
+    final entries = await _store.queue();
+    return [
+      for (final e in entries)
+        if (e.pluginId == pluginId &&
+            e.state != DownloadEntryState.finished &&
+            _work[e.id] is! _HandingOff)
+          e,
+    ].length;
+  }
+
+  /// Cancels every in-progress entry of [pluginId] without asking (the user
+  /// confirmed the plugin's removal), through the normal cancel path: rows
+  /// and partial files go, no failure or retry state is left. An entry in the
+  /// hand-over window stays and is counted in [PluginCancelReport.kept].
+  Future<PluginCancelReport> cancelAllFor(String pluginId) async {
+    if (_closed) throw StateError('DownloadManager is disposed');
+    var cancelled = 0;
+    var kept = 0;
+    final entries = await _store.queue();
+    for (final e in entries) {
+      if (e.pluginId != pluginId || e.state == DownloadEntryState.finished) {
+        continue;
+      }
+      final outcome = await _serial(() => _cancelNow(e.id));
+      switch (outcome) {
+        case ControlDone():
+          cancelled++;
+        case ControlAlreadyFinished():
+          kept++;
+        default:
+          break;
+      }
+    }
+    return PluginCancelReport(cancelled: cancelled, kept: kept);
   }
 
   /// The launch sequence (task 3.13), in this order: [reconciler] brings

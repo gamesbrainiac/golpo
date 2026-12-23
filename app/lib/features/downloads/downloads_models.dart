@@ -171,6 +171,15 @@ abstract interface class DownloadsController {
   /// `DownloadManager.resumeAfterSignIn`). Returns how many resumed.
   Future<int> resumeAfterSignIn(String pluginId);
 
+  /// How many downloads of [pluginId] are in progress (not finished, not
+  /// being added to the library). What the plugin remove dialog says.
+  Future<int> inProgressCount(String pluginId);
+
+  /// Cancels every in-progress download of [pluginId] without asking (its
+  /// removal was confirmed). Returns how many were cancelled; a book
+  /// already being added to the library stays and is not counted.
+  Future<int> cancelAllForPlugin(String pluginId);
+
   /// The footer's figures: bytes of partial files, bytes of finished audio
   /// and free space on the device. Read-only; a new value is sent whenever
   /// the queue or the storage changes (a cancel frees its partial bytes).
@@ -238,6 +247,12 @@ final class UnwiredDownloadsController implements DownloadsController {
 
   @override
   Future<void> cancel(String entryId) async {}
+
+  @override
+  Future<int> inProgressCount(String pluginId) async => 0;
+
+  @override
+  Future<int> cancelAllForPlugin(String pluginId) async => 0;
 
   @override
   Future<void> downloadNowOnCellular(String entryId) async {}

@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 const removeDialogKey = ValueKey('plugin-remove-dialog');
 const removeCancelKey = ValueKey('plugin-remove-cancel');
 const removeConfirmKey = ValueKey('plugin-remove-confirm');
+const removeDownloadsKey = ValueKey('plugin-remove-downloads');
 
 /// How long Remove stays disabled after the dialog appears, so a tap meant
 /// for whatever was under the finger (a double tap on the Remove button
@@ -23,12 +24,17 @@ Future<bool> confirmPluginRemoval(
   BuildContext context, {
   required String name,
   required bool hasAccount,
+  int inProgressDownloads = 0,
   Duration armDelay = removeConfirmArmDelay,
 }) async {
   final result = await showDialog<bool>(
     context: context,
-    builder: (_) =>
-        _RemoveDialog(name: name, hasAccount: hasAccount, armDelay: armDelay),
+    builder: (_) => _RemoveDialog(
+      name: name,
+      hasAccount: hasAccount,
+      inProgress: inProgressDownloads,
+      armDelay: armDelay,
+    ),
   );
   return result ?? false;
 }
@@ -37,11 +43,13 @@ class _RemoveDialog extends StatefulWidget {
   const _RemoveDialog({
     required this.name,
     required this.hasAccount,
+    required this.inProgress,
     required this.armDelay,
   });
 
   final String name;
   final bool hasAccount;
+  final int inProgress;
   final Duration armDelay;
 
   @override
@@ -88,7 +96,17 @@ class _RemoveDialogState extends State<_RemoveDialog> {
       // Title and text scroll together, so a long plugin name at a large text
       // size cannot push the buttons off the screen.
       scrollable: true,
-      content: Text(removeDialogBody(hasAccount: widget.hasAccount)),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(removeDialogBody(hasAccount: widget.hasAccount)),
+          if (removeDownloadsSentence(widget.inProgress) case final s?) ...[
+            const SizedBox(height: 12),
+            Text(s, key: removeDownloadsKey),
+          ],
+        ],
+      ),
       actions: [
         TextButton(
           key: removeCancelKey,

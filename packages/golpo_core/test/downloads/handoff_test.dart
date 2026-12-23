@@ -370,6 +370,29 @@ void main() {
     expect(w.service.books.keys, [e.bookId]);
   });
 
+  test('cancel-all for a plugin keeps an entry in the hand-over window and '
+      'does not count it', () async {
+    final w = await _world();
+    final e = await w.enqueue('Dracula');
+    await w.enqueue('Other');
+    final gate = Completer<void>();
+    w.service.gate = gate.future;
+    await w.rig.completeFile('Dracula', 0);
+    w.rig.engine.complete(w.rig.transferOf('Dracula', 1));
+    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(await w.rig.manager.inProgressCountFor('mock.store'), 1);
+    final r = await w.rig.manager.cancelAllFor('mock.store');
+    expect((r.cancelled, r.kept), (1, 1));
+    expect(w.vault.deletedEntries.where((id) => id == e.id), isEmpty);
+
+    gate.complete();
+    await w.rig.settle();
+    expect((await w.entry('Dracula')).state, DownloadEntryState.finished);
+    expect(w.service.books.keys, [e.bookId]);
+  });
+
   test('pause during hand-off waits for it, then is refused', () async {
     final w = await _world();
     final e = await w.enqueue('Dracula');

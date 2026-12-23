@@ -506,11 +506,18 @@ final class PluginToggleFailed extends PluginToggleOutcome {
 
 /// The result of removing a plugin.
 sealed class PluginRemoveOutcome {
-  const PluginRemoveOutcome();
+  const PluginRemoveOutcome({this.cancelledDownloads = 0});
+
+  /// How many of the plugin's in-progress downloads were cancelled before
+  /// the removal (owner decision of 2026-12-23).
+  final int cancelledDownloads;
 }
 
 final class PluginRemoved extends PluginRemoveOutcome {
-  const PluginRemoved({this.remoteSession = RemoteSessionStatus.notNeeded});
+  const PluginRemoved({
+    this.remoteSession = RemoteSessionStatus.notNeeded,
+    super.cancelledDownloads,
+  });
 
   /// How signing out of the store went.
   final RemoteSessionStatus remoteSession;
@@ -547,23 +554,24 @@ final class PluginRemovedWithLeftovers extends PluginRemoveOutcome {
   const PluginRemovedWithLeftovers(
     this.failedSteps, {
     this.remoteSession = RemoteSessionStatus.notNeeded,
+    super.cancelledDownloads,
   });
   final List<String> failedSteps;
   final RemoteSessionStatus remoteSession;
 }
 
 final class PluginRemoveNotInstalled extends PluginRemoveOutcome {
-  const PluginRemoveNotInstalled();
+  const PluginRemoveNotInstalled({super.cancelledDownloads});
 }
 
 /// A newer removal of the same plugin took over.
 final class PluginRemoveSuperseded extends PluginRemoveOutcome {
-  const PluginRemoveSuperseded();
+  const PluginRemoveSuperseded({super.cancelledDownloads});
 }
 
 /// The removal failed; the plugin stays installed.
 final class PluginRemoveFailed extends PluginRemoveOutcome {
-  const PluginRemoveFailed();
+  const PluginRemoveFailed({super.cancelledDownloads});
 }
 
 /// The result of refreshing one plugin's account.

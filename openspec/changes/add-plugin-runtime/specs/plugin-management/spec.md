@@ -248,6 +248,25 @@ Removing a plugin SHALL first call `signOut` when signed in (bounded by its time
 - **WHEN** the user removes a signed-in plugin while offline
 - **THEN** the local data is still wiped and the user is told the store session could not be signed out remotely
 
+### Requirement: Removing a plugin cancels its in-progress downloads
+Removing a plugin SHALL cancel that plugin's in-progress downloads, audiobooks and companion texts alike (queued, waiting, transferring, paused, being checked, and those needing attention), before the plugin is removed, so that no download calls a plugin that is already gone. The remove confirmation SHALL state, only when at least one download is in progress, how many are in progress and that they will be cancelled ("2 downloads from this plugin are in progress and will be cancelled."; "1 download from this plugin is in progress and will be cancelled."); with none in progress its wording SHALL be unchanged. The count SHALL be read when the confirmation opens and the cancellation SHALL cover whatever is in progress when the user confirms. Cancelling goes through the download manager's normal cancel (partial files removed, no failure notice, no retry prompt, companion text cards back to their state before the download). Finished books and linked texts SHALL stay and remain playable and readable, and a book that is already being added to the library when the removal starts SHALL stay and is not counted. Downloads of other plugins SHALL be untouched. The result SHALL be announced once, with the number cancelled ("Removed Mock Store. 2 downloads cancelled."), and a removal that fails after cancelling SHALL say that the plugin is still installed and how many downloads were cancelled.
+
+#### Scenario: Removal with no downloads in progress keeps its wording
+- **WHEN** the user opens the remove confirmation of a plugin with no download in progress
+- **THEN** the confirmation has no sentence about downloads
+
+#### Scenario: Removal states how many downloads will be cancelled
+- **WHEN** the user opens the remove confirmation of a plugin with 3 downloads in progress
+- **THEN** the confirmation says "3 downloads from this plugin are in progress and will be cancelled."
+
+#### Scenario: Confirming removal cancels the in-progress downloads
+- **WHEN** the user confirms the removal of a plugin with 2 downloads in progress
+- **THEN** the 2 downloads are cancelled before the plugin is removed and the result says "Removed Mock Store. 2 downloads cancelled."
+
+#### Scenario: Cancelling the remove dialog cancels nothing
+- **WHEN** the user opens the remove confirmation of a plugin with 2 downloads in progress and cancels the dialog
+- **THEN** no download is cancelled and the plugin stays installed
+
 ### Requirement: Plugin list screen
 Settings SHALL include a Plugins screen listing each installed plugin with icon, name, publisher, trust badge, capability chips, status (enabled, disabled, needs update, paused, revoked, damaged) and an enable toggle, plus an "Add plugin" action, matching the mockups.
 
