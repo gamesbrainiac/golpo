@@ -23,6 +23,7 @@ import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/player_text_layout_harness.dart' show layoutChapters;
 import '../../../theme/font_loader.dart';
 import 'reader_fixtures.dart';
 
@@ -630,6 +631,232 @@ void main() {
       expect(rig.controller.location!.blockIndex, 4);
       expect(rig.controller.location!.chapterIndex, 1);
     });
+  });
+
+  group('landing deep in a tall paragraph (TXT-230)', () {
+    // One paragraph of 500 words (3000 characters, a word is "w0000 " = 6
+    // characters, so word n starts at character 6 n) that spans many
+    // viewports, between short paragraphs and chapters.
+    const tallChapter = 1;
+    const tallBlock = 3;
+    final tallText = [
+      for (var i = 0; i < 500; i++) 'w${i.toString().padLeft(4, '0')}',
+    ].join(' ');
+    List<TextChapter> chapters() => [
+      plainChapter(0, 6),
+      TextChapter(
+        id: 'c1',
+        title: 'Tall',
+        blocks: [
+          for (var b = 0; b < tallBlock; b++) paragraph(1, b),
+          ParagraphBlock([TextRun(tallText)], layout: BlockLayout.none),
+          for (var b = tallBlock + 1; b < tallBlock + 6; b++) paragraph(1, b),
+        ],
+      ),
+      plainChapter(2, 6),
+    ];
+    const narrow = Size(320, 228);
+    const wide = Size(480, 228);
+
+    /// How far below the top of the view the line holding [char] of the tall
+    /// paragraph starts, and the height of that line.
+    (double, double) lineOf(
+      WidgetTester tester,
+      ReaderRig rig,
+      int char, [
+      int block = tallBlock,
+    ]) {
+      final g = rig.source.globalIndex(tallChapter, block);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find
+            .descendant(
+              of: find.byKey(readerBlockKey(g)),
+              matching: find.byType(RichText),
+            )
+            .first,
+      );
+      final box = paragraph
+          .getBoxesForSelection(
+            TextSelection(baseOffset: char, extentOffset: char + 1),
+          )
+          .first;
+      final viewTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+      final top = paragraph.localToGlobal(Offset(0, box.top)).dy - viewTop;
+      return (top, box.bottom - box.top);
+    }
+
+    void expectOnTopLine(
+      WidgetTester tester,
+      ReaderRig rig,
+      int char,
+      String reason,
+    ) {
+      final (top, height) = lineOf(tester, rig, char);
+      expect(top, greaterThan(-1), reason: '$reason: anchor not above the top');
+      expect(top, lessThan(height), reason: '$reason: anchor on the top line');
+      final here = rig.controller.location!;
+      expect(here.chapterIndex, tallChapter, reason: reason);
+      expect(here.blockIndex, tallBlock, reason: reason);
+      expect(here.charOffset, lessThanOrEqualTo(char), reason: reason);
+      expect(char - here.charOffset, lessThan(60), reason: reason);
+    }
+
+    Future<ReaderRig> open(
+      WidgetTester tester,
+      int char, [
+      Size size = narrow,
+    ]) async {
+      final rig = ReaderRig(
+        FakeReaderSource(chapters()),
+        size: size,
+        start: TextLocation(
+          chapterIndex: tallChapter,
+          blockIndex: tallBlock,
+          charOffset: char,
+        ),
+      );
+      await rig.pump(tester);
+      return rig;
+    }
+
+    void resize(WidgetTester tester, Size size) {
+      tester.view.physicalSize = size;
+    }
+
+    for (final drag in [300.0, 900.0, 1700.0, 2600.0]) {
+      testWidgets('scrolled by $drag, then widths and sizes', (tester) async {
+        final rig = await open(tester, 0);
+        await rig.scrollBy(tester, -drag);
+        final original = rig.controller.location!;
+        final char = original.charOffset;
+        expect(original.blockIndex, tallBlock);
+        expect(char, greaterThan(0));
+        final base = rig.appearance.value;
+
+        resize(tester, wide);
+        await rig.settle(tester);
+        expectOnTopLine(tester, rig, char, 'wider');
+        resize(tester, narrow);
+        await rig.settle(tester);
+        expectOnTopLine(tester, rig, char, 'narrow again');
+        for (final step in [3, 6, 0, base.fontStep]) {
+          rig.appearance.value = rig.appearance.value.copyWith(fontStep: step);
+          await rig.settle(tester);
+          expectOnTopLine(tester, rig, char, 'font step $step');
+        }
+        expect(rig.controller.location, original, reason: 'round trip');
+      });
+    }
+
+    // Paragraphs a little taller than the view, one after another: flinging
+    // through them and then changing the width or the height re-lands in a
+    // block that was not the centre of the list before.
+    for (final fling in [300.0, 600.0, 900.0, 1500.0]) {
+      testWidgets('flung by $fling through taller paragraphs, then turns', (
+        tester,
+      ) async {
+        final rig = ReaderRig(
+          FakeReaderSource(layoutChapters()),
+          size: const Size(320, 180),
+          start: const TextLocation(chapterIndex: 1, blockIndex: 12),
+        );
+        await rig.pump(tester);
+        await tester.fling(
+          find.byType(CustomScrollView),
+          Offset(0, -fling),
+          1500,
+        );
+        await rig.settle(tester);
+        final original = rig.controller.location!;
+        final g = original.blockIndex;
+        for (final size in const [
+          Size(280, 228),
+          Size(320, 180),
+          Size(480, 160),
+          Size(320, 180),
+        ]) {
+          resize(tester, size);
+          await rig.settle(tester);
+          final p = tester.renderObject<RenderParagraph>(
+            find
+                .descendant(
+                  of: find.byKey(readerBlockKey(rig.source.globalIndex(1, g))),
+                  matching: find.byType(RichText),
+                )
+                .first,
+          );
+          final box = p
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: original.charOffset,
+                  extentOffset: original.charOffset + 1,
+                ),
+              )
+              .first;
+          final viewTop = tester.getTopLeft(find.byType(CustomScrollView)).dy;
+          final top = p.localToGlobal(Offset(0, box.top)).dy - viewTop;
+          expect(top, greaterThan(-1), reason: '$size: not above the top');
+          expect(
+            top,
+            lessThan(box.bottom - box.top),
+            reason: '$size: top line',
+          );
+        }
+        expect(rig.controller.location, original, reason: 'round trip');
+      });
+    }
+
+    // A position saved at one width (the line start it reported) is restored
+    // at another, as after an app restart on a different window.
+    for (final char in [600, 1500, 2994]) {
+      testWidgets(
+        'a saved place $char restores on the same line at any width',
+        (tester) async {
+          final saved = (await open(tester, char)).controller.location!;
+          for (final size in [wide, const Size(240, 228)]) {
+            final rig = await open(tester, saved.charOffset, size);
+            expectOnTopLine(tester, rig, saved.charOffset, 'restored at $size');
+          }
+        },
+      );
+    }
+
+    for (final char in [60, 600, 1500, 2700, 2994]) {
+      testWidgets('anchor $char: restore, widths, sizes, spacing', (
+        tester,
+      ) async {
+        final rig = await open(tester, char);
+        expectOnTopLine(tester, rig, char, 'on open');
+        final original = rig.controller.location!;
+        final base = rig.appearance.value;
+
+        resize(tester, wide);
+        await rig.settle(tester);
+        expectOnTopLine(tester, rig, char, 'wider');
+        resize(tester, narrow);
+        await rig.settle(tester);
+        expectOnTopLine(tester, rig, char, 'narrow again');
+        expect(rig.controller.location, original, reason: 'round trip');
+
+        for (final step in [3, 6, 0, base.fontStep]) {
+          rig.appearance.value = rig.appearance.value.copyWith(fontStep: step);
+          await rig.settle(tester);
+          expectOnTopLine(tester, rig, char, 'font step $step');
+        }
+        expect(rig.controller.location, original, reason: 'font round trip');
+
+        rig.appearance.value = rig.appearance.value.copyWith(
+          margin: ReaderMargin.wide,
+          lineSpacing: ReaderLineSpacing.relaxed,
+        );
+        await rig.settle(tester);
+        expectOnTopLine(tester, rig, char, 'margin and spacing');
+        rig.appearance.value = base;
+        await rig.settle(tester);
+        expectOnTopLine(tester, rig, char, 'margin and spacing back');
+        expect(rig.controller.location, original, reason: 'look round trip');
+      });
+    }
   });
 
   group('margin marker gutter and paragraph actions', () {

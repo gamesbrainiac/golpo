@@ -141,6 +141,7 @@ Future<void> resizeWindow(
 /// The place [anchor] must still be on the top line of: same block, and the
 /// line starts at or before it and no more than a line before it.
 void expectTopHolds(WidgetTester tester, TextLocation anchor, String reason) {
+  expectAnchorOnTopLine(tester, anchor, reason);
   final top = readerTop(tester);
   expect(top.chapterIndex, anchor.chapterIndex, reason: reason);
   expect(top.blockIndex, anchor.blockIndex, reason: reason);
@@ -150,6 +151,37 @@ void expectTopHolds(WidgetTester tester, TextLocation anchor, String reason) {
     lessThan(layoutMaxLineChars + 10),
     reason: '$reason: the anchor is on the top line',
   );
+}
+
+/// The line holding [anchor] is the first line of the reader: the anchor is
+/// not above the top of the view and its line starts less than one line below
+/// it. Exact where [expectTopHolds] is not: it works for any paragraph length.
+/// Needs paragraphs that start with `C{chapter}P{block}S1`.
+void expectAnchorOnTopLine(
+  WidgetTester tester,
+  TextLocation anchor,
+  String reason,
+) {
+  final top = readerTop(tester);
+  expect(top.chapterIndex, anchor.chapterIndex, reason: reason);
+  expect(top.blockIndex, anchor.blockIndex, reason: reason);
+  final paragraph = paragraphNamed(
+    tester,
+    'C${anchor.chapterIndex}P${anchor.blockIndex}S1',
+  );
+  final box = paragraph
+      .getBoxesForSelection(
+        TextSelection(
+          baseOffset: anchor.charOffset,
+          extentOffset: anchor.charOffset + 1,
+        ),
+      )
+      .first;
+  final viewTop = tester.getTopLeft(find.byType(CustomScrollView).first).dy;
+  final lineTop = paragraph.localToGlobal(Offset(0, box.top)).dy - viewTop;
+  final lineHeight = box.bottom - box.top;
+  expect(lineTop, greaterThan(-1), reason: '$reason: not above the top');
+  expect(lineTop, lessThan(lineHeight), reason: '$reason: on the top line');
 }
 
 /// The characters of the first line of the paragraph [tag] names.

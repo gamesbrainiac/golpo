@@ -365,16 +365,37 @@ class _ReaderViewState extends State<ReaderView> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _afterLanding());
   }
 
-  void _afterLanding() {
+  /// How many times the landing is corrected once the rows have been laid out
+  /// at the new width, style and scale. Each pass measures the wanted place
+  /// where it really is on screen and moves by the difference, so a layout
+  /// that shifts the scroll offset by itself (the list above the landing
+  /// block reports a correction when its rows measure differently from the
+  /// estimate) only costs one more pass.
+  static const _landingPasses = 4;
+
+  void _afterLanding([int pass = 1]) {
     if (!mounted) return;
     final landedAt = _intraChar;
     var jumped = false;
-    if (_intraChar > 0 && _scroll.hasClients) {
-      final y = _offsetOfChar(_landing, _intraChar);
-      if (y != null && y > 0.5) {
-        _scroll.jumpTo(y);
+    if (_scroll.hasClients) {
+      // Where the wanted place is on screen NOW, whatever the offset is: the
+      // offset is not 0 here when a layout corrected it after the landing.
+      final y = landedAt > 0
+          ? _offsetOfChar(_landing, landedAt)
+          : _rowTop(_landing);
+      if (y != null && y.abs() > 0.5) {
+        final position = _scroll.position;
+        if (position is ScrollPositionWithSingleContext) position.goIdle();
+        _scroll.jumpTo(position.pixels + y);
         jumped = true;
       }
+    }
+    if (jumped && pass < _landingPasses) {
+      // The rows move on the next layout only: measure again then.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _afterLanding(pass + 1),
+      );
+      return;
     }
     _intraChar = 0;
     // After a jump the rows move on the next layout only: read the top line
@@ -389,6 +410,16 @@ class _ReaderViewState extends State<ReaderView> {
     _scheduleResidency();
     _scheduleReport();
     widget.controller?._changed();
+  }
+
+  /// How far below the top of the view the row of block [g] starts.
+  double? _rowTop(int g) {
+    final viewport = _viewportBox();
+    final object = _registry[g]?.context.findRenderObject();
+    if (viewport == null || object is! RenderBox || !object.hasSize) {
+      return null;
+    }
+    return object.localToGlobal(Offset.zero, ancestor: viewport).dy;
   }
 
   // The character the view last landed on and the first character of the
