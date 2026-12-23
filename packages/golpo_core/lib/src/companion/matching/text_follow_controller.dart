@@ -190,6 +190,14 @@ final class FollowMatches {
     return textForAudio[audio];
   }
 
+  /// The audio chapter matched to text chapter [text] (the lowest audio
+  /// index when several are), or null: the reverse of [textFor].
+  int? audioFor(int? text) {
+    if (text == null) return null;
+    final index = textForAudio.indexOf(text);
+    return index < 0 ? null : index;
+  }
+
   @override
   bool operator ==(Object other) =>
       other is FollowMatches && _same(other.textForAudio, textForAudio);

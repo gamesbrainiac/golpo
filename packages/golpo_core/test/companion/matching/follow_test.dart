@@ -40,6 +40,14 @@ final class _Rig {
 }
 
 void main() {
+  test('audioFor is the reverse lookup of textFor', () {
+    expect(_matches.audioFor(12), 9);
+    expect(_matches.audioFor(4), 4);
+    expect(_matches.audioFor(3), isNull);
+    expect(_matches.audioFor(null), isNull);
+    expect(const FollowMatches([2, 2]).audioFor(2), 0);
+  });
+
   group('following', () {
     test('entering a matched audio chapter jumps once and announces', () {
       final rig = _Rig.opened();
