@@ -11,8 +11,8 @@
 /// check. This file removes the dependency on those committed copies:
 ///
 /// * Dart to SDK: runs `tools/plugin-fixtures/bin/generate.dart` into a
-///   temporary directory, then `golpo-plugin verify` (the CLI, as a child
-///   process) on every good and corpus package it wrote. Good packages must
+///   temporary directory, then the SDK's verifier (the code behind
+///   `golpo-plugin verify`, in a node child process) on every good and corpus package it wrote. Good packages must
 ///   verify with the signer the fixture index implies; corpus packages must
 ///   fail with the index's `expectedCode`.
 /// * SDK to Dart: runs `golpo-plugin pack` (and `sign`, with the TEST ONLY
@@ -30,7 +30,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
@@ -116,13 +115,13 @@ void main() {
     Future<Map<String, Map<String, Object?>>> verdicts(
       List<String> files,
     ) async {
-      const script = """
+      const script = '''
 import { verifyArchiveFile } from process.argv[1];
 for (const f of process.argv.slice(2)) {
   const v = verifyArchiveFile(f);
   console.log(JSON.stringify({ f, ok: v.ok, codes: v.ok ? [] : v.errors.map((e) => e.code), trust: v.ok ? v.trust : null }));
 }
-""";
+''';
       final verify = Uri.file(
         '${root.path}/packages/plugin_sdk/dist/commands/verify.js',
       ).toString();
