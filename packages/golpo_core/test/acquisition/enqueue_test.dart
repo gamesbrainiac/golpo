@@ -97,6 +97,24 @@ void main() {
         expect(m['sourceUrl'], isNotNull);
       });
 
+      test('one chapter per file: the chapter titles are kept as file titles '
+          '(even without lengths), else none', () async {
+        final one = await metadata(
+          withChapters(
+            const [PluginChapter(title: 'A'), PluginChapter(title: 'B')],
+            sizes: const [1000, 2000],
+          ),
+        );
+        expect(one['fileTitles'], ['A', 'B']);
+        final other = await metadata(
+          withChapters(
+            const [PluginChapter(title: 'A')],
+            sizes: const [1000, 2000],
+          ),
+        );
+        expect(other.containsKey('fileTitles'), isFalse);
+      });
+
       test('several files: chapters only, no file lengths guessed', () async {
         final m = await metadata(
           withChapters(
@@ -216,11 +234,21 @@ void main() {
       expect(sink.entries, hasLength(1));
     });
 
-    test('a tap after success returns the result without a call', () async {
+    test('a tap after success is asked again and merges into the open entry, '
+        'never answered from memory (the entry may be gone)', () async {
       await start();
+      final again = await start();
+      expect(again, isA<DownloadStarted>());
+      expect((again as DownloadStarted).alreadyQueued, isTrue);
+      expect(sink.entries, hasLength(1));
+    });
+
+    test('a tap after the entry was removed enqueues a new one', () async {
       await start();
-      expect(descriptors.calls, 1);
-      expect(sink.requests, hasLength(1));
+      sink.entries.clear();
+      final again = await start();
+      expect(again, isA<DownloadStarted>());
+      expect(sink.entries, hasLength(1), reason: 'a stored row, not a memory');
     });
 
     test('a crash between acquisition and enqueue retries the download '

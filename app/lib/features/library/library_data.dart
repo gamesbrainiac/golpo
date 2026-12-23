@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 
 // What the Library list shows and where it comes from: the children of one
@@ -98,14 +99,34 @@ class LibraryWindow extends Notifier<int> {
   void loadMore() => state += libraryPageSize;
 }
 
+/// What a row shows for a book whose source is a plugin that is no longer
+/// installed (its id is never shown).
+const removedSourceLabel = 'plugin';
+
 /// The one place that turns a book's stored source id into the label a row
 /// shows. Books imported from the device have no source and show "local";
-/// anything else shows its id (plugin display names come with the plugin
-/// runtime).
-String sourceLabelFor(String? sourceId) {
+/// a plugin's book shows the plugin's display name ([pluginName]), or
+/// [removedSourceLabel] when the plugin is gone; never the raw id.
+String sourceLabelFor(String? sourceId, {String? pluginName}) {
   final id = sourceId?.trim();
-  return (id == null || id.isEmpty) ? 'local' : id;
+  if (id == null || id.isEmpty || id == 'local') return 'local';
+  final name = pluginName?.trim();
+  return (name == null || name.isEmpty) ? removedSourceLabel : name;
 }
+
+/// The label of [sourceId]'s row, live: the plugin's display name from the
+/// installed list. Nothing is watched for a local book.
+final sourceLabelProvider = Provider.autoDispose.family<String, String?>((
+  ref,
+  sourceId,
+) {
+  final id = sourceId?.trim();
+  if (id == null || id.isEmpty || id == 'local') return 'local';
+  final installed = ref.watch(installedPluginsProvider).value;
+  final name = installed?.where((p) => p.pluginId == id).firstOrNull?.name;
+  // Until the list is known the label is the neutral word, not the id.
+  return sourceLabelFor(id, pluginName: name);
+});
 
 /// Progress of [book] as the row shows it, live.
 final bookRowProvider = StreamProvider.autoDispose

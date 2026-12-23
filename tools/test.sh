@@ -202,6 +202,14 @@ else
   status=1
 fi
 
+# QuickJS links libm on Android (static; the built-APK part skips loudly without an APK).
+if bash "$REPO_ROOT/tools/android/test/quickjs_libm_test.sh"; then
+  echo "quickjs libm on android: PASS"
+else
+  echo "quickjs libm on android: FAIL"
+  status=1
+fi
+
 # CI toolchain script versus the Containerfile (FND-714).
 if sh "$REPO_ROOT/tools/ci/test/toolchain_test.sh"; then
   echo "ci toolchain script: PASS"

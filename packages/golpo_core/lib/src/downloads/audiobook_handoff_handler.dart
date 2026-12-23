@@ -28,10 +28,12 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import '../../library/import/completed_download.dart';
 import '../../library/import/import_models.dart';
 import '../search/library_duplicate.dart' show pluginBookSourceUrl;
+import 'download_book_source.dart' show downloadFileTitlesKey;
 import 'download_limits.dart';
 import 'download_manager.dart' show DownloadManager;
 import 'handoff_registry.dart';
@@ -104,9 +106,31 @@ final class AudiobookHandoffHandler implements HandoffHandler {
       sourceId: entry.pluginId,
       sourceUrl: pluginBookSourceUrl(entry.pluginId, entry.itemId),
       title: entry.title,
+      // The title the user chose in search; the files' tags do not override
+      // it (the spec is silent on precedence: the plugin's title is kept).
+      requestedTitleWins: true,
+      fileTitles: _fileTitles(entry.metadataJson, files.length),
       author: entry.author,
       onCommitted: onCommitted == null ? null : () => onCommitted(entry.bookId),
     );
+  }
+
+  /// The source's per-file titles from the entry's metadata: `null` for a
+  /// file with none, never an index. All null when the count does not match.
+  static List<String?> _fileTitles(String? metadataJson, int count) {
+    final none = List<String?>.filled(count, null);
+    if (metadataJson == null) return none;
+    try {
+      final root = jsonDecode(metadataJson);
+      final raw = root is Map ? root[downloadFileTitlesKey] : null;
+      if (raw is! List || raw.length != count) return none;
+      return [
+        for (final t in raw)
+          t is String && t.trim().isNotEmpty ? t.trim() : null,
+      ];
+    } on FormatException {
+      return none;
+    }
   }
 
   Future<void> _run(HandoffRequest request) async {

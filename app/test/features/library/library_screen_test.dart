@@ -13,6 +13,8 @@ import 'package:golpo/features/library/library_screen.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
+import 'package:golpo/features/plugins/providers/plugin_models.dart';
+import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart' hide BookProgress;
 import 'package:material_ui/material_ui.dart';
@@ -209,7 +211,54 @@ void main() {
       expect(sourceLabelFor('local'), 'local');
       expect(sourceLabelFor(null), 'local');
       expect(sourceLabelFor('  '), 'local');
-      expect(sourceLabelFor('librivox'), 'librivox');
+      expect(
+        sourceLabelFor('org.golpo.librivox', pluginName: 'LibriVox'),
+        'LibriVox',
+      );
+      expect(
+        sourceLabelFor('org.golpo.librivox'),
+        removedSourceLabel,
+        reason: 'the plugin is gone: a neutral word, never the id',
+      );
+    });
+
+    testWidgets('a plugin book shows the plugin\'s display name, not its id', (
+      tester,
+    ) async {
+      await testLibrary.addBook(
+        'Beacon',
+        author: 'J. Fassett',
+        sourceId: 'org.golpo.librivox',
+      );
+      await pumpGolpoApp(
+        tester,
+        overrides: [
+          installedPluginsProvider.overrideWith(
+            (ref) => Stream.value([
+              const InstalledPluginView(
+                pluginId: 'org.golpo.librivox',
+                name: 'LibriVox',
+                version: '1.0.0',
+                trust: PluginTrust.firstParty,
+                publisher: null,
+                capabilities: {},
+                state: PluginUiEnabled(),
+                userEnabled: true,
+              ),
+            ]),
+          ),
+        ],
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: bookRowFinder('Beacon'),
+          matching: find.textContaining('J. Fassett · LibriVox'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('org.golpo.librivox'), findsNothing);
     });
   });
 

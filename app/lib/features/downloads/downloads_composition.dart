@@ -216,6 +216,9 @@ final class PathDownloadFreeSpace implements DownloadFreeSpaceProbe {
 
   @override
   Future<int> freeBytes() async {
+    // Every reading is fresh: the platform probe reuses an answer for a few
+    // seconds, which showed 199 GB free on a tablet with 64 MB left.
+    _probe.forget();
     final bytes = await _probe.freeBytes(_path);
     if (bytes == null) throw StateError('free space unknown');
     return bytes;

@@ -1630,6 +1630,10 @@ final class _ImportRun {
   /// the book is reachable. A book with no embedded chapters at all stores
   /// none and playback derives them (one per file, or one for the book).
   List<NewBookChapter> _chapters(List<ImportedFile> imported) {
+    final named = request.fileTitles;
+    if (named != null && named.length == imported.length) {
+      return _namedChapters(imported, named);
+    }
     if (imported.every((f) => f.metadata.chapters.isEmpty)) return const [];
     var offset = 0;
     final chapters = <NewBookChapter>[];
@@ -1642,6 +1646,43 @@ final class _ImportRun {
               title:
                   _firstNonEmpty([f.metadata.title, _stem(f.fileName)]) ??
                   'Part ${imported.indexOf(f) + 1}',
+              startMs: offset,
+              endMs: offset + durationMs,
+            ),
+          );
+        }
+      }
+      for (final c in f.metadata.chapters) {
+        chapters.add(
+          NewBookChapter(
+            title: c.title,
+            startMs: offset + c.start.inMilliseconds,
+            endMs: offset + c.end.inMilliseconds,
+          ),
+        );
+      }
+      offset += durationMs;
+    }
+    return chapters;
+  }
+
+  /// A download's chapters: its embedded ones are kept, a file without any
+  /// becomes one chapter named by the source's title for it, else "Part N"
+  /// (the staged file's name is a number and says nothing).
+  List<NewBookChapter> _namedChapters(
+    List<ImportedFile> imported,
+    List<String?> named,
+  ) {
+    var offset = 0;
+    final chapters = <NewBookChapter>[];
+    for (var i = 0; i < imported.length; i++) {
+      final f = imported[i];
+      final durationMs = f.metadata.duration.inMilliseconds;
+      if (f.metadata.chapters.isEmpty) {
+        if (durationMs > 0) {
+          chapters.add(
+            NewBookChapter(
+              title: _firstNonEmpty([named[i]]) ?? 'Part ${i + 1}',
               startMs: offset,
               endMs: offset + durationMs,
             ),
@@ -1786,6 +1827,10 @@ final class _ImportRun {
   String _title(List<ImportedFile> imported) {
     final first = imported.first;
     final stem = _stem(first.fileName);
+    if (request.requestedTitleWins) {
+      final chosen = _firstNonEmpty([request.title]);
+      if (chosen != null) return chosen;
+    }
     final candidates = imported.length == 1
         ? [first.metadata.title, request.title, stem]
         : [

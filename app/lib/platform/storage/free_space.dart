@@ -15,6 +15,10 @@ abstract interface class DeviceFreeSpace {
 
   /// Emits when free space may have changed (a broadcast stream).
   Stream<void> get changes;
+
+  /// Drops any reused answer, so the next [freeBytes] asks the platform.
+  /// Does not announce a change.
+  void forget();
 }
 
 /// A probe that answers a settable figure (tests, and hosts without a
@@ -39,6 +43,9 @@ final class FakeFreeSpaceProbe implements DeviceFreeSpace {
 
   @override
   Stream<void> get changes => _changes.stream;
+
+  @override
+  void forget() {}
 
   /// Sets the figure and announces the change.
   void setFree(int? bytes) {
@@ -84,6 +91,9 @@ final class ChannelFreeSpaceProbe implements DeviceFreeSpace {
 
   @override
   Stream<void> get changes => _changes.stream;
+
+  @override
+  void forget() => _cache.clear();
 
   /// Forgets cached answers and announces that space may have changed (the
   /// app came back to the foreground).

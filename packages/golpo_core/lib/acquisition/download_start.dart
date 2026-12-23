@@ -212,8 +212,10 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     List<String> authors = const [],
   }) {
     final key = _key(title);
-    final done = _status[key];
-    if (done is DownloadStarted) return Future.value(done);
+    // A title that was started before is NOT answered from memory: its entry
+    // may be gone (cancelled, removed), and "Added to downloads" must only
+    // follow a stored entry. The manager merges a repeat into an open entry,
+    // so asking again is safe (tablet run of 2026-12-23).
     return _running[key] ??= _run(title, bookTitle, authors).whenComplete(() {
       _running.remove(key);
     });
@@ -287,6 +289,11 @@ final class AcquisitionEnqueuer implements DownloadStarter {
             // book played while it downloads shows them; absent when the
             // plugin gave nothing usable.
             downloadPlaybackKey: ?playback,
+            // One chapter per file: the chapter titles name the files in
+            // the library at hand-over (never the staged file names).
+            downloadFileTitlesKey: ?downloadFileTitlesFromDescriptor(
+              descriptor,
+            ),
           }),
         ),
       );

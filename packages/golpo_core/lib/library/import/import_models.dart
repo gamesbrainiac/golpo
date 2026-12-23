@@ -62,6 +62,8 @@ final class ImportRequest {
     this.idempotencyKey,
     this.parentId,
     this.title,
+    this.fileTitles,
+    this.requestedTitleWins = false,
     this.author,
     this.sourceId,
     this.sourceUrl,
@@ -127,6 +129,14 @@ final class ImportRequest {
 
   /// Title to use when the files carry none (for example a folder name).
   final String? title;
+
+  /// One title per source (null: none), for sources whose own names mean
+  /// nothing (a download's staged `0.mp3`). When set, every file becomes a
+  /// chapter named by it, else "Part N".
+  final List<String?>? fileTitles;
+
+  /// [title] is the book's title even when the files' tags carry another.
+  final bool requestedTitleWins;
 
   /// Author to use when the files carry none (embedded tags win).
   final String? author;
