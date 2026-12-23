@@ -15810,16 +15810,17 @@ Log:
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
 status: doing
 agent: srd-341
-lease: 2026-12-23T20:41:37Z
+lease: 2026-12-23T21:10:47Z
 depends: SRD-339
 group: add-search-and-downloads
-updated: 2026-12-23T19:56:37Z
+updated: 2026-12-23T20:25:47Z
 
 Log:
 - 2026-12-23T19:10:52Z lead: added by lead
 - 2026-12-23T19:11:42Z srd-341: claimed
 - 2026-12-23T19:12:02Z srd-341: heartbeat
 - 2026-12-23T19:56:37Z srd-341: heartbeat
+- 2026-12-23T20:25:47Z srd-341: heartbeat
 
 ### SRD-342 Find and fix why the Android engine self-test store stage reports a changed request on a device
 status: done
@@ -15928,12 +15929,16 @@ Log:
 - 2026-12-23T19:40:38Z lead: added by lead
 
 ### DBR-201 Write the feature files for preparing downloads and the plugin settings fix
-status: backlog
+status: done
+agent: lead
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:38Z
+updated: 2026-12-23T20:32:54Z
 
 Log:
 - 2026-12-23T19:40:38Z lead: added by lead
+- 2026-12-23T20:32:52Z lead: claimed
+- 2026-12-23T20:32:53Z lead: Scenarios merged as 6947e35a; lead verified: core and app analyze clean, core test/bdd 462 passed, app test/bdd 317 passed, feature sync and trace OK. Agent ran no final gate; covered by the next lead gate.
+- 2026-12-23T20:32:54Z lead: done
 
 ### DBR-202 Add DownloadPreparing: automatic re-asking with a 30 minute cap
 status: backlog
