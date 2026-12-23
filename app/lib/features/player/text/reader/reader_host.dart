@@ -4,6 +4,7 @@ import 'package:golpo/features/companion_text/companion_text_composition.dart'
     show logCompanionTextProblem;
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
+import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_states.dart';
@@ -41,6 +42,7 @@ class ReaderHost extends StatefulWidget {
     this.onUserNavigated,
     this.onHearingThis,
     this.onListenFromHere,
+    this.paragraphOffer,
     this.missingFileAction,
     this.onFixMissingFile,
     this.onUnlink,
@@ -61,6 +63,7 @@ class ReaderHost extends StatefulWidget {
   final ValueChanged<int>? onUserNavigated;
   final ValueChanged<TextLocation>? onHearingThis;
   final ValueChanged<TextLocation>? onListenFromHere;
+  final ParagraphOfferOf? paragraphOffer;
 
   /// The label of the fix for a missing file ("Download again" or "Add the
   /// file again"), and what it does; without them no action is shown.
@@ -200,6 +203,7 @@ class _ReaderHostState extends State<ReaderHost> {
         onUserNavigated: widget.onUserNavigated,
         onHearingThis: widget.onHearingThis,
         onListenFromHere: widget.onListenFromHere,
+        paragraphOffer: widget.paragraphOffer,
       );
     }
     return ReaderStateView(

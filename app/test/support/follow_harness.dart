@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
+import 'package:golpo/features/player/text/chrome/paragraph_actions_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
@@ -105,6 +106,40 @@ final class FakeListenFromPort implements ListenFromPort {
   }
 }
 
+/// A [ParagraphActionsPort] that records the position seeks: the only way the
+/// paragraph actions move the audio.
+final class FakeParagraphPort implements ParagraphActionsPort {
+  FakeParagraphPort({
+    this.bookId = chromeBook,
+    this.durationMs = 40 * 60 * 1000,
+    this.origin = AudioChapterOrigin.metadata,
+  });
+
+  final String? bookId;
+  final int durationMs;
+  final AudioChapterOrigin origin;
+
+  /// Called after a seek with the chapter and the milliseconds in it (the
+  /// rig moves the audio; the play state is not touched, as the engine's).
+  void Function(int chapter, int ms)? onSeek;
+
+  /// Every `seekInChapter` call, in order.
+  final seeks = <(int, int)>[];
+
+  @override
+  Future<String?> loadedBookId() async => bookId;
+
+  @override
+  Future<AudioChapterFacts?> chapterFacts(int index) async =>
+      AudioChapterFacts(durationMs: durationMs, origin: origin);
+
+  @override
+  Future<void> seekInChapter(int index, int ms) async {
+    seeks.add((index, ms));
+    onSeek?.call(index, ms);
+  }
+}
+
 /// A reader over fakes with a playing chapter and matches the test drives.
 final class FollowRig {
   FollowRig({
@@ -121,11 +156,19 @@ final class FollowRig {
     this._positionMs = 5 * 60 * 1000,
     this._playing = true,
     this.points = const [],
+    this.db,
+    this.origin = AudioChapterOrigin.metadata,
+    int blocks = 40,
   }) : initialAudio = audio,
        matchList = matches ?? List<int?>.generate(chapters, (i) => i),
        shownNotifier = ValueNotifier(shown),
-       source = FakeReaderSource(titledChapters(chapters, blocks: 40)) {
+       source = FakeReaderSource(titledChapters(chapters, blocks: blocks)) {
     engine = FakeListenFromPort(chapters: matchList.length, bookId: engineBook);
+    paragraphPort = FakeParagraphPort(
+      bookId: engineBook,
+      durationMs: durationMs,
+      origin: origin,
+    );
     indexed = IndexedReaderSource(source);
     rig = ChromeRig(
       source,
@@ -135,6 +178,15 @@ final class FollowRig {
       textShown: shownNotifier,
       overrides: [
         listenFromPortProvider.overrideWithValue(engine),
+        paragraphActionsPortProvider.overrideWithValue(paragraphPort),
+        if (db != null) ...[
+          correctionPointStoreProvider.overrideWith(
+            (ref) => CorrectionPointStore(db!),
+          ),
+          chapterEstimateSourceProvider.overrideWith(
+            (ref) => ChapterEstimateSource(db!),
+          ),
+        ],
         followAudioChapterProvider.overrideWith(
           (ref, id) => ref.watch(_audioProvider),
         ),
@@ -148,7 +200,9 @@ final class FollowRig {
           autoScrollPlaybackProvider.overrideWith(
             (ref, id) => ref.watch(_playbackProvider),
           ),
-          autoScrollEstimateWatcherProvider.overrideWithValue(_watch),
+          autoScrollEstimateWatcherProvider.overrideWithValue(
+            db == null ? _watch : _watchReal,
+          ),
           autoScrollClockProvider.overrideWithValue(() => clock),
         ],
       ],
@@ -202,11 +256,27 @@ final class FollowRig {
     ),
   );
 
+  Stream<ChapterEstimate> _watchReal({
+    required String bookId,
+    required int audioChapter,
+    required WordIndex? index,
+    required AudioChapterOrigin origin,
+    required int durationMs,
+    required int? textChapter,
+  }) => ChapterEstimateSource(db!).watch(
+    bookId: bookId,
+    audioChapter: audioChapter,
+    index: index,
+    origin: origin,
+    durationMs: durationMs,
+    textChapter: textChapter,
+  );
+
   AutoScrollPlayback _playbackNow(int? chapter) => AutoScrollPlayback(
     audioChapter: chapter ?? 0,
     positionMs: _positionMs,
     durationMs: durationMs,
-    origin: AudioChapterOrigin.metadata,
+    origin: origin,
     playing: _playing,
   );
 
@@ -229,6 +299,15 @@ final class FollowRig {
     _positionMs = ms;
     _push();
   }
+
+  /// The library database the estimate and the corrections are read from and
+  /// written to (real stores), or null for scripted estimates.
+  final LibraryDatabase? db;
+
+  /// How the audio chapters are made (whole-book audio is one chapter).
+  final AudioChapterOrigin origin;
+
+  late final FakeParagraphPort paragraphPort;
 
   final int initialAudio;
   final String engineBook;
@@ -263,6 +342,12 @@ final class FollowRig {
     _initialPlayback = estimates ? _playbackNow(initialAudio) : null;
     addTearDown(() => _initialPlayback = null);
     engine.onSeek = audio;
+    paragraphPort.onSeek = (chapter, ms) {
+      if (chapter != audioChapter) {
+        container.read(_audioProvider.notifier).set(chapter);
+      }
+      seekTo(ms);
+    };
     await rig.pump(tester);
     _container = ProviderScope.containerOf(
       tester.element(find.byType(ReaderScreenBody)),
@@ -339,8 +424,14 @@ Future<FollowRig> openFollow(
   bool estimates = false,
   int positionMs = 5 * 60 * 1000,
   bool playing = true,
+  LibraryDatabase? db,
+  int blocks = 40,
+  int durationMs = 40 * 60 * 1000,
 }) async {
   final rig = FollowRig(
+    db: db,
+    blocks: blocks,
+    durationMs: durationMs,
     chapters: chapters,
     audio: audio,
     matches: matches,

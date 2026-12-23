@@ -24,12 +24,12 @@ void main() {
         tester,
         50,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Unmatched text chapter offers no listen action''', (
       tester,
     ) async {
       await theReaderShowsATextChapterWithNoAudioMatch(tester);
       await isNotOffered(tester, 'Listen from about here');
-    }, tags: ['wip']);
+    });
   });
 }
