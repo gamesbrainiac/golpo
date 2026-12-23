@@ -63,4 +63,45 @@ code=$?
 set -e
 [ "$code" -eq 0 ] || fail "clean repository: expected exit 0, got $code. output: $out"
 
-echo "no-docker test: PASS (planted offenders fail, clean repository passes)"
+# CircleCI's container executor is spelled with the YAML key `docker:`: that must pass, while a docker
+# command line in the same file must fail.
+ci="$tmp/ci"
+new_repo "$ci"
+mkdir -p "$ci/.circleci"
+printf 'jobs:\n  check:\n    %s:\n      - image: debian@sha256:00\n    steps:\n      - run: make check\n' "$docker_cmd" > "$ci/.circleci/config.yml"
+git -C "$ci" add -A
+set +e
+out=$(cd "$ci" && sh "$guard" 2>&1)
+code=$?
+set -e
+[ "$code" -eq 0 ] || fail "the docker: executor key must pass, got $code. output: $out"
+printf '      - run: %s run --rm x\n' "$docker_cmd" >> "$ci/.circleci/config.yml"
+git -C "$ci" add -A
+set +e
+out=$(cd "$ci" && sh "$guard" 2>&1)
+code=$?
+set -e
+[ "$code" -eq 1 ] || fail "a docker run line in .circleci must fail, got $code. output: $out"
+case $out in *".circleci/config.yml"*) ;; *) fail "output does not name .circleci/config.yml. output: $out" ;; esac
+
+# No git (the dev container copy has no .git): the guard walks the files and must still catch offenders.
+walk="$tmp/walk"
+mkdir -p "$walk/tools/guardrails" "$walk/.circleci" "$walk/node_modules/x"
+cp "$guard" "$walk/tools/guardrails/no-docker.sh"
+printf 'steps:\n  - run: make check\n' > "$walk/.circleci/config.yml"
+printf '%s run x\n' "$docker_cmd" > "$walk/node_modules/x/ignored.sh"
+set +e
+out=$(cd "$walk" && sh tools/guardrails/no-docker.sh 2>&1)
+code=$?
+set -e
+[ "$code" -eq 0 ] || fail "no-git clean tree: expected exit 0, got $code. output: $out"
+case $out in *"walk mode"*) ;; *) fail "no-git run did not use walk mode. output: $out" ;; esac
+printf 'jobs:\n  a:\n    steps:\n      - run: %s build .\n' "$docker_cmd" > "$walk/.circleci/config.yml"
+set +e
+out=$(cd "$walk" && sh tools/guardrails/no-docker.sh 2>&1)
+code=$?
+set -e
+[ "$code" -eq 1 ] || fail "no-git planted .circleci docker: expected exit 1, got $code. output: $out"
+case $out in *".circleci/config.yml"*) ;; *) fail "no-git output does not name .circleci/config.yml. output: $out" ;; esac
+
+echo "no-docker test: PASS (planted offenders fail, clean repository passes, no-git walk mode scans)"

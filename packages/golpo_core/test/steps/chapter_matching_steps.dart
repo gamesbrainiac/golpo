@@ -12,15 +12,21 @@ import 'package:test/test.dart'
         addTearDown,
         equals,
         expect,
+        greaterThan,
+        greaterThanOrEqualTo,
         hasLength,
         isEmpty,
         isFalse,
+        isNot,
         isNull,
         isTrue,
         lessThan;
 
 import '../support/chapter_matching_fixtures.dart';
+import '../support/companion_backup_device.dart';
 import '../support/companion_link_world.dart';
+import '../support/estimate_book_fixture.dart';
+import '../support/estimate_book_index.dart';
 import '../support/follow_rig.dart';
 import 'registry.dart';
 
@@ -153,6 +159,7 @@ ChapterAlignment _aligned(ScenarioContext ctx, String step) {
 
 /// Registers the `chapter-matching` steps.
 void registerChapterMatchingSteps(StepRegistry registry) {
+  _defineWholeBookSteps(registry);
   registry
     ..define(
       'an audiobook of {int} MP3 files without chapter metadata and a {int}-chapter text',
@@ -207,50 +214,6 @@ void registerChapterMatchingSteps(StepRegistry registry) {
       }
       expect(result.summary.orderOnly, isTrue);
     })
-    ..define(
-      'a one-file audiobook without chapters and a linked text',
-      (ctx, args) =>
-          _pending('a one-file audiobook without chapters and a linked text'),
-    )
-    ..define(
-      'the user turns on {string}',
-      (ctx, args) => _pending('the user turns on {string}'),
-    )
-    ..define(
-      'the reader follows by whole-book word proportion with the marker, and the choice is still on after restart',
-      (ctx, args) => _pending(
-        'the reader follows by whole-book word proportion with the marker, and the choice is still on after restart',
-      ),
-    )
-    ..define(
-      'the whole-book estimate is on',
-      (ctx, args) => _pending('the whole-book estimate is on'),
-    )
-    ..define(
-      'the user turns it off',
-      (ctx, args) => _pending('the user turns it off'),
-    )
-    ..define(
-      'the marker and auto-scroll stop and stored correction points are kept for later',
-      (ctx, args) => _pending(
-        'the marker and auto-scroll stop and stored correction points are kept for later',
-      ),
-    )
-    ..define(
-      'a one-file audiobook without chapters with the whole-book estimate on and far off',
-      (ctx, args) => _pending(
-        'a one-file audiobook without chapters with the whole-book estimate on and far off',
-      ),
-    )
-    ..define(
-      'the user taps a paragraph and chooses {string}',
-      (ctx, args) => _pending('the user taps a paragraph and chooses {string}'),
-    )
-    ..define(
-      'the estimate interpolates through that correction point',
-      (ctx, args) =>
-          _pending('the estimate interpolates through that correction point'),
-    )
     ..define(
       'audio chapters {string} to {string} and text chapters {string} to {string}',
       (ctx, args) {
@@ -714,4 +677,183 @@ final class _MatchRig {
     ctx.state[_key] = rig;
     return rig;
   }
+}
+
+// ---------------------------------------------------------------------------
+// The whole-book estimate (task 3.19)
+// ---------------------------------------------------------------------------
+
+/// A one-file audiobook without chapters, linked to a text: a real library
+/// database and link row, the fixture book's word index, a ten hour audio.
+final class _WholeBookWorld {
+  _WholeBookWorld(this.device) : index = estimateBookIndex(_manifest());
+
+  static Map<String, Object?> _manifest() => loadEstimateBookManifest();
+
+  final CompanionBackupDevice device;
+  final WordIndex index;
+  static const durationMs = 10 * 3600 * 1000;
+  late final flag = WholeBookEstimateStore(device.db);
+  late final points = CorrectionPointStore(device.db);
+
+  Future<ChapterEstimate> estimate([ChapterEstimateSource? source]) =>
+      (source ?? ChapterEstimateSource(device.db)).estimate(
+        bookId: 'x',
+        audioChapter: 0,
+        index: index,
+        origin: AudioChapterOrigin.wholeBook,
+        durationMs: durationMs,
+        textChapter: null,
+      );
+
+  int? farOffMs;
+  int? tappedChapter;
+  int? tappedBlock;
+}
+
+Future<_WholeBookWorld> _wholeBook(ScenarioContext ctx) async {
+  final existing = ctx.state['wholeBook.world'] as _WholeBookWorld?;
+  if (existing != null) return existing;
+  final device = CompanionBackupDevice();
+  addTearDown(device.close);
+  await device.book('x');
+  await device.link('x');
+  return ctx.state['wholeBook.world'] = _WholeBookWorld(device);
+}
+
+void _defineWholeBookSteps(StepRegistry registry) {
+  registry
+    ..define('a one-file audiobook without chapters and a linked text', (
+      ctx,
+      args,
+    ) async {
+      final w = await _wholeBook(ctx);
+      // Off by default, with no marker and no scroll.
+      expect(await w.flag.isOn('x'), isFalse);
+      final e = await w.estimate();
+      expect(e.kind, EstimateKind.none);
+      expect(e.reason, NoEstimateReason.wholeBookOff);
+    })
+    ..define('the user turns on {string}', (ctx, args) async {
+      final w = await _wholeBook(ctx);
+      expect(args[0], 'Estimate position over the whole book (rough)');
+      expect(await w.flag.set('x', on: true), isTrue);
+    })
+    ..define(
+      'the reader follows by whole-book word proportion with the marker, and '
+      'the choice is still on after restart',
+      (ctx, args) async {
+        final w = await _wholeBook(ctx);
+        // A restart: a second connection to the same database file.
+        final reopened = w.device.reopenDatabase();
+        addTearDown(reopened.close);
+        expect(await WholeBookEstimateStore(reopened).isOn('x'), isTrue);
+        final e = await w.estimate(ChapterEstimateSource(reopened));
+        expect(e.kind, EstimateKind.wholeBook);
+        final body = w.index.bodyWords;
+        for (final ms in [0, 1, 3600000, 18000000, 35999999, 36000000]) {
+          final word = proportionalWord(ms, _WholeBookWorld.durationMs, body);
+          final at = e.at(ms)!;
+          expect(at.word, word, reason: 'at $ms');
+          final where = w.index.locateBodyWord(word)!;
+          expect((at.chapter, at.block), (where.chapter, where.block));
+        }
+      },
+    )
+    ..define('the whole-book estimate is on', (ctx, args) async {
+      final w = await _wholeBook(ctx);
+      await w.flag.set('x', on: true);
+      // The listener has already corrected the estimate once.
+      final e = await w.estimate();
+      final word = e.firstWordOfBlock(2, 0);
+      expect(word, greaterThan(0));
+      final out = await w.points.add(
+        bookId: 'x',
+        audioChapter: 0,
+        audioMs: 3600000,
+        word: word,
+        chapter: BodyWordSpace(w.index),
+        durationMs: _WholeBookWorld.durationMs,
+      );
+      expect(out.status, CorrectionStatus.stored);
+    })
+    ..define('the user turns it off', (ctx, args) async {
+      final w = await _wholeBook(ctx);
+      expect(await w.flag.set('x', on: false), isTrue);
+    })
+    ..define(
+      'the marker and auto-scroll stop and stored correction points are kept '
+      'for later',
+      (ctx, args) async {
+        final w = await _wholeBook(ctx);
+        final e = await w.estimate();
+        expect(e.kind, EstimateKind.none);
+        expect(e.hasEstimate, isFalse);
+        expect(e.at(3600000), isNull);
+        expect(await w.points.pointsFor('x', 0), hasLength(1));
+        // Turning it on again finds the point where it was.
+        await w.flag.set('x', on: true);
+        final back = await w.estimate();
+        expect(back.at(3600000)!.chapter, 2);
+        expect(back.at(3600000)!.block, 0);
+      },
+    )
+    ..define(
+      'a one-file audiobook without chapters with the whole-book estimate on '
+      'and far off',
+      (ctx, args) async {
+        final w = await _wholeBook(ctx);
+        await w.flag.set('x', on: true);
+        final e = await w.estimate();
+        w.farOffMs = 2 * 3600000;
+        // The narrator is at chapter 4's second paragraph (list position 3); the estimate has
+        // the audio somewhere else entirely.
+        w.tappedChapter = 3;
+        w.tappedBlock = 1;
+        final off = e.at(w.farOffMs!)!;
+        expect((
+          off.chapter,
+          off.block,
+        ), isNot((w.tappedChapter, w.tappedBlock)));
+      },
+    )
+    ..define('the user taps a paragraph and chooses {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = await _wholeBook(ctx);
+      expect(args[0], "I'm hearing this");
+      final e = await w.estimate();
+      final word = e.firstWordOfBlock(w.tappedChapter!, w.tappedBlock!);
+      expect(word, greaterThan(0));
+      final out = await w.points.add(
+        bookId: 'x',
+        audioChapter: 0,
+        audioMs: w.farOffMs!,
+        word: word,
+        chapter: BodyWordSpace(w.index),
+        durationMs: _WholeBookWorld.durationMs,
+      );
+      expect(out.status, CorrectionStatus.stored);
+    })
+    ..define('the estimate interpolates through that correction point', (
+      ctx,
+      args,
+    ) async {
+      final w = await _wholeBook(ctx);
+      final e = await w.estimate();
+      expect(e.kind, EstimateKind.wholeBook);
+      expect(e.points, 1);
+      final at = e.at(w.farOffMs!)!;
+      expect((at.chapter, at.block), (w.tappedChapter, w.tappedBlock));
+      // Later audio interpolates from there to the end of the body.
+      final end = e.at(_WholeBookWorld.durationMs)!;
+      expect(end.word, w.index.bodyWords);
+      var last = 0;
+      for (var ms = 0; ms <= _WholeBookWorld.durationMs; ms += 600000) {
+        final word = e.at(ms)!.word;
+        expect(word, greaterThanOrEqualTo(last));
+        last = word;
+      }
+    });
 }

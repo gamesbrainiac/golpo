@@ -42,7 +42,7 @@ case $out in *"never starts or changes"*) ;; *) fail "down machine message: $out
 # 3. image missing or unlabelled, stale label: builds; matching label: does not.
 for label in "" "<no value>" "deadbeef"; do
   reset; PATH="$tmp/bin:$PATH" FAKE_PODMAN_LABEL="$label" sh "$root/tools/container/ensure-image.sh" >/dev/null 2>&1
-  grep -q '^build -t golpo-dev .*--label dev.golpo.inputs-hash='"$want" "$log" || fail "no build for label '$label'"
+  grep -q '^build --format docker -t golpo-dev .*--label dev.golpo.inputs-hash='"$want" "$log" || fail "no build for label '$label'"
 done
 reset; PATH="$tmp/bin:$PATH" FAKE_PODMAN_LABEL="$want" sh "$root/tools/container/ensure-image.sh" >/dev/null 2>&1
 ! grep -q '^build' "$log" || fail "rebuilt a current image"

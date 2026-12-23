@@ -530,6 +530,11 @@ agents:
   txt-230: { model: sonnet, role: builder }
   txt-318: { model: sonnet, role: builder }
   txt-319: { model: sonnet, role: builder }
+  fnd-307: { model: sonnet, role: builder }
+  txt-320: { model: sonnet, role: builder }
+  plg-621: { model: sonnet, role: builder }
+  txt-130: { model: haiku, role: builder }
+  srd-217: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -984,17 +989,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-307 Add `build-android` and `container-build-android` targets producing a debug APK, with the output path defined once in `tools/versions.env` as `APK_DEBUG_PATH`
-status: backlog
+status: doing
+agent: fnd-307
+lease: 2026-12-23T07:47:34Z
 depends: FND-304, FND-104
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-23T07:02:34Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] "Building the APK" scenario passes and the APK exists at `app/build/app/outputs/flutter-apk/app-debug.apk`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T07:02:10Z fnd-307: claimed
+- 2026-12-23T07:02:34Z fnd-307: heartbeat
 
 ### FND-308 Add `build-ios` target for an unsigned simulator build with a non-macOS guard
 status: backlog
@@ -13424,36 +13436,49 @@ Log:
 - 2026-12-23T06:54:14Z txt-318: done
 
 ### TXT-319 Extend `PositionMap` with piecewise-linear interpolation through correction points and the opt-in whole-book mode (off by default, per-book flag stored with the link in the 1.2 column) for a one-file audiobook without chapters, with the very short chapter rule
-status: doing
+status: done
 agent: txt-319
-lease: 2026-12-23T07:42:07Z
 depends: TXT-318, TXT-306
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T06:57:07Z
+updated: 2026-12-23T07:33:29Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/position/piecewise_test.dart passes for zero, one and many points and the no-chapters case
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/position/piecewise_test.dart passes for zero, one and many points and the no-chapters case
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T06:57:07Z txt-319: claimed
+- 2026-12-23T07:18:36Z txt-319: heartbeat
+- 2026-12-23T07:20:24Z txt-319: heartbeat
+- 2026-12-23T07:33:28Z txt-319: claimed
+- 2026-12-23T07:33:29Z txt-319: checked acceptance item 1
+- 2026-12-23T07:33:29Z txt-319: checked acceptance item 2
+- 2026-12-23T07:33:29Z txt-319: piecewise map, very short rule, whole-book estimate, facade; 5 scenarios green
+- 2026-12-23T07:33:29Z txt-319: done
 
 ### TXT-320 Implement `AutoScrollPolicy` (dead band, minimum interval, no backward scroll for small seeks, reduced-motion jump) and stop auto-scroll whenever `TextFollowController` is free
-status: backlog
+status: doing
+agent: txt-320
+lease: 2026-12-23T08:20:58Z
 depends: TXT-319, TXT-310
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T07:35:58Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/position/scroll_policy_test.dart passes with fake clocks and seeks, and follow_test.dart still passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T07:35:48Z txt-320: claimed
+- 2026-12-23T07:35:58Z txt-320: heartbeat
 
 ### TXT-321 Build the margin marker and the "Estimated position" indicator in `app/lib/features/player/text/`, wire the auto-scroll controller in portrait and landscape and the on and off states of the "Estimated position" toggle including re-engaging when switching Cover and back to Text
 status: backlog
@@ -15584,17 +15609,19 @@ Log:
 - 2026-12-23T04:39:09Z txt-229: done
 
 ### FND-714 Add .circleci/config.yml running make container-check with podman on a native amd64 machine executor on every push, with image layer caching; fix or mark the Linux-only test differences; verify: static test on the config, first pushed run green (owner-run); model sonnet; owner decision 2026-12-23
-status: doing
+status: done
 agent: fnd-714
-lease: 2026-12-23T07:03:39Z
 depends: FND-303
 group: bootstrap-foundation
-updated: 2026-12-23T06:18:39Z
+updated: 2026-12-23T07:48:50Z
 
 Log:
 - 2026-12-23T05:31:53Z lead: added by lead
 - 2026-12-23T05:33:27Z fnd-714: claimed
 - 2026-12-23T06:18:39Z fnd-714: heartbeat
+- 2026-12-23T07:17:48Z fnd-714: heartbeat
+- 2026-12-23T07:48:50Z fnd-714: CI tests, golden skip off macOS, gzip/xargs/npm-cache fixes, docker-format build; gate green
+- 2026-12-23T07:48:50Z fnd-714: done
 
 ### TXT-230 Fix the reader landing too early when re-landing on a character deep inside a paragraph taller than the viewport (rotation, width or appearance change); restore the 600 pt fling in layout_test.dart; model sonnet
 status: done
@@ -15610,4 +15637,44 @@ Log:
 - 2026-12-23T06:07:23Z txt-230: heartbeat
 - 2026-12-23T06:24:11Z txt-230: reader lands on exact line in tall paragraphs; 600pt fling restored
 - 2026-12-23T06:24:11Z txt-230: done
+
+### FND-715 Rewrite bootstrap-foundation tasks 7.1 to 7.13 and any other text naming GitHub Actions for CircleCI; verify: no openspec line names GitHub Actions except as history, openspec validate and make trace pass; model sonnet; owner decision 2026-12-23
+status: backlog
+depends: FND-714
+group: bootstrap-foundation
+updated: 2026-12-23T07:38:56Z
+
+Log:
+- 2026-12-23T07:38:56Z lead: added by lead
+
+### PLG-621 Cancel a plugin in-progress downloads when it is removed and say so in the remove confirmation; verify: remove_cancels_downloads_test.dart; model sonnet; owner decision 2026-12-23
+status: doing
+agent: plg-621
+lease: 2026-12-23T08:25:31Z
+depends: PLG-620
+group: add-plugin-runtime
+updated: 2026-12-23T07:40:31Z
+
+Log:
+- 2026-12-23T07:38:57Z lead: added by lead
+- 2026-12-23T07:40:26Z plg-621: claimed
+- 2026-12-23T07:40:31Z plg-621: heartbeat
+
+### SRD-217 Add Clear acquisition history to Settings with a confirmation; history excluded from backups; verify: clear_acquisition_history_test.dart; model haiku; owner decision 2026-12-23
+status: backlog
+depends: SRD-216
+group: add-search-and-downloads
+updated: 2026-12-23T07:38:57Z
+
+Log:
+- 2026-12-23T07:38:57Z lead: added by lead
+
+### TXT-130 Reset the whole-book estimate flag when an unlinked text is linked to a different audiobook; verify: unlink_preserve_test.dart both cases; model haiku
+status: backlog
+depends: TXT-319,TXT-126
+group: add-companion-texts
+updated: 2026-12-23T07:38:57Z
+
+Log:
+- 2026-12-23T07:38:57Z lead: added by lead
 

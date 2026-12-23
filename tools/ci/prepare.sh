@@ -14,3 +14,5 @@ find . \( -name node_modules -o -name .dart_tool -o -name build \) -prune -o -na
   echo "ci: npm ci in $d"
   npm --prefix "$d" ci --no-audit --no-fund --loglevel=error
 done
+# The offline Plugin SDK scenarios (make bdd) read their dependencies from the npm cache.
+sh tools/ci/warm-npm-cache.sh

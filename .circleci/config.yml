@@ -74,6 +74,11 @@ jobs:
             runuser -u golpo -- env HOME=/home/golpo make check 2>&1 | tee /tmp/golpo-ci/check.log
 
       - run:
+          name: Collect the BDD result file
+          when: always
+          command: cp build/bdd/results.json /tmp/golpo-ci/bdd-results.json || true
+
+      - run:
           name: Result lines
           when: always
           command: |
