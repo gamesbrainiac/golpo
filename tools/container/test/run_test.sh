@@ -47,6 +47,19 @@ done
 reset; PATH="$tmp/bin:$PATH" FAKE_PODMAN_LABEL="$want" sh "$root/tools/container/ensure-image.sh" >/dev/null 2>&1
 ! grep -q '^build' "$log" || fail "rebuilt a current image"
 
+# 3b. GOLPO_CONTAINER_NO_BUILD=1: missing or stale image fails without building; current image is fine.
+for label in "" "deadbeef"; do
+  reset
+  if out=$(PATH="$tmp/bin:$PATH" GOLPO_CONTAINER_NO_BUILD=1 FAKE_PODMAN_LABEL="$label" sh "$root/tools/container/ensure-image.sh" 2>&1); then fail "NO_BUILD built or passed for label '$label'"; fi
+  case $out in *"forbids building"*) ;; *) fail "NO_BUILD message: $out" ;; esac
+  ! grep -q '^build' "$log" || fail "NO_BUILD still built"
+done
+PATH="$tmp/bin:$PATH" GOLPO_CONTAINER_NO_BUILD=1 FAKE_PODMAN_LABEL="$want" sh "$root/tools/container/ensure-image.sh" >/dev/null 2>&1 || fail "NO_BUILD failed on a current image"
+
+# 3c. the scenario steps are opt-in and set NO_BUILD.
+grep -q "GOLPO_CONTAINER_SCENARIOS" "$root/tools/test/steps/dev-environment.steps.js" || fail "scenario is not opt-in"
+grep -q "GOLPO_CONTAINER_NO_BUILD: '1'" "$root/tools/test/steps/dev-environment.steps.js" || fail "scenario does not forbid builds"
+
 # 4. run.sh: container flags, allowlisted environment only, docker never called.
 reset
 PATH="$tmp/bin:$PATH" FAKE_PODMAN_LABEL="$want" GOLPO_CHECK_STEPS=trace SECRET_TOKEN=hunter2 \

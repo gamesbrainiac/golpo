@@ -90,7 +90,7 @@ fake-range-server-down: ## Stop and remove the fake range server container
 # --- fake range server container (SRD-301, podman only) END ---
 
 # --- dev container targets (FND-304, podman only) BEGIN ---
-.PHONY: container-build container-check container-shell container-clean
+.PHONY: container-build container-check container-shell container-clean container-smoke
 
 container-build: ## Build the golpo-dev image with podman when missing or out of date
 	sh tools/container/ensure-image.sh
@@ -103,6 +103,9 @@ container-shell: ## Open a shell in the golpo-dev container on a copy of the wor
 
 container-clean: ## Remove this working tree's golpo-work-* volume (podman)
 	sh tools/container/clean.sh
+
+container-smoke: ## Run the opt-in "Containerised check on a clean host" scenario (needs podman and the built image)
+	GOLPO_CONTAINER_SCENARIOS=1 npm --prefix tools test -- --name "Containerised check on a clean host"
 
 # container-<target> runs `make <target>` in the container, e.g. make container-format
 container-%:

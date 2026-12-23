@@ -69,9 +69,10 @@ about 4.2 GB, and a build needs roughly 15 GB free in the podman machine at its 
 | `make container-check` | `make check` inside the container. The exit code of the inner command is the exit code of make. |
 | `make container-<target>` | `make <target>` inside the container, for example `make container-format`, `make container-test`. |
 | `make container-shell` | A bash shell in the container on a copy of the working tree. |
+| `make container-smoke` | Runs the `@host` scenario "Containerised check on a clean host" (a real `make container-check` limited to the `trace` step, with builds forbidden). It is opt-in (`GOLPO_CONTAINER_SCENARIOS=1`) and skipped, with a message, in every normal `make check`/`make bdd`, because each run needs a work volume and dependency install. Run it on demand locally; enable it in CI on a native amd64 runner. |
 | `make container-clean` | Removes this working tree's `golpo-work-*` volume (and only that). |
 
-Every target ensures the image first. Only `podman` is ever called. When podman is missing, or its
+Every target ensures the image first (`GOLPO_CONTAINER_NO_BUILD=1` turns a missing or stale image into an error instead of a build; the smoke scenario sets it). Only `podman` is ever called. When podman is missing, or its
 engine is unreachable (on macOS: `podman machine start` has not been run), the target stops with a
 clear message; make never starts, creates or changes the podman machine.
 

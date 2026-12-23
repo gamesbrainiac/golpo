@@ -14,9 +14,15 @@ const SLOW = { timeout: 15 * 60 * 1000 };
 
 const podman = (...args) => spawnSync('podman', args, { encoding: 'utf8' });
 const make = (target, env) =>
-  spawnSync('make', [target], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, ...env } });
+  spawnSync('make', [target], { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: { ...process.env, GOLPO_CONTAINER_NO_BUILD: '1', ...env } });
 
 Before({ tags: '@host and @dev-environment' }, function () {
+  // Opt-in: each run copies the tree into a per-worktree volume and installs dependencies under
+  // emulation, so it must not run in every host gate. Enable with `make container-smoke`.
+  if (process.env.GOLPO_CONTAINER_SCENARIOS !== '1') {
+    process.stderr.write('dev-environment: skipped, opt-in scenario; run make container-smoke (GOLPO_CONTAINER_SCENARIOS=1) to enable\n');
+    return 'skipped';
+  }
   // Skip, loudly, where the container cannot run at all (no podman, machine stopped, no image yet).
   const info = podman('info');
   if (info.error || info.status !== 0) {
