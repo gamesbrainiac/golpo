@@ -18,6 +18,11 @@ fail() { echo "containerfile test: FAIL: $*" >&2; exit 1; }
 grep -q '^COPY tools/versions.env' "$cf" || fail "Containerfile does not copy tools/versions.env"
 grep -Eq '^FROM .*@sha256:[0-9a-f]{64}' "$cf" || fail "base image is not pinned by digest"
 
+# SHELL (strict bash for every RUN) is only honoured in the docker image format: build.sh must pass it.
+grep -Eq '^SHELL \["/bin/bash", "-euo", "pipefail", "-c"\]' "$cf" || fail "Containerfile lost its strict SHELL line"
+grep -Eq 'podman build .*--format docker' "$root/tools/container/build.sh" || fail "build.sh does not build with --format docker (SHELL would be ignored)"
+if grep -rn 'podman build' "$root/Makefile" "$root/tools/container" --include=Makefile --include='*.sh' 2>/dev/null | grep -v 'build.sh' | grep -v '^[^:]*:[0-9]*:#' | grep -v test/ | grep -q .; then fail "something builds golpo-dev outside build.sh"; fi
+
 # No version literal: values of the *_VERSION keys and the SDK numbers must not appear in the file.
 for key in FLUTTER_VERSION DART_VERSION NODE_VERSION LEFTHOOK_VERSION GITLEAKS_VERSION ANDROID_BUILD_TOOLS ANDROID_CMDLINE_TOOLS; do
   value=$(sed -n "s/^$key=//p" "$env")

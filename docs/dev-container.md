@@ -7,9 +7,11 @@ Podman only; never docker.
 ## Build
 
 ```sh
-podman build -t golpo-dev .       # or: tools/container/build.sh
+tools/container/build.sh          # = make container-build; podman build --format docker
 podman run --rm golpo-dev flutter --version
 ```
+
+Build only through this script: the Containerfile's `SHELL ["/bin/bash", "-euo", "pipefail", "-c"]` is honoured only in the docker image format (`--format docker`); podman's default OCI format ignores it with a warning and every `RUN` would run under plain `sh` without `-e`/`pipefail`.
 
 The first build downloads several GB. Re-builds reuse the layers.
 
