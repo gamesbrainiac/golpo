@@ -13343,25 +13343,28 @@ Log:
 - 2026-12-23T04:41:21Z txt-315: done
 
 ### TXT-316 Build the word-offset index at link time in `packages/golpo_core/lib/src/companion/position/word_index.dart`: counted words per block and chapter, front and back matter excluded, stored as `chapters/words.json` with the link and rebuilt with the cache
-status: doing
+status: done
 agent: txt-316
-lease: 2026-12-23T05:54:15Z
 depends: TXT-315, TXT-303, TXT-210
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T05:09:15Z
+updated: 2026-12-23T05:22:37Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/position/word_index_test.dart passes including cache rebuild
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/position/word_index_test.dart passes including cache rebuild
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T04:45:17Z txt-316: claimed
 - 2026-12-23T04:45:17Z txt-316: heartbeat
 - 2026-12-23T05:09:15Z txt-316: heartbeat
+- 2026-12-23T05:22:36Z txt-316: checked acceptance item 1
+- 2026-12-23T05:22:36Z txt-316: checked acceptance item 2
+- 2026-12-23T05:22:36Z txt-316: word index built at link; words.json; chapter-matching registered in trace
+- 2026-12-23T05:22:37Z txt-316: done
 
 ### TXT-317 Implement the proportional mapping and its inverse in `position_map.dart` as pure Dart with binary search, independent of speed, with property-based tests for monotonicity, clamping and round trip within one block
 status: backlog
