@@ -532,6 +532,9 @@ agents:
   txt-319: { model: sonnet, role: builder }
   fnd-307: { model: sonnet, role: builder }
   txt-320: { model: sonnet, role: builder }
+  plg-621: { model: sonnet, role: builder }
+  txt-130: { model: haiku, role: builder }
+  srd-217: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -15606,18 +15609,19 @@ Log:
 - 2026-12-23T04:39:09Z txt-229: done
 
 ### FND-714 Add .circleci/config.yml running make container-check with podman on a native amd64 machine executor on every push, with image layer caching; fix or mark the Linux-only test differences; verify: static test on the config, first pushed run green (owner-run); model sonnet; owner decision 2026-12-23
-status: doing
+status: done
 agent: fnd-714
-lease: 2026-12-23T08:02:48Z
 depends: FND-303
 group: bootstrap-foundation
-updated: 2026-12-23T07:17:48Z
+updated: 2026-12-23T07:48:50Z
 
 Log:
 - 2026-12-23T05:31:53Z lead: added by lead
 - 2026-12-23T05:33:27Z fnd-714: claimed
 - 2026-12-23T06:18:39Z fnd-714: heartbeat
 - 2026-12-23T07:17:48Z fnd-714: heartbeat
+- 2026-12-23T07:48:50Z fnd-714: CI tests, golden skip off macOS, gzip/xargs/npm-cache fixes, docker-format build; gate green
+- 2026-12-23T07:48:50Z fnd-714: done
 
 ### TXT-230 Fix the reader landing too early when re-landing on a character deep inside a paragraph taller than the viewport (rotation, width or appearance change); restore the 600 pt fling in layout_test.dart; model sonnet
 status: done
@@ -15644,13 +15648,17 @@ Log:
 - 2026-12-23T07:38:56Z lead: added by lead
 
 ### PLG-621 Cancel a plugin in-progress downloads when it is removed and say so in the remove confirmation; verify: remove_cancels_downloads_test.dart; model sonnet; owner decision 2026-12-23
-status: backlog
+status: doing
+agent: plg-621
+lease: 2026-12-23T08:25:31Z
 depends: PLG-620
 group: add-plugin-runtime
-updated: 2026-12-23T07:38:57Z
+updated: 2026-12-23T07:40:31Z
 
 Log:
 - 2026-12-23T07:38:57Z lead: added by lead
+- 2026-12-23T07:40:26Z plg-621: claimed
+- 2026-12-23T07:40:31Z plg-621: heartbeat
 
 ### SRD-217 Add Clear acquisition history to Settings with a confirmation; history excluded from backups; verify: clear_acquisition_history_test.dart; model haiku; owner decision 2026-12-23
 status: backlog
