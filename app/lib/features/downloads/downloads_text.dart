@@ -236,6 +236,14 @@ abstract final class DownloadsText {
         'downloading.',
     'auth-required': 'Sign in to the source to continue.',
     'not-entitled': 'You no longer have access to this title.',
+    // A plugin without an account (add-librivox-debrid task 2.3). Task 2.8
+    // draws the "Plugin settings" button; the not-entitled sentence names
+    // the plugin there.
+    'plugin-settings-auth-required': PluginSettingsFixStrings.checkSettings,
+    'plugin-settings-not-entitled':
+        'This plugin could not prepare this download. Its activity log says '
+        'why.',
+    'plugin-settings-network': PluginSettingsFixStrings.networkAttention,
   };
 
   /// What went wrong: a sentence for [item]'s code; codes the app does not

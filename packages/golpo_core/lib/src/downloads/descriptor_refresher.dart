@@ -37,6 +37,7 @@ import '../plugins/contracts/download_descriptor.dart';
 import '../search/cancel_token.dart';
 import 'download_limits.dart';
 import 'download_models.dart';
+import 'plugin_settings_fix.dart';
 
 /// Why the plugin gave no descriptor.
 enum DescriptorFetchError {
@@ -75,9 +76,22 @@ final class DescriptorFetched extends DescriptorFetch {
 
 /// No descriptor, for [error].
 final class DescriptorFetchFailed extends DescriptorFetch {
-  const DescriptorFetchFailed(this.error);
+  const DescriptorFetchFailed(
+    this.error, {
+    this.pluginHasAccount = true,
+    this.pluginNetworkError = false,
+  });
 
   final DescriptorFetchError error;
+
+  /// Whether the plugin declares the `account` capability. False selects the
+  /// "Plugin settings" fixes ([PluginSettingsFailure]); the default keeps
+  /// the sign-in handling.
+  final bool pluginHasAccount;
+
+  /// The failure was the plugin's own `network` error ([error] is then
+  /// [DescriptorFetchError.transient] or [DescriptorFetchError.offline]).
+  final bool pluginNetworkError;
 
   @override
   String toString() => 'DescriptorFetchFailed(${error.name})';
@@ -169,6 +183,30 @@ enum RefreshAttention {
 
   /// `getDownload` kept failing or the plugin cannot be called.
   failed('refresh-failed', 'retry', 'Could not renew the download link'),
+
+  /// A plugin without an account: its `getDownload` says `auth-required`
+  /// (its key or route needs fixing in its settings).
+  settingsAuth(
+    'plugin-settings-auth-required',
+    PluginSettingsAttentionFix.settingsOnly,
+    PluginSettingsFixStrings.checkSettings,
+  ),
+
+  /// A plugin without an account: `not-entitled`. The sentence needs the
+  /// plugin's name; this is the nameless form, see
+  /// [PluginSettingsFixStrings.couldNotPrepare].
+  settingsNotEntitled(
+    'plugin-settings-not-entitled',
+    PluginSettingsAttentionFix.retryAndSettings,
+    'This plugin could not prepare this download. Its activity log says why.',
+  ),
+
+  /// A plugin without an account: its own `network` error kept happening.
+  settingsNetwork(
+    'plugin-settings-network',
+    PluginSettingsAttentionFix.retryAndSettings,
+    PluginSettingsFixStrings.networkAttention,
+  ),
 
   /// The entry used up [DownloadLimits.maxDescriptorRefreshes] this run.
   limit('refresh-limit', 'retry', 'Could not renew the download link');
@@ -363,12 +401,24 @@ final class DescriptorRefresher {
               expiresAt: descriptor.expiresAt,
             ),
           );
-        case DescriptorFetchFailed(:final error):
+        case DescriptorFetchFailed(
+          :final error,
+          :final pluginHasAccount,
+          :final pluginNetworkError,
+        ):
           switch (error) {
             case DescriptorFetchError.authRequired:
-              return const RefreshNeedsAttention(RefreshAttention.signIn);
+              return RefreshNeedsAttention(
+                pluginHasAccount
+                    ? RefreshAttention.signIn
+                    : RefreshAttention.settingsAuth,
+              );
             case DescriptorFetchError.notEntitled:
-              return const RefreshNeedsAttention(RefreshAttention.notEntitled);
+              return RefreshNeedsAttention(
+                pluginHasAccount
+                    ? RefreshAttention.notEntitled
+                    : RefreshAttention.settingsNotEntitled,
+              );
             case DescriptorFetchError.refused:
               return const RefreshNeedsAttention(RefreshAttention.failed);
             case DescriptorFetchError.offline when offline != null && offline():
@@ -376,7 +426,11 @@ final class DescriptorRefresher {
               return const RefreshWaitOffline();
             case DescriptorFetchError.offline || DescriptorFetchError.transient:
               if (state.count >= DownloadLimits.maxDescriptorRefreshes) {
-                return const RefreshNeedsAttention(RefreshAttention.failed);
+                return RefreshNeedsAttention(
+                  !pluginHasAccount && pluginNetworkError
+                      ? RefreshAttention.settingsNetwork
+                      : RefreshAttention.failed,
+                );
               }
               await _wait(DownloadLimits.descriptorRefreshRetryDelay, cancel);
           }

@@ -30,9 +30,19 @@ final class FakeDescriptorSource implements DescriptorSource {
     ..add(DescriptorFetched(descriptor));
 
   /// Fails with [error] from now on.
-  void failWith(DescriptorFetchError error) => answers
+  void failWith(
+    DescriptorFetchError error, {
+    bool pluginHasAccount = true,
+    bool pluginNetworkError = false,
+  }) => answers
     ..clear()
-    ..add(DescriptorFetchFailed(error));
+    ..add(
+      DescriptorFetchFailed(
+        error,
+        pluginHasAccount: pluginHasAccount,
+        pluginNetworkError: pluginNetworkError,
+      ),
+    );
 
   @override
   Future<DescriptorFetch> fetch(DownloadEntry entry, CancelToken cancel) async {

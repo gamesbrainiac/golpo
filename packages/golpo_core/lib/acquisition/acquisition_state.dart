@@ -471,6 +471,7 @@ final class AcquisitionDownload extends AcquisitionState {
     DownloadDescriptorRejected() => 'download-rejected',
     DownloadPreparing() => 'download-preparing',
     DownloadPrepareTooLong() => 'download-prepare-too-long',
+    DownloadNeedsPluginSettings() => 'download-plugin-settings',
     DownloadPrepareCancelled() => 'download-prepare-cancelled',
   };
 
@@ -481,6 +482,7 @@ final class AcquisitionDownload extends AcquisitionState {
     DownloadDescriptorRejected(:final message) => message,
     DownloadPreparing() => DownloadStartStrings.preparing,
     DownloadPrepareTooLong() => DownloadStartStrings.takingLonger,
+    DownloadNeedsPluginSettings(:final failure) => failure.message(pluginName),
     // Never shown: the controller shows [AcquisitionEntitled] after Cancel.
     DownloadPrepareCancelled() => '',
   };

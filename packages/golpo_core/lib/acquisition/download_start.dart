@@ -142,6 +142,28 @@ final class DownloadPrepareCancelled extends DownloadStartOutcome {
   const DownloadPrepareCancelled();
 }
 
+/// A plugin WITHOUT the `account` capability failed `getDownload` with
+/// `auth-required`, `not-entitled` or `network` (add-librivox-debrid task
+/// 2.3). Nothing was queued. The screen shows [PluginSettingsFailure.message]
+/// and a button per [PluginSettingsFailure.fixes]: "Try again" calls
+/// [DownloadStarter.start] again, "Plugin settings" opens the plugin's detail
+/// screen. Plugins with an account never get this outcome.
+final class DownloadNeedsPluginSettings extends DownloadStartOutcome {
+  const DownloadNeedsPluginSettings(this.failure, {this.reason});
+
+  final PluginSettingsFailure failure;
+  final String? reason;
+
+  /// The taxonomy word of the failure.
+  String get code => failure.code;
+
+  /// The buttons, in order.
+  List<PluginSettingsFix> get fixes => failure.fixes;
+
+  /// The host sentence for [pluginName]; never plugin text.
+  String message(String pluginName) => failure.message(pluginName);
+}
+
 /// What the descriptor call said.
 sealed class StartDescriptorResult {
   const StartDescriptorResult();
@@ -158,9 +180,19 @@ final class StartDescriptorFetched extends StartDescriptorResult {
 /// The call failed. [code] and [reason] are the plugin error taxonomy; see
 /// [isDescriptorRejection].
 final class StartDescriptorFailed extends StartDescriptorResult {
-  const StartDescriptorFailed(this.code, {this.reason, this.retryAfterSeconds});
+  const StartDescriptorFailed(
+    this.code, {
+    this.reason,
+    this.retryAfterSeconds,
+    this.pluginHasAccount = true,
+  });
 
   final String code;
+
+  /// Whether the plugin declares the `account` capability. False selects the
+  /// "Plugin settings" outcomes ([DownloadNeedsPluginSettings]); the default
+  /// keeps today's.
+  final bool pluginHasAccount;
   final String? reason;
 
   /// The plugin's retry time of a `rate-limited` failure, when it gave one.
@@ -321,7 +353,9 @@ final class AcquisitionEnqueuer implements DownloadStarter {
   /// need a title text use [bookTitles].
   Future<void> retryAll(Map<PluginTitle, String> bookTitles) async {
     for (final entry in bookTitles.entries) {
-      if (_status[_key(entry.key)] is DownloadWillRetry) {
+      final last = _status[_key(entry.key)];
+      if (last is DownloadWillRetry ||
+          (last is DownloadNeedsPluginSettings && last.code == 'network')) {
         await start(entry.key, bookTitle: entry.value);
       }
     }
@@ -413,7 +447,18 @@ final class AcquisitionEnqueuer implements DownloadStarter {
   ) async {
     final DownloadDescriptor descriptor;
     switch (fetched) {
-      case StartDescriptorFailed(:final code, :final reason):
+      case StartDescriptorFailed(
+        :final code,
+        :final reason,
+        :final pluginHasAccount,
+      ):
+        final settings = PluginSettingsFailure.of(
+          code,
+          pluginHasAccount: pluginHasAccount,
+        );
+        if (settings != null) {
+          return DownloadNeedsPluginSettings(settings, reason: reason);
+        }
         return isDescriptorRejection(code, reason)
             ? DownloadDescriptorRejected(
                 reason ?? DownloadLimits.rejectionCode,

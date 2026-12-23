@@ -597,6 +597,7 @@ final class AcquisitionController {
         s is AcquisitionEntitled ||
         (s is AcquisitionDownload &&
             (s.outcome is DownloadWillRetry ||
+                s.outcome is DownloadNeedsPluginSettings ||
                 s.outcome is DownloadPrepareTooLong)) ||
         (s is AcquisitionReady &&
             (s.decision.action is DownloadOwnedAction ||

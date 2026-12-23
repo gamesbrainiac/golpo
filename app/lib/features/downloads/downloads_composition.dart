@@ -92,7 +92,18 @@ abstract interface class DownloadsPluginSide {
 /// The plugin side over a running [PluginHost].
 final class HostDownloadsPluginSide implements DownloadsPluginSide {
   HostDownloadsPluginSide(this._host)
-    : descriptors = GatewayDescriptorSource(_host.gateway);
+    : descriptors = GatewayDescriptorSource(
+        _host.gateway,
+        hasAccount: (id) async => _hasAccount(_host, id),
+      );
+
+  /// Whether the plugin declares the `account` capability; true when it is
+  /// not found (today's handling).
+  static Future<bool> _hasAccount(PluginHost host, String pluginId) async {
+    final record = await host.installed.byId(pluginId);
+    return record == null ||
+        record.manifest.capabilities.contains(PluginCapability.account);
+  }
 
   final PluginHost _host;
 
@@ -129,6 +140,8 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
         reason: error.reason,
         // A `rate-limited` retry time starts "Preparing download".
         retryAfterSeconds: error.retryAfterSeconds,
+        // A plugin without an account is fixed in its settings.
+        pluginHasAccount: await _hasAccount(_host, title.pluginId),
       ),
     };
   }

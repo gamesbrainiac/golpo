@@ -48,9 +48,32 @@ DescriptorFetchError descriptorFetchErrorFor(GatewayError error) =>
 
 /// Asks the entry's plugin for a fresh descriptor through the gateway.
 final class GatewayDescriptorSource implements DescriptorSource {
-  GatewayDescriptorSource(this._gateway);
+  GatewayDescriptorSource(this._gateway, {this.hasAccount});
 
   final PluginGateway _gateway;
+
+  /// Whether a plugin declares the `account` capability. Without it every
+  /// plugin counts as having one (today's sign-in handling).
+  final Future<bool> Function(String pluginId)? hasAccount;
+
+  /// A failure of [error], carrying what the refresh needs to choose the
+  /// "Plugin settings" fixes of a plugin without an account.
+  Future<DescriptorFetchFailed> _failed(
+    String pluginId,
+    GatewayError error,
+  ) async {
+    var account = true;
+    try {
+      account = await hasAccount?.call(pluginId) ?? true;
+    } on Object {
+      account = true;
+    }
+    return DescriptorFetchFailed(
+      descriptorFetchErrorFor(error),
+      pluginHasAccount: account,
+      pluginNetworkError: error.code == GatewayErrorCode.network,
+    );
+  }
 
   @override
   Future<DescriptorFetch> fetch(DownloadEntry entry, CancelToken cancel) async {
@@ -65,9 +88,7 @@ final class GatewayDescriptorSource implements DescriptorSource {
     );
     return switch (result) {
       GatewaySuccess(:final value) => DescriptorFetched(value),
-      GatewayFailure(:final error) => DescriptorFetchFailed(
-        descriptorFetchErrorFor(error),
-      ),
+      GatewayFailure(:final error) => await _failed(entry.pluginId, error),
     };
   }
 
