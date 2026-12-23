@@ -21,8 +21,8 @@ context: |
     Because the code repository is private, binaries and the AltStore source are published
     from a separate public releases repository, `gamesbrainiac/golpo-releases` (fixed: the
     AltStore source address cannot change later). Open flavour id suffix `.open`, display
-    name "Golpo Open". Release provenance is signed with an owner-held key now, moving to
-    GitHub attestations when they are available for the code repository. A lost Android
+    name "Golpo Open". Release provenance is signed with an owner-held key. No hosted
+    attestations for now (owner decision 2026-12-23); the release pipeline keeps a seam for them. A lost Android
     signing key means a new app id (accepted); pre-release tags are published but ignored
     by the in-app update check.
   - Manifest-link install (open flavour only): a plugin can also be installed from a link
