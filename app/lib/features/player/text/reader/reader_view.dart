@@ -8,8 +8,11 @@ import 'package:golpo/features/player/text/reader/reader_blocks.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
+import 'package:golpo/features/player/text/reader/reader_marker.dart';
+import 'package:golpo/features/player/text/reader/reader_placement.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart';
+import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -59,8 +62,19 @@ ValueKey<String> readerBlockKey(int globalIndex) =>
 
 /// Drives a [ReaderView] from outside (the chrome's contents list, follow
 /// mode) and tells what it is showing.
-class ReaderController extends ChangeNotifier {
+class ReaderController extends ChangeNotifier implements ReaderPlacer {
   _ReaderViewState? _state;
+
+  /// Where the margin marker is drawn (null: nowhere). Listened to by the
+  /// marker layer of each row, so moving it never rebuilds the text.
+  final ValueNotifier<ReaderMarker?> markerListenable =
+      ValueNotifier<ReaderMarker?>(null);
+
+  @override
+  void dispose() {
+    markerListenable.dispose();
+    super.dispose();
+  }
 
   /// Whether the internal Back stack has an entry.
   bool get canGoBack => _state?._back.isNotEmpty ?? false;
@@ -69,6 +83,7 @@ class ReaderController extends ChangeNotifier {
   int? get currentChapter => _state?._currentChapter;
 
   /// Whether the text is laid out and showing content (a jump can land).
+  @override
   bool get isReady {
     final s = _state;
     return s != null && s._ready && !s._empty && !s._bootFailed;
@@ -93,6 +108,35 @@ class ReaderController extends ChangeNotifier {
 
   /// Returns to the place before the last followed link, if any.
   Future<void> goBack() => _state?._goBack() ?? Future.value();
+
+  @override
+  void setMarker(ReaderMarker? marker) {
+    if (markerListenable.value != marker) markerListenable.value = marker;
+  }
+
+  @override
+  ViewportFacts viewportFacts(int chapter, int block, double fraction) =>
+      _state?._factsOf(chapter, block, fraction) ??
+      const ViewportFacts.notLaidOut();
+
+  @override
+  Future<ReaderPlacement> placeAt({
+    required int chapter,
+    required int block,
+    required double fraction,
+    required double anchor,
+    required bool animated,
+    Duration duration = Duration.zero,
+  }) =>
+      _state?._placeAt(
+        chapter: chapter,
+        block: block,
+        fraction: fraction,
+        anchor: anchor,
+        animated: animated,
+        duration: duration,
+      ) ??
+      Future.value(ReaderPlacement.unavailable);
 
   void _changed() => notifyListeners();
 }
@@ -189,6 +233,15 @@ class _ReaderViewState extends State<ReaderView> {
   /// should be at the top once laid out.
   int _landing = 0;
   int _intraChar = 0;
+
+  /// When set, the landing puts this fraction of the landing block at this
+  /// fraction of the viewport (an automatic scroll to a block that was not
+  /// built), instead of the block's top at the top of the view.
+  ({double fraction, double anchor})? _landPlace;
+
+  /// Counts the times the user took the text over, so an automatic scroll
+  /// can tell it was interrupted.
+  int _userEpoch = 0;
 
   double? _lastWidth;
   TextScaler? _lastScaler;
@@ -334,7 +387,13 @@ class _ReaderViewState extends State<ReaderView> {
   /// Makes [block] of chapter [c] the centre block and drops every other
   /// chapter from memory (the neighbour is loaded again after the first
   /// frame). [charOffset] is scrolled to after layout.
-  void _land(int c, TextChapter chapter, int block, int charOffset) {
+  void _land(
+    int c,
+    TextChapter chapter,
+    int block,
+    int charOffset, {
+    ({double fraction, double anchor})? place,
+  }) {
     final last = math.max(0, chapter.blocks.length - 1);
     final b = block.clamp(0, last);
     final length = chapter.blocks.isEmpty
@@ -348,6 +407,7 @@ class _ReaderViewState extends State<ReaderView> {
     _failed.remove(c);
     _landing = _starts[c] + b;
     _intraChar = charOffset.clamp(0, length);
+    _landPlace = place;
     _ready = true;
     if (_scroll.hasClients) {
       final position = _scroll.position;
@@ -380,7 +440,10 @@ class _ReaderViewState extends State<ReaderView> {
     if (_scroll.hasClients) {
       // Where the wanted place is on screen NOW, whatever the offset is: the
       // offset is not 0 here when a layout corrected it after the landing.
-      final y = landedAt > 0
+      final place = _landPlace;
+      final y = place != null
+          ? _placeOffset(_landing, place.fraction, place.anchor)
+          : landedAt > 0
           ? _offsetOfChar(_landing, landedAt)
           : _rowTop(_landing);
       if (y != null && y.abs() > 0.5) {
@@ -398,6 +461,7 @@ class _ReaderViewState extends State<ReaderView> {
       return;
     }
     _intraChar = 0;
+    _landPlace = null;
     // After a jump the rows move on the next layout only: read the top line
     // then, so the line start remembered is the one the next turn will see.
     if (jumped) {
@@ -457,6 +521,7 @@ class _ReaderViewState extends State<ReaderView> {
     final here = _currentLocation();
     if (here == null) return;
     _landing = _starts[here.chapterIndex] + here.blockIndex;
+    _landPlace = null;
     _intraChar = _anchoredChar(here) ?? here.charOffset;
     if (_scroll.hasClients) {
       final position = _scroll.position;
@@ -627,6 +692,7 @@ class _ReaderViewState extends State<ReaderView> {
         (n is ScrollStartNotification && n.dragDetails != null);
     if (!byUser || _userReported) return;
     _userReported = true;
+    _userEpoch++;
     try {
       widget.onUserScroll?.call(_currentChapter);
     } on Object {
@@ -663,6 +729,128 @@ class _ReaderViewState extends State<ReaderView> {
     if (here == null || here == _lastReported) return;
     _lastReported = here;
     callback(here);
+  }
+
+  // ------------------------------------------------- automatic placement
+
+  /// The global index of block [block] of chapter [chapter], or null when
+  /// there is no such block in the manifest.
+  int? _globalOf(int chapter, int block) {
+    if (chapter < 0 || chapter >= _chapterCount || block < 0) return null;
+    final count = _starts[chapter + 1] - _starts[chapter];
+    return block < count ? _starts[chapter] + block : null;
+  }
+
+  /// The row of block [g] as (top below the view's top, height), when it is
+  /// built, measured and its chapter is in memory.
+  (double, double)? _rowGeometry(int g) {
+    if (_loaded[_chapterOf(g)] == null) return null;
+    final viewport = _viewportBox();
+    final object = _registry[g]?.context.findRenderObject();
+    if (viewport == null ||
+        object is! RenderBox ||
+        !object.attached ||
+        !object.hasSize ||
+        object.size.height <= 0) {
+      return null;
+    }
+    final top = object.localToGlobal(Offset.zero, ancestor: viewport).dy;
+    return (top, object.size.height);
+  }
+
+  /// How far the text must scroll for the place [fraction] down block [g] to
+  /// sit at [anchor] of the viewport's height: positive moves forward (the
+  /// text goes up), negative moves back.
+  double? _placeOffset(int g, double fraction, double anchor) {
+    final row = _rowGeometry(g);
+    final viewport = _viewportBox();
+    if (row == null || viewport == null) return null;
+    final (top, height) = row;
+    final f = fraction.clamp(0.0, 1.0);
+    var wanted = anchor * viewport.size.height;
+    // The first block of a chapter is never put lower than its own top at
+    // the top of the view: the end of the chapter before it (and the
+    // previous chapter's title in the chrome) is not shown above it.
+    if (g == _starts[_chapterOf(g)]) wanted = math.min(wanted, f * height);
+    return top + f * height - wanted;
+  }
+
+  ViewportFacts _factsOf(int chapter, int block, double fraction) {
+    final g = _globalOf(chapter, block);
+    final row = g == null || !_ready || _empty ? null : _rowGeometry(g);
+    final viewport = _viewportBox();
+    if (row == null || viewport == null || viewport.size.height <= 0) {
+      return const ViewportFacts.notLaidOut();
+    }
+    final (top, height) = row;
+    final h = viewport.size.height;
+    return ViewportFacts(
+      markerFraction: (top + fraction.clamp(0.0, 1.0) * height) / h,
+      blockInView: top + height > 0.5 && top < h,
+    );
+  }
+
+  Future<ReaderPlacement> _placeAt({
+    required int chapter,
+    required int block,
+    required double fraction,
+    required double anchor,
+    required bool animated,
+    required Duration duration,
+  }) async {
+    if (!_ready || _empty || _bootFailed) return ReaderPlacement.unavailable;
+    final generation = _generation;
+    final c = chapter;
+    if (c < 0 || c >= _chapterCount) return ReaderPlacement.unavailable;
+    final count = _starts[c + 1] - _starts[c];
+    if (count == 0) return ReaderPlacement.unavailable;
+    final b = block.clamp(0, count - 1);
+    final g = _starts[c] + b;
+    final offset = _scroll.hasClients
+        ? _placeOffset(g, fraction, anchor)
+        : null;
+    if (offset != null) {
+      final position = _scroll.position;
+      final target = (position.pixels + offset).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if ((target - position.pixels).abs() <= 0.5) {
+        return ReaderPlacement.finished;
+      }
+      if (!animated || duration == Duration.zero) {
+        if (position is ScrollPositionWithSingleContext) position.goIdle();
+        _scroll.jumpTo(target);
+        return ReaderPlacement.finished;
+      }
+      final epoch = _userEpoch;
+      try {
+        await _scroll.animateTo(
+          target,
+          duration: duration,
+          curve: Curves.easeOut,
+        );
+      } on Object {
+        return ReaderPlacement.unavailable;
+      }
+      return !mounted || _userEpoch != epoch
+          ? ReaderPlacement.interrupted
+          : ReaderPlacement.finished;
+    }
+    // Not built (another chapter, far away): land on it, as a jump does.
+    final loaded = await _fetch(c);
+    if (!mounted || generation != _generation || loaded == null) {
+      return ReaderPlacement.unavailable;
+    }
+    _land(
+      c,
+      loaded,
+      b,
+      0,
+      place: (fraction: fraction.clamp(0.0, 1.0), anchor: anchor),
+    );
+    widget.controller?._changed();
+    return ReaderPlacement.finished;
   }
 
   // ---------------------------------------------------- reading the geometry
@@ -969,6 +1157,12 @@ class _ReaderViewState extends State<ReaderView> {
     final placeholder =
         bodySize * (styles.body.height ?? 1.5) * readerPlaceholderLines;
 
+    final markers = widget.controller?.markerListenable;
+    final markerColor = readerMarkerColor(
+      styles,
+      (Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark).accent,
+    );
+
     Widget row(int g) {
       final c = _chapterOf(g);
       final b = g - _starts[c];
@@ -1011,11 +1205,28 @@ class _ReaderViewState extends State<ReaderView> {
                 top: first ? 16 : 0,
                 bottom: last ? 48 : 0,
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Stack(
                 children: [
-                  SizedBox(key: readerGutterKey(g), width: readerGutterWidth),
-                  Expanded(child: child),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        key: readerGutterKey(g),
+                        width: readerGutterWidth,
+                      ),
+                      Expanded(child: child),
+                    ],
+                  ),
+                  if (markers != null)
+                    Positioned.fill(
+                      child: ReaderMarkerLayer(
+                        marker: markers,
+                        chapter: c,
+                        block: b,
+                        enabled: resident != null,
+                        color: markerColor,
+                      ),
+                    ),
                 ],
               ),
             ),

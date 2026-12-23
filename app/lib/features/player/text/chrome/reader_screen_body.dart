@@ -8,6 +8,8 @@ import 'package:golpo/features/companion_text/companion_text_composition.dart'
     show logCompanionTextProblem;
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
+import 'package:golpo/features/player/text/auto_scroll/text_auto_scroll.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
@@ -17,6 +19,7 @@ import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
+import 'package:golpo/features/player/text/reader/reader_placement.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_states.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
@@ -206,6 +209,11 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   bool? _lastFreeWritten;
   ReaderPositions? _positions;
 
+  // Auto-scroll and the margin marker (task 3.21).
+  late final TextAutoScroll _autoScroll;
+  ProviderSubscription<AutoScrollPlayback?>? _playbackSub;
+  bool _reducedMotion = false;
+
   /// Bumped to open the text again (after the missing file was fixed).
   int _attempt = 0;
 
@@ -224,6 +232,25 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       _rebuild();
     });
     _controller.addListener(_drain);
+    _autoScroll = TextAutoScroll(
+      bookId: widget.bookId,
+      follow: _follow,
+      reader: _controller,
+      watcher: ref.read(autoScrollEstimateWatcherProvider),
+      now: ref.read(autoScrollClockProvider),
+      reducedMotion: () => _reducedMotion,
+    );
+    _playbackSub = ref.listenManual(
+      autoScrollPlaybackProvider(widget.bookId),
+      (_, next) => _autoScroll.playbackChanged(next),
+      fireImmediately: true,
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reducedMotion = MediaQuery.disableAnimationsOf(context);
   }
 
   @override
@@ -251,6 +278,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     unawaited(_commands?.cancel());
     unawaited(_states?.cancel());
     _keep?.close();
+    _playbackSub?.close();
+    _autoScroll.dispose();
     _announce?.cancel();
     // The reader reported its last place when it was deactivated.
     _safely(() => _session?.close());
@@ -260,6 +289,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _autoScroll.resumed = state == AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) return;
     _safely(() => _session?.flush(ReadingSaveTrigger.background));
   }
@@ -283,8 +313,22 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   ) async {
     final factory = await ref.read(readerOpenFactoryProvider.future);
     final outcome = await factory(widget.link.textId)(onProgress);
-    if (outcome is ReaderOpened) _source = outcome.source;
+    if (outcome is ReaderOpened) {
+      _source = outcome.source;
+      unawaited(_loadIndex(outcome.source));
+    }
     return outcome;
+  }
+
+  /// The word index the estimate is computed from, when the text has one.
+  Future<void> _loadIndex(ReaderTextSource source) async {
+    if (source is! WordIndexSource) return;
+    try {
+      final index = await (source as WordIndexSource).wordIndex();
+      if (mounted && identical(_source, source)) _autoScroll.indexReady(index);
+    } on Object catch (e) {
+      logCompanionTextProblem('The word index is not available', e);
+    }
   }
 
   Future<TextLocation> _restore(ReaderTextSource source) async {
@@ -322,6 +366,12 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
             ? TextLocation(chapterIndex: pending.textChapter)
             : at;
         _follow.jumpSettled(pending.id);
+        // The reader opens where the jump says: the estimate is not known
+        // yet, so a moving jump is followed by the landing at the estimate.
+        _autoScroll.followJumpLanded(
+          atEstimate: pending.savedLocation == null,
+          landedAtEstimate: false,
+        );
       }
     } on Object catch (e) {
       logCompanionTextProblem('Follow mode did not start', e);
@@ -343,9 +393,13 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       final saved = _savedForFollow;
       _savedForFollow = null;
       _follow.textOpened(saved: saved, savedWhileFree: _savedFree);
+      _autoScroll
+        ..refollowed()
+        ..shown = true;
     } else if (!widget.textShown && _followOpened) {
       _followOpened = false;
       _pending = null;
+      _autoScroll.shown = false;
       _follow.textClosed();
     }
   }
@@ -377,15 +431,39 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 
   Future<void> _execute(FollowJump jump) async {
     final saved = jump.savedLocation;
-    final target = saved == null
-        ? TextLocation(chapterIndex: jump.textChapter)
-        : TextLocation(
+    var landedAtEstimate = false;
+    try {
+      if (saved != null) {
+        await _controller.jumpTo(
+          TextLocation(
             chapterIndex: saved.chapterIndex,
             blockIndex: saved.blockIndex,
             charOffset: saved.charOffset,
+          ),
+        );
+      } else {
+        // The estimated paragraph of the chapter, when it is known; else the
+        // chapter start (the estimate then lands on the first sample).
+        final at = _autoScroll.estimatedPositionFor(jump.audioChapter);
+        landedAtEstimate = _autoScroll.estimateKnownFor(jump.audioChapter);
+        var placed = false;
+        if (at != null && at.chapter == jump.textChapter) {
+          placed =
+              await _controller.placeAt(
+                chapter: at.chapter,
+                block: at.block,
+                fraction: at.blockFraction,
+                anchor: kAutoScrollAnchor,
+                animated: false,
+              ) ==
+              ReaderPlacement.finished;
+        }
+        if (!placed) {
+          await _controller.jumpTo(
+            TextLocation(chapterIndex: jump.textChapter),
           );
-    try {
-      await _controller.jumpTo(target);
+        }
+      }
     } on Object catch (e) {
       logCompanionTextProblem('A follow move failed', e);
     }
@@ -396,12 +474,19 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     if (!jump.announce && jump.reason != FollowJumpReason.toggle) {
       _spoken = _controller.currentChapter ?? jump.textChapter;
     }
-    if (mounted) _follow.jumpSettled(jump.id);
+    if (mounted) {
+      _follow.jumpSettled(jump.id);
+      _autoScroll.followJumpLanded(
+        atEstimate: saved == null,
+        landedAtEstimate: landedAtEstimate,
+      );
+    }
   }
 
   void _onUserScroll(int? chapter) {
     try {
       _pending = null;
+      _autoScroll.userScrolled();
       _follow.readerScrolled(
         chapter ?? _controller.currentChapter ?? _chapter ?? 0,
         byUser: true,
@@ -437,11 +522,27 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     try {
       _tapping = true;
       _follow.indicatorTapped();
+      if (_follow.state.following) _autoScroll.refollowed();
     } on Object catch (e) {
       logCompanionTextProblem('The follow toggle failed', e);
     } finally {
       // The state arrives as a stream event, queued before this microtask.
       scheduleMicrotask(() => _tapping = false);
+    }
+  }
+
+  /// The "Go to the estimated position" action of the indicator (screen
+  /// readers): turns following on and lands at the estimate, or, when it is
+  /// already on, lands there again. Focus is never moved by the ticks.
+  void _goToEstimate() {
+    try {
+      if (_follow.state.following) {
+        _autoScroll.landNow();
+      } else {
+        _onIndicator();
+      }
+    } on Object catch (e) {
+      logCompanionTextProblem('The jump to the estimate failed', e);
     }
   }
 
@@ -463,6 +564,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       // The reader only shows the playing book's text; never move another.
       if (loaded != widget.bookId) return;
       _follow.listenFromChapter(audioChapter);
+      _autoScroll.refollowed();
       final text = await port.seekToChapter(audioChapter);
       if (text != null) announce(text);
     } on Object catch (e) {
@@ -647,6 +749,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
                       title: _shownTitle,
                       indicator: matchesKnown ? _followState.indicator : null,
                       onIndicator: _onIndicator,
+                      onGoToEstimate: _goToEstimate,
                       onContents: _source == null ? null : _openContents,
                       onAppearance: () =>
                           unawaited(showReaderAppearanceSheet(context)),
@@ -709,6 +812,7 @@ class _Chrome extends StatelessWidget {
     required this.title,
     required this.indicator,
     required this.onIndicator,
+    required this.onGoToEstimate,
     required this.onContents,
     required this.onAppearance,
   });
@@ -716,6 +820,7 @@ class _Chrome extends StatelessWidget {
   final String title;
   final FollowIndicator? indicator;
   final VoidCallback onIndicator;
+  final VoidCallback onGoToEstimate;
   final VoidCallback? onContents;
   final VoidCallback onAppearance;
 
@@ -739,6 +844,7 @@ class _Chrome extends StatelessWidget {
                 key: followIndicatorKey,
                 indicator: shown,
                 onTap: shown.enabled ? onIndicator : null,
+                onGoToEstimate: shown.enabled ? onGoToEstimate : null,
               ),
             ),
         ],

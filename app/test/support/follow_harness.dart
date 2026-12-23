@@ -5,10 +5,12 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
+import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -25,6 +27,57 @@ class _Audio extends Notifier<int?> {
 
   // ignore: use_setters_to_change_properties
   void set(int? value) => state = value;
+}
+
+final _playbackProvider = NotifierProvider<_Playback, AutoScrollPlayback?>(
+  _Playback.new,
+);
+
+AutoScrollPlayback? _initialPlayback;
+
+class _Playback extends Notifier<AutoScrollPlayback?> {
+  @override
+  AutoScrollPlayback? build() => _initialPlayback;
+
+  // ignore: use_setters_to_change_properties
+  void set(AutoScrollPlayback? value) => state = value;
+}
+
+/// A text in memory that also gives its word index (what the estimate is
+/// computed from).
+final class IndexedReaderSource implements ReaderTextSource, WordIndexSource {
+  IndexedReaderSource(this.inner);
+
+  final FakeReaderSource inner;
+
+  /// How many times the index was asked for.
+  int indexAsks = 0;
+
+  List<TextChapter> get chapters => inner.chapters;
+
+  /// Every chapter load asked for, in order.
+  List<int> get loads => inner.loads;
+
+  int globalIndex(int c, int b) => inner.globalIndex(c, b);
+
+  @override
+  TextManifest get manifest => inner.manifest;
+
+  @override
+  Future<TextChapter?> loadChapter(int index) => inner.loadChapter(index);
+
+  @override
+  String? imageFile(String path) => inner.imageFile(path);
+
+  @override
+  Future<WordIndex?> wordIndex() async {
+    indexAsks++;
+    final builder = WordIndexBuilder(chapterCount: chapters.length);
+    for (final c in chapters) {
+      builder.addChapter(c);
+    }
+    return builder.finish(1);
+  }
 }
 
 /// A [ListenFromPort] that records the calls the follow actions make: only
@@ -63,11 +116,17 @@ final class FollowRig {
     bool shown = true,
     int audio = 0,
     this.engineBook = chromeBook,
+    this.estimates = false,
+    this.durationMs = 40 * 60 * 1000,
+    this._positionMs = 5 * 60 * 1000,
+    this._playing = true,
+    this.points = const [],
   }) : initialAudio = audio,
        matchList = matches ?? List<int?>.generate(chapters, (i) => i),
        shownNotifier = ValueNotifier(shown),
        source = FakeReaderSource(titledChapters(chapters, blocks: 40)) {
     engine = FakeListenFromPort(chapters: matchList.length, bookId: engineBook);
+    indexed = IndexedReaderSource(source);
     rig = ChromeRig(
       source,
       dark: dark,
@@ -83,8 +142,92 @@ final class FollowRig {
           yield FollowMatches(matchList);
           yield* _matches.stream;
         }),
+        if (!estimates)
+          autoScrollPlaybackProvider.overrideWith((ref, id) => null)
+        else ...[
+          autoScrollPlaybackProvider.overrideWith(
+            (ref, id) => ref.watch(_playbackProvider),
+          ),
+          autoScrollEstimateWatcherProvider.overrideWithValue(_watch),
+          autoScrollClockProvider.overrideWithValue(() => clock),
+        ],
       ],
     );
+    if (estimates) rig.openWith = (_) async => ReaderOpened(indexed);
+  }
+
+  /// Whether the audio has a position the estimate is computed from (the
+  /// scripted playback of task 3.21): the estimate, the marker and
+  /// auto-scroll exist only then.
+  final bool estimates;
+
+  /// The length of every audio chapter, in milliseconds.
+  final int durationMs;
+
+  /// The correction points the estimate passes through.
+  final List<TextCorrectionPoint> points;
+
+  /// The text with its word index.
+  late final IndexedReaderSource indexed;
+
+  /// The clock the scroll policy reads; moves with `tick`.
+  Duration clock = Duration.zero;
+
+  /// The scroll offset after each tick.
+  final List<double> offsets = [];
+
+  int _positionMs;
+  bool _playing;
+
+  int get positionMs => _positionMs;
+
+  /// The audio chapter being played (zero-based).
+  int? get audioChapter => container.read(_audioProvider);
+  bool get playing => _playing;
+
+  Stream<ChapterEstimate> _watch({
+    required String bookId,
+    required int audioChapter,
+    required WordIndex? index,
+    required AudioChapterOrigin origin,
+    required int durationMs,
+    required int? textChapter,
+  }) => Stream.value(
+    buildChapterEstimate(
+      index: index,
+      origin: origin,
+      durationMs: durationMs,
+      textChapter: textChapter,
+      points: points,
+    ),
+  );
+
+  AutoScrollPlayback _playbackNow(int? chapter) => AutoScrollPlayback(
+    audioChapter: chapter ?? 0,
+    positionMs: _positionMs,
+    durationMs: durationMs,
+    origin: AudioChapterOrigin.metadata,
+    playing: _playing,
+  );
+
+  void _push() {
+    if (!estimates) return;
+    final chapter = container.read(_audioProvider);
+    container
+        .read(_playbackProvider.notifier)
+        .set(chapter == null ? null : _playbackNow(chapter));
+  }
+
+  /// Plays or pauses.
+  void setPlaying(bool value) {
+    _playing = value;
+    _push();
+  }
+
+  /// Puts the audio at [ms] of its chapter (a seek).
+  void seekTo(int ms) {
+    _positionMs = ms;
+    _push();
   }
 
   final int initialAudio;
@@ -93,6 +236,9 @@ final class FollowRig {
 
   /// The reader's place when a scenario step noted it.
   TextLocation? marked;
+
+  /// The global index of the block the marker was in when a step noted it.
+  int? markedBlock;
 
   /// Leaves follow mode and shows text chapter [index] by hand, as the user
   /// does with the contents.
@@ -114,6 +260,8 @@ final class FollowRig {
 
   Future<void> pump(WidgetTester tester) async {
     _initialAudio = initialAudio;
+    _initialPlayback = estimates ? _playbackNow(initialAudio) : null;
+    addTearDown(() => _initialPlayback = null);
     engine.onSeek = audio;
     await rig.pump(tester);
     _container = ProviderScope.containerOf(
@@ -122,8 +270,13 @@ final class FollowRig {
     addTearDown(_matches.close);
   }
 
-  void audio(int? chapter) =>
-      container.read(_audioProvider.notifier).set(chapter);
+  void audio(int? chapter) {
+    container.read(_audioProvider.notifier).set(chapter);
+    if (estimates) {
+      _positionMs = 0;
+      _push();
+    }
+  }
 
   /// The visible text of the strip's note, or null.
   String? noAudioNote(WidgetTester tester) {
@@ -147,10 +300,10 @@ final class FollowRig {
   String title(WidgetTester tester) =>
       tester.widget<Text>(find.byKey(readerChapterTitleKey)).data!;
 
-  Future<void> userDrag(WidgetTester tester) async {
+  Future<void> userDrag(WidgetTester tester, {double dy = -200}) async {
     await tester.drag(
       find.byType(CustomScrollView),
-      const Offset(0, -200),
+      Offset(0, dy),
       warnIfMissed: false,
     );
     await rig.settle(tester);
@@ -182,8 +335,20 @@ Future<FollowRig> openFollow(
   int chapters = 6,
   int audio = 0,
   List<int?>? matches,
+  Size size = const Size(360, 640),
+  bool estimates = false,
+  int positionMs = 5 * 60 * 1000,
+  bool playing = true,
 }) async {
-  final rig = FollowRig(chapters: chapters, audio: audio, matches: matches);
+  final rig = FollowRig(
+    chapters: chapters,
+    audio: audio,
+    matches: matches,
+    size: size,
+    estimates: estimates,
+    positionMs: positionMs,
+    playing: playing,
+  );
   _scenario = rig;
   addTearDown(() => _scenario = null);
   await rig.pump(tester);

@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,6 +20,10 @@ const followNoteKey = ValueKey('follow-note');
 /// The smallest touch target of the indicator.
 const double _minTarget = 48;
 
+/// The screen reader action of the "Estimated position" toggle that moves to
+/// the estimated paragraph (never done by itself, task 3.21).
+const String followGoToEstimateLabel = 'Go to the estimated position';
+
 /// The word shown beside "Estimated position" when it is on.
 const String followOnWord = 'On';
 
@@ -31,10 +36,16 @@ class FollowIndicatorButton extends StatelessWidget {
     super.key,
     required this.indicator,
     required this.onTap,
+    this.onGoToEstimate,
   });
 
   final FollowIndicator indicator;
   final VoidCallback? onTap;
+
+  /// The screen reader action "Go to the estimated position": jumps to the
+  /// estimated paragraph and follows. Offered only for the "Estimated
+  /// position" toggle (null: no action).
+  final VoidCallback? onGoToEstimate;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +70,13 @@ class FollowIndicatorButton extends StatelessWidget {
       toggled: enabled ? on : null,
       label: spoken,
       onTap: enabled ? onTap : null,
+      customSemanticsActions: {
+        if (enabled &&
+            onGoToEstimate != null &&
+            indicator.label == kEstimatedPositionLabel)
+          const CustomSemanticsAction(label: followGoToEstimateLabel):
+              onGoToEstimate!,
+      },
       excludeSemantics: true,
       child: InkWell(
         onTap: enabled ? onTap : null,

@@ -3,7 +3,6 @@
 Feature: Chapters are matched; positions inside them are only estimates
   Text and audio are matched by chapter; nothing is claimed below chapter level.
 
-  @wip
   Scenario: Playback inside a chapter
     Given audio chapter 3 is matched to text chapter 3 and the text is following
     When the audio advances ten minutes within chapter 3

@@ -15,6 +15,6 @@ void main() {
       await theTextTabIsFollowingInLandscape(tester);
       await theAudioAdvances(tester);
       await autoscrollBehavesAsInPortrait(tester);
-    }, tags: ['wip']);
+    });
   });
 }

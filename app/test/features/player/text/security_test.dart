@@ -21,6 +21,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
+import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart'
     show readerContentsListKey;
@@ -232,6 +233,7 @@ final class _SecurityRig {
             (ref, id) => const Stream<FollowMatches>.empty(),
           ),
           followAudioChapterProvider.overrideWith((ref, id) => null),
+          autoScrollPlaybackProvider.overrideWith((ref, id) => null),
           readerAppearanceProvider.overrideWith(
             (ref) => Stream.value(
               const ReaderAppearance(typeface: ReaderTypeface.sans),

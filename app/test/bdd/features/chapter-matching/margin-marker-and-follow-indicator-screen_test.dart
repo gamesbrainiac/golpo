@@ -20,7 +20,7 @@ void main() {
       await aMarkerAppearsInTheMarginBesideItAndTheParagraphTextIsNotHighlighted(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Marker label''', (tester) async {
       await aScreenReaderFocusesTheMarker(tester);
       await itReads(tester, 'Audio is about here');
@@ -32,6 +32,6 @@ void main() {
         tester,
         'Estimated position',
       );
-    }, tags: ['wip']);
+    });
   });
 }

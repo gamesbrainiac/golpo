@@ -19,6 +19,15 @@ abstract interface class ReaderTextSource {
   String? imageFile(String path);
 }
 
+/// A text that can give its word-offset index (add-companion-texts task
+/// 3.21): what the estimate of the position inside a chapter is computed
+/// from. A separate interface so a source that cannot (a fake, a test) is
+/// simply a text with no estimate.
+abstract interface class WordIndexSource {
+  /// The index, built when missing; null when it cannot be had. Never throws.
+  Future<WordIndex?> wordIndex();
+}
+
 /// What opening a text ended with, as the reader shows it.
 sealed class ReaderOpenOutcome {
   const ReaderOpenOutcome();
@@ -53,7 +62,8 @@ typedef ReaderOpen = Future<ReaderOpenOutcome> Function(
 );
 
 /// [ReaderTextSource] over an [OpenedCompanionText].
-final class OpenedCompanionReaderSource implements ReaderTextSource {
+final class OpenedCompanionReaderSource
+    implements ReaderTextSource, WordIndexSource {
   const OpenedCompanionReaderSource(this._text);
 
   final OpenedCompanionText _text;
@@ -66,6 +76,9 @@ final class OpenedCompanionReaderSource implements ReaderTextSource {
 
   @override
   String? imageFile(String path) => _text.imageFile(path);
+
+  @override
+  Future<WordIndex?> wordIndex() => _text.wordIndex();
 }
 
 /// The [ReaderOpen] of [textId] on the real [opener]: maps every outcome of
