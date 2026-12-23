@@ -514,6 +514,7 @@ agents:
   txt-311: { model: sonnet, role: builder }
   txt-228: { model: sonnet, role: builder }
   txt-227: { model: opus, role: builder }
+  txt-312: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -889,19 +890,18 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-303 Write the `Containerfile` with the pinned Flutter, Android SDK, JDK, Node, lefthook and gitleaks, running as a non-root user
-status: doing
+status: done
 agent: fnd-303
-lease: 2026-12-23T00:39:57Z
 depends: FND-102
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-22T23:54:57Z
+updated: 2026-12-23T00:17:20Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `podman build -t golpo-dev .` succeeds and `podman run --rm golpo-dev flutter --version` prints the pinned version
+- [x] `podman build -t golpo-dev .` succeeds and `podman run --rm golpo-dev flutter --version` prints the pinned version
 
 Log:
 - 2026-12-22T21:38:12Z fnd-303: claimed
@@ -910,6 +910,9 @@ Log:
 - 2026-12-22T22:39:37Z fnd-303: heartbeat
 - 2026-12-22T23:37:50Z fnd-303: heartbeat
 - 2026-12-22T23:54:57Z fnd-303: heartbeat
+- 2026-12-23T00:17:20Z fnd-303: checked acceptance item 1
+- 2026-12-23T00:17:20Z fnd-303: Containerfile + checksum table; podman build and tool versions verified (amd64 only)
+- 2026-12-23T00:17:20Z fnd-303: done
 
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
 status: backlog
@@ -13191,17 +13194,24 @@ Log:
 - 2026-12-23T00:01:05Z txt-311: done
 
 ### TXT-312 Add the Listen from this chapter and the Estimated position toggle actions, the unmatched-chapter notes and the disabled states
-status: backlog
+status: doing
+agent: txt-312
+lease: 2026-12-23T00:56:35Z
 depends: TXT-311, PLY-106
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T00:11:35Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/player/text/follow_actions_test.dart passes and seeking uses the engine chapter navigation
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T00:11:34Z txt-312: claimed
+- 2026-12-23T00:11:35Z txt-312: heartbeat
 
 ### TXT-313 Accessibility pass for matching UI: row sentences, indicator announcements, 44 pt targets, 200 percent text goldens
 status: backlog
