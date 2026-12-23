@@ -72,7 +72,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final shown = TickerMode.of(context);
+    final shown = TickerMode.valuesOf(context).enabled;
     if (shown && !_shown) _recheckStorage();
     _shown = shown;
   }

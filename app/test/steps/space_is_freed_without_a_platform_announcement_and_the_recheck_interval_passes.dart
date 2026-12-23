@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
+import 'package:golpo_core/golpo_core.dart';
 
 import '../support/storage_recheck_world.dart';
 
