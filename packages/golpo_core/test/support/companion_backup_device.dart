@@ -66,6 +66,14 @@ final class CompanionBackupDevice {
   final MemoryImportFileSystem fs = MemoryImportFileSystem();
   final FakeDocumentAccess docs = FakeDocumentAccess();
 
+  /// A second connection to the same database file, as a restarted app
+  /// opens it (the first one stays open).
+  LibraryDatabase reopenDatabase() => openLibraryDatabase(
+    '${_dir.path}/library.sqlite',
+    features: features,
+    executor: NativeDatabase.new,
+  );
+
   /// The real storage root of the text service.
   String get storage => '${_dir.path}/storage';
 
@@ -183,7 +191,7 @@ final class CompanionBackupDevice {
         .insert(
           TextCorrectionPointsCompanion.insert(
             bookId: bookId,
-            audioChapterId: '$bookId-ch0',
+            audioChapterId: '0',
             audioMs: 1000,
             textBlock: 1,
             wordOffset: 10,

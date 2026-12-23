@@ -533,6 +533,11 @@ abstract final class CompanionTextLimits {
   /// own limit is far lower). Not a design number.
   static const maxStoredMatchChapters = 5000;
 
+  /// Correction points (task 3.18): most points one audio chapter keeps. A
+  /// new point beyond it drops the oldest. Not a design number: a person
+  /// marks a handful per chapter; the cap bounds a hostile backup.
+  static const maxCorrectionPointsPerChapter = 200;
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).

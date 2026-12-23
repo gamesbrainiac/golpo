@@ -1,0 +1,23 @@
+[
+  {
+    "audioChapterId": "2",
+    "audioMs": 60000,
+    "createdAtMs": 1796119200000,
+    "textBlock": 0,
+    "wordOffset": 100
+  },
+  {
+    "audioChapterId": "2",
+    "audioMs": 120000,
+    "createdAtMs": 1796119201000,
+    "textBlock": 3,
+    "wordOffset": 400
+  },
+  {
+    "audioChapterId": "5",
+    "audioMs": 30000,
+    "createdAtMs": 1796119202000,
+    "textBlock": 0,
+    "wordOffset": 50
+  }
+]

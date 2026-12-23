@@ -27,6 +27,7 @@ import '../ingest/text_converter.dart' show TextConversionNotes;
 import '../ingest/text_converter_registry.dart';
 import '../model/text_cache_store.dart';
 import '../model/text_model.dart';
+import '../position/correction_points.dart';
 import '../position/word_index.dart';
 import 'link_types.dart';
 
@@ -255,6 +256,9 @@ class CompanionTextOpener {
                     convertedVersion: Value(outcome.convertedVersion),
                   ),
                 );
+                // Word offsets are counts over the converted text: another
+                // converter version may shift them, so the points go.
+                await _db.dropCorrectionPointsOfText(text.id);
               }
               if (outcome is TextRebuilt) {
                 // The cache directory was replaced wholesale, so the old

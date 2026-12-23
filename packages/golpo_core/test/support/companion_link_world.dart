@@ -309,7 +309,7 @@ final class CompanionLinkWorld {
         .insert(
           TextCorrectionPointsCompanion.insert(
             bookId: bookId,
-            audioChapterId: '$bookId-ch0',
+            audioChapterId: '0',
             audioMs: 1000,
             textBlock: 1,
             wordOffset: 10,

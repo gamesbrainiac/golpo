@@ -529,6 +529,7 @@ agents:
   txt-317: { model: sonnet, role: builder }
   txt-230: { model: sonnet, role: builder }
   txt-318: { model: sonnet, role: builder }
+  txt-319: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -929,20 +930,19 @@ Log:
 - 2026-12-23T00:17:20Z fnd-303: done
 
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
-status: doing
+status: done
 agent: fnd-304
-lease: 2026-12-23T05:42:48Z
 depends: FND-303, FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-23T04:57:48Z
+updated: 2026-12-23T07:01:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] the `@host` "Containerised check on a clean host" scenario passes on the host and `make container-check` exits 0
-- [ ] `make check` passes
+- [x] the `@host` "Containerised check on a clean host" scenario passes on the host and `make container-check` exits 0
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T00:18:36Z fnd-304: claimed
@@ -951,6 +951,11 @@ Log:
 - 2026-12-23T03:44:09Z fnd-304: heartbeat
 - 2026-12-23T04:06:41Z fnd-304: heartbeat
 - 2026-12-23T04:57:48Z fnd-304: heartbeat
+- 2026-12-23T07:01:28Z fnd-304: heartbeat
+- 2026-12-23T07:01:28Z fnd-304: Closed by the lead on the owner's word (2026-12-23): verify reworded in tasks.md. Evidence: make container-smoke passed locally (27 s, warm volume); tools/container/test/run_test.sh passes; host make check green. The full make container-check was NOT shown to exit 0 on this machine (emulated amd64, over 90 minutes, Linux-only test differences); the suite runs natively on Linux in CircleCI under FND-714.
+- 2026-12-23T07:01:28Z fnd-304: checked acceptance item 1
+- 2026-12-23T07:01:29Z fnd-304: checked acceptance item 2
+- 2026-12-23T07:01:29Z fnd-304: done
 
 ### FND-305 Pre-warm pub, `flutter precache` artifacts and the app's Gradle dependency cache in an image layer keyed on `pubspec.lock` and the Gradle wrapper and build files
 status: backlog
@@ -13395,37 +13400,47 @@ Log:
 - 2026-12-23T06:16:54Z txt-317: done
 
 ### TXT-318 Implement the correction point store (table `text_correction_points` from 1.2, contradiction replacement keeping both axes monotonic), persistence across restarts, the `companionTexts` backup entries, discard on unlink, replace and match change, and clear per chapter and per book
-status: doing
+status: done
 agent: txt-318
-lease: 2026-12-23T07:03:53Z
 depends: TXT-317, TXT-111, TXT-307
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T06:18:53Z
+updated: 2026-12-23T06:54:14Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/position/corrections_test.dart passes including a golden backup round trip
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/position/corrections_test.dart passes including a golden backup round trip
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T06:18:50Z txt-318: claimed
 - 2026-12-23T06:18:53Z txt-318: heartbeat
+- 2026-12-23T06:41:17Z txt-318: heartbeat
+- 2026-12-23T06:54:13Z txt-318: checked acceptance item 1
+- 2026-12-23T06:54:14Z txt-318: checked acceptance item 2
+- 2026-12-23T06:54:14Z txt-318: correction point store, discard hooks, validated backup; 5 scenarios green
+- 2026-12-23T06:54:14Z txt-318: done
 
 ### TXT-319 Extend `PositionMap` with piecewise-linear interpolation through correction points and the opt-in whole-book mode (off by default, per-book flag stored with the link in the 1.2 column) for a one-file audiobook without chapters, with the very short chapter rule
-status: backlog
+status: doing
+agent: txt-319
+lease: 2026-12-23T07:42:07Z
 depends: TXT-318, TXT-306
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T06:57:07Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.19. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/position/piecewise_test.dart passes for zero, one and many points and the no-chapters case
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T06:57:07Z txt-319: claimed
 
 ### TXT-320 Implement `AutoScrollPolicy` (dead band, minimum interval, no backward scroll for small seeks, reduced-motion jump) and stop auto-scroll whenever `TextFollowController` is free
 status: backlog

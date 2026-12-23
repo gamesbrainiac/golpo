@@ -7,11 +7,15 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
+import '../support/companion_backup_device.dart';
 import '../support/companion_link_world.dart';
+import '../support/correction_points_support.dart';
 import '../support/estimate_book_fixture.dart';
 import '../support/estimate_book_index.dart';
 import '../support/word_index_support.dart';
@@ -147,20 +151,7 @@ const _pendingSteps = [
   'the estimate puts the audio at paragraph 20 while the narrator is reading paragraph 35',
   'the user taps paragraph 35 and chooses "I\'m hearing this"',
   'the marker moves to paragraph 35 and later positions interpolate from there to the chapter end',
-  'points exist at audio 10:00 to paragraph 30 and audio 20:00 to paragraph 60',
-  'the user marks audio 15:00 as paragraph 70',
-  'the 20:00 point is replaced and the points remain increasing in both audio and text',
   // Correction points are durable and clearable
-  'a chapter has two correction points',
-  'the app is force-quit and reopened',
-  'the estimate still uses both points',
-  'a backup is exported and restored with the text file reattached',
-  'the correction points are restored',
-  'the user changes audio chapter 5 to match a different text chapter',
-  'the correction points of chapter 5 are removed',
-  'chapters 3 and 5 each have correction points',
-  'the user changes only the match of audio chapter 5',
-  'the correction points of chapter 3 are unchanged',
   // Listen from about here
   // Estimate boundaries and fallbacks
   'a matched chapter of 20 seconds',
@@ -218,6 +209,7 @@ void registerChapterMatchingEstimateSteps(StepRegistry registry) {
       },
     );
   _defineMapSteps(registry);
+  _defineCorrectionSteps(registry);
   for (final step in _pendingSteps) {
     registry.define(step, (ctx, args) => throw UnimplementedError(step));
   }
@@ -335,5 +327,208 @@ void _defineMapSteps(StepRegistry registry) {
       for (var b = 0; b < w.chapter.blockCount; b++) {
         expect(w.map.blockAt(w.map.msOfBlock(b)), b, reason: 'block $b');
       }
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Correction points (task 3.18)
+// ---------------------------------------------------------------------------
+
+/// A chapter of 100 paragraphs of 10 words each: paragraph N is block N - 1,
+/// whose first word is `10 * (N - 1) + 1`.
+final _paragraphs = ChapterWordIndex(
+  id: 'p',
+  totalWords: 1000,
+  matter: MatterPlacement.body,
+  blockStarts: Int32List.fromList([for (var i = 0; i < 100; i++) i * 10]),
+);
+
+const _minute = 60000;
+const _chapterMs = 40 * _minute;
+
+/// The world of the match-change scenarios: a linked book whose 8 chapters
+/// are matched one to one.
+final class _CorrectionWorld {
+  _CorrectionWorld(this.world, this.audio, this.texts, this.matcher);
+
+  final CompanionLinkWorld world;
+  final CorrectionAudio audio;
+  final CorrectionTexts texts;
+  final ChapterMatcher matcher;
+  late final store = CorrectionPointStore(world.db);
+  static const book = 'book-dracula';
+}
+
+Future<_CorrectionWorld> _correctionWorld(ScenarioContext ctx) async {
+  final existing = ctx.state['correction.world'] as _CorrectionWorld?;
+  if (existing != null) return existing;
+  final world = CompanionLinkWorld.create();
+  addTearDown(world.dispose);
+  final audio = CorrectionAudio()..titles = chapterNames(8);
+  final texts = CorrectionTexts()..titles = chapterNames(8);
+  final made = _CorrectionWorld(
+    world,
+    audio,
+    texts,
+    ChapterMatcher(
+      database: world.db,
+      audio: AudioChapterSource(audio),
+      texts: texts,
+    ),
+  );
+  await world.addBook('Dracula');
+  await world.db
+      .into(world.db.companionTexts)
+      .insert(
+        CompanionTextsCompanion.insert(
+          id: 'text-1',
+          bookId: const Value(_CorrectionWorld.book),
+          format: 'epub',
+          title: 'T',
+          sourceKind: 'device',
+          size: 1,
+          sha256: 'x',
+          convertedVersion: 1,
+          importedAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
+  await made.matcher.ensure(_CorrectionWorld.book);
+  return ctx.state['correction.world'] = made;
+}
+
+Future<void> _mark(
+  CorrectionPointStore store,
+  String book,
+  int chapter,
+  int ms,
+  int paragraph,
+) async {
+  final out = await store.add(
+    bookId: book,
+    audioChapter: chapter,
+    audioMs: ms,
+    word: 10 * (paragraph - 1) + 1,
+    chapter: _paragraphs,
+    durationMs: _chapterMs,
+  );
+  expect(out.status, CorrectionStatus.stored);
+}
+
+Future<void> _twoPoints(CorrectionPointStore store, String book, int c) async {
+  await _mark(store, book, c, 10 * _minute, 30);
+  await _mark(store, book, c, 20 * _minute, 60);
+}
+
+List<(int, int)> _shapeOf(List<TextCorrectionPoint> points) => [
+  for (final p in points) (p.audioMs, p.wordOffset),
+];
+
+/// The backup device of the restart and backup scenarios.
+Future<CompanionBackupDevice> _device(ScenarioContext ctx) async {
+  final existing = ctx.state['correction.device'] as CompanionBackupDevice?;
+  if (existing != null) return existing;
+  final d = CompanionBackupDevice();
+  addTearDown(d.close);
+  await d.book('x');
+  await d.link('x');
+  return ctx.state['correction.device'] = d;
+}
+
+void _defineCorrectionSteps(StepRegistry registry) {
+  registry
+    ..define('points exist at audio 10:00 to paragraph 30 and audio 20:00 to '
+        'paragraph 60', (ctx, args) async {
+      final w = await _correctionWorld(ctx);
+      await _twoPoints(w.store, _CorrectionWorld.book, 5);
+    })
+    ..define('the user marks audio 15:00 as paragraph 70', (ctx, args) async {
+      final w = await _correctionWorld(ctx);
+      await _mark(w.store, _CorrectionWorld.book, 5, 15 * _minute, 70);
+    })
+    ..define('the 20:00 point is replaced and the points remain increasing in '
+        'both audio and text', (ctx, args) async {
+      final w = await _correctionWorld(ctx);
+      final points = await w.store.pointsFor(_CorrectionWorld.book, 5);
+      expect(_shapeOf(points), [(10 * _minute, 291), (15 * _minute, 691)]);
+    })
+    ..define('a chapter has two correction points', (ctx, args) async {
+      final d = await _device(ctx);
+      await _twoPoints(CorrectionPointStore(d.db), 'x', 2);
+      expect((await d.data('x')).corrections, 2);
+    })
+    ..define('the app is force-quit and reopened', (ctx, args) async {
+      final d = await _device(ctx);
+      ctx.state['correction.reopened'] = d.reopenDatabase();
+    })
+    ..define('the estimate still uses both points', (ctx, args) async {
+      final db = ctx.state['correction.reopened']! as LibraryDatabase;
+      addTearDown(db.close);
+      // The estimate (task 3.19) reads exactly this: the chapter's points,
+      // strictly increasing in both axes.
+      final points = await CorrectionPointStore(db).pointsFor('x', 2);
+      expect(_shapeOf(points), [(10 * _minute, 291), (20 * _minute, 591)]);
+    })
+    ..define('a backup is exported and restored with the text file '
+        'reattached', (ctx, args) async {
+      final a = await _device(ctx);
+      // The scenario has no Given: the chapter gets its two points here.
+      if ((await a.data('x')).corrections == 0) {
+        await _twoPoints(CorrectionPointStore(a.db), 'x', 2);
+      }
+      final backup = await a.export();
+      final b = CompanionBackupDevice();
+      addTearDown(b.close);
+      await b.import(backup, BackupImportMode.replace);
+      final out = await b.service.reattachFile(
+        'x',
+        await b.pick('again.epub', b.fixture('sample-book.epub')),
+      );
+      expect(out, isA<CompanionReattached>(), reason: '$out');
+      ctx.state['correction.restored'] = b;
+    })
+    ..define('the correction points are restored', (ctx, args) async {
+      final b = ctx.state['correction.restored']! as CompanionBackupDevice;
+      final points = await CorrectionPointStore(b.db).pointsFor('x', 2);
+      expect(_shapeOf(points), [(10 * _minute, 291), (20 * _minute, 591)]);
+    })
+    ..define('the user changes audio chapter 5 to match a different text '
+        'chapter', (ctx, args) async {
+      final w = await _correctionWorld(ctx);
+      // The scenario has no Given: chapter 5 gets its points here.
+      await _twoPoints(w.store, _CorrectionWorld.book, 5);
+      await w.matcher.setTextChapter(_CorrectionWorld.book, 5, 6);
+    })
+    ..define('the correction points of chapter 5 are removed', (
+      ctx,
+      args,
+    ) async {
+      final w = await _correctionWorld(ctx);
+      expect(await w.store.pointsFor(_CorrectionWorld.book, 5), isEmpty);
+    })
+    ..define('chapters 3 and 5 each have correction points', (ctx, args) async {
+      final w = await _correctionWorld(ctx);
+      await _twoPoints(w.store, _CorrectionWorld.book, 3);
+      await _twoPoints(w.store, _CorrectionWorld.book, 5);
+      ctx.state['correction.before3'] = await w.store.pointsFor(
+        _CorrectionWorld.book,
+        3,
+      );
+    })
+    ..define('the user changes only the match of audio chapter 5', (
+      ctx,
+      args,
+    ) async {
+      final w = await _correctionWorld(ctx);
+      await w.matcher.setTextChapter(_CorrectionWorld.book, 5, 6);
+    })
+    ..define('the correction points of chapter 3 are unchanged', (
+      ctx,
+      args,
+    ) async {
+      final w = await _correctionWorld(ctx);
+      final now = await w.store.pointsFor(_CorrectionWorld.book, 3);
+      expect(now, ctx.state['correction.before3']);
+      expect(now, hasLength(2));
+      expect(await w.store.pointsFor(_CorrectionWorld.book, 5), isEmpty);
     });
 }
