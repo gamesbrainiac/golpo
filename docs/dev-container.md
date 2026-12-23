@@ -169,6 +169,22 @@ script holds no version number, downloads only through `fetch.sh` and installs o
 the Containerfile also installs; `tools/ci/test/circleci-config.test.mjs` checks the config
 (and runs `circleci config validate` when the CLI is installed).
 
+**Goldens are compared on macOS only.** The golden PNGs are recorded on macOS and checked on
+macOS (the lead gate); Linux renders text and edges differently (2 to 5 percent of pixels), so
+`app/test/flutter_test_config.dart` installs a comparator (`app/test/support/golden_policy.dart`)
+that SKIPS the comparison when the host is not macOS and prints one line per test file:
+`goldens: comparison skipped on linux (recorded and checked on macOS)`. Nothing else is relaxed:
+semantics, sizes, overflow checks and pumps in those tests still run, `--update-goldens` still
+writes files, and there is no pixel tolerance. `app/test/support/golden_policy_test.dart` tests the
+choice. So a green CI run says nothing about pixels: look at the macOS gate for that.
+
+**Offline npm scenarios.** "Scaffold a search plugin" and "Tutorial commands run" install the
+Plugin SDK offline from the npm cache. `tools/ci/warm-npm-cache.sh` (run by `make setup` and
+`tools/ci/prepare.sh`) caches the SDK's exact runtime dependencies (read from
+`packages/plugin_sdk/package.json`) including the platform packages for the current os and cpu.
+`sh tools/ci/test/offline-cache-proof.sh` proves it against an empty cache (needs network once,
+so it is not part of `make check`).
+
 **Reading a failed run.** Open the `check` job: the "make check" step has the whole output, the
 "Result lines" step the `PASS|FAIL <stage>` lines. Artifacts: `check/check.log` and
 `check/bdd-results.json`. A failure naming a CPU budget, a timeout or "Couldn't resolve native
