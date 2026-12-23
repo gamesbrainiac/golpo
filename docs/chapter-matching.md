@@ -333,6 +333,45 @@ chapter-relative position in milliseconds (media time), so playback speed cannot
 - `proportionalWord(position, duration, totalWords)` is the same rule over any total, for the
   whole-book estimate over `WordIndex.bodyWords` (not wired yet: task 3.19).
 
+## Correction points
+
+"I'm hearing this" stores a correction point (`position/correction_points.dart`,
+`CorrectionPointStore`). It ties an audio position inside one audio chapter to
+a counted word of the matched text chapter.
+
+- **Stored shape** (table `text_correction_points`, no schema change): `book_id`,
+  `audio_chapter_id` = the audio chapter's index as a decimal string (`"5"`, the
+  key the match rows use), `audio_ms`, `word_offset` = the counted word, 1-based
+  (as `PositionEstimate.word`), `text_block` = the block holding it, `created_at`.
+  The text chapter is not stored: it is the one the audio chapter is matched to.
+  Primary key `(book, chapter, audio_ms)`.
+- **Replacement rule.** A point is added only if the set stays strictly
+  increasing in audio and in word. A new point removes every point that
+  contradicts it (later audio with an earlier or equal word, earlier audio with a
+  later or equal word, or the same audio position), in the same transaction;
+  repeating the same point changes nothing. Example: points 10:00 -> word 30 and
+  20:00 -> word 60, new point 15:00 -> word 70: the 20:00 point goes, leaving
+  10:00 -> 30 and 15:00 -> 70. Input is clamped to `[0, duration]` and
+  `[1, totalWords]`; a chapter without words or duration refuses.
+- **Cap**: 200 points per chapter (`CompanionTextLimits.maxCorrectionPointsPerChapter`),
+  the oldest goes first.
+- **Reading** (`pointsFor`, `watch`): sorted, strictly monotonic, empty when the
+  book has no linked text. Task 3.19 turns them into anchors `(ms, word - 1)`
+  between `(0, 0)` and `(duration, totalWords)`, dropping any that coincide with
+  those ends.
+- **Discarded** when: that audio chapter's match changes (manual edit, "No match",
+  a chapter that loses its text to another, reset, or a re-match where its titles
+  or text changed); unlink with Delete file; another text takes the link; the
+  text file is deleted; the audiobook is deleted; the text's converter version
+  changes (word offsets may shift); `clearChapter` / `clearBook`.
+  **Kept** when: other chapters' matches change; unlink with Keep file (restored
+  by relinking the same text to the same audiobook, hidden meanwhile).
+- **Backup**: the `companionTexts` section lists `corrections` per audiobook. An
+  older backup without points imports cleanly. On restore, points with a chapter
+  id that is not an index, negative or absurd values, or word 0 are dropped; the
+  rest of a chapter is made strictly monotonic with the same rule (newest wins)
+  and capped; a chapter that already has points here keeps them.
+
 ## Not described here yet
 
 The rest of the estimated position inside a chapter (position map, margin marker, auto-scroll, correction
@@ -348,6 +387,7 @@ this page will cover it with task 3.26.
   `app/test/steps/`.
 - Unit tests: `packages/golpo_core/test/companion/matching/` (`normalise_test.dart`,
   `matter_test.dart`, `align_test.dart`, `follow_test.dart`, `persist_test.dart`,
-  `audio_chapters_test.dart`, `golden_test.dart`); fixtures in
+  `audio_chapters_test.dart`, `golden_test.dart`); correction points:
+  `packages/golpo_core/test/companion/position/corrections_test.dart`; fixtures in
   `packages/golpo_core/test/fixtures/chapter_matching/` (see its `README.md`).
 - Run everything with `make bdd`.

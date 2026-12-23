@@ -21,6 +21,7 @@ import '../../../library/db/library_database.dart';
 import '../ingest/limits.dart';
 import '../link/companion_text_opener.dart';
 import '../link/link_types.dart';
+import '../position/correction_points.dart';
 import 'align.dart';
 import 'audio_chapters.dart';
 import 'match_store.dart';
@@ -281,7 +282,10 @@ class ChapterMatcher {
         uncertain: false,
         manual: true,
       );
-      await _store.write(bookId, next, meta);
+      await _db.transaction(() async {
+        await _store.writeIn(bookId, next, meta);
+        await CorrectionPointStore(_db).discardChapters(bookId, changed);
+      });
       final fresh = (await _store.read(bookId))!;
       return MatchEdit(
         MatchSnapshot(fresh, meta.textTitles.length),
@@ -360,13 +364,42 @@ class ChapterMatcher {
       audioTitles: audioTitles,
       textTitles: textTitles,
     );
-    await _store.write(bookId, rows, newMeta);
+    await _db.transaction(() async {
+      await _store.writeIn(bookId, rows, newMeta);
+      if (stored != null) {
+        await CorrectionPointStore(_db).discardChapters(bookId, [
+          for (var i = 0; i < stored.rows.length; i++)
+            if (_matchChanged(stored.rows[i], meta, rows, newMeta)) i,
+        ]);
+      }
+    });
     final fresh = (await _store.read(bookId))!;
     return MatchResult(
       stored == null ? MatchStatus.computed : MatchStatus.rematched,
       snapshot: MatchSnapshot(fresh, textTitles.length),
       dropped: dropped,
     );
+  }
+
+  /// Whether audio chapter [old].audio no longer has the same text chapter
+  /// (same text, same titles on both sides): its correction points go.
+  bool _matchChanged(
+    MatchRow old,
+    MatchMeta? oldMeta,
+    List<MatchRow> rows,
+    MatchMeta newMeta,
+  ) {
+    final i = old.audio;
+    if (oldMeta == null || oldMeta.textId != newMeta.textId) return true;
+    if (i >= rows.length || rows[i].text != old.text) return true;
+    if (i >= oldMeta.audioTitles.length ||
+        oldMeta.audioTitles[i] != newMeta.audioTitles[i]) {
+      return true;
+    }
+    final t = old.text;
+    if (t == null) return false;
+    return t >= oldMeta.textTitles.length ||
+        oldMeta.textTitles[t] != newMeta.textTitles[t];
   }
 
   MatchRow _rowFor(int i, ChapterAlignment result, Map<int, int?> fixed) {

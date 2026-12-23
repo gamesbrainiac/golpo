@@ -8,7 +8,6 @@ Feature: Correction points ("I'm hearing this")
     When the user taps paragraph 35 and chooses "I'm hearing this"
     Then the marker moves to paragraph 35 and later positions interpolate from there to the chapter end
 
-  @wip @TXT-318
   Scenario: Contradicting point replaces earlier points
     Given points exist at audio 10:00 to paragraph 30 and audio 20:00 to paragraph 60
     When the user marks audio 15:00 as paragraph 70

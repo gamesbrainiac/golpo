@@ -286,6 +286,7 @@ void main() {
         '../../../library/db/library_database.dart',
         '../link/companion_text_opener.dart',
         '../link/link_types.dart',
+        '../position/correction_points.dart',
         '../../../playback/book_source.dart',
         '../../../playback/book_timeline.dart',
         '../../../playback/playback_state.dart',

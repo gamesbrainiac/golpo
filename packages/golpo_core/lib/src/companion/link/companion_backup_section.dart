@@ -12,7 +12,12 @@
 /// * `books`: per audiobook (`{id, hash, matches, corrections, position}`):
 ///   the MANUAL match rows (automatic ones are recomputed from the text, so
 ///   they are not exported), the correction points and the reading
-///   position. A book appears only when it has some of them.
+///   position. A book appears only when it has some of them. A correction
+///   is `{audioChapterId, audioMs, textBlock, wordOffset, createdAtMs}` with
+///   the chapter id the audio chapter index as a decimal string; the list is
+///   optional (an older backup has none). On restore invalid points are
+///   dropped, the rest is made strictly monotonic and capped per chapter
+///   (newest wins), and a chapter that already has points here keeps them.
 ///
 /// Audiobooks are named by id and by the content hash the library section
 /// carries (the backup restores books under their backup ids); a hash that
@@ -42,6 +47,8 @@ import '../../../library/backup/backup_section.dart';
 import '../../../library/db/library_database.dart';
 import '../../../library/db/library_feature.dart';
 import '../ingest/limits.dart';
+import '../position/correction_points.dart';
+import 'link_types.dart' show TextCorrectionPoint;
 import 'preserved_book_data.dart';
 
 /// Id of the section.
@@ -414,6 +421,12 @@ Future<void> _restore(
             mode: InsertMode.insertOrIgnore,
           );
     }
+    // Hostile values never go in: every point is range-checked, a chapter
+    // id must be a canonical audio chapter index, a chapter that already has
+    // points here keeps them, and the rest of a chapter goes through the
+    // same replacement rule as a live tap (oldest first, so the newest wins,
+    // capped per chapter), which leaves them strictly monotonic.
+    final byChapter = <String, List<TextCorrectionPoint>>{};
     for (final c in corrections) {
       final chapter = c is Map ? _str(c['audioChapterId']) : null;
       final ms = c is Map ? _int(c['audioMs'], max: 1 << 40) : null;
@@ -421,26 +434,59 @@ Future<void> _restore(
       final word = c is Map ? _int(c['wordOffset'], max: 1 << 40) : null;
       final at = c is Map ? _int(c['createdAtMs']) : null;
       if (chapter == null ||
+          audioChapterIndexOf(chapter) == null ||
+          audioChapterIndexOf(chapter)! >=
+              CompanionTextLimits.maxStoredMatchChapters ||
           ms == null ||
           block == null ||
           word == null ||
+          word < 1 ||
           at == null) {
         invalid++;
         continue;
       }
-      await db
-          .into(db.textCorrectionPoints)
-          .insert(
-            TextCorrectionPointsCompanion.insert(
-              bookId: ref.id,
-              audioChapterId: chapter,
-              audioMs: ms,
-              textBlock: block,
-              wordOffset: word,
-              createdAt: DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
-            ),
-            mode: InsertMode.insertOrIgnore,
-          );
+      (byChapter[chapter] ??= []).add(
+        TextCorrectionPoint(
+          bookId: ref.id,
+          audioChapterId: chapter,
+          audioMs: ms,
+          textBlock: block,
+          wordOffset: word,
+          createdAt: DateTime.fromMillisecondsSinceEpoch(at, isUtc: true),
+        ),
+      );
+    }
+    for (final entry in byChapter.entries) {
+      final have =
+          await (db.select(db.textCorrectionPoints)..where(
+                (t) =>
+                    t.bookId.equals(ref.id) &
+                    t.audioChapterId.equals(entry.key),
+              ))
+              .get();
+      if (have.isNotEmpty) continue;
+      var kept = <TextCorrectionPoint>[];
+      final ordered = [...entry.value]
+        ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      for (final p in ordered) {
+        kept = insertCorrection(kept, p);
+      }
+      invalid += entry.value.length - kept.length;
+      for (final p in kept) {
+        await db
+            .into(db.textCorrectionPoints)
+            .insert(
+              TextCorrectionPointsCompanion.insert(
+                bookId: ref.id,
+                audioChapterId: p.audioChapterId,
+                audioMs: p.audioMs,
+                textBlock: p.textBlock,
+                wordOffset: p.wordOffset,
+                createdAt: p.createdAt,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
     }
     if (position is Map) {
       final chapter = _int(position['textChapter'], max: 1 << 30);
