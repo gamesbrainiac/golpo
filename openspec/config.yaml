@@ -91,9 +91,10 @@ context: |
     portrait and landscape on phones and tablets; the landscape player puts cover or text
     on the left and controls on the right. A light theme is a variant. Mockups:
     https://claude.ai/artifact/Y8P7jMUSsqN48EZooefmHi
-  - Containers: podman only (never docker) for the dev container, the mock store and CI
-    images. iOS builds run on a macOS runner outside containers.
-  - CI: GitHub Actions.
+  - Containers: podman only (never docker) for the dev container and the mock store on a
+    developer machine. Podman is not used in CI (owner decision 2026-12-23). iOS builds run on a
+    macOS executor outside containers.
+  - CI: CircleCI (owner decisions of 2026-12-23, below). Not GitHub Actions.
 
   Decisions from the pre-implementation review (2026-12-09), binding:
   - No plugin registry in v1. Trust levels in v1 are first-party and unverified only;
