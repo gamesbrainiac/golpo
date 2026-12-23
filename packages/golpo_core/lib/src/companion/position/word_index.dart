@@ -22,6 +22,7 @@ import '../matching/matter.dart';
 import '../matching/normalise.dart';
 import '../model/text_cache_store.dart';
 import '../model/text_model.dart';
+import 'body_word_space.dart';
 
 /// The version of the index file AND of the counting and matter rules below.
 /// Change either and bump it: a file with another version is rebuilt.
@@ -246,11 +247,33 @@ bool _isProse(TextBlock block) =>
 // The index
 // ---------------------------------------------------------------------------
 
+/// A numbered run of blocks over counted words: what [PositionMap] and the
+/// correction point store need from a chapter, so the same maths runs over one
+/// chapter ([ChapterWordIndex]) and over the whole text body ([BodyWordSpace],
+/// task 3.19).
+abstract interface class BlockWordSpace {
+  /// Counted words in the space.
+  int get totalWords;
+
+  /// Number of blocks.
+  int get blockCount;
+
+  /// Counted words before block [block].
+  int startOfBlock(int block);
+
+  /// Counted words of block [block].
+  int wordsInBlock(int block);
+
+  /// The block that holds counted word [word] (1-based), null when outside
+  /// `1..totalWords`; never a block with zero counted words.
+  int? blockOfWord(int word);
+}
+
 /// The word offsets of one chapter. [blockStarts] has one entry per
 /// top-level block of the model chapter (excluded and non-prose blocks have
 /// zero counted words and keep their place, so block indexes match the
 /// model); entry `i` is the number of counted words before block `i`.
-final class ChapterWordIndex {
+final class ChapterWordIndex implements BlockWordSpace {
   /// An index over [blockStarts], which must be non-decreasing, start at 0 and
   /// not pass [totalWords].
   const ChapterWordIndex({
@@ -264,6 +287,7 @@ final class ChapterWordIndex {
   final String id;
 
   /// Counted words in the chapter.
+  @override
   final int totalWords;
 
   /// The placement of the chapter's own title: [MatterPlacement.body] for a
@@ -275,12 +299,15 @@ final class ChapterWordIndex {
   final Int32List blockStarts;
 
   /// Number of top-level blocks (equals the manifest's block count).
+  @override
   int get blockCount => blockStarts.length;
 
   /// The first counted word offset (0-based) of block [block].
+  @override
   int startOfBlock(int block) => blockStarts[block];
 
   /// Counted words of block [block].
+  @override
   int wordsInBlock(int block) =>
       (block + 1 < blockStarts.length ? blockStarts[block + 1] : totalWords) -
       blockStarts[block];
@@ -288,6 +315,7 @@ final class ChapterWordIndex {
   /// The block that holds counted word [word] (1-based, so word 1 is the
   /// first counted word), by binary search; null when [word] is outside
   /// `1..totalWords`. Never a block with zero counted words.
+  @override
   int? blockOfWord(int word) {
     if (word < 1 || word > totalWords) return null;
     final k = word - 1;
@@ -357,6 +385,18 @@ final class WordIndex {
   int get bodyWords => chapters
       .where((c) => c.matter == MatterPlacement.body)
       .fold(0, (n, c) => n + c.totalWords);
+
+  BodyWordSpace? _body;
+
+  /// The text body (every chapter that is not front or back matter) as one
+  /// word space for the whole-book estimate; derived on first use, never
+  /// stored.
+  BodyWordSpace get bodySpace => _body ??= BodyWordSpace(this);
+
+  /// The text chapter and block holding body word [word] (1-based, over
+  /// [bodyWords]), or null when outside `1..bodyWords`: a binary search over
+  /// the cumulative chapter totals, then over the chapter's block starts.
+  TextBlockRef? locateBodyWord(int word) => bodySpace.locateWord(word);
 
   @override
   bool operator ==(Object other) =>

@@ -328,10 +328,52 @@ chapter-relative position in milliseconds (media time), so playback speed cannot
 - **No estimate**: a chapter with 0 counted words, or a zero or unknown duration, gives
   `noEstimate` (`NoEstimateReason`), never word 1. `wordAt`/`blockAt`/`msOfBlock` return 0/-1 then.
 - **Cost**: two binary searches, no allocation in `wordAt`, `blockAt`, `msOfBlock`.
-- **Anchors**: the map is a list of `(ms, words before)` anchors; today only the chapter start and end.
-  Correction points (task 3.19) add anchors; callers do not change.
-- `proportionalWord(position, duration, totalWords)` is the same rule over any total, for the
-  whole-book estimate over `WordIndex.bodyWords` (not wired yet: task 3.19).
+- **Anchors**: the map is a list of `(ms, words before)` anchors. `PositionMap.proportional` has the
+  chapter start and end; `PositionMap.withCorrections` (task 3.19) adds the chapter's correction points.
+  Callers do not change: `wordAt`, `blockAt`, `estimate` and `msOfBlock` binary-search the anchors.
+- **Corrections** (`PositionMap.withCorrections(chapter:, durationMs:, points:)`). A stored point
+  `(audioMs, word)` becomes the anchor `(audioMs, word)`: "at `audioMs`, `word` words have been
+  narrated", so the word at that millisecond is the point's word and the marker is on its block (the
+  tapped paragraph's first word puts the marker on that paragraph, `blockFraction` one word into it).
+  Between anchors the offset is linear, with the same integer rule as the proportional map
+  (`offset = w0 + ceil((ms - t0) * (w1 - w0) / (t1 - t0))`). Example: 100 paragraphs of 10 words over
+  40 minutes, point `20:00 -> word 341` (paragraph 35); at 10:00 the offset is 0 + 600000 * 341 /
+  1200000 = 170.5, so word 171; at 30:00 it is 341 + 600000 * 659 / 1200000 = 670.5, so word 671; at
+  20:00 exactly it is word 341 (paragraph 35). The inverse of paragraph 35 is the earliest millisecond
+  whose word is in it, at or just before 20:00.
+- **Sanitising** (the factory never throws): points are sorted by audio position and kept only when
+  strictly increasing in both audio and word after the previous kept one and strictly inside the
+  chapter: audio in `(0, duration)`, word in `[1, totalWords - 1]`. Duplicates, out-of-range points,
+  contradicting points and points that coincide with the chapter start or end are dropped (a point at
+  the last word adds nothing; the end anchor already says it). With no usable point the map is the
+  proportional map.
+- **Very short chapters** (spec "Estimate boundaries and fallbacks"): a chapter under
+  `CompanionTextLimits.veryShortChapterMs` (30 s) OR under `veryShortChapterWords` (100 counted
+  words) has the reason `NoEstimateReason.veryShort`: no marker, no scroll, the reader shows the
+  chapter start (`blockAt` is 0, `msOfBlock` is 0, `wordAt` is 0, `estimate` is null). The spec does
+  not say whether both limits must hold; either one triggers the rule (the cautious reading).
+  `PositionMap.proportional` does not apply it (it is the bare rule); `withCorrections` and
+  `buildChapterEstimate` do.
+- **Whole-book mode**: a one-file audiobook without chapter metadata (`AudioChapterOrigin.wholeBook`)
+  is one audio chapter, index 0, spanning the whole audio. It has no estimate unless the per-book
+  switch is on (`WholeBookEstimateStore`, column `companion_texts.whole_book_estimate`, off by
+  default). On, the text body is one word space (`BodyWordSpace(WordIndex)`, also
+  `WordIndex.bodySpace` / `locateBodyWord`): words are numbered `1..bodyWords` over the chapters that
+  are not front or back matter, found by binary search over cumulative chapter totals; blocks of every
+  chapter are numbered by one flat index (matter chapters have zero words and are never the
+  estimate). `PositionMap` runs unchanged over it; `ChapterEstimate.at` turns the flat block back into
+  `(text chapter, block)`. Correction points are keyed like any chapter's, audio chapter `"0"`, with
+  `word_offset` the body word and `text_block` the flat block. The very short rule is not applied.
+  Turning the switch off removes the estimate only: points are kept and used again when it is turned
+  on. The flag lives on the text row, so it follows the text through unlink with Keep file and relink,
+  and it is already in the `companionTexts` backup entry.
+- **The façade**: `buildChapterEstimate(...)` (pure) and `ChapterEstimateSource(db)` (`estimate`,
+  `watch`) give a `ChapterEstimate` of kind `proportional`, `corrected`, `startOnly`, `wholeBook` or
+  `none` (with a `NoEstimateReason`: `noWords`, `noDuration`, `unmatched`, `noIndex`,
+  `wholeBookOff`); `at(ms)` gives a `TextPosition(chapter, block, word, blockFraction)` and
+  `msOfBlock(chapter, block)` is the inverse.
+- `proportionalWord(position, duration, totalWords)` is the bare proportional rule; the whole-book
+  estimate uses the same maths over `BodyWordSpace`.
 
 ## Correction points
 

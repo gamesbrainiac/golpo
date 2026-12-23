@@ -1,6 +1,8 @@
 /// The reading position of a companion text (add-companion-texts design D7).
 library;
 
+export 'body_word_space.dart';
+export 'chapter_estimate.dart';
 export 'correction_points.dart';
 export 'position_map.dart';
 export 'reading_position_saver.dart';

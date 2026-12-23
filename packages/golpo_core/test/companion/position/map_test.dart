@@ -53,8 +53,21 @@ void main() {
         .cast<Map<String, Object?>>();
     for (final p in probes) {
       final word = p['expectedWord'] as int?;
-      // The very short chapter rule belongs to task 3.19.
-      if (word == null) continue;
+      if (word == null) {
+        // The very short chapter rule (task 3.19): the chapter start.
+        test(p['name']! as String, () {
+          final a = estimateBookAudio(manifest, p['audioChapter']! as int);
+          final map = PositionMap.withCorrections(
+            chapter: index.chapterById(a.textId!)!,
+            durationMs: a.durationMs,
+          );
+          final at = p['atMs']! as int;
+          expect(map.noEstimate, NoEstimateReason.veryShort);
+          expect(map.wordAt(at), 0);
+          expect(map.blockAt(at), p['expectedBlock']);
+        });
+        continue;
+      }
       test(p['name']! as String, () {
         final map = mapOfAudio(p['audioChapter']! as int);
         final at = p['atMs']! as int;

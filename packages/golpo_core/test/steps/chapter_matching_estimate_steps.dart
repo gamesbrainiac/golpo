@@ -148,15 +148,9 @@ const _pendingSteps = [
   'the audio enters chapter 5',
   'the reader does not move and following stays off',
   // Correction points ("I'm hearing this")
-  'the estimate puts the audio at paragraph 20 while the narrator is reading paragraph 35',
-  'the user taps paragraph 35 and chooses "I\'m hearing this"',
-  'the marker moves to paragraph 35 and later positions interpolate from there to the chapter end',
   // Correction points are durable and clearable
   // Listen from about here
   // Estimate boundaries and fallbacks
-  'a matched chapter of 20 seconds',
-  'it plays',
-  'the reader shows its start and does not scroll within it',
 ];
 
 /// Registers the estimate steps; each one fails until its task implements it.
@@ -210,6 +204,7 @@ void registerChapterMatchingEstimateSteps(StepRegistry registry) {
     );
   _defineMapSteps(registry);
   _defineCorrectionSteps(registry);
+  _definePiecewiseSteps(registry);
   for (final step in _pendingSteps) {
     registry.define(step, (ctx, args) => throw UnimplementedError(step));
   }
@@ -530,5 +525,126 @@ void _defineCorrectionSteps(StepRegistry registry) {
       expect(now, ctx.state['correction.before3']);
       expect(now, hasLength(2));
       expect(await w.store.pointsFor(_CorrectionWorld.book, 5), isEmpty);
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Piecewise estimate and the very short chapter rule (task 3.19)
+// ---------------------------------------------------------------------------
+
+/// The estimate of the "Add a point" scenario: 100 paragraphs of 10 words
+/// over 40 minutes, one correction point stored through the real store.
+final class _PointWorld {
+  _PointWorld(this.chapterIndex);
+
+  final WordIndex chapterIndex;
+  late int estimatedMs;
+  late ChapterEstimate before;
+  late ChapterEstimate after;
+}
+
+void _definePiecewiseSteps(StepRegistry registry) {
+  registry
+    ..define(
+      'the estimate puts the audio at paragraph 20 while the narrator is '
+      'reading paragraph 35',
+      (ctx, args) async {
+        final w = await _correctionWorld(ctx);
+        final world = _PointWorld(
+          WordIndex(converterVersion: 1, chapters: [_paragraphs]),
+        );
+        world.before = buildChapterEstimate(
+          index: world.chapterIndex,
+          origin: AudioChapterOrigin.metadata,
+          durationMs: _chapterMs,
+          textChapter: 0,
+        );
+        // Where the proportional estimate says paragraph 20 (block 19) is.
+        world.estimatedMs = world.before.msOfBlock(0, 19);
+        expect(world.before.at(world.estimatedMs)!.block, 19);
+        ctx.state['piecewise.world'] = world;
+        expect(w.store, isNotNull);
+      },
+    )
+    ..define('the user taps paragraph 35 and chooses "I\'m hearing this"', (
+      ctx,
+      args,
+    ) async {
+      final w = await _correctionWorld(ctx);
+      final world = ctx.state['piecewise.world']! as _PointWorld;
+      // The tap stores the first word of paragraph 35 at the audio position
+      // the user is at (where the estimate showed paragraph 20).
+      final word = world.before.firstWordOfBlock(0, 34);
+      expect(word, 341);
+      final out = await w.store.add(
+        bookId: _CorrectionWorld.book,
+        audioChapter: 6,
+        audioMs: world.estimatedMs,
+        word: word,
+        chapter: _paragraphs,
+        durationMs: _chapterMs,
+      );
+      expect(out.status, CorrectionStatus.stored);
+      world.after = buildChapterEstimate(
+        index: world.chapterIndex,
+        origin: AudioChapterOrigin.metadata,
+        durationMs: _chapterMs,
+        textChapter: 0,
+        points: await w.store.pointsFor(_CorrectionWorld.book, 6),
+      );
+    })
+    ..define(
+      'the marker moves to paragraph 35 and later positions interpolate from '
+      'there to the chapter end',
+      (ctx, args) {
+        final world = ctx.state['piecewise.world']! as _PointWorld;
+        expect(world.after.kind, EstimateKind.corrected);
+        expect(world.after.at(world.estimatedMs)!.block, 34);
+        // Later positions run linearly from the point to the chapter end:
+        // halfway between them is halfway between word 341 and word 1000.
+        final mid = (world.estimatedMs + _chapterMs) ~/ 2;
+        expect(world.after.at(mid)!.word, ((341 + 1000) / 2).ceil());
+        expect(world.after.at(_chapterMs)!.word, 1000);
+        var last = 0;
+        for (var ms = world.estimatedMs; ms <= _chapterMs; ms += 10000) {
+          final word = world.after.at(ms)!.word;
+          expect(word, greaterThanOrEqualTo(last));
+          last = word;
+        }
+      },
+    )
+    ..define('a matched chapter of 20 seconds', (ctx, args) {
+      final w = _mapWorld(ctx, 3);
+      expect(w.chapterAudio.durationMs, 20000);
+      ctx.state['piecewise.short'] = buildChapterEstimate(
+        index: w.index,
+        origin: AudioChapterOrigin.metadata,
+        durationMs: w.chapterAudio.durationMs,
+        textChapter: w.index.chapters.indexOf(w.chapter),
+      );
+    })
+    ..define('it plays', (ctx, args) {
+      final e = ctx.state['piecewise.short']! as ChapterEstimate;
+      // Every second of the chapter, as the Text tab samples it.
+      ctx.state['piecewise.played'] = [
+        for (var ms = 0; ms <= 20000; ms += 1000) e.at(ms),
+      ];
+    })
+    ..define('the reader shows its start and does not scroll within it', (
+      ctx,
+      args,
+    ) {
+      final e = ctx.state['piecewise.short']! as ChapterEstimate;
+      expect(e.kind, EstimateKind.startOnly);
+      expect(e.hasEstimate, isFalse);
+      expect(e.matchedChapter, isNotNull);
+      expect(e.map!.blockAt(0), 0);
+      expect(
+        (ctx.state['piecewise.played']! as List<TextPosition?>).every(
+          (p) => p == null,
+        ),
+        isTrue,
+        reason: 'no position, so no marker and no scroll',
+      );
     });
 }

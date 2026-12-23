@@ -155,7 +155,7 @@ class CorrectionPointStore {
     required int audioChapter,
     required int audioMs,
     required int word,
-    required ChapterWordIndex chapter,
+    required BlockWordSpace chapter,
     required int durationMs,
     DateTime? now,
   }) => _db.transaction(() async {

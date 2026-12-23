@@ -538,6 +538,15 @@ abstract final class CompanionTextLimits {
   /// marks a handful per chapter; the cap bounds a hostile backup.
   static const maxCorrectionPointsPerChapter = 200;
 
+  /// The very short chapter rule (task 3.19, spec "Estimate boundaries and
+  /// fallbacks"): an audio chapter under this many milliseconds (30 s) ...
+  static const veryShortChapterMs = 30000;
+
+  /// ... or whose matched text chapter has under this many counted words
+  /// shows its start and is never scrolled. Either limit alone triggers the
+  /// rule (the spec's "or" read as either-or, the cautious reading).
+  static const veryShortChapterWords = 100;
+
   /// The archive limits above as the zip reader's limits object, so the
   /// shared zip reader enforces the design's numbers (the other fields keep
   /// the reader's defaults).

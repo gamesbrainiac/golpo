@@ -2,7 +2,6 @@
 Feature: Correction points ("I'm hearing this")
   A correction point makes the estimate piecewise linear and always monotonic.
 
-  @wip @TXT-319
   Scenario: Add a point
     Given the estimate puts the audio at paragraph 20 while the narrator is reading paragraph 35
     When the user taps paragraph 35 and chooses "I'm hearing this"
