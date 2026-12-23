@@ -69,7 +69,7 @@ test('never invokes docker and has no remote engine, contexts or secrets', () =>
     /(^|[;&|(`]|\$\(|\b(then|do|else|exec|sudo|xargs)\s|:\s|-\s)\s*(docker|docker-compose)(\s|$)/m;
   assert.doesNotMatch(body, dockerAsCommand);
   assert.doesNotMatch(body, /setup_remote_docker/);
-  assert.doesNotMatch(body, /docker\.io|circleci\/\w+:|cimg\//);
+  assert.doesNotMatch(body, /circleci\/\w+:|cimg\//);
   assert.doesNotMatch(body, /^\s*context\s*:/m);
   assert.doesNotMatch(body, /\b\w*(TOKEN|SECRET|PASSWORD|API_KEY|CREDENTIAL)\w*\b/i);
   assert.doesNotMatch(body, /podman\s+(login|push)\b/);

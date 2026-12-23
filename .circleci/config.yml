@@ -38,12 +38,16 @@ jobs:
             # Ubuntu 24.04 can block unprivileged user namespaces through AppArmor; rootless podman
             # needs them. Throwaway VM, so lifting the restriction here is safe (no-op if absent).
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-            # No systemd user session on this VM: use the cgroupfs manager and a file event log.
+            # A CI step has no systemd user session, so podman's default systemd cgroup manager
+            # fails with "Interactive authentication required". Use cgroupfs and file event logs.
             mkdir -p "$HOME/.config/containers"
-            printf '[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' > "$HOME/.config/containers/containers.conf"
+            printf '[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' \
+              > "$HOME/.config/containers/containers.conf"
             podman system migrate || true
             podman --version
-            podman info --format '{{.Host.Arch}} rootless={{.Host.Security.Rootless}}'
+            podman info --format '{{.Host.Arch}} rootless={{.Host.Security.Rootless}} cgroups={{.Host.CgroupManager}} runtime={{.Host.OCIRuntime.Name}}'
+            # Fail here, with a short message, if a container cannot start at all.
+            podman run --rm docker.io/library/debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c true
 
       # The image is rebuilt only when its inputs change (Containerfile, tools/versions.env,
       # tools/container/*): the same hash the image label carries.

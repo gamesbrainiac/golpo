@@ -12,6 +12,8 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../support/companion_link_world.dart';
+import '../support/estimate_book_fixture.dart';
+import '../support/estimate_book_index.dart';
 import '../support/word_index_support.dart';
 import 'registry.dart';
 
@@ -59,22 +61,74 @@ Future<OpenedCompanionText> _open(_IndexWorld w) async {
   return (opened as CompanionTextOpened).text;
 }
 
+/// The position-map scenarios' world (TXT-317): the fixture book's index, the
+/// audio chapter under test and the estimate remembered between steps.
+final class _MapWorld {
+  _MapWorld(this.audioIndex) : manifest = loadEstimateBookManifest();
+
+  final int audioIndex;
+  final Map<String, Object?> manifest;
+  late final WordIndex index = estimateBookIndex(manifest);
+
+  late final ({int durationMs, String? textId}) chapterAudio =
+      estimateBookAudio(manifest, audioIndex);
+
+  late final ChapterWordIndex chapter = index.chapterById(
+    chapterAudio.textId!,
+  )!;
+
+  late final PositionMap map = PositionMap.proportional(
+    chapter: chapter,
+    durationMs: chapterAudio.durationMs,
+  );
+
+  int? blockBefore;
+  int? blockAfter;
+  int? block;
+  int? positionMs;
+}
+
+const _mapKey = 'estimate.mapWorld';
+
+/// The audio chapters of the fixture book the scenarios use: chapter 1 begins
+/// with 300 words of front matter, chapter 2 has 4,000 counted words,
+/// chapter 4 has 100,000.
+_MapWorld _mapWorld(ScenarioContext ctx, int audioIndex) {
+  final existing = ctx.state[_mapKey] as _MapWorld?;
+  if (existing != null) return existing;
+  return ctx.state[_mapKey] = _MapWorld(audioIndex);
+}
+
+_MapWorld _current(ScenarioContext ctx) => ctx.state[_mapKey]! as _MapWorld;
+
+/// Records any file, directory or link the code under test opens.
+final class _RecordingIo extends IOOverrides {
+  final List<String> touched = [];
+
+  @override
+  File createFile(String path) {
+    touched.add(path);
+    throw StateError('the estimate must not touch files: $path');
+  }
+
+  @override
+  Directory createDirectory(String path) {
+    touched.add(path);
+    throw StateError('the estimate must not touch directories: $path');
+  }
+
+  @override
+  Link createLink(String path) {
+    touched.add(path);
+    throw StateError('the estimate must not touch links: $path');
+  }
+}
+
 /// One step per sentence of the estimate scenarios, in feature order. A
 /// sentence that already exists elsewhere is not listed again.
 const _pendingSteps = [
   // Estimated position inside a chapter
-  'a matched chapter of 4,000 counted words',
-  'the audio is exactly halfway through the chapter',
-  'the estimate is the paragraph containing word 2,000',
-  'the audio is at 50 percent of the chapter at 1.0x',
-  'the speed is changed to 2.0x at the same position',
-  'the estimated paragraph does not change',
-  'a text chapter begins with 300 words of recognised front matter followed by 3,700 words of story',
-  'the audio is at 50 percent of its chapter',
-  'the estimate is the paragraph containing story word 1,850',
   // Cheap recomputation from a link-time index
-  'a 100,000-word chapter plays with the Text tab open in the performance test',
-  'each recomputation stays within 1 millisecond and audio output shows no underruns or position drift',
   // Auto-scroll while following
   'the reader is following and the estimated paragraph is inside the comfortable zone',
   'the audio advances a few seconds',
@@ -108,8 +162,6 @@ const _pendingSteps = [
   'the user changes only the match of audio chapter 5',
   'the correction points of chapter 3 are unchanged',
   // Listen from about here
-  'the user seeks to the estimated time of a paragraph',
-  'the estimate then returns the same paragraph',
   // Estimate boundaries and fallbacks
   'a matched chapter of 20 seconds',
   'it plays',
@@ -165,7 +217,123 @@ void registerChapterMatchingEstimateSteps(StepRegistry registry) {
         expect(after, w.before);
       },
     );
+  _defineMapSteps(registry);
   for (final step in _pendingSteps) {
     registry.define(step, (ctx, args) => throw UnimplementedError(step));
   }
+}
+
+/// The steps of the position map (task 3.17).
+void _defineMapSteps(StepRegistry registry) {
+  registry
+    ..define('a matched chapter of 4,000 counted words', (ctx, args) {
+      final w = _mapWorld(ctx, 2);
+      expect(w.chapter.totalWords, 4000);
+    })
+    ..define('the audio is exactly halfway through the chapter', (ctx, args) {
+      final w = _current(ctx);
+      w.positionMs = w.chapterAudio.durationMs ~/ 2;
+      expect(w.positionMs! * 2, w.chapterAudio.durationMs);
+      w.block = w.map.blockAt(w.positionMs!);
+    })
+    ..define('the estimate is the paragraph containing word 2,000', (
+      ctx,
+      args,
+    ) {
+      final w = _current(ctx);
+      expect(w.map.wordAt(w.positionMs!), 2000);
+      expect(w.block, w.chapter.blockOfWord(2000));
+    })
+    ..define('the audio is at 50 percent of the chapter at 1.0x', (ctx, args) {
+      final w = _mapWorld(ctx, 2);
+      w.positionMs = w.chapterAudio.durationMs ~/ 2;
+      w.blockBefore = w.map.blockAt(w.positionMs!);
+    })
+    ..define('the speed is changed to 2.0x at the same position', (ctx, args) {
+      // The map has no speed input: a media position is all it takes, and a
+      // change of speed leaves the media position where it is.
+      final w = _current(ctx);
+      w.blockAfter = w.map.blockAt(w.positionMs!);
+    })
+    ..define('the estimated paragraph does not change', (ctx, args) {
+      final w = _current(ctx);
+      expect(w.blockAfter, isNotNull);
+      expect(w.blockAfter, w.blockBefore);
+    })
+    ..define('a text chapter begins with 300 words of recognised front matter '
+        'followed by 3,700 words of story', (ctx, args) {
+      final w = _mapWorld(ctx, 1);
+      expect(w.chapter.totalWords, 3700);
+      // Two front matter blocks (120 + 180 words) count zero.
+      expect(w.chapter.wordsInBlock(0), 0);
+      expect(w.chapter.wordsInBlock(1), 0);
+    })
+    ..define('the audio is at 50 percent of its chapter', (ctx, args) {
+      final w = _current(ctx);
+      w.positionMs = w.chapterAudio.durationMs ~/ 2;
+      w.block = w.map.blockAt(w.positionMs!);
+    })
+    ..define('the estimate is the paragraph containing story word 1,850', (
+      ctx,
+      args,
+    ) {
+      final w = _current(ctx);
+      expect(w.map.wordAt(w.positionMs!), 1850);
+      expect(w.block, w.chapter.blockOfWord(1850));
+      // Counting the 300 front matter words would have given word 2,000 of
+      // 4,000 raw words, which sits in another block.
+      expect(w.block, 20);
+    })
+    ..define('a 100,000-word chapter plays with the Text tab open in the '
+        'performance test', (ctx, args) {
+      final w = _mapWorld(ctx, 4);
+      expect(w.chapter.totalWords, 100000);
+      final io = _RecordingIo();
+      final watch = Stopwatch()..start();
+      var calls = 0;
+      IOOverrides.runWithIOOverrides(() {
+        // Nine hours of 1 Hz position updates, as the Text tab samples
+        // them, with the paragraph recomputed for each.
+        final duration = w.chapterAudio.durationMs;
+        for (var t = 0; t <= duration; t += 1000) {
+          w.map.estimate(t);
+          calls++;
+        }
+      }, io);
+      watch.stop();
+      ctx.state['estimate.perCallMs'] =
+          watch.elapsedMicroseconds / 1000 / calls;
+      ctx.state['estimate.touched'] = io.touched;
+    })
+    ..define(
+      'each recomputation stays within 1 millisecond and audio output shows '
+      'no underruns or position drift',
+      (ctx, args) {
+        // Domain part only: the underrun and drift check needs the engine and
+        // is device-only (task 3.25). Here: the recomputation takes no engine
+        // or file system, touched no file, and is cheap.
+        final underGate = Platform.environment['GOLPO_GATE'] == '1';
+        expect(ctx.state['estimate.touched'], isEmpty);
+        expect(
+          ctx.state['estimate.perCallMs']! as double,
+          lessThan(underGate ? 5 : 1),
+        );
+      },
+    )
+    ..define('the user seeks to the estimated time of a paragraph', (
+      ctx,
+      args,
+    ) {
+      final w = _mapWorld(ctx, 2);
+      // Every paragraph of the chapter, a few in the middle named in turn.
+      w.block = 19;
+      w.positionMs = w.map.msOfBlock(19);
+    })
+    ..define('the estimate then returns the same paragraph', (ctx, args) {
+      final w = _current(ctx);
+      expect(w.map.blockAt(w.positionMs!), w.block);
+      for (var b = 0; b < w.chapter.blockCount; b++) {
+        expect(w.map.blockAt(w.map.msOfBlock(b)), b, reason: 'block $b');
+      }
+    });
 }

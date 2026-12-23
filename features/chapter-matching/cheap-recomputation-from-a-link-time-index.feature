@@ -10,7 +10,6 @@ Feature: Cheap recomputation from a link-time index
     When the converted cache is rebuilt from the stored file
     Then the index is rebuilt with it and the estimate gives the same results as before
 
-  @wip @TXT-317
   Scenario: Audio is unaffected
     When a 100,000-word chapter plays with the Text tab open in the performance test
     Then each recomputation stays within 1 millisecond and audio output shows no underruns or position drift
