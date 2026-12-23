@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
-/// Usage: the text opens
+import '../support/player_text_harness.dart';
+
 Future<void> theTextOpens(WidgetTester tester) async {
-  throw UnimplementedError('Step not implemented: the text opens');
+  expect(readerShowing, isTrue);
+  expect(playerTextScenario.opens, greaterThan(0));
 }

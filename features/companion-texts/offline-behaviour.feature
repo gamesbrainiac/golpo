@@ -3,7 +3,6 @@ Feature: Offline behaviour
   Linked texts are fully usable offline, and the Link a text screen still offers
   files and unlinked texts without a network.
 
-  @wip @TXT-123
   Scenario: Reading offline
     Given the book "Dracula" has a linked text
     And the device is offline
@@ -11,7 +10,6 @@ Feature: Offline behaviour
     Then the text opens
     And all reader controls work
 
-  @wip @TXT-123
   Scenario: Search offline
     Given the device is offline
     And the enabled texts plugin "Project Gutenberg" is shown on the Link a text screen for "Dracula"

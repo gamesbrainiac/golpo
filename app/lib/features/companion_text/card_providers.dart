@@ -37,6 +37,19 @@ final companionCardStateProvider = StreamProvider.autoDispose
       ),
     );
 
+/// The title of the audiobook [bookId], for the sentences the card speaks
+/// ("Text linked to Dracula"). Null when it cannot be read; never throws.
+/// Tests override it.
+final companionCardBookTitleProvider = FutureProvider.autoDispose
+    .family<String?, String>((ref, bookId) async {
+      try {
+        final repository = await ref.watch(libraryRepositoryProvider.future);
+        return (await repository.getBook(bookId))?.book.title;
+      } on Object {
+        return null;
+      }
+    });
+
 /// The match summary of [bookId]'s linked text (task 3.8): computed (or
 /// brought up to date) by the composition's chapter matcher, and computed
 /// again on every change of the companion texts. Null while computing, when

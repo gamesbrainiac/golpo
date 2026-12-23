@@ -352,6 +352,9 @@ void main() {
             companionTextCardPortProvider.overrideWithValue(
               AddFileCardPort(w.flow),
             ),
+            companionCardBookTitleProvider.overrideWith(
+              (ref, id) async => 'Dracula',
+            ),
           ],
           child: MaterialApp(
             theme: GolpoTheme.dark(),
@@ -389,7 +392,7 @@ void main() {
       expect(find.text('Dracula'), findsOneWidget);
       expect(find.textContaining('2 MB'), findsOneWidget);
       // Announced once per kind of change, never per progress tick.
-      expect(w.said, ['Preparing the text', 'Text linked: Dracula']);
+      expect(w.said, ['Preparing the text', 'Text linked to Dracula']);
     });
 
     testWidgets('Cancel mid-copy shows the unlinked card again', (

@@ -337,7 +337,7 @@ void main() {
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
         await expectLater(tester, meetsGuideline(textContrastGuideline));
-        expect(find.bySemanticsLabel('Cancel: Downloading the text'), findsOne);
+        expect(find.bySemanticsLabel('Cancel the text download'), findsOne);
         await expectLater(
           find.byType(MaterialApp).first,
           matchesGoldenFile('goldens/text_card_downloading_$theme.png'),
