@@ -1,6 +1,6 @@
 ---
 title: Writing style
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Writing style

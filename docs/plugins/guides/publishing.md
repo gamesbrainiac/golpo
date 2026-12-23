@@ -1,6 +1,6 @@
 ---
 title: Publishing a plugin
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Publishing a plugin

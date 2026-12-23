@@ -611,7 +611,7 @@ describe('end to end in the harness engine', () => {
     const bare = new MockHost({ manifest: { id: 'org.example.alpha', capabilities: ['search'], permissions: { network: [], secureStorage: false } } });
     await withPlugin(bare, probe, ['search'], async (engine) => {
       expect(await engine.call('search')).toEqual({
-        apiVersion: '1.0',
+        apiVersion: '1.1',
         fetch: 'undefined',
         storage: 'function',
         secureStorage: 'undefined',

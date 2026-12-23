@@ -1,6 +1,6 @@
 ---
 title: Combined capabilities guide
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Combined capabilities guide

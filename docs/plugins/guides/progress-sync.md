@@ -1,6 +1,6 @@
 ---
 title: Progress-sync guide
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Progress-sync guide

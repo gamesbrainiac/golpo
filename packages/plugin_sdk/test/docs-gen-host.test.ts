@@ -72,7 +72,7 @@ describe('the host API reference generator', () => {
   it('writes a page with front matter taken from the API version, a notice and a section per member', () => {
     const { docs } = repo();
     const text = generateHostPage(layoutFor(docs));
-    expect(text.startsWith('---\ntitle: Host API reference\ntargets: "1.0"\n---\n\n# Host API reference\n')).toBe(true);
+    expect(text.startsWith('---\ntitle: Host API reference\ntargets: "1.1"\n---\n\n# Host API reference\n')).toBe(true);
     expect(text).toContain('generated from `packages/plugin_sdk/types/host.d.ts` by `npm run docs:gen:host`');
     for (const member of [
       'apiVersion', 'PluginError', 'log', 'log.debug', 'log.info', 'log.warn', 'log.error', 'storage', 'storage.get', 'storage.set',

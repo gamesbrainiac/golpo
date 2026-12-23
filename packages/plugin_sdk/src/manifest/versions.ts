@@ -56,13 +56,13 @@ export function formatApiVersion(v: ApiVersion): string {
 }
 
 /** The API version the SDK targets (the host API this SDK's types describe). */
-export const HOST_API: ApiVersion = { major: 1n, minor: 0n };
+export const HOST_API: ApiVersion = { major: 1n, minor: 1n };
 
 export type ApiCompatibility = { readonly ok: true } | { readonly ok: false; readonly error: PackageError };
 
 /**
  * Whether a plugin declaring `declared` runs on a host supporting `host`
- * (default: the app's host API 1.0): same major and a minor no greater than
+ * (default: the SDK's HOST_API): same major and a minor no greater than
  * the host's. A lower major is `package.api-unsupported`, a higher major or
  * minor `package.api-too-new`. Numbers compare numerically (`1.10` > `1.9`).
  */

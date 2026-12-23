@@ -1,13 +1,13 @@
 ---
 title: Host API reference
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Host API reference
 
 > This page is generated from `packages/plugin_sdk/types/host.d.ts` by `npm run docs:gen:host`. Do not edit it by hand: change the source and run the command again.
 
-The `host` object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of `host` in host API 1.0: its signature, what grants it, its limits and its errors.
+The `host` object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of `host` in host API 1.1: its signature, what grants it, its limits and its errors.
 
 A member that your manifest does not grant is missing from `host` at run time, and using it is a compile error. The signatures below are the declarations you compile against. The limits come from `policy/limits.json`. For what the host does when a call fails, see the [error code reference](errors.md#run-time-error-codes).
 
@@ -30,6 +30,7 @@ A member that your manifest does not grant is missing from `host` at run time, a
 | `host.settings` | nothing (every plugin has it). | `host.settings`: the user's value of each setting the manifest declares, or its declared default. |
 | `host.settings.get` | nothing (every plugin has it). | The effective value, or `null` for a key the manifest does not declare. |
 | `host.settings.all` | nothing (every plugin has it). | Every declared setting, in declaration order. |
+| `host.settings.secret` | nothing (every plugin has it). | Since API 1.1. |
 | `host.crypto` | nothing (every plugin has it). | `host.crypto`: secure random bytes and SHA-256, for every plugin, with no permission. |
 | `host.crypto.randomBytes` | nothing (every plugin has it). | The standard base64 text of `length` bytes from the platform's secure generator, made on the host side of the bridge: the plugin can neither seed nor read the generator. |
 | `host.crypto.sha256` | nothing (every plugin has it). | The standard base64 text of the 32-byte SHA-256 digest of `data`: a string, hashed as UTF-8 (a lone surrogate is refused), or `{ base64 }` with canonical standard base64 (padding required, no URL-safe alphabet). |
@@ -192,6 +193,14 @@ Every declared setting, in declaration order.
 
 ```ts illustrative
 all(): Promise<{ readonly [key: string]: SettingValue; }>
+```
+
+### `host.settings.secret`
+
+Since API 1.1. The stored value of a setting of type `secret`, or `null` when the user has not set it. `get` of a secret key gives `null` and `all()` leaves it out; the host keeps the value out of the log. A key that is undeclared or not of type `secret` rejects with `plugin-fault` reason `invalid-argument`. A plugin that declares API 1.0 does not have it: using it is a compile error naming API 1.1.
+
+```ts illustrative
+secret(key: string): Promise<string | null>
 ```
 
 ## `host.crypto`

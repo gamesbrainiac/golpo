@@ -1,13 +1,13 @@
 ---
 title: Entry points reference
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Entry points reference
 
 > This page is generated from `packages/plugin_sdk/types/entry-points.d.ts` by `npm run docs:gen:entry-points`. Do not edit it by hand: change the source and run the command again.
 
-An entry point is an exported async function that the host calls. This page lists every entry point of host API 1.0: the capability that requires it, its arguments and result, the errors it should throw, its deadline and its limits. It then lists the data shapes the arguments and results use, field by field.
+An entry point is an exported async function that the host calls. This page lists every entry point of host API 1.1: the capability that requires it, its arguments and result, the errors it should throw, its deadline and its limits. It then lists the data shapes the arguments and results use, field by field.
 
 You export an entry point from `definePlugin`. The types require every entry point of a capability you declare, and refuse an entry point of a capability you did not declare. The signatures below are the declarations you compile against. The limits come from `policy/limits.json`.
 
@@ -41,7 +41,7 @@ A plugin declares capabilities in its manifest. A capability requires the entry 
 | `progress-sync` | [`pushProgress`](#pushprogress), [`pullProgress`](#pullprogress) | none |
 | `texts` | [`searchTexts`](#searchtexts), [`getTextDownload`](#gettextdownload) | none |
 
-Host API 1.0 adds no optional entry points beyond these.
+Host API 1.1 adds no optional entry points beyond these.
 
 ## Errors
 

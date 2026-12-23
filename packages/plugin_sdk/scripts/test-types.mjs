@@ -33,12 +33,15 @@ const REQUIRED_VALID = [
   // definePlugin (task 1.4): the capabilities, the conformance plugin, and a pretend later minor.
   'define-search', 'define-network', 'define-account', 'define-secure-storage', 'define-metadata-progress',
   'define-texts', 'define-texts-gutenberg', 'define-texts-combined', 'define-all', 'define-pretend-minor',
+  // API 1.1 `host.settings.secret` (task 1.6 of add-librivox-debrid).
+  'settings-secret',
 ];
 const REQUIRED_WRONG = [
   'no-grants', 'network', 'account', 'secure-storage', 'all-grants',
   // definePlugin: undeclared capability and missing entry points, the declaration against the project's grants,
   // shapes of arguments and results, and use of a member of a later API minor.
   'define-gating', 'define-declaration', 'define-shapes', 'define-later-minor', 'define-texts',
+  'settings-secret',
 ];
 
 const baseOptions = {

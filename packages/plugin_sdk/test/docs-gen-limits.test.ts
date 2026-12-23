@@ -194,7 +194,7 @@ describe('the generator', () => {
     expect(first).not.toContain(scratch);
     expect(first).not.toContain(repoRoot);
     expect(first).not.toMatch(/\b20\d\d-\d\d-\d\d/);
-    expect(first.startsWith('---\ntitle: Limits, permissions and trust levels\ntargets: "1.0"\n---\n')).toBe(true);
+    expect(first.startsWith('---\ntitle: Limits, permissions and trust levels\ntargets: "1.1"\n---\n')).toBe(true);
     expect(limitsGenerator.script).toBe('docs:gen:limits');
     expect(limitsGenerator.page).toBe(PAGE);
   }, SLOW);

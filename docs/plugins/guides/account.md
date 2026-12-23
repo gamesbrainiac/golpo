@@ -1,6 +1,6 @@
 ---
 title: Account guide
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Account guide

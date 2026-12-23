@@ -1,6 +1,6 @@
 ---
 title: Security, privacy and sandbox
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Security, privacy and sandbox

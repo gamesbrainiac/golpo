@@ -53,7 +53,7 @@ export const e = definePlugin({ apiVersion: '1.0', capabilities: ['account'], pe
 });
 
 // An API minor the SDK has no types for, and a capability that does not exist.
-// @wrong: Type '"1.7"' is not assignable to type '"1.0"'
+// @wrong: Type '"1.7"' is not assignable to type 'keyof ApiMinorsUpTo'
 export const f = definePlugin({ apiVersion: '1.7', capabilities: ['search'] }, search);
 
 // @wrong: Type '"download"' is not assignable

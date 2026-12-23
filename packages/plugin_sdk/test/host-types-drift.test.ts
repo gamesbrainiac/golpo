@@ -198,6 +198,8 @@ suite('host.d.ts against host-api-v1.md', () => {
 
   it('has exactly the members of the member table, each granted as the table says', () => {
     const fromTypes = typeMembers();
+    // host-api-v1.md describes API 1.0; `settings.secret` is the one member API 1.1 added (task 1.6 of add-librivox-debrid).
+    fromTypes.delete('settings.secret');
     const fromDoc = documentMembers(doc());
     expect(fromDoc.size, 'the member table was read').toBeGreaterThan(10);
     expect(sorted([...fromTypes.keys()])).toEqual(sorted([...fromDoc.keys()]));
@@ -333,8 +335,8 @@ suite('host.d.ts against host-api-v1.md', () => {
     expect(sorted(declaredType('contracts.d.ts', 'TextSearchPage').getProperties().map((p) => p.name))).toEqual(['items', 'nextPage']);
   });
 
-  it('keeps the API minor registry to the one minor the document describes', () => {
-    expect(literals(declaredType('host.d.ts', 'ApiVersion'))).toEqual(['1.0']);
+  it('keeps the API minor registry to the minors the document describes (1.1 adds only host.settings.secret)', () => {
+    expect(sorted(literals(declaredType('host.d.ts', 'ApiVersion')))).toEqual(['1.0', '1.1']);
     for (const name of ['HostMembersSince', 'OptionalEntryPointsSince']) {
       const file = name === 'HostMembersSince' ? 'host.d.ts' : 'entry-points.d.ts';
       const type = declaredType(file, name);

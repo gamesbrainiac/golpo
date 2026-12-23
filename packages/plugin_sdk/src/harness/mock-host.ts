@@ -75,6 +75,7 @@ export const HOST_API_MEMBERS: readonly HostApiMember[] = [
   { name: 'auth.callbackUrl', kind: 'value', since: '1.0', grant: 'accountCapability' },
   { name: 'settings.get', kind: 'async', since: '1.0', grant: 'always' },
   { name: 'settings.all', kind: 'async', since: '1.0', grant: 'always' },
+  { name: 'settings.secret', kind: 'async', since: '1.1', grant: 'always' },
   { name: 'crypto.randomBytes', kind: 'async', since: '1.0', grant: 'always' },
   { name: 'crypto.sha256', kind: 'async', since: '1.0', grant: 'always' },
 ];
@@ -114,10 +115,12 @@ function grants(grant: HostGrant, facts: GrantFacts): boolean {
  * The members the app grants a plugin with these facts, in table order (HostApiSurface.grant). Throws
  * IncompatibleApiError when the declared API is not supported by the host (API 1.0).
  */
-export function grantHostMembers(facts: GrantFacts): HostApiMember[] {
+export function grantHostMembers(facts: GrantFacts, hostApi: string = formatApiVersion(HOST_API)): HostApiMember[] {
   const declared = parseApiVersion(facts.apiVersion);
   if (declared === undefined) throw new IncompatibleApiError(`"${facts.apiVersion}" is not an API version`);
-  const compatible = checkApiCompatibility(declared);
+  const host = parseApiVersion(hostApi);
+  if (host === undefined) throw new IncompatibleApiError(`"${hostApi}" is not an API version`);
+  const compatible = checkApiCompatibility(declared, host);
   if (!compatible.ok) throw new IncompatibleApiError(compatible.error.detail ?? compatible.error.code);
   return HOST_API_MEMBERS.filter((m) => {
     const since = parseApiVersion(m.since) as NonNullable<typeof declared>;
@@ -142,6 +145,11 @@ export interface ManifestJson {
 export interface MockHostOptions {
   /** The plugin's manifest: a validated PluginManifest, or the manifest's JSON. */
   readonly manifest: PluginManifest | ManifestJson;
+  /**
+   * The API the mock host supports (default: the SDK's `HOST_API`, 1.1). Pass `'1.0'` to test what a plugin that
+   * declares 1.1 meets on an app that supports only 1.0: no host at all (`IncompatibleApiError`).
+   */
+  readonly hostApi?: string;
   /** The clock (default: a new MockClock at 2026-01-01T00:00:00Z; pass `systemClock` for real time). */
   readonly clock?: Clock;
   /** `host.fetch` fixtures: a directory (record mode writes there) or fixtures given directly. */
@@ -231,7 +239,7 @@ export class MockHost {
           network: m.permissions?.network ?? [],
           secureStorage: m.permissions?.secureStorage === true,
         };
-    const granted = grantHostMembers(facts);
+    const granted = grantHostMembers(facts, options.hostApi);
     this.pluginId = m.id ?? 'org.example.plugin';
     this.apiVersion = facts.apiVersion;
     this.members = granted.map((g) => g.name);
@@ -264,12 +272,10 @@ export class MockHost {
       ? new FakeSecureStorage({ limits, clock: this.clock, onSecret: (v) => this.log.addSecret(v) })
       : undefined;
     const declared: SettingDeclaration[] = parsed
-      ? m.settings.flatMap((s) =>
-          // A secret setting never lives in the settings store (task 1.6 of add-librivox-debrid adds `host.settings.secret`).
-          s.type === 'secret' ? [] : [{ key: s.key, type: s.type, default: jsonValue(s.default), options: s.options }],
-        )
+      ? m.settings.map((s) => ({ key: s.key, type: s.type, default: jsonValue(s.default), options: s.options }))
       : [...(m.settings ?? [])];
-    this.settings = new FakeSettings(declared, options.settings ?? {});
+    // A secret value the test sets is registered with log redaction, as the app does before it hands one over.
+    this.settings = new FakeSettings(declared, options.settings ?? {}, (v) => this.log.addSecret(v));
     this.crypto = new FakeCrypto({ limits, ...(options.randomBytes === undefined ? {} : { randomBytes: options.randomBytes }) });
   }
 

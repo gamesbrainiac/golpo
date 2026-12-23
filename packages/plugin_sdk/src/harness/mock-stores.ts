@@ -296,7 +296,7 @@ export class FakeSecureStorage {
 /** A declared setting, as in the manifest (`settings[]`). */
 export interface SettingDeclaration {
   readonly key: string;
-  readonly type: 'string' | 'boolean' | 'integer' | 'enum';
+  readonly type: 'string' | 'boolean' | 'integer' | 'enum' | 'secret';
   readonly default: unknown;
   readonly options?: readonly { readonly value: string }[];
 }
@@ -313,10 +313,18 @@ export interface SettingDeclaration {
 export class FakeSettings {
   private readonly declared: readonly SettingDeclaration[];
   private readonly values = new Map<string, unknown>();
+  private readonly onSecret: (value: string) => void;
 
-  constructor(declared: readonly SettingDeclaration[], values: Readonly<Record<string, unknown>> = {}) {
+  /**
+   * `onSecret` is told every secret value before `settings.secret` hands it to the plugin (the app registers it
+   * with log redaction first).
+   */
+  constructor(declared: readonly SettingDeclaration[], values: Readonly<Record<string, unknown>> = {}, onSecret?: (value: string) => void) {
     this.declared = declared;
+    this.onSecret = onSecret ?? (() => undefined);
     this.setValues(values);
+    // The app registers every secret setting of the plugin when its runtime loads.
+    for (const f of declared) if (f.type === 'secret') this.noteSecret(f.key);
   }
 
   readonly handlers: Readonly<Record<string, Handler>> = {
@@ -329,11 +337,31 @@ export class FakeSettings {
       argsOf('settings.all', args, 0);
       return this.all();
     },
+    // API 1.1: the string the user set, or null; a key that is not a declared secret setting is refused.
+    'settings.secret': (args) => {
+      const [key] = argsOf('settings.secret', args, 1);
+      if (typeof key !== 'string') throw invalid('the key must be a string');
+      const field = this.declared.find((f) => f.key === key);
+      if (field === undefined || field.type !== 'secret') throw invalid('the key is not a declared secret setting');
+      this.noteSecret(key);
+      return this.secretValue(key);
+    },
   };
+
+  private secretValue(key: string): string | null {
+    const value = this.values.get(key);
+    return typeof value === 'string' && value !== '' ? value : null;
+  }
+
+  private noteSecret(key: string): void {
+    const value = this.secretValue(key);
+    if (value !== null) this.onSecret(value);
+  }
 
   /** Sets the user's value of `key` (any value: one that does not fit its declaration reads as the default). */
   setValue(key: string, value: unknown): void {
     this.values.set(key, structuredClone(value));
+    if (this.declared.some((f) => f.key === key && f.type === 'secret')) this.noteSecret(key);
   }
 
   setValues(values: Readonly<Record<string, unknown>>): void {
@@ -356,11 +384,11 @@ export class FakeSettings {
 
   get(key: string): unknown {
     const field = this.declared.find((f) => f.key === key);
-    return field === undefined ? null : this.effective(field);
+    return field === undefined || field.type === 'secret' ? null : this.effective(field);
   }
 
   all(): Record<string, unknown> {
-    return Object.fromEntries(this.declared.map((f) => [f.key, this.effective(f)]));
+    return Object.fromEntries(this.declared.filter((f) => f.type !== 'secret').map((f) => [f.key, this.effective(f)]));
   }
 }
 

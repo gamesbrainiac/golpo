@@ -1,6 +1,6 @@
 ---
 title: Limits, permissions and trust levels
-targets: "1.0"
+targets: "1.1"
 ---
 
 # Limits, permissions and trust levels

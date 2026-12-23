@@ -339,11 +339,18 @@ export interface HostSecureStorage {
 export type SettingValue = string | number | boolean;
 
 /** `host.settings`: the user's value of each setting the manifest declares, or its declared default. */
-export interface HostSettings {
+export interface HostSettings<V extends string = ApiVersion> {
   /** The effective value, or `null` for a key the manifest does not declare. */
   get(key: string): Promise<SettingValue | null>;
   /** Every declared setting, in declaration order. */
   all(): Promise<{ readonly [key: string]: SettingValue }>;
+  /**
+   * Since API 1.1. The stored value of a setting of type `secret`, or `null` when the user has not set it.
+   * `get` of a secret key gives `null` and `all()` leaves it out; the host keeps the value out of the log.
+   * A key that is undeclared or not of type `secret` rejects with `plugin-fault` reason `invalid-argument`.
+   * A plugin that declares API 1.0 does not have it: using it is a compile error naming API 1.1.
+   */
+  readonly secret: '1.1' extends Minors<V> ? (key: string) => Promise<string | null> : NotInApiMinor<'secret', '1.1', V>;
 }
 
 // ---------------------------------------------------------------------------
@@ -477,14 +484,14 @@ export interface NotGranted<Why extends string> {
 }
 
 /** The members every plugin has (`crypto` included: it needs no permission). */
-export interface HostBase {
+export interface HostBase<V extends string = ApiVersion> {
   /** The plugin's declared API version, for example `"1.0"`, even on an app that supports a newer minor. */
   readonly apiVersion: string;
   /** The error constructor. */
   readonly PluginError: PluginErrorConstructor;
   readonly log: HostLog;
   readonly storage: HostStorage;
-  readonly settings: HostSettings;
+  readonly settings: HostSettings<V>;
   readonly crypto: HostCrypto;
 }
 
@@ -492,9 +499,10 @@ export interface HostBase {
 // API minors (host-api-v1.md section 1).
 //
 // A minor adds only optional members, and a plugin sees only the members of the minor it declared. The
-// two interfaces below are the registry the SDK gates on; API 1.0 is the only minor, so nothing is
-// "later" yet. When 1.1 exists, its author adds one line to each interface (module augmentation does
-// the same in the type tests, with a clearly marked pretend minor):
+// two interfaces below are the registry the SDK gates on. API 1.1 added only `host.settings.secret`, a member
+// of a member: `HostSettings<V>` types it from `ApiMinorsUpTo` directly, so `HostMembersSince` has nothing for
+// 1.1. A later minor's author adds one line to each interface (module augmentation does the same in the
+// type tests, with a clearly marked pretend minor):
 //
 //     interface ApiMinorsUpTo { '1.1': '1.0' | '1.1' }          // the minors 1.1 includes
 //     interface HostMembersSince { '1.1': { readonly newMember: ... } }
@@ -505,6 +513,7 @@ export interface HostBase {
 /** For each API minor the SDK knows, the minors whose members it includes (itself and the earlier ones). */
 export interface ApiMinorsUpTo {
   readonly '1.0': '1.0';
+  readonly '1.1': '1.0' | '1.1';
 }
 
 /** A declared API minor the SDK has types for. */
@@ -563,7 +572,7 @@ export interface HostWithAccount {
  * member has no effect, and the types are `readonly`. A member that `G` does not grant has the type
  * `NotGranted<...>`.
  */
-export type Host<G extends HostGrants = Record<never, never>> = HostBase &
+export type Host<G extends HostGrants = Record<never, never>> = HostBase<GrantedVersion<G>> &
   IncludedMembers<HostMembersSince, GrantedVersion<G>> &
   LaterHostMembers<GrantedVersion<G>> &
   (G extends { readonly network: true }
