@@ -42,6 +42,22 @@ abstract final class DownloadLimits {
   /// Titles transferring at once (spec "Concurrency limit").
   static const maxActiveEntries = 2;
 
+  // Preparing a download (add-librivox-debrid task 2.2, design "Waiting for
+  // a provider"): `getDownload` failed with `rate-limited` and a
+  // `retryAfterSeconds`, so the download step asks again by itself.
+
+  /// Longest the download step keeps asking, counted from the first
+  /// `getDownload` call. No call is made at or after it.
+  static const downloadPrepareCap = Duration(minutes: 30);
+
+  /// Shortest wait between two `getDownload` calls while preparing (a
+  /// smaller `retryAfterSeconds` is raised to it).
+  static const downloadPrepareMinWait = Duration(seconds: 10);
+
+  /// Longest wait between two `getDownload` calls while preparing (a larger
+  /// `retryAfterSeconds` is lowered to it).
+  static const downloadPrepareMaxWait = Duration(seconds: 120);
+
   /// Shortest time between two writes of a file's progress (`bytes_done`) to
   /// the database. The part file's length is the truth (design D9), so a
   /// crash loses at most this much advisory progress, never bytes.

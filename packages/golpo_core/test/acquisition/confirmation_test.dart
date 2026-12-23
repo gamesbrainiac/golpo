@@ -949,6 +949,7 @@ void main() {
       'startSignIn': (w) => w.controller.startSignIn(),
       'tap': (w) => w.controller.tapPrimaryAction(),
       'cancel': (w) => w.controller.cancelConfirmation(),
+      'cancelPreparing': (w) async => w.controller.cancelPreparing(),
       'wait61': (w) async => w.clock.advance(_s * 61),
       'flipOnline': (w) async =>
           w.connectivity.isOnline = !w.connectivity.isOnline,
@@ -1017,6 +1018,7 @@ void main() {
         'checkAgain',
         'startSignIn',
         'startDownload',
+        'cancelPreparing',
         'refreshAccount',
         'tapPrimaryAction',
         'cancelConfirmation',

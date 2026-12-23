@@ -26,12 +26,27 @@
 ///   ([downloadPlaybackFromDescriptor]: chapters and, for one file, its
 ///   length) that `DownloadBookSource` shows while the book plays from its
 ///   staged files.
+/// * **Preparing** (add-librivox-debrid task 2.2; downloads spec "Waiting
+///   while a source prepares a download"). When the first `getDownload`
+///   fails with `rate-limited` and a `retryAfterSeconds`, the step reports
+///   [DownloadPreparing] through [DownloadStarter.statusOf] and
+///   [DownloadStarter.changes] and calls again after that many seconds,
+///   clamped to [DownloadLimits.downloadPrepareMinWait] ..
+///   [DownloadLimits.downloadPrepareMaxWait], on the injected [Clock]. It
+///   ends at a descriptor (queued as usual), another failure (today's
+///   outcomes), [DownloadStarter.cancelPreparing]
+///   ([DownloadPrepareCancelled]) or [DownloadLimits.downloadPrepareCap]
+///   after the first call ([DownloadPrepareTooLong]). Nothing about it is
+///   stored: a restart forgets it, and nothing asks again until the user
+///   starts the step. A rate limit without a retry time stays
+///   [DownloadWillRetry] as before.
 library;
 
 import 'dart:async';
 import 'dart:convert';
 
 import '../library/db/tables.dart' show DownloadKind;
+import '../playback/clock.dart';
 import '../src/downloads/downloads.dart';
 import '../src/plugins/contracts/download_descriptor.dart';
 import '../src/search/cancel_token.dart';
@@ -51,6 +66,12 @@ abstract final class DownloadStartStrings {
 
   /// The plugin's descriptor was refused by the host's checks.
   static const rejected = 'This download is not valid and was not added.';
+
+  /// While the source prepares the download ([DownloadPreparing]).
+  static const preparing = 'Preparing download';
+
+  /// After [DownloadLimits.downloadPrepareCap] ([DownloadPrepareTooLong]).
+  static const takingLonger = 'This is taking longer than usual';
 }
 
 /// What a start of the download step came to.
@@ -91,6 +112,36 @@ final class DownloadDescriptorRejected extends DownloadStartOutcome {
   final String message;
 }
 
+/// The source is preparing the download: `getDownload` answered
+/// `rate-limited` with a retry time and will be called again at
+/// [nextCallAt]. Not final: [DownloadStarter.statusOf] reports it while
+/// [DownloadStarter.start] has not completed. Nothing is queued yet.
+final class DownloadPreparing extends DownloadStartOutcome {
+  const DownloadPreparing({required this.since, required this.nextCallAt});
+
+  /// When the first `getDownload` call of this start was made.
+  final DateTime since;
+
+  /// When the next call is due (or, for the last wait, when the step gives
+  /// up with [DownloadPrepareTooLong]).
+  final DateTime nextCallAt;
+}
+
+/// The source was still preparing [DownloadLimits.downloadPrepareCap] after
+/// the first call. Nothing was queued; the screen offers "Try again" (a new
+/// [DownloadStarter.start], with a fresh cap) and "Plugin settings". Never a
+/// direct download (owner decision 2026-12-23).
+final class DownloadPrepareTooLong extends DownloadStartOutcome {
+  const DownloadPrepareTooLong();
+}
+
+/// The user cancelled while preparing ([DownloadStarter.cancelPreparing]).
+/// Nothing was queued and [DownloadStarter.statusOf] is null again, so the
+/// screen offers the Download action again.
+final class DownloadPrepareCancelled extends DownloadStartOutcome {
+  const DownloadPrepareCancelled();
+}
+
 /// What the descriptor call said.
 sealed class StartDescriptorResult {
   const StartDescriptorResult();
@@ -107,10 +158,32 @@ final class StartDescriptorFetched extends StartDescriptorResult {
 /// The call failed. [code] and [reason] are the plugin error taxonomy; see
 /// [isDescriptorRejection].
 final class StartDescriptorFailed extends StartDescriptorResult {
-  const StartDescriptorFailed(this.code, {this.reason});
+  const StartDescriptorFailed(this.code, {this.reason, this.retryAfterSeconds});
 
   final String code;
   final String? reason;
+
+  /// The plugin's retry time of a `rate-limited` failure, when it gave one.
+  final int? retryAfterSeconds;
+}
+
+/// The wait before the next `getDownload` call of a preparing download, or
+/// null when [result] does not start (or continue) preparing: only a
+/// `rate-limited` failure with a retry time does. The retry time is clamped
+/// to [DownloadLimits.downloadPrepareMinWait] ..
+/// [DownloadLimits.downloadPrepareMaxWait].
+Duration? downloadPrepareWait(StartDescriptorResult result) {
+  if (result is! StartDescriptorFailed || result.code != 'rate-limited') {
+    return null;
+  }
+  final seconds = result.retryAfterSeconds;
+  if (seconds == null) return null;
+  return Duration(
+    seconds: seconds.clamp(
+      DownloadLimits.downloadPrepareMinWait.inSeconds,
+      DownloadLimits.downloadPrepareMaxWait.inSeconds,
+    ),
+  );
 }
 
 /// Whether a `getDownload` failure means the plugin answered with a
@@ -168,8 +241,17 @@ abstract interface class DownloadStarter {
     List<String> authors = const [],
   });
 
-  /// The last outcome for [title], or null when none was started.
+  /// The last outcome for [title], or null when none was started (or the
+  /// last start was cancelled while preparing). [DownloadPreparing] while a
+  /// start waits for the source.
   DownloadStartOutcome? statusOf(PluginTitle title);
+
+  /// Stops a start of [title] that is preparing ([DownloadPreparing]): no
+  /// further `getDownload` call is made, a call in flight is cancelled and
+  /// its answer ignored, and the start completes with
+  /// [DownloadPrepareCancelled]. Returns false (and does nothing) when the
+  /// title is not preparing.
+  bool cancelPreparing(PluginTitle title);
 
   /// Fires with the title whose [statusOf] changed.
   Stream<PluginTitle> get changes;
@@ -182,11 +264,15 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     required this._manager,
     this._keys,
     this._onEnqueued,
+    this._clock = const SystemClock(),
   });
 
   final DownloadDescriptorPort _descriptors;
   final DownloadEnqueueSink _manager;
   final DownloadKeyWriter? _keys;
+
+  /// Times the waits of a preparing download and its cap.
+  final Clock _clock;
 
   /// Called once per title when its entry is queued: the wiring passes
   /// `PendingAcquisitions.forget`. Never called on a failure, so the pending
@@ -195,6 +281,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
 
   final _status = <String, DownloadStartOutcome>{};
   final _running = <String, Future<DownloadStartOutcome>>{};
+  final _waits = <String, _PrepareWait>{};
   final _changes = StreamController<PluginTitle>.broadcast();
 
   static String _key(PluginTitle t) => '${t.pluginId}\u0000${t.sourceId}';
@@ -204,6 +291,14 @@ final class AcquisitionEnqueuer implements DownloadStarter {
 
   @override
   DownloadStartOutcome? statusOf(PluginTitle title) => _status[_key(title)];
+
+  @override
+  bool cancelPreparing(PluginTitle title) {
+    final wait = _waits[_key(title)];
+    if (wait == null || wait.cancelled) return false;
+    wait.cancel();
+    return true;
+  }
 
   @override
   Future<DownloadStartOutcome> start(
@@ -238,22 +333,84 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     List<String> authors,
   ) async {
     final outcome = await _attempt(title, bookTitle, authors);
-    _status[_key(title)] = outcome;
-    if (!_changes.isClosed) _changes.add(title);
+    final key = _key(title);
+    if (outcome is DownloadPrepareCancelled) {
+      // Forgotten, so the screen offers Download again.
+      _status.remove(key);
+    } else {
+      _status[key] = outcome;
+    }
+    _changed(title);
     return outcome;
   }
 
+  void _changed(PluginTitle title) {
+    if (!_changes.isClosed) _changes.add(title);
+  }
+
+  Future<StartDescriptorResult> _fetch(
+    PluginTitle title,
+    CancelToken cancel,
+  ) async {
+    try {
+      return await _descriptors.fetch(title, cancel);
+    } on Object {
+      return const StartDescriptorFailed('exception');
+    }
+  }
+
+  /// The descriptor call, repeated while the source prepares (see the
+  /// library doc), then [_enqueue].
   Future<DownloadStartOutcome> _attempt(
     PluginTitle title,
     String bookTitle,
     List<String> authors,
   ) async {
-    StartDescriptorResult fetched;
+    final key = _key(title);
+    final since = _clock.now();
+    final deadline = since.add(DownloadLimits.downloadPrepareCap);
+    _PrepareWait? wait;
     try {
-      fetched = await _descriptors.fetch(title, CancelToken());
-    } on Object {
-      fetched = const StartDescriptorFailed('exception');
+      while (true) {
+        final cancel = CancelToken();
+        wait?.call = cancel;
+        final fetched = await _fetch(title, cancel);
+        // A call that was in flight at Cancel: its answer is ignored.
+        if (wait != null && wait.cancelled) {
+          return const DownloadPrepareCancelled();
+        }
+        final delay = downloadPrepareWait(fetched);
+        if (delay == null) {
+          return await _enqueue(title, bookTitle, authors, fetched);
+        }
+        final now = _clock.now();
+        if (!now.isBefore(deadline)) return const DownloadPrepareTooLong();
+        var next = now.add(delay);
+        // No call at or after the cap: the last wait ends at the cap.
+        final last = !next.isBefore(deadline);
+        if (last) next = deadline;
+        wait ??= _waits[key] = _PrepareWait();
+        _status[key] = DownloadPreparing(since: since, nextCallAt: next);
+        _changed(title);
+        if (!await wait.sleep(_clock, next.difference(now))) {
+          return const DownloadPrepareCancelled();
+        }
+        if (last) return const DownloadPrepareTooLong();
+      }
+    } finally {
+      if (wait != null) {
+        wait.cancel();
+        if (identical(_waits[key], wait)) _waits.remove(key);
+      }
     }
+  }
+
+  Future<DownloadStartOutcome> _enqueue(
+    PluginTitle title,
+    String bookTitle,
+    List<String> authors,
+    StartDescriptorResult fetched,
+  ) async {
     final DownloadDescriptor descriptor;
     switch (fetched) {
       case StartDescriptorFailed(:final code, :final reason):
@@ -328,8 +485,40 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     return DownloadStarted(entryId: entry.id, alreadyQueued: merged);
   }
 
-  /// Closes [changes].
+  /// Stops every preparing wait (as a process exit would) and closes
+  /// [changes].
   void dispose() {
+    for (final wait in _waits.values.toList()) {
+      wait.cancel();
+    }
     unawaited(_changes.close());
+  }
+}
+
+/// The wait of one preparing start: its timer, the call in flight, and
+/// whether Cancel was tapped. In memory only.
+final class _PrepareWait {
+  bool cancelled = false;
+  CancelToken? call;
+  Timer? _timer;
+  Completer<bool>? _sleeping;
+
+  /// Completes with true after [delay] on [clock], false when cancelled.
+  Future<bool> sleep(Clock clock, Duration delay) {
+    if (cancelled) return Future.value(false);
+    final done = Completer<bool>();
+    _sleeping = done;
+    _timer = clock.schedule(delay, () {
+      if (!done.isCompleted) done.complete(true);
+    });
+    return done.future;
+  }
+
+  void cancel() {
+    cancelled = true;
+    _timer?.cancel();
+    call?.cancel();
+    final sleeping = _sleeping;
+    if (sleeping != null && !sleeping.isCompleted) sleeping.complete(false);
   }
 }

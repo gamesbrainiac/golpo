@@ -217,7 +217,8 @@ final class PendingDownloads {
     if (watch == null) return PendingStatus.waiting;
     if (watch.phase == PendingPhase.verified) {
       return switch (_pending.downloads?.statusOf(title)) {
-        DownloadWillRetry() => PendingStatus.downloadWillRetry,
+        DownloadWillRetry() ||
+        DownloadPrepareTooLong() => PendingStatus.downloadWillRetry,
         DownloadDescriptorRejected() => PendingStatus.rejected,
         _ => PendingStatus.adding,
       };

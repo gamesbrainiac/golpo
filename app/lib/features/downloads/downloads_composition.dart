@@ -127,6 +127,8 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
       GatewayFailure(:final error) => StartDescriptorFailed(
         error.code.wireName,
         reason: error.reason,
+        // A `rate-limited` retry time starts "Preparing download".
+        retryAfterSeconds: error.retryAfterSeconds,
       ),
     };
   }

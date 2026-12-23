@@ -330,6 +330,10 @@ final class AcquisitionController {
   /// [AcquisitionEntitled] (nothing enqueues). It has no way to spend.
   final DownloadStarter? _downloads;
   StreamSubscription<PluginTitle>? _downloadSub;
+
+  /// A [startDownload] of this controller is running: its changes (such as
+  /// "Preparing download") show even from [AcquisitionReady].
+  bool _startingDownload = false;
   bool _signingIn = false;
 
   /// A sign-in finished after the watch last reported `auth-required`: that
@@ -572,7 +576,9 @@ final class AcquisitionController {
   void _onDownloadChanged(PluginTitle changed) {
     final s = _state;
     if (changed != title ||
-        (s is! AcquisitionEntitled && s is! AcquisitionDownload)) {
+        (s is! AcquisitionEntitled &&
+            s is! AcquisitionDownload &&
+            !_startingDownload)) {
       return;
     }
     _emit(_entitledState());
@@ -589,19 +595,36 @@ final class AcquisitionController {
     final s = _state;
     final allowed =
         s is AcquisitionEntitled ||
-        (s is AcquisitionDownload && s.outcome is DownloadWillRetry) ||
+        (s is AcquisitionDownload &&
+            (s.outcome is DownloadWillRetry ||
+                s.outcome is DownloadPrepareTooLong)) ||
         (s is AcquisitionReady &&
             (s.decision.action is DownloadOwnedAction ||
                 s.decision.action is DownloadFreeAction));
     if (starter == null || _disposed || !allowed) return;
-    final outcome = await starter.start(
-      title,
-      bookTitle: header.title,
-      authors: header.authors,
-    );
+    _startingDownload = true;
+    final DownloadStartOutcome outcome;
+    try {
+      outcome = await starter.start(
+        title,
+        bookTitle: header.title,
+        authors: header.authors,
+      );
+    } finally {
+      _startingDownload = false;
+    }
     if (_disposed) return;
-    _emit(AcquisitionDownload(outcome, pluginName: title.pluginName));
+    _emit(
+      outcome is DownloadPrepareCancelled
+          // Cancel while preparing: Download is offered again.
+          ? const AcquisitionEntitled()
+          : AcquisitionDownload(outcome, pluginName: title.pluginName),
+    );
   }
+
+  /// Cancel while "Preparing download" is shown: no further `getDownload`
+  /// call; the screen offers Download again. False when nothing prepares.
+  bool cancelPreparing() => _downloads?.cancelPreparing(title) ?? false;
 
   AcquisitionState _stateOfWatch(PendingWatch watch) {
     // A check rejected with `auth-required` is the same signed-out outcome as

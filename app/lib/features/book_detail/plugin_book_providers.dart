@@ -175,6 +175,7 @@ final acquisitionServicesProvider = FutureProvider<AcquisitionServices>((
       manager: wiring.manager,
       keys: wiring.keys,
       onEnqueued: pending.forget,
+      clock: clock,
     );
     pending.downloads = downloads;
     ref.onDispose(downloads.dispose);

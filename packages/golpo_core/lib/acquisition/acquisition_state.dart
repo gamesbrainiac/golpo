@@ -469,6 +469,9 @@ final class AcquisitionDownload extends AcquisitionState {
     DownloadStarted() => 'download-added',
     DownloadWillRetry() => 'download-retry',
     DownloadDescriptorRejected() => 'download-rejected',
+    DownloadPreparing() => 'download-preparing',
+    DownloadPrepareTooLong() => 'download-prepare-too-long',
+    DownloadPrepareCancelled() => 'download-prepare-cancelled',
   };
 
   @override
@@ -476,6 +479,10 @@ final class AcquisitionDownload extends AcquisitionState {
     DownloadStarted() => DownloadStartStrings.added,
     DownloadWillRetry() => DownloadStartStrings.willRetry,
     DownloadDescriptorRejected(:final message) => message,
+    DownloadPreparing() => DownloadStartStrings.preparing,
+    DownloadPrepareTooLong() => DownloadStartStrings.takingLonger,
+    // Never shown: the controller shows [AcquisitionEntitled] after Cancel.
+    DownloadPrepareCancelled() => '',
   };
 
   @override

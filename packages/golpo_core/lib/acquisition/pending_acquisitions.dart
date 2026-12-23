@@ -345,7 +345,11 @@ final class PendingAcquisitions {
         watch.title,
         bookTitle: watch.bookTitle,
       );
-      if (outcome is! DownloadWillRetry) await _completeAudit(watch);
+      // Only a queued or refused download ends the attempt; a retry, a
+      // preparing download that took too long or was cancelled keep it.
+      if (outcome is DownloadStarted || outcome is DownloadDescriptorRejected) {
+        await _completeAudit(watch);
+      }
     } on Object {
       // The starter reports its own failures as outcomes; the watch stays so
       // a retry is possible.
