@@ -535,6 +535,8 @@ agents:
   plg-621: { model: sonnet, role: builder }
   txt-130: { model: haiku, role: builder }
   srd-217: { model: haiku, role: builder }
+  txt-321: { model: sonnet, role: builder }
+  srd-316: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -9136,17 +9138,27 @@ Log:
 - 2026-12-22T12:53:24Z srd-315: done
 
 ### SRD-316 Implement the Android WorkManager and foreground-service transfer engine with the Android 13 permission flow, redirect allowlist enforcement and private-range DNS refusal in `app/android/` and `app/lib/platform/downloads/`
-status: backlog
+status: done
+agent: srd-316
 depends: SRD-307, SRD-311, FND-307
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-23T15:16:37Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.16. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/downloads/android_engine_test.dart` passes with a fake channel and `make build-android` succeeds
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/downloads/android_engine_test.dart` passes with a fake channel and `make build-android` succeeds
+- [x] `make check` passes
+
+Log:
+- 2026-12-23T14:22:53Z srd-316: claimed
+- 2026-12-23T15:00:04Z srd-316: heartbeat
+- 2026-12-23T15:16:36Z srd-316: checked acceptance item 1
+- 2026-12-23T15:16:36Z srd-316: checked acceptance item 2
+- 2026-12-23T15:16:37Z srd-316: Android WorkManager engine + native security rules; commit 4b53dc04; gate 5 PASS; Kotlin 26/26; build-android ok
+- 2026-12-23T15:16:37Z srd-316: done
 
 ### SRD-317 Implement the iOS background URLSession engine with relaunch handling, pre-resolution and redirect checks and deferred finalisation in `app/ios/` and `app/lib/platform/downloads/`
 status: backlog
@@ -13492,17 +13504,24 @@ Log:
 - 2026-12-23T08:42:27Z txt-320: done
 
 ### TXT-321 Build the margin marker and the "Estimated position" indicator in `app/lib/features/player/text/`, wire the auto-scroll controller in portrait and landscape and the on and off states of the "Estimated position" toggle including re-engaging when switching Cover and back to Text
-status: backlog
+status: doing
+agent: txt-321
+lease: 2026-12-23T16:00:40Z
 depends: TXT-320, TXT-311, TXT-217
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T15:15:40Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/player/text/auto_scroll_test.dart passes with goldens for portrait, landscape and reduced motion
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T14:22:44Z txt-321: claimed
+- 2026-12-23T15:15:40Z txt-321: heartbeat
 
 ### TXT-322 Build the paragraph action sheet with "I'm hearing this" and "Listen from about here" (tap, no long-press, link taps and selection preserved) and the inverse seek keeping the play or pause state
 status: backlog
@@ -15674,13 +15693,18 @@ Log:
 - 2026-12-23T08:45:45Z plg-621: done
 
 ### SRD-217 Add Clear acquisition history to Settings with a confirmation; history excluded from backups; verify: clear_acquisition_history_test.dart; model haiku; owner decision 2026-12-23
-status: backlog
+status: done
+agent: srd-217
 depends: SRD-216
 group: add-search-and-downloads
-updated: 2026-12-23T07:38:57Z
+updated: 2026-12-23T15:01:27Z
 
 Log:
 - 2026-12-23T07:38:57Z lead: added by lead
+- 2026-12-23T14:31:49Z srd-217: claimed
+- 2026-12-23T14:36:29Z srd-217: heartbeat
+- 2026-12-23T15:01:26Z srd-217: Clear acquisition history: resolved records only; commit ec708693 on worktree-agent-afefdb630eb7cb05b
+- 2026-12-23T15:01:27Z srd-217: done
 
 ### TXT-130 Reset the whole-book estimate flag when an unlinked text is linked to a different audiobook; verify: unlink_preserve_test.dart both cases; model haiku
 status: done
