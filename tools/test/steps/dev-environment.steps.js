@@ -38,7 +38,8 @@ When('a contributor with only podman and make installed runs {string}', SLOW, fu
 
 Then('the image is built if absent and {string} runs inside it against the working tree', function (command) {
   assert.equal(command, 'make check');
-  this.assertOutputContains('container: image golpo-dev is current');
+  const out = this.result.stdout + this.result.stderr;
+  assert.match(out, /container: (image golpo-dev is current|building golpo-dev|rebuilding golpo-dev)/);
   this.assertOutputContains('synced working tree into /work');
   this.assertOutputContains('PASS trace');
   this.assertExitCode(0);
