@@ -8,7 +8,28 @@ import WebKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Reconnects to the background download session at every launch, also
+    // a background relaunch by the system, so it can deliver what happened
+    // while the app was not running (add-search-and-downloads task 3.17).
+    BackgroundTransferEngine.shared.activate()
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  /// The system relaunched (or woke) the app for events of a background
+  /// session: the handler is called once the engine has received them all
+  /// (`urlSessionDidFinishEvents`).
+  override func application(
+    _ application: UIApplication,
+    handleEventsForBackgroundURLSession identifier: String,
+    completionHandler: @escaping () -> Void
+  ) {
+    if identifier == BackgroundTransferEngine.sessionIdentifier {
+      BackgroundTransferEngine.shared.backgroundEvents(completionHandler)
+      return
+    }
+    super.application(
+      application, handleEventsForBackgroundURLSession: identifier,
+      completionHandler: completionHandler)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
@@ -21,6 +42,9 @@ import WebKit
     }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoFreeSpace") {
       FreeSpace.register(messenger: registrar.messenger())
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoDownloads") {
+      DownloadsChannel.register(messenger: registrar.messenger())
     }
   }
 }
