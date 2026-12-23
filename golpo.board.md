@@ -552,6 +552,7 @@ agents:
   dbr-102: { model: sonnet, role: builder }
   dbr-402: { model: sonnet, role: builder }
   ref-116: { model: sonnet, role: builder }
+  dbr-203: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15979,13 +15980,17 @@ Log:
 - 2026-12-23T21:56:48Z dbr-202: done
 
 ### DBR-203 Show the right fix text for plugins without an account
-status: backlog
+status: doing
+agent: dbr-203
+lease: 2026-12-23T22:46:06Z
 depends: DBR-201
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:39Z
+updated: 2026-12-23T22:01:06Z
 
 Log:
 - 2026-12-23T19:40:39Z lead: added by lead
+- 2026-12-23T22:01:02Z dbr-203: claimed
+- 2026-12-23T22:01:06Z dbr-203: heartbeat
 
 ### DBR-204 Mark secret-bearing URLs and narrow their allowlist to their own domain
 status: backlog
@@ -16102,17 +16107,18 @@ Log:
 - 2026-12-23T21:10:45Z dbr-401: done
 
 ### DBR-402 Record scrubbed TorBox and Premiumize fixtures with a leak check
-status: doing
+status: done
 agent: dbr-402
-lease: 2026-12-23T22:24:58Z
 depends: DBR-401
 group: add-librivox-debrid
-updated: 2026-12-23T21:39:58Z
+updated: 2026-12-23T22:03:34Z
 
 Log:
 - 2026-12-23T19:40:43Z lead: added by lead
 - 2026-12-23T21:13:05Z dbr-402: claimed
 - 2026-12-23T21:39:58Z dbr-402: heartbeat
+- 2026-12-23T22:03:34Z dbr-402: scrubbed debrid fixtures + D12 scrub check; gates green
+- 2026-12-23T22:03:34Z dbr-402: done
 
 ### DBR-403 Move the LibriVox manifest to API 1.1 with settings, hosts and TorBox regions
 status: backlog
