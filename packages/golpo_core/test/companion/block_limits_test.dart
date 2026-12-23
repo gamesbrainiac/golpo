@@ -132,7 +132,7 @@ void main() {
     });
 
     test('the converter versions were bumped once so caches rebuild', () {
-      expect(epubConverterVersion, 4);
+      expect(epubConverterVersion, 5);
       expect(mobiConverterVersion, 5);
       expect(txtConverterVersion, 2);
     });

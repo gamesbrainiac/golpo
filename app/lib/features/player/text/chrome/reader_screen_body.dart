@@ -881,6 +881,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       playing: _followState.audioChapter,
       matches: ref.watch(followMatchesProvider(widget.bookId)).value,
     );
+    // Neither the playing audio chapter nor the text chapter in view has a
+    // match: the disabled indicator's label is the one notice; the note and
+    // "No matching audio chapter" would only repeat it (task 2.31).
+    final bothUnmatched = note != null && offer is ListenFromUnmatched;
     return LayoutBuilder(
       builder: (context, box) => Column(
         children: [
@@ -910,7 +914,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
                           unawaited(showReaderAppearanceSheet(context)),
                     ),
                   ),
-                  if (note != null) FollowNote(text: note),
+                  if (note != null && !bothUnmatched) FollowNote(text: note),
                   switch (offer) {
                     ListenFromAction(:final audioChapter) => ReaderColumnFrame(
                       appearance: appearance,
@@ -926,6 +930,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
                         ),
                       ),
                     ),
+                    ListenFromUnmatched() when bothUnmatched =>
+                      const SizedBox.shrink(),
                     ListenFromUnmatched() => const FollowNote(
                       text: noMatchingAudioNote,
                       noteKey: noAudioNoteKey,

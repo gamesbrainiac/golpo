@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
+import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
@@ -254,6 +255,32 @@ void main() {
       expect(f.title(tester), 'Title 4');
       handle.dispose();
     });
+
+    testWidgets('with an unmatched text chapter in view: one notice, not '
+        'three', (tester) async {
+      final handle = tester.ensureSemantics();
+      final f = FollowRig(matches: [0, 1, 2, null, 4, 5]);
+      await f.pump(tester);
+      await f.settle(tester);
+      f.audio(3);
+      await f.settle(tester);
+      await f.readChapter(tester, 3);
+      expect(f.title(tester), 'Title 3');
+      expect(
+        followIndicatorText(tester),
+        'No matching text for this audio chapter',
+      );
+      final node = tester.getSemantics(find.byKey(followIndicatorKey));
+      expect(node.flagsCollection.isEnabled.name, 'isFalse');
+      expect(find.byKey(followNoteKey), findsNothing);
+      expect(find.byKey(noAudioNoteKey), findsNothing);
+      expect(find.text('No matching text for this chapter'), findsNothing);
+      expect(find.text('No matching audio chapter'), findsNothing);
+      // A matched text chapter in view brings the note back.
+      await f.readChapter(tester, 2);
+      expect(find.text('No matching text for this chapter'), findsOneWidget);
+      handle.dispose();
+    });
   });
 
   group('layout', () {
@@ -279,16 +306,22 @@ void main() {
 
     for (final dark in [true, false]) {
       final name = dark ? 'dark' : 'light';
-      for (final state in ['following', 'not_following', 'unmatched']) {
+      for (final state in [
+        'following',
+        'not_following',
+        'unmatched',
+        'both_unmatched',
+      ]) {
         testWidgets('golden: $state, $name', (tester) async {
           final f = FollowRig(dark: dark, matches: [0, 1, 2, null, 4, 5]);
           await f.pump(tester);
           await f.settle(tester);
           if (state == 'not_following') await f.userDrag(tester);
-          if (state == 'unmatched') {
+          if (state == 'unmatched' || state == 'both_unmatched') {
             f.audio(3);
             await f.settle(tester);
           }
+          if (state == 'both_unmatched') await f.readChapter(tester, 3);
           await tester.pump(const Duration(seconds: 1));
           await expectLater(
             find.byType(MaterialApp),

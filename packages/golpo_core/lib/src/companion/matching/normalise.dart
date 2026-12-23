@@ -292,6 +292,20 @@ NormalisedTitle _normalise(
     if (!lexicon.noiseWords.contains(tok.text)) names.add(tok.text);
     i++;
   }
+  // A part number after a dash at the end of a named title ("Cinderella—II",
+  // "Tom Thumb - IV"): a Roman numeral read as a bare ordinal, so the "i" of
+  // "—I" is not a name word shared with "If Ever I See" (task 2.31).
+  if (ordinals.isEmpty && names.length >= 2 && tokens.length >= 2) {
+    final last = tokens.last;
+    final v = _romanValue(last.text);
+    if (v != null &&
+        !_ambiguousRoman.contains(last.text) &&
+        names.last == last.text &&
+        tokens[tokens.length - 2].sepAfter & TitleSep.dash != 0) {
+      names.removeLast();
+      ordinals.add(TitleOrdinal(OrdinalKind.bare, v, NumeralForm.roman));
+    }
+  }
   return NormalisedTitle._(
     List.unmodifiable(ordinals),
     List.unmodifiable(names),

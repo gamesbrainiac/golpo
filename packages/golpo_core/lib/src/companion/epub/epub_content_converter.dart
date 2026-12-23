@@ -1,8 +1,9 @@
 /// Conversion of an EPUB's content documents to the text model
 /// (add-companion-texts task 2.4; design D4, D7): every linear spine
-/// document of an [EpubPackage] becomes one [TextChapter] through
-/// [convertXhtml], with links resolved through the spine and images
-/// referenced by their model paths.
+/// document of an [EpubPackage] is converted through [convertXhtml] and
+/// becomes one [TextChapter], or several where the table of contents cuts it
+/// ([splitEpubChapters], task 2.31), with links resolved through the spine
+/// and images referenced by their model paths.
 ///
 /// It reads only the staged files the package names, through the given file
 /// system, and never throws for file content. It registers no converter and
@@ -20,6 +21,7 @@ import '../ingest/sniff.dart' show TextRefusal;
 import '../model/text_links.dart';
 import '../model/text_model.dart';
 import 'css_subset.dart';
+import 'epub_chapter_split.dart';
 import 'epub_package.dart';
 import 'epub_package_reader.dart' show readStagedEpubFile;
 import 'xhtml_converter.dart';
@@ -32,7 +34,11 @@ import 'xml_reader.dart';
 /// 3: blocks carry alignment, indent and spacing (task 2.25).
 /// 4: a block over the per-block limits is split before caching (task
 /// 2.27, `normaliseTextDocument`).
-const epubConverterVersion = 4;
+/// 5: chapters follow the table of contents: a document is cut at the
+/// entries that target fragments inside it, and a document without an entry
+/// or a heading joins the chapter before it (task 2.31,
+/// `splitEpubChapters`).
+const epubConverterVersion = 5;
 
 /// One image the chapters reference: the model [path] (`img/<name>`) and
 /// the staged [archivePath] it comes from.
@@ -105,8 +111,10 @@ final class EpubContentConverted extends EpubContentResult {
     this.brokenLinkCount = 0,
   });
 
-  /// One chapter per linear spine document, in reading order, with the ids
-  /// and titles of [EpubPackage.chapters]. A failed chapter has no blocks.
+  /// The chapters in reading order: one per linear spine document with the
+  /// ids and titles of [EpubPackage.chapters], then cut and joined along the
+  /// table of contents by [splitEpubChapters]. A failed chapter has no
+  /// blocks.
   final List<TextChapter> chapters;
 
   final List<EpubChapterFailure> failures;
@@ -338,7 +346,12 @@ Future<EpubContentResult> convertEpubContent({
     }
   }
   styles.warnings.forEach(warn);
-  final links = resolveBookLinks(chapters);
+  final split = splitEpubChapters(
+    package,
+    chapters,
+    failed: {for (final f in failures) f.chapterId},
+  );
+  final links = resolveBookLinks(split);
   final linkWarning = links.warning;
   if (linkWarning != null) warn(linkWarning);
   return EpubContentConverted(

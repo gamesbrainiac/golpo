@@ -137,11 +137,20 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('with no matches at all every chapter says so', (tester) async {
+    testWidgets('with no matches at all one notice says so (task 2.31)', (
+      tester,
+    ) async {
       final f = FollowRig(matches: [null, null, null], audio: 0);
       await f.pump(tester);
       await f.settle(tester);
-      expect(f.noAudioNote(tester), 'No matching audio chapter');
+      // Neither the audio nor the text chapter has a match: the disabled
+      // indicator is the one notice, not three.
+      expect(
+        followIndicatorText(tester),
+        'No matching text for this audio chapter',
+      );
+      expect(f.noAudioNote(tester), isNull);
+      expect(find.byKey(followNoteKey), findsNothing);
       expect(find.byKey(listenFromChapterKey), findsNothing);
     });
 

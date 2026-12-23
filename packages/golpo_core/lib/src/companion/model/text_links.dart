@@ -79,6 +79,82 @@ BookLinkResolution resolveBookLinks(List<TextChapter> chapters) {
   );
 }
 
+/// Rewrites the target of every internal link and note reference of
+/// [chapters] through [map] (add-companion-texts task 2.31: an EPUB document
+/// cut into several chapters moves its anchors to the new chapter ids). Run
+/// it before [resolveBookLinks], which then checks the new targets.
+List<TextChapter> retargetInternalLinks(
+  List<TextChapter> chapters,
+  InternalLinkTarget Function(InternalLinkTarget target) map,
+) {
+  List<TextSpanNode> spans(List<TextSpanNode> list) => [
+    for (final s in list)
+      switch (s) {
+        StyledSpan() => StyledSpan(s.style, spans(s.children)),
+        LinkSpan(:final InternalLinkTarget target) => LinkSpan(
+          map(target),
+          spans(s.children),
+        ),
+        LinkSpan() => LinkSpan(s.target, spans(s.children)),
+        NoteReferenceSpan() => NoteReferenceSpan(
+          map(s.target),
+          spans(s.children),
+        ),
+        _ => s,
+      },
+  ];
+  return [
+    for (final c in chapters)
+      TextChapter(
+        id: c.id,
+        title: c.title,
+        blocks: [for (final b in c.blocks) _mapBlock(b, spans)],
+      ),
+  ];
+}
+
+/// [b] with every span list passed through [spans], nested blocks too.
+TextBlock _mapBlock(
+  TextBlock b,
+  List<TextSpanNode> Function(List<TextSpanNode> list) spans,
+) => switch (b) {
+  ParagraphBlock() => ParagraphBlock(
+    spans(b.spans),
+    anchorIds: b.anchorIds,
+    layout: b.layout,
+  ),
+  HeadingBlock() => HeadingBlock(
+    b.level,
+    spans(b.spans),
+    anchorIds: b.anchorIds,
+    layout: b.layout,
+  ),
+  BlockQuoteBlock() => BlockQuoteBlock(
+    [for (final c in b.blocks) _mapBlock(c, spans)],
+    anchorIds: b.anchorIds,
+    layout: b.layout,
+  ),
+  ListBlock() => ListBlock(
+    ordered: b.ordered,
+    start: b.start,
+    items: [
+      for (final i in b.items)
+        TextListItem([for (final c in i.blocks) _mapBlock(c, spans)]),
+    ],
+    anchorIds: b.anchorIds,
+    layout: b.layout,
+  ),
+  TableBlock() => TableBlock(
+    [
+      for (final r in b.rows)
+        [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
+    ],
+    anchorIds: b.anchorIds,
+    layout: b.layout,
+  ),
+  _ => b,
+};
+
 final class _Pass {
   _Pass(this.index);
 
@@ -87,43 +163,7 @@ final class _Pass {
   var brokenNotes = 0;
   var backlinks = 0;
 
-  TextBlock block(TextBlock b) => switch (b) {
-    ParagraphBlock() => ParagraphBlock(
-      spans(b.spans),
-      anchorIds: b.anchorIds,
-      layout: b.layout,
-    ),
-    HeadingBlock() => HeadingBlock(
-      b.level,
-      spans(b.spans),
-      anchorIds: b.anchorIds,
-      layout: b.layout,
-    ),
-    BlockQuoteBlock() => BlockQuoteBlock(
-      [for (final c in b.blocks) block(c)],
-      anchorIds: b.anchorIds,
-      layout: b.layout,
-    ),
-    ListBlock() => ListBlock(
-      ordered: b.ordered,
-      start: b.start,
-      items: [
-        for (final i in b.items)
-          TextListItem([for (final c in i.blocks) block(c)]),
-      ],
-      anchorIds: b.anchorIds,
-      layout: b.layout,
-    ),
-    TableBlock() => TableBlock(
-      [
-        for (final r in b.rows)
-          [for (final c in r) TextTableCell(spans(c.spans), header: c.header)],
-      ],
-      anchorIds: b.anchorIds,
-      layout: b.layout,
-    ),
-    _ => b,
-  };
+  TextBlock block(TextBlock b) => _mapBlock(b, spans);
 
   List<TextSpanNode> spans(List<TextSpanNode> list) {
     final out = <TextSpanNode>[];

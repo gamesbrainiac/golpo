@@ -5,6 +5,7 @@
 @Timeout(Duration(seconds: 120))
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:golpo_bdd/performance_budget.dart';
@@ -12,6 +13,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
 import '../../support/chapter_matching_fixtures.dart';
+import '../../support/epub_convert_support.dart';
 
 /// True under `make check` (tools/check.sh exports `GOLPO_GATE`): the machine
 /// runs many gates at once, so time budgets are loosened. Run alone, the
@@ -29,6 +31,16 @@ Duration get _budget => budget(_underGate ? _looseBudget : _strictBudget);
 /// test fails, and the entry must go, once the aligner is fixed). Empty when
 /// the aligner agrees everywhere. See the report of TXT-305.
 const Map<String, List<String>> _knownDisagreements = {};
+
+/// The same for the Beacon Second Reader golden (task 2.31). Its first story
+/// is matched rightly but flagged: design D8 step 5 marks a match uncertain
+/// when both neighbours sit at another offset, and the story parts between
+/// the matches ("—II") move the offset at every story in parts.
+const List<String> _beaconKnownDisagreements = [
+  'audio 1: uncertain, expected confident',
+  'summary "35 of 68 audio chapters matched, 1 to check", expected '
+      '"35 of 68 audio chapters matched"',
+];
 
 List<String> _titles(Object? list) => [
   for (final e in (list! as List).cast<Map<String, Object?>>())
@@ -181,6 +193,35 @@ void main() {
         );
         expect(_differences(fixture, result), isEmpty, reason: name);
       }
+    });
+  });
+
+  group('real book: The Beacon Second Reader (task 2.31)', () {
+    final dir = Directory(
+      '${realWorldChapterMatchingFixtureDir().path}/beacon-second-reader',
+    );
+    final golden = jsonDecode(
+      File('${dir.path}/golden.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    late final List<String> detected;
+
+    setUpAll(() async {
+      final epub = await convertEpubBytes(
+        File('${dir.path}/book.epub').readAsBytesSync(),
+      );
+      detected = [for (final c in convertedChapters(epub)) c.title];
+    });
+
+    test('the converter finds the chapters of the contents list', () {
+      expect(detected.length, greaterThanOrEqualTo(60));
+      expect(detected, _titles(golden['text']));
+    });
+
+    test('the 68 audio chapters match the human-correct mapping', () {
+      final audio = _titles(golden['audio']);
+      expect(audio, hasLength(68));
+      final result = alignChapters(audio, detected);
+      expect(_differences(golden, result), _beaconKnownDisagreements);
     });
   });
 

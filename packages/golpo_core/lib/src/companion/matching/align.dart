@@ -31,7 +31,9 @@ const double kOverLimitScore = 0.5;
 /// can alter a result, so every book is re-matched once (add-companion-texts
 /// task 3.7). Manual rows are kept across the re-match. 2: chapter-type
 /// words stave and canto, "Chapters 4-5" ranges, name containment (TXT-327).
-const int kAlignAlgorithmVersion = 2;
+/// 3: a Roman numeral after a dash at the end of a named title is a part
+/// number, not a name word (TXT-231).
+const int kAlignAlgorithmVersion = 3;
 
 /// Score given to a fixed (manual) pair inside the dynamic programme: far
 /// above anything the other pairs can add up to.

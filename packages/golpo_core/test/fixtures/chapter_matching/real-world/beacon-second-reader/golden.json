@@ -1,0 +1,1052 @@
+{
+  "scenarios": [],
+  "description": "The Beacon Second Reader: a school reader of 34 short stories and poems (several in parts) and 33 phonetic tables. The Project Gutenberg EPUB keeps them in two content documents with one table-of-contents entry per story and part; the LibriVox recording has one audio chapter per whole story and one per table. Owner's tablet, 2026-12-23 (task 2.31 of add-companion-texts).",
+  "source": "Fetched on 2026-12-23, not written from memory. book.epub is the file the bundled Gutenberg plugin downloads by default (https://www.gutenberg.org/ebooks/15659.epub3.images, public domain, unchanged). Audio titles and durations are the 68 \"64Kbps MP3\" files of https://archive.org/metadata/beacon_second_reader_2006_librivox, ordered by file name, with the \"NN - \" prefix removed; the titles equal the sections of the LibriVox API (book 14981) the LibriVox plugin reads. The text list is what the EPUB converter detects; expected is what a careful human says is right.",
+  "knownLimitation": true,
+  "audio": [
+    {
+      "index": 0,
+      "title": "Preface",
+      "durationMs": 142580
+    },
+    {
+      "index": 1,
+      "title": "The Shoemaker and the Elves",
+      "durationMs": 218620
+    },
+    {
+      "index": 2,
+      "title": "The Ship",
+      "durationMs": 51150
+    },
+    {
+      "index": 3,
+      "title": "The Wolf and the Seven Young Kids",
+      "durationMs": 299810
+    },
+    {
+      "index": 4,
+      "title": "They Didn't Think",
+      "durationMs": 82990
+    },
+    {
+      "index": 5,
+      "title": "Tom Thumb",
+      "durationMs": 374800
+    },
+    {
+      "index": 6,
+      "title": "Suppose",
+      "durationMs": 70920
+    },
+    {
+      "index": 7,
+      "title": "Cinderella",
+      "durationMs": 276920
+    },
+    {
+      "index": 8,
+      "title": "Raindrops",
+      "durationMs": 48010
+    },
+    {
+      "index": 9,
+      "title": "The Four Friends",
+      "durationMs": 392150
+    },
+    {
+      "index": 10,
+      "title": "Little Birdie",
+      "durationMs": 53630
+    },
+    {
+      "index": 11,
+      "title": "Mother Frost",
+      "durationMs": 385180
+    },
+    {
+      "index": 12,
+      "title": "If Ever I See",
+      "durationMs": 54620
+    },
+    {
+      "index": 13,
+      "title": "Why the Bear's Tail Is Short",
+      "durationMs": 167310
+    },
+    {
+      "index": 14,
+      "title": "Rumpelstiltskin",
+      "durationMs": 513490
+    },
+    {
+      "index": 15,
+      "title": "Bed in Summer",
+      "durationMs": 49500
+    },
+    {
+      "index": 16,
+      "title": "The Golden Touch",
+      "durationMs": 292340
+    },
+    {
+      "index": 17,
+      "title": "Over in the Meadow",
+      "durationMs": 106810
+    },
+    {
+      "index": 18,
+      "title": "The Bell of Atri",
+      "durationMs": 194870
+    },
+    {
+      "index": 19,
+      "title": "The Baby",
+      "durationMs": 49450
+    },
+    {
+      "index": 20,
+      "title": "Bruce and the Spider",
+      "durationMs": 142470
+    },
+    {
+      "index": 21,
+      "title": "The Wise Little Pig",
+      "durationMs": 83040
+    },
+    {
+      "index": 22,
+      "title": "An Indian Story",
+      "durationMs": 404480
+    },
+    {
+      "index": 23,
+      "title": "A Good Play",
+      "durationMs": 55510
+    },
+    {
+      "index": 24,
+      "title": "Dick Whittington",
+      "durationMs": 414640
+    },
+    {
+      "index": 25,
+      "title": "The New Moon",
+      "durationMs": 70560
+    },
+    {
+      "index": 26,
+      "title": "Briar Rose",
+      "durationMs": 399830
+    },
+    {
+      "index": 27,
+      "title": "All Things Beautiful",
+      "durationMs": 56560
+    },
+    {
+      "index": 28,
+      "title": "The Baker Boys and the Bees",
+      "durationMs": 255320
+    },
+    {
+      "index": 29,
+      "title": "Falling Snow",
+      "durationMs": 51300
+    },
+    {
+      "index": 30,
+      "title": "Little Goody Two Shoes",
+      "durationMs": 648310
+    },
+    {
+      "index": 31,
+      "title": "One Step and Then Another",
+      "durationMs": 39370
+    },
+    {
+      "index": 32,
+      "title": "Good Night and Good Morning",
+      "durationMs": 96970
+    },
+    {
+      "index": 33,
+      "title": "David and Goliath",
+      "durationMs": 294300
+    },
+    {
+      "index": 34,
+      "title": "Phonetic Tables – Introduction",
+      "durationMs": 50810
+    },
+    {
+      "index": 35,
+      "title": "Table 1 – Review of Short Vowels",
+      "durationMs": 79910
+    },
+    {
+      "index": 36,
+      "title": "Table 2 - Two Consonants Following a Vowel",
+      "durationMs": 162430
+    },
+    {
+      "index": 37,
+      "title": "Table 3 - Two Consonants Preceding a Vowel",
+      "durationMs": 170420
+    },
+    {
+      "index": 38,
+      "title": "Table 4 – Words with “wh” and Review of Tables 2 & 3",
+      "durationMs": 171150
+    },
+    {
+      "index": 39,
+      "title": "Table 5 – Final “e” (Long Vowel Sound)",
+      "durationMs": 191010
+    },
+    {
+      "index": 40,
+      "title": "Table 6 – Long and Short Vowels; Words Ending in “se”",
+      "durationMs": 178160
+    },
+    {
+      "index": 41,
+      "title": "Table 7 – Effect of “r” and “re” on Preceding Vowel Sound",
+      "durationMs": 183590
+    },
+    {
+      "index": 42,
+      "title": "Table 8 – Words with “ea” / “ee” (Long “e” Sound)",
+      "durationMs": 189440
+    },
+    {
+      "index": 43,
+      "title": "Table 9 – Words with “ai” / “ay” (Long “a” Sound)",
+      "durationMs": 112480
+    },
+    {
+      "index": 44,
+      "title": "Table 10 - Words with “oa” / “oe” (Long “o” Sound)",
+      "durationMs": 86750
+    },
+    {
+      "index": 45,
+      "title": "Table 11 - Words with “ie” / “y” (Long “i” Sound)",
+      "durationMs": 83360
+    },
+    {
+      "index": 46,
+      "title": "Table 12 - Words with “ew” / “ue” (Long “u” Sound)",
+      "durationMs": 68150
+    },
+    {
+      "index": 47,
+      "title": "Table 13 - Words with “oi” / “oy”",
+      "durationMs": 82290
+    },
+    {
+      "index": 48,
+      "title": "Table 14 - Words with “au” / “aw”",
+      "durationMs": 86830
+    },
+    {
+      "index": 49,
+      "title": "Table 15 - Words with “ou” / “ow”",
+      "durationMs": 116110
+    },
+    {
+      "index": 50,
+      "title": "Table 16 - Words with “oo”",
+      "durationMs": 122460
+    },
+    {
+      "index": 51,
+      "title": "Table 17 - Words with “qu”",
+      "durationMs": 79780
+    },
+    {
+      "index": 52,
+      "title": "Table 18 - Review",
+      "durationMs": 345890
+    },
+    {
+      "index": 53,
+      "title": "Table 19 - Soft “c” Sound",
+      "durationMs": 107390
+    },
+    {
+      "index": 54,
+      "title": "Table 20 - Words with “g” / “dg”",
+      "durationMs": 102500
+    },
+    {
+      "index": 55,
+      "title": "Table 21 - Words with “k” / “ck”",
+      "durationMs": 183480
+    },
+    {
+      "index": 56,
+      "title": "Table 22 - Words with “ch” / “tch”",
+      "durationMs": 114290
+    },
+    {
+      "index": 57,
+      "title": "Table 23 - Words with “th”",
+      "durationMs": 99290
+    },
+    {
+      "index": 58,
+      "title": "Table 24 - Words with “ie” (Long “e” Sound)",
+      "durationMs": 55590
+    },
+    {
+      "index": 59,
+      "title": "Table 25 - Words with “o” (Short “o” Sound)",
+      "durationMs": 58280
+    },
+    {
+      "index": 60,
+      "title": "Table 26 - Words with “a” (Short “o” Sound)",
+      "durationMs": 54000
+    },
+    {
+      "index": 61,
+      "title": "Table 27 - Two Vowels Sounded Separately",
+      "durationMs": 53340
+    },
+    {
+      "index": 62,
+      "title": "Table 28 - Words Ending in “tion” / “sion”",
+      "durationMs": 55140
+    },
+    {
+      "index": 63,
+      "title": "Table 29 – Review",
+      "durationMs": 197040
+    },
+    {
+      "index": 64,
+      "title": "Table 30 - Common Suffixes",
+      "durationMs": 400170
+    },
+    {
+      "index": 65,
+      "title": "Table 31 - Common Prefixes",
+      "durationMs": 323840
+    },
+    {
+      "index": 66,
+      "title": "Table 32 - Single Consonant (Long Vowel Sound); Double Consonants (Short Vowel Sound)",
+      "durationMs": 204560
+    },
+    {
+      "index": 67,
+      "title": "Table 33 - Silent Letters",
+      "durationMs": 204880
+    }
+  ],
+  "text": [
+    {
+      "index": 0,
+      "title": "\"Cover\"",
+      "kind": "front"
+    },
+    {
+      "index": 1,
+      "title": "The Project Gutenberg eBook of The Beacon Second Reader",
+      "kind": "front"
+    },
+    {
+      "index": 2,
+      "title": "THE BEACON SECOND READER",
+      "kind": "front"
+    },
+    {
+      "index": 3,
+      "title": "JAMES H. FASSETT",
+      "kind": "front"
+    },
+    {
+      "index": 4,
+      "title": "PREFACE",
+      "kind": "front"
+    },
+    {
+      "index": 5,
+      "title": "CONTENTS",
+      "kind": "front"
+    },
+    {
+      "index": 6,
+      "title": "THE SHOEMAKER AND THE ELVES—I",
+      "kind": "story"
+    },
+    {
+      "index": 7,
+      "title": "THE SHOEMAKER AND THE ELVES—II",
+      "kind": "story"
+    },
+    {
+      "index": 8,
+      "title": "THE SHIP",
+      "kind": "story"
+    },
+    {
+      "index": 9,
+      "title": "THE WOLF AND THE SEVEN YOUNG KIDS—I",
+      "kind": "story"
+    },
+    {
+      "index": 10,
+      "title": "THE WOLF AND THE SEVEN YOUNG KIDS—II",
+      "kind": "story"
+    },
+    {
+      "index": 11,
+      "title": "THEY DIDN'T THINK",
+      "kind": "story"
+    },
+    {
+      "index": 12,
+      "title": "TOM THUMB—I",
+      "kind": "story"
+    },
+    {
+      "index": 13,
+      "title": "TOM THUMB—II",
+      "kind": "story"
+    },
+    {
+      "index": 14,
+      "title": "TOM THUMB—III",
+      "kind": "story"
+    },
+    {
+      "index": 15,
+      "title": "TOM THUMB—IV",
+      "kind": "story"
+    },
+    {
+      "index": 16,
+      "title": "SUPPOSE",
+      "kind": "story"
+    },
+    {
+      "index": 17,
+      "title": "CINDERELLA—I",
+      "kind": "story"
+    },
+    {
+      "index": 18,
+      "title": "CINDERELLA—II",
+      "kind": "story"
+    },
+    {
+      "index": 19,
+      "title": "RAINDROPS",
+      "kind": "story"
+    },
+    {
+      "index": 20,
+      "title": "THE FOUR FRIENDS—I",
+      "kind": "story"
+    },
+    {
+      "index": 21,
+      "title": "THE FOUR FRIENDS—II",
+      "kind": "story"
+    },
+    {
+      "index": 22,
+      "title": "THE FOUR FRIENDS—III",
+      "kind": "story"
+    },
+    {
+      "index": 23,
+      "title": "LITTLE BIRDIE",
+      "kind": "story"
+    },
+    {
+      "index": 24,
+      "title": "MOTHER FROST—I",
+      "kind": "story"
+    },
+    {
+      "index": 25,
+      "title": "MOTHER FROST—II",
+      "kind": "story"
+    },
+    {
+      "index": 26,
+      "title": "IF EVER I SEE",
+      "kind": "story"
+    },
+    {
+      "index": 27,
+      "title": "WHY THE BEAR'S TAIL IS SHORT",
+      "kind": "story"
+    },
+    {
+      "index": 28,
+      "title": "RUMPELSTILTSKIN—I",
+      "kind": "story"
+    },
+    {
+      "index": 29,
+      "title": "RUMPELSTILTSKIN—II",
+      "kind": "story"
+    },
+    {
+      "index": 30,
+      "title": "BED IN SUMMER",
+      "kind": "story"
+    },
+    {
+      "index": 31,
+      "title": "THE GOLDEN TOUCH—I",
+      "kind": "story"
+    },
+    {
+      "index": 32,
+      "title": "THE GOLDEN TOUCH—II",
+      "kind": "story"
+    },
+    {
+      "index": 33,
+      "title": "OVER IN THE MEADOW",
+      "kind": "story"
+    },
+    {
+      "index": 34,
+      "title": "THE BELL OF ATRI",
+      "kind": "story"
+    },
+    {
+      "index": 35,
+      "title": "THE BABY",
+      "kind": "story"
+    },
+    {
+      "index": 36,
+      "title": "BRUCE AND THE SPIDER",
+      "kind": "story"
+    },
+    {
+      "index": 37,
+      "title": "THE WISE LITTLE PIG",
+      "kind": "story"
+    },
+    {
+      "index": 38,
+      "title": "AN INDIAN STORY—I",
+      "kind": "story"
+    },
+    {
+      "index": 39,
+      "title": "AN INDIAN STORY—II",
+      "kind": "story"
+    },
+    {
+      "index": 40,
+      "title": "AN INDIAN STORY—III",
+      "kind": "story"
+    },
+    {
+      "index": 41,
+      "title": "A GOOD PLAY",
+      "kind": "story"
+    },
+    {
+      "index": 42,
+      "title": "DICK WHITTINGTON—I",
+      "kind": "story"
+    },
+    {
+      "index": 43,
+      "title": "DICK WHITTINGTON—II",
+      "kind": "story"
+    },
+    {
+      "index": 44,
+      "title": "DICK WHITTINGTON—III",
+      "kind": "story"
+    },
+    {
+      "index": 45,
+      "title": "THE NEW MOON",
+      "kind": "story"
+    },
+    {
+      "index": 46,
+      "title": "BRIAR ROSE—I",
+      "kind": "story"
+    },
+    {
+      "index": 47,
+      "title": "BRIAR ROSE—II",
+      "kind": "story"
+    },
+    {
+      "index": 48,
+      "title": "BRIAR ROSE—III",
+      "kind": "story"
+    },
+    {
+      "index": 49,
+      "title": "ALL THINGS BEAUTIFUL",
+      "kind": "story"
+    },
+    {
+      "index": 50,
+      "title": "THE BAKER BOYS AND THE BEES—I",
+      "kind": "story"
+    },
+    {
+      "index": 51,
+      "title": "THE BAKER BOYS AND THE BEES—II",
+      "kind": "story"
+    },
+    {
+      "index": 52,
+      "title": "FALLING SNOW",
+      "kind": "story"
+    },
+    {
+      "index": 53,
+      "title": "LITTLE GOODY TWO SHOES",
+      "kind": "story"
+    },
+    {
+      "index": 54,
+      "title": "LITTLE GOODY TWO SHOES—II",
+      "kind": "story"
+    },
+    {
+      "index": 55,
+      "title": "LITTLE GOODY TWO SHOES—III",
+      "kind": "story"
+    },
+    {
+      "index": 56,
+      "title": "LITTLE GOODY TWO SHOES—IV",
+      "kind": "story"
+    },
+    {
+      "index": 57,
+      "title": "LITTLE GOODY TWO SHOES—V",
+      "kind": "story"
+    },
+    {
+      "index": 58,
+      "title": "ONE STEP AND THEN ANOTHER",
+      "kind": "story"
+    },
+    {
+      "index": 59,
+      "title": "GOOD NIGHT AND GOOD MORNING",
+      "kind": "story"
+    },
+    {
+      "index": 60,
+      "title": "DAVID AND GOLIATH—I",
+      "kind": "story"
+    },
+    {
+      "index": 61,
+      "title": "DAVID AND GOLIATH—II",
+      "kind": "story"
+    },
+    {
+      "index": 62,
+      "title": "PHONETIC TABLES",
+      "kind": "story"
+    },
+    {
+      "index": 63,
+      "title": "THE FULL PROJECT GUTENBERG™ LICENSE",
+      "kind": "back"
+    }
+  ],
+  "expected": {
+    "pairs": [
+      {
+        "audio": 0,
+        "text": 4,
+        "confidence": "confident"
+      },
+      {
+        "audio": 1,
+        "text": 6,
+        "confidence": "confident"
+      },
+      {
+        "audio": 2,
+        "text": 8,
+        "confidence": "confident"
+      },
+      {
+        "audio": 3,
+        "text": 9,
+        "confidence": "confident"
+      },
+      {
+        "audio": 4,
+        "text": 11,
+        "confidence": "confident"
+      },
+      {
+        "audio": 5,
+        "text": 12,
+        "confidence": "confident"
+      },
+      {
+        "audio": 6,
+        "text": 16,
+        "confidence": "confident"
+      },
+      {
+        "audio": 7,
+        "text": 17,
+        "confidence": "confident"
+      },
+      {
+        "audio": 8,
+        "text": 19,
+        "confidence": "confident"
+      },
+      {
+        "audio": 9,
+        "text": 20,
+        "confidence": "confident"
+      },
+      {
+        "audio": 10,
+        "text": 23,
+        "confidence": "confident"
+      },
+      {
+        "audio": 11,
+        "text": 24,
+        "confidence": "confident"
+      },
+      {
+        "audio": 12,
+        "text": 26,
+        "confidence": "confident"
+      },
+      {
+        "audio": 13,
+        "text": 27,
+        "confidence": "confident"
+      },
+      {
+        "audio": 14,
+        "text": 28,
+        "confidence": "confident"
+      },
+      {
+        "audio": 15,
+        "text": 30,
+        "confidence": "confident"
+      },
+      {
+        "audio": 16,
+        "text": 31,
+        "confidence": "confident"
+      },
+      {
+        "audio": 17,
+        "text": 33,
+        "confidence": "confident"
+      },
+      {
+        "audio": 18,
+        "text": 34,
+        "confidence": "confident"
+      },
+      {
+        "audio": 19,
+        "text": 35,
+        "confidence": "confident"
+      },
+      {
+        "audio": 20,
+        "text": 36,
+        "confidence": "confident"
+      },
+      {
+        "audio": 21,
+        "text": 37,
+        "confidence": "confident"
+      },
+      {
+        "audio": 22,
+        "text": 38,
+        "confidence": "confident"
+      },
+      {
+        "audio": 23,
+        "text": 41,
+        "confidence": "confident"
+      },
+      {
+        "audio": 24,
+        "text": 42,
+        "confidence": "confident"
+      },
+      {
+        "audio": 25,
+        "text": 45,
+        "confidence": "confident"
+      },
+      {
+        "audio": 26,
+        "text": 46,
+        "confidence": "confident"
+      },
+      {
+        "audio": 27,
+        "text": 49,
+        "confidence": "confident"
+      },
+      {
+        "audio": 28,
+        "text": 50,
+        "confidence": "confident"
+      },
+      {
+        "audio": 29,
+        "text": 52,
+        "confidence": "confident"
+      },
+      {
+        "audio": 30,
+        "text": 53,
+        "confidence": "confident"
+      },
+      {
+        "audio": 31,
+        "text": 58,
+        "confidence": "confident"
+      },
+      {
+        "audio": 32,
+        "text": 59,
+        "confidence": "confident"
+      },
+      {
+        "audio": 33,
+        "text": 60,
+        "confidence": "confident"
+      },
+      {
+        "audio": 34,
+        "text": 62,
+        "confidence": "confident"
+      },
+      {
+        "audio": 35,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 36,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 37,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 38,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 39,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 40,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 41,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 42,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 43,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 44,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 45,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 46,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 47,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 48,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 49,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 50,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 51,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 52,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 53,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 54,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 55,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 56,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 57,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 58,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 59,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 60,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 61,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 62,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 63,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 64,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 65,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 66,
+        "text": null,
+        "confidence": null
+      },
+      {
+        "audio": 67,
+        "text": null,
+        "confidence": null
+      }
+    ],
+    "unmatchedText": [
+      0,
+      1,
+      2,
+      3,
+      5,
+      7,
+      10,
+      13,
+      14,
+      15,
+      18,
+      21,
+      22,
+      25,
+      29,
+      32,
+      39,
+      40,
+      43,
+      44,
+      47,
+      48,
+      51,
+      54,
+      55,
+      56,
+      57,
+      61,
+      63
+    ],
+    "summary": {
+      "text": "35 of 68 audio chapters matched",
+      "matched": 35,
+      "total": 68,
+      "toCheck": 0,
+      "orderOnly": false
+    }
+  }
+}

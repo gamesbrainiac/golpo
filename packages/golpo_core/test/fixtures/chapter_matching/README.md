@@ -53,6 +53,19 @@ them up; `test/companion/matching/golden_test.dart` runs them. Same format as ab
 asserts the exact differences (`_knownDisagreements` in `golden_test.dart`) instead of
 editing `expected`, so a fix to the aligner makes that test fail until the entry is removed.
 
+## Real book (`real-world/beacon-second-reader/`)
+
+The one golden built from fetched, public-domain files (task 2.31, owner's tablet run of
+2026-12-23): `book.epub` is the Project Gutenberg EPUB of "The Beacon Second Reader"
+(ebook 15659, `epub3.images`, the file the bundled Gutenberg plugin downloads by default,
+unchanged) and `golden.json` holds the 68 audio chapters of the LibriVox recording
+(titles and durations from `https://archive.org/metadata/beacon_second_reader_2006_librivox`)
+in the format above, with `text` the chapter list the EPUB converter must detect and
+`expected` the human-correct mapping. `knownLimitation` is `true`: a story in parts is one
+audio chapter but several text chapters, and the 33 phonetic tables are one text chapter.
+`golden_test.dart` converts the EPUB and aligns it; being in a subfolder, the loaders above
+skip it.
+
 ## Estimate book (`estimate-book/`)
 
 A synthetic companion text and audiobook chapter list with known word counts for the
