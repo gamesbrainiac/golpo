@@ -15695,3 +15695,12 @@ Log:
 - 2026-12-23T08:28:23Z txt-130: claimed
 - 2026-12-23T08:28:24Z txt-130: done
 
+### FND-311 Make make container-build-android produce the APK: pin NDK and platform, find why the Gradle daemon dies in the container; verify: GOLPO_ANDROID_SCENARIOS=container make android-smoke on native amd64 Linux; model sonnet
+status: backlog
+depends: FND-307
+group: bootstrap-foundation
+updated: 2026-12-23T14:20:09Z
+
+Log:
+- 2026-12-23T14:20:09Z lead: added by lead
+
