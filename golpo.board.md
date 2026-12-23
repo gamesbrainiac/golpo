@@ -515,6 +515,7 @@ agents:
   txt-228: { model: sonnet, role: builder }
   txt-227: { model: opus, role: builder }
   txt-312: { model: sonnet, role: builder }
+  fnd-304: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -915,17 +916,24 @@ Log:
 - 2026-12-23T00:17:20Z fnd-303: done
 
 ### FND-304 Add `container-build`, `container-check` and generic `container-%` make targets using podman with the working tree mounted and `GOLPO_IN_CONTAINER=1` set so `@host` scenarios are skipped
-status: backlog
+status: doing
+agent: fnd-304
+lease: 2026-12-23T01:04:02Z
 depends: FND-303, FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-23T00:19:02Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] the `@host` "Containerised check on a clean host" scenario passes on the host and `make container-check` exits 0
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T00:18:36Z fnd-304: claimed
+- 2026-12-23T00:19:02Z fnd-304: heartbeat
 
 ### FND-305 Pre-warm pub, `flutter precache` artifacts and the app's Gradle dependency cache in an image layer keyed on `pubspec.lock` and the Gradle wrapper and build files
 status: backlog
@@ -15388,17 +15396,18 @@ Log:
 - 2026-12-22T21:14:27Z txt-327: done
 
 ### TXT-227 Bound per-paragraph spans, links and unbroken runs in converters and reader semantics (security findings TXT-220-1 and -2)
-status: doing
+status: done
 agent: txt-227
-lease: 2026-12-23T00:42:15Z
 depends: TXT-220
 group: add-companion-texts
-updated: 2026-12-22T23:57:15Z
+updated: 2026-12-23T00:20:53Z
 
 Log:
 - 2026-12-22T23:14:26Z lead: added by lead
 - 2026-12-22T23:18:05Z txt-227: claimed
 - 2026-12-22T23:57:15Z txt-227: heartbeat
+- 2026-12-23T00:20:53Z txt-227: per-block limits, block normaliser before cache, reader bounds; findings TXT-220-1/2 tests un-skipped; gate green
+- 2026-12-23T00:20:53Z txt-227: done
 
 ### TXT-228 Show the ASCII host the browser will open in the external link sheet (security finding TXT-220-3)
 status: doing
