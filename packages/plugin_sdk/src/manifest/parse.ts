@@ -21,7 +21,7 @@ import {
 export const CAPABILITIES = ['search', 'source', 'account', 'metadata', 'progress-sync', 'texts'] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
-export const SETTING_TYPES = ['string', 'boolean', 'enum', 'integer'] as const;
+export const SETTING_TYPES = ['string', 'boolean', 'enum', 'integer', 'secret'] as const;
 export type SettingType = (typeof SETTING_TYPES)[number];
 
 export interface ManifestAuthor {
@@ -334,7 +334,7 @@ class Reader {
         this.invalid(
           `${path}.type`,
           typeText === 'password'
-            ? 'secret settings are not allowed; credentials must use sign-in'
+            ? 'a password is not a setting; credentials must use sign-in'
             : 'unknown setting type',
           'manifest.invalid-setting',
           typeText,

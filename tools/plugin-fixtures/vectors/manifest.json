@@ -13158,5 +13158,590 @@
         "code": "package.api-unsupported"
       }
     }
+  ],
+  "secretSettingCases": [
+    {
+      "name": "secret-setting-valid-api-1-1",
+      "description": "A secret setting with the empty default on API 1.1 (spec: Secret setting accepted on API 1.1).",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "torboxApiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "secret-setting-valid-with-other-types",
+      "description": "A secret next to an enum and a string setting on API 1.1.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "route",
+            "label": "Route",
+            "type": "enum",
+            "default": "direct",
+            "options": [
+              {
+                "value": "direct",
+                "label": "Direct"
+              },
+              {
+                "value": "torbox",
+                "label": "TorBox"
+              }
+            ]
+          },
+          {
+            "key": "name",
+            "label": "Label",
+            "type": "string",
+            "default": "x"
+          },
+          {
+            "key": "torboxApiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "secret-setting-valid-api-1-2",
+      "description": "A secret setting on a later minor is accepted.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.2",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "secret-setting-default-not-empty",
+      "description": "A secret with a default value (spec: Secret setting with a default value rejected).",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": "TEST-KEY"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[0].default",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].default"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-default-space",
+      "description": "A secret whose default is a single space is not empty.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": " "
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[0].default",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].default"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-default-wrong-type",
+      "description": "A secret with a numeric default.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": 5
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[0].default",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].default"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-default-missing",
+      "description": "A secret without a default.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.missing-field",
+        "field": "settings[0].default",
+        "errors": [
+          {
+            "code": "manifest.missing-field",
+            "field": "settings[0].default"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-api-1-0",
+      "description": "A secret on API 1.0 (spec: Secret setting rejected on API 1.0).",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[0].type",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-api-1-0-and-default",
+      "description": "A secret on API 1.0 with a default reports both errors.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": "TEST-KEY"
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[0].default",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].default"
+          },
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-second-entry-api-1-0",
+      "description": "Only the secret entry is named when the API is 1.0.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "name",
+            "label": "Label",
+            "type": "string",
+            "default": "x"
+          },
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "secret",
+            "default": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[1].type",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[1].type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-type-wrong-case",
+      "description": "Setting types are case sensitive: Secret is unknown.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "apiKey",
+            "label": "Label",
+            "type": "Secret",
+            "default": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[0].type",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "secret-setting-password-still-refused",
+      "description": "A password setting stays refused on API 1.1.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.catalog",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.1",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        },
+        "settings": [
+          {
+            "key": "pw",
+            "label": "Password",
+            "type": "password",
+            "default": ""
+          }
+        ]
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-setting",
+        "field": "settings[0].type",
+        "errors": [
+          {
+            "code": "manifest.invalid-setting",
+            "field": "settings[0].type"
+          }
+        ]
+      }
+    }
   ]
 }

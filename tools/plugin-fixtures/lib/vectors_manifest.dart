@@ -167,6 +167,126 @@ Object? _nested(int depth) {
   return v;
 }
 
+Map<String, Object?> _secret(String key, [Object? d = '']) => {
+  'key': key,
+  'label': 'Label',
+  'type': 'secret',
+  'default': d,
+};
+
+/// A manifest declaring API [api] with [settings].
+Map<String, Object?> _api(String api, List<Object?> settings) => _m((m, p) {
+  m['apiVersion'] = api;
+  m['settings'] = settings;
+});
+
+/// The `secret` setting type (plugin API 1.1, add-librivox-debrid).
+///
+/// Kept out of `cases` on purpose: the Dart host did not know the type when
+/// these were written, so `vectors_test.dart` reads only `cases` and
+/// `apiCompatibility`. Task 1.3 of add-librivox-debrid makes the Dart side run
+/// this section, then moves these cases into `cases` and deletes the section.
+List<Map<String, Object?>> _secretSettingCases() {
+  final b = _Builder();
+  b.ok(
+    'secret-setting-valid-api-1-1',
+    'A secret setting with the empty default on API 1.1 (spec: Secret setting accepted on API 1.1).',
+    _api('1.1', [_secret('torboxApiKey')]),
+  );
+  b.ok(
+    'secret-setting-valid-with-other-types',
+    'A secret next to an enum and a string setting on API 1.1.',
+    _api('1.1', [
+      {
+        'key': 'route',
+        'label': 'Route',
+        'type': 'enum',
+        'default': 'direct',
+        'options': [
+          {'value': 'direct', 'label': 'Direct'},
+          {'value': 'torbox', 'label': 'TorBox'},
+        ],
+      },
+      _str('name'),
+      _secret('torboxApiKey'),
+    ]),
+  );
+  b.ok(
+    'secret-setting-valid-api-1-2',
+    'A secret setting on a later minor is accepted.',
+    _api('1.2', [_secret('apiKey')]),
+  );
+  b.bad(
+    'secret-setting-default-not-empty',
+    'A secret with a default value (spec: Secret setting with a default value rejected).',
+    _api('1.1', [_secret('apiKey', 'TEST-KEY')]),
+    _setting,
+    'settings[0].default',
+  );
+  b.bad(
+    'secret-setting-default-space',
+    'A secret whose default is a single space is not empty.',
+    _api('1.1', [_secret('apiKey', ' ')]),
+    _setting,
+    'settings[0].default',
+  );
+  b.bad(
+    'secret-setting-default-wrong-type',
+    'A secret with a numeric default.',
+    _api('1.1', [_secret('apiKey', 5)]),
+    _setting,
+    'settings[0].default',
+  );
+  b.bad(
+    'secret-setting-default-missing',
+    'A secret without a default.',
+    _api('1.1', [
+      {'key': 'apiKey', 'label': 'Label', 'type': 'secret'},
+    ]),
+    _missing,
+    'settings[0].default',
+  );
+  b.bad(
+    'secret-setting-api-1-0',
+    'A secret on API 1.0 (spec: Secret setting rejected on API 1.0).',
+    _api('1.0', [_secret('apiKey')]),
+    _setting,
+    'settings[0].type',
+  );
+  b.bad2(
+    'secret-setting-api-1-0-and-default',
+    'A secret on API 1.0 with a default reports both errors.',
+    _api('1.0', [_secret('apiKey', 'TEST-KEY')]),
+    [(_setting, 'settings[0].default'), (_setting, 'settings[0].type')],
+  );
+  b.bad(
+    'secret-setting-second-entry-api-1-0',
+    'Only the secret entry is named when the API is 1.0.',
+    _api('1.0', [_str('name'), _secret('apiKey')]),
+    _setting,
+    'settings[1].type',
+  );
+  b.bad(
+    'secret-setting-type-wrong-case',
+    'Setting types are case sensitive: Secret is unknown.',
+    _api('1.1', [
+      {'key': 'apiKey', 'label': 'Label', 'type': 'Secret', 'default': ''},
+    ]),
+    _setting,
+    'settings[0].type',
+  );
+  b.bad(
+    'secret-setting-password-still-refused',
+    'A password setting stays refused on API 1.1.',
+    _api('1.1', [
+      {'key': 'pw', 'label': 'Password', 'type': 'password', 'default': ''},
+    ]),
+    _setting,
+    'settings[0].type',
+  );
+  return b.cases;
+}
+
 /// The whole `manifest.json` vector file.
 Map<String, Object?> manifestVectors() {
   final b = _Builder();
@@ -189,6 +309,7 @@ Map<String, Object?> manifestVectors() {
     'limits': manifestLimits,
     'cases': b.cases,
     'apiCompatibility': _apiCompatibility(),
+    'secretSettingCases': _secretSettingCases(),
   };
 }
 

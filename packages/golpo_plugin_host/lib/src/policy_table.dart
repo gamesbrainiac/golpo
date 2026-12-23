@@ -164,6 +164,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'maxOptions': ManifestLimits.maxOptions,
     'optionValueMaxLength': ManifestLimits.optionValueMaxLength,
     'stringDefaultMaxLength': ManifestLimits.stringDefaultMaxLength,
+    'secretSettingMaxChars': ManifestLimits.secretSettingMaxChars,
     'maxSafeInteger': ManifestLimits.maxSafeInteger,
   },
   'contracts': {

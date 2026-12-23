@@ -284,7 +284,7 @@ describe('no vector case is silently dropped', () => {
   });
 
   it('reads every section of the two files', () => {
-    expect(Object.keys(manifestVectors.sections).sort()).toEqual(['apiCompatibility', 'cases']);
+    expect(Object.keys(manifestVectors.sections).sort()).toEqual(['apiCompatibility', 'cases', 'secretSettingCases']);
     expect(Object.keys(allowlistVectors.sections).sort()).toEqual(['listCases', 'matchCases', 'patternCases']);
   });
 });

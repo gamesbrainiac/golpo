@@ -57,8 +57,8 @@ Each item of `settings` is an object with these members. The table names each fi
 | --- | --- | --- | --- | --- |
 | `settings[].key` | string | yes | at most 40 characters; matches `^[A-Za-z][A-Za-z0-9_]*$` | The name the plugin reads the setting by. Start with a letter, then use letters, digits and underscores. |
 | `settings[].label` | string | yes | at most 40 characters; matches `^(?=[\s\S]*\S)[^\u0000-\u001f\u007f-\u009f]+$` | The text the app shows for the setting. It must not be blank and must not contain control characters. |
-| `settings[].type` | string | yes | one of `string`, `boolean`, `enum`, `integer` | The kind of value. There is no secret type: credentials use sign-in. |
-| `settings[].default` | any value | yes | when `type` is `string`: at most 500 characters; when `type` is `integer`: -9007199254740991 to 9007199254740991 | The value before the user changes it. Its form must match `type`. For `enum` it must be one of the option values, which the schema cannot check. |
+| `settings[].type` | string | yes | one of `string`, `boolean`, `enum`, `integer`, `secret` | The kind of value. A `secret` holds a key the user types, such as a provider API key; it needs `apiVersion` 1.1 or later and the default `""`. A password the user signs in with uses sign-in, so there is no `password` type. |
+| `settings[].default` | any value | yes | when `type` is `string`: at most 500 characters; when `type` is `secret`: must be `""`; when `type` is `integer`: -9007199254740991 to 9007199254740991 | The value before the user changes it. Its form must match `type`. For `enum` it must be one of the option values, which the schema cannot check. |
 | `settings[].options` | array of object | when `type` is `enum` | when `type` is `enum`: 1 to 50 items; each item is described under its own heading | The choices of an `enum` setting. Required, and not empty, for that type. The other types ignore it. |
 
 ## `settings[].options[]`

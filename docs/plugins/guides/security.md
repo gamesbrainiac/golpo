@@ -30,7 +30,7 @@ The manifest is a promise to the user. The host shows every request before insta
 - **Download and sample hosts.** The host checks the URL of every file in a download [descriptor](glossary.md#descriptor) against the same list. If a CDN serves your files, list the CDN.
 - **Secure storage.** Set `permissions.secureStorage` to `true` only when you keep tokens or keys. An `account` plugin must set it.
 - **Sign-in domains.** List only the exact hosts where the user types a password. The user sees each one, and `host.auth.openSignIn` refuses any other host.
-- **Settings.** Declare a setting for a choice the user makes. Do not use a setting for a token. The host does not treat a setting value as a secret.
+- **Settings.** Declare a setting for a choice the user makes. Do not use an ordinary setting for a token: the host does not treat a `string` setting value as a secret. A key the user types, such as a provider API key, uses a `secret` setting (API 1.1 or later). The host keeps it in the platform keychain. The plugin reads it with `host.settings.secret(key)`.
 
 This manifest excerpt is the smallest that a search plugin needs. It has no secure storage and no sign-in:
 
@@ -100,7 +100,7 @@ export async function forgetSession(): Promise<void> {
 
 ### Sign in through the host
 
-Never ask the user for a password in your own words, and never ask a settings field for one. The `account` capability gives you `host.auth.openSignIn`, which opens a sheet that the host owns. See `guides/account.md` for the full flow. Four rules belong here:
+Never ask the user for a password in your own words, and never ask a settings field for one. A `secret` setting is for a key the user types, not for a password they sign in with. The `account` capability gives you `host.auth.openSignIn`, which opens a sheet that the host owns. See `guides/account.md` for the full flow. Four rules belong here:
 
 - Send `host.auth.callbackUrl` to the store as the redirect address, as given. Do not build it yourself. It differs between the store and the open flavour of the app.
 - Always send an OAuth `state` and a PKCE challenge. Check `state` before you use the code. On Android another app can register the same custom scheme.

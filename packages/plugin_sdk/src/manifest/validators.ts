@@ -185,10 +185,18 @@ export const settingsSchemaValidator: ManifestValidator = {
         bad('label', `must be 1 to ${m.settingLabelMaxLength} characters`);
       }
       checkDefault(s, bad);
+      if (s.type === 'secret' && !secretAllowed(manifest.apiVersion)) {
+        bad('type', 'a secret setting needs apiVersion 1.1 or later');
+      }
     });
     return errors;
   },
 };
+
+/** `secret` settings arrived with API 1.1: the declared version must be 1.1 or later (same major). */
+function secretAllowed(v: PluginManifest['apiVersion']): boolean {
+  return v.major > 1n || (v.major === 1n && v.minor >= 1n);
+}
 
 function checkDefault(s: SettingField, bad: (field: string, detail: string) => void): void {
   const m = limits();
@@ -212,6 +220,9 @@ function checkDefault(s: SettingField, bad: (field: string, detail: string) => v
       break;
     case 'enum':
       checkEnum(s, bad);
+      break;
+    case 'secret':
+      if (d !== '') bad('default', 'a secret has no default: it must be the empty string');
       break;
   }
 }

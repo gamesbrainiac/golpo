@@ -171,8 +171,8 @@
           "description": "The text the app shows for the setting. It must not be blank and must not contain control characters."
         },
         "type": {
-          "enum": ["string", "boolean", "enum", "integer"],
-          "description": "The kind of value. There is no secret type: credentials use sign-in."
+          "enum": ["string", "boolean", "enum", "integer", "secret"],
+          "description": "The kind of value. A `secret` holds a key the user types, such as a provider API key; it needs `apiVersion` 1.1 or later and the default `\"\"`. A password the user signs in with uses sign-in, so there is no `password` type."
         },
         "default": {
           "type": ["string", "number", "boolean", "array", "object"],
@@ -190,6 +190,10 @@
         {
           "if": { "properties": { "type": { "const": "boolean" } }, "required": ["type"] },
           "then": { "properties": { "default": { "type": "boolean" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "secret" } }, "required": ["type"] },
+          "then": { "properties": { "default": { "const": "" } } }
         },
         {
           "if": { "properties": { "type": { "const": "integer" } }, "required": ["type"] },

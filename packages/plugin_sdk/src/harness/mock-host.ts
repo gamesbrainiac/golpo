@@ -264,7 +264,10 @@ export class MockHost {
       ? new FakeSecureStorage({ limits, clock: this.clock, onSecret: (v) => this.log.addSecret(v) })
       : undefined;
     const declared: SettingDeclaration[] = parsed
-      ? m.settings.map((s) => ({ key: s.key, type: s.type, default: jsonValue(s.default), options: s.options }))
+      ? m.settings.flatMap((s) =>
+          // A secret setting never lives in the settings store (task 1.6 of add-librivox-debrid adds `host.settings.secret`).
+          s.type === 'secret' ? [] : [{ key: s.key, type: s.type, default: jsonValue(s.default), options: s.options }],
+        )
       : [...(m.settings ?? [])];
     this.settings = new FakeSettings(declared, options.settings ?? {});
     this.crypto = new FakeCrypto({ limits, ...(options.randomBytes === undefined ? {} : { randomBytes: options.randomBytes }) });

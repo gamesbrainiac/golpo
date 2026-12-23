@@ -31,6 +31,7 @@ export const LIMIT_KEYS = {
     'maxOptions',
     'optionValueMaxLength',
     'stringDefaultMaxLength',
+    'secretSettingMaxChars',
     'maxSafeInteger',
   ],
   package: [

@@ -153,6 +153,7 @@
       "maxOptions": 50,
       "optionValueMaxLength": 100,
       "stringDefaultMaxLength": 500,
+      "secretSettingMaxChars": 1024,
       "maxSafeInteger": 9007199254740991
     },
     "contracts": {

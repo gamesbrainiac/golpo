@@ -355,7 +355,7 @@ const CONSISTENCY_EXAMPLES = [
   'secure-storage-without-account',
 ] as const;
 /** The settings limits listed under settings, all in the `manifest` group. */
-const SETTINGS_LIMITS = ['maxSettings', 'settingKeyMaxLength', 'settingLabelMaxLength', 'maxOptions', 'optionValueMaxLength', 'stringDefaultMaxLength'] as const;
+const SETTINGS_LIMITS = ['maxSettings', 'settingKeyMaxLength', 'settingLabelMaxLength', 'maxOptions', 'optionValueMaxLength', 'stringDefaultMaxLength', 'secretSettingMaxChars'] as const;
 
 const resultText = (item: VectorCase): string => {
   const expected = expectedOf(item);

@@ -11,7 +11,7 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 210 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 211 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
@@ -26,7 +26,7 @@ A limit name is also an anchor: every limit has a heading with that name in lowe
 | [Crypto](#crypto) | 2 | Secure random bytes and SHA-256, `host.crypto`. |
 | [Logs, redaction and plugin errors](#logs-redaction-and-plugin-errors) | 30 | The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports. |
 | [Package and archive](#package-and-archive) | 13 | The plugin archive (`.golpo`) and its unpacked form. |
-| [Manifest](#manifest) | 16 | The size and shape of `manifest.json`, and the lengths of its fields. |
+| [Manifest](#manifest) | 17 | The size and shape of `manifest.json`, and the lengths of its fields. |
 | [Results and descriptors](#results-and-descriptors) | 39 | The bounds the host applies to everything a plugin returns: search pages, details, progress, download descriptors and text descriptors. |
 | [Icon](#icon) | 1 | The optional plugin icon. |
 | [Calls the app makes to a plugin](#calls-the-app-makes-to-a-plugin) | 13 | The bounds on what the app sends to your entry points and how it backs off. |
@@ -591,6 +591,10 @@ Value: 100 characters. Longest value of an enum option.
 
 Value: 500 characters. Longest default value of a string setting.
 
+#### `secretSettingMaxChars`
+
+Value: 1024 characters. Longest value a user may type into a `secret` setting (API 1.1 or later). The host trims it first.
+
 #### `maxSafeInteger` (manifest)
 
 Value: 9007199254740991. Largest integer a manifest may hold. Integers must survive a round trip through JSON doubles (2^53 - 1).
@@ -1112,6 +1116,7 @@ A manifest may declare settings that the user edits in the app. The settings ref
 | [`maxOptions`](#maxoptions) | 50 |
 | [`optionValueMaxLength`](#optionvaluemaxlength) | 100 characters |
 | [`stringDefaultMaxLength`](#stringdefaultmaxlength) | 500 characters |
+| [`secretSettingMaxChars`](#secretsettingmaxchars) | 1024 characters |
 
 ### What this page does not generate
 

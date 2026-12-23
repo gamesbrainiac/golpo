@@ -212,6 +212,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       maxOptions: ['count', 'Most options of an enum setting.'],
       optionValueMaxLength: 'Longest value of an enum option.',
       stringDefaultMaxLength: 'Longest default value of a string setting.',
+      secretSettingMaxChars: 'Longest value a user may type into a `secret` setting (API 1.1 or later). The host trims it first.',
       maxSafeInteger: ['count', 'Largest integer a manifest may hold. Integers must survive a round trip through JSON doubles (2^53 - 1).'],
     },
   },

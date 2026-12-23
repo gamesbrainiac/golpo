@@ -29,6 +29,9 @@ abstract final class ManifestLimits {
   static const optionValueMaxLength = 100;
   static const stringDefaultMaxLength = 500;
 
+  /// Longest value of a `secret` setting (host API 1.1), in characters.
+  static const secretSettingMaxChars = 1024;
+
   /// Integers must survive a round trip through JSON doubles.
   static const maxSafeInteger = strict.maxSafeInteger;
 }

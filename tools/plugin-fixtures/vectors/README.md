@@ -130,6 +130,17 @@ host major and its minor is at most the host minor; a higher major or minor is
 `package.api-too-new`; a lower major is `package.api-unsupported`. Numbers
 compare numerically (`1.10` is above `1.9`).
 
+`secretSettingCases` (top-level, same shape as `cases`) holds the cases for the
+`secret` setting type of plugin API 1.1 (`add-librivox-debrid`): accepted on
+`apiVersion` 1.1 or later with the default `""`, refused with
+`manifest.invalid-setting` for a default other than `""` (`settings[i].default`),
+and for API 1.0 (`settings[i].type`). **Deferred on the Dart side:**
+`golpo_core/test/plugins/vectors_test.dart` reads only `cases` and
+`apiCompatibility`, so it does not run this section yet. Task 1.3 of
+`add-librivox-debrid` teaches the Dart reader the type, runs the section, then
+moves its cases into `cases` (in `vectors_manifest.dart`) and removes the
+section. The SDK runs it in `packages/plugin_sdk/test/manifest-vectors.test.ts`.
+
 Not pinned, because implementations may differ: integer-valued numbers
 written with a fraction or exponent (`1.0`, `1e2`) as setting defaults, and
 integers beyond the language's native range. Do not rely on them.
