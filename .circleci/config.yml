@@ -1,0 +1,102 @@
+# CircleCI: runs the containerised check (`make container-check`) on every push.
+#
+# Why here and not on a developer Mac: the golpo-dev image is linux/amd64 only (Flutter ships no
+# Linux arm64 SDK), so on Apple silicon it runs emulated and the full check cannot finish. This job
+# runs it natively on an amd64 Linux VM.
+#
+# Podman only (project rule): the job uses the Linux machine executor, a plain VM, and installs
+# podman from the distribution. No container executor, no remote engine, no registry login, no
+# image push, no secrets, no contexts.
+#
+# Owner decision of 2026-12-23, task bootstrap-foundation 7.14. See docs/dev-container.md.
+version: 2.1
+
+jobs:
+  container-check:
+    machine:
+      image: ubuntu-2404:current
+    # 4 vCPU, 15 GB. Change this one line to resize (medium = 2 vCPU / 7.5 GB is likely too small
+    # for the Flutter test stage; xlarge = 8 vCPU / 32 GB is faster and costs more credits).
+    resource_class: large
+    environment:
+      # Hard limit, in seconds, for one container run (tools/container/run.sh passes it to podman).
+      GOLPO_CONTAINER_TIMEOUT: "5400"
+    steps:
+      - checkout
+
+      - run:
+          name: Install podman
+          command: |
+            if ! command -v podman >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends podman uidmap slirp4netns fuse-overlayfs
+            fi
+            # Rootless podman needs subordinate id ranges for this user.
+            user=$(id -un)
+            grep -q "^${user}:" /etc/subuid || sudo usermod --add-subuids 100000-165535 "$user"
+            grep -q "^${user}:" /etc/subgid || sudo usermod --add-subgids 100000-165535 "$user"
+            podman system migrate || true
+            podman --version
+            podman info --format '{{.Host.Arch}} rootless={{.Host.Security.Rootless}}'
+
+      # The image is rebuilt only when its inputs change (Containerfile, tools/versions.env,
+      # tools/container/*): the same hash the image label carries.
+      - run:
+          name: Compute the image inputs hash
+          command: sh tools/container/inputs-hash.sh | tee /tmp/golpo-inputs-hash
+
+      - restore_cache:
+          keys:
+            - golpo-dev-image-v1-{{ arch }}-{{ checksum "/tmp/golpo-inputs-hash" }}
+
+      - run:
+          name: Load the cached image, if any
+          command: |
+            if [ -f "$HOME/image-cache/golpo-dev.tar" ]; then
+              podman load -i "$HOME/image-cache/golpo-dev.tar"
+              touch /tmp/golpo-image-was-cached
+            else
+              echo "no cached image for this inputs hash"
+            fi
+
+      - run:
+          name: Build the image when missing or out of date
+          no_output_timeout: 30m
+          command: make container-build
+
+      - run:
+          name: Save the image for the cache
+          command: |
+            if [ ! -f /tmp/golpo-image-was-cached ]; then
+              mkdir -p "$HOME/image-cache"
+              podman save -o "$HOME/image-cache/golpo-dev.tar" golpo-dev
+            fi
+
+      - save_cache:
+          key: golpo-dev-image-v1-{{ arch }}-{{ checksum "/tmp/golpo-inputs-hash" }}
+          paths:
+            - ~/image-cache
+
+      - run:
+          name: make container-check
+          no_output_timeout: 30m
+          command: |
+            set -o pipefail
+            mkdir -p /tmp/golpo-ci
+            make container-check 2>&1 | tee /tmp/golpo-ci/container-check.log
+
+      - run:
+          name: Result lines
+          when: always
+          command: |
+            grep -aE '^(PASS|FAIL) (format|analyze|test|bdd|trace)$|^Total:' /tmp/golpo-ci/container-check.log || true
+
+      - store_artifacts:
+          path: /tmp/golpo-ci
+          destination: container-check
+
+workflows:
+  # Every push, every branch.
+  push:
+    jobs:
+      - container-check
