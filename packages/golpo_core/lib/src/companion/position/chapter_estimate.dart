@@ -41,9 +41,9 @@ enum EstimateKind {
 }
 
 /// An estimated place in the text.
-final class TextPosition {
+final class EstimatedPosition {
   /// A position.
-  const TextPosition({
+  const EstimatedPosition({
     required this.chapter,
     required this.block,
     required this.word,
@@ -65,7 +65,7 @@ final class TextPosition {
 
   @override
   bool operator ==(Object other) =>
-      other is TextPosition &&
+      other is EstimatedPosition &&
       other.chapter == chapter &&
       other.block == block &&
       other.word == word &&
@@ -75,7 +75,7 @@ final class TextPosition {
   int get hashCode => Object.hash(chapter, block, word, blockFraction);
 
   @override
-  String toString() => 'TextPosition(chapter $chapter, block $block)';
+  String toString() => 'EstimatedPosition(chapter $chapter, block $block)';
 }
 
 /// The estimate of one audio chapter, ready to ask.
@@ -121,12 +121,12 @@ final class ChapterEstimate {
   /// Where audio position [positionMs] is in the text, or null when there is
   /// no estimate or the chapter only shows its start. [positionMs] is
   /// chapter-relative (whole-book: relative to the start of the audio).
-  TextPosition? at(int positionMs) {
+  EstimatedPosition? at(int positionMs) {
     final e = map?.estimate(positionMs);
     if (e == null) return null;
     final body = this.body;
     if (body == null) {
-      return TextPosition(
+      return EstimatedPosition(
         chapter: matchedChapter!,
         block: e.block,
         word: e.word,
@@ -134,7 +134,7 @@ final class ChapterEstimate {
       );
     }
     final where = body.locate(e.block)!;
-    return TextPosition(
+    return EstimatedPosition(
       chapter: where.chapter,
       block: where.block,
       word: e.word,

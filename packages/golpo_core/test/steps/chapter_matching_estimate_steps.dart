@@ -640,7 +640,7 @@ void _definePiecewiseSteps(StepRegistry registry) {
       expect(e.matchedChapter, isNotNull);
       expect(e.map!.blockAt(0), 0);
       expect(
-        (ctx.state['piecewise.played']! as List<TextPosition?>).every(
+        (ctx.state['piecewise.played']! as List<EstimatedPosition?>).every(
           (p) => p == null,
         ),
         isTrue,

@@ -370,7 +370,7 @@ chapter-relative position in milliseconds (media time), so playback speed cannot
 - **The façade**: `buildChapterEstimate(...)` (pure) and `ChapterEstimateSource(db)` (`estimate`,
   `watch`) give a `ChapterEstimate` of kind `proportional`, `corrected`, `startOnly`, `wholeBook` or
   `none` (with a `NoEstimateReason`: `noWords`, `noDuration`, `unmatched`, `noIndex`,
-  `wholeBookOff`); `at(ms)` gives a `TextPosition(chapter, block, word, blockFraction)` and
+  `wholeBookOff`); `at(ms)` gives a `EstimatedPosition(chapter, block, word, blockFraction)` and
   `msOfBlock(chapter, block)` is the inverse.
 - `proportionalWord(position, duration, totalWords)` is the bare proportional rule; the whole-book
   estimate uses the same maths over `BodyWordSpace`.
