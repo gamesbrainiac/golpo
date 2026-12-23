@@ -16014,18 +16014,19 @@ Log:
 - 2026-12-23T19:40:39Z lead: added by lead
 
 ### DBR-205 Restart a file from byte 0 when a refresh moves it to another domain
-status: doing
+status: done
 agent: dbr-205
-lease: 2026-12-23T23:17:51Z
 depends: DBR-201
 group: add-librivox-debrid
-updated: 2026-12-23T22:32:51Z
+updated: 2026-12-23T22:54:29Z
 
 Log:
 - 2026-12-23T19:40:39Z lead: added by lead
 - 2026-12-23T22:05:05Z dbr-205: claimed
 - 2026-12-23T22:05:06Z dbr-205: heartbeat
 - 2026-12-23T22:32:51Z dbr-205: heartbeat
+- 2026-12-23T22:54:28Z dbr-205: Restart from byte 0 on refresh domain change; @domain scenario green; gate-2 5 PASS
+- 2026-12-23T22:54:29Z dbr-205: done
 
 ### DBR-206 Prove token URLs are deleted in the Dart, Android and iOS engines
 status: backlog
