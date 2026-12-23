@@ -13395,24 +13395,28 @@ Log:
 - 2026-12-23T06:16:54Z txt-317: done
 
 ### TXT-318 Implement the correction point store (table `text_correction_points` from 1.2, contradiction replacement keeping both axes monotonic), persistence across restarts, the `companionTexts` backup entries, discard on unlink, replace and match change, and clear per chapter and per book
-status: doing
+status: done
 agent: txt-318
-lease: 2026-12-23T07:03:53Z
 depends: TXT-317, TXT-111, TXT-307
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-23T06:18:53Z
+updated: 2026-12-23T06:54:14Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_core && dart test test/companion/position/corrections_test.dart passes including a golden backup round trip
-- [ ] `make check` passes
+- [x] cd packages/golpo_core && dart test test/companion/position/corrections_test.dart passes including a golden backup round trip
+- [x] `make check` passes
 
 Log:
 - 2026-12-23T06:18:50Z txt-318: claimed
 - 2026-12-23T06:18:53Z txt-318: heartbeat
+- 2026-12-23T06:41:17Z txt-318: heartbeat
+- 2026-12-23T06:54:13Z txt-318: checked acceptance item 1
+- 2026-12-23T06:54:14Z txt-318: checked acceptance item 2
+- 2026-12-23T06:54:14Z txt-318: correction point store, discard hooks, validated backup; 5 scenarios green
+- 2026-12-23T06:54:14Z txt-318: done
 
 ### TXT-319 Extend `PositionMap` with piecewise-linear interpolation through correction points and the opt-in whole-book mode (off by default, per-book flag stored with the link in the 1.2 column) for a one-file audiobook without chapters, with the very short chapter rule
 status: backlog
