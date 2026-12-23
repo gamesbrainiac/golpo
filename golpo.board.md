@@ -548,6 +548,7 @@ agents:
   dbr-401: { model: sonnet, role: builder }
   dbr-301: { model: sonnet, role: builder }
   dbr-201: { model: sonnet, role: builder }
+  dbr-202: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -11869,12 +11870,14 @@ Log:
 - 2026-12-17T13:10:57Z ref-723: done
 
 ### REF-724 Ship the built docs and Markdown sources inside the SDK package, add `golpo-plugin docs`, and add the CI job that builds docs, runs every docs check and the offline package check
-status: ready
+status: doing
+agent: ref-724
+lease: 2026-12-23T21:46:22Z
 depends: REF-720, REF-721, REF-722, REF-723
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-19T00:30:01Z
+updated: 2026-12-23T21:01:22Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.24. Model tier: sonnet.
 
@@ -11887,6 +11890,8 @@ Log:
 - 2026-12-19T00:18:30Z ref-724: heartbeat
 - 2026-12-19T00:30:01Z ref-724: local part merged on branch worktree-agent-a5b100b5e35d43c8f (89acb1f): docs in package, golpo-plugin docs, check:package; CI job part still open
 - 2026-12-19T00:30:01Z ref-724: released
+- 2026-12-23T21:01:04Z ref-724: claimed
+- 2026-12-23T21:01:22Z ref-724: heartbeat
 
 ### REF-725 Turn the @plugin-author-docs step definitions green and confirm the plugin-sdk documentation requirement is satisfied by this capability
 status: backlog
@@ -15854,11 +15859,10 @@ Log:
 - 2026-12-23T20:22:00Z txt-231: done
 
 ### DBR-101 Write the feature files for secret settings (plugin package and host API)
-status: doing
+status: done
 agent: dbr-101
-lease: 2026-12-23T21:34:30Z
 group: add-librivox-debrid
-updated: 2026-12-23T20:49:30Z
+updated: 2026-12-23T21:10:29Z
 
 Log:
 - 2026-12-23T19:40:35Z lead: added by lead
@@ -15866,6 +15870,8 @@ Log:
 - 2026-12-23T19:42:07Z dbr-101: heartbeat
 - 2026-12-23T20:21:11Z dbr-101: heartbeat
 - 2026-12-23T20:49:30Z dbr-101: heartbeat
+- 2026-12-23T21:10:29Z dbr-101: secret settings features written, gate green
+- 2026-12-23T21:10:29Z dbr-101: done
 
 ### DBR-102 Add the secret setting type to the SDK schema, validator, vectors and limits
 status: backlog
@@ -15943,13 +15949,16 @@ Log:
 - 2026-12-23T20:32:54Z lead: done
 
 ### DBR-202 Add DownloadPreparing: automatic re-asking with a 30 minute cap
-status: backlog
+status: doing
+agent: dbr-202
+lease: 2026-12-23T21:46:25Z
 depends: DBR-201
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:38Z
+updated: 2026-12-23T21:01:25Z
 
 Log:
 - 2026-12-23T19:40:38Z lead: added by lead
+- 2026-12-23T21:01:25Z dbr-202: claimed
 
 ### DBR-203 Show the right fix text for plugins without an account
 status: backlog
@@ -16063,12 +16072,16 @@ Log:
 - 2026-12-23T19:40:42Z lead: added by lead
 
 ### DBR-401 Write the LibriVox debrid feature files and register them for trace
-status: backlog
+status: done
+agent: dbr-401
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:43Z
+updated: 2026-12-23T21:10:45Z
 
 Log:
 - 2026-12-23T19:40:43Z lead: added by lead
+- 2026-12-23T21:10:44Z dbr-401: claimed
+- 2026-12-23T21:10:45Z dbr-401: feature files written, gates green
+- 2026-12-23T21:10:45Z dbr-401: done
 
 ### DBR-402 Record scrubbed TorBox and Premiumize fixtures with a leak check
 status: backlog
