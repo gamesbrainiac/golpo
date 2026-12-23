@@ -16,6 +16,9 @@ const playerTabTextKey = ValueKey('player-tab-text');
 /// Key of the slot that holds the cover and the reader.
 const playerTextSlotKey = ValueKey('player-text-slot');
 
+/// How long the reader fades in (and the titles out) when the tab changes.
+const Duration playerTabFade = Duration(milliseconds: 150);
+
 /// What a screen reader says once when the tab changes.
 String tabAnnouncement(PlayerTab tab) =>
     tab == PlayerTab.text ? 'Showing the text' : 'Showing the cover';
@@ -147,16 +150,27 @@ class _SlotState extends ConsumerState<PlayerCoverTextSlot> {
   Widget build(BuildContext context) {
     if (_builtFor != widget.bookId) _builtFor = null;
     if (widget.showText) _builtFor = widget.bookId;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     final reader = _builtFor == null
         ? null
         : TickerMode(
             enabled: widget.showText,
             child: ExcludeFocus(
               excluding: !widget.showText,
-              child: ReaderScreenBody(
-                key: ValueKey('player-reader-${widget.bookId}'),
-                bookId: widget.bookId,
-                textShown: widget.showText,
+              child: TweenAnimationBuilder<double>(
+                // Fades in when Text is chosen; hides at once; no fade with
+                // the system's reduced motion.
+                tween: Tween(begin: 0, end: widget.showText ? 1 : 0),
+                duration: widget.showText && !reduceMotion
+                    ? playerTabFade
+                    : Duration.zero,
+                builder: (context, opacity, child) =>
+                    Opacity(opacity: opacity, child: child),
+                child: ReaderScreenBody(
+                  key: ValueKey('player-reader-${widget.bookId}'),
+                  bookId: widget.bookId,
+                  textShown: widget.showText,
+                ),
               ),
             ),
           );

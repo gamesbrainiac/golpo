@@ -19,7 +19,7 @@ const String listenFromChapterLabel = 'Listen from this chapter';
 const String noMatchingAudioNote = 'No matching audio chapter';
 
 /// The smallest touch target.
-const double _minTarget = 44;
+const double _minTarget = 48;
 
 /// What the strip shows for the text chapter in view.
 sealed class ListenFromOffer {

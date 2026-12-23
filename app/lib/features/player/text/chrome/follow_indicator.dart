@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 //
 // The indicator is a labelled toggle: an icon, the label as text and, for the
 // "Estimated position" label, the word On or Off. State is never colour
-// alone. It is at least 44 points tall, wraps instead of overflowing at 200%
+// alone. It is at least 48 points tall, wraps instead of overflowing at 200%
 // text, and says its state (and, when disabled, why) to screen readers.
 
 /// Key of the follow indicator.
@@ -17,7 +17,7 @@ const followIndicatorKey = ValueKey('follow-indicator');
 const followNoteKey = ValueKey('follow-note');
 
 /// The smallest touch target of the indicator.
-const double _minTarget = 44;
+const double _minTarget = 48;
 
 /// The word shown beside "Estimated position" when it is on.
 const String followOnWord = 'On';

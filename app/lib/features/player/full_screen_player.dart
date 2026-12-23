@@ -81,18 +81,12 @@ const double _tabletCoverWidth = 600;
 /// the cover further.
 const double _minCover = 96;
 
-/// Smallest reader area in portrait while Text shows at a large text scale:
-/// the reader's own chrome does not fit a minimal cover, so the body scrolls
-/// (outside the text) before the reader shrinks below it. At normal sizes the
-/// reader gets exactly the cover's area and nothing else moves.
-const double _minTextSlot = 320;
-
-/// Smallest reader area in portrait while Text shows at any text scale: the
-/// reader's chrome row (title and two 48 point buttons) needs about 130 points
-/// of width and a few lines of height, and the cover's own minimum is smaller,
-/// so a small phone or a text size of 130 percent overflowed it. Where the
-/// room is less, the body scrolls. A 360 by 640 phone at 100 percent gets
-/// 159 points from the cover's area and is not moved by this.
+/// Smallest reader width in portrait while Text shows: the
+/// reader's chrome row (title and two 48 point buttons) needs about 160 points
+/// of width, and a cover can be narrower (a 360 by 640 phone has 159), so the
+/// reader is widened around the cover's centre; nothing else moves. The reader is the
+/// cover square plus the titles' height tall, so the height needs no floor of
+/// its own (the 320 point floor for large text was removed with that change).
 const double _minTextSide = 160;
 
 /// Windows narrower than this (a 320 point phone) use tighter gutters and
@@ -282,7 +276,8 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
   // moves the reader with its scroll position, loaded chapters, back stack and
   // follow state instead of opening the text again.
   final _slotKey = GlobalKey(debugLabel: 'player cover and text slot');
-  final _titlesKey = GlobalKey(debugLabel: 'player titles section');
+  final _titleAuthorKey = GlobalKey(debugLabel: 'player title and author');
+  final _chapterKey = GlobalKey(debugLabel: 'player chapter button');
   final _scrubberKey = GlobalKey(debugLabel: 'player scrubber section');
   final _transportKey = GlobalKey(debugLabel: 'player transport section');
   final _controlsKey = GlobalKey(debugLabel: 'player controls section');
@@ -328,38 +323,61 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
       showText: widget.showText,
       cover: Center(child: cover),
     );
-    final titles = KeyedSubtree(
-      key: _titlesKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              key: playerTitleKey,
-              textAlign: TextAlign.center,
-              maxLines: largeText ? 4 : 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.headlineSmall,
+    // Portrait with Text on: the reader takes the title and author's area and
+    // they are neither painted, hit nor read (task 2.29). Landscape keeps them.
+    final hideTitles = widget.showText && !landscape;
+    final fade = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : playerTabFade;
+    final titleAuthor = KeyedSubtree(
+      key: _titleAuthorKey,
+      child: ExcludeSemantics(
+        excluding: hideTitles,
+        child: IgnorePointer(
+          ignoring: hideTitles,
+          child: AnimatedOpacity(
+            opacity: hideTitles ? 0 : 1,
+            duration: fade,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    key: playerTitleKey,
+                    textAlign: TextAlign.center,
+                    maxLines: largeText ? 4 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+                if (author != null && author.isNotEmpty) ...[
+                  const SizedBox(height: GolpoSpacing.xs),
+                  Text(
+                    author,
+                    key: playerAuthorKey,
+                    textAlign: TextAlign.center,
+                    maxLines: largeText ? 3 : 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (author != null && author.isNotEmpty) ...[
-            const SizedBox(height: GolpoSpacing.xs),
-            Text(
-              author,
-              key: playerAuthorKey,
-              textAlign: TextAlign.center,
-              maxLines: largeText ? 3 : 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                color: palette.textSecondary,
-              ),
-            ),
-          ],
-          if (chapterTitle != null) ...[
-            const SizedBox(height: GolpoSpacing.lg),
-            _ChapterButton(
+        ),
+      ),
+    );
+    // The chapter button stays where it is in Text too: it is the only way to
+    // the audio chapter list (the reader's Contents lists the text's chapters).
+    final chapter = chapterTitle == null
+        ? null
+        : KeyedSubtree(
+            key: _chapterKey,
+            child: _ChapterButton(
               title: chapterTitle,
               position: (state.chapterIndex ?? 0) + 1,
               count: state.chapterCount,
@@ -367,9 +385,16 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                   widget.onOpenChapters ??
                   () => unawaited(showChapterListSheet(context)),
             ),
-          ],
+          );
+    final titles = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        titleAuthor,
+        if (chapter != null) ...[
+          const SizedBox(height: GolpoSpacing.lg),
+          chapter,
         ],
-      ),
+      ],
     );
     final scrubber = KeyedSubtree(
       key: _scrubberKey,
@@ -450,17 +475,21 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
                     // less than [_minCover] (then the body scrolls).
                     child: _CoverAndRest(
                       cover: slot(),
+                      titles: Padding(
+                        padding: EdgeInsets.only(top: gap),
+                        child: titleAuthor,
+                      ),
+                      slotTakesTitles: hideTitles,
                       maxCover: coverMax,
-                      minCover: !widget.showText
-                          ? _minCover
-                          : largeText
-                          ? _minTextSlot
-                          : _minTextSide,
+                      minCover: _minCover,
+                      minTextWidth: _minTextSide,
                       topGap: GolpoSpacing.md,
                       rest: Column(
                         children: [
-                          SizedBox(height: gap),
-                          titles,
+                          if (chapter != null) ...[
+                            const SizedBox(height: GolpoSpacing.lg),
+                            chapter,
+                          ],
                           SizedBox(height: gap),
                           scrubber,
                           if (error != null) ...[SizedBox(height: gap), error],
@@ -483,7 +512,11 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
   }
 }
 
-/// The portrait body: [cover] on top and [rest] below it. The cover is a
+/// The portrait body: [cover] on top, then [titles] (title and author), then
+/// [rest]. With [slotTakesTitles] (Text on) the first child is as tall as the
+/// cover square plus the titles' height and paints over them; nothing else
+/// moves. The cover square's side is computed as if the titles were shown.
+///  The cover is a
 /// square as big as the room that [rest] leaves in the window (the minimum
 /// height the parent asks for), between [minCover] and [maxCover] and no wider
 /// than the body; when even [minCover] does not fit, the whole is taller than
@@ -492,19 +525,30 @@ class _PlayerBodyState extends ConsumerState<_PlayerBody> {
 class _CoverAndRest extends MultiChildRenderObjectWidget {
   _CoverAndRest({
     required Widget cover,
+    required Widget titles,
     required Widget rest,
+    required this.slotTakesTitles,
     required this.maxCover,
     required this.minCover,
+    required this.minTextWidth,
     required this.topGap,
-  }) : super(children: [cover, rest]);
+  }) : super(children: [cover, titles, rest]);
+
+  final bool slotTakesTitles;
 
   final double maxCover;
   final double minCover;
+  final double minTextWidth;
   final double topGap;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderCoverAndRest(maxCover, minCover, topGap);
+  RenderObject createRenderObject(BuildContext context) => _RenderCoverAndRest(
+    maxCover,
+    minCover,
+    topGap,
+    slotTakesTitles,
+    minTextWidth,
+  );
 
   @override
   void updateRenderObject(
@@ -514,7 +558,9 @@ class _CoverAndRest extends MultiChildRenderObjectWidget {
     renderObject
       ..maxCover = maxCover
       ..minCover = minCover
-      ..topGap = topGap;
+      ..topGap = topGap
+      ..minTextWidth = minTextWidth
+      ..slotTakesTitles = slotTakesTitles;
   }
 }
 
@@ -530,7 +576,29 @@ class _RenderCoverAndRest extends RenderBox
           RenderBox,
           ContainerBoxParentData<RenderBox>
         > {
-  _RenderCoverAndRest(this._maxCover, this._minCover, this._topGap);
+  _RenderCoverAndRest(
+    this._maxCover,
+    this._minCover,
+    this._topGap,
+    this._slotTakesTitles,
+    this._minTextWidth,
+  );
+
+  double _minTextWidth;
+
+  set minTextWidth(double value) {
+    if (value == _minTextWidth) return;
+    _minTextWidth = value;
+    markNeedsLayout();
+  }
+
+  bool _slotTakesTitles;
+
+  set slotTakesTitles(bool value) {
+    if (value == _slotTakesTitles) return;
+    _slotTakesTitles = value;
+    markNeedsLayout();
+  }
 
   double _maxCover;
   double _minCover;
@@ -562,48 +630,68 @@ class _RenderCoverAndRest extends RenderBox
   }
 
   RenderBox get _cover => firstChild!;
-  RenderBox get _rest => childAfter(firstChild!)!;
+  RenderBox get _titles => childAfter(firstChild!)!;
+  RenderBox get _rest => childAfter(_titles)!;
 
-  /// The sizes of the cover side, the rest and the whole, given [restHeight].
-  (double, double) _plan(BoxConstraints constraints, double restHeight) {
+  /// The cover side and the whole height, given the heights of the titles and
+  /// the rest (both shown in the plan, whatever the slot covers).
+  (double, double) _plan(BoxConstraints constraints, double belowHeight) {
     final width = constraints.maxWidth;
     final upper = math.max(0.0, math.min(_maxCover, width));
     final lower = math.min(_minCover, upper);
-    final room = constraints.minHeight - restHeight - _topGap;
+    final room = constraints.minHeight - belowHeight - _topGap;
     final side = room.clamp(lower, upper);
-    final total = _topGap + side + restHeight;
+    final total = _topGap + side + belowHeight;
     return (side, math.max(total, constraints.minHeight));
   }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
-    final rest = _rest.getDryLayout(
-      BoxConstraints.tightFor(width: constraints.maxWidth),
-    );
-    final (_, height) = _plan(constraints, rest.height);
+    final tight = BoxConstraints.tightFor(width: constraints.maxWidth);
+    final below =
+        _titles.getDryLayout(tight).height + _rest.getDryLayout(tight).height;
+    final (_, height) = _plan(constraints, below);
     return constraints.constrain(Size(constraints.maxWidth, height));
   }
 
   @override
   void performLayout() {
     final width = constraints.maxWidth;
-    _rest.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
-    final restHeight = _rest.size.height;
-    final (side, height) = _plan(constraints, restHeight);
-    _cover.layout(BoxConstraints.tight(Size(side, side)));
+    final tight = BoxConstraints.tightFor(width: width);
+    _titles.layout(tight, parentUsesSize: true);
+    _rest.layout(tight, parentUsesSize: true);
+    final titlesHeight = _titles.size.height;
+    final below = titlesHeight + _rest.size.height;
+    final (side, height) = _plan(constraints, below);
+    final slotHeight = _slotTakesTitles ? side + titlesHeight : side;
+    // The slot is at least [_minTextWidth] wide in both tabs (the reader sits
+    // offstage under Cover and its chrome row needs it) even where the cover is narrower; the height and everything below stay.
+    final slotWidth = math.min(width, math.max(side, _minTextWidth));
+    _cover.layout(BoxConstraints.tight(Size(slotWidth, slotHeight)));
     size = constraints.constrain(Size(width, height));
-    final extra = height - (_topGap + side + restHeight);
+    final extra = height - (_topGap + side + below);
     final top = (extra / 2).roundToDouble() + _topGap;
     (_cover.parentData! as _CoverParentData).offset = Offset(
-      (width - side) / 2,
+      (width - slotWidth) / 2,
       top,
     );
-    (_rest.parentData! as _CoverParentData).offset = Offset(0, top + side);
+    (_titles.parentData! as _CoverParentData).offset = Offset(0, top + side);
+    (_rest.parentData! as _CoverParentData).offset = Offset(
+      0,
+      top + side + titlesHeight,
+    );
   }
 
+  // The titles paint first so the reader covers them while it fades in.
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void paint(PaintingContext context, Offset offset) {
+    for (final child in [_titles, _cover, _rest]) {
+      context.paintChild(
+        child,
+        (child.parentData! as _CoverParentData).offset + offset,
+      );
+    }
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>

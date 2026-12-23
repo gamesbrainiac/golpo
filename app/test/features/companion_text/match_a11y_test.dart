@@ -3,7 +3,8 @@
 // action, the review screen and its picker, the Reset dialog, and the Text
 // tab's follow chrome (indicator, notes, "Listen from this chapter",
 // contents sheet). Each row or control is read as one sentence in order,
-// announcements are polite, exact and once, targets are 44 pt, 200% text on
+// announcements are polite, exact and once, targets are 44 pt (the follow
+// indicator and the Listen strip 48 pt), 200% text on
 // a 320 pt phone and a tablet does not clip, focus lands where the user was,
 // keyboard operates everything, and contrast holds in both themes.
 // Goldens at 200%: regenerate from `app/` with
@@ -704,18 +705,19 @@ void main() {
           await tester.pump(const Duration(milliseconds: 300));
           final rect = tester.getRect(find.byKey(listenFromChapterKey));
           expect(rect.bottom, lessThanOrEqualTo(size.height));
-          expect(rect.height, greaterThanOrEqualTo(44));
+          expect(rect.height, greaterThanOrEqualTo(48));
           // And by a screen reader: the node offers a tap and is not hidden.
           final d = _data(tester, find.byKey(listenFromChapterKey));
           expect(d.hasAction(SemanticsAction.tap), isTrue);
           expect(d.flagsCollection.isHidden, isFalse);
-          // The indicator, scrolled back, still is 44 pt and a tap target.
+          // The indicator, scrolled back, still is 48 pt and a tap target.
           await tester.ensureVisible(find.byKey(followIndicatorKey));
           await tester.pump();
           expect(
             tester.getSize(find.byKey(followIndicatorKey)).height,
-            greaterThanOrEqualTo(44),
+            greaterThanOrEqualTo(48),
           );
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
           handle.dispose();
         });
       }
@@ -757,6 +759,7 @@ void main() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
         handle.dispose();
       });
 
