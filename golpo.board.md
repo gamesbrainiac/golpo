@@ -557,6 +557,7 @@ agents:
   dbr-103: { model: sonnet, role: builder }
   dbr-106: { model: sonnet, role: builder }
   dbr-208: { model: sonnet, role: builder }
+  ref-117: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9980,17 +9981,24 @@ Log:
 - 2026-12-23T23:03:35Z ref-116: done
 
 ### REF-117 Turn the @plugin-sdk step definitions green and add the offline and API-minor-warning checks
-status: backlog
+status: doing
+agent: ref-117
+lease: 2026-12-23T23:50:47Z
 depends: REF-115, REF-116
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-23T23:05:47Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows, with their `@wip` tags removed, every @plugin-sdk scenario green
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T23:05:15Z ref-117: claimed
+- 2026-12-23T23:05:47Z ref-117: heartbeat
 
 ### REF-118 Add `features/plugin-sdk/unpacked.feature` for the unpacked-output scenarios with failing steps
 status: done
@@ -15909,18 +15917,20 @@ Log:
 - 2026-12-23T22:08:51Z dbr-102: done
 
 ### DBR-103 Read the secret type in the core manifest and raise the host API to 1.1
-status: doing
+status: done
 agent: dbr-103
-lease: 2026-12-23T23:29:45Z
 depends: DBR-102
 group: add-librivox-debrid
-updated: 2026-12-23T22:44:45Z
+updated: 2026-12-23T23:31:07Z
 
 Log:
 - 2026-12-23T19:40:36Z lead: added by lead
 - 2026-12-23T22:10:32Z dbr-103: claimed
 - 2026-12-23T22:10:37Z dbr-103: heartbeat
 - 2026-12-23T22:44:45Z dbr-103: heartbeat
+- 2026-12-23T23:06:45Z dbr-103: heartbeat
+- 2026-12-23T23:31:07Z dbr-103: secret type read, hostSupportedApi 1.1, gate green
+- 2026-12-23T23:31:07Z dbr-103: done
 
 ### DBR-104 Add the host secret settings store and host.settings.secret with log redaction
 status: backlog
@@ -15943,15 +15953,16 @@ Log:
 ### DBR-106 Add the API 1.1 SDK types and harness support for secret settings
 status: doing
 agent: dbr-106
-lease: 2026-12-23T23:42:08Z
+lease: 2026-12-24T00:14:23Z
 depends: DBR-102
 group: add-librivox-debrid
-updated: 2026-12-23T22:57:08Z
+updated: 2026-12-23T23:29:23Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
 - 2026-12-23T22:56:47Z dbr-106: claimed
 - 2026-12-23T22:57:08Z dbr-106: heartbeat
+- 2026-12-23T23:29:23Z dbr-106: heartbeat
 
 ### DBR-107 Add conformance cases for secret settings and regenerate the references
 status: backlog
@@ -16058,15 +16069,16 @@ Log:
 ### DBR-208 Build the Preparing, Try again and Plugin settings UI in Downloads
 status: doing
 agent: dbr-208
-lease: 2026-12-23T23:42:09Z
+lease: 2026-12-24T00:15:31Z
 depends: DBR-202,DBR-203
 group: add-librivox-debrid
-updated: 2026-12-23T22:57:09Z
+updated: 2026-12-23T23:30:31Z
 
 Log:
 - 2026-12-23T19:40:40Z lead: added by lead
 - 2026-12-23T22:57:05Z dbr-208: claimed
 - 2026-12-23T22:57:09Z dbr-208: heartbeat
+- 2026-12-23T23:30:31Z dbr-208: heartbeat
 
 ### DBR-209 Turn the group 2 scenarios green
 status: backlog
