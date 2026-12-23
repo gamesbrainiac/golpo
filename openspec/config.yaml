@@ -409,6 +409,14 @@ context: |
   - Performance budgets in tests are exact on the reference development machine (the lead gate)
     and get one allowance of 50 percent on CI (`CI` set in the environment), applied through one
     shared helper per language so the number lives in one place. No per-test CI factors.
+  - No Android emulator in CI. End-to-end journeys that need an emulator run on a developer
+    machine (local emulator) and on the owner's device only. CircleCI uses no machine executor
+    for them.
+  - Releases ship SHA-256 checksums and signatures only. No hosted build attestations for now;
+    the release pipeline keeps a seam so they can be added later.
+  - The Kotlin unit tests of the Android app (`gradlew :app:testDebugUnitTest`) run in the test
+    stage of `make check` when an Android SDK is present and are skipped with a printed notice
+    otherwise (bootstrap-foundation 3.12).
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)

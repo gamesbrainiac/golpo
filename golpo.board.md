@@ -1022,12 +1022,12 @@ Log:
 ### FND-308 Add `build-ios` target for an unsigned simulator build with a non-macOS guard
 status: doing
 agent: fnd-308
-lease: 2026-12-23T17:59:18Z
+lease: 2026-12-23T18:12:14Z
 depends: FND-104, FND-106
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-23T17:14:18Z
+updated: 2026-12-23T17:27:14Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -1039,6 +1039,7 @@ Log:
 - 2026-12-23T16:51:58Z fnd-308: heartbeat
 - 2026-12-23T17:11:59Z fnd-308: heartbeat
 - 2026-12-23T17:14:18Z fnd-308: heartbeat
+- 2026-12-23T17:27:14Z fnd-308: heartbeat
 
 ### FND-309 Complete `README.md` onboarding from clone to running app, host and container paths
 status: backlog
@@ -15754,4 +15755,22 @@ updated: 2026-12-23T14:20:09Z
 
 Log:
 - 2026-12-23T14:20:09Z lead: added by lead
+
+### FND-312 Run the Kotlin unit tests in make check when an Android SDK is present, skip with a notice otherwise; model sonnet; owner decision 2026-12-23
+status: backlog
+depends: FND-307
+group: bootstrap-foundation
+updated: 2026-12-23T17:28:42Z
+
+Log:
+- 2026-12-23T17:28:42Z lead: added by lead
+
+### FND-716 Apply owner decisions to plan text: no emulator in CI, no hosted attestations; model haiku
+status: backlog
+depends: FND-715
+group: bootstrap-foundation
+updated: 2026-12-23T17:28:42Z
+
+Log:
+- 2026-12-23T17:28:42Z lead: added by lead
 
