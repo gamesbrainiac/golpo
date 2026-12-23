@@ -31,12 +31,12 @@ Then(/^the app offers an explanation and no title is added$/, function () {
   pending('REF-605', 'assert the explanation is shown and the library is unchanged');
 });
 
-When(/^the mock store container fails its health check$/, function () {
-  pending('REF-602', 'start the job with a container whose health check fails');
+When(/^the mock store fails its health check$/, function () {
+  pending('REF-602', 'start the job with a mock store whose health check fails');
 });
 
-Then(/^the job fails with the container log attached and does not run the journey$/, function () {
-  pending('REF-602', 'assert the job failed, uploaded the container log and skipped the journey steps');
+Then(/^the job fails with the service log attached and does not run the journey$/, function () {
+  pending('REF-602', 'assert the job failed, uploaded the service log and skipped the journey steps');
 });
 
 When(/^the end-to-end job searches "dracula", opens a result, downloads it and opens it from the library$/, function () {

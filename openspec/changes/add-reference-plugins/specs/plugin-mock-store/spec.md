@@ -199,7 +199,7 @@ The manifest SHALL declare settings `marketplace` (enum `us`, `uk`, `de`, defaul
 - **THEN** each setting row has a label and current value, controls are at least 44 pt, and the screen scales to 200% text
 
 ### Requirement: Full journey against the mock store
-A CI job SHALL start the mock store with podman and run the full journey: install the plugin by link from the mock store, accept the unverified warnings, sign in, search, buy with a credit, download, decrypt, see the book in the library and play it. The job SHALL also run the fault scenarios (expired token, 429, slow response, corrupt file, insufficient credits).
+A CI job SHALL start the mock store as plain Node (CI runs no podman) and run the full journey: install the plugin by link from the mock store, accept the unverified warnings, sign in, search, buy with a credit, download, decrypt, see the book in the library and play it. The job SHALL also run the fault scenarios (expired token, 429, slow response, corrupt file, insufficient credits).
 
 #### Scenario: Happy path
 - **WHEN** the job runs the journey with the seeded user
@@ -214,5 +214,5 @@ A CI job SHALL start the mock store with podman and run the full journey: instal
 - **THEN** the app offers an explanation and no title is added
 
 #### Scenario: Journey stops on a CI failure
-- **WHEN** the mock store container fails its health check
-- **THEN** the job fails with the container log attached and does not run the journey
+- **WHEN** the mock store fails its health check
+- **THEN** the job fails with the service log attached and does not run the journey

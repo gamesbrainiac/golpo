@@ -28,8 +28,8 @@ On push the hooks SHALL run `make check` for the affected packages and block the
 - **WHEN** a contributor pushes a branch with a failing unit test
 - **THEN** the push is blocked and the failing test is named
 
-### Requirement: CI runs the same gates in podman
-Every pull request and every push to main SHALL trigger a pipeline that runs `make check` inside the podman image, and the pipeline SHALL fail if any gate fails.
+### Requirement: CI runs the same gates
+Every push, including every pull request branch and main, SHALL trigger a CircleCI pipeline that runs `make check` on native Linux in CircleCI's own container with the pinned toolchain (podman is for local runs only and CI runs no docker command and builds no image), and the pipeline SHALL fail if any gate fails.
 
 #### Scenario: Pull request with analysis warning
 - **WHEN** a pull request introduces a static analysis warning
@@ -47,7 +47,7 @@ The pipeline SHALL measure line coverage and SHALL fail when coverage of `packag
 - **THEN** the pipeline fails and reports the package, its coverage and the threshold
 
 ### Requirement: Build verification
-The pipeline SHALL build the Android debug APK in podman for every pull request, and the iOS simulator app on a macOS runner on pushes to main and on pull requests touching iOS-relevant paths, and SHALL upload both as artifacts on main.
+The pipeline SHALL build the Android debug APK in CircleCI's Linux container for every pull request, and the iOS simulator app on CircleCI's macOS executor on pushes to main and on pull requests touching iOS-relevant paths, and SHALL store both as artifacts on main.
 
 #### Scenario: iOS build break
 - **WHEN** a pull request touching `app/ios` breaks the iOS build
@@ -58,7 +58,7 @@ The pipeline SHALL build the Android debug APK in podman for every pull request,
 - **THEN** the iOS job is skipped
 
 ### Requirement: Dependency and licence audit
-The pipeline SHALL fail when a dependency has a known vulnerability of high or critical severity or a licence outside the approved list, and SHALL run the audit on a weekly schedule as well as on pull requests.
+The pipeline SHALL fail when a dependency has a known vulnerability of high or critical severity or a licence outside the approved list, and SHALL run the audit on a weekly schedule (a CircleCI scheduled pipeline) as well as on pull requests.
 
 #### Scenario: Disallowed licence
 - **WHEN** a pull request adds a dependency with a licence not on the approved list
@@ -81,7 +81,7 @@ Because branch protection is unavailable on the owner's plan, main SHALL be chan
 
 #### Scenario: Direct push to main is reported
 - **WHEN** a commit that belongs to no merged pull request is pushed to main
-- **THEN** the main workflow opens an issue naming the commit
+- **THEN** the main pipeline opens an issue naming the commit
 
 ### Requirement: Guardrail files are flagged
 Changes to hook configuration, pipeline definitions, analysis options, coverage thresholds, the traceability check and code-owner rules SHALL be flagged by a check that fails until the owner account labels the pull request `guardrail-ack`.

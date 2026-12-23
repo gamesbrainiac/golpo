@@ -7,7 +7,7 @@ Defines how the open flavour reaches iOS users: an unsigned IPA and an AltStore 
 ## ADDED Requirements
 
 ### Requirement: Unsigned IPA from CI
-The release pipeline SHALL build the open flavour on the macOS runner as an unsigned IPA containing the app and its extensions, ready to be signed by the user's tool (AltStore). The IPA SHALL carry the open bundle id and the shared version number.
+The release pipeline SHALL build the open flavour on CircleCI's macOS executor as an unsigned IPA containing the app and its extensions, ready to be signed by the user's tool (AltStore). The IPA SHALL carry the open bundle id and the shared version number.
 
 #### Scenario: IPA is produced
 - **WHEN** the release pipeline builds iOS

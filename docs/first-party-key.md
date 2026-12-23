@@ -11,7 +11,7 @@ Anyone can sign a package that this key verifies.
 
 No production key exists in the repository, and none must: the owner holds
 the first-party private key offline and signs first-party packages only in a
-manual, owner-started workflow (`openspec/config.yaml`).
+manual, owner-triggered CircleCI pipeline (`openspec/config.yaml`).
 
 ## What protects a release build today
 
@@ -34,16 +34,19 @@ adds them); when they exist, their CI job should also fail if
 `app/assets/plugins/` with this TEST ONLY key, because the app seeds only
 first-party packages. Its index marks every entry `"placeholder": true`, so a
 product build never lists them (`AssetBundledPluginCatalog`). Release packages
-come from the owner-started workflow of add-reference-plugins task 2.11 with
+come from the owner-triggered signing pipeline of add-reference-plugins task 2.11 with
 the production key; then the entries lose the flag.
 
 ## To replace the placeholder (owner)
 
 1. Generate the production Ed25519 key pair offline; keep the private key out
-   of the repository and out of CI.
+   of the repository and of every CI configuration file; its only CI copy is the
+   CircleCI context `golpo-first-party-key`, created by the owner, restricted to
+   the owner and attached only to the signing job of that pipeline (an agent
+   never creates or reads it).
 2. Put its key id (`ed25519:` + unpadded base64url of the 32-byte public key)
    in `first_party_keys.json` in place of the placeholder.
-3. Re-sign the bundled first-party plugins with it (task 2.11's workflow;
+3. Re-sign the bundled first-party plugins with it (task 2.11's signing pipeline;
    `make bundle-plugins` and its drift check use the placeholder).
 4. Re-sign the revocation list `assets/trust/revoked.json` with it (see
    below). The list must always be signed by a key in
