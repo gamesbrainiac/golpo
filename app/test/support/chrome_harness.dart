@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
+import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
@@ -189,6 +190,9 @@ final class ChromeRig {
               (ref, id) => const Stream<FollowMatches>.empty(),
             ),
             followAudioChapterProvider.overrideWith((ref, id) => null),
+            // Nothing plays here unless a test says so (the real engine is
+            // not built under the reader).
+            autoScrollPlaybackProvider.overrideWith((ref, id) => null),
           ],
           readerAppearanceProvider.overrideWith(
             (ref) => Stream.value(

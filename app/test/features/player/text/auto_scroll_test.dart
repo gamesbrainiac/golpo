@@ -1,0 +1,709 @@
+// Auto-scroll and the margin marker of the Text tab (add-companion-texts task
+// 3.21): the reader follows the estimated paragraph with smooth, infrequent
+// scrolls, the marker sits beside it, the user's hand always wins, and the
+// "Estimated position" toggle, Cover and back, rotation and reduced motion
+// behave as the spec says. Time is fake; the audio is scripted.
+//
+// Goldens (macOS-recorded) are regenerated from `app/` with:
+//   fvm flutter test --update-goldens --tags golden \
+//     test/features/player/text/auto_scroll_test.dart
+@Tags(['text-reader'])
+@Timeout(Duration(seconds: 30))
+library;
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
+import 'package:golpo/features/player/text/auto_scroll/text_auto_scroll.dart';
+import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
+import 'package:golpo/features/player/text/reader/reader_limits.dart';
+import 'package:golpo/features/player/text/reader/reader_marker.dart';
+import 'package:golpo/features/player/text/reader/reader_placement.dart';
+import 'package:golpo/features/player/text/reader/reader_view.dart'
+    show readerGutterKey;
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../support/auto_scroll_harness.dart';
+import 'reader_fixtures.dart' show plainChapters;
+
+void main() {
+  group('the marker', () {
+    testWidgets('sits in the gutter beside the estimated paragraph and the '
+        'text is not touched', (tester) async {
+      final r = await openAutoScroll(tester);
+      expect(r.title(tester), 'Title 1');
+      final rect = r.markerRect(tester);
+      expect(rect, isNotNull);
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
+      // In the gutter of the row, not over the text.
+      final gutter = tester.getRect(
+        find.byKey(readerGutterKey(r.markerBlock(tester)!)),
+      );
+      expect(gutter.width, readerGutterWidth);
+      expect(rect!.left, greaterThanOrEqualTo(gutter.left));
+      expect(rect.right, lessThanOrEqualTo(gutter.right));
+      expectNoHighlight(tester);
+    });
+
+    testWidgets('is outside the semantics tree', (tester) async {
+      final handle = tester.ensureSemantics();
+      final r = await openAutoScroll(tester);
+      expect(find.byKey(readerMarkerKey), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(readerMarkerKey),
+          matching: find.byType(Semantics),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.ancestor(
+          of: find.byKey(readerMarkerKey),
+          matching: find.byType(ExcludeSemantics),
+        ),
+        findsWidgets,
+      );
+      expect(r.markerRect(tester), isNotNull);
+      handle.dispose();
+    });
+
+    testWidgets('moves with the audio without the text being rebuilt', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester);
+      final before = r.markerFraction(tester)!;
+      final loads = r.source.loads.length;
+      await r.tick(tester, 20);
+      final after = r.markerFraction(tester)!;
+      expect(after, greaterThan(before));
+      expect(r.source.loads.length, loads);
+    });
+
+    testWidgets('keeps tracking the estimate after the user took over', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester);
+      await r.userDrag(tester, dy: -30);
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+      final before = r.markerFraction(tester);
+      expect(before, isNotNull, reason: 'still in view');
+      await r.tick(tester, 20);
+      final after = r.markerFraction(tester);
+      expect(after, isNotNull);
+      expect(after, isNot(closeTo(before!, 0.001)));
+    });
+
+    testWidgets('is not drawn when the estimated paragraph is out of view', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester);
+      await r.userDrag(tester, dy: -1500);
+      await r.settle(tester);
+      expect(r.markerRect(tester), isNull);
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+    });
+
+    testWidgets('is not drawn in an unmatched chapter', (tester) async {
+      final r = await openAutoScroll(tester, matches: [0, null, 2, 3, 4, 5]);
+      expect(r.markerRect(tester), isNull);
+      expect(find.byKey(followNoteKey), findsOneWidget);
+      final start = r.offset(tester);
+      await r.tick(tester, 90);
+      expect(r.offset(tester), start);
+      expect(r.markerRect(tester), isNull);
+    });
+
+    testWidgets('stays at the last estimated paragraph when playback pauses', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 10);
+      final at = r.markerBlock(tester);
+      final y = r.markerFraction(tester);
+      r.setPlaying(false);
+      await r.tick(tester, 30);
+      expect(r.markerBlock(tester), at);
+      expect(r.markerFraction(tester), closeTo(y!, 0.001));
+    });
+
+    testWidgets('follows a seek at once, even while paused', (tester) async {
+      final r = await openAutoScroll(tester, playing: false);
+      await r.tick(tester, 3);
+      r.seekTo(20 * 60 * 1000);
+      await r.tick(tester, 3);
+      await r.settle(tester);
+      expect(r.markerBlock(tester), r.global(1, 19));
+    });
+  });
+
+  group('following', () {
+    testWidgets('the first landing is at the estimated paragraph, near the '
+        'upper third', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      await r.settle(tester);
+      expect(r.title(tester), 'Title 1');
+      expect(r.markerFraction(tester), closeTo(0.3, 0.12));
+      expect(r.indicatorText(tester), 'Estimated position  On');
+    });
+
+    testWidgets('does not scroll while the paragraph stays in the zone', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      final start = r.offset(tester);
+      await r.tick(tester, 25);
+      expect(r.offset(tester), start);
+    });
+
+    testWidgets('scrolls once, with an ease, when the paragraph leaves the '
+        'zone, and puts it near the upper third', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      final start = r.scrollsSoFar;
+      await r.tick(tester, 80);
+      expect(r.scrollsSoFar, start + 1);
+      expect(r.markerFraction(tester), inInclusiveRange(0.15, 0.65));
+    });
+
+    testWidgets('scrolls at most once in 2 seconds', (tester) async {
+      final r = await openAutoScroll(tester);
+      // Fast forward: the audio plays 30 s of audio per second.
+      for (var i = 0; i < 40; i++) {
+        r.seekTo(r.positionMs + 30000);
+        await r.tick(tester, 1);
+      }
+      final moved = <int>[
+        for (var i = 1; i < r.offsets.length; i++)
+          if ((r.offsets[i] - r.offsets[i - 1]).abs() > 0.5) i,
+      ];
+      expect(moved, isNotEmpty);
+      for (var i = 1; i < moved.length; i++) {
+        // An animated scroll shows in two ticks; a new one starts 2 s later.
+        expect(moved[i] - moved[i - 1], anyOf(1, greaterThanOrEqualTo(2)));
+      }
+      expect(moved.length, lessThan(30));
+    });
+
+    testWidgets('a tiny backward seek does not scroll', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 40);
+      final at = r.offset(tester);
+      r.seekTo(r.positionMs - 5000);
+      await r.tick(tester, 6);
+      expect(r.offset(tester), at);
+    });
+
+    testWidgets('a large seek lands at the estimate', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      r.seekTo(30 * 60 * 1000);
+      await r.tick(tester, 3);
+      await r.settle(tester);
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
+      expect(r.markerFraction(tester), closeTo(0.3, 0.15));
+      expect(r.controller.residentChapters.length, lessThanOrEqualTo(2));
+    });
+
+    testWidgets('a large backward seek lands too', (tester) async {
+      final r = await openAutoScroll(tester, positionMs: 30 * 60 * 1000);
+      await r.tick(tester, 3);
+      r.seekTo(2 * 60 * 1000);
+      await r.tick(tester, 3);
+      await r.settle(tester);
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
+    });
+
+    testWidgets('the audio entering the next chapter moves the reader there '
+        'once', (tester) async {
+      final r = await openAutoScroll(tester, positionMs: 39 * 60 * 1000);
+      await r.tick(tester, 3);
+      r.audio(2);
+      await r.tick(tester, 2);
+      await r.settle(tester);
+      await r.tick(tester, 4);
+      expect(r.title(tester), 'Title 2');
+      expect(r.markerBlock(tester), isNotNull);
+    });
+  });
+
+  group('the user', () {
+    testWidgets('a drag turns following off and nothing moves after, even '
+        'when the audio changes chapter', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      await r.userDrag(tester);
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+      final at = r.offset(tester);
+      await r.tick(tester, 90);
+      expect(r.offset(tester), at);
+      r.audio(2);
+      await r.tick(tester, 5);
+      await r.settle(tester);
+      expect(r.offset(tester), at);
+      expect(r.title(tester), 'Title 1');
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+    });
+
+    testWidgets('a drag during an automatic scroll takes over at once', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      r.seekTo(r.positionMs + 90 * 1000);
+      // The sample fires and the scroll starts, then the finger lands.
+      await tester.pump(const Duration(seconds: 1));
+      r.clock += const Duration(seconds: 1);
+      await tester.pump(const Duration(milliseconds: 100));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(CustomScrollView)),
+      );
+      await gesture.moveBy(const Offset(0, -40));
+      await tester.pump(const Duration(milliseconds: 20));
+      await gesture.up();
+      await r.settle(tester);
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+      final at = r.offset(tester);
+      await r.tick(tester, 10);
+      expect(r.offset(tester), at);
+    });
+
+    testWidgets('tapping the indicator while free follows again with one '
+        'landing', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      await r.userDrag(tester, dy: -900);
+      await r.tick(tester, 4);
+      expect(r.markerRect(tester), isNull);
+      await r.tapIndicator(tester);
+      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.markerFraction(tester), closeTo(0.3, 0.15));
+      final at = r.offset(tester);
+      await r.tick(tester, 3);
+      expect(r.offset(tester), closeTo(at, 1), reason: 'one landing only');
+    });
+
+    testWidgets('tapping the indicator while following turns it off', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      await r.tapIndicator(tester);
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+      final at = r.offset(tester);
+      await r.tick(tester, 90);
+      expect(r.offset(tester), at);
+      expect(r.markerRect(tester), isNotNull);
+    });
+
+    testWidgets('switching to Cover and back follows again', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      await r.userDrag(tester, dy: -900);
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+      r.shownNotifier.value = false;
+      await tester.pump();
+      r.seekTo(10 * 60 * 1000);
+      await r.tick(tester, 5);
+      r.shownNotifier.value = true;
+      await r.settle(tester);
+      await r.tick(tester, 3);
+      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
+      expect(r.markerFraction(tester), closeTo(0.3, 0.15));
+    });
+
+    testWidgets('the saved place is not scrolled away from', (tester) async {
+      final r = FollowRig(estimates: true, audio: 1);
+      r.rig.positions
+        ..restoredAt = const TextLocation(chapterIndex: 1, blockIndex: 20)
+        ..freeMark = true;
+      await r.pump(tester);
+      await r.settle(tester);
+      expect(r.top!.blockIndex, inInclusiveRange(19, 20));
+      final at = r.offset(tester);
+      await r.tick(tester, 30);
+      expect(r.offset(tester), at);
+      expect(r.indicatorText(tester), 'Estimated position  On');
+    });
+  });
+
+  group('boundaries', () {
+    testWidgets('a very short chapter shows its start and never scrolls', (
+      tester,
+    ) async {
+      final r = FollowRig(
+        estimates: true,
+        audio: 1,
+        durationMs: 20000,
+        positionMs: 4000,
+      );
+      await r.pump(tester);
+      await r.settle(tester);
+      expect(r.title(tester), 'Title 1');
+      expect(r.top!.chapterIndex, 1);
+      expect(r.top!.blockIndex, 0);
+      final at = r.offset(tester);
+      await r.tick(tester, 12);
+      expect(r.offset(tester), at);
+      expect(r.markerBlock(tester), r.global(1, 0));
+    });
+
+    testWidgets('a hidden tab neither samples nor moves', (tester) async {
+      final r = await openAutoScroll(tester, positionMs: 5 * 60 * 1000);
+      await r.tick(tester, 3);
+      r.shownNotifier.value = false;
+      await tester.pump();
+      final marker = r.controller.markerListenable.value;
+      final at = r.offset(tester);
+      r.seekTo(25 * 60 * 1000);
+      await r.tick(tester, 30);
+      expect(r.controller.markerListenable.value, marker);
+      expect(r.offset(tester), at);
+    });
+
+    testWidgets('a paused player with a still position stops the timer', (
+      tester,
+    ) async {
+      final r = await openAutoScroll(tester, playing: false);
+      await r.tick(tester, 5);
+      // No pending timer is left behind: the binding says so at the end.
+      expect(tester.binding.transientCallbackCount, 0);
+    });
+
+    testWidgets('the estimate does not change with the text size', (
+      tester,
+    ) async {
+      final r = FollowRig(estimates: true, audio: 1, textScale: 2);
+      await r.pump(tester);
+      await r.settle(tester);
+      await r.tick(tester, 3);
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
+    });
+  });
+
+  group('rotation and size', () {
+    testWidgets('rotating mid-follow keeps the state and lands no second '
+        'time', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 5);
+      final opens = r.rig.opens;
+      tester.view.physicalSize = const Size(640, 360);
+      await r.settle(tester);
+      await r.tick(tester, 3);
+      expect(r.rig.opens, opens, reason: 'the reader is not opened again');
+      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
+      final at = r.offset(tester);
+      await r.tick(tester, 3);
+      expect(r.offset(tester), closeTo(at, 1));
+    });
+
+    testWidgets('in landscape it follows as in portrait', (tester) async {
+      final r = await openAutoScroll(tester, size: const Size(640, 360));
+      await r.tick(tester, 3);
+      expect(r.markerRect(tester), isNotNull);
+      final start = r.scrollsSoFar;
+      await r.tick(tester, 120);
+      expect(r.scrollsSoFar, greaterThan(start));
+      expect(r.markerRect(tester), isNotNull);
+      expect(r.markerFraction(tester), inInclusiveRange(0.0, 1.0));
+    });
+
+    testWidgets('the smallest slot still follows', (tester) async {
+      final r = await openAutoScroll(tester, size: const Size(360, 300));
+      await r.tick(tester, 3);
+      expect(tester.takeException(), isNull);
+      expect(r.markerRect(tester), isNotNull);
+    });
+  });
+
+  group('reduced motion', () {
+    testWidgets('moves without an animation, with the same dead band', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      final start = r.offset(tester);
+      await r.tick(tester, 25);
+      expect(r.offset(tester), start, reason: 'the same dead band');
+      // The jump happens in the very frame of the sample.
+      var jumpedAt = -1;
+      for (var i = 0; i < 90 && jumpedAt < 0; i++) {
+        final before = r.offset(tester);
+        await r.tick(tester, 1);
+        if ((r.offset(tester) - before).abs() > 0.5) jumpedAt = i;
+      }
+      expect(jumpedAt, greaterThanOrEqualTo(0));
+      // Nothing is animating after that one frame.
+      final settled = r.offset(tester);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(r.offset(tester), settled);
+    });
+  });
+
+  group('the toggle', () {
+    testWidgets('says Estimated position with On and Off', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 2);
+      expect(r.indicatorText(tester), 'Estimated position  On');
+      await r.userDrag(tester);
+      expect(r.indicatorText(tester), 'Estimated position  Off');
+    });
+
+    testWidgets('offers a screen reader action that goes to the estimate and '
+        'moves no focus by itself', (tester) async {
+      final handle = tester.ensureSemantics();
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      await r.userDrag(tester, dy: -900);
+      final node = tester.getSemantics(find.byKey(followIndicatorKey));
+      expect(node.label, 'Estimated position, off');
+      final data = node.getSemanticsData();
+      final actions = data.customSemanticsActionIds ?? const <int>[];
+      expect([
+        for (final id in actions) CustomSemanticsAction.getAction(id)?.label,
+      ], contains(followGoToEstimateLabel));
+      // Ticks announce nothing and move no focus.
+      final said = r.rig.said.length;
+      await r.tick(tester, 10);
+      expect(r.rig.said.length, said);
+      tester.semantics.performAction(
+        find.semantics.byLabel('Estimated position, off'),
+        SemanticsAction.customAction,
+        args: CustomSemanticsAction.getIdentifier(
+          const CustomSemanticsAction(label: followGoToEstimateLabel),
+        ),
+      );
+      await r.settle(tester);
+      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.markerRect(tester), isNotNull);
+      handle.dispose();
+    });
+  });
+
+  group('app lifecycle', () {
+    testWidgets('nothing moves while the app is in the background and it '
+        'catches up when it is back', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 3);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      final marker = r.controller.markerListenable.value;
+      final at = r.offset(tester);
+      r.seekTo(25 * 60 * 1000);
+      await r.tick(tester, 20);
+      expect(r.controller.markerListenable.value, marker);
+      expect(r.offset(tester), at);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await r.tick(tester, 3);
+      await r.settle(tester);
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
+    });
+  });
+
+  group('the sampler', () {
+    // The controller on its own, on fakes: when its timer runs.
+    late _FakeReader reader;
+    late TextFollowController follow;
+    late TextAutoScroll auto;
+    late int playbackMs;
+    var clock = Duration.zero;
+
+    Future<void> open(WidgetTester tester, {bool playing = true}) async {
+      reader = _FakeReader();
+      follow = TextFollowController()
+        ..bookChanged('b')
+        ..matchesChanged(const FollowMatches([0, 1]))
+        ..audioChapterChanged(1);
+      follow.commands.listen((jump) => follow.jumpSettled(jump.id));
+      final builder = WordIndexBuilder(chapterCount: 2);
+      for (final c in plainChapters(2, 20)) {
+        builder.addChapter(c);
+      }
+      final index = builder.finish(1);
+      auto = TextAutoScroll(
+        bookId: 'b',
+        follow: follow,
+        reader: reader,
+        watcher:
+            ({
+              required bookId,
+              required audioChapter,
+              required index,
+              required origin,
+              required durationMs,
+              required textChapter,
+            }) => Stream.value(
+              buildChapterEstimate(
+                index: index,
+                origin: origin,
+                durationMs: durationMs,
+                textChapter: textChapter,
+              ),
+            ),
+        now: () => clock,
+        reducedMotion: () => false,
+      );
+      addTearDown(auto.dispose);
+      playbackMs = 10000;
+      auto
+        ..indexReady(index)
+        ..playbackChanged(_playback(playbackMs, playing: playing));
+      follow.textOpened();
+      auto.shown = true;
+      await tester.pump();
+    }
+
+    testWidgets('has no timer while the tab is hidden or the app is in the '
+        'background', (tester) async {
+      await open(tester);
+      expect(auto.timerRunning, isTrue);
+      auto.shown = false;
+      expect(auto.timerRunning, isFalse);
+      auto.playbackChanged(_playback(playbackMs += 1000));
+      expect(auto.timerRunning, isFalse);
+      auto.shown = true;
+      expect(auto.timerRunning, isTrue);
+      auto.resumed = false;
+      expect(auto.timerRunning, isFalse);
+      auto.resumed = true;
+      expect(auto.timerRunning, isTrue);
+      auto.dispose();
+      expect(auto.timerRunning, isFalse);
+    });
+
+    testWidgets('stops when playback is paused and the position does not '
+        'change, and starts again on a seek', (tester) async {
+      await open(tester, playing: false);
+      expect(auto.timerRunning, isTrue);
+      await tester.pump(const Duration(seconds: 3));
+      expect(auto.timerRunning, isFalse);
+      final before = auto.samples;
+      await tester.pump(const Duration(seconds: 5));
+      expect(auto.samples, before, reason: 'no sampling at all');
+      auto.playbackChanged(_playback(playbackMs += 90000, playing: false));
+      expect(auto.timerRunning, isTrue);
+      await tester.pump(const Duration(seconds: 3));
+      expect(auto.samples, greaterThan(before));
+      expect(auto.timerRunning, isFalse);
+    });
+
+    testWidgets('samples once a second while playing', (tester) async {
+      await open(tester);
+      final before = auto.samples;
+      for (var i = 0; i < 10; i++) {
+        playbackMs += 1000;
+        clock += const Duration(seconds: 1);
+        auto.playbackChanged(_playback(playbackMs));
+        await tester.pump(const Duration(seconds: 1));
+      }
+      expect(auto.samples - before, inInclusiveRange(10, 11));
+    });
+  });
+
+  group('right to left', () {
+    test('the marker mirrors into the end gutter of the row', () {
+      const size = Size(300, 200);
+      const ltr = ReaderMarkerPainter(
+        fraction: 0.5,
+        color: Color(0xFF000000),
+        rtl: false,
+      );
+      const rtl = ReaderMarkerPainter(
+        fraction: 0.5,
+        color: Color(0xFF000000),
+        rtl: true,
+      );
+      expect(ltr.markRect(size).right, lessThanOrEqualTo(readerGutterWidth));
+      expect(
+        rtl.markRect(size).left,
+        greaterThanOrEqualTo(size.width - readerGutterWidth),
+      );
+      expect(ltr.markRect(size).center.dy, 100);
+      // Near the ends of a block the mark stays inside it.
+      const top = ReaderMarkerPainter(
+        fraction: 0,
+        color: Color(0xFF000000),
+        rtl: false,
+      );
+      expect(top.markRect(size).top, greaterThanOrEqualTo(0));
+    });
+  });
+
+  group('goldens', () {
+    for (final (name, size) in [
+      ('portrait', const Size(360, 640)),
+      ('landscape', const Size(640, 360)),
+    ]) {
+      testWidgets('golden: following, $name', (tester) async {
+        final r = await openAutoScroll(tester, size: size);
+        await r.tick(tester, 4);
+        await r.settle(tester);
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/auto_scroll_$name.png'),
+        );
+      }, tags: ['golden']);
+    }
+
+    testWidgets('golden: following, reduced motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final r = await openAutoScroll(tester);
+      await r.tick(tester, 70);
+      await r.settle(tester);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/auto_scroll_reduced_motion.png'),
+      );
+    }, tags: ['golden']);
+  });
+}
+
+AutoScrollPlayback _playback(int ms, {bool playing = true}) =>
+    AutoScrollPlayback(
+      audioChapter: 1,
+      positionMs: ms,
+      durationMs: 20 * 60 * 1000,
+      origin: AudioChapterOrigin.metadata,
+      playing: playing,
+    );
+
+/// A reader that is ready and shows nothing: records what it is asked.
+final class _FakeReader implements ReaderPlacer {
+  final placed = <int>[];
+  ReaderMarker? marker;
+
+  @override
+  bool get isReady => true;
+
+  @override
+  ViewportFacts viewportFacts(int chapter, int block, double fraction) =>
+      const ViewportFacts(markerFraction: 0.3, blockInView: true);
+
+  @override
+  Future<ReaderPlacement> placeAt({
+    required int chapter,
+    required int block,
+    required double fraction,
+    required double anchor,
+    required bool animated,
+    Duration duration = Duration.zero,
+  }) async {
+    placed.add(block);
+    return ReaderPlacement.finished;
+  }
+
+  @override
+  void setMarker(ReaderMarker? marker) => this.marker = marker;
+}

@@ -18,15 +18,15 @@ void main() {
     testWidgets('''Unmatched chapter''', (tester) async {
       await theAudioIsInAnUnmatchedChapter(tester);
       await thereIsNoMarkerNoAutoscrollAndTheExistingNoteIsShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Pause and sleep timer''', (tester) async {
       await playbackPausesOrTheSleepTimerFires(tester);
       await theMarkerStaysAtTheLastEstimatedParagraph(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Casting''', (tester) async {
       await playbackIsOnACastSpeaker(tester);
       await theAudioAdvances(tester);
       await theMarkerAndAutoscrollBehaveAsOnThePhoneSpeaker(tester);
-    }, tags: ['wip']);
+    });
   });
 }

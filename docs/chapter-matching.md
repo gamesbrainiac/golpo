@@ -243,6 +243,39 @@ text chapter, a block and a fraction of the block, never pixels.
 - 9 simulated hours at 1 Hz over 810 blocks gives 345 scrolls, about one per screenful, none closer
   than 2 s.
 
+### In the app (task 3.21)
+
+`app/lib/features/player/text/auto_scroll/text_auto_scroll.dart` (`TextAutoScroll`) is the one object
+per open reader that drives the policy; `ReaderScreenBody` creates it and feeds it.
+
+- **Sampling.** A 1 s periodic timer runs only while the Text tab is shown, the app is in the
+  foreground and something can change (playing, the position moved since the last sample, or the policy
+  waits for its interval or for a scroll to end). A paused player with a still position stops the timer;
+  a seek or a play starts it again. The estimate comes from `ChapterEstimateSource.watch` (so
+  correction points and the whole-book switch reach it with no change here), keyed by the follow
+  controller's audio chapter; nothing is sampled while playback is in a chapter the follow controller
+  has not entered yet, so one chapter change never scrolls twice.
+- **Reader API** (`reader/reader_placement.dart`, implemented by `ReaderController`):
+  `viewportFacts(chapter, block, fraction)` gives the policy's `ViewportFacts` from the laid-out row
+  (`notLaidOut` for another chapter or a block not built); `placeAt(chapter, block, fraction, anchor,
+  animated, duration)` puts that place at `anchor` of the viewport height (ease-out when animated and the
+  block is built, otherwise the landing logic of a jump, instant) and answers finished, interrupted (the
+  user took over) or unavailable; `setMarker`. The first block of a chapter is never put lower than its
+  own top at the top of the view, so a chapter change does not show the end of the chapter before it.
+- **Callbacks.** `scrollFinished` / `scrollInterrupted` from the result of `placeAt` and from the
+  reader's user-scroll report; `followJumpLanded` right after `jumpSettled` (a jump to the estimate goes
+  to the estimated paragraph when its estimate is known, else to the chapter start and the next sample
+  lands at the estimate; an `openSaved` jump passes `atEstimate: false`); `refollowed` after the
+  indicator, Cover and back, and "Listen from this chapter".
+- **Margin marker** (`reader/reader_marker.dart`): a triangle painted in the row's start gutter at the
+  estimated fraction of the block; moved by a value listener (the text is never rebuilt); drawn only for
+  a block whose chapter is in memory; accent colour when it keeps 3:1 against the page, else the text
+  colour; mirrored for right-to-left texts; excluded from semantics. It follows the estimate while the
+  reader is free. A very short chapter has it at the chapter start.
+- **Screen readers.** The indicator keeps its label ("Estimated position, on/off"); the custom action
+  "Go to the estimated position" turns following on and lands at the estimate (or lands again when
+  already following). Nothing moves focus or announces a tick.
+
 ## Real-world fixtures and the golden test
 
 `packages/golpo_core/test/fixtures/chapter_matching/real-world/` holds eight chapter lists of

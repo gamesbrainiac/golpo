@@ -20,11 +20,11 @@ void main() {
       await autoscrollStopsTheMarkerKeepsTrackingTheEstimateAndTheIndicatorIsShownAsOff(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Resume''', (tester) async {
       await followingIsOff(tester);
       await theUserTaps(tester, 'Estimated position');
       await theReaderScrollsToTheEstimatedParagraphAndAutoscrollResumes(tester);
-    }, tags: ['wip']);
+    });
   });
 }

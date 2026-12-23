@@ -23,7 +23,7 @@ void main() {
       await theReaderScrollsSoTheEstimatedParagraphStaysInViewAndNoSentenceOrWordIsHighlighted(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''No alignment claims''', (tester) async {
       await theMatchSummaryAndTheCorrectionScreenAreDisplayed(tester);
       await theyMentionChaptersOnlyAndNoTimestamptotextMappingIsShown(tester);
