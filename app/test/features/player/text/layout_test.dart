@@ -403,14 +403,15 @@ void main() {
 
     testWidgets('a scrolled position survives a turn too', (tester) async {
       await openTextTabAt(tester, const Size(360, 640));
-      await tester.fling(find.byType(ReaderView), const Offset(0, -420), 1500);
+      await tester.fling(find.byType(ReaderView), const Offset(0, -600), 1500);
       await settleText(tester);
       final here = readerTop(tester);
       expect(here.blockIndex, greaterThan(12));
       await resizeWindow(tester, const Size(640, 360));
-      expectTopHolds(tester, here, 'scrolled, in landscape');
+      expectAnchorOnTopLine(tester, here, 'scrolled, in landscape');
       await resizeWindow(tester, const Size(360, 640));
-      expectTopHolds(tester, here, 'scrolled, back in portrait');
+      expectAnchorOnTopLine(tester, here, 'scrolled, back in portrait');
+      expect(readerTop(tester), here, reason: 'the very same line again');
     });
 
     testWidgets('a turn while Cover shows keeps the place for Text', (

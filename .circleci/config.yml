@@ -1,118 +1,95 @@
-# CircleCI: runs the containerised check (`make container-check`) on every push.
+# CircleCI: runs `make check` on native Linux amd64 on every push.
 #
-# Why here and not on a developer Mac: the golpo-dev image is linux/amd64 only (Flutter ships no
-# Linux arm64 SDK), so on Apple silicon it runs emulated and the full check cannot finish. This job
-# runs it natively on an amd64 Linux VM.
+# Owner decisions of 2026-12-23 (openspec/config.yaml, task bootstrap-foundation 7.14): the check
+# runs on CircleCI on every push, in CircleCI's own container. Podman is for local runs only
+# (`make container-check`, `make container-smoke`) and is not used here.
 #
-# Podman only (project rule): the job uses the Linux machine executor, a plain VM, and installs
-# podman from the distribution. No container executor, no remote engine, no registry login, no
-# image push, no secrets, no contexts.
-#
-# Owner decision of 2026-12-23, task bootstrap-foundation 7.14. See docs/dev-container.md.
+# The job starts from the same pinned Debian base as the Containerfile and installs the pinned
+# toolchain with tools/ci/install-toolchain.sh: versions from tools/versions.env, every download
+# SHA-256 verified through tools/container/fetch.sh. No secrets, no contexts, no registry login,
+# no image build or push.
 version: 2.1
 
 jobs:
-  container-check:
-    machine:
-      image: ubuntu-2404:current
-    # 4 vCPU, 15 GB. Change this one line to resize (medium = 2 vCPU / 7.5 GB is likely too small
-    # for the Flutter test stage; xlarge = 8 vCPU / 32 GB is faster and costs more credits).
+  check:
+    docker:
+      # Debian 12 slim by digest: the Containerfile's base image.
+      - image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    # 4 vCPU, 8 GB. Change this one line to resize (xlarge = 8 vCPU / 16 GB is faster, more credits).
     resource_class: large
+    working_directory: /work
     environment:
-      # Hard limit, in seconds, for one container run (tools/container/run.sh passes it to podman).
-      GOLPO_CONTAINER_TIMEOUT: "5400"
+      GOLPO_IN_CONTAINER: "1"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      FLUTTER_ROOT: /opt/flutter
+      PUB_CACHE: /home/golpo/.pub-cache
+      NPM_CONFIG_CACHE: /home/golpo/.npm
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+      DART_SUPPRESS_ANALYTICS: "true"
+      FLUTTER_SUPPRESS_ANALYTICS: "true"
+      PATH: /opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/home/golpo/.pub-cache/bin:/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
-      - checkout
-
       - run:
-          name: Install podman
+          name: Install git for the checkout
           command: |
-            if ! command -v podman >/dev/null 2>&1; then
-              sudo apt-get update
-              sudo apt-get install -y --no-install-recommends podman uidmap slirp4netns fuse-overlayfs
-            fi
-            # Rootless podman needs subordinate id ranges for this user.
-            user=$(id -un)
-            grep -q "^${user}:" /etc/subuid || sudo usermod --add-subuids 100000-165535 "$user"
-            grep -q "^${user}:" /etc/subgid || sudo usermod --add-subgids 100000-165535 "$user"
-            # Ubuntu 24.04 can block unprivileged user namespaces through AppArmor; rootless podman
-            # needs them. Throwaway VM, so lifting the restriction here is safe (no-op if absent).
-            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
-            # A CI step has no systemd user session, so podman's default systemd cgroup manager
-            # fails with "Interactive authentication required". Use cgroupfs and file event logs.
-            mkdir -p "$HOME/.config/containers"
-            printf '[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' \
-              > "$HOME/.config/containers/containers.conf"
-            podman system migrate || true
-            podman --version
-            podman info --format '{{.Host.Arch}} rootless={{.Host.Security.Rootless}} cgroups={{.Host.CgroupManager}} runtime={{.Host.OCIRuntime.Name}}'
-            # Fail here, with a short message, if a container cannot start at all.
-            podman run --rm docker.io/library/debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c true
-
-      # The image is rebuilt only when its inputs change (Containerfile, tools/versions.env,
-      # tools/container/*): the same hash the image label carries.
-      - run:
-          name: Compute the image inputs hash
-          command: sh tools/container/inputs-hash.sh | tee /tmp/golpo-inputs-hash
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates git openssh-client
+      - checkout
 
       - restore_cache:
           keys:
-            - golpo-dev-image-v1-{{ arch }}-{{ checksum "/tmp/golpo-inputs-hash" }}
-
+            - toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
       - run:
-          name: Load the cached image, if any
-          command: |
-            if [ -f "$HOME/image-cache/golpo-dev.tar" ]; then
-              podman load -i "$HOME/image-cache/golpo-dev.tar"
-              touch /tmp/golpo-image-was-cached
-            else
-              echo "no cached image for this inputs hash"
-            fi
-
-      - run:
-          name: Build the image when missing or out of date
-          no_output_timeout: 30m
-          command: make container-build
-
-      - run:
-          name: Save the image for the cache
-          command: |
-            if [ ! -f /tmp/golpo-image-was-cached ]; then
-              mkdir -p "$HOME/image-cache"
-              podman save -o "$HOME/image-cache/golpo-dev.tar" golpo-dev
-            fi
-
+          name: Install the pinned toolchain
+          command: sh tools/ci/install-toolchain.sh
       - save_cache:
-          key: golpo-dev-image-v1-{{ arch }}-{{ checksum "/tmp/golpo-inputs-hash" }}
+          key: toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
           paths:
-            - ~/image-cache
+            - /opt/flutter
+            - /opt/node
+
+      - restore_cache:
+          keys:
+            - deps-v1-{{ arch }}-{{ checksum "pubspec.lock" }}
+            - deps-v1-{{ arch }}-
+      - run:
+          name: Resolve dependencies
+          command: |
+            chown -R golpo:golpo /work /home/golpo /opt/flutter
+            runuser -u golpo -- env HOME=/home/golpo sh tools/ci/prepare.sh
+      - save_cache:
+          key: deps-v1-{{ arch }}-{{ checksum "pubspec.lock" }}
+          paths:
+            - /home/golpo/.pub-cache
+            - /home/golpo/.npm
 
       - run:
-          name: make container-check
+          name: make check
           no_output_timeout: 30m
           command: |
             set -o pipefail
-            mkdir -p /tmp/golpo-ci
-            # Copies build/bdd (results.json) out of the container to build/container-out/.
-            export GOLPO_CONTAINER_EXPORT="build/bdd"
-            make container-check 2>&1 | tee /tmp/golpo-ci/container-check.log
+            mkdir -p /tmp/golpo-ci && chown golpo:golpo /tmp/golpo-ci
+            runuser -u golpo -- env HOME=/home/golpo make check 2>&1 | tee /tmp/golpo-ci/check.log
+
+      - run:
+          name: Collect the BDD result file
+          when: always
+          command: cp build/bdd/results.json /tmp/golpo-ci/bdd-results.json || true
 
       - run:
           name: Result lines
           when: always
           command: |
-            grep -aE '^(PASS|FAIL) (format|analyze|test|bdd|trace)$|^Total:' /tmp/golpo-ci/container-check.log || true
+            grep -aE '^(PASS|FAIL) (format|analyze|test|bdd|trace)$|^Total:' /tmp/golpo-ci/check.log || true
 
       - store_artifacts:
           path: /tmp/golpo-ci
-          destination: container-check
-
-      - store_artifacts:
-          path: build/container-out
-          destination: container-out
+          destination: check
 
 workflows:
   # Every push, every branch.
   push:
     jobs:
-      - container-check
+      - check

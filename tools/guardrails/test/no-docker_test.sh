@@ -63,6 +63,27 @@ code=$?
 set -e
 [ "$code" -eq 0 ] || fail "clean repository: expected exit 0, got $code. output: $out"
 
+# CircleCI's container executor is spelled with the YAML key `docker:`: that must pass, while a docker
+# command line in the same file must fail.
+ci="$tmp/ci"
+new_repo "$ci"
+mkdir -p "$ci/.circleci"
+printf 'jobs:\n  check:\n    %s:\n      - image: debian@sha256:00\n    steps:\n      - run: make check\n' "$docker_cmd" > "$ci/.circleci/config.yml"
+git -C "$ci" add -A
+set +e
+out=$(cd "$ci" && sh "$guard" 2>&1)
+code=$?
+set -e
+[ "$code" -eq 0 ] || fail "the docker: executor key must pass, got $code. output: $out"
+printf '      - run: %s run --rm x\n' "$docker_cmd" >> "$ci/.circleci/config.yml"
+git -C "$ci" add -A
+set +e
+out=$(cd "$ci" && sh "$guard" 2>&1)
+code=$?
+set -e
+[ "$code" -eq 1 ] || fail "a docker run line in .circleci must fail, got $code. output: $out"
+case $out in *".circleci/config.yml"*) ;; *) fail "output does not name .circleci/config.yml. output: $out" ;; esac
+
 # No git (the dev container copy has no .git): the guard walks the files and must still catch offenders.
 walk="$tmp/walk"
 mkdir -p "$walk/tools/guardrails" "$walk/.circleci" "$walk/node_modules/x"

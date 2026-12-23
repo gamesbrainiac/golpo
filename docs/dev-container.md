@@ -144,59 +144,45 @@ pre-commit hook does), so its emulation crash does not affect the targets. A C c
 the image because `golpo_plugin_host` compiles quickjs-ng in a Dart build hook (clang is what
 `native_toolchain_c` looks for on Linux).
 
-## CI: CircleCI runs `make container-check` on every push (FND-714)
+## CI: CircleCI runs `make check` on every push (FND-714)
 
-Owner decision of 2026-12-23: the container check cannot finish on an Apple-silicon Mac (the image
-is linux/amd64 only and runs emulated), so CircleCI runs it natively. The file is
-`.circleci/config.yml`; one workflow, `push`, with no branch or tag filter, runs one job,
-`container-check`.
+Owner decisions of 2026-12-23: CircleCI runs the check on every push, in CircleCI's own container;
+podman is for local runs only. CI therefore does not use podman or this image at all.
+`.circleci/config.yml` has one workflow, `push` (no branch or tag filter), and one job, `check`.
 
-**What runs on a push.** Checkout; install podman from the Ubuntu packages if the image lacks it
-(plus `uidmap`, `slirp4netns`, `fuse-overlayfs`), subordinate uid/gid ranges for the CI user, a
-rootless-friendly `containers.conf` (cgroupfs manager, file event log) and, because Ubuntu 24.04
-can block unprivileged user namespaces, `sysctl kernel.apparmor_restrict_unprivileged_userns=0`
-(a throwaway VM); restore the image cache; `make container-build`; save the image cache;
-`make container-check` with `GOLPO_CONTAINER_TIMEOUT=5400` (podman kills the container after 90
-minutes) and CircleCI `no_output_timeout: 30m`. No docker, no remote engine, no secrets, no
-contexts, no registry login, no image push: nothing in the file needs a token.
+**What runs on a push.** The job starts in a container from the Debian base digest the
+Containerfile uses (`resource_class: large`: 4 vCPU, 8 GB; change that one line to resize; check
+your plan for the credit rate). It installs git, checks out, runs `tools/ci/install-toolchain.sh`
+as root (pinned Node and Flutter through `tools/container/fetch.sh` and `checksums.txt`, versions
+from `tools/versions.env`, clang, `/bin/sh` as bash, user `golpo` uid 1000; no JDK, Android SDK,
+gitleaks or lefthook because `make check` does not use them), runs `tools/ci/prepare.sh`
+(`flutter pub get`, `npm ci` per lock file) and then `make check` as `golpo` with
+`GOLPO_IN_CONTAINER=1`. No secrets, contexts, registry login or tokens. The `docker:` key in the
+file names CircleCI's executor; no docker command is ever run (the no-docker guard scans
+`.circleci/` and passes that key).
 
-**Machine and cost.** `machine: ubuntu-2404:current` (a VM, which rootless podman needs) with
-`resource_class: large` (4 vCPU, 15 GB; Linux machine "large" is the 20 credits per minute class;
-`medium` 2 vCPU / 7.5 GB is half the cost and probably too small, `xlarge` 8 vCPU / 32 GB is
-double). Change only that one line to resize. Check the current rate on your plan's page.
+**Cache.** Toolchain (`/opt/flutter`, `/opt/node`) keyed on `tools/versions.env` and
+`checksums.txt`; pub and npm caches keyed on `pubspec.lock`.
 
-**Cache.** `restore_cache` / `save_cache` keyed `golpo-dev-image-v1-{{ arch }}-<inputs hash>`,
-where the hash is `tools/container/inputs-hash.sh` (the Containerfile, `tools/versions.env` and
-`tools/container/*`). The image is stored with `podman save` to `~/image-cache/golpo-dev.tar` and
-loaded with `podman load`; the loaded image keeps its `dev.golpo.inputs-hash` label, so
-`make container-build` sees it as current and builds nothing. The cache is saved before the check
-runs, so a failing check still leaves a warm cache. Dependency volumes (pub, npm) are NOT cached:
-they are fresh each run (about 5 minutes of `pub get` and `npm ci`); caching them is possible
-later but needs care about stale lock files.
+**Keeping CI and the image in step.** `tools/ci/test/toolchain_test.sh` asserts that the install
+script holds no version number, downloads only through `fetch.sh` and installs only apt packages
+the Containerfile also installs; `tools/ci/test/circleci-config.test.mjs` checks the config
+(and runs `circleci config validate` when the CLI is installed).
 
-**Reading a failed run.** Open the `container-check` job. The "make container-check" step shows the
-whole output; the "Result lines" step prints the `PASS|FAIL <stage>` lines and the totals line.
-Artifacts: `container-check/container-check.log` (the full log) and `container-out/bdd/results.json`
-(the BDD result file, exported with `GOLPO_CONTAINER_EXPORT=build/bdd`). A failure that mentions
-`cpu-limit`, a timeout or "Couldn't resolve native function 'sqlite3_initialize'" may be load
-sensitivity: rerun the job once before digging.
+**Reading a failed run.** Open the `check` job: the "make check" step has the whole output, the
+"Result lines" step the `PASS|FAIL <stage>` lines. Artifacts: `check/check.log` and
+`check/bdd-results.json`. A failure naming a CPU budget, a timeout or "Couldn't resolve native
+function 'sqlite3_initialize'" may be load sensitivity: rerun once.
 
-**Untested until the first real run** (this was written without access to CircleCI): that podman
-installs and runs rootless on the current `ubuntu-2404` image (subuid ranges, AppArmor sysctl,
-cgroupfs, `--userns=keep-id:uid=1000,gid=1000`, `--read-only`; the `:Z` labels are no-ops without
-SELinux); the cache save and restore of a roughly 4.6 GB tar; the run duration; whether the
-CPU-budget tests and the 100 MB range-transfer test pass natively (they failed under emulation);
-and the other Linux-only failures not yet seen. `circleci config validate` was not run (the CLI was
-not installed here); `tools/ci/test/circleci-config.test.mjs` checks the file statically and runs
-the validator when the CLI exists.
+**Owner's first-run checklist.** Connect the repository in CircleCI (use the existing config; no
+variables or contexts are needed), push a branch, open the `check` job. Expect the first run
+(cold caches) to take the longest; record the duration here once it is green.
 
-**Owner's first-run checklist.**
-1. In CircleCI choose Projects, set up this repository (the config is already in the repository;
-   use "use existing config", do not let it write a new one). No environment variables, contexts or
-   tokens are needed.
-2. Push a branch. The first run builds the image (expect roughly 15 to 30 minutes for the image)
-   plus the check; later runs with unchanged image inputs skip the build. Expect the whole job
-   somewhere between 30 and 90 minutes at first; the limit is 90 minutes for the check.
-3. If podman fails to start, read the "Install podman" step and the first lines of the check step
-   (`podman info` output is printed); tell the next agent the exact error.
-4. Once green, note the duration here and consider `resource_class` and a dependency cache.
+### Running the containerised check on a native amd64 Linux machine (local, optional)
+
+`make container-check` is the check of FND-304 and needs podman and a native amd64 machine (it is
+unusably slow emulated on Apple silicon). On amd64 Linux: install podman (`apt install podman
+uidmap slirp4netns`), make sure `/etc/subuid` and `/etc/subgid` have a range for your user, then
+`make container-build && make container-check`. Rootless podman needs a user session; without
+systemd, put `[engine]` `cgroup_manager = "cgroupfs"` and `events_logger = "file"` in
+`~/.config/containers/containers.conf`.

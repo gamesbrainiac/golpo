@@ -528,6 +528,7 @@ agents:
   fnd-714: { model: sonnet, role: builder }
   txt-317: { model: sonnet, role: builder }
   txt-230: { model: sonnet, role: builder }
+  txt-318: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -13394,17 +13395,24 @@ Log:
 - 2026-12-23T06:16:54Z txt-317: done
 
 ### TXT-318 Implement the correction point store (table `text_correction_points` from 1.2, contradiction replacement keeping both axes monotonic), persistence across restarts, the `companionTexts` backup entries, discard on unlink, replace and match change, and clear per chapter and per book
-status: backlog
+status: doing
+agent: txt-318
+lease: 2026-12-23T07:03:53Z
 depends: TXT-317, TXT-111, TXT-307
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-23T06:18:53Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.18. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_core && dart test test/companion/position/corrections_test.dart passes including a golden backup round trip
 - [ ] `make check` passes
+
+Log:
+- 2026-12-23T06:18:50Z txt-318: claimed
+- 2026-12-23T06:18:53Z txt-318: heartbeat
 
 ### TXT-319 Extend `PositionMap` with piecewise-linear interpolation through correction points and the opt-in whole-book mode (off by default, per-book flag stored with the link in the 1.2 column) for a one-file audiobook without chapters, with the very short chapter rule
 status: backlog
@@ -15563,26 +15571,28 @@ Log:
 ### FND-714 Add .circleci/config.yml running make container-check with podman on a native amd64 machine executor on every push, with image layer caching; fix or mark the Linux-only test differences; verify: static test on the config, first pushed run green (owner-run); model sonnet; owner decision 2026-12-23
 status: doing
 agent: fnd-714
-lease: 2026-12-23T06:18:27Z
+lease: 2026-12-23T07:03:39Z
 depends: FND-303
 group: bootstrap-foundation
-updated: 2026-12-23T05:33:27Z
+updated: 2026-12-23T06:18:39Z
 
 Log:
 - 2026-12-23T05:31:53Z lead: added by lead
 - 2026-12-23T05:33:27Z fnd-714: claimed
+- 2026-12-23T06:18:39Z fnd-714: heartbeat
 
 ### TXT-230 Fix the reader landing too early when re-landing on a character deep inside a paragraph taller than the viewport (rotation, width or appearance change); restore the 600 pt fling in layout_test.dart; model sonnet
-status: doing
+status: done
 agent: txt-230
-lease: 2026-12-23T06:52:23Z
 depends: TXT-229
 group: add-companion-texts
-updated: 2026-12-23T06:07:23Z
+updated: 2026-12-23T06:24:11Z
 
 Log:
 - 2026-12-23T05:32:01Z lead: added by lead
 - 2026-12-23T05:33:43Z txt-230: claimed
 - 2026-12-23T05:33:46Z txt-230: heartbeat
 - 2026-12-23T06:07:23Z txt-230: heartbeat
+- 2026-12-23T06:24:11Z txt-230: reader lands on exact line in tall paragraphs; 600pt fling restored
+- 2026-12-23T06:24:11Z txt-230: done
 
