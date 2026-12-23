@@ -30,6 +30,9 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$here/.."
 root="${1:-lib/src}"
 
+# GNU xargs (Linux) returns 123 when the command it ran exited 1..125, BSD xargs (macOS) passes the
+# status through; the perl program exits 1 for violations, so 123 is mapped back to the documented 1.
+set +e
 find "$root" -name '*.dart' ! -name '*.g.dart' ! -name policy.dart \
   ! -name policy_table.dart ! -path '*/src/testing/*' -print0 | sort -z |
   xargs -0 perl -e '
@@ -91,3 +94,7 @@ for my $file (@ARGV) {
 print STDERR "check_no_inline_limits: $bad violation(s), $optouts opt-out(s)\n";
 exit($bad ? 1 : 0);
 '
+status=$?
+set -e
+[ "$status" -ne 123 ] || status=1
+exit "$status"

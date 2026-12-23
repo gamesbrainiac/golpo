@@ -1013,10 +1013,19 @@ void main() {
       await refused([...second, ...whole], 'other order');
       final empty = gzip.encode(const []);
       await refused([...whole, ...empty], 'an empty member after');
-      // The one case the trailer check alone would let through (earlier
-      // members that decode to nothing, so nothing is lost) is refused by
-      // the decoder.
-      await refused([...empty, ...whole], 'an empty member before');
+      // The one case the trailer check alone lets through: earlier members
+      // that decode to nothing, so nothing is lost. Whether it is refused
+      // is up to the platform's zlib: macOS refuses it, the Linux Dart VM
+      // decodes it. Both are safe (every trailer was verified and the
+      // output is exactly the last member), so either outcome passes; what
+      // is never allowed is any other body.
+      final outcome = await fetch(serve([...empty, ...whole]))
+          .then<Object>((b) => b, onError: (Object e) => e);
+      if (outcome is SecureHttpException) {
+        expect(outcome.failure, SecureHttpFailure.protocolError);
+      } else {
+        expect(outcome, text, reason: 'an empty member before');
+      }
     });
 
     test('optional header fields are skipped and FHCRC is checked', () async {

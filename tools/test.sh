@@ -186,4 +186,12 @@ else
   status=1
 fi
 
+# CircleCI config (FND-714): static checks, no network, no account.
+if node --test "$REPO_ROOT/tools/ci/test/circleci-config.test.mjs"; then
+  echo "circleci config (node --test): PASS"
+else
+  echo "circleci config (node --test): FAIL"
+  status=1
+fi
+
 exit "$status"

@@ -35,6 +35,12 @@ jobs:
             user=$(id -un)
             grep -q "^${user}:" /etc/subuid || sudo usermod --add-subuids 100000-165535 "$user"
             grep -q "^${user}:" /etc/subgid || sudo usermod --add-subgids 100000-165535 "$user"
+            # Ubuntu 24.04 can block unprivileged user namespaces through AppArmor; rootless podman
+            # needs them. Throwaway VM, so lifting the restriction here is safe (no-op if absent).
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+            # No systemd user session on this VM: use the cgroupfs manager and a file event log.
+            mkdir -p "$HOME/.config/containers"
+            printf '[engine]\ncgroup_manager = "cgroupfs"\nevents_logger = "file"\n' > "$HOME/.config/containers/containers.conf"
             podman system migrate || true
             podman --version
             podman info --format '{{.Host.Arch}} rootless={{.Host.Security.Rootless}}'
@@ -83,6 +89,8 @@ jobs:
           command: |
             set -o pipefail
             mkdir -p /tmp/golpo-ci
+            # Copies build/bdd (results.json) out of the container to build/container-out/.
+            export GOLPO_CONTAINER_EXPORT="build/bdd"
             make container-check 2>&1 | tee /tmp/golpo-ci/container-check.log
 
       - run:
@@ -94,6 +102,10 @@ jobs:
       - store_artifacts:
           path: /tmp/golpo-ci
           destination: container-check
+
+      - store_artifacts:
+          path: build/container-out
+          destination: container-out
 
 workflows:
   # Every push, every branch.
