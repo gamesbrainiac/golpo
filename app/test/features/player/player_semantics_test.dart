@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -15,6 +16,7 @@ import 'package:golpo/features/player/mini_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/speed_sheet.dart';
+import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:material_ui/material_ui.dart';
@@ -596,8 +598,58 @@ void main() {
         addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
         await ensurePlayerOpen(tester);
         await tester.pumpAndSettle();
+        if (!Platform.isMacOS) {
+          // The guideline measures the most frequent DARK PIXEL in each text
+          // box, so at 11 px it reads an anti-aliased edge pixel (a 37% blend
+          // of ink and paper on Linux) instead of the declared ink. Pixel
+          // checks are macOS-only (openspec/config.yaml); the declared pairs
+          // are checked on every host by the test below.
+          // ignore: avoid_print
+          print(
+            'contrast: pixel-sampled guideline skipped on '
+            '${Platform.operatingSystem} (checked on macOS; declared colours '
+            'checked everywhere)',
+          );
+          releaseScreenReader();
+          return;
+        }
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         releaseScreenReader();
+      });
+    }
+
+    // Deterministic twin of the pixel test: the declared colours of the
+    // player's small text (control-row labels, secondary and muted text) on
+    // the surfaces they sit on, in both themes, at WCAG AA (4.5:1).
+    for (final (name, palette) in [
+      ('light', GolpoPalette.light),
+      ('dark', GolpoPalette.dark),
+    ]) {
+      test('declared text colours reach 4.5:1, $name theme', () {
+        double ratio(Color a, Color b) {
+          final hi = a.computeLuminance() > b.computeLuminance() ? a : b;
+          final lo = identical(hi, a) ? b : a;
+          return (hi.computeLuminance() + 0.05) /
+              (lo.computeLuminance() + 0.05);
+        }
+
+        for (final (label, fg) in [
+          ('text', palette.text),
+          ('textSecondary (control-row labels)', palette.textSecondary),
+          ('muted (default small label)', palette.muted),
+        ]) {
+          for (final (surfaceName, bg) in [
+            ('ground', palette.ground),
+            ('surface', palette.surface),
+            ('raised', palette.raised),
+          ]) {
+            expect(
+              ratio(fg, bg),
+              greaterThanOrEqualTo(4.5),
+              reason: '$label on $surfaceName in the $name theme',
+            );
+          }
+        }
       });
     }
   });
