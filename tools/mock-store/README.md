@@ -75,7 +75,7 @@ make mock-store-down   # stops and removes whichever of the two is running; succ
 ```
 
 - Health check (over TLS with the development CA; the service has no plain-HTTP listener):
-  `curl -s --cacert tools/mock-store/pki/ca.pem https://127.0.0.1:8443/healthz` answers `{"status":"ok"}`.
+  `curl -s --cacert tools/mock-store/pki/ca.pem https://localhost:8443/healthz` answers `{"status":"ok"}`.
   `make mock-store-up` and `make mock-store-kube` wait up to 10 seconds for it and print `podman logs` if it
   does not answer. Running either target again replaces the earlier container or pod.
 - Only `127.0.0.1:8443` is published on the host. The container's TLS certificate and key are mounted
@@ -124,7 +124,8 @@ rm tools/mock-store/pki/*.pem tools/mock-store/pki/*.key   # remove everything g
   limited to `golpo.test`, `localhost`, `127.0.0.0/8`, `::1` and `10.0.2.2`, so a leaked CA key cannot
   impersonate any other site for a client that honours constraints.
 - Server certificate: valid 397 days (Apple platforms reject more than 398), `serverAuth`, SANs
-  `mock-store.golpo.test`, `localhost`, `127.0.0.1`, `::1`, `10.0.2.2` (the Android emulator's alias for the host).
+  `mock-store.golpo.test` and `localhost` only. It names no IP address: with addresses in it, Flutter's TLS
+  library on Android refuses the chain because of the CA's IP name constraints (seen on the emulator).
 - Generated files are git-ignored (`pki/.gitignore`) and a test fails if a private key is ever tracked
   under `tools/mock-store/`.
 
@@ -133,8 +134,7 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 
 ## Development names
 
-The development name is `mock-store.golpo.test` (also `localhost`, `127.0.0.1`, `::1` and `10.0.2.2`, the Android
-emulator's alias for the host). The server certificate lists exactly those names and is signed by the development CA
+The development name is `mock-store.golpo.test` (also `localhost`). The server certificate lists exactly those names and is signed by the development CA
 (`tools/mock-store/pki/ca.pem`, see TLS). The name does not resolve by itself: the environment provides name
 resolution (see Reaching it from a device); `curl --resolve mock-store.golpo.test:8443:127.0.0.1` does it for one call.
 
@@ -589,8 +589,8 @@ publisher; the first-party key is never used. Release builds never include the p
 
 Facts only; the development trust set-up is not finished (tasks 4.14, 4.18 and 4.19 of `add-reference-plugins`).
 
-- **Android emulator:** the host is `10.0.2.2`. The certificate lists that address; the name `mock-store.golpo.test`
-  needs name resolution from the environment (design D9).
+- **Android emulator:** the host is `10.0.2.2`. The certificate does not list that address; the name
+  `mock-store.golpo.test` needs name resolution from the environment (design D9; see "Emulator set-up").
 - **iOS simulator:** it shares the host's network: the host is `127.0.0.1`.
 - **Physical device:** it needs the store to listen beyond loopback (`MOCK_STORE_BIND=0.0.0.0`, see Plain Node and its
   warning), name resolution for `mock-store.golpo.test` provided by the environment (never by the app), and
@@ -708,7 +708,7 @@ so a bad token still gets its normal 401 first), then the handler with its norma
 
 ```sh
 CA=tools/mock-store/pki/ca.pem            # the development CA (see TLS); add --resolve if you use the .test name
-S=https://127.0.0.1:8443                  # MOCK_STORE_CONTROL_TOKEN=dev-token must be set when the store starts
+S=https://localhost:8443                  # MOCK_STORE_CONTROL_TOKEN=dev-token must be set when the store starts
 ADMIN=(-H 'x-control-token: dev-token' -H 'content-type: application/json' --cacert "$CA")
 curl "${ADMIN[@]}" -X POST $S/admin/faults -d '{"fault":"rate-limit","account":"reader","retryAfterSeconds":30,"times":2}'
 curl "${ADMIN[@]}" -X POST $S/admin/faults -d '{"fault":"corrupt-file","account":"reader","chapter":0}'

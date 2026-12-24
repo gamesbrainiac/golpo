@@ -17,7 +17,9 @@ const genScript = resolve(here, '../pki/gen.sh');
 const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
 if (!hasOpenssl) console.warn('SKIPPED: openssl is not installed, so the TLS tests that run pki/gen.sh cannot run');
 
-const SANS = ['mock-store.golpo.test', 'localhost', '127.0.0.1', '::1', '10.0.2.2'];
+// Names only: with IP addresses in the certificate, Flutter's TLS library on Android refuses the chain.
+const SANS = ['mock-store.golpo.test', 'localhost'] as const;
+const NOT_SANS = ['127.0.0.1', '::1', '10.0.2.2'] as const;
 
 function gen(out: string, ...args: string[]): string {
   return execFileSync('sh', [genScript, '--out', out, ...args], { encoding: 'utf8' });
@@ -89,10 +91,22 @@ describe.skipIf(!hasOpenssl)('development PKI (pki/gen.sh) and TLS serving', () 
     expect(res.status).toBe(200);
   });
 
-  it('accepts the loopback IP address 127.0.0.1 directly', async () => {
+  it('refuses the loopback IP address 127.0.0.1 used directly: the certificate names no address', async () => {
     const { url } = await tlsApp();
-    const res = await get(Number(new URL(url).port), '/healthz', { ca });
-    expect(res.status).toBe(200);
+    await expect(get(Number(new URL(url).port), '/healthz', { ca })).rejects.toThrow();
+  });
+
+  it.each(NOT_SANS)('presents a certificate that does not match the address %s', async (name) => {
+    const { url } = await tlsApp();
+    const cert = await new Promise<tls.PeerCertificate>((resolveCert, reject) => {
+      const socket = tls.connect({ host: '127.0.0.1', port: Number(new URL(url).port), ca, checkServerIdentity: () => undefined }, () => {
+        const peer = socket.getPeerCertificate();
+        socket.end();
+        resolveCert(peer);
+      });
+      socket.on('error', reject);
+    });
+    expect(tls.checkServerIdentity(name, cert)).toBeInstanceOf(Error);
   });
 
   it.each(SANS)('presents a certificate that matches the SAN %s', async (name) => {
@@ -159,7 +173,7 @@ describe.skipIf(!hasOpenssl)('development PKI (pki/gen.sh) and TLS serving', () 
     expect(server.verify(caCert.publicKey)).toBe(true);
     expect(caCert.verify(caCert.publicKey)).toBe(true);
     expect(server.subjectAltName?.split(', ').sort()).toEqual(
-      ['DNS:mock-store.golpo.test', 'DNS:localhost', 'IP Address:127.0.0.1', 'IP Address:0:0:0:0:0:0:0:1', 'IP Address:10.0.2.2'].sort(),
+      ['DNS:mock-store.golpo.test', 'DNS:localhost'].sort(),
     );
     const text = execFileSync('openssl', ['x509', '-noout', '-text'], { input: server.toString(), encoding: 'utf8' });
     expect(text).toMatch(/TLS Web Server Authentication/);

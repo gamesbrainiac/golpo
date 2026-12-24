@@ -6,7 +6,7 @@
 # Output (default: this directory; every generated file is git-ignored):
 #   ca.pem       CA certificate (public; what development builds trust)
 #   ca.key       CA private key (mode 0600)
-#   server.pem   server certificate for mock-store.golpo.test, localhost, 127.0.0.1, ::1, 10.0.2.2
+#   server.pem   server certificate for mock-store.golpo.test and localhost (names only, no IP addresses)
 #   server.key   server private key (mode 0600)
 #
 # Idempotent: an existing CA is NEVER replaced (replacing it would invalidate the trust already
@@ -116,7 +116,8 @@ fi
 
 if [ -f "$server_pem" ] && [ -f "$server_key" ] &&
   openssl x509 -in "$server_pem" -noout -checkend "$RENEW_WITHIN" >/dev/null 2>&1 &&
-  openssl verify -CAfile "$ca_pem" "$server_pem" >/dev/null 2>&1; then
+  openssl verify -CAfile "$ca_pem" "$server_pem" >/dev/null 2>&1 &&
+  ! openssl x509 -in "$server_pem" -noout -ext subjectAltName 2>/dev/null | grep -q "IP Address"; then
   echo "keeping the existing server certificate"
 else
   cat >"$work/server.cnf" <<'CNF'
@@ -132,7 +133,10 @@ keyUsage = critical, digitalSignature
 extendedKeyUsage = serverAuth
 subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid
-subjectAltName = DNS:mock-store.golpo.test, DNS:localhost, IP:127.0.0.1, IP:::1, IP:10.0.2.2
+# DNS names only. With IP addresses in this list, the TLS library inside Flutter on Android refuses the
+# chain ("unsupported name constraint type", seen on the emulator 2026-12-24), because the CA carries IP
+# name constraints. Clients reach the store by name (curl: --resolve, or https://localhost).
+subjectAltName = DNS:mock-store.golpo.test, DNS:localhost
 CNF
   new_key "$server_key"
   openssl req -new -key "$server_key" -config "$work/server.cnf" -out "$work/server.csr"
