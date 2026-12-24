@@ -565,6 +565,7 @@ agents:
   dbr-302: { model: sonnet, role: builder }
   dbr-403: { model: haiku, role: builder }
   dbr-204: { model: opus, role: builder }
+  dbr-105: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15959,13 +15960,17 @@ Log:
 - 2026-12-24T00:36:05Z dbr-104: done
 
 ### DBR-105 Wipe secret setting values on plugin removal and on an update that drops them
-status: backlog
+status: doing
+agent: dbr-105
+lease: 2026-12-24T02:27:09Z
 depends: DBR-104
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:37Z
+updated: 2026-12-24T01:42:09Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
+- 2026-12-24T01:41:44Z dbr-105: claimed
+- 2026-12-24T01:42:09Z dbr-105: heartbeat
 
 ### DBR-106 Add the API 1.1 SDK types and harness support for secret settings
 status: done
@@ -16131,17 +16136,18 @@ Log:
 - 2026-12-23T20:50:51Z dbr-301: done
 
 ### DBR-302 Build the secret setting row and its entry sheet
-status: doing
+status: done
 agent: dbr-302
-lease: 2026-12-24T02:06:27Z
 depends: DBR-104,DBR-301
 group: add-librivox-debrid
-updated: 2026-12-24T01:21:27Z
+updated: 2026-12-24T01:47:43Z
 
 Log:
 - 2026-12-23T19:40:41Z lead: added by lead
 - 2026-12-24T00:42:56Z dbr-302: claimed
 - 2026-12-24T01:21:27Z dbr-302: heartbeat
+- 2026-12-24T01:47:43Z dbr-302: secret row and sheet; 5 scenarios green; gate green
+- 2026-12-24T01:47:43Z dbr-302: done
 
 ### DBR-303 List "Keys you can enter" on the install and update consent screens
 status: done
