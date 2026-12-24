@@ -10,12 +10,11 @@ Feature: Content-key descriptors
     Then the host accepts the descriptor
     And the key is stored in secure storage tied to the book
 
-  @wip @PLG-414
   Scenario: Custom decryption scheme rejected
     Given a plugin allowed to fetch from "archive.org"
     And the plugin returns a descriptor with the scheme "plugin-js" or a decryption function
     When the host requests the download of "B001"
-    Then the host rejects the descriptor with plugin-fault reason "unsupported-cipher"
+    Then the host rejects the scheme with plugin-fault reason "unsupported-cipher" and the function with plugin-fault reason "invalid-output"
 
   Scenario: Key never logged
     Given a plugin allowed to fetch from "archive.org"

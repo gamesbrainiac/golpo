@@ -333,7 +333,7 @@ A descriptor MAY include `contentKey: { scheme, key, iv?, perFile? }` where `sch
 
 #### Scenario: Custom decryption scheme rejected
 - **WHEN** a descriptor declares `scheme: 'plugin-js'` or supplies a decryption function
-- **THEN** the host rejects the descriptor with `plugin-fault` reason `unsupported-cipher`
+- **THEN** the host rejects the descriptor with `plugin-fault`: reason `unsupported-cipher` for the declared scheme, and reason `invalid-output` for a decryption function, because a function cannot cross the sandbox as JSON data
 
 #### Scenario: Key never logged
 - **WHEN** a descriptor with a content key is processed

@@ -857,6 +857,16 @@ void registerPluginHostApiEntryPointSteps(StepRegistry registry) {
         await _expectRejected(ctx, args[0]! as String);
       },
     )
+    ..then(
+      'the host rejects the scheme with plugin-fault reason {string} and the function with plugin-fault reason {string}',
+      (ctx, args) async {
+        // Call 1 declared the scheme, call 2 supplied a function (see the Given).
+        await _expectRejectedEach(ctx, [
+          args[0]! as String,
+          args[1]! as String,
+        ]);
+      },
+    )
     ..then('no log entry contains the key bytes', (ctx, args) async {
       final ep = await _world(ctx);
       final key =
@@ -990,6 +1000,23 @@ ProgressSyncService _sync(ScenarioContext ctx, _Ep ep, _Library library) =>
 
 /// Every result of the scenario's download calls is a refusal of the whole
 /// descriptor with [reason], and nothing was stored.
+Future<void> _expectRejectedEach(
+  ScenarioContext ctx,
+  List<String> reasons,
+) async {
+  final ep = await _world(ctx);
+  final results =
+      ctx['ep.downloads']! as List<GatewayResult<DownloadDescriptor>>;
+  expect(results, hasLength(reasons.length));
+  for (final (i, r) in results.indexed) {
+    expect(r, isA<GatewayFailure<DownloadDescriptor>>(), reason: '#$i $r');
+    expect(r.errorOrNull!.code, GatewayErrorCode.pluginFault, reason: '#$i');
+    expect(r.errorOrNull!.reason, reasons[i], reason: 'call #$i');
+  }
+  expect(ep.secureStore.items, isEmpty);
+  expect(await ep.keys.read(_bookId), isNull);
+}
+
 Future<void> _expectRejected(ScenarioContext ctx, String reason) async {
   final ep = await _world(ctx);
   final results =

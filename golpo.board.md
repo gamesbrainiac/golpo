@@ -6947,12 +6947,12 @@ Log:
 ### PLG-512 Document first-party key custody by the owner, the manual owner-started signing workflow, key rotation, revocation-list releases and the App Store / Play pre-submission checklist in `packages/golpo_plugin_host/doc/trust-and-policy.md`, with a check script
 status: doing
 agent: plg-512
-lease: 2026-12-24T07:04:09Z
+lease: 2026-12-24T07:24:42Z
 depends: PLG-502, PLG-503
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-24T06:19:09Z
+updated: 2026-12-24T06:39:42Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.12. Model tier: sonnet.
 
@@ -6963,6 +6963,7 @@ Acceptance:
 Log:
 - 2026-12-24T06:19:05Z plg-512: claimed
 - 2026-12-24T06:19:09Z plg-512: heartbeat
+- 2026-12-24T06:39:42Z plg-512: heartbeat
 
 ### PLG-513 Turn the non-UI @plugin-management steps green
 status: done
@@ -10096,12 +10097,12 @@ Log:
 ### REF-120 Extend the sdk-interop CI job so unpacked directories from the SDK validate in the Dart installer and fixtures from `tools/plugin-fixtures/` verify in the SDK
 status: doing
 agent: ref-120
-lease: 2026-12-24T07:04:08Z
+lease: 2026-12-24T07:24:55Z
 depends: REF-119, REF-116, PLG-115
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-24T06:19:08Z
+updated: 2026-12-24T06:39:55Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.20. Model tier: sonnet.
 
@@ -10112,6 +10113,7 @@ Acceptance:
 Log:
 - 2026-12-24T06:18:48Z ref-120: claimed
 - 2026-12-24T06:19:08Z ref-120: heartbeat
+- 2026-12-24T06:39:55Z ref-120: heartbeat
 
 ### REF-121 Turn the unpacked @plugin-sdk step definitions green
 status: backlog
@@ -16449,4 +16451,12 @@ Log:
 - 2026-12-24T06:10:06Z ref-729: heartbeat
 - 2026-12-24T06:25:06Z ref-729: 7 plugin-author-docs scenarios green; tooling 265 passed
 - 2026-12-24T06:25:06Z ref-729: done
+
+### PLG-122 Refuse plugin ids ending in .setting
+status: backlog
+group: add-plugin-runtime
+updated: 2026-12-24T06:48:13Z
+
+Log:
+- 2026-12-24T06:48:13Z lead: added by lead
 

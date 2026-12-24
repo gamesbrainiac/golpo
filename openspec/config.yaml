@@ -437,6 +437,13 @@ context: |
     seur) read from TorBox's public server list on 2026-12-24 (owner, 2026-12-24). The other domains on
     that list (`tb-cdn.earth`, `tb-cdn.io`, `tb-cdn.pw`, `tb-cdn.cx`) are not allowlisted; a region is
     added only after a refused download names it in the plugin activity log and the owner agrees.
+  - A plugin id whose last part is `setting` is refused at install and by the SDK validator, so its keychain
+    names cannot overlap another plugin's secret settings (2026-12-24).
+  - The scenario "Custom decryption scheme rejected" is reworded to what the host does: `plugin-fault` with
+    `unsupported-cipher` for a declared custom scheme and `invalid-output` for a decryption function. The host
+    is not changed (2026-12-24).
+  - After debrid and plugin tooling, agents work on the mock store wiring so the paid path can be tried on the
+    owner's tablet (2026-12-24).
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
