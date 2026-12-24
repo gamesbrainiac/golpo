@@ -10984,25 +10984,28 @@ Log:
 - 2026-12-24T15:13:01Z ref-418: done
 
 ### REF-419 Android development builds: debug-only `network_security_config.xml` trusting the development CA, the Android download engine's private-address exemption for the configured development names only, and the in-app web view for sign-in when `GOLPO_DEV_HOSTS` is set
-status: doing
+status: done
 agent: ref-419
-lease: 2026-12-24T15:47:15Z
 depends: REF-414, SRD-316, PLG-408
 group: add-reference-plugins
 priority: low
 tags: model:opus, mock store (`tools/mock-store/`)
-updated: 2026-12-24T15:02:15Z
+updated: 2026-12-24T15:17:02Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.19. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test test/platform/downloads/android_dev_hosts_test.dart test/features/plugins/sign_in/dev_presenter_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/platform/downloads/android_dev_hosts_test.dart test/features/plugins/sign_in/dev_presenter_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T14:19:43Z ref-419: claimed
 - 2026-12-24T14:19:44Z ref-419: heartbeat
 - 2026-12-24T15:02:15Z ref-419: heartbeat
+- 2026-12-24T15:17:02Z ref-419: checked acceptance item 1
+- 2026-12-24T15:17:02Z ref-419: checked acceptance item 2
+- 2026-12-24T15:17:02Z ref-419: 0e23480a: debug-only dev CA NSC via Gradle from GOLPO_DEV_CA_PEM, engine exemption (debug source set), dev sign-in web view, make build-android-dev; gate green
+- 2026-12-24T15:17:02Z ref-419: done
 
 ### REF-420 iOS development builds: the iOS download engine's private-address exemption for the configured development names only, and `tools/ci/ios-sim-trust.sh` adding the development CA to the booted simulator's keychain and the development names to `/etc/hosts`
 status: backlog
