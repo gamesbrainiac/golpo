@@ -16621,3 +16621,12 @@ Log:
 - 2026-12-24T18:47:57Z dbr-603: Archive-only debrid copy refused with plain reason + activity log; LibriVox 0.2.1; commit d2fe56a6; gate green
 - 2026-12-24T18:47:57Z dbr-603: done
 
+### DBR-604 LibriVox plugin: log what the provider offered before each debrid failure
+status: backlog
+depends: DBR-602,DBR-603
+group: add-librivox-debrid
+updated: 2026-12-24T19:19:32Z
+
+Log:
+- 2026-12-24T19:19:32Z lead: added by lead
+
