@@ -488,7 +488,7 @@ final class PluginGateway {
     String? bookId,
     CallCancellation? cancellation,
   }) async {
-    final result = await _run(
+    final accepted = await _run(
       pluginId,
       'getDownload',
       PluginCapability.source,
@@ -502,6 +502,16 @@ final class PluginGateway {
       validate: validateDownloadDescriptor,
       onAccepted: _registerSecrets,
     );
+    // Marked at acceptance, refreshes (no book id) included: a file whose
+    // URL carries a registered secret of this plugin (design D11).
+    final result = accepted is GatewaySuccess<DownloadDescriptor>
+        ? GatewaySuccess(
+            accepted.value.markSecretBearingFiles(
+              (url) => urlCarriesSecret(pluginId, url),
+            ),
+            issueCount: accepted.issueCount,
+          )
+        : accepted;
     if (bookId == null || result is! GatewaySuccess<DownloadDescriptor>) {
       return result;
     }
@@ -1159,6 +1169,32 @@ final class PluginGateway {
         fromHost: true,
       ),
     );
+  }
+
+  /// Whether [url] contains a value registered in [secrets] for [pluginId]
+  /// (add-librivox-debrid design D11), with the same matcher log redaction
+  /// uses: over the URL text as is, with `%XX` escapes decoded once and
+  /// with JSON escapes decoded, each secret matched raw, with spaces as `+`
+  /// (form encoding), JSON-escaped, and in its base64 and base64url forms;
+  /// a URL ending in a long enough start of a secret counts too. Values
+  /// shorter than `minRedactedSecretChars` are not matched. When the match
+  /// runs out of its work budget the URL counts as carrying a secret (the
+  /// safe side: narrowing only removes hosts). False without [secrets].
+  /// Never logs or returns the URL.
+  bool urlCarriesSecret(String pluginId, Uri url) {
+    final registry = secrets;
+    if (registry == null) return false;
+    final matcher = registry.matcherFor(pluginId);
+    if (matcher.isEmpty) return false;
+    final text = url.toString();
+    try {
+      return matcher.hasMatch(
+        text,
+        RedactionWork(redactionWorkPerChar * (text.length + 16)),
+      );
+    } on RedactionBudgetExceeded {
+      return true;
+    }
   }
 
   void _registerSecrets(String pluginId, DownloadDescriptor descriptor) {

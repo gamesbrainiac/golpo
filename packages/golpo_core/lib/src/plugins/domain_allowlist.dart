@@ -224,6 +224,46 @@ final class DomainAllowlist {
   /// The normalised entries, in declaration order.
   List<String> get patterns => [for (final p in _patterns) '$p'];
 
+  /// Whether no host is allowed.
+  bool get isEmpty => _patterns.isEmpty;
+
+  /// The allowlist of a file whose URL carries a plugin secret
+  /// (add-librivox-debrid design D11): only those of these patterns that
+  /// lie under [url]'s own registrable domain (eTLD+1, pinned Public Suffix
+  /// List snapshot), in their order. It only ever REMOVES entries: a kept
+  /// entry is the same object (an exact entry stays exact, a wildcard keeps
+  /// its one-label rule), and nothing is added or widened.
+  ///
+  /// An entry lies under the domain when the registrable domain of its host
+  /// (the part after `*.` for a wildcard) equals [url]'s. Every host such an
+  /// entry matches is then inside that domain, because a wildcard on a
+  /// public suffix is refused by [DomainPattern.parse].
+  ///
+  /// A URL host with no registrable domain (an IP literal, `localhost`, a
+  /// public suffix itself, a name that does not normalise) keeps only an
+  /// exact entry equal to that host, never a wildcard. The result may be
+  /// empty ([isEmpty]): the caller then refuses the transfer before any
+  /// request.
+  DomainAllowlist narrowedToDomainOf(Uri url) {
+    final String host;
+    try {
+      host = Uri.decodeComponent(url.host);
+    } on FormatException {
+      return none;
+    }
+    final normalized = normalizeHostName(host);
+    if (normalized == null) return none;
+    final domain = registrableDomain(normalized);
+    final kept = [
+      for (final p in _patterns)
+        if (domain == null
+            ? !p.isWildcard && p.host == normalized
+            : registrableDomain(p.host) == domain)
+          p,
+    ];
+    return kept.length == _patterns.length ? this : DomainAllowlist._(kept);
+  }
+
   /// Every problem with [patterns] as `manifest.invalid-permission` errors,
   /// named by field path `[field][i]` and the entry as written.
   static List<PackageError> validate(

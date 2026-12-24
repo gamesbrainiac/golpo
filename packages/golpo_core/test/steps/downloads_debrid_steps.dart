@@ -1,7 +1,8 @@
 /// Step definitions for the `@domain` scenarios of the downloads delta of
 /// `add-librivox-debrid` (the "Preparing download" rules, files whose address
 /// carries a secret, and a refresh that changes a file's domain). The
-/// preparing rules (DBR-202) and the domain change (DBR-205) are real; every step of a still-deferred
+/// preparing rules (DBR-202), the domain change (DBR-205) and the secret-URL
+/// redirects (DBR-204) are real; every step of a still-deferred
 /// scenario fails until the task named by its `@wip` tag (DBR-204 to
 /// DBR-207) implements it.
 library;
@@ -9,11 +10,13 @@ library;
 import 'dart:async';
 
 import 'package:golpo_core/acquisition/testing.dart';
+import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/secure_transfer_fakes.dart';
 import 'downloads_steps.dart' show downloadsRigKey;
 import 'registry.dart';
 
@@ -91,13 +94,87 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
       },
     );
 
-  // secret-urls.feature (DBR-204, DBR-206, DBR-207)
-  pending('a file URL on {string} carries the registered key of {string}');
-  pending('that URL redirects to {string}');
-  pending('the hop is refused with {string}');
-  pending('no request reaches {string}');
-  pending('the file fails as for any refused redirect');
-  pending('the hop is followed');
+  // secret-urls.feature, redirects (DBR-204): the manager over the fake
+  // engine gives the marked file its narrowed allowlist; each redirect hop
+  // is then put to the production policy (scripted DNS, recording
+  // connector), as every engine does before it sends anything.
+  registry
+    ..define('a file URL on {string} carries the registered key of {string}', (
+      ctx,
+      args,
+    ) async {
+      final rig = DownloadManagerRig(allowlist: _debridNetwork);
+      addTearDown(rig.close);
+      ctx[downloadsRigKey] = rig;
+      final url = Uri.https(args[0]! as String, '/dl/f1.mp3', {
+        'token': _secretKey,
+        'file_id': '1',
+      });
+      // What the gateway does at acceptance with the plugin's registry
+      // (proved with the real registry in golpo_plugin_host's
+      // `test/gateway/secret_url_mark_test.dart`).
+      final descriptor = DownloadDescriptor(
+        files: [
+          DownloadFile(url: url, sizeBytes: 1000, mimeType: 'audio/mpeg'),
+        ],
+      ).markSecretBearingFiles((u) => '$u'.contains(_secretKey));
+      await rig.enqueue(_secretTitle, descriptor: descriptor);
+      final w = _SecretWorld(rig.engine.started.single);
+      ctx.state[_secretWorldKey] = w;
+      expect(w.request.url, url);
+    })
+    ..define('that URL redirects to {string}', (ctx, args) async {
+      final w = _secret(ctx);
+      w.target = Uri.https(args[0]! as String, '/dl/f1.mp3');
+      w.decision = await w.policy.check(w.request, w.target!, hop: 1);
+    })
+    ..define('the hop is refused with {string}', (ctx, args) {
+      final w = _secret(ctx);
+      final decision = w.decision;
+      expect(decision, isA<ConnectionRefused>());
+      // The download engines' wording of the fetch code `domain-not-allowed`.
+      expect(args[0], 'domain-not-allowed');
+      expect(
+        (decision! as ConnectionRefused).reason,
+        "a host not on the plugin's allowlist",
+      );
+      // The plugin's whole allowlist would have let it through: the
+      // narrowing is what refused it.
+      final whole = TransferRequest(
+        entryId: w.request.entryId,
+        ordinal: w.request.ordinal,
+        url: w.request.url,
+        partFile: w.request.partFile,
+        expectedBytes: w.request.expectedBytes,
+        allowlist: DomainAllowlist.parse(_debridNetwork),
+      );
+      expect(SecureTransferPolicy.urlRefusal(whole, w.target!), isNull);
+    })
+    ..define('no request reaches {string}', (ctx, args) {
+      final w = _secret(ctx);
+      expect(w.resolver.lookups, isNot(contains(args[0])));
+      expect(w.connector.connected, isEmpty);
+    })
+    ..define('the file fails as for any refused redirect', (ctx, args) async {
+      final w = _secret(ctx);
+      final rig = _domainRig(ctx);
+      // What an engine reports for a refused hop.
+      rig.engine.fail(w.request.id, TransferFailureKind.unsafeLink);
+      await rig.settle();
+      final record = (await rig.store.find(rig.idOf(_secretTitle)))!;
+      expect(record.files.single.state, DownloadFileState.failed);
+      expect(record.files.single.errorCode, 'unsafe-link');
+      expect('${record.entry.stateReason}', isNot(contains(_secretKey)));
+    })
+    ..define('the hop is followed', (ctx, args) {
+      final w = _secret(ctx);
+      final decision = w.decision;
+      expect(decision, isA<PinnedConnectionAllowed>());
+      expect((decision! as PinnedConnectionAllowed).host, w.target!.host);
+      expect(w.resolver.lookups, [w.target!.host]);
+    });
+
+  // secret-urls.feature (DBR-206, DBR-207)
   pending('a download whose file URLs carry a token');
   pending('the download is handed to the library');
   pending("no URL of it remains in the manager's memory");
@@ -203,6 +280,41 @@ DownloadDescriptor _fiveFilesOn(String host) => DownloadDescriptor(
 );
 
 _PrepWorld _prep(ScenarioContext ctx) => ctx.state[_prepKey]! as _PrepWorld;
+
+/// The test key of the secret-URL scenarios (never a real key).
+const _secretKey = 'TEST-KEY';
+const _secretTitle = 'Beacon';
+const _secretWorldKey = 'downloads.debrid.secretUrl';
+
+/// The LibriVox debrid allowlist of design D8.
+const _debridNetwork = [
+  'librivox.org',
+  'archive.org',
+  '*.archive.org',
+  'api.torbox.app',
+  'www.premiumize.me',
+  '*.energycdn.com',
+  '*.weur.tb-cdn.st',
+];
+
+_SecretWorld _secret(ScenarioContext ctx) =>
+    ctx.state[_secretWorldKey]! as _SecretWorld;
+
+/// The started request of a marked file and the production policy its
+/// redirect hops are put to.
+final class _SecretWorld {
+  _SecretWorld(this.request);
+
+  final TransferRequest request;
+  final resolver = ScriptedResolver();
+  final connector = RecordingConnector(1);
+  late final policy = SecureTransferPolicy(
+    resolver: resolver,
+    connector: connector,
+  );
+  Uri? target;
+  ConnectionDecision? decision;
+}
 
 /// An [AcquisitionEnqueuer] of one title over a scripted `getDownload`.
 final class _PrepWorld {

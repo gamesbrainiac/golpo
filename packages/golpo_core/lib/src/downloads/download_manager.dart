@@ -926,6 +926,14 @@ final class DownloadManager {
     }
     if (await _refreshBeforeStart(entry, entryPatch)) return;
     final source = descriptor.files[file.ordinal];
+    // A URL carrying a plugin secret (marked by the gateway) goes only to the
+    // plugin's hosts under its own registrable domain, on every hop
+    // (add-librivox-debrid design D11); an unmarked URL keeps the plugin's
+    // whole allowlist. Every engine checks each hop against this list.
+    final pluginAllowlist = _allowlistFor(entry.pluginId);
+    final allowlist = source.secretBearing
+        ? pluginAllowlist.narrowedToDomainOf(source.url)
+        : pluginAllowlist;
     // Built before anything is written, so a failing allowlist lookup leaves
     // the rows untouched.
     final request = TransferRequest(
@@ -939,7 +947,7 @@ final class DownloadManager {
           unknownSizeAllowed(entry, descriptor.files.length, file.sizeBytes)
           ? DownloadLimits.maxUnknownSizeBytes
           : null,
-      allowlist: _allowlistFor(entry.pluginId),
+      allowlist: allowlist,
       offset: file.bytesDone,
       headers: source.headers,
       etag: file.etag,
@@ -975,6 +983,15 @@ final class DownloadManager {
     // `start` runs after this step in the lane and finds the transfer.
     _work[entry.id] = transfer;
     _transfers[request.id] = transfer;
+    if (source.secretBearing && allowlist.isEmpty) {
+      // No plugin pattern lies under the URL's domain: refused before any
+      // request, as a refused link (never a URL in the code or the rows).
+      await _failTransfer(
+        transfer,
+        transferFailureCode(TransferFailureKind.unsafeLink),
+      );
+      return;
+    }
     try {
       await _engine.start(request);
     } on Object {

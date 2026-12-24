@@ -2,7 +2,6 @@
 Feature: Files whose address carries a secret
   A link that holds the plugin's key goes only to that provider's hosts, is kept only as long as needed, and never shows in a log or on a screen.
 
-  @wip @DBR-204
   Scenario: Redirect off the provider's hosts refused
     Given a download manager with a fake transfer engine
     And a file URL on "nexus-1.weur.tb-cdn.st" carries the registered key of "LibriVox"
@@ -11,7 +10,6 @@ Feature: Files whose address carries a secret
     And no request reaches "archive.org"
     And the file fails as for any refused redirect
 
-  @wip @DBR-204
   Scenario: Redirect within the provider's hosts followed
     Given a download manager with a fake transfer engine
     And a file URL on "nexus-1.weur.tb-cdn.st" carries the registered key of "LibriVox"

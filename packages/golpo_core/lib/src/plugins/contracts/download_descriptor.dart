@@ -185,6 +185,7 @@ final class DownloadFile {
     String? sha256,
     Map<String, String> headers = const {},
     List<int>? iv,
+    bool secretBearing = false,
   }) => DownloadFile._(
     url,
     sizeBytes,
@@ -192,6 +193,7 @@ final class DownloadFile {
     sha256,
     Map.unmodifiable(headers),
     iv == null ? null : _frozenBytes(iv),
+    secretBearing,
   );
 
   DownloadFile._(
@@ -201,7 +203,21 @@ final class DownloadFile {
     this.sha256,
     this.headers,
     this.iv,
+    this.secretBearing,
   );
+
+  /// Whether [url] contains a value registered as a secret of the plugin
+  /// (add-librivox-debrid design D11). Set by the plugin host's gateway when
+  /// it accepts the descriptor, never by a plugin (the descriptor reader
+  /// always leaves it false). A marked file is transferred with its
+  /// allowlist narrowed to the patterns under [url]'s registrable domain
+  /// (`DomainAllowlist.narrowedToDomainOf`). Held in memory only.
+  final bool secretBearing;
+
+  /// This file with [secretBearing] set; every other field is the same.
+  DownloadFile markedSecretBearing() => secretBearing
+      ? this
+      : DownloadFile._(url, sizeBytes, mimeType, sha256, headers, iv, true);
 
   /// HTTPS on the plugin's allowlist, normalised host, no fragment. May
   /// carry signed query tokens: treat as secret in logs.
@@ -231,7 +247,8 @@ final class DownloadFile {
       other.mimeType == mimeType &&
       other.sha256 == sha256 &&
       mapsEqual(other.headers, headers) &&
-      bytesEqual(other.iv, iv);
+      bytesEqual(other.iv, iv) &&
+      other.secretBearing == secretBearing;
 
   @override
   int get hashCode => Object.hash(url, sizeBytes, mimeType, sha256);
@@ -318,6 +335,30 @@ final class DownloadDescriptor {
   String toString() =>
       'DownloadDescriptor(${files.length} files, '
       '${contentKey?.scheme.wireName ?? 'plain'})';
+
+  /// This descriptor with every file whose URL [carriesSecret] marked
+  /// [DownloadFile.secretBearing] (add-librivox-debrid design D11). A file
+  /// already marked stays marked; nothing is ever unmarked. Returns this
+  /// descriptor itself when no file changes.
+  DownloadDescriptor markSecretBearingFiles(
+    bool Function(Uri url) carriesSecret,
+  ) {
+    final marked = [
+      for (final f in files)
+        f.secretBearing || !carriesSecret(f.url) ? f : f.markedSecretBearing(),
+    ];
+    var changed = false;
+    for (var i = 0; i < files.length; i++) {
+      if (!identical(marked[i], files[i])) changed = true;
+    }
+    if (!changed) return this;
+    return DownloadDescriptor._(
+      List.unmodifiable(marked),
+      chapters,
+      contentKey,
+      expiresAt,
+    );
+  }
 }
 
 /// Request headers a descriptor may not ask for (lower case), besides every

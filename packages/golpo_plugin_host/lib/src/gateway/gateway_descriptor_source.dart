@@ -114,6 +114,8 @@ final class GatewayDescriptorSource implements DescriptorSource {
         textDescriptorToDownload(
           value,
           offeredSizeBytes: meta.offeredSizeBytes,
+        ).markSecretBearingFiles(
+          (url) => _gateway.urlCarriesSecret(entry.pluginId, url),
         ),
       ),
       GatewayFailure(:final error) => DescriptorFetchFailed(
@@ -150,6 +152,8 @@ final class GatewayTextDescriptorPort implements TextDescriptorPort {
         textDescriptorToDownload(
           value,
           offeredSizeBytes: choice.offeredSizeBytes,
+        ).markSecretBearingFiles(
+          (url) => _gateway.urlCarriesSecret(choice.pluginId, url),
         ),
       ),
       GatewayFailure(:final error) => StartDescriptorFailed(

@@ -208,7 +208,8 @@ final class FakeFreeSpace implements DownloadFreeSpaceProbe {
 /// `downloadsRoot` puts the part files in a real directory, `fileRemover`
 /// replaces the recording remover, and `keyVault`
 /// gives the manager a content-key vault (task 3.9); `audiobookHandler`
-/// replaces the recording audiobook handler (task 3.14).
+/// replaces the recording audiobook handler (task 3.14). `allowlist` is
+/// every plugin's network allowlist (default: [rigFileHost] only).
 final class DownloadManagerRig {
   DownloadManagerRig({
     FakeClock? clock,
@@ -223,6 +224,7 @@ final class DownloadManagerRig {
     ImportFileSystem? fileSystem,
     HandoffHandler? audiobookHandler,
     HandoffHandler? textHandler,
+    List<String>? allowlist,
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
        finisher = finisher ?? StubFileFinisher(),
        freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes),
@@ -245,7 +247,7 @@ final class DownloadManagerRig {
       paths: DownloadPaths(downloadsRoot),
       finisher: this.finisher,
       handoff: registry,
-      allowlistFor: (_) => DomainAllowlist.parse([rigFileHost]),
+      allowlistFor: (_) => DomainAllowlist.parse(allowlist ?? [rigFileHost]),
       descriptorLookup: (entry) async {
         descriptorLookups++;
         return await descriptorLookup?.call(entry) ??

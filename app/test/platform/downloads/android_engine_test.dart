@@ -42,13 +42,14 @@ TransferRequest _request({
   String? etag = '"v1"',
   int offset = 0,
   int? maxBytesWhenUnknown,
+  DomainAllowlist? allowlist,
 }) => TransferRequest(
   entryId: entryId,
   ordinal: ordinal,
   url: Uri.parse(url),
   partFile: partFile ?? _paths.partFile(entryId, ordinal),
   expectedBytes: expectedBytes,
-  allowlist: _allowlist,
+  allowlist: allowlist ?? _allowlist,
   headers: headers,
   etag: etag,
   offset: offset,
@@ -102,6 +103,21 @@ void main() {
   Future<void> settle() => Future<void>.delayed(Duration.zero);
 
   group('start', () {
+    test('a secret-bearing file sends only its narrowed allowlist (the '
+        'engine checks every hop against it)', () async {
+      const url = 'https://nexus-1.weur.tb-cdn.st/dl/f1.mp3?token=TEST-KEY';
+      final narrowed = DomainAllowlist.parse(const [
+        'archive.org',
+        '*.archive.org',
+        'api.torbox.app',
+        '*.energycdn.com',
+        '*.weur.tb-cdn.st',
+      ]).narrowedToDomainOf(Uri.parse(url));
+      await engine.start(_request(url: url, allowlist: narrowed));
+      final args = calls.single.arguments as Map;
+      expect(args['allowlist'], ['*.weur.tb-cdn.st']);
+    });
+
     test('sends the validated request with the checked host', () async {
       await engine.start(_request(offset: 400));
       final call = calls.single;

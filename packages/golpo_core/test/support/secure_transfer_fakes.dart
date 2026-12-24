@@ -132,3 +132,56 @@ final class LoopbackStandInPolicy implements TransferConnectionPolicy {
     return decision;
   }
 }
+
+/// TEST ONLY: lets each loopback fake range server stand in for a named
+/// HTTPS host. Every hop is first put to the production URL rules
+/// ([SecureTransferPolicy.urlRefusal]: https, no userinfo, port 443, no
+/// address literal, on the REQUEST's allowlist) as if it went to
+/// `https://<name><path>?<query>`; only when those pass does a stand-in hop
+/// connect (plain HTTP to loopback). Targets that are no stand-in go to the
+/// production [inner] policy. So the allowlist a transfer carries (narrowed
+/// or not) decides every hop exactly as in production. Never use this
+/// outside tests.
+final class NamedStandInPolicy implements TransferConnectionPolicy {
+  NamedStandInPolicy(this.names, this.inner);
+
+  /// Stand-in server base URL to the host name it plays.
+  final Map<Uri, String> names;
+  final TransferConnectionPolicy inner;
+
+  /// Every check: (the URL as checked, hop, decision).
+  final List<({Uri checked, int hop, ConnectionDecision decision})> checks = [];
+
+  /// The named HTTPS URL [target] stands for, or null when it is no
+  /// stand-in.
+  Uri? named(Uri target) {
+    for (final MapEntry(key: base, value: name) in names.entries) {
+      if (base.scheme == target.scheme &&
+          base.host == target.host &&
+          base.port == target.port) {
+        return target.replace(scheme: 'https', host: name, port: 443);
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<ConnectionDecision> check(
+    TransferRequest request,
+    Uri target, {
+    required int hop,
+  }) async {
+    final logical = named(target);
+    final ConnectionDecision decision;
+    if (logical == null) {
+      decision = await inner.check(request, target, hop: hop);
+    } else {
+      final refusal = SecureTransferPolicy.urlRefusal(request, logical);
+      decision = refusal == null
+          ? const ConnectionAllowed()
+          : ConnectionRefused(refusal);
+    }
+    checks.add((checked: logical ?? target, hop: hop, decision: decision));
+    return decision;
+  }
+}
