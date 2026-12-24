@@ -23,6 +23,39 @@ export interface Config {
   contentSecret: Buffer | null;
   /** Folder with the built reference plugin package (`scripts/build-plugin.sh`), from MOCK_STORE_PLUGIN_DIR. */
   pluginDir: string;
+  /**
+   * Fixtures mode (src/fixtures.ts), from MOCK_STORE_FIXTURES=1; null (the default) means off. HTTPS only, and
+   * its certificate for the fixture host names must be given explicitly: there is no default file.
+   */
+  fixtures: FixturesConfig | null;
+}
+
+export interface FixturesConfig {
+  /** Folder of recorded fixtures (MOCK_STORE_FIXTURES_DIR, default the LibriVox plugin's `fixtures/`). */
+  dir: string;
+  /** Certificate (PEM) for exactly the fixture host names, and its key (MOCK_STORE_FIXTURES_TLS_CERT, _KEY). */
+  certFile: string;
+  keyFile: string;
+}
+
+export const DEFAULT_FIXTURES_DIR = join(packageDir, '..', '..', 'plugins', 'org.golpo.librivox', 'fixtures');
+
+function fixturesFromEnv(env: Readonly<Record<string, string | undefined>>, insecure: boolean): FixturesConfig | null {
+  const flag = env['MOCK_STORE_FIXTURES'] ?? '';
+  const cert = env['MOCK_STORE_FIXTURES_TLS_CERT'] || null;
+  const key = env['MOCK_STORE_FIXTURES_TLS_KEY'] || null;
+  if (flag !== '' && flag !== '0' && flag !== '1') throw new Error(`MOCK_STORE_FIXTURES must be 1 or unset, got ${JSON.stringify(flag)}`);
+  if (flag !== '1') {
+    if (cert !== null || key !== null || env['MOCK_STORE_FIXTURES_DIR']) {
+      throw new Error('MOCK_STORE_FIXTURES_TLS_CERT, _KEY and _DIR need MOCK_STORE_FIXTURES=1');
+    }
+    return null;
+  }
+  if (insecure) throw new Error('MOCK_STORE_FIXTURES=1 cannot be combined with MOCK_STORE_INSECURE_HTTP=1 (fixtures mode is HTTPS only)');
+  if (cert === null || key === null) {
+    throw new Error('MOCK_STORE_FIXTURES=1 needs MOCK_STORE_FIXTURES_TLS_CERT and MOCK_STORE_FIXTURES_TLS_KEY (a certificate for exactly the fixture host names)');
+  }
+  return { dir: env['MOCK_STORE_FIXTURES_DIR'] || DEFAULT_FIXTURES_DIR, certFile: cert, keyFile: key };
 }
 
 export const DEFAULT_HOST = '127.0.0.1';
@@ -61,5 +94,6 @@ export function configFromEnv(env: Readonly<Record<string, string | undefined>> 
     tlsKeyFile: insecure ? null : (key ?? DEFAULT_TLS_KEY_FILE),
     pluginDir: env['MOCK_STORE_PLUGIN_DIR'] || DEFAULT_PLUGIN_DIR,
     contentSecret: env['MOCK_STORE_CONTENT_SECRET'] ? parseContentSecret(env['MOCK_STORE_CONTENT_SECRET']) : null,
+    fixtures: fixturesFromEnv(env, insecure),
   };
 }

@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { createApp } from './app.ts';
 import { configFromEnv, packageDir } from './config.ts';
+import { FIXTURE_HOSTS } from './fixtures.ts';
 import { stalePackageReason } from './plugin-package.ts';
 
 /** Starts the service from the environment and stops it gracefully on SIGINT or SIGTERM. */
@@ -9,6 +10,9 @@ async function main(): Promise<void> {
   const app = createApp({ ...config, log: (line) => console.log(`${new Date().toISOString()} ${line}`) });
   const { url } = await app.listen();
   console.log(`Golpo mock store (test fixture, never deploy publicly) listening on ${url}`);
+  if (app.fixtures !== null) {
+    console.log(`fixtures mode (development only): ${app.fixtures.size} recorded answers for ${FIXTURE_HOSTS.join(', ')}`);
+  }
   if (config.controlToken === null) {
     console.log('admin interface disabled: set MOCK_STORE_CONTROL_TOKEN to enable it');
   }

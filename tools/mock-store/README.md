@@ -112,6 +112,10 @@ make mock-store-down   # stops and removes whichever of the two is running; succ
 | `MOCK_STORE_PLUGIN_DIR` | `plugin-dist/` next to this file | Folder with the built reference plugin package, see Plugin package. |
 | `MOCK_STORE_MAX_BODY_BYTES` | `1048576` | Largest accepted request body (413 above it). |
 | `MOCK_STORE_CONTENT_SECRET` | random per process | Master secret of content protection: 64 to 256 hex digits (32 to 128 bytes). Set it for reproducible keys, IVs and digests; never logged. See Content protection. |
+| `MOCK_STORE_FIXTURES` | unset | `1` turns on fixtures mode (recorded LibriVox and archive.org answers, see Fixtures mode). HTTPS only. |
+| `MOCK_STORE_FIXTURES_TLS_CERT` | none (required in fixtures mode) | Certificate (PEM) for exactly `librivox.org`, `archive.org` and `dn720001.ca.archive.org`; anything else is refused at startup. |
+| `MOCK_STORE_FIXTURES_TLS_KEY` | none (required in fixtures mode) | Its private key (PEM). |
+| `MOCK_STORE_FIXTURES_DIR` | `plugins/org.golpo.librivox/fixtures/` | Folder of recorded fixtures (SDK fixture format 1). |
 
 ## TLS and the development CA
 
@@ -149,6 +153,46 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 The development name is `mock-store.golpo.test` (also `localhost`). The server certificate lists exactly those names and is signed by the development CA
 (`tools/mock-store/pki/ca.pem`, see TLS). The name does not resolve by itself: the environment provides name
 resolution (see Reaching it from a device); `curl --resolve mock-store.golpo.test:8443:127.0.0.1` does it for one call.
+
+## Fixtures mode (task 6.3, REF-603; development only)
+
+With `MOCK_STORE_FIXTURES=1` the same listener also answers, over TLS, for the recorded LibriVox host names
+`librivox.org`, `archive.org` and `dn720001.ca.archive.org` (exactly the DNS responder's fixture names and
+`devFixtureHosts` in `dev_hosts.dart`; `test/fixtures-mode.test.ts` keeps the lists equal), so the LibriVox
+journey can run with no outside network. Off by default; it never serves plain HTTP.
+
+- **Routing**: the certificate is chosen by the TLS server name (SNI): a fixture name gets the fixtures
+  certificate, every other name the store's. A request is answered from the fixtures when its `Host` is a fixture
+  name; the `Host` and the server name must then be the same, otherwise `421 misdirected-request` (a connection
+  opened for one site is never answered as another). Store routes are unchanged.
+- **What is served**: the LibriVox plugin's own recorded fixtures (`plugins/org.golpo.librivox/fixtures/*.json`,
+  read in place, not copied; the `debrid/` subfolder is not loaded). They were recorded on 2026-12-10 and trimmed,
+  with every header but `content-type`, `location` and `retry-after` dropped (see that folder's README); no
+  cookie, token or e-mail address is in them (checked by the test). Matching is by host, path and the query as a set.
+  The first recorded response for a request always answers. A request recorded only as an `offline` failure is
+  answered by closing the connection. Anything unrecorded is `404`; any method but GET and HEAD is `405`.
+- **Audio**: short silent MP3s (5 s, 64 kbps mono, about 40 KB) generated in memory by `src/catalogue/audio.ts`;
+  no real recording is served. Archive metadata (`/metadata/<id>`) is served with each sized `.mp3` entry's
+  `size` replaced by the size of the MP3 served for it (the host checks sizes); an entry without a size stays
+  without one. `archive.org/download/<id>/<file>` answers `302` to `dn720001.ca.archive.org/0/items/<id>/<file>`
+  (the recorded Dracula redirect is kept as recorded), which serves the MP3 with byte ranges.
+- **Certificate**: `MOCK_STORE_FIXTURES_TLS_CERT` and `_KEY` must be given; there is no default file. The
+  certificate must be an end-entity certificate naming exactly the three names above (DNS names only); any other
+  name, a wildcard, an IP address or a CA certificate is refused at startup. **How a developer obtains this
+  certificate is not settled yet**: the development CA of `pki/gen.sh` is name-constrained to `golpo.test` and
+  `localhost` and cannot issue it, and no fixtures CA exists. Until that is decided, fixtures mode is exercised
+  only by `test/fixtures-mode.test.ts`, with a throwaway self-signed certificate made in a temporary folder.
+- **Container**: the image holds no plugin fixtures; a podman run in fixtures mode would need the fixtures folder
+  and the certificate mounted read-only (not set up yet).
+
+```sh
+cd tools/mock-store && npm test -- fixtures-mode
+# plain Node, given a certificate for the three names (see above):
+MOCK_STORE_FIXTURES=1 MOCK_STORE_FIXTURES_TLS_CERT=<cert.pem> MOCK_STORE_FIXTURES_TLS_KEY=<key.pem> make mock-store-node
+curl -s --cacert <its CA> --resolve librivox.org:8443:127.0.0.1 \
+  'https://librivox.org:8443/api/feed/audiobooks?format=json&extended=1&limit=20&title=dracula'
+make mock-store-node-stop
+```
 
 ## Endpoints so far
 

@@ -1,3 +1,4 @@
+import { X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http';
@@ -5,9 +6,13 @@ import { createServer as createSecureServer } from 'node:https';
 import type { Server as HttpsServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
+import { createSecureContext } from 'node:tls';
+import type { SecureContext, TLSSocket } from 'node:tls';
 import { configFromEnv, packageDir } from './config.ts';
 import type { Config } from './config.ts';
 import { ContentProtection } from './content/index.ts';
+import { FIXTURE_HOSTS, isFixtureHost, loadFixtures, serveFixture } from './fixtures.ts';
+import type { FixtureSet } from './fixtures.ts';
 import { applyApiFaults } from './http/api-faults.ts';
 import { HttpError, errorBody } from './http/errors.ts';
 import { sendJson } from './http/json.ts';
@@ -39,6 +44,8 @@ export interface RunningApp {
 export interface App {
   readonly server: HttpServer | HttpsServer;
   readonly service: Service;
+  /** The recorded answers of fixtures mode, or null when it is off. */
+  readonly fixtures: FixtureSet | null;
   /** Restores the state to the seed and clears everything a test changed (in-process twin of POST /admin/reset). */
   reset(): void;
   listen(): Promise<RunningApp>;
@@ -60,6 +67,27 @@ function readPem(label: string, file: string): Buffer {
       `cannot read the TLS ${label} ${file} (${reason}); generate the development PKI with "sh tools/mock-store/pki/gen.sh" ` +
         'or set MOCK_STORE_TLS_CERT and MOCK_STORE_TLS_KEY (MOCK_STORE_INSECURE_HTTP=1 opts in to plain HTTP for tests)',
     );
+  }
+}
+
+/**
+ * Checks the fixtures-mode certificate: an end-entity certificate whose names are EXACTLY the fixture host
+ * names (DNS names only: no other name, no wildcard, no IP address). Anything else is refused at startup, so
+ * fixtures mode can never present a certificate for a name it does not serve.
+ */
+export function checkFixturesCertificate(pem: Buffer, file: string): void {
+  let cert: X509Certificate;
+  try {
+    cert = new X509Certificate(pem);
+  } catch {
+    throw new Error(`the fixtures certificate ${file} is not a PEM certificate`);
+  }
+  if (cert.ca) throw new Error(`the fixtures certificate ${file} is a CA certificate; give the server certificate`);
+  const names = (cert.subjectAltName ?? '').split(',').map((n) => n.trim()).filter((n) => n !== '');
+  const dns = names.filter((n) => n.startsWith('DNS:')).map((n) => n.slice(4).toLowerCase());
+  const expected = [...FIXTURE_HOSTS].sort();
+  if (dns.length !== names.length || JSON.stringify([...dns].sort()) !== JSON.stringify(expected)) {
+    throw new Error(`the fixtures certificate ${file} must name exactly ${expected.join(', ')} (DNS names only), it names: ${names.join(', ') || 'nothing'}`);
   }
 }
 
@@ -89,6 +117,16 @@ export function createApp(options: AppOptions = {}): App {
     throw new Error('tlsCertFile and tlsKeyFile must be set together');
   }
   const tls = certFile !== null && keyFile !== null;
+  // Fixtures mode: a second certificate, chosen by SNI for the fixture host names only.
+  let fixtures: FixtureSet | null = null;
+  let fixturesContext: SecureContext | null = null;
+  if (config.fixtures !== null) {
+    if (!tls) throw new Error('fixtures mode needs HTTPS (tlsCertFile and tlsKeyFile); it never serves plain HTTP');
+    const cert = readPem('fixtures certificate', config.fixtures.certFile);
+    checkFixturesCertificate(cert, config.fixtures.certFile);
+    fixturesContext = createSecureContext({ cert, key: readPem('fixtures private key', config.fixtures.keyFile), minVersion: 'TLSv1.2' });
+    fixtures = loadFixtures(config.fixtures.dir);
+  }
   const server: HttpServer | HttpsServer = tls
     ? createSecureServer(
         {
@@ -96,6 +134,12 @@ export function createApp(options: AppOptions = {}): App {
           key: readPem('private key', keyFile),
           minVersion: 'TLSv1.2',
           ALPNProtocols: ['http/1.1'],
+          ...(fixturesContext !== null
+            ? {
+                SNICallback: (name: string, cb: (err: Error | null, ctx?: SecureContext) => void) =>
+                  cb(null, isFixtureHost(name) ? (fixturesContext ?? undefined) : undefined),
+              }
+            : {}),
         },
         onRequest,
       )
@@ -110,6 +154,20 @@ export function createApp(options: AppOptions = {}): App {
     try {
       const url = new URL(req.url ?? '/', 'http://mock-store.invalid');
       pathname = url.pathname;
+      if (fixtures !== null) {
+        // The Host header and the TLS server name must agree whenever either is a fixture name, so a
+        // connection made for one site can never be answered as another (RFC 9110 421).
+        const host = (req.headers.host ?? '').toLowerCase().replace(/:\d+$/, '');
+        const servername = (req.socket as TLSSocket).servername || '';
+        if (isFixtureHost(host) || isFixtureHost(servername)) {
+          pathname = `${host}${pathname}`;
+          if (host !== servername.toLowerCase()) {
+            throw new HttpError(421, 'misdirected-request', 'the Host header does not match the TLS server name');
+          }
+          serveFixture(fixtures, req, res, host);
+          return;
+        }
+      }
       const { handler, params } = router.match(req.method ?? 'GET', pathname);
       await applyApiFaults(store, req, pathname);
       await handler({ req, res, url, params });
@@ -138,6 +196,7 @@ export function createApp(options: AppOptions = {}): App {
   return {
     server,
     service,
+    fixtures,
     reset: () => store.reset(),
     listen: () =>
       new Promise((resolve, reject) => {
