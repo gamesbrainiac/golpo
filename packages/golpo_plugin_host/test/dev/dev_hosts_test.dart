@@ -283,8 +283,8 @@ void main() {
       );
     });
 
-    test('a client that did not ask for development hosts (package fetcher, '
-        'cover fetcher) refuses as before', () async {
+    test('a client that did not ask for development hosts (cover fetcher, '
+        'repository resolver) refuses as before', () async {
       h.resolver.answer(_store, [_emulator]);
       await expectLater(
         get(client(developmentHosts: false), 'https://$_store/hello'),

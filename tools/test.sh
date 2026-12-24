@@ -39,14 +39,18 @@ else
   status=1
 fi
 
-# Development hosts (add-reference-plugins task 4.14): the development-host
-# tests and the secure client's own tests again with GOLPO_DEV_HOSTS on, so
+# Development hosts (add-reference-plugins tasks 4.14, 4.18): the
+# development-host tests and the secure client's and package fetcher's own
+# tests again with GOLPO_DEV_HOSTS on, so
 # the exemption's positive path is gated and every protection is proved
 # with it compiled in, for hosts not on its list. No build target sets this
 # define; this test run is the only place in the repository that does.
 if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
   dart_cmd -DGOLPO_DEV_HOSTS=true test --compiler=source \
     test/dev/dev_hosts_test.dart \
+    test/dev/dev_package_fetch_test.dart \
+    test/install/package_fetch_test.dart \
+    test/install/manifest_link_fetch_test.dart \
     test/services/secure_http_client_test.dart \
     test/security/network_policy_test.dart); then
   echo "golpo_plugin_host development hosts (GOLPO_DEV_HOSTS=true): PASS"

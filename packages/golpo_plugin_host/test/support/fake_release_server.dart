@@ -107,11 +107,15 @@ final class FakeReleaseServer {
       });
 
   /// A package fetcher wired to this server (fake DNS, the recording
-  /// connector, the TEST ONLY CA).
+  /// connector, the TEST ONLY CA), carrying the harness's development-host
+  /// settings ([harnessDevHosts]): in a `-DGOLPO_DEV_HOSTS=true` run every
+  /// fetcher test also proves its rule with the development path compiled
+  /// in, for hosts that are not on its list.
   PackageFetcher fetcher() => PackageFetcher(
     resolver: harness.resolver,
     connector: harness.connector,
     trustedRootsForTesting: testCaContext(),
+    developmentHostsForTesting: harnessDevHosts(),
   );
 
   /// Serves the "latest release" document of `<owner>/<repo>` at

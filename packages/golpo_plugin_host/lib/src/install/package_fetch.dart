@@ -35,6 +35,18 @@
 /// Errors are [PackageFetchException]s with a fixed, plain [userMessage];
 /// their [PackageFetchException.detail] names at most a host and a status,
 /// never a path, query string or header.
+///
+/// ## Development hosts
+///
+/// Every hop's client is made with `developmentHosts: true`
+/// (add-reference-plugins D9, task 4.18), so link installs from the mock
+/// store work in development builds. That has no effect at all unless the
+/// build defines `GOLPO_DEV_HOSTS`, which no store or release target does
+/// (see `services/dev_hosts.dart`); then, for the fixed development names
+/// only, the client trusts the development CA alone and accepts the one
+/// configured non-public address. Every rule above still applies to every
+/// hop, and trust still comes only from the hash and signature checks of
+/// the installer: a development host never raises it.
 library;
 
 import 'dart:async';
@@ -45,6 +57,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/net_io.dart';
 
 import '../policy.dart';
+import '../services/dev_hosts.dart' show DevHostOverrides;
 import '../services/secure_http_client.dart';
 import 'install_source.dart';
 import 'update_check_store.dart' show usableValidator;
@@ -115,17 +128,23 @@ final class PackageFetchException implements Exception {
 final class PackageFetcher {
   /// [trustedRootsForTesting] exists for tests with a throwaway CA only
   /// (see [SecureHttpClient]); production code never passes it.
+  /// [developmentHostsForTesting] replaces the development defines in tests
+  /// (see [SecureHttpClient]); it is ignored without `GOLPO_DEV_HOSTS`, and
+  /// production code never passes it.
   PackageFetcher({
     this._resolver = const SystemHostResolver(),
     this._connector = const SystemPinnedConnector(),
     this._timeouts = const SecureHttpTimeouts(),
     SecurityContext? trustedRootsForTesting,
-  }) : _roots = trustedRootsForTesting;
+    DevHostOverrides? developmentHostsForTesting,
+  }) : _roots = trustedRootsForTesting,
+       _devOverrides = developmentHostsForTesting;
 
   final HostResolver _resolver;
   final PinnedConnector _connector;
   final SecureHttpTimeouts _timeouts;
   final SecurityContext? _roots;
+  final DevHostOverrides? _devOverrides;
 
   /// The package at [url] as a single-subscription stream. Nothing is
   /// requested until it is listened to; cancelling the subscription aborts
@@ -324,6 +343,10 @@ final class PackageFetcher {
     connector: _connector,
     timeouts: _timeouts,
     trustedRootsForTesting: _roots,
+    // add-reference-plugins D9: no effect without the build define
+    // `GOLPO_DEV_HOSTS` (see the library comment).
+    developmentHosts: true,
+    developmentHostsForTesting: _devOverrides,
   );
 }
 

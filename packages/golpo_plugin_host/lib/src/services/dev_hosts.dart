@@ -1,6 +1,6 @@
-/// Development hosts for the secure HTTP client under `host.fetch`
-/// (add-reference-plugins design D9, points 1 "Trust" and 2 "Address
-/// class"; task 4.14). DEVELOPMENT ONLY.
+/// Development hosts for the secure HTTP clients under `host.fetch` and
+/// the package fetcher (add-reference-plugins design D9, points 1 "Trust"
+/// and 2 "Address class"; tasks 4.14 and 4.18). DEVELOPMENT ONLY.
 ///
 /// Everything here is reached only through [DevHostPolicy.forBuild], which
 /// returns null at once unless the compile-time constant [golpoDevHosts] is

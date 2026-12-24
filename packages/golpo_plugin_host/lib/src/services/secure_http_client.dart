@@ -119,8 +119,8 @@
 /// ## Development hosts
 ///
 /// Only in a build with `--dart-define=GOLPO_DEV_HOSTS=true` and only for
-/// a client made with `developmentHosts: true` (the one under
-/// `host.fetch`), steps 3 and 5 change for the fixed development names of
+/// a client made with `developmentHosts: true` (the ones under
+/// `host.fetch` and the package fetcher), steps 3 and 5 change for the fixed development names of
 /// `dev_hosts.dart`: such a name may resolve to the one configured
 /// non-public address, and its certificate is verified against the
 /// development CA alone. Every other host, and every other step, is as
@@ -458,8 +458,8 @@ final class SecureHttpClient {
   /// passes it. Certificate errors can never be overridden either way.
   ///
   /// [developmentHosts] asks for the development-host rules of
-  /// add-reference-plugins D9 (`services/dev_hosts.dart`); only the client
-  /// under `host.fetch` asks. It has no effect at all unless the build
+  /// add-reference-plugins D9 (`services/dev_hosts.dart`); only the
+  /// clients under `host.fetch` and the package fetcher ask. It has no effect at all unless the build
   /// defines `GOLPO_DEV_HOSTS` ([golpoDevHosts]), which no store or release
   /// target does. [developmentHostsForTesting] replaces the development
   /// defines in tests and is ignored in the same way.
