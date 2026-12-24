@@ -7,7 +7,8 @@ import Foundation
 // also read by `android_engine_test.dart`, `ios_engine_test.dart` and the
 // Kotlin `SecurityVectorsTest`), the part-file containment with two
 // spellings of one directory, the journal round trip and the after-the-fact
-// hop audit. Exit status 0 when every check passes.
+// hop audit, and the development hosts (DevHostChecks.swift; `run.sh` runs a
+// DEBUG and a release compile). Exit status 0 when every check passes.
 
 var failures: [String] = []
 var checks = 0
@@ -173,6 +174,10 @@ expect(refusal(["allowlist": ["localhost.localhost"]]) == "allowlist not in norm
 expect(refusal(["etag": "a\u{1}"]) == "bad validator", "bad validator")
 expect(refusal(["entryId": nil]) == "entryId missing", "missing entry id")
 
+// MARK: Development hosts (add-reference-plugins task 4.20; DevHostChecks.swift)
+
+checkDevHosts(specArgs: specArgs, staging: staging, scratch: scratch, expect: expect)
+
 // MARK: Journal
 
 let journalDir = scratch.appendingPathComponent("GolpoTransfer")
@@ -334,9 +339,9 @@ expect(!cleaned.contains("abc") && !cleaned.contains("xyz") && !cleaned.contains
 try? fm.removeItem(at: scratch)
 
 if failures.isEmpty {
-  print("transfer rules: PASS (\(checks) checks)")
+  print("transfer rules: PASS (\(checks) checks, \(devHostsCompile))")
   exit(0)
 }
 for f in failures { print("FAIL \(f)") }
-print("transfer rules: FAIL (\(failures.count) of \(checks) checks)")
+print("transfer rules: FAIL (\(failures.count) of \(checks) checks, \(devHostsCompile))")
 exit(1)

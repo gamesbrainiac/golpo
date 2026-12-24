@@ -13,12 +13,15 @@
 ///   server sends can add one);
 /// - `devHostAddress`: the one loopback or private address configured at
 ///   build time (`GOLPO_DEV_HOST_ADDRESS`, for example `10.0.2.2` on the
-///   emulator).
+///   emulator, `127.0.0.1` on the iOS simulator).
 ///
 /// The Android engine (`DevHostExemptions.kt`, debug source set only)
 /// skips its private-address refusal only for a listed name whose resolved
 /// address is exactly that address, and ignores both keys in a build that
-/// is not debuggable. The defines are read only in `golpo_plugin_host`'s
+/// is not debuggable. The iOS engine (`DevHostExemption.swift`, inside
+/// `#if DEBUG`; task 4.20) does the same at pre-resolution and in its
+/// per-hop audit of the connection metrics, and has no such code in a
+/// release or profile compile. The defines are read only in `golpo_plugin_host`'s
 /// `policy.dart`.
 library;
 

@@ -26,24 +26,34 @@
 /// file ([preflightRefusal]). The native side checks all of it again.
 /// No notification permission is asked here (iOS asks at the first
 /// download through the `DownloadNotifier`, task 3.26).
+///
+/// Development builds only (`GOLPO_DEV_HOSTS`, add-reference-plugins task
+/// 4.20): every `start` map also carries the development names and the
+/// configured address ([devHostStartArgs]; `127.0.0.1` on the simulator);
+/// other builds send neither, and the Swift side ignores both unless it was
+/// compiled for DEBUG (`DevHostExemption.swift`).
 library;
 
 import 'package:flutter/services.dart';
+import 'package:golpo/platform/downloads/dev_hosts_channel.dart';
 import 'package:golpo/platform/downloads/native_transfer_engine.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show DevHostOverrides;
 
 /// See the library comment.
 final class IosTransferEngine extends ChannelTransferEngine {
   /// `paths` is where part files must be (in the CURRENT container: the
   /// platform derives its own path again and compares canonical spellings).
-  /// `unmeteredOnly` answers the network constraint per entry. `channel`
-  /// and `platformEvents` are seams for tests.
+  /// `unmeteredOnly` answers the network constraint per entry. `channel`,
+  /// `platformEvents` and `devHostOverrides` are seams for tests (the last
+  /// changes nothing unless the build has `GOLPO_DEV_HOSTS`).
   IosTransferEngine({
     required super.paths,
     required super.unmeteredOnly,
     super.titleOf,
     MethodChannel? channel,
     Stream<Object?>? platformEvents,
+    this._devHostOverrides,
   }) : super(
          label: 'iOS engine',
          reportsFailuresWhileAway: true,
@@ -53,6 +63,12 @@ final class IosTransferEngine extends ChannelTransferEngine {
              const EventChannel(nativeDownloadsEventsName)
                  .receiveBroadcastStream(),
        );
+
+  final DevHostOverrides? _devHostOverrides;
+
+  @override
+  Map<String, Object?> platformStartArgs() =>
+      devHostStartArgs(_devHostOverrides);
 
   /// Builds the engine of a composition.
   static NativeTransferEngineBuilder builder() =>

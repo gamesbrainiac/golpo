@@ -81,6 +81,12 @@ struct JournalRecord: Codable, Equatable {
   var kind: String?
   var detail: String?
   var updated: Date = Date()
+  #if DEBUG
+    /// DEBUG COMPILES ONLY (add-reference-plugins task 4.20): the
+    /// development hosts of the start, so the hop audit of a task finished
+    /// while the app was away applies the same exemption.
+    var devHosts: DevHostExemption? = nil
+  #endif
 
   /// Forgets the facts of the last response (a new task follows).
   mutating func clearResponse() {

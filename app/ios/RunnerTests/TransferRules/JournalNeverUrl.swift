@@ -28,7 +28,7 @@ func checkJournalNeverStoresAUrl(scratch: URL, expect: (Bool, @autoclosure () ->
   }
 
   // 1. The fields.
-  let pinned: [String: String] = [
+  var pinned: [String: String] = [
     "id": "String", "token": "String", "state": "State", "baseLength": "Int64", "expectedBytes": "Int64",
     "limit": "Int64", "unknownSize": "Bool", "resuming": "Bool", "fromResumeData": "Bool",
     "etag": "Optional<String>", "lastModified": "Optional<String>", "originHost": "String",
@@ -41,6 +41,11 @@ func checkJournalNeverStoresAUrl(scratch: URL, expect: (Bool, @autoclosure () ->
     "retryAfter": "Optional<Double>", "bytes": "Optional<Int64>", "kind": "Optional<String>",
     "detail": "Optional<String>", "updated": "Date",
   ]
+  #if DEBUG
+    // Development hosts (add-reference-plugins task 4.20, DEBUG compiles
+    // only): host names and one IPv4 address, never a URL.
+    pinned["devHosts"] = "Optional<DevHostExemption>"
+  #endif
   var record = JournalRecord(
     id: "entry-1/0", token: "t1", state: .running, baseLength: 400, expectedBytes: 1000, limit: 1000,
     unknownSize: false, resuming: true, fromResumeData: false, etag: "\"v1\"",

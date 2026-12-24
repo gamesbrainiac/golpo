@@ -113,6 +113,12 @@ struct TransferSpec {
   let lastModified: String?
   let allowlist: Allowlist
   let unmeteredOnly: Bool
+  #if DEBUG
+    /// DEBUG COMPILES ONLY (add-reference-plugins task 4.20): the
+    /// development hosts the `start` map carried, or nil. Read through
+    /// `addressExemption` (`DevHostExemption.swift`).
+    var devHosts: DevHostExemption? = nil
+  #endif
 
   var id: String { "\(entryId)/\(ordinal)" }
 
@@ -179,7 +185,7 @@ struct TransferSpec {
     guard let allowlist = Allowlist.parse(patterns) else {
       throw InvalidTransferSpec("allowlist not in normal form")
     }
-    return TransferSpec(
+    let spec = TransferSpec(
       entryId: entryId,
       ordinal: Int(ordinal),
       urlText: urlText,
@@ -191,6 +197,14 @@ struct TransferSpec {
       lastModified: try HeaderRules.checkValidator(args["lastModified"] as? String),
       allowlist: allowlist,
       unmeteredOnly: (args["unmeteredOnly"] as? Bool) ?? true)
+    #if DEBUG
+      // Malformed or missing values: nil, no exemption (never a refusal).
+      var dev = spec
+      dev.devHosts = DevHostExemptions.parse(args)
+      return dev
+    #else
+      return spec
+    #endif
   }
 }
 

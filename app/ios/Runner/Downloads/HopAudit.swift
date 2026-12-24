@@ -55,13 +55,20 @@ enum HopAudit {
   ///   allowlist (https, default port, no credentials, no IP literal, on
   ///   the allowlist);
   /// * at most [TransferLimits.maxTransferRedirects] redirect answers;
-  /// * every connected address that is reported is public;
+  /// * every connected address that is reported is public (or, in a DEBUG
+  ///   compile with development hosts, exactly the configured address of a
+  ///   listed name);
   /// * a host that was not vetted before its connection (the first hop's
   ///   host, or a redirect this engine vetted) must have a reported, public
   ///   address;
   /// * no request to another host than the descriptor's carries a
   ///   descriptor header.
+  ///
+  /// The record's `addressExemption` (DEBUG compiles started with
+  /// development hosts only) lets a listed name's hop connect to exactly
+  /// the configured address; nothing else changes.
   static func judge(hops: [HopFact], record: JournalRecord) -> HopVerdict {
+    let exemption = record.addressExemption
     if hops.isEmpty {
       return HopVerdict(checked: false, refusal: nil, kind: nil, summary: "none reported")
     }
@@ -85,9 +92,15 @@ enum HopAudit {
       let vettedBefore = host == record.originHost || record.vettedHosts.contains(host)
       if let address = hop.remoteAddress {
         let category = AddressRules.classify(text: address)
-        if !category.isPublic {
+        // Development hosts (DEBUG compiles only, task 4.20 of
+        // add-reference-plugins): exactly the configured address of a
+        // listed name passes; nil in every other compile and start.
+        let exempt = !category.isPublic && (exemption?.exempts(host: host, addressText: address) ?? false)
+        if !category.isPublic && !exempt {
+          var refusal = "connected to a \(category.rawValue) address"
+          if let dev = exemption, dev.lists(host) { refusal = dev.refusal(category) }
           return HopVerdict(
-            checked: true, refusal: "connected to a \(category.rawValue) address", kind: "unsafeLink",
+            checked: true, refusal: refusal, kind: "unsafeLink",
             summary: "hop \(i) to \(host) connected to a \(category.rawValue) address")
         }
       } else if !vettedBefore {

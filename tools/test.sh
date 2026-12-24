@@ -60,13 +60,14 @@ else
   status=1
 fi
 
-# Android development hosts (add-reference-plugins task 4.19): the app's
-# development-host tests again with GOLPO_DEV_HOSTS on (the start map's
-# development names and the sign-in web view choice); the app suite below
-# runs them without it.
+# Android and iOS development hosts (add-reference-plugins tasks 4.19,
+# 4.20): the app's development-host tests again with GOLPO_DEV_HOSTS on (the
+# start maps' development names and the sign-in web view choice); the app
+# suite below runs them without it.
 if (cd "$REPO_ROOT/app" &&
   flutter_cmd test --dart-define=GOLPO_DEV_HOSTS=true \
     test/platform/downloads/android_dev_hosts_test.dart \
+    test/platform/downloads/ios_dev_hosts_test.dart \
     test/features/plugins/sign_in/dev_presenter_test.dart); then
   echo "app development hosts (GOLPO_DEV_HOSTS=true): PASS"
 else

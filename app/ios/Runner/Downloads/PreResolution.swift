@@ -32,8 +32,11 @@ enum PreResolver {
   /// Resolves [host] with `getaddrinfo` on a background thread and vets
   /// every address; [done] runs on [queue]. A lookup that takes longer
   /// than the DNS timeout is a failure (the thread is left to finish).
+  ///
+  /// [exemption] is nil except in a DEBUG compile started with development
+  /// hosts (add-reference-plugins task 4.20; `AddressExemption.swift`).
   static func vet(
-    host: String, queue: DispatchQueue,
+    host: String, exemption: AddressExemption? = nil, queue: DispatchQueue,
     lookup: @escaping (String) -> Result<[[UInt8]], LookupError> = systemLookup,
     done: @escaping (HopVetting) -> Void
   ) {
@@ -47,15 +50,20 @@ enum PreResolver {
       if first { queue.async { done(v) } }
     }
     DispatchQueue.global(qos: .utility).async {
-      answer(judge(lookup(host)))
+      answer(judge(lookup(host), host: host, exemption: exemption))
     }
     DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + TransferLimits.dnsTimeoutSeconds) {
       answer(.lookupFailed("name lookup timed out"))
     }
   }
 
-  /// The vetting of a lookup's result.
-  static func judge(_ result: Result<[[UInt8]], LookupError>) -> HopVetting {
+  /// The vetting of a lookup's result for [host]. With an [exemption]
+  /// (DEBUG compiles only), an address that is not public passes only when
+  /// it exempts exactly that address for that listed name; any other
+  /// non-public address in the same answer still refuses the hop.
+  static func judge(
+    _ result: Result<[[UInt8]], LookupError>, host: String = "", exemption: AddressExemption? = nil
+  ) -> HopVetting {
     switch result {
     case .failure(let e):
       return .lookupFailed(e.detail)
@@ -63,7 +71,12 @@ enum PreResolver {
       if addresses.isEmpty { return .lookupFailed("name lookup returned no address") }
       for a in addresses {
         let category = AddressRules.classify(a)
-        if !category.isPublic { return .refused("the host resolved to a \(category.rawValue) address") }
+        if category.isPublic { continue }
+        let refusal = "the host resolved to a \(category.rawValue) address"
+        guard let dev = exemption else { return .refused(refusal) }
+        if let reason = dev.judge(host: host, address: a, category: category, refusal: refusal) {
+          return .refused(reason)
+        }
       }
       return .allowed(addresses: min(addresses.count, TransferLimits.maxResolvedAddresses))
     }

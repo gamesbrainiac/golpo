@@ -20,6 +20,8 @@
 		D0CFC6B33841CBADB818C208 /* DownloadsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */; };
 		D0C67ABD8CE8A3F1B7CB0221 /* HopAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */; };
 		D0E173CCF2A44EFBF7513400 /* PreResolution.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D29E97B825624B5697424E /* PreResolution.swift */; };
+		D0A4E20000000000000004A1 /* AddressExemption.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A4E20000000000000004A2 /* AddressExemption.swift */; };
+		D0A4E20000000000000004B1 /* DevHostExemption.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A4E20000000000000004B2 /* DevHostExemption.swift */; };
 		D0132BDB6D22092363DA4112 /* TransferJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = D02CBFA21ABB66919BFA1C38 /* TransferJournal.swift */; };
 		D05EABB3F74F7F806AD67009 /* TransferLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0BE5EEC59A277C021E914CB /* TransferLog.swift */; };
 		D07CA2973BF78EE07382510C /* TransferRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0FDC3A2686E4FAAB670552A /* TransferRules.swift */; };
@@ -73,6 +75,8 @@
 		D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsChannel.swift; sourceTree = "<group>"; };
 		D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HopAudit.swift; sourceTree = "<group>"; };
 		D0D29E97B825624B5697424E /* PreResolution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreResolution.swift; sourceTree = "<group>"; };
+		D0A4E20000000000000004A2 /* AddressExemption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressExemption.swift; sourceTree = "<group>"; };
+		D0A4E20000000000000004B2 /* DevHostExemption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DevHostExemption.swift; sourceTree = "<group>"; };
 		D02CBFA21ABB66919BFA1C38 /* TransferJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferJournal.swift; sourceTree = "<group>"; };
 		D0BE5EEC59A277C021E914CB /* TransferLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferLog.swift; sourceTree = "<group>"; };
 		D0FDC3A2686E4FAAB670552A /* TransferRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransferRules.swift; sourceTree = "<group>"; };
@@ -156,6 +160,8 @@
 				D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */,
 				D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */,
 				D0D29E97B825624B5697424E /* PreResolution.swift */,
+				D0A4E20000000000000004A2 /* AddressExemption.swift */,
+				D0A4E20000000000000004B2 /* DevHostExemption.swift */,
 				D07474F27FC504DD6E274EDC /* ResponseRules.swift */,
 				D02CBFA21ABB66919BFA1C38 /* TransferJournal.swift */,
 				D0BE5EEC59A277C021E914CB /* TransferLog.swift */,
@@ -326,6 +332,8 @@
 				D0CFC6B33841CBADB818C208 /* DownloadsChannel.swift in Sources */,
 				D0C67ABD8CE8A3F1B7CB0221 /* HopAudit.swift in Sources */,
 				D0E173CCF2A44EFBF7513400 /* PreResolution.swift in Sources */,
+				D0A4E20000000000000004A1 /* AddressExemption.swift in Sources */,
+				D0A4E20000000000000004B1 /* DevHostExemption.swift in Sources */,
 				D0ACBC617E9FA94C08D6DA03 /* ResponseRules.swift in Sources */,
 				D0132BDB6D22092363DA4112 /* TransferJournal.swift in Sources */,
 				D05EABB3F74F7F806AD67009 /* TransferLog.swift in Sources */,
@@ -614,6 +622,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = me.nafiulis.golpo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;

@@ -348,7 +348,9 @@ final class BackgroundTransferEngine: NSObject {
     case .allowed(let t):
       target = t
     }
-    PreResolver.vet(host: target.host, queue: queue) { vetting in
+    // spec.addressExemption: nil except in a DEBUG compile started with
+    // development hosts (add-reference-plugins task 4.20).
+    PreResolver.vet(host: target.host, exemption: spec.addressExemption, queue: queue) { vetting in
       guard self.stillCurrent(id, token) else {
         TransferLog.i("\(id): stopped before its task was made")
         return
@@ -361,7 +363,7 @@ final class BackgroundTransferEngine: NSObject {
         TransferLog.i("\(id): hop 0 to \(target.host): \(detail)")
         self.failBeforeTask(spec, token, ("network", detail))
       case .allowed(let count):
-        TransferLog.i("\(id): hop 0 to \(target.host) pre-resolved, \(count) public address(es)")
+        TransferLog.i("\(id): hop 0 to \(target.host) pre-resolved, \(count) address(es)")
         self.makeTask(spec, token: token, target: target, length: length, etag: etag, lastModified: lastModified)
       }
     }
@@ -417,7 +419,8 @@ final class BackgroundTransferEngine: NSObject {
       limit: spec.limit, unknownSize: spec.unknownSize, resuming: resuming, fromResumeData: fromResume,
       etag: etag, lastModified: lastModified, originHost: target.host,
       allowlist: spec.allowlist.patterns.map { $0.text }, headerNames: spec.headers.keys.sorted(),
-      resumeKey: key)
+      resumeKey: key
+    ).keepingDevHosts(of: spec)
     journal.put(record)
     task.resume()
     TransferLog.i(
@@ -1048,7 +1051,7 @@ extension BackgroundTransferEngine: URLSessionDownloadDelegate {
       target = t
     }
     journal.put(record)
-    PreResolver.vet(host: target.host, queue: queue) { vetting in
+    PreResolver.vet(host: target.host, exemption: record.addressExemption, queue: queue) { vetting in
       switch vetting {
       case .refused(let reason):
         TransferLog.i("\(id): hop \(hop) to \(target.host) refused, \(reason)")
@@ -1082,7 +1085,7 @@ extension BackgroundTransferEngine: URLSessionDownloadDelegate {
           self.journal.put(r)
         }
         TransferLog.i(
-          "\(id): hop \(hop) to \(target.host) allowed, \(count) public address(es)"
+          "\(id): hop \(hop) to \(target.host) allowed, \(count) address(es)"
             + (sameOrigin ? "" : ", descriptor headers dropped"))
         completionHandler(next)
       }
