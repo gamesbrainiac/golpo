@@ -573,6 +573,7 @@ agents:
   dbr-406: { model: sonnet, role: builder }
   dbr-405: { model: sonnet, role: builder }
   dbr-305: { model: sonnet, role: builder }
+  dbr-207: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -16114,13 +16115,16 @@ Log:
 - 2026-12-24T03:38:45Z dbr-206: done
 
 ### DBR-207 Add the sentinel-token leak test over every log, screen and export
-status: backlog
+status: doing
+agent: dbr-207
+lease: 2026-12-24T04:26:55Z
 depends: DBR-206
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:40Z
+updated: 2026-12-24T03:41:55Z
 
 Log:
 - 2026-12-23T19:40:40Z lead: added by lead
+- 2026-12-24T03:41:55Z dbr-207: claimed
 
 ### DBR-208 Build the Preparing, Try again and Plugin settings UI in Downloads
 status: done
@@ -16205,15 +16209,16 @@ Log:
 ### DBR-305 Turn the group 3 scenarios green
 status: doing
 agent: dbr-305
-lease: 2026-12-24T04:12:39Z
+lease: 2026-12-24T04:38:42Z
 depends: DBR-302,DBR-303,DBR-304
 group: add-librivox-debrid
-updated: 2026-12-24T03:27:39Z
+updated: 2026-12-24T03:53:42Z
 
 Log:
 - 2026-12-23T19:40:42Z lead: added by lead
 - 2026-12-24T03:27:35Z dbr-305: claimed
 - 2026-12-24T03:27:39Z dbr-305: heartbeat
+- 2026-12-24T03:53:42Z dbr-305: heartbeat
 
 ### DBR-401 Write the LibriVox debrid feature files and register them for trace
 status: done
@@ -16274,29 +16279,31 @@ Log:
 ### DBR-405 Implement the TorBox provider
 status: doing
 agent: dbr-405
-lease: 2026-12-24T03:48:12Z
+lease: 2026-12-24T04:25:39Z
 depends: DBR-402,DBR-404
 group: add-librivox-debrid
-updated: 2026-12-24T03:03:12Z
+updated: 2026-12-24T03:40:39Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
 - 2026-12-24T03:03:09Z dbr-405: claimed
 - 2026-12-24T03:03:12Z dbr-405: heartbeat
+- 2026-12-24T03:40:39Z dbr-405: heartbeat
 
 ### DBR-406 Implement the Premiumize provider
-status: doing
+status: done
 agent: dbr-406
-lease: 2026-12-24T04:20:21Z
 depends: DBR-402,DBR-404
 group: add-librivox-debrid
-updated: 2026-12-24T03:35:21Z
+updated: 2026-12-24T03:58:26Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
 - 2026-12-24T03:02:52Z dbr-406: claimed
 - 2026-12-24T03:03:13Z dbr-406: heartbeat
 - 2026-12-24T03:35:21Z dbr-406: heartbeat
+- 2026-12-24T03:58:26Z dbr-406: Premiumize provider done; gate green
+- 2026-12-24T03:58:26Z dbr-406: done
 
 ### DBR-407 Prove no secret reaches any log or error in every plugin flow
 status: backlog
