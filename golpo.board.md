@@ -16277,18 +16277,19 @@ Log:
 - 2026-12-24T02:55:53Z dbr-404: done
 
 ### DBR-405 Implement the TorBox provider
-status: doing
+status: done
 agent: dbr-405
-lease: 2026-12-24T04:25:39Z
 depends: DBR-402,DBR-404
 group: add-librivox-debrid
-updated: 2026-12-24T03:40:39Z
+updated: 2026-12-24T04:05:05Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
 - 2026-12-24T03:03:09Z dbr-405: claimed
 - 2026-12-24T03:03:12Z dbr-405: heartbeat
 - 2026-12-24T03:40:39Z dbr-405: heartbeat
+- 2026-12-24T04:05:04Z dbr-405: TorBox provider, 8 scenarios green, gate green
+- 2026-12-24T04:05:05Z dbr-405: done
 
 ### DBR-406 Implement the Premiumize provider
 status: done
