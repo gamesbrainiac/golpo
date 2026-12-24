@@ -9282,25 +9282,28 @@ Log:
 - 2026-12-23T18:35:41Z srd-317: done
 
 ### SRD-318 Add notification tap routing (go_router deep links `/downloads`, `/plugins/<id>/sign-in`, `/player/<bookId>`) and the "Notifications are off" hint with a link to system settings
-status: doing
+status: done
 agent: srd-318
-lease: 2026-12-24T22:08:12Z
 depends: SRD-316, SRD-317
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-24T21:23:12Z
+updated: 2026-12-24T21:50:09Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/notification_routing_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/notification_routing_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T20:51:14Z srd-318: claimed
 - 2026-12-24T20:51:37Z srd-318: heartbeat
 - 2026-12-24T21:23:12Z srd-318: heartbeat
+- 2026-12-24T21:50:08Z srd-318: checked acceptance item 1
+- 2026-12-24T21:50:08Z srd-318: checked acceptance item 2
+- 2026-12-24T21:50:09Z srd-318: notification tap routing + Notifications are off hint; gate green
+- 2026-12-24T21:50:09Z srd-318: done
 
 ### SRD-319 Build the Downloads tab in `app/lib/features/downloads/` with Active, Waiting, Needs attention and Finished sections, throttled progress, time-left estimate with "Calculating", empty state and per-row controls
 status: done
@@ -11496,7 +11499,7 @@ depends: REF-602, REF-414, REF-203
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, end-to-end journeys in ci
-updated: 2026-12-24T21:48:53Z
+updated: 2026-12-24T22:17:08Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.3. Model tier: sonnet.
 
@@ -11510,6 +11513,7 @@ Log:
 - 2026-12-24T21:23:26Z ref-603: heartbeat
 - 2026-12-24T21:48:53Z ref-603: checked acceptance item 1
 - 2026-12-24T21:48:53Z ref-603: e3e88eed fixtures mode service side; fixtures certificate/CA left open (design silent), not done until decided
+- 2026-12-24T22:17:08Z ref-603: Service side merged (31bc6dd1). Owner decided 2026-12-24: no CA for real host names; app-side trust and the offline LibriVox journey are not built.
 
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
 status: backlog
@@ -14322,12 +14326,12 @@ Log:
 ### OPN-102 Add `app/lib/flavour/flavour.dart` reading `GOLPO_FLAVOUR`, `GOLPO_STORE_SAFE` and, for open only, `GOLPO_RELEASES_REPO` into agreeing constants with a failing assertion on mismatch, and make the plugin host policy read the same define
 status: doing
 agent: opn-102
-lease: 2026-12-24T22:34:09Z
+lease: 2026-12-24T22:55:47Z
 depends: OPN-101, PLG-510
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-24T21:49:09Z
+updated: 2026-12-24T22:10:47Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.2. Model tier: sonnet.
 
@@ -14338,6 +14342,7 @@ Acceptance:
 Log:
 - 2026-12-24T21:49:06Z opn-102: claimed
 - 2026-12-24T21:49:09Z opn-102: heartbeat
+- 2026-12-24T22:10:47Z opn-102: heartbeat
 
 ### OPN-103 Replace bootstrap's unflavoured `build-android`, `build-ios` and `container-build-android` with `make build-<platform>-<flavour>` targets that always pass `--flavor` and the defines and fail with the list of valid flavours when none or an unknown one is given, and update bootstrap's dev-environment feature steps and `pr.yml` jobs to build `store`
 status: backlog

@@ -478,6 +478,7 @@ context: |
   Changes in dependency order: bootstrap-foundation, add-library, add-playback,
   add-plugin-runtime, add-search-and-downloads, add-reference-plugins, add-companion-texts,
   add-open-distribution.
+  Owner decision of 2026-12-24 (late): no trust for real host names in any build. The mock store's fixtures mode stays a service for tests, but no certificate authority may vouch for librivox.org or archive.org in a development build, so the offline LibriVox journey on the emulator (add-reference-plugins 6.6) is not built; the LibriVox journey is covered by the plugin's recorded tests and the owner's device runs against the real sites. The development build made by `make build-android-dev` counts as an `open` flavour build (lead's reading, since it installs by link; owner may overrule).
 
 rules:
   proposal:
