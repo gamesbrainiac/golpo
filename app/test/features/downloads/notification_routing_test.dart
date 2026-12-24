@@ -4,22 +4,18 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/notification_routing.dart';
 import 'package:golpo/features/downloads/notifications_off_hint.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
-import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
-import 'package:golpo/features/player/sleep_timer_providers.dart';
+import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/settings/notifications_controller.dart';
 import 'package:golpo/platform/system_settings/system_settings_opener.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_core/playback/testing.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
