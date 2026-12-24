@@ -450,6 +450,12 @@ context: |
   - The mock store's paid path is tried on the Android emulator first; the path for the owner's physical
     tablet (name resolution over Wi-Fi, the store on the local network) is built afterwards as its own tasks
     (2026-12-24).
+  - For a local emulator (and later tablet) journey the mock store may listen on port 443 on all interfaces
+    of the owner's Mac, only while a journey runs and stopped afterwards; the app's 443-only rule is not
+    relaxed (2026-12-24).
+  - The development names are answered by a small Node DNS program on the Mac (fixed names only, no new
+    dependency, started and stopped with the mock store), not by dnsmasq in podman; no kernel setting of
+    the podman machine is changed for it (2026-12-24).
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
