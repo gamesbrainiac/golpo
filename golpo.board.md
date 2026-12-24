@@ -569,6 +569,7 @@ agents:
   dbr-304: { model: sonnet, role: builder }
   dbr-404: { model: sonnet, role: builder }
   dbr-206: { model: sonnet, role: builder }
+  dbr-108: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -16009,13 +16010,17 @@ Log:
 - 2026-12-24T01:03:34Z dbr-107: done
 
 ### DBR-108 Turn the group 1 scenarios green
-status: backlog
+status: doing
+agent: dbr-108
+lease: 2026-12-24T03:21:34Z
 depends: DBR-104,DBR-105,DBR-107
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:38Z
+updated: 2026-12-24T02:36:34Z
 
 Log:
 - 2026-12-23T19:40:38Z lead: added by lead
+- 2026-12-24T02:36:05Z dbr-108: claimed
+- 2026-12-24T02:36:34Z dbr-108: heartbeat
 
 ### DBR-201 Write the feature files for preparing downloads and the plugin settings fix
 status: done
@@ -16177,17 +16182,18 @@ Log:
 - 2026-12-24T01:37:43Z dbr-303: done
 
 ### DBR-304 Prove secrets are absent from backup, log export and screen text
-status: doing
+status: done
 agent: dbr-304
-lease: 2026-12-24T03:10:43Z
 depends: DBR-302
 group: add-librivox-debrid
-updated: 2026-12-24T02:25:43Z
+updated: 2026-12-24T02:48:09Z
 
 Log:
 - 2026-12-23T19:40:42Z lead: added by lead
 - 2026-12-24T01:52:42Z dbr-304: claimed
 - 2026-12-24T02:25:43Z dbr-304: heartbeat
+- 2026-12-24T02:48:08Z dbr-304: 3.4 secret leak proofs: backup, log export, screens; plugin-hex limit in skipped test
+- 2026-12-24T02:48:09Z dbr-304: done
 
 ### DBR-305 Turn the group 3 scenarios green
 status: backlog
