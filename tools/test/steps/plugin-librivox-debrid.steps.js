@@ -23,9 +23,6 @@ const stub = (task, text) => {
 
 stub('DBR-408', 'the plugin\'s tests run the TorBox and Premiumize flows on the fixtures');
 stub('DBR-408', 'they pass with no network access');
-stub('DBR-407', 'the download route is "torbox" and a flow runs from add to ready');
-stub('DBR-407', 'the flow has finished');
-stub('DBR-407', 'no host.storage key or value written by the plugin contains the key or a download link');
 
 // ---------------------------------------------------------------- recorded fixtures (DBR-402)
 // The scrub rules live in the plugin's test/support/fixture-scrub.mjs, shared with its vitest file.
@@ -637,4 +634,52 @@ Then(/^the archive's torrent is uploaded once and the provider's id is stored un
   assert.equal(fetched(s).filter((f) => f.url === `${TB}/createtorrent`).length, 1);
   assert.equal(fetched(s).filter((f) => f.url === TORRENT_URL).length, 1);
   assert.equal((await s.mock.storage.get(STORED)).id, '4201');
+});
+
+// ---------------------------------------------------------------- provider answers are not cached (DBR-407)
+// A TorBox flow on the real provider from add to ready: the first call adds the archive's torrent and is told to come
+// back, the second finds the item ready and returns the links. Then every storage write is checked. The full proof over
+// every flow of both providers is the plugin's test/no-secrets.test.ts.
+
+Given(/^the download route is "torbox" and a flow runs from add to ready$/, async function () {
+  const s = realMode(this);
+  const files = await archiveFiles(this);
+  s.entries = [
+    tbEntry('GET', 'mylist?bypass_cache=true', tbOk([])),
+    tbEntry('GET', `checkcached?hash=${INFO_HASH}&format=list&list_files=true`, tbOk([])),
+    tbEntry('POST', 'createtorrent', tbOk({ torrent_id: 4201, hash: INFO_HASH })),
+    // First the transfer is running, then (the next call) ready.
+    tbEntry('GET', 'myitem?id=4201&bypass_cache=true', tbOk(tbItem('downloading', false, false))),
+    tbEntry('GET', 'myitem?id=4201&bypass_cache=true', tbOk(tbItem('completed', true, true, files))),
+    tbEntry('POST', `requestdl/batch?token=${KEY}&torrent_id=4201&redirect=false`, tbOk(files.map((f, i) => ({ file_id: i + 1, success: true, url: `https://nexus-1.weur.tb-cdn.st/dl/${f.name}?token=${KEY}`, error: null })))),
+  ];
+});
+
+When(/^the flow has finished$/, async function () {
+  const s = dbr(this);
+  await download(this);
+  rejected(s, 'rate-limited');
+  await download(this);
+  assert.ok(s.result, s.error?.message);
+  assert.equal(fetched(s).filter((f) => f.url === `${TB}/createtorrent`).length, 1);
+});
+
+Then(/^no host\.storage key or value written by the plugin contains the key or a download link$/, function () {
+  const s = dbr(this);
+  const writes = s.mock.calls.filter((c) => c.member === 'storage.set' || c.member === 'storage.remove');
+  assert.ok(writes.some((c) => c.args[0] === STORED), 'the provider id was not stored');
+  const links = s.result.files.map((f) => f.url);
+  const keyForms = [KEY, encodeURIComponent(KEY), Buffer.from(KEY).toString('base64'), Buffer.from(KEY).toString('hex')];
+  for (const c of writes) {
+    const text = JSON.stringify(c.args);
+    for (const k of keyForms) assert.ok(!text.includes(k), `a storage write holds the key: ${c.args[0]}`);
+    for (const link of links) {
+      const u = new URL(link);
+      assert.ok(!text.includes(u.host + u.pathname) && !text.includes(u.search), `a storage write holds a download link: ${c.args[0]}`);
+    }
+    assert.ok(!/tb-cdn\.st|token=|api\.torbox\.app/.test(text), `a storage write holds a provider URL: ${c.args[0]}`);
+    const key = String(c.args[0]);
+    assert.ok(key === STORED || key.startsWith('lv1.'), `unexpected storage key ${key}`);
+    if (key === STORED && c.member === 'storage.set') assert.deepEqual(Object.keys(c.args[1]).sort(), ['at', 'id']);
+  }
 });

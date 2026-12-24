@@ -24,7 +24,6 @@ Feature: Provider links in the descriptor
     And the activity log has one warn entry with the host name and no query
     And no descriptor is returned
 
-  @wip @DBR-407
   Scenario: Provider answers are not cached
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and a flow runs from add to ready
