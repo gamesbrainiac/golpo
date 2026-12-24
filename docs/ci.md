@@ -1,0 +1,39 @@
+# CI (CircleCI)
+
+All CI is on CircleCI, in CircleCI's own Linux container: no podman, no docker, no emulator, no contexts or secrets
+(owner decisions in `openspec/config.yaml`). Every job uses the Debian 12 slim image pinned by digest, installs the
+pinned toolchain with `tools/ci/install-toolchain.sh` (cached by `tools/versions.env` and the checksums file), and
+runs its commands as the non-root user `golpo`. The slim container has no `ps` and no browser unless a step installs one.
+Performance budgets get a 50% allowance on CI through the shared helper; screenshots are compared on macOS only.
+`.circleci/config.yml` is checked by `tools/ci/test/circleci-config.test.mjs` and `circleci config validate`.
+
+## Workflows (all run on every push, unfiltered)
+
+| Workflow | Jobs | Purpose |
+| --- | --- | --- |
+| `push` | `check`, `docs` | the whole of `make check` (about 45 minutes); the browser-based docs checks |
+| `reference-plugins` | `sdk`, `plugins`, `mock-store`, `plugin-mock-store` | the reference-plugin stages of `add-reference-plugins` D11, in parallel on small containers |
+
+No job is in two workflows, so nothing runs twice per push. Path filtering is not used: it needs the setup-workflow
+and continuation orbs (the config uses no orbs) and could hide a break in the shared SDK.
+
+## `reference-plugins` jobs
+
+- `sdk` (medium, plain Node): `npm ci` in `packages/plugin_sdk`, then `lint`, `typecheck`, `test:types`, `check:psl`,
+  `check:engine`, `test` (vitest), `test:walkthrough`, `test:tutorial` and `check:package` (what `npm pack` would ship).
+  `check:policy` needs Dart (the `check` job runs it) and `check:docs` needs a browser (the `docs` job runs it).
+- `plugins` (medium, plain Node, offline): `npm ci` for the SDK and the four plugins; for LibriVox, Open Library and
+  Gutenberg: `npx vitest run`, `golpo-plugin validate`, `golpo-plugin test --conformance`; for the mock-store plugin
+  `npx vitest run` and `golpo-plugin validate`; then `tools/bundle-plugins.sh --check`.
+- `mock-store` (medium): `make mock-store-node`, a health wait (`/healthz` with the development CA), the service
+  contract tests (`npm --prefix tools/mock-store test`, every endpoint and fault), `make mock-store-node-stop` (always).
+  `build/mock-store-node.log` is stored with `store_artifacts` when the job fails.
+- `plugin-mock-store` (medium): `make mock-store-conformance` (starts the plain-Node store, runs the live search, source
+  and account conformance of the reference plugin, stops it); the log is stored when it fails.
+
+The mock store listens on 127.0.0.1:8443 only. The Android and iOS journeys are not in this workflow (no emulator on CircleCI).
+
+## Local check
+
+`circleci config validate .circleci/config.yml` and `node --test tools/ci/test/circleci-config.test.mjs`.
+Never run `circleci preflight`. A new workflow is unproven until it has run on a pushed branch.

@@ -214,6 +214,7 @@ jobs:
       - store_artifacts:
           path: build/mock-store-node.log
           destination: mock-store/service.log
+          when: on_fail
 
   # Reference plugin against the live mock store (REF-514): the store runs as plain Node (`make mock-store-node`,
   # no podman, no image), and `golpo-plugin test --conformance --live` runs the search, source and account
@@ -276,11 +277,148 @@ jobs:
           destination: plugin-mock-store/service.log
           when: on_fail
 
+  # Plugin SDK stage (REF-602, design D11 step 1): the SDK's own lint, type check, author-type tests, policy
+  # snapshot checks, unit tests, the walkthrough and tutorial runners and the offline package check (what
+  # `npm pack` would ship). Plain Node: no Flutter, no browser. Left to other jobs on purpose: `check:policy`
+  # needs Dart (the `check` job runs it) and `check:docs` needs a browser (the `docs` job runs it).
+  sdk:
+    docker:
+      - image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    resource_class: medium
+    working_directory: /work
+    environment:
+      GOLPO_IN_CONTAINER: "1"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      NPM_CONFIG_CACHE: /home/golpo/.npm
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+      PATH: /opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - run:
+          name: Install git for the checkout
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates git openssh-client
+      - checkout
+      - restore_cache:
+          keys:
+            - toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+      - run:
+          name: Install the pinned toolchain
+          command: sh tools/ci/install-toolchain.sh
+      - save_cache:
+          key: toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+          paths:
+            - /opt/flutter
+            - /opt/node
+      - run:
+          name: Install the dependencies of the SDK
+          command: |
+            chown -R golpo:golpo /work /home/golpo
+            runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk ci --no-audit --no-fund --loglevel=error
+      - run:
+          name: Lint
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run lint
+      - run:
+          name: Type check
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run typecheck
+      - run:
+          name: Author type tests
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run test:types
+      - run:
+          name: Policy and engine snapshots
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run check:psl && npm --prefix packages/plugin_sdk run check:engine
+      - run:
+          name: Unit tests
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run test
+      - run:
+          name: Walkthrough and tutorial runners
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run test:walkthrough && npm --prefix packages/plugin_sdk run test:tutorial
+      - run:
+          name: Pack check (offline)
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run check:package
+
+  # Plugins stage (REF-602, design D11 step 2): each first-party plugin and the reference plugin, offline (recorded
+  # fixtures, no network): its own tests, `golpo-plugin validate`, offline conformance (not the reference plugin,
+  # whose conformance needs the live store: the `plugin-mock-store` job runs it), then the bundled-package drift
+  # check. Nothing is rebuilt into the checkout: the manifests keep their hash (the scripts work in scratch copies).
+  plugins:
+    docker:
+      - image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    resource_class: medium
+    working_directory: /work
+    environment:
+      GOLPO_IN_CONTAINER: "1"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      NPM_CONFIG_CACHE: /home/golpo/.npm
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+      PATH: /opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - run:
+          name: Install git for the checkout
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates git openssh-client
+      - checkout
+      - restore_cache:
+          keys:
+            - toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+      - run:
+          name: Install the pinned toolchain
+          command: sh tools/ci/install-toolchain.sh
+      - save_cache:
+          key: toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+          paths:
+            - /opt/flutter
+            - /opt/node
+      - run:
+          name: Install the dependencies of the SDK and of every plugin
+          command: |
+            chown -R golpo:golpo /work /home/golpo
+            for d in packages/plugin_sdk plugins/org.golpo.librivox plugins/org.golpo.openlibrary plugins/org.golpo.gutenberg plugins/org.golpo.mockstore; do
+              runuser -u golpo -- env HOME=/home/golpo npm --prefix "$d" ci --no-audit --no-fund --loglevel=error
+            done
+      - run:
+          name: First-party plugins - tests, validate, offline conformance
+          no_output_timeout: 10m
+          command: |
+            set -e
+            for p in org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg; do
+              echo "== $p"
+              runuser -u golpo -- env HOME=/home/golpo sh -c "cd plugins/$p && npx vitest run && npx golpo-plugin validate && npx golpo-plugin test --conformance"
+            done
+      - run:
+          name: Reference plugin (mock store) - tests and validate
+          command: runuser -u golpo -- env HOME=/home/golpo sh -c "cd plugins/org.golpo.mockstore && npx vitest run && npx golpo-plugin validate"
+      - run:
+          name: Bundled packages are up to date
+          command: runuser -u golpo -- env HOME=/home/golpo tools/bundle-plugins.sh --check
+
 workflows:
-  # Every push, every branch.
+  # Every push, every branch. The `check` job runs the whole of `make check`; `docs` is the browser-based docs check.
   push:
     jobs:
       - check
       - docs
+
+  # REF-602 (add-reference-plugins design D11): the reference-plugin stages as their own jobs, so they run in
+  # parallel on small containers, report per stage and stay quick to read. No filters: path filtering needs the
+  # setup-workflow/continuation orbs (the config uses no orbs) and would hide a break in the shared SDK. No job
+  # appears in `push` as well, so nothing runs twice per push. No emulator here (device journeys run on a
+  # developer machine) and no podman.
+  reference-plugins:
+    jobs:
+      - sdk
+      - plugins
       - mock-store
       - plugin-mock-store

@@ -23,9 +23,9 @@ const code = commands.join('\n');
 // Comment-free view of the file for the "never" checks (the header comments name the rules).
 const body = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-test('parses as version 2.1 with the check job first, then the docs, mock-store and plugin-mock-store jobs', () => {
+test('parses as version 2.1 with the check job first, then the docs, mock-store, plugin-mock-store, sdk and plugins jobs', () => {
   assert.equal(config.version, 2.1);
-  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs', 'mock-store', 'plugin-mock-store']);
+  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs', 'mock-store', 'plugin-mock-store', 'sdk', 'plugins']);
   assert.ok(job.resource_class, 'resource_class is set (one line to resize)');
 });
 
@@ -111,8 +111,7 @@ test('the mock-store job runs the store as plain Node and its contract tests, in
   assert.doesNotMatch(text, /podman|docker|setup_remote_docker/i);
   const section = text.split('\n').join(' ');
   assert.doesNotMatch(section, /\bcontext\b/);
-  const wf = Object.values(config.workflows).find((w) => Array.isArray(w?.jobs));
-  assert.ok(wf.jobs.includes('mock-store'), 'the push workflow runs the mock-store job, unfiltered');
+  assert.ok(config.workflows['reference-plugins'].jobs.includes('mock-store'), 'the reference-plugins workflow runs the mock-store job, unfiltered');
 });
 
 test('the plugin-mock-store job runs the live conformance against the plain Node store, in a container, and keeps the log on failure', () => {
@@ -132,8 +131,7 @@ test('the plugin-mock-store job runs the live conformance against the plain Node
   const log = job.steps.find((s) => s.store_artifacts)?.store_artifacts;
   assert.equal(log.path, 'build/mock-store-node.log');
   assert.equal(log.when, 'on_fail');
-  const wf = Object.values(config.workflows).find((w) => Array.isArray(w?.jobs));
-  assert.ok(wf.jobs.includes('plugin-mock-store'), 'the push workflow runs the plugin-mock-store job, unfiltered');
+  assert.ok(config.workflows['reference-plugins'].jobs.includes('plugin-mock-store'), 'the reference-plugins workflow runs the plugin-mock-store job, unfiltered');
 });
 
 test('the make target runs the live conformance script, which stops the store on exit and uses the harness-only --live option', () => {
@@ -144,4 +142,59 @@ test('the make target runs the live conformance script, which stops the store on
   assert.match(script, /--conformance .*--live conformance\/live\.json/);
   const code = script.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
   assert.doesNotMatch(code, /sudo|\/etc\/hosts/);
+});
+
+const stepText = (j) => j.steps.flatMap((s) => (s.run ? [typeof s.run === 'string' ? s.run : s.run.command] : [])).join('\n');
+
+test('the reference-plugins workflow runs the sdk, plugins, mock-store and plugin-mock-store jobs unfiltered, and no job runs in two workflows', () => {
+  const wf = config.workflows['reference-plugins'];
+  assert.deepEqual(wf.jobs, ['sdk', 'plugins', 'mock-store', 'plugin-mock-store']);
+  assert.equal(wf.when, undefined);
+  assert.equal(wf.unless, undefined);
+  const seen = Object.values(config.workflows).flatMap((w) => (w?.jobs ?? []).map((j) => (typeof j === 'string' ? j : Object.keys(j)[0])));
+  assert.equal(new Set(seen).size, seen.length, 'each job is in exactly one workflow, so nothing runs twice per push');
+  assert.deepEqual(config.workflows.push.jobs, ['check', 'docs']);
+  assert.doesNotMatch(body, /\bandroid|emulator\b.*\bstart|avdmanager/i);
+});
+
+test('the mock-store job keeps the service log with store_artifacts on failure only', () => {
+  const log = config.jobs['mock-store'].steps.find((s) => s.store_artifacts).store_artifacts;
+  assert.equal(log.path, 'build/mock-store-node.log');
+  assert.equal(log.when, 'on_fail');
+});
+
+for (const name of ['sdk', 'plugins']) {
+  test(`the ${name} job uses the pinned image, the toolchain cache and the non-root user, with no podman, docker or context`, () => {
+    const j = config.jobs[name];
+    assert.match(j.docker[0].image, /@sha256:[0-9a-f]{64}$/);
+    assert.equal(j.docker[0].image, config.jobs.check.docker[0].image, 'same image as the check job');
+    assert.equal(j.machine, undefined);
+    const keys = j.steps.filter((s) => s.restore_cache || s.save_cache);
+    assert.equal(keys.length, 2, 'toolchain cache restored and saved');
+    const text = stepText(j);
+    assert.match(text, /sh tools\/ci\/install-toolchain\.sh/);
+    assert.match(text, /runuser -u golpo/);
+    assert.doesNotMatch(text, /podman|docker|setup_remote_docker|sudo|\bps\b|chromium/i);
+    const own = JSON.stringify(j);
+    assert.doesNotMatch(own, /context/);
+  });
+}
+
+test('the sdk job runs lint, type check, type tests, snapshots, unit tests, the walkthrough runners and the pack check', () => {
+  const text = stepText(config.jobs.sdk);
+  for (const s of ['lint', 'typecheck', 'test:types', 'check:psl', 'check:engine', 'test', 'test:walkthrough', 'test:tutorial', 'check:package']) {
+    assert.match(text, new RegExp(`npm --prefix packages/plugin_sdk run ${s.replace(':', ':')}(\\s|$)`), s);
+  }
+  assert.match(text, /npm --prefix packages\/plugin_sdk ci/);
+});
+
+test('the plugins job tests, validates and runs offline conformance for the first-party plugins, then the bundle drift check', () => {
+  const text = stepText(config.jobs.plugins);
+  for (const p of ['librivox', 'openlibrary', 'gutenberg', 'mockstore']) assert.match(text, new RegExp(`plugins/org\\.golpo\\.${p}`), p);
+  assert.match(text, /npx vitest run/);
+  assert.match(text, /npx golpo-plugin validate/);
+  assert.match(text, /npx golpo-plugin test --conformance["\s]/);
+  assert.doesNotMatch(text, /--live/, 'live conformance is the plugin-mock-store job');
+  assert.match(text, /tools\/bundle-plugins\.sh --check/);
+  assert.ok(text.indexOf('npm --prefix') < text.indexOf('vitest'), 'install before test');
 });
