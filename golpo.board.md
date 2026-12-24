@@ -11010,25 +11010,28 @@ Log:
 - 2026-12-24T15:17:02Z ref-419: done
 
 ### REF-420 iOS development builds: the iOS download engine's private-address exemption for the configured development names only, and `tools/ci/ios-sim-trust.sh` adding the development CA to the booted simulator's keychain and the development names to `/etc/hosts`
-status: doing
+status: done
 agent: ref-420
-lease: 2026-12-24T16:36:11Z
 depends: REF-414, SRD-317
 group: add-reference-plugins
 priority: low
 tags: model:opus, mock store (`tools/mock-store/`)
-updated: 2026-12-24T15:51:11Z
+updated: 2026-12-24T16:10:18Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.20. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test test/platform/downloads/ios_dev_hosts_test.dart && tools/ci/ios-sim-trust.sh --dry-run prints the simctl and hosts commands
-- [ ] `make check` passes
+- [x] cd app && flutter test test/platform/downloads/ios_dev_hosts_test.dart && tools/ci/ios-sim-trust.sh --dry-run prints the simctl and hosts commands
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T15:20:26Z ref-420: claimed
 - 2026-12-24T15:20:27Z ref-420: heartbeat
 - 2026-12-24T15:51:11Z ref-420: heartbeat
+- 2026-12-24T16:10:17Z ref-420: checked acceptance item 1
+- 2026-12-24T16:10:18Z ref-420: checked acceptance item 2
+- 2026-12-24T16:10:18Z ref-420: iOS dev hosts: DEBUG-only exemption (pre-resolution + metrics audit), Runner Debug sets DEBUG, ios-sim-trust.sh; gate green, test-ios-rules 640+577
+- 2026-12-24T16:10:18Z ref-420: done
 
 ### REF-421 Add the dnsmasq container in `tools/mock-store/dns/` and `make mock-store-dns` (podman) answering the development names with `10.0.2.2` on the runner's UDP port 53 (rootless podman with `net.ipv4.ip_unprivileged_port_start=53` set by the CI job), and start the CI emulator with `-dns-server` pointing at it
 status: done
