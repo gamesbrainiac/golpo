@@ -33,14 +33,16 @@ const PROVIDER_TESTS = ['test/torbox.test.ts', 'test/premiumize.test.ts', 'test/
 
 When(/^the plugin's tests run the TorBox and Premiumize flows on the fixtures$/, { timeout: 240_000 }, function () {
   const log = join(mkdtempSync(join(tmpdir(), 'debrid-offline-')), 'attempts.log');
-  const env = { ...process.env, GOLPO_NO_NETWORK_LOG: log, NODE_OPTIONS: `--require ${GUARD}` };
+  // No colour: CI forces it on, and escape codes inside the summary lines would defeat the checks below.
+  const env = { ...process.env, GOLPO_NO_NETWORK_LOG: log, NODE_OPTIONS: `--require ${GUARD}`, NO_COLOR: '1', FORCE_COLOR: '0' };
   writeFileSync(log, '');
   const control = spawnSync(process.execPath, ['-e', "fetch('https://example.invalid/').catch(() => {})"], { env, encoding: 'utf8' });
   assert.equal(control.status, 0, control.stderr);
   assert.match(readFileSync(log, 'utf8'), /fetch https:\/\/example\.invalid/, 'the offline guard did not record the control attempt');
   writeFileSync(log, '');
   const run = spawnSync('npx', ['vitest', 'run', ...PROVIDER_TESTS], { cwd: PLUGIN_DIR, env, encoding: 'utf8', timeout: 220_000 });
-  this.offlineRun = { status: run.status, output: `${run.stdout}\n${run.stderr}`, attempts: readFileSync(log, 'utf8').trim() };
+  const output = `${run.stdout}\n${run.stderr}`.replace(/\u001b\[[0-9;]*[A-Za-z]/g, '');
+  this.offlineRun = { status: run.status, output, attempts: readFileSync(log, 'utf8').trim() };
 });
 
 Then(/^they pass with no network access$/, function () {
