@@ -40,7 +40,7 @@
 - [x] 4.5 Implement the TorBox provider in `src/debrid/torbox.ts`: Bearer header; `checkcached`; `createtorrent` with the archive torrent as multipart bytes, `seed=3` and `allow_zip=false`; `myitem` with ready meaning `download_present`; `requestdl/batch` with integer `file_ids`, `token` and `redirect=false`; error mapping (verify: `cd plugins/org.golpo.librivox && npx vitest run test/torbox.test.ts` passes on the fixtures, including that every request carrying the key goes to `api.torbox.app` and no descriptor URL is on `api.torbox.app`; model: sonnet; depends: 4.2, 4.4)
 - [x] 4.6 Implement the Premiumize provider in `src/debrid/premiumize.ts`: Bearer header, `cache/check`, `transfer/create` with the archive torrent, `transfer/list`, `folder/list` links, error mapping by `code` (verify: `cd plugins/org.golpo.librivox && npx vitest run test/premiumize.test.ts` passes on the fixtures, including that no descriptor URL contains the key; model: sonnet; depends: 4.2, 4.4)
 - [x] 4.7 Prove that no key, link, request URL, provider id or account detail reaches a log entry, an error message or a `host.storage` key or value in any fixture flow (verify: `cd plugins/org.golpo.librivox && npx vitest run test/no-secrets.test.ts` passes over every flow; model: opus; depends: 4.5, 4.6)
-- [ ] 4.8 Turn every @plugin-librivox-debrid scenario green and update the plugin README (verify: `make bdd` shows them passing with no `@wip` left for group 4 and `make check` passes; model: sonnet; depends: 4.7, 2.9, 3.5)
+- [x] 4.8 Turn every @plugin-librivox-debrid scenario green and update the plugin README (verify: `make bdd` shows them passing with no `@wip` left for group 4 and `make check` passes; model: sonnet; depends: 4.7, 2.9, 3.5)
 
 ## 5. Docs and device check
 
