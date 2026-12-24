@@ -52,6 +52,22 @@ final class TestCertificates {
     ),
   );
 
+  /// The certificate of the CA that signs [leafPem]`(untrusted: true)`,
+  /// PEM: for tests that need a second, separately trusted CA (the
+  /// development CA stand-in of `dev_hosts_test.dart`).
+  late final List<int> untrustedCaPem = _pem(
+    _certificate(
+      serial: 3,
+      issuer: _untrustedName,
+      subject: _untrustedName,
+      subjectKey: _untrustedKey,
+      signer: _untrustedKey,
+      notBefore: _now.subtract(const Duration(days: 1)),
+      notAfter: _now.add(const Duration(days: 30)),
+      ca: true,
+    ),
+  );
+
   /// A leaf certificate, PEM, for [hosts]: by the test CA, valid now
   /// (default), expired ([expired]) or issued by a CA nobody trusts
   /// ([untrusted]).

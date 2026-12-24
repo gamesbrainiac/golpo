@@ -115,6 +115,16 @@
 /// enforces an HTTP proxy (PAC or MDM proxy settings, which `dart:io` does
 /// not read anyway), direct connections fail with `connect-failed` or
 /// `timeout`.
+///
+/// ## Development hosts
+///
+/// Only in a build with `--dart-define=GOLPO_DEV_HOSTS=true` and only for
+/// a client made with `developmentHosts: true` (the one under
+/// `host.fetch`), steps 3 and 5 change for the fixed development names of
+/// `dev_hosts.dart`: such a name may resolve to the one configured
+/// non-public address, and its certificate is verified against the
+/// development CA alone. Every other host, and every other step, is as
+/// above. Without the define this code is unreachable and tree-shaken.
 library;
 
 import 'dart:async';
@@ -128,6 +138,7 @@ import 'package:golpo_core/net_io.dart';
 import '../install/crc32.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
+import 'dev_hosts.dart';
 
 /// Why a secure request failed: the error `code` and `reason` delivered to
 /// plugin code, and a fixed message that never names an address.
@@ -445,13 +456,23 @@ final class SecureHttpClient {
   /// [trustedRootsForTesting] replaces the platform's trusted roots and
   /// exists for tests with a throwaway CA only; production code never
   /// passes it. Certificate errors can never be overridden either way.
+  ///
+  /// [developmentHosts] asks for the development-host rules of
+  /// add-reference-plugins D9 (`services/dev_hosts.dart`); only the client
+  /// under `host.fetch` asks. It has no effect at all unless the build
+  /// defines `GOLPO_DEV_HOSTS` ([golpoDevHosts]), which no store or release
+  /// target does. [developmentHostsForTesting] replaces the development
+  /// defines in tests and is ignored in the same way.
   SecureHttpClient({
     required this.allowlist,
     this._resolver = const SystemHostResolver(),
     this._connector = const SystemPinnedConnector(),
     this._timeouts = const SecureHttpTimeouts(),
     SecurityContext? trustedRootsForTesting,
-  }) : _context = trustedRootsForTesting ?? _platformContext();
+    bool developmentHosts = false,
+    DevHostOverrides? developmentHostsForTesting,
+  }) : _context = trustedRootsForTesting ?? _platformContext(),
+       _dev = _devPolicy(developmentHosts, developmentHostsForTesting);
 
   /// The hosts this plugin may reach.
   final DomainAllowlist allowlist;
@@ -460,6 +481,16 @@ final class SecureHttpClient {
   final PinnedConnector _connector;
   final SecureHttpTimeouts _timeouts;
   final SecurityContext _context;
+
+  /// The development-host rules, or null: always null without
+  /// [golpoDevHosts], so the development path is dead code there.
+  final DevHostPolicy? _dev;
+
+  static DevHostPolicy? _devPolicy(bool wanted, DevHostOverrides? overrides) {
+    if (!golpoDevHosts) return null;
+    if (!wanted) return null;
+    return DevHostPolicy.forBuild(overrides);
+  }
 
   static SecurityContext _platformContext() =>
       SecurityContext(withTrustedRoots: true)
@@ -648,6 +679,16 @@ final class SecureHttpClient {
     for (final address in addresses) {
       final category = classifyAddress(address);
       if (!category.isPublic) {
+        final dev = _dev;
+        if (golpoDevHosts && dev != null) {
+          if (dev.exempts(host, address)) continue;
+          if (dev.lists(host)) {
+            throw SecureHttpException(
+              SecureHttpFailure.addressNotAllowed,
+              dev.refusal(host, category),
+            );
+          }
+        }
         throw SecureHttpException(
           SecureHttpFailure.addressNotAllowed,
           '$host resolved to a ${category.name} address',
@@ -695,7 +736,7 @@ final class SecureHttpClient {
       final handshake = RawSecureSocket.secure(
         raw,
         host: host,
-        context: _context,
+        context: _contextFor(host),
         onBadCertificate: _neverTrust,
         supportedProtocols: const ['http/1.1'],
       );
@@ -709,6 +750,14 @@ final class SecureHttpClient {
     final socket = Future.value(PinnedTlsSocket(secure));
     unawaited(socket.then(attempt.ownSocket));
     return socket;
+  }
+
+  /// The trust for [host]: the development CA alone for a listed
+  /// development name, the platform roots for every other host.
+  SecurityContext _contextFor(String host) {
+    final dev = _dev;
+    if (golpoDevHosts && dev != null && dev.lists(host)) return dev.context;
+    return _context;
   }
 
   SecureHttpResponse _finish(

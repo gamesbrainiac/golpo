@@ -853,6 +853,47 @@ bool resolveStoreSafe(bool? requested) =>
     golpoStoreSafe || (requested ?? false);
 
 // ==========================================================================
+// Development hosts (add-reference-plugins design D9)
+// ==========================================================================
+
+/// Development hosts (add-reference-plugins design D9; task 4.14): on only
+/// in development builds that talk to the local mock store, never in any
+/// store, release or open release build. A compile-time constant read from
+/// the build define `GOLPO_DEV_HOSTS` (`--dart-define=GOLPO_DEV_HOSTS=true`),
+/// exactly like [golpoStoreSafe]: with it false (the default) the
+/// development code of `services/dev_hosts.dart` is unreachable and
+/// tree-shaken, so the development CA, the name list and the address
+/// exemption are absent from the build. See
+/// `doc/trust-and-policy.md`, "Development hosts".
+const bool golpoDevHosts = bool.fromEnvironment('GOLPO_DEV_HOSTS');
+
+/// With [golpoDevHosts]: the one address the development names may resolve
+/// to although it is not public (`--dart-define=GOLPO_DEV_HOST_ADDRESS=...`,
+/// for example `10.0.2.2` on the Android emulator, `127.0.0.1` on the iOS
+/// simulator, or the Mac's Wi-Fi address such as `192.168.1.20` for a
+/// tablet). It must be a loopback or private (RFC 1918, RFC 4193) address
+/// literal; anything else, or nothing, exempts no address. Read only by
+/// `services/dev_hosts.dart`.
+const String golpoDevHostAddress = String.fromEnvironment(
+  'GOLPO_DEV_HOST_ADDRESS',
+);
+
+/// With [golpoDevHosts]: the development CA certificate, PEM (the public
+/// `tools/mock-store/pki/ca.pem` that `gen.sh` writes on each developer's
+/// machine; never its key), passed as
+/// `--dart-define=GOLPO_DEV_CA_PEM="$(cat tools/mock-store/pki/ca.pem)"`.
+/// The CA is generated per machine and git-ignored, so it cannot be a
+/// committed asset. It is trusted only for the development names. Read
+/// only by `services/dev_hosts.dart`.
+const String golpoDevCaPem = String.fromEnvironment('GOLPO_DEV_CA_PEM');
+
+/// With [golpoDevHosts]: fixtures mode
+/// (`--dart-define=GOLPO_DEV_FIXTURES=true`), where the mock store also
+/// answers for the recorded LibriVox and archive.org names, which join the
+/// development name list. Without [golpoDevHosts] it has no effect.
+const bool golpoDevFixtures = bool.fromEnvironment('GOLPO_DEV_FIXTURES');
+
+// ==========================================================================
 // Import-time enrichment (design W10)
 // ==========================================================================
 

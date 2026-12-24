@@ -82,8 +82,11 @@ HostCallError _refusal(String reason) => HostCallError(
   reason: reason,
 );
 
+// The client under `host.fetch` is the one that applies the development
+// hosts of add-reference-plugins D9; that has no effect without the build
+// define `GOLPO_DEV_HOSTS` (see `dev_hosts.dart`).
 SecureHttpClient _systemClient(DomainAllowlist allowlist) =>
-    SecureHttpClient(allowlist: allowlist);
+    SecureHttpClient(allowlist: allowlist, developmentHosts: true);
 
 /// The per-plugin host services directory. See the library comment.
 final class HostServicesDirectory implements HostDispatcher {

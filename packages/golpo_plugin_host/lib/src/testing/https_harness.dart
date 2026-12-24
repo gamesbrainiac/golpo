@@ -11,18 +11,32 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
+import '../services/dev_hosts.dart';
 import 'test_certificates.dart';
 
 /// A context trusting only the TEST ONLY CA.
 SecurityContext testCaContext() =>
     SecurityContext(withTrustedRoots: false)
       ..setTrustedCertificatesBytes(TestCertificates.instance.caPem);
+
+/// The development-host settings every harness client carries (task 4.14):
+/// the configured address is loopback and the development CA is the TEST
+/// ONLY "untrusted" CA. They take effect only in a run with
+/// `-DGOLPO_DEV_HOSTS=true` (`tools/test.sh` runs the client's tests that
+/// way too), and then only for the development names, which no test here
+/// uses: so every protection these tests prove is also proved with the
+/// development path switched on, for hosts that are not on its list.
+DevHostOverrides harnessDevHosts() => DevHostOverrides(
+  address: '127.0.0.1',
+  caPem: utf8.decode(TestCertificates.instance.untrustedCaPem),
+);
 
 /// The names the `example` leaf covers.
 const exampleHosts = [
@@ -333,6 +347,8 @@ final class HttpsHarness {
     connector: connector,
     timeouts: timeouts,
     trustedRootsForTesting: trustTestCa ? testCaContext() : null,
+    developmentHosts: true,
+    developmentHostsForTesting: harnessDevHosts(),
   );
 
   /// Routes `https://host/path` to [handler].

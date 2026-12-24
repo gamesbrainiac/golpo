@@ -278,6 +278,8 @@ Tick each item for the exact build being submitted.
 - [ ] `assets/trust/revoked.json` is signed by the production key and has the
       highest `sequence` released so far (section 6).
 - [ ] The mock-store plugin is not in the build (section 9).
+- [ ] The build was made without `GOLPO_DEV_HOSTS` and its artefact does not
+      contain the development marker (section 11).
 - [ ] No money purchase, price display or external payment link exists
       (`no-money-purchases`).
 - [ ] The review notes describe plugins as implementing only the advertised
@@ -288,3 +290,39 @@ Tick each item for the exact build being submitted.
       the app (section 9).
 - [ ] Release checksums, signatures and the signed provenance file exist for the
       build (section 4).
+
+## 11. Development hosts (`GOLPO_DEV_HOSTS`)
+
+Development builds reach the local mock store (`mock-store.golpo.test`) through
+the same secure HTTP client that serves `host.fetch`. That client normally
+refuses private addresses and trusts only the platform's certificate roots. The
+compile-time define `GOLPO_DEV_HOSTS` (design D9 of
+`openspec/changes/add-reference-plugins/design.md`) relaxes exactly two rules,
+and only for a fixed list of names:
+
+- **Names**: `mock-store.golpo.test`; with `GOLPO_DEV_FIXTURES=true` also
+  `librivox.org`, `archive.org` and `dn720001.ca.archive.org`. The list is in
+  `lib/src/services/dev_hosts.dart`. No plugin, manifest, setting or server
+  answer can add a name. A listed name must still be on the plugin's own
+  network allowlist.
+- **Trust**: a listed name is checked against the development CA only (the
+  public `tools/mock-store/pki/ca.pem` that `gen.sh` makes on each machine,
+  passed as `GOLPO_DEV_CA_PEM`). No other host ever trusts that CA. The CA's
+  private key is never bundled or referenced.
+- **Address**: a listed name may resolve to one non-public address, the one
+  given as `GOLPO_DEV_HOST_ADDRESS` (`10.0.2.2` on the emulator, `127.0.0.1` on
+  the simulator, the Mac's Wi-Fi address for a tablet). It must be a loopback
+  or private address. Any other private address is refused, as before.
+
+Everything else stays as it is: HTTPS only, port 443 only, the redirect checks
+at every hop, the header rules and the limits.
+
+**No store, release or open release target ever sets `GOLPO_DEV_HOSTS`.** It is
+`false` by default. Without it the development code cannot be reached and the
+compiler removes it, so the build holds no development CA, no name list and no
+exemption. The only place in the repository that sets the define is the test
+run in `tools/test.sh`, and `test/dev/dev_hosts_test.dart` fails if any build
+target, script or CI job starts setting it. The development code contains the
+marker string `golpo-dev-hosts-enabled-d9-4f2c81` (`devHostsMarker`). The release
+guardrail checks that a release artefact does not contain it.
+

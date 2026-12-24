@@ -425,6 +425,8 @@ final class _World {
     connector: h.connector,
     timeouts: timeouts,
     trustedRootsForTesting: trustTestCa ? testCaContext() : null,
+    developmentHosts: true,
+    developmentHostsForTesting: harnessDevHosts(),
   );
 
   /// Gives [p] a fresh fetch service with these settings (defaults: the

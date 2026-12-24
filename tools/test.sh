@@ -39,6 +39,22 @@ else
   status=1
 fi
 
+# Development hosts (add-reference-plugins task 4.14): the development-host
+# tests and the secure client's own tests again with GOLPO_DEV_HOSTS on, so
+# the exemption's positive path is gated and every protection is proved
+# with it compiled in, for hosts not on its list. No build target sets this
+# define; this test run is the only place in the repository that does.
+if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
+  dart_cmd -DGOLPO_DEV_HOSTS=true test --compiler=source \
+    test/dev/dev_hosts_test.dart \
+    test/services/secure_http_client_test.dart \
+    test/security/network_policy_test.dart); then
+  echo "golpo_plugin_host development hosts (GOLPO_DEV_HOSTS=true): PASS"
+else
+  echo "golpo_plugin_host development hosts (GOLPO_DEV_HOSTS=true): FAIL"
+  status=1
+fi
+
 if (cd "$REPO_ROOT/app" && flutter_cmd test); then
   echo "app (flutter test): PASS"
 else
