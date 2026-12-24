@@ -566,6 +566,7 @@ agents:
   dbr-403: { model: haiku, role: builder }
   dbr-204: { model: opus, role: builder }
   dbr-105: { model: sonnet, role: builder }
+  dbr-304: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -16166,13 +16167,16 @@ Log:
 - 2026-12-24T01:37:43Z dbr-303: done
 
 ### DBR-304 Prove secrets are absent from backup, log export and screen text
-status: backlog
+status: doing
+agent: dbr-304
+lease: 2026-12-24T02:37:42Z
 depends: DBR-302
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:42Z
+updated: 2026-12-24T01:52:42Z
 
 Log:
 - 2026-12-23T19:40:42Z lead: added by lead
+- 2026-12-24T01:52:42Z dbr-304: claimed
 
 ### DBR-305 Turn the group 3 scenarios green
 status: backlog
@@ -16210,18 +16214,19 @@ Log:
 - 2026-12-23T22:03:34Z dbr-402: done
 
 ### DBR-403 Move the LibriVox manifest to API 1.1 with settings, hosts and TorBox regions
-status: doing
+status: done
 agent: dbr-403
-lease: 2026-12-24T02:16:21Z
 depends: DBR-106,DBR-107,DBR-401
 group: add-librivox-debrid
-updated: 2026-12-24T01:31:21Z
+updated: 2026-12-24T01:55:52Z
 
 Log:
 - 2026-12-23T19:40:43Z lead: added by lead
 - 2026-12-24T01:04:04Z dbr-403: claimed
 - 2026-12-24T01:04:31Z dbr-403: heartbeat
 - 2026-12-24T01:31:21Z dbr-403: heartbeat
+- 2026-12-24T01:55:51Z dbr-403: manifest API 1.1 v0.2.0, 3 settings, debrid hosts, bundle regenerated
+- 2026-12-24T01:55:52Z dbr-403: done
 
 ### DBR-404 Add the download route switch and the debrid provider interface
 status: backlog
