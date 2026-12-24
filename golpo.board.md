@@ -584,6 +584,7 @@ agents:
   plg-512: { model: sonnet, role: builder }
   plg-122: { model: sonnet, role: builder }
   ref-413: { model: sonnet, role: builder }
+  ref-414: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -10880,17 +10881,23 @@ Log:
 - 2026-12-24T07:28:47Z ref-413: done
 
 ### REF-414 Add the compile-time `GOLPO_DEV_HOSTS` name list, configured addresses and development-CA trust to the Dart secure HTTP client in `golpo_plugin_host` (design D9; no development registry key), compiled out of release builds
-status: backlog
+status: doing
+agent: ref-414
+lease: 2026-12-24T08:15:19Z
 depends: REF-413, PLG-303, PLG-304, PLG-502
 group: add-reference-plugins
 priority: low
 tags: model:opus, mock store (`tools/mock-store/`)
+updated: 2026-12-24T07:30:19Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.14. Model tier: opus.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test --define=GOLPO_DEV_HOSTS=true test/dev/dev_hosts_test.dart passes and the same test without the define asserts refusal
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T07:30:19Z ref-414: claimed
 
 ### REF-415 Add a release-build guardrail that fails when the release artefacts of either flavour contain the development CA, the Android debug network security config or the host-mapping code path
 status: backlog
@@ -16481,11 +16488,10 @@ Log:
 - 2026-12-24T06:25:06Z ref-729: done
 
 ### PLG-122 Refuse plugin ids ending in .setting
-status: doing
+status: done
 agent: plg-122
-lease: 2026-12-24T08:13:41Z
 group: add-plugin-runtime
-updated: 2026-12-24T07:28:41Z
+updated: 2026-12-24T07:45:27Z
 
 Log:
 - 2026-12-24T06:48:13Z lead: added by lead
@@ -16493,4 +16499,6 @@ Log:
 - 2026-12-24T06:49:23Z plg-122: heartbeat
 - 2026-12-24T07:11:57Z plg-122: heartbeat
 - 2026-12-24T07:28:41Z plg-122: heartbeat
+- 2026-12-24T07:45:27Z plg-122: ids ending .setting refused in app+SDK validators, shared vectors, docs
+- 2026-12-24T07:45:27Z plg-122: done
 
