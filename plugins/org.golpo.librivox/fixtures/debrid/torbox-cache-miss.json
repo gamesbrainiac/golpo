@@ -18,7 +18,7 @@
           "json": {
             "success": true,
             "error": null,
-            "detail": "Found cached data",
+            "detail": "Torrent cache status retrieved successfully.",
             "data": []
           }
         }

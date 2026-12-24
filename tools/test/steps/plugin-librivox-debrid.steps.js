@@ -3,6 +3,7 @@ import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { ENTRY_POINTS, PLUGIN_DIR, lv } from '../support/librivox.js';
 
 // Steps of the @plugin-librivox-debrid scenarios (task DBR-401). Every step here is a stub that
@@ -20,24 +21,11 @@ const stub = (task, text) => {
   Given(pattern, () => pending(task, text));
 };
 
-stub('DBR-405', 'TorBox answers 401 with "BAD_TOKEN"');
-stub('DBR-405', 'getDownload rejects with "auth-required" and the message "TorBox did not accept the API key"');
-stub('DBR-405', 'TorBox answers 429 with "Retry-After: 45"');
-stub('DBR-405', 'getDownload rejects with "rate-limited" and retryAfterSeconds 45');
 stub('DBR-408', 'the plugin\'s tests run the TorBox and Premiumize flows on the fixtures');
 stub('DBR-408', 'they pass with no network access');
-stub('DBR-405', 'a TorBox download runs from getDownload to a verified file');
-stub('DBR-405', 'every request that carries the key goes to api.torbox.app or a host under tb-cdn.st');
-stub('DBR-405', 'no file URL is on api.torbox.app');
-stub('DBR-405', 'the download route is "torbox" and TorBox reports download_finished true and download_present false');
-stub('DBR-405', 'every file URL is on a declared CDN host, expiresAt is set and no file has headers');
-stub('DBR-405', 'with Premiumize no URL contains the key');
 stub('DBR-407', 'the download route is "torbox" and a flow runs from add to ready');
 stub('DBR-407', 'the flow has finished');
 stub('DBR-407', 'no host.storage key or value written by the plugin contains the key or a download link');
-stub('DBR-405', 'the descriptor lists the same 64 kbps files, in the same order, with the same sizes as the direct descriptor and only the URLs differ');
-stub('DBR-405', 'the download route is "torbox" and the provider has never seen the item');
-stub('DBR-405', 'the archive\'s torrent is uploaded once and the provider\'s id is stored under the item identifier');
 
 // ---------------------------------------------------------------- recorded fixtures (DBR-402)
 // The scrub rules live in the plugin's test/support/fixture-scrub.mjs, shared with its vitest file.
@@ -147,9 +135,9 @@ async function archiveFiles(world) {
 
 async function bundleOf(s) {
   // The fake-provider entry, or (a scenario of a real provider) the plugin's own entry with its real providers.
-  const field = s.realEntry ? 'realBundle' : 'fakeBundle';
+  const field = (s.realEntry || s.real) ? 'realBundle' : 'fakeBundle';
   if (!s[field]) {
-    const built = await s.sdk.bundlePlugin({ projectDir: s.dir, entry: join(s.dir, s.realEntry ? 'src/index.ts' : 'test/support/fake-entry.ts') });
+    const built = await s.sdk.bundlePlugin({ projectDir: s.dir, entry: join(s.dir, (s.realEntry || s.real) ? 'src/index.ts' : 'test/support/fake-entry.ts') });
     assert.deepEqual(built.problems, [], 'the plugin entry did not bundle');
     s[field] = built.code;
   }
@@ -519,4 +507,134 @@ Then(/^a descriptor is returned in this call and no torrent is uploaded$/, funct
   assert.ok(s.result, s.error?.message);
   assert.equal(s.result.files.length, 12);
   assert.ok(!fetched(s).some((f) => f.url.startsWith(`${PM}/transfer/create`)), 'a torrent was uploaded');
+});
+
+// ---------------------------------------------------------------- the real TorBox provider (DBR-405)
+// These steps run the plugin's own entry (src/index.ts, the real TorBox provider) in the MockHost with TorBox answers
+// written as fixtures on the real API paths. The torrent is the tiny one above; its info hash is computed here.
+
+const TB = 'https://api.torbox.app/v1/api/torrents';
+const INFO = 'd6:lengthi5e4:name1:x12:piece lengthi16e6:pieces20:AAAAAAAAAAAAAAAAAAAAe';
+const INFO_HASH = createHash('sha1').update(INFO).digest('hex');
+const tbJson = (status, body, headers = {}) => ({ status, headers: { 'content-type': 'application/json', ...headers }, body: { json: body } });
+const tbOk = (data) => tbJson(200, { success: true, error: null, detail: 'ok', data });
+const tbEntry = (method, path, response) => ({ request: { method, url: `${TB}/${path}` }, response });
+
+function realMode(world, settings = { downloadRoute: 'torbox', torboxApiKey: KEY }) {
+  const s = dbr(world);
+  s.real = true;
+  s.settings = settings;
+  return s;
+}
+
+/** A TorBox account that has nothing, takes the add, and answers `myitem` with `item(files)`. */
+async function tbAdding(world, item) {
+  const files = await archiveFiles(world);
+  return [
+    tbEntry('GET', 'mylist?bypass_cache=true', tbOk([])),
+    tbEntry('GET', `checkcached?hash=${INFO_HASH}&format=list&list_files=true`, tbOk([])),
+    tbEntry('POST', 'createtorrent', tbOk({ torrent_id: 4201, hash: INFO_HASH })),
+    tbEntry('GET', 'myitem?id=4201&bypass_cache=true', tbOk(item(files))),
+  ];
+}
+
+const tbItem = (state, finished, present, files = []) => ({
+  id: 4201,
+  hash: INFO_HASH,
+  name: ITEM,
+  progress: present ? 1 : 0.3,
+  download_state: state,
+  download_finished: finished,
+  download_present: present,
+  files: present ? files.map((f, i) => ({ id: i + 1, short_name: f.name, name: `${ITEM}/${f.name}`, size: f.size, mimetype: 'audio/mpeg', md5: '' })) : [],
+});
+
+async function tbReady(world, region = 'weur') {
+  const files = await archiveFiles(world);
+  return [
+    ...(await tbAdding(world, (all) => tbItem('completed', true, true, all))),
+    tbEntry('POST', `requestdl/batch?token=${KEY}&torrent_id=4201&redirect=false`, tbOk(files.map((f, i) => ({ file_id: i + 1, success: true, url: `https://nexus-1.${region}.tb-cdn.st/dl/${f.name}?token=${KEY}`, error: null })))),
+  ];
+}
+
+When(/^TorBox answers 401 with "BAD_TOKEN"$/, async function () {
+  const s = realMode(this);
+  s.entries = [tbEntry('GET', 'mylist?bypass_cache=true', tbJson(401, { success: false, error: 'BAD_TOKEN', detail: 'Invalid authentication token.', data: null }))];
+  await download(this);
+});
+Then(/^getDownload rejects with "auth-required" and the message "TorBox did not accept the API key"$/, function () {
+  const s = dbr(this);
+  rejected(s, 'auth-required');
+  assert.match(s.error.message, /TorBox did not accept the API key$/);
+});
+When(/^TorBox answers 429 with "Retry-After: 45"$/, async function () {
+  const s = realMode(this);
+  s.entries = [tbEntry('GET', 'mylist?bypass_cache=true', tbJson(429, { success: false, error: 'RATE_LIMIT_EXCEEDED', detail: '300 per 1 minute', data: null }, { 'retry-after': '45' }))];
+  await download(this);
+});
+Given(/^the download route is "torbox" and TorBox reports download_finished true and download_present false$/, async function () {
+  const s = realMode(this);
+  s.entries = await tbAdding(this, () => tbItem('uploading (no peers)', true, false));
+});
+Given(/^the download route is "torbox" and the provider has never seen the item$/, async function () {
+  const s = realMode(this);
+  s.entries = await tbAdding(this, () => tbItem('downloading', false, false));
+});
+When(/^a TorBox download runs from getDownload to a verified file$/, async function () {
+  const s = realMode(this);
+  s.entries = await tbReady(this);
+  await download(this);
+  assert.ok(s.result, s.error?.message);
+});
+Then(/^every request that carries the key goes to api\.torbox\.app or a host under tb-cdn\.st$/, function () {
+  const s = dbr(this);
+  const carrying = fetched(s).filter((f) => f.url.includes(KEY) || Object.keys(f.options.headers ?? {}).some((n) => n.toLowerCase() === 'authorization'));
+  assert.ok(carrying.length > 0, 'no request carried the key');
+  for (const f of carrying) {
+    const host = new URL(f.url).host;
+    assert.ok(host === 'api.torbox.app' || host.endsWith('.tb-cdn.st'), `the key went to ${host}`);
+  }
+  assert.ok(s.result.files.every((f) => new URL(f.url).host.endsWith('.tb-cdn.st')));
+});
+Then(/^no file URL is on api\.torbox\.app$/, function () {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  assert.equal(s.result.files.length, 12);
+  for (const f of s.result.files) assert.notEqual(new URL(f.url).host, 'api.torbox.app');
+});
+Then(/^every file URL is on a declared CDN host, expiresAt is set and no file has headers$/, function () {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  const declared = s.manifest.permissions.network;
+  const listed = (host) => declared.some((p) => (p.startsWith('*.') ? host.split('.').length === p.split('.').length && host.endsWith(p.slice(1)) : host === p));
+  for (const f of s.result.files) {
+    assert.ok(listed(new URL(f.url).host), f.url);
+    assert.equal(f.headers, undefined);
+  }
+  assert.ok(Number.isFinite(Date.parse(s.result.expiresAt)), 'expiresAt is not set');
+});
+Then(/^with Premiumize no URL contains the key$/, function () {
+  // Premiumize links carry no key; TorBox links carry it as `token` by design (D7). Checked for a Premiumize route only.
+  const s = dbr(this);
+  if (s.settings.downloadRoute !== 'premiumize') return;
+  for (const f of s.result.files) assert.ok(!f.url.includes(KEY), 'a Premiumize URL carries the key');
+});
+Then(/^the descriptor lists the same 64 kbps files, in the same order, with the same sizes as the direct descriptor and only the URLs differ$/, async function () {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  const direct = await archiveFiles(this);
+  assert.deepEqual(
+    s.result.files.map((f) => decodeURIComponent(new URL(f.url).pathname.split('/').pop())),
+    direct.map((f) => f.name),
+  );
+  assert.deepEqual(
+    s.result.files.map((f) => f.sizeBytes),
+    direct.map((f) => f.size),
+  );
+});
+Then(/^the archive's torrent is uploaded once and the provider's id is stored under the item identifier$/, async function () {
+  const s = dbr(this);
+  assert.equal(fetched(s).filter((f) => f.url === `${TB}/createtorrent`).length, 1);
+  assert.equal(fetched(s).filter((f) => f.url === TORRENT_URL).length, 1);
+  assert.equal((await s.mock.storage.get(STORED)).id, '4201');
 });

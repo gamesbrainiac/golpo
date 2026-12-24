@@ -18,7 +18,7 @@
           "json": {
             "success": true,
             "error": null,
-            "detail": "Found cached data",
+            "detail": "Torrent cache status retrieved successfully.",
             "data": [
               {
                 "hash": "1111111111222222222233333333334444444444",
@@ -26,16 +26,28 @@
                 "size": 6291456,
                 "files": [
                   {
+                    "id": 1,
                     "name": "beacon_test_librivox/beacon_test_librivox_01_64kb.mp3",
-                    "size": 1048576
+                    "size": 1048576,
+                    "opensubtitles_hash": null,
+                    "short_name": "beacon_test_librivox_01_64kb.mp3",
+                    "mimetype": "audio/mpeg"
                   },
                   {
+                    "id": 2,
                     "name": "beacon_test_librivox/beacon_test_librivox_02_64kb.mp3",
-                    "size": 2097152
+                    "size": 2097152,
+                    "opensubtitles_hash": null,
+                    "short_name": "beacon_test_librivox_02_64kb.mp3",
+                    "mimetype": "audio/mpeg"
                   },
                   {
+                    "id": 3,
                     "name": "beacon_test_librivox/beacon_test_librivox_03_64kb.mp3",
-                    "size": 3145728
+                    "size": 3145728,
+                    "opensubtitles_hash": null,
+                    "short_name": "beacon_test_librivox_03_64kb.mp3",
+                    "mimetype": "audio/mpeg"
                   }
                 ]
               }

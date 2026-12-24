@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/mylist?bypass_cache=true",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "Torrent list retrieved successfully.",
+            "data": [
+              {
+                "id": 4100,
+                          "server": 1,
+                "hash": "9999999999888888888877777777776666666666",
+                "name": "other_test_item",
+                "magnet": null,
+                "size": 6291456,
+                "active": false,
+                "download_state": "cached",
+                "progress": 1,
+                "download_finished": true,
+                "download_present": true,
+                "cached": true,
+                "files": []
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

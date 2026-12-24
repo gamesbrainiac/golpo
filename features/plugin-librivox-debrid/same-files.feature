@@ -9,7 +9,6 @@ Feature: Same files as the direct route
     When the host calls getDownload for a 12-section recording
     Then each descriptor file carries its archive size and no checksum
 
-  @wip @DBR-405
   Scenario: Provider route returns the same files
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the provider has the item ready

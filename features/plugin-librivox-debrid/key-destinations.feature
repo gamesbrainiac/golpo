@@ -9,14 +9,12 @@ Feature: Keys go only to their provider
     When a Premiumize download runs from getDownload to a verified file
     Then no request to a CDN host carries the key in its URL or headers
 
-  @wip @DBR-405
   Scenario: TorBox key only to TorBox hosts
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the TorBox API key is set
     When a TorBox download runs from getDownload to a verified file
     Then every request that carries the key goes to api.torbox.app or a host under tb-cdn.st
 
-  @wip @DBR-405
   Scenario: No TorBox permalink in a descriptor
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the provider has the item ready

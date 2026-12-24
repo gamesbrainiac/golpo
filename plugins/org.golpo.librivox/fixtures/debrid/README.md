@@ -28,16 +28,19 @@ format has no room for a flag inside a file, so this table is the mark.
 | `torbox-account` | `GET /user/me`: `plan`, `is_subscribed` | probe |
 | `torbox-account-bad-key` | 401 `BAD_TOKEN` | probe (`NO_AUTH` is the same shape and is not a fixture: it has no header to match) |
 | `torbox-cache-miss` | `checkcached` empty list | probe |
-| `torbox-cache-hit` | `checkcached` list entry (`hash`, `name`, `size`, `files`) | **unverified** |
+| `torbox-cache-hit` | `checkcached` list entry (`hash`, `name`, `size`, `files[]` with `id`, `name`, `size`, `short_name`, `mimetype`, `opensubtitles_hash`) | probe (DBR-405) |
 | `torbox-add` | `createtorrent`: `torrent_id`, `hash` | probe |
-| `torbox-add-quota` | 403 `ACTIVE_LIMIT` | **unverified** (status and code name) |
+| `torbox-add-quota` | 429 `ACTIVE_LIMIT` (TorBox answers its plan and slot limits with 429; the code is what the plugin maps) | TorBox's published OpenAPI (DBR-405); body text invented |
+| `torbox-find-hit`, `torbox-find-miss` | `mylist?bypass_cache=true`: `data` is a list of torrents with `id`, `hash`, `download_state`, `download_present`, `files` | probe (DBR-405) |
+| `torbox-status-missing` | 404 `ITEM_NOT_FOUND` from `myitem` | OpenAPI (DBR-405) |
+| `torbox-status-failed` | `myitem` with `download_state: failed` | **unverified** (the state text) |
 | `torbox-add-rate-limited` | 429 `RATE_LIMIT_EXCEEDED`, `Retry-After: 45` | probe (code and header named in the design) |
 | `torbox-status-running` | `myitem`: `downloading`, `progress` 0.4 | probe |
 | `torbox-status-copying` | `myitem`: `uploading (no peers)`, `download_finished: true`, `download_present: false` | probe |
 | `torbox-status-ready` | `myitem`: `completed`, `download_present: true`, `files[]` (ids, names, sizes) | probe |
 | `torbox-status-server-error` | 503 | **unverified** (body) |
-| `torbox-links` | `requestdl` `data` = link (single call) | probe; the `requestdl/batch` answer (a list of `file_id` and `link`) is **unverified** (probe says only that `file_ids` are integers) |
-| `torbox-links-unlisted-region` | the same on `nexus-9.zzreg.tb-cdn.st` | invented host, shape as above (batch **unverified**) |
+| `torbox-links` | `POST requestdl/batch?token&torrent_id&redirect=false`, JSON body `{file_ids:[int]}`; `data` is a list of `{file_id, success, url, error}` | probe (DBR-405): live answer on `*.weur.tb-cdn.st`, link query holds only `token` |
+| `torbox-links-unlisted-region` | the same on `nexus-9.zzreg.tb-cdn.st` | invented host, shape as above |
 | `premiumize-account` | `account/info`: `premium_until`, `limit_used` | probe |
 | `premiumize-account-bad-key` | 200, `status: error`, `authentication_failed` | probe |
 | `premiumize-cache-miss` | `cache/check`: `response: [false]` | probe |

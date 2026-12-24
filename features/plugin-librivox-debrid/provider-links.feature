@@ -3,7 +3,6 @@ Feature: Provider links in the descriptor
   A ready descriptor carries HTTPS links on declared CDN hosts only, expires
   in 50 minutes, has no headers, and never reaches the plugin's cache.
 
-  @wip @DBR-405
   Scenario: Ready descriptor
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the provider has the item ready

@@ -9,7 +9,6 @@ Feature: Handing the archive torrent to the provider
     When the host calls getDownload for a 12-section recording
     Then a descriptor is returned in this call and no torrent is uploaded
 
-  @wip @DBR-405
   Scenario: Not yet at the provider
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the provider has never seen the item

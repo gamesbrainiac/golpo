@@ -10,7 +10,6 @@ Feature: Not ready yet
     Then getDownload rejects with "rate-limited" and retryAfterSeconds 30
     And the message contains "42%"
 
-  @wip @DBR-405
   Scenario: TorBox finished but still copying
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and TorBox reports download_finished true and download_present false

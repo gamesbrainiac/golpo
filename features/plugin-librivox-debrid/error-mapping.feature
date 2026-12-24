@@ -3,7 +3,6 @@ Feature: Provider error mapping
   Provider answers map to host codes, and never put a key, link, request URL
   or account detail in a message.
 
-  @wip @DBR-405
   Scenario: Bad TorBox key
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the TorBox API key is set
@@ -22,7 +21,6 @@ Feature: Provider error mapping
     When Premiumize answers status "error" with code "account_limit_reached"
     Then getDownload rejects with "not-entitled" and a message that says the Premiumize account limit is reached
 
-  @wip @DBR-405
   Scenario: Provider rate limit
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the TorBox API key is set
