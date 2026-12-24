@@ -600,6 +600,9 @@ agents:
   ref-603: { model: opus, role: builder }
   opn-101: { model: sonnet, role: builder }
   opn-102: { model: opus, role: builder }
+  srd-326: { model: sonnet, role: builder }
+  ply-410: { model: sonnet, role: builder }
+  opn-201: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4214,17 +4217,24 @@ Log:
 - 2026-12-22T05:09:32Z ply-409: done
 
 ### PLY-410 Implement the Android countdown notification in the final 5 minutes with Add 10 min and Turn off handled from the background in the audio handler
-status: backlog
+status: doing
+agent: ply-410
+lease: 2026-12-24T23:15:26Z
 depends: PLY-409, PLY-405, PLY-407
 group: add-playback
 priority: low
 tags: model:opus, sleep timer
+updated: 2026-12-24T22:30:26Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.10. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags sleep-timer` passes (countdown and action scenarios go green with a fake clock and fake notifier)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T22:30:22Z ply-410: claimed
+- 2026-12-24T22:30:26Z ply-410: heartbeat
 
 ### PLY-411 Implement the iOS notification posted when the timer has paused playback, with tap to open the player, and the type-off and permission-denied behaviour
 status: backlog
@@ -9464,17 +9474,24 @@ Log:
 - 2026-12-21T17:59:55Z lead: moved to done
 
 ### SRD-326 Add the three download notification type switches, the Android channels "Download progress", "Download finished" and "Needs attention" and the iOS permission request at first download behind a `DownloadNotifier` interface
-status: backlog
+status: doing
+agent: srd-326
+lease: 2026-12-24T23:15:24Z
 depends: SRD-325, SRD-318
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-24T22:30:24Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.26. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/notification_settings_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T22:30:05Z srd-326: claimed
+- 2026-12-24T22:30:24Z srd-326: heartbeat
 
 ### SRD-327 Implement the Android ongoing queue-summary progress notification with Pause and Cancel actions, foreground service type `dataSync` and Android 14 timeout handling in `app/android/` and `app/lib/platform/downloads/`
 status: backlog
@@ -14325,25 +14342,28 @@ Log:
 - 2026-12-24T21:47:16Z opn-101: done
 
 ### OPN-102 Add `app/lib/flavour/flavour.dart` reading `GOLPO_FLAVOUR`, `GOLPO_STORE_SAFE` and, for open only, `GOLPO_RELEASES_REPO` into agreeing constants with a failing assertion on mismatch, and make the plugin host policy read the same define
-status: doing
+status: done
 agent: opn-102
-lease: 2026-12-24T22:55:47Z
 depends: OPN-101, PLG-510
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-24T22:10:47Z
+updated: 2026-12-24T22:27:27Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/flavour/flavour_test.dart --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false`
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/flavour/flavour_test.dart --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false`
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T21:49:06Z opn-102: claimed
 - 2026-12-24T21:49:09Z opn-102: heartbeat
 - 2026-12-24T22:10:47Z opn-102: heartbeat
+- 2026-12-24T22:27:26Z opn-102: checked acceptance item 1
+- 2026-12-24T22:27:26Z opn-102: checked acceptance item 2
+- 2026-12-24T22:27:27Z opn-102: flavour.dart compile-time constants; mismatch fails const evaluation; host golpoStoreSafe sole reader; gate green e101f80b+fe77d56f
+- 2026-12-24T22:27:27Z opn-102: done
 
 ### OPN-103 Replace bootstrap's unflavoured `build-android`, `build-ios` and `container-build-android` with `make build-<platform>-<flavour>` targets that always pass `--flavor` and the defines and fail with the list of valid flavours when none or an unknown one is given, and update bootstrap's dev-environment feature steps and `pr.yml` jobs to build `store`
 status: backlog
@@ -14541,17 +14561,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
-status: backlog
+status: doing
+agent: opn-201
+lease: 2026-12-24T23:15:24Z
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-24T22:30:24Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` passes and `make bdd` lists every @open-distribution-android scenario as deferred, none undefined
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T22:30:24Z opn-201: claimed
+- 2026-12-24T22:30:24Z opn-201: heartbeat
 
 ### OPN-202 Implement `tools/release/version.mjs` computing version name and version code from a tag and rejecting malformed tags and any code not greater than the highest code ever released including withdrawn versions (read from the `checksums/` ledger), used by both flavours with no per-ABI offset
 status: backlog
