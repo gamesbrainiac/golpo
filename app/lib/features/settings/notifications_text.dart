@@ -19,4 +19,34 @@ const sleepTimerNotificationsLabel = 'Sleep timer notifications';
 /// for Golpo (the prompt was answered with no and is not asked again).
 const notificationsBlockedHint =
     'Notifications are off for Golpo. You can allow them in the system '
-    'settings. The sleep timer works without them.';
+    'settings. The sleep timer and downloads work without them.';
+
+/// The title of the "Download progress" switch.
+const downloadProgressNotificationsTitle = 'Download progress';
+
+/// What the "Download progress" switch is for.
+const downloadProgressNotificationsSubtitle =
+    'Shows the queue while titles download in the background.';
+
+/// The spoken label of the "Download progress" switch.
+const downloadProgressNotificationsLabel = 'Download progress notifications';
+
+/// The title of the "Download finished" switch.
+const downloadFinishedNotificationsTitle = 'Download finished';
+
+/// What the "Download finished" switch is for.
+const downloadFinishedNotificationsSubtitle =
+    'Tells you when a title is ready to play.';
+
+/// The spoken label of the "Download finished" switch.
+const downloadFinishedNotificationsLabel = 'Download finished notifications';
+
+/// The title of the "Needs attention" switch.
+const downloadAttentionNotificationsTitle = 'Needs attention';
+
+/// What the "Needs attention" switch is for.
+const downloadAttentionNotificationsSubtitle =
+    'Tells you when a download needs you, for example to sign in.';
+
+/// The spoken label of the "Needs attention" switch.
+const downloadAttentionNotificationsLabel = 'Needs attention notifications';

@@ -3,19 +3,33 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/settings/notifications_controller.dart';
 import 'package:golpo/features/settings/notifications_text.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Keys of the parts of the section, for tests.
 const sleepTimerNotificationsSwitchKey = ValueKey(
   'notifications-sleep-timer-switch',
 );
+const downloadProgressNotificationsSwitchKey = ValueKey(
+  'notifications-download-progress-switch',
+);
+const downloadFinishedNotificationsSwitchKey = ValueKey(
+  'notifications-download-finished-switch',
+);
+const downloadAttentionNotificationsSwitchKey = ValueKey(
+  'notifications-download-attention-switch',
+);
 const notificationsBlockedHintKey = ValueKey('notifications-blocked-hint');
 
 /// Smallest target: 44 pt (the iOS minimum; Android's 48 dp is met by the row).
 const double _minTarget = 44;
 
-/// The Settings section for notification types. It holds one switch today,
-/// "Sleep timer" (spec sleep-timer, "Sleep timer notification setting").
+/// The Settings section for notification types: "Sleep timer" (spec
+/// sleep-timer, "Sleep timer notification setting") and the three download
+/// types "Download progress", "Download finished" and "Needs attention" (spec
+/// downloads, "Download notification settings"). Every switch is on by
+/// default. When the system blocks notifications for Golpo the section shows
+/// a text hint only, no button.
 class NotificationsSection extends ConsumerWidget {
   const NotificationsSection({super.key});
 
@@ -24,9 +38,25 @@ class NotificationsSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final values = ref.watch(notificationsSettingsProvider).value;
     final controller = ref.read(notificationsSettingsProvider.notifier);
-    // The switch is on by default, also before the stored value is read.
-    final on = values?.sleepTimer ?? true;
-    void toggle() => unawaited(controller.setSleepTimer(on: !on));
+    // Every switch is on by default, also before the stored value is read.
+    final sleep = values?.sleepTimer ?? true;
+    bool download(DownloadNotificationType type) =>
+        values?.downloadOn(type) ?? true;
+    Widget downloadSwitch(
+      DownloadNotificationType type,
+      Key key,
+      String title,
+      String subtitle,
+      String label,
+    ) => _NotificationSwitch(
+      switchKey: key,
+      title: title,
+      subtitle: subtitle,
+      label: label,
+      on: download(type),
+      onChanged: ({required on}) =>
+          unawaited(controller.setDownloadType(type, on: on)),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -40,42 +70,38 @@ class NotificationsSection extends ConsumerWidget {
             ),
           ),
         ),
-        Semantics(
-          key: sleepTimerNotificationsSwitchKey,
-          container: true,
-          toggled: on,
+        _NotificationSwitch(
+          switchKey: sleepTimerNotificationsSwitchKey,
+          title: sleepTimerNotificationsTitle,
+          subtitle: sleepTimerNotificationsSubtitle,
           label: sleepTimerNotificationsLabel,
-          hint: sleepTimerNotificationsSubtitle,
-          excludeSemantics: true,
-          onTap: toggle,
-          child: InkWell(
-            onTap: toggle,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: _minTarget),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(sleepTimerNotificationsTitle),
-                        Text(
-                          sleepTimerNotificationsSubtitle,
-                          style: theme.textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ExcludeSemantics(
-                    child: Switch(value: on, onChanged: (_) => toggle()),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          on: sleep,
+          onChanged: ({required on}) =>
+              unawaited(controller.setSleepTimer(on: on)),
         ),
-        if (on && (values?.blockedBySystem ?? false))
+        downloadSwitch(
+          DownloadNotificationType.progress,
+          downloadProgressNotificationsSwitchKey,
+          downloadProgressNotificationsTitle,
+          downloadProgressNotificationsSubtitle,
+          downloadProgressNotificationsLabel,
+        ),
+        downloadSwitch(
+          DownloadNotificationType.finished,
+          downloadFinishedNotificationsSwitchKey,
+          downloadFinishedNotificationsTitle,
+          downloadFinishedNotificationsSubtitle,
+          downloadFinishedNotificationsLabel,
+        ),
+        downloadSwitch(
+          DownloadNotificationType.attention,
+          downloadAttentionNotificationsSwitchKey,
+          downloadAttentionNotificationsTitle,
+          downloadAttentionNotificationsSubtitle,
+          downloadAttentionNotificationsLabel,
+        ),
+        if ((values?.blockedBySystem ?? false) &&
+            (sleep || DownloadNotificationType.values.any(download)))
           Semantics(
             liveRegion: true,
             child: Text(
@@ -85,6 +111,63 @@ class NotificationsSection extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// One labelled switch row: one semantics node with the state, a 44 pt row.
+class _NotificationSwitch extends StatelessWidget {
+  const _NotificationSwitch({
+    required this.switchKey,
+    required this.title,
+    required this.subtitle,
+    required this.label,
+    required this.on,
+    required this.onChanged,
+  });
+
+  final Key switchKey;
+  final String title;
+  final String subtitle;
+  final String label;
+  final bool on;
+  final void Function({required bool on}) onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    void toggle() => onChanged(on: !on);
+    return Semantics(
+      key: switchKey,
+      container: true,
+      toggled: on,
+      label: label,
+      hint: subtitle,
+      excludeSemantics: true,
+      onTap: toggle,
+      child: InkWell(
+        onTap: toggle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: _minTarget),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title),
+                    Text(subtitle, style: theme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ExcludeSemantics(
+                child: Switch(value: on, onChanged: (_) => toggle()),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -31,7 +31,8 @@ Future<void> _open(WidgetTester tester) async {
   );
 }
 
-Future<void> _tap(WidgetTester tester, Key key) async {
+/// Builds the row of [key] in the lazily built Settings list.
+Future<void> _reveal(WidgetTester tester, Key key) async {
   if (find.byKey(key).evaluate().isEmpty) {
     await tester.scrollUntilVisible(
       find.byKey(key),
@@ -39,6 +40,10 @@ Future<void> _tap(WidgetTester tester, Key key) async {
       scrollable: find.byType(Scrollable).first,
     );
   }
+}
+
+Future<void> _tap(WidgetTester tester, Key key) async {
+  await _reveal(tester, key);
   // Near the top, so what the tap shows below it is built too.
   await Scrollable.ensureVisible(
     tester.element(find.byKey(key)),
@@ -96,6 +101,7 @@ void main() {
     await _open(tester);
     final gate = Completer<void>();
     gateway.gate = gate.future;
+    await _reveal(tester, backupExportKey);
     // Near the top: the bottom bar must not cover the row (a row above is new).
     await Scrollable.ensureVisible(
       tester.element(find.byKey(backupExportKey)),
@@ -215,6 +221,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _open(tester);
     for (final key in [backupExportKey, backupImportKey]) {
+      await _reveal(tester, key);
       await tester.ensureVisible(find.byKey(key));
       final size = tester.getSize(find.byKey(key));
       expect(size.height, greaterThanOrEqualTo(44));

@@ -25,6 +25,8 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
+import 'package:golpo/features/downloads/download_notifier.dart';
+import 'package:golpo/features/downloads/download_notifier_providers.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
@@ -654,7 +656,11 @@ DownloadStartWiring downloadStartWiringFor(Ref ref) {
   unawaited(composition.then<void>((_) {}, onError: (Object _) {}));
   return DownloadStartWiring(
     descriptors: _CompositionDescriptors(composition),
-    manager: _CompositionSink(composition),
+    // The first audiobook download asks for the notification permission.
+    manager: NotifyingEnqueueSink(
+      _CompositionSink(composition),
+      () => ref.read(downloadNotifierProvider.future),
+    ),
     keys: _ContentKeyWriter(composition),
   );
 }

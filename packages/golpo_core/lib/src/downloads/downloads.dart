@@ -11,6 +11,7 @@ export 'download_keys.dart';
 export 'download_limits.dart';
 export 'download_manager.dart';
 export 'download_models.dart';
+export 'download_notification_settings.dart';
 export 'download_playback_handover.dart';
 export 'download_policy.dart';
 export 'download_reconciler.dart';

@@ -2,13 +2,11 @@
 Feature: Download notification settings
   Three notification types each have a switch, an Android channel and their own rules.
 
-  @wip @SRD-326
   Scenario: Three switches
     When the user opens notification settings
     Then switches for "Download progress", "Download finished" and "Needs attention" are shown
     And each switch is on by default
 
-  @wip @SRD-326
   Scenario: One channel per type
     Given Android 8 or later
     When the first download starts
@@ -16,7 +14,6 @@ Feature: Download notification settings
     And "Download progress" has low importance
     And each type posts only to its own channel
 
-  @wip @SRD-326
   Scenario: Progress type off
     Given the switch "Download progress" is off
     When a download runs in the background
@@ -29,7 +26,6 @@ Feature: Download notification settings
     When a download runs in the background
     Then the foreground service still keeps the transfer alive with a minimal system-required notification
 
-  @wip @SRD-326
   Scenario: iOS asks at first download
     Given iOS and notification permission was never requested
     When the user starts the first download

@@ -184,6 +184,6 @@ Future<void> revealInSettings(WidgetTester tester, Finder finder) async {
     );
   }
   // Near the top, so what an action shows below it is built too.
-  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.2);
+  await Scrollable.ensureVisible(tester.element(finder.first), alignment: 0.2);
   await tester.pumpAndSettle();
 }

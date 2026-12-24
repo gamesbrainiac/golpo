@@ -42,7 +42,7 @@ void main() {
         'Needs attention',
       );
       await eachSwitchIsOnByDefault(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''One channel per type''', (tester) async {
       await androidOrLater(tester, 8);
       await theFirstDownloadStarts(tester);
@@ -54,13 +54,13 @@ void main() {
       );
       await hasLowImportance(tester, 'Download progress');
       await eachTypePostsOnlyToItsOwnChannel(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Progress type off''', (tester) async {
       await theSwitchIsOff(tester, 'Download progress');
       await aDownloadRunsInTheBackground(tester);
       await noProgressNotificationOrLiveActivityIsShown(tester);
       await finishedAndAttentionNotificationsStillFollowTheirSwitches(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Android foreground requirement''', (tester) async {
       await androidAndTheSwitchIsOff(tester, 'Download progress');
       await aDownloadRunsInTheBackground(tester);
@@ -73,7 +73,7 @@ void main() {
       await theUserStartsTheFirstDownload(tester);
       await thePermissionPromptIsShownOnce(tester);
       await noPermissionPromptWasShownAtLaunch(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Permission denied shows the settings link''', (
       tester,
     ) async {
