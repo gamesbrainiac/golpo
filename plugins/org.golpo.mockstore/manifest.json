@@ -28,18 +28,9 @@
       "type": "enum",
       "default": "us",
       "options": [
-        {
-          "value": "us",
-          "label": "United States"
-        },
-        {
-          "value": "uk",
-          "label": "United Kingdom"
-        },
-        {
-          "value": "de",
-          "label": "Germany"
-        }
+        { "value": "us", "label": "United States" },
+        { "value": "uk", "label": "United Kingdom" },
+        { "value": "de", "label": "Germany" }
       ]
     },
     {
@@ -48,19 +39,13 @@
       "type": "enum",
       "default": "high",
       "options": [
-        {
-          "value": "standard",
-          "label": "Standard"
-        },
-        {
-          "value": "high",
-          "label": "High"
-        }
+        { "value": "standard", "label": "Standard" },
+        { "value": "high", "label": "High" }
       ]
     }
   ],
   "bundle": {
     "file": "plugin.js",
-    "sha256": "80bd3c45f8c1fe76092580b7176ec46c2fb325e6aebf1d247a526aad916e7dc1"
+    "sha256": ""
   }
 }
