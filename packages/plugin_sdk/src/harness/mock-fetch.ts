@@ -214,6 +214,13 @@ export interface MockFetchOptions {
   /** Fixtures given directly instead of `fixturesDir` (tests). */
   readonly fixtures?: readonly Fixture[];
   readonly record?: RecordOptions;
+  /**
+   * Live mode (harness only, `golpo-plugin test --live`): every hop goes through this transport instead of a fixture,
+   * after the same request rules as replay (https, allowlist, port 443 in the URL, redirects). Nothing is recorded.
+   * The transport decides where the connection goes (the conformance run against the mock store maps the store's
+   * name to its loopback port); the app has no such option.
+   */
+  readonly live?: LiveTransport;
   /** Secrets to keep out of diagnostics (and of recordings). */
   readonly secrets?: readonly string[];
   readonly limits?: Limits;
@@ -263,6 +270,7 @@ export class MockFetch {
   private readonly resultLimit: number | null;
   private readonly secrets: readonly string[];
   private readonly record: RecordOptions | undefined;
+  private readonly live: LiveTransport | undefined;
   private readonly fixturesDir: string | undefined;
   private readonly recorded = new Map<string, Fixture[]>();
   /** Every request the mock looked up, hop by hop, in order (what a server would have seen). */
@@ -280,6 +288,8 @@ export class MockFetch {
     this.resultLimit = options.resultLimitBytes === undefined ? this.limits.sandbox.maxPluginValueBytes : options.resultLimitBytes;
     this.secrets = options.secrets ?? options.record?.secrets ?? [];
     this.record = options.record;
+    this.live = options.live;
+    if (options.record !== undefined && options.live !== undefined) throw new RecordModeError('record mode and live mode cannot be combined');
     if (options.record !== undefined) {
       const env = options.record.env ?? process.env;
       if (ciSet(env) && options.record.allowInCi !== true && env['GOLPO_RECORD_ALLOW_CI'] !== '1') {
@@ -321,7 +331,7 @@ export class MockFetch {
     const headers = this.checkClient(call);
     const first = checkFirstUrl(call.url, this.allowlist, this.limits.fetch.fetchMaxUrlLength);
     if (typeof first === 'string') throw network(first);
-    const source = this.record === undefined ? this.replay : this.liveAndRecord;
+    const source = this.live !== undefined ? this.liveOnly : this.record === undefined ? this.replay : this.liveAndRecord;
     return this.follow(call, headers, first, source);
   }
 
@@ -565,6 +575,22 @@ export class MockFetch {
   }
 
   // ---- record mode -----------------------------------------------------------------------------
+
+  private readonly liveOnly = async (hop: HopRequest): Promise<HopResponse> => {
+    this.log(hop);
+    const maxBytes = this.resultLimit === null ? this.limits.fetch.fetchMaxResponseBytes : Math.min(this.resultLimit, this.limits.fetch.fetchMaxResponseBytes);
+    const response = await (this.live as LiveTransport)(
+      { method: hop.method, url: hop.url.display, headers: hop.headers, body: hop.body },
+      { maxBytes, deadlineMs: this.limits.fetch.fetchDeadlineMs },
+    );
+    if (response.body.length > maxBytes) throw network('response-too-large');
+    return { ...response, headers: Object.fromEntries(Object.entries(response.headers).filter(([name]) => !TRANSFER_HEADERS.has(name.toLowerCase()))) };
+  };
+
+  /** True in live mode. */
+  get isLive(): boolean {
+    return this.live !== undefined;
+  }
 
   private readonly liveAndRecord = async (hop: HopRequest): Promise<HopResponse> => {
     const record = this.record as RecordOptions;

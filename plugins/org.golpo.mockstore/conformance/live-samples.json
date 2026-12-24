@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "search": { "queries": [{ "text": "dracula" }, { "text": "a" }], "pages": 3, "detailsId": "dracula" },
+  "source": { "id": "dracula" },
+  "account": { "acquire": { "id": "dracula" } }
+}

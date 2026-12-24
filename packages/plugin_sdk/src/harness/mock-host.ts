@@ -38,7 +38,7 @@ import { type Clock, MockClock } from './clock.js';
 import { HarnessEngine, type HarnessEngineOptions, HostCallRejection } from './engine.js';
 import { FakeCrypto, type RandomBytesSource } from './mock-crypto.js';
 import type { Fixture } from './fixtures.js';
-import { FetchFailure, MockFetch, type RecordOptions } from './mock-fetch.js';
+import { FetchFailure, type LiveTransport, MockFetch, type RecordOptions } from './mock-fetch.js';
 import { MockLog, type MockLogEntry } from './mock-log.js';
 import { FakeSecureStorage, FakeSettings, FakeStorage, type SettingDeclaration } from './mock-stores.js';
 
@@ -157,6 +157,8 @@ export interface MockHostOptions {
   readonly fixtures?: readonly Fixture[];
   /** Record mode (mock-fetch.ts). */
   readonly record?: RecordOptions;
+  /** Live mode (mock-fetch.ts): requests go to a real service through this transport. */
+  readonly live?: LiveTransport;
   /** The app version in the default User-Agent. */
   readonly appVersion?: string;
   /** Secrets to keep out of logs, diagnostics and recordings. */
@@ -264,6 +266,7 @@ export class MockHost {
           ...(options.fixturesDir === undefined ? {} : { fixturesDir: options.fixturesDir }),
           ...(options.fixtures === undefined ? {} : { fixtures: options.fixtures }),
           ...(options.record === undefined ? {} : { record: options.record }),
+          ...(options.live === undefined ? {} : { live: options.live }),
           ...(options.secrets === undefined ? {} : { secrets: options.secrets }),
         })
       : undefined;

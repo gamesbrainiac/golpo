@@ -6,7 +6,10 @@
 import { type ContractContext } from '../contracts/index.js';
 import { type HarnessEngine, PluginFault } from '../harness/engine.js';
 import type { Fixture } from '../harness/fixtures.js';
+import { type LiveOptions, liveSignInCallback, liveTransport } from '../harness/live-transport.js';
 import { MockHost } from '../harness/mock-host.js';
+import { systemClock } from '../harness/clock.js';
+import { getLimits } from '../policy/limits.js';
 import { DomainAllowlist } from '../manifest/allowlist.js';
 import type { Capability, PluginManifest } from '../manifest/parse.js';
 import { type ConformanceConfig, parseConformanceConfig } from './config.js';
@@ -26,6 +29,12 @@ export interface ConformanceOptions {
   /** The directory of the `host.fetch` fixtures (as the author's project has it). */
   readonly fixturesDir?: string;
   readonly fixtures?: readonly Fixture[];
+  /**
+   * Live mode (`golpo-plugin test --live <file>`): host.fetch goes to a real service on this machine (liveTransport)
+   * and the sign-in sheet signs in on it, instead of answering from fixtures. The system clock is used so the service's
+   * own time and the plugin's agree. The request rules of the app still apply.
+   */
+  readonly live?: LiveOptions;
 }
 
 const CAPABILITY_ORDER: readonly Capability[] = ['search', 'source', 'account', 'metadata', 'progress-sync', 'texts'];
@@ -79,8 +88,12 @@ export async function runConformance(plugin: PluginUnderTest, options: Conforman
   const config = options.config ?? parseConformanceConfig(undefined);
   const declared = CAPABILITY_ORDER.filter((c) => manifest.capabilities.includes(c));
   const sheet: AccountProbe['sheet'] = { requests: [], problems: [] };
+  const live = options.live;
+  const transport = live === undefined ? undefined : liveTransport(live);
+  const fetchLimits = { maxBytes: getLimits().fetch.fetchMaxResponseBytes, deadlineMs: getLimits().fetch.fetchDeadlineMs };
   const host = new MockHost({
     manifest,
+    ...(transport === undefined ? {} : { live: transport, clock: systemClock }),
     ...(options.fixturesDir === undefined ? {} : { fixturesDir: options.fixturesDir }),
     ...(options.fixtures === undefined ? {} : { fixtures: options.fixtures }),
     settings: config.settings,
@@ -91,6 +104,7 @@ export async function runConformance(plugin: PluginUnderTest, options: Conforman
       callbackQuery: config.account.callbackQuery,
       problems: sheet.problems,
       requests: sheet.requests,
+      ...(transport === undefined || live?.signIn === undefined ? {} : { live: (url: string) => liveSignInCallback(transport, url, live.signIn as NonNullable<LiveOptions['signIn']>, fetchLimits) }),
     }),
   });
   host.secureStorage?.seed(config.secureStorage);
@@ -165,7 +179,7 @@ export async function runConformance(plugin: PluginUnderTest, options: Conforman
       }
     }
     for (const cap of declared) checks.push(...(byCapability.get(cap) ?? []));
-    checks.push(fixturesCheck(host));
+    checks.push(live === undefined ? fixturesCheck(host) : liveCheck(host));
     checks.push(hostMembersCheck(host, bundleText, records));
   } finally {
     await engine?.dispose();
@@ -192,6 +206,13 @@ function fixturesCheck(host: MockHost): CheckResult {
   }
   if (unmatched.length === 0) f.notes.push(`${host.calls.filter((c) => c.member === 'fetch').length} request(s), all answered by fixtures`);
   return f.result('bundle.fixtures', undefined, 'Every host.fetch request the plugin makes is answered by a recorded fixture');
+}
+
+/** Live mode: the requests went to the real service; there is no fixture to be missing. */
+function liveCheck(host: MockHost): CheckResult {
+  const f = new Findings();
+  f.notes.push(`${host.calls.filter((c) => c.member === 'fetch').length} request(s), all answered by the live service`);
+  return f.result('bundle.fixtures', undefined, 'Every host.fetch request the plugin makes is answered (live mode: by the running service, not by fixtures)');
 }
 
 /** A bundle must not use host members its manifest does not grant: they do not exist in the sandbox. */

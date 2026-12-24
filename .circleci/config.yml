@@ -215,6 +215,67 @@ jobs:
           path: build/mock-store-node.log
           destination: mock-store/service.log
 
+  # Reference plugin against the live mock store (REF-514): the store runs as plain Node (`make mock-store-node`,
+  # no podman, no image), and `golpo-plugin test --conformance --live` runs the search, source and account
+  # conformance suites of org.golpo.mockstore against it over real HTTPS with the development CA. The harness maps
+  # mock-store.golpo.test to 127.0.0.1:8443 itself (no /etc/hosts, no root); the plugin keeps the app's rules.
+  # tools/mock-store/conformance.sh starts the store, runs the suites and stops it again, also on failure.
+  plugin-mock-store:
+    docker:
+      - image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    resource_class: medium
+    working_directory: /work
+    environment:
+      GOLPO_IN_CONTAINER: "1"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      NPM_CONFIG_CACHE: /home/golpo/.npm
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+      PATH: /opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - run:
+          name: Install git for the checkout
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates git openssh-client
+      - checkout
+      - restore_cache:
+          keys:
+            - toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+      - run:
+          name: Install the pinned toolchain
+          command: sh tools/ci/install-toolchain.sh
+      - save_cache:
+          key: toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+          paths:
+            - /opt/flutter
+            - /opt/node
+      - run:
+          name: Install openssl for the development certificate
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends openssl
+      - run:
+          name: Install the dependencies of the SDK, the plugin and the store
+          command: |
+            chown -R golpo:golpo /work /home/golpo
+            for d in packages/plugin_sdk plugins/org.golpo.mockstore tools/mock-store; do
+              runuser -u golpo -- env HOME=/home/golpo npm --prefix "$d" ci --no-audit --no-fund --loglevel=error
+            done
+      - run:
+          name: Conformance against the live mock store (plain Node)
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo make mock-store-conformance
+      - run:
+          name: Stop the mock store
+          when: always
+          command: runuser -u golpo -- env HOME=/home/golpo make mock-store-node-stop
+      - store_artifacts:
+          path: build/mock-store-node.log
+          destination: plugin-mock-store/service.log
+          when: on_fail
+
 workflows:
   # Every push, every branch.
   push:
@@ -222,3 +283,4 @@ workflows:
       - check
       - docs
       - mock-store
+      - plugin-mock-store

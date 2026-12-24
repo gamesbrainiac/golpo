@@ -35,6 +35,18 @@ npm --prefix tools/mock-store run typecheck
 
 `make check` runs lint and typecheck (`tools/analyze.sh`) and the tests (`tools/test.sh`).
 
+## Plugin conformance against the live store (`make mock-store-conformance`)
+
+`make mock-store-conformance` (`tools/mock-store/conformance.sh`) starts the store as plain Node, runs
+`golpo-plugin test --conformance --config conformance/live-samples.json --live conformance/live.json` in
+`plugins/org.golpo.mockstore` (search, source and account over real HTTPS, with its sign-in, a credit purchase of
+`dracula`, the download descriptor and sign-out), and stops the store again, also on failure; the log stays in
+`build/mock-store-node.log` and is printed on failure. `--live` is a harness option only: the plugin keeps the app's
+rules (https, allowlist, port 443 in its URLs), and the harness connects `mock-store.golpo.test` to `127.0.0.1:8443`
+itself, trusting the development CA (public certificate only), with no `/etc/hosts` entry and no root. It refuses a
+mapping to anything but a loopback address. The run signs in as the seeded `reader` and spends one credit, so run it
+against a fresh store (the script starts one). CI: the `plugin-mock-store` job.
+
 ## Plain Node (`make mock-store-node`)
 
 The same sources and seed as the container, run by Node directly. CircleCI uses this on every job that needs the

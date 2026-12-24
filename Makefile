@@ -87,7 +87,7 @@ bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gut
 # --- TXT-412: Project Gutenberg release gate (end) ---
 
 # --- mock store containers (REF-403, podman only) BEGIN ---
-.PHONY: mock-store-dns mock-store-dns-stop mock-store-emulator-up mock-store-emulator-down mock-store-node mock-store-node-stop mock-store-plugin mock-store-up mock-store-kube mock-store-down
+.PHONY: mock-store-dns mock-store-dns-stop mock-store-emulator-up mock-store-emulator-down mock-store-node mock-store-node-stop mock-store-conformance mock-store-plugin mock-store-up mock-store-kube mock-store-down
 
 mock-store-plugin: ## Build the development-signed reference plugin package the mock store serves (tools/mock-store/plugin-dist)
 	sh tools/mock-store/scripts/build-plugin.sh
@@ -97,6 +97,9 @@ mock-store-node: ## Run the mock store as plain Node on https://127.0.0.1:8443 (
 
 mock-store-node-stop: ## Stop the plain-Node mock store this checkout started (pid file build/mock-store-node.pid)
 	sh tools/mock-store/node.sh stop
+
+mock-store-conformance: ## Conformance (search, source, account) of the reference plugin against the live mock store as plain Node; starts and stops it
+	sh tools/mock-store/conformance.sh
 
 mock-store-dns: ## Start the development DNS responder (plain Node, udp 0.0.0.0:53; MOCK_STORE_DNS_ADDRESS, _BIND, _PORT)
 	sh tools/mock-store/dns/dns.sh start

@@ -1,4 +1,4 @@
-// `golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]` (REF-114).
+// `golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>] [--live <file>]` (REF-114, --live REF-514).
 //
 // Runs the conformance suite (src/conformance/) against the plugin: for every capability the manifest declares,
 // checks that the entry points exist, return results the app's validators accept, report failures with
@@ -17,6 +17,7 @@ import { dirname, join, resolve } from 'node:path';
 import { buildPlugin } from '../bundler/build.js';
 import { CONFORMANCE_CONFIG_FILE, ConformanceConfigError, formatReport, loadConformanceConfig, reportJson, runConformance } from '../conformance/index.js';
 import { FixtureError } from '../harness/fixtures.js';
+import { LiveConfigError, parseLiveConfig } from '../harness/live-transport.js';
 import { IncompatibleApiError } from '../harness/mock-host.js';
 import type { CommandContext } from '../sign/commands.js';
 import { parseArgs } from './args.js';
@@ -28,7 +29,7 @@ export const EXIT_TEST_UNUSABLE = 2;
 
 export function testUsage(): string {
   return [
-    'Usage: golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>]',
+    'Usage: golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>] [--live <file>]',
     '',
     'Runs the conformance suite: for every capability the manifest declares, the plugin is loaded in the',
     "harness (the app's engine, limits and host rules) and its entry points are called the way the app calls",
@@ -42,7 +43,12 @@ export function testUsage(): string {
     '  --fixtures <d>  directory of host.fetch fixtures (default: fixtures/ beside the manifest)',
     `  --config <f>    sample queries, ids and expected errors (default: ${CONFORMANCE_CONFIG_FILE} beside the manifest, if any)`,
     '',
-    'The suite never uses the network: every request the plugin makes must be answered by a fixture.',
+    '  --live <f>      run against a service on this machine instead of fixtures (the mock store started as plain Node):',
+    '                  <f> names the development CA, the loopback address and port of each allowlisted host, and the seeded',
+    '                  account the sign-in sheet uses. A harness option only: the app has none, and the plugin\'s own',
+    '                  requests still need https, the allowlist and port 443.',
+    '',
+    'Without --live the suite never uses the network: every request the plugin makes must be answered by a fixture.',
     'Exit code: 0 every check passed (warnings do not fail), 1 a check failed, 2 the suite could not run.',
     '',
   ].join('\n');
@@ -52,7 +58,7 @@ const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes)
 
 /** Runs `test` with the arguments after the command name and returns the exit code. */
 export async function testCommand(args: readonly string[], { io, cwd }: CommandContext): Promise<number> {
-  const parsed = parseArgs(args, { values: ['--fixtures', '--config'], flags: ['--conformance', '--json', '--no-build'] });
+  const parsed = parseArgs(args, { values: ['--fixtures', '--config', '--live'], flags: ['--conformance', '--json', '--no-build'] });
   if (typeof parsed === 'string') {
     io.err(`${parsed}\n${testUsage()}`);
     return EXIT_TEST_UNUSABLE;
@@ -105,12 +111,16 @@ export async function testCommand(args: readonly string[], { io, cwd }: CommandC
     const fixturesOption = parsed.values.get('--fixtures');
     const fixturesDir = fixturesOption === undefined ? join(dir, 'fixtures') : resolve(cwd, fixturesOption);
 
+    const liveOption = parsed.values.get('--live');
+    const liveFile = liveOption === undefined ? undefined : resolve(cwd, liveOption);
+    const live = liveFile === undefined ? undefined : parseLiveConfig(existsSync(liveFile) ? readFileSync(liveFile, 'utf8') : '', liveFile);
+
     // 4. The suite.
-    const result = await runConformance({ manifest, bundle }, { config, fixturesDir });
+    const result = await runConformance({ manifest, bundle }, { config, fixturesDir, ...(live === undefined ? {} : { live }) });
     io.out(parsed.flags.has('--json') ? reportJson(result) : formatReport(result));
     return result.ok ? EXIT_CONFORMANT : EXIT_NOT_CONFORMANT;
   } catch (e) {
-    if (e instanceof ConformanceConfigError || e instanceof FixtureError || e instanceof IncompatibleApiError) {
+    if (e instanceof ConformanceConfigError || e instanceof LiveConfigError || e instanceof FixtureError || e instanceof IncompatibleApiError) {
       io.err(`${e.message}\n`);
       return EXIT_TEST_UNUSABLE;
     }

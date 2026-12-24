@@ -339,8 +339,10 @@ export function signInSheet(options: {
   readonly callbackQuery: string;
   readonly problems: string[];
   readonly requests: unknown[];
+  /** Live mode: signs in on the real service and returns the callback address it redirected to. */
+  readonly live?: (url: string) => Promise<string | undefined>;
 }): (args: readonly unknown[]) => unknown {
-  return (args) => {
+  return async (args) => {
     const refuse = (reason: string, message: string, problem: string): never => {
       options.problems.push(problem);
       throw new HostCallRejection({ code: 'plugin-fault', reason, message });
@@ -358,6 +360,14 @@ export function signInSheet(options: {
         'The sign-in URL is not on a permissions.signIn host',
         `host.auth.openSignIn was given ${typeof url === 'string' ? JSON.stringify(url.slice(0, 80)) : 'a non-string url'}, which is not https on a host of permissions.signIn (${options.signInHosts.join(', ') || 'none declared'}): the app opens no sheet and the call is a plugin fault`,
       );
+    }
+    if (options.live !== undefined) {
+      const callbackUrl = await options.live(url);
+      if (callbackUrl === undefined) {
+        options.problems.push('the live service did not answer the sign-in page with a form and then a redirect to the callback address (is the seeded account in live.json right?)');
+        throw new HostCallRejection({ code: 'auth-required', reason: 'sign-in-unavailable', message: 'The sign-in sheet could not be completed' });
+      }
+      return { callbackUrl, cookies: [] };
     }
     return { callbackUrl: `${signInCallbackUrl(options.pluginId, 'store')}?${options.callbackQuery}`, cookies: [] };
   };

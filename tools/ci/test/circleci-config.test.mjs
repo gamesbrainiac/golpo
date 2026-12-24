@@ -23,9 +23,9 @@ const code = commands.join('\n');
 // Comment-free view of the file for the "never" checks (the header comments name the rules).
 const body = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-test('parses as version 2.1 with the check job first, then the docs and mock-store jobs', () => {
+test('parses as version 2.1 with the check job first, then the docs, mock-store and plugin-mock-store jobs', () => {
   assert.equal(config.version, 2.1);
-  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs', 'mock-store']);
+  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs', 'mock-store', 'plugin-mock-store']);
   assert.ok(job.resource_class, 'resource_class is set (one line to resize)');
 });
 
@@ -113,4 +113,35 @@ test('the mock-store job runs the store as plain Node and its contract tests, in
   assert.doesNotMatch(section, /\bcontext\b/);
   const wf = Object.values(config.workflows).find((w) => Array.isArray(w?.jobs));
   assert.ok(wf.jobs.includes('mock-store'), 'the push workflow runs the mock-store job, unfiltered');
+});
+
+test('the plugin-mock-store job runs the live conformance against the plain Node store, in a container, and keeps the log on failure', () => {
+  const job = config.jobs['plugin-mock-store'];
+  assert.ok(Array.isArray(job.docker) && job.docker.length >= 1, 'docker (container) executor');
+  assert.match(job.docker[0].image, /@sha256:[0-9a-f]{64}$/);
+  assert.equal(job.machine, undefined);
+  assert.equal(job.macos, undefined);
+  const runs = job.steps.filter((s) => s.run);
+  const text = runs.map((s) => (typeof s.run === 'string' ? s.run : s.run.command)).join('\n');
+  assert.match(text, /npm --prefix "\$d" ci/);
+  assert.match(text, /plugins\/org\.golpo\.mockstore/);
+  assert.match(text, /make mock-store-conformance\b/);
+  assert.doesNotMatch(text, /podman|docker|setup_remote_docker|sudo|\/etc\/hosts/i);
+  const stop = runs.find((s) => /mock-store-node-stop/.test(typeof s.run === 'string' ? s.run : s.run.command));
+  assert.equal(stop.run.when, 'always', 'the store is stopped even when the run fails');
+  const log = job.steps.find((s) => s.store_artifacts)?.store_artifacts;
+  assert.equal(log.path, 'build/mock-store-node.log');
+  assert.equal(log.when, 'on_fail');
+  const wf = Object.values(config.workflows).find((w) => Array.isArray(w?.jobs));
+  assert.ok(wf.jobs.includes('plugin-mock-store'), 'the push workflow runs the plugin-mock-store job, unfiltered');
+});
+
+test('the make target runs the live conformance script, which stops the store on exit and uses the harness-only --live option', () => {
+  const make = readFileSync(join(root, 'Makefile'), 'utf8');
+  assert.match(make, /^mock-store-conformance:.*\n\tsh tools\/mock-store\/conformance\.sh$/m);
+  const script = readFileSync(join(root, 'tools', 'mock-store', 'conformance.sh'), 'utf8');
+  assert.match(script, /trap stop_store EXIT/);
+  assert.match(script, /--conformance .*--live conformance\/live\.json/);
+  const code = script.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  assert.doesNotMatch(code, /sudo|\/etc\/hosts/);
 });

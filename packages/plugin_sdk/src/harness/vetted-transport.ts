@@ -28,7 +28,7 @@ const systemResolver: Resolver = (host) =>
 
 const network = (reason: string): FetchFailure => new FetchFailure('network', reason);
 
-function mapError(e: unknown): FetchFailure {
+export function mapError(e: unknown): FetchFailure {
   if (e instanceof FetchFailure) return e;
   const code = typeof (e as { code?: unknown } | null)?.code === 'string' ? (e as { code: string }).code : '';
   if (code === 'ENOTFOUND' || code === 'EAI_AGAIN' || code === 'ENODATA') return network('dns-failed');
@@ -37,7 +37,7 @@ function mapError(e: unknown): FetchFailure {
   return network('protocol-error');
 }
 
-function decode(body: Buffer, encoding: string | undefined): Buffer {
+export function decode(body: Buffer, encoding: string | undefined): Buffer {
   switch ((encoding ?? '').trim().toLowerCase()) {
     case '':
     case 'identity':

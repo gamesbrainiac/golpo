@@ -34,3 +34,5 @@ export { FakeSecureStorage, FakeSettings, FakeStorage } from './mock-stores.js';
 export type { SecureStoreState, SettingDeclaration } from './mock-stores.js';
 export { vettedTransport } from './vetted-transport.js';
 export type { Resolver } from './vetted-transport.js';
+export { LIVE_CONFIG_FORMAT, LiveConfigError, liveSignInCallback, liveTransport, parseLiveConfig } from './live-transport.js';
+export type { LiveOptions, LiveTarget } from './live-transport.js';

@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "ca": "../../../tools/mock-store/pki/ca.pem",
+  "hosts": { "mock-store.golpo.test": "127.0.0.1:8443" },
+  "signIn": { "username": "reader", "password": "golpo-test-password" }
+}
