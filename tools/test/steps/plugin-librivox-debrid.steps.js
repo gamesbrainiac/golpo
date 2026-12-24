@@ -47,7 +47,11 @@ Then(/^they pass with no network access$/, function () {
   const { status, output, attempts } = this.offlineRun;
   assert.equal(status, 0, output);
   assert.match(output, /Test Files\s+3 passed \(3\)/, output);
-  assert.doesNotMatch(output, /failed|skipped/, output);
+  // Only the summary lines count: a slow test's title is printed too, and flows are named "failed" or "stalled".
+  const summary = output.split('\n').filter((line) => /^\s*(Test Files|Tests)\s/.test(line));
+  assert.equal(summary.length, 2, output);
+  for (const line of summary) assert.doesNotMatch(line, /failed|skipped|todo/, output);
+  assert.match(output, /Tests\s+\d+ passed \(\d+\)/, output);
   assert.equal(attempts, '', `a network attempt was made:\n${attempts}`);
 });
 
