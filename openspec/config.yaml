@@ -447,6 +447,9 @@ context: |
   - The LibriVox debrid route (TorBox, Premiumize) stays in every build, store builds included: it is optional
     and the user buys those subscriptions themselves (owner, 2026-12-23). No real Audible plugin is built: a
     real store plugin would count as a purchase in App Store review (owner, 2026-12-23).
+  - The mock store's paid path is tried on the Android emulator first; the path for the owner's physical
+    tablet (name resolution over Wi-Fi, the store on the local network) is built afterwards as its own tasks
+    (2026-12-24).
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
