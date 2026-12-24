@@ -10918,20 +10918,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-416 Write `tools/mock-store/README.md` documenting endpoints, seed users, the scheme, fault switches and podman usage, plus a CI job that builds the image with podman and runs the service contract tests
-status: doing
+status: done
 agent: ref-416
-lease: 2026-12-24T08:51:06Z
 depends: REF-412, REF-403
 group: add-reference-plugins
 priority: urgent
 tags: model:haiku, m1, mock store (`tools/mock-store/`)
-updated: 2026-12-24T08:06:06Z
+updated: 2026-12-24T08:20:21Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.16. Model tier: haiku.
 
 Acceptance:
-- [ ] the mock-store CI job passes and its log shows podman build and podman run
-- [ ] `make check` passes
+- [x] the mock-store CI job passes and its log shows podman build and podman run
+- [x] `make check` passes
 
 Log:
 - 2026-12-10T22:40:29Z lead: moved to ready
@@ -10939,6 +10938,10 @@ Log:
 - 2026-12-24T07:48:36Z ref-416: claimed
 - 2026-12-24T07:48:36Z ref-416: heartbeat
 - 2026-12-24T08:06:06Z ref-416: heartbeat
+- 2026-12-24T08:20:21Z ref-416: checked acceptance item 1
+- 2026-12-24T08:20:21Z ref-416: checked acceptance item 2
+- 2026-12-24T08:20:21Z ref-416: REF-416/422 done: make mock-store-node, mock-store CI job, README; commit 564aef09
+- 2026-12-24T08:20:21Z ref-416: done
 
 ### REF-417 Turn the @mock-store step definitions green
 status: backlog
@@ -11006,17 +11009,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-422 Add `make mock-store-node`, running the mock store as plain Node from the same sources and seed for the macOS CI runner only, and allow it in the no-docker guardrail
-status: backlog
+status: done
+agent: ref-416
 depends: REF-416, REF-405
 group: add-reference-plugins
 priority: low
 tags: model:haiku, mock store (`tools/mock-store/`)
+updated: 2026-12-24T08:20:26Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.22. Model tier: haiku.
 
 Acceptance:
-- [ ] make mock-store-node && curl -s --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 https://mock-store.golpo.test:8443/healthz answers within 10 seconds and tools/guardrails/no-docker.sh still passes
-- [ ] `make check` passes
+- [x] make mock-store-node && curl -s --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 https://mock-store.golpo.test:8443/healthz answers within 10 seconds and tools/guardrails/no-docker.sh still passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-24T08:20:22Z ref-416: claimed
+- 2026-12-24T08:20:26Z ref-416: checked acceptance item 1
+- 2026-12-24T08:20:26Z ref-416: checked acceptance item 2
+- 2026-12-24T08:20:26Z ref-416: make mock-store-node health check passes locally; commit 564aef09
+- 2026-12-24T08:20:26Z ref-416: done
 
 ### REF-501 Write `features/plugin-mock-store/*.feature` mirroring every plugin-mock-store spec scenario except the journey scenarios (tagged `@plugin-mock-store`) with failing step definitions on the SDK harness against recorded fixtures
 status: done
