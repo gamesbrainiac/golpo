@@ -18,5 +18,5 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src", "test", "vitest.config.ts", "eslint.config.js"]
+  "include": ["src", "dns", "test", "vitest.config.ts", "eslint.config.js"]
 }

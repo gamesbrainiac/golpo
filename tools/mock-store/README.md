@@ -615,6 +615,37 @@ name that resolves to exactly `DEV_HOST_ADDRESS`. Ports are unchanged: the app a
 port 443 only, so the emulator journey needs the store reachable on the host's port 443 (the default port
 here is 8443).
 
+### Emulator set-up (task 4.21)
+
+The emulator reaches the store as `mock-store.golpo.test` (port 443, the only port the app uses). A small Node
+DNS responder (`tools/mock-store/dns/`, plain Node, no podman, no dependency) answers that name, and only the
+fixed development names (`mock-store.golpo.test`, plus `librivox.org`, `archive.org` and `dn720001.ca.archive.org`
+for the fixtures build), with `10.0.2.2`. Every other name is refused: it never forwards or recurses. A test
+keeps its list equal to `devHostNames` in `dev_hosts.dart`.
+
+```sh
+sh tools/mock-store/pki/gen.sh                  # once per machine
+make build-android-dev                          # add DEV_FIXTURES=1 for the LibriVox and archive names
+make mock-store-emulator-up                     # store on tcp 443 on every interface, plus the responder on udp 53
+emulator -avd <your-avd> -dns-server 127.0.0.1  # the emulator flag; the emulator forwards DNS to the Mac
+make mock-store-emulator-down                   # stops both
+```
+
+- `make mock-store-emulator-up` is `MOCK_STORE_PORT=443 MOCK_STORE_BIND=0.0.0.0 make mock-store-node` plus
+  `make mock-store-dns`; the pair is separate too (`make mock-store-dns`, `make mock-store-dns-stop`).
+- **Both are visible on the local network while they run.** On macOS an ordinary process may open port 443 and
+  port 53 only on all interfaces (it gets "permission denied" on `127.0.0.1`), so the responder binds
+  `0.0.0.0:53` and the store `0.0.0.0:443`. Run it only on a network you trust, and stop it afterwards. No sudo is used.
+- Responder options (environment): `MOCK_STORE_DNS_ADDRESS` (default `10.0.2.2`; only a plainly written loopback
+  or private IPv4 address, otherwise it refuses to start), `MOCK_STORE_DNS_BIND` (default `0.0.0.0`),
+  `MOCK_STORE_DNS_PORT` (default `53`). Log (names only): `build/mock-store-dns.log`; pid `build/mock-store-dns.pid`.
+  The stop target signals only that pid, and only while it still runs `dns/main.ts`.
+- Check it: `dig @127.0.0.1 mock-store.golpo.test +short` prints `10.0.2.2`; `dig @127.0.0.1 example.org +short`
+  prints nothing (the answer is REFUSED).
+- **Not tested on an emulator.** The responder and the store were checked from the Mac only (`dig`, `curl`). Android's
+  "Private DNS" setting, or a browser's own DNS-over-HTTPS, can bypass the emulator's DNS server: leave them off.
+- No CI path: CircleCI runs no emulator.
+
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
 Task REF-401's provisional paths and names are kept unless noted: `/healthz`, `/about`, `/v1/titles`,
