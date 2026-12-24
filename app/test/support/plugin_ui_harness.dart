@@ -32,6 +32,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'device_fixtures.dart';
 import 'player_ui_harness.dart';
+import 'secret_settings_fake.dart';
 import 'shell_harness.dart';
 
 /// The clock of the detail screen's "Last updated" text.
@@ -324,6 +325,28 @@ class ScenarioSettingsPort implements PluginSettingsPort {
   @override
   Future<SettingWriteStatus> resetSetting(String pluginId, String key) async =>
       SettingWriteStatus.saved;
+
+  /// The keychain behind the secret rows (the host's real secret store over
+  /// the in-memory fake).
+  late final secrets = FakeSecretSettings(
+    (id) => [
+      for (final p in scenario.plugins)
+        if (p.id == id) ...p.settings,
+    ],
+  );
+
+  @override
+  Future<bool> isSecretSet(String pluginId, String key) =>
+      secrets.isSet(pluginId, key);
+  @override
+  Future<SecretWriteStatus> writeSecret(
+    String pluginId,
+    String key,
+    String value,
+  ) => secrets.write(pluginId, key, value);
+  @override
+  Future<SecretWriteStatus> removeSecret(String pluginId, String key) =>
+      secrets.remove(pluginId, key);
 }
 
 PluginScenario? _scenario;

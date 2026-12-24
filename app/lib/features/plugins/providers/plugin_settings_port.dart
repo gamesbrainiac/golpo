@@ -14,6 +14,30 @@ enum SettingWriteStatus {
   notInstalled,
 }
 
+/// What the secret store said to a secret write or removal. Carries no value.
+enum SecretWriteStatus {
+  /// Stored (or, for a removal, no stored value remains).
+  saved,
+
+  /// The value is empty or only white space.
+  blank,
+
+  /// The trimmed value is longer than the manifest limit.
+  tooLong,
+
+  /// The value is not valid text.
+  invalidText,
+
+  /// The setting is not a declared secret of the plugin.
+  notDeclared,
+
+  /// The plugin is not installed any more.
+  notInstalled,
+
+  /// The platform keychain is locked or unavailable.
+  keychainUnavailable,
+}
+
 /// The settings side of the plugin host, as the detail screen sees it.
 ///
 /// A separate port (rather than members of `PluginHostPort`) so the screens
@@ -50,6 +74,22 @@ abstract interface class PluginSettingsPort {
   /// Deletes the stored value of [key], so the declared default applies.
   /// Throws when the store fails.
   Future<SettingWriteStatus> resetSetting(String pluginId, String key);
+
+  /// Whether the secret setting [key] has a value. Never returns the value.
+  /// Throws when the keychain fails.
+  Future<bool> isSecretSet(String pluginId, String key);
+
+  /// Hands [value] to the host's secret store (the keychain), which trims it.
+  /// This is the only path a secret takes: never the `plugin_settings` table.
+  /// Never throws: failures come back as a status.
+  Future<SecretWriteStatus> writeSecret(
+    String pluginId,
+    String key,
+    String value,
+  );
+
+  /// Deletes the keychain entry of the secret setting [key]. Never throws.
+  Future<SecretWriteStatus> removeSecret(String pluginId, String key);
 }
 
 /// The settings port: [DeferredPluginSettingsPort] over `pluginHostProvider`

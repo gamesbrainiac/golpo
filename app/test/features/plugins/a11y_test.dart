@@ -359,6 +359,17 @@ class _Settings implements PluginSettingsPort {
   @override
   Future<SettingWriteStatus> resetSetting(String pluginId, String key) async =>
       SettingWriteStatus.saved;
+  @override
+  Future<bool> isSecretSet(String pluginId, String key) async => false;
+  @override
+  Future<SecretWriteStatus> writeSecret(
+    String pluginId,
+    String key,
+    String value,
+  ) async => SecretWriteStatus.saved;
+  @override
+  Future<SecretWriteStatus> removeSecret(String pluginId, String key) async =>
+      SecretWriteStatus.saved;
 }
 
 StoredPluginLog _log(int id, PluginLogLevel level, String message) =>

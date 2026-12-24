@@ -351,6 +351,51 @@ final class HostPluginPort
       return SettingWriteStatus.rejected;
     }
   }
+
+  @override
+  Future<bool> isSecretSet(String pluginId, String key) =>
+      host.secretSettings.isSet(pluginId, key);
+
+  @override
+  Future<SecretWriteStatus> writeSecret(
+    String pluginId,
+    String key,
+    String value,
+  ) async {
+    if (host.state.manifestOf(pluginId) == null) {
+      return SecretWriteStatus.notInstalled;
+    }
+    return secretStatusOf(
+      () => host.secretSettings.write(pluginId, key, value),
+    );
+  }
+
+  @override
+  Future<SecretWriteStatus> removeSecret(String pluginId, String key) async {
+    if (host.state.manifestOf(pluginId) == null) {
+      return SecretWriteStatus.notInstalled;
+    }
+    return secretStatusOf(() => host.secretSettings.delete(pluginId, key));
+  }
+}
+
+/// Runs a secret store operation and maps what it throws to a status. The
+/// exceptions carry no value; nothing of them is kept either.
+Future<SecretWriteStatus> secretStatusOf(Future<void> Function() run) async {
+  try {
+    await run();
+    return SecretWriteStatus.saved;
+  } on SecretSettingRejected catch (e) {
+    return switch (e.problem) {
+      SecretSettingProblem.blank => SecretWriteStatus.blank,
+      SecretSettingProblem.tooLong => SecretWriteStatus.tooLong,
+      SecretSettingProblem.invalidText => SecretWriteStatus.invalidText,
+      SecretSettingProblem.notDeclared ||
+      SecretSettingProblem.malformedName => SecretWriteStatus.notDeclared,
+    };
+  } on SecureStoreException {
+    return SecretWriteStatus.keychainUnavailable;
+  }
 }
 
 /// A broadcast stream of one event per event of any of [sources], each
@@ -540,6 +585,21 @@ final class DeferredPluginSettingsPort implements PluginSettingsPort {
   @override
   Future<SettingWriteStatus> resetSetting(String pluginId, String key) async =>
       (await _port).resetSetting(pluginId, key);
+
+  @override
+  Future<bool> isSecretSet(String pluginId, String key) async =>
+      (await _port).isSecretSet(pluginId, key);
+
+  @override
+  Future<SecretWriteStatus> writeSecret(
+    String pluginId,
+    String key,
+    String value,
+  ) async => (await _port).writeSecret(pluginId, key, value);
+
+  @override
+  Future<SecretWriteStatus> removeSecret(String pluginId, String key) async =>
+      (await _port).removeSecret(pluginId, key);
 }
 
 /// [PluginLogPort] over the host handle of `pluginHostProvider`.

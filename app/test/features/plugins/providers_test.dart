@@ -248,6 +248,18 @@ class _SettingsPort implements PluginSettingsPort {
     if (status == SettingWriteStatus.saved) values.remove(key);
     return status;
   }
+
+  @override
+  Future<bool> isSecretSet(String pluginId, String key) async => false;
+  @override
+  Future<SecretWriteStatus> writeSecret(
+    String pluginId,
+    String key,
+    String value,
+  ) async => SecretWriteStatus.saved;
+  @override
+  Future<SecretWriteStatus> removeSecret(String pluginId, String key) async =>
+      SecretWriteStatus.saved;
 }
 
 Future<void> _pump() async {

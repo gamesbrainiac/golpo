@@ -37,3 +37,35 @@ String settingValueSpoken(String value, {required bool isDefault}) =>
 
 /// The visible label of the "Include in search" switch on a plugin's screen.
 const includeInSearchLabel = 'Include in search';
+
+// The secret rows (API keys). Nothing here ever holds a typed value.
+
+const secretSetLabel = 'Set';
+const secretNotSetLabel = 'Not set';
+const secretCheckingLabel = 'Checking';
+const secretUnavailableLabel = 'Unavailable';
+const secretReplaceLabel = 'Replace';
+const secretRemoveLabel = 'Remove';
+const secretFieldLabel = 'Key';
+const secretBlankText = 'Enter a key or tap Cancel';
+const secretTooLongText = 'That key is too long. Use at most 1024 characters.';
+const secretInvalidText = "That key isn't valid text.";
+const secretKeychainText =
+    "Couldn't reach this device's keychain. Nothing was changed.";
+const secretRemoveBody =
+    'Downloads in progress keep using this key until they finish or are '
+    'cancelled.';
+
+String secretRowSpoken(String label, String state) => '$label, $state';
+
+String secretSheetHint(bool isSet) => isSet
+    ? 'The saved key is never shown. Paste a new one to replace it.'
+    : 'Paste the key. It is stored in this device\'s keychain.';
+
+String secretRemoveTitle(String label) => 'Remove $label?';
+
+String secretSaveFailedText(String label) =>
+    "Couldn't save $label. Nothing was changed.";
+
+String secretRemoveFailedText(String label) =>
+    "Couldn't remove $label. Nothing was changed.";

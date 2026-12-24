@@ -51,7 +51,7 @@ void main() {
         tester,
         'torboxApiKey',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''The value is never shown again''', (tester) async {
       await thePluginDeclaresTheSecretSettingsLabelledAndLabelled(
         tester,
@@ -65,7 +65,7 @@ void main() {
       await theUserOpensTheSheetOfTheSecret(tester, 'TorBox API key');
       await theKeyFieldIsEmptyAndMasked(tester);
       await theScreenOffersReplaceAndRemove(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Removing a key''', (tester) async {
       await thePluginDeclaresTheSecretSettingsLabelledAndLabelled(
         tester,
@@ -79,7 +79,7 @@ void main() {
       await theUserTapsRemoveOnAndConfirms(tester, 'Premiumize API key');
       await theRowShows(tester, 'Premiumize API key', 'Not set');
       await theKeychainEntryOfIsGone(tester, 'premiumizeApiKey');
-    }, tags: ['wip']);
+    });
     testWidgets('''Blank value not saved''', (tester) async {
       await thePluginDeclaresTheSecretSettingsLabelledAndLabelled(
         tester,
@@ -96,7 +96,7 @@ void main() {
       );
       await nothingIsStoredFor(tester, 'torboxApiKey');
       await theSheetSays(tester, 'Enter a key or tap Cancel');
-    }, tags: ['wip']);
+    });
     testWidgets('''Secret row accessibility''', (tester) async {
       await thePluginDeclaresTheSecretSettingsLabelledAndLabelled(
         tester,
@@ -112,7 +112,7 @@ void main() {
       await itAnnouncesAndNeverTheValue(tester, 'TorBox API key, Set, button');
       await theRowIsAtLeastPtTall(tester, 44);
       await theRowStaysUsableAtTextSize(tester, 200);
-    }, tags: ['wip']);
+    });
     testWidgets('''Consent lists secret settings''', (tester) async {
       await aPluginDeclaringTheSecretSettingsLabelledAndLabelled(
         tester,

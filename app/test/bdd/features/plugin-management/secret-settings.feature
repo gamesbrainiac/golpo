@@ -5,7 +5,6 @@ Feature: Secret settings
   whether a key is set, the consent screens list the keys a plugin accepts, and
   removing or updating a plugin wipes the values it no longer declares.
 
-  @wip
   Scenario: Setting a key
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the detail screen of "LibriVox" is open
@@ -13,7 +12,6 @@ Feature: Secret settings
     Then the row "TorBox API key" shows "Set"
     And the next plugin call reads the key with host.settings.secret "torboxApiKey"
 
-  @wip
   Scenario: The value is never shown again
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret setting "torboxApiKey" of "LibriVox" is set
@@ -21,7 +19,6 @@ Feature: Secret settings
     Then the key field is empty and masked
     And the screen offers Replace and Remove
 
-  @wip
   Scenario: Removing a key
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret setting "premiumizeApiKey" of "LibriVox" is set
@@ -29,7 +26,6 @@ Feature: Secret settings
     Then the row "Premiumize API key" shows "Not set"
     And the keychain entry of "premiumizeApiKey" is gone
 
-  @wip
   Scenario: Blank value not saved
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the detail screen of "LibriVox" is open
@@ -37,7 +33,6 @@ Feature: Secret settings
     Then nothing is stored for "torboxApiKey"
     And the sheet says "Enter a key or tap Cancel"
 
-  @wip
   Scenario: Secret row accessibility
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret setting "torboxApiKey" of "LibriVox" is set

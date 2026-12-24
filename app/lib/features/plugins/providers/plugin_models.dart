@@ -121,6 +121,7 @@ final class InstalledPluginView {
     this.signInDomains = const [],
     this.usesSecureStorage = false,
     this.settings = const [],
+    this.secretSettings = const [],
   });
 
   /// Joins a record's [info] (null when the record is unreadable) with the
@@ -144,11 +145,15 @@ final class InstalledPluginView {
     networkDomains: info?.networkDomains ?? const [],
     signInDomains: info?.signInDomains ?? const [],
     usesSecureStorage: info?.usesSecureStorage ?? false,
-    // Secret settings are left out of the ordinary rows: they are never shown
-    // here (their sheet is task 3.2 of add-librivox-debrid).
+    // Secret settings are kept out of the ordinary rows: they have their own
+    // list and their own row, which shows only "Set" or "Not set".
     settings: [
       for (final s in info?.settings ?? const <SettingField>[])
         if (s.type != SettingType.secret) s,
+    ],
+    secretSettings: [
+      for (final s in info?.settings ?? const <SettingField>[])
+        if (s.type == SettingType.secret) s,
     ],
   );
 
@@ -176,6 +181,9 @@ final class InstalledPluginView {
   /// The declared settings, in manifest order.
   final List<SettingField> settings;
 
+  /// The declared `secret` settings, in manifest order. Never in [settings].
+  final List<SettingField> secretSettings;
+
   /// Whether the detail screen shows an account card.
   bool get hasAccount => capabilities.contains(PluginCapability.account);
 
@@ -194,6 +202,7 @@ final class InstalledPluginView {
       other.userEnabled == userEnabled &&
       other.usesSecureStorage == usesSecureStorage &&
       _sameSettings(other.settings, settings) &&
+      _sameSettings(other.secretSettings, secretSettings) &&
       _sameList(other.networkDomains, networkDomains) &&
       _sameList(other.signInDomains, signInDomains) &&
       other.suspension?.kind == suspension?.kind &&

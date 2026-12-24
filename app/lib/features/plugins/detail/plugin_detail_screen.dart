@@ -420,7 +420,7 @@ class _Loaded extends ConsumerWidget {
             padding: const EdgeInsets.only(top: GolpoSpacing.md),
             child: PluginNetworkOverrideRow(plugin: p),
           ),
-        if (p.settings.isNotEmpty) ...[
+        if (p.settings.isNotEmpty || p.secretSettings.isNotEmpty) ...[
           heading(settingsHeading),
           PluginSettingsSection(plugin: p),
         ],

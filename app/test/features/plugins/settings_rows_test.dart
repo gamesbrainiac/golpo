@@ -123,6 +123,18 @@ class _Store implements PluginSettingsPort {
     changes.add(null);
     return SettingWriteStatus.saved;
   }
+
+  @override
+  Future<bool> isSecretSet(String pluginId, String key) async => false;
+  @override
+  Future<SecretWriteStatus> writeSecret(
+    String pluginId,
+    String key,
+    String value,
+  ) async => SecretWriteStatus.saved;
+  @override
+  Future<SecretWriteStatus> removeSecret(String pluginId, String key) async =>
+      SecretWriteStatus.saved;
 }
 
 SettingField _string(String key, String label, [String def = 'hello']) =>
@@ -350,7 +362,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a secret setting gets no row, and no section when alone', (
+    testWidgets('a secret setting gets the secret row, never an ordinary one', (
       tester,
     ) async {
       final secret = SettingField(
@@ -360,8 +372,10 @@ void main() {
         defaultValue: '',
       );
       await _open(tester, settings: [secret]);
-      expect(find.byKey(settingsSectionKey), findsNothing);
-      expect(find.byKey(settingRowKey('torboxApiKey')), findsNothing);
+      expect(find.byKey(settingsSectionKey), findsOneWidget);
+      expect(find.byKey(settingValueKey('torboxApiKey')), findsNothing);
+      expect(find.byKey(settingControlKey('torboxApiKey')), findsNothing);
+      expect(find.text('Not set'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

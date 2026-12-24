@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/plugins/detail/plugin_secret_row.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings.dart';
@@ -114,6 +115,14 @@ class PluginSettingsSection extends ConsumerWidget {
               key: settingRowKey(field.key),
               pluginId: p.pluginId,
               state: resolveSetting(field, values),
+              editable: editable,
+            ),
+          // Keys: only "Set" or "Not set" is ever shown.
+          for (final field in p.secretSettings)
+            SecretSettingRow(
+              key: settingRowKey(field.key),
+              pluginId: p.pluginId,
+              field: field,
               editable: editable,
             ),
         ],
@@ -275,7 +284,7 @@ class _SettingRowState extends ConsumerState<_SettingRow> {
       case SettingType.integer:
         return '$value';
       case SettingType.secret:
-        // Never show a secret; the secret sheet is task 3.2.
+        // Never show a secret; its row is `SecretSettingRow`.
         return settingEmptyValue;
     }
   }

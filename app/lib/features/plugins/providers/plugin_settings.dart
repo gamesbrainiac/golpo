@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -219,4 +220,90 @@ class PluginSettingsActions {
 
 final pluginSettingsActionsProvider = Provider<PluginSettingsActions>(
   PluginSettingsActions.new,
+);
+
+/// Whether the secret setting [key] of [pluginId] has a value. Only this
+/// yes or no is ever held; the value never reaches the app's state.
+final pluginSecretSetProvider = FutureProvider.autoDispose
+    .family<bool, ({String pluginId, String key})>(
+      (ref, id) => ref
+          .watch(pluginSettingsPortProvider)
+          .isSecretSet(id.pluginId, id.key),
+    );
+
+/// What happened to a secret edit.
+sealed class SecretSaveOutcome {
+  const SecretSaveOutcome();
+}
+
+final class SecretSaved extends SecretSaveOutcome {
+  const SecretSaved();
+}
+
+/// Refused or failed; [message] is host text without any value.
+final class SecretNotSaved extends SecretSaveOutcome {
+  const SecretNotSaved(this.message);
+  final String message;
+}
+
+/// The host text of a secret store [status] other than saved.
+String secretStatusMessage(SecretWriteStatus status, {required String label}) =>
+    switch (status) {
+      SecretWriteStatus.saved => '',
+      SecretWriteStatus.blank => secretBlankText,
+      SecretWriteStatus.tooLong => secretTooLongText,
+      SecretWriteStatus.invalidText => secretInvalidText,
+      SecretWriteStatus.keychainUnavailable => secretKeychainText,
+      SecretWriteStatus.notDeclared ||
+      SecretWriteStatus.notInstalled => secretSaveFailedText(label),
+    };
+
+/// Writes of one plugin's secret settings. A value passes through [save] to
+/// the port and is kept nowhere.
+class PluginSecretActions {
+  PluginSecretActions(this._ref);
+
+  final Ref _ref;
+
+  PluginSettingsPort get _port => _ref.read(pluginSettingsPortProvider);
+
+  void _changed(String pluginId, String key) =>
+      _ref.invalidate(pluginSecretSetProvider((pluginId: pluginId, key: key)));
+
+  /// Stores [value] as the secret [field]. A blank value is refused here,
+  /// before anything is sent.
+  Future<SecretSaveOutcome> save(
+    String pluginId,
+    SettingField field,
+    String value,
+  ) async {
+    if (value.trim().isEmpty) return const SecretNotSaved(secretBlankText);
+    try {
+      final status = await _port.writeSecret(pluginId, field.key, value);
+      if (status == SecretWriteStatus.saved) {
+        _changed(pluginId, field.key);
+        return const SecretSaved();
+      }
+      return SecretNotSaved(secretStatusMessage(status, label: field.label));
+    } on Object {
+      return const SecretNotSaved(secretKeychainText);
+    }
+  }
+
+  Future<SecretSaveOutcome> remove(String pluginId, SettingField field) async {
+    try {
+      final status = await _port.removeSecret(pluginId, field.key);
+      if (status == SecretWriteStatus.saved) {
+        _changed(pluginId, field.key);
+        return const SecretSaved();
+      }
+      return SecretNotSaved(secretRemoveFailedText(field.label));
+    } on Object {
+      return SecretNotSaved(secretRemoveFailedText(field.label));
+    }
+  }
+}
+
+final pluginSecretActionsProvider = Provider<PluginSecretActions>(
+  PluginSecretActions.new,
 );

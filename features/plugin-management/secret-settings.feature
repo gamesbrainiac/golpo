@@ -4,7 +4,6 @@ Feature: Secret settings
   whether a key is set, the consent screens list the keys a plugin accepts, and
   removing or updating a plugin wipes the values it no longer declares.
 
-  @wip @DBR-302
   Scenario: Setting a key
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the detail screen of "LibriVox" is open
@@ -12,7 +11,6 @@ Feature: Secret settings
     Then the row "TorBox API key" shows "Set"
     And the next plugin call reads the key with host.settings.secret "torboxApiKey"
 
-  @wip @DBR-302
   Scenario: The value is never shown again
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret setting "torboxApiKey" of "LibriVox" is set
@@ -20,7 +18,6 @@ Feature: Secret settings
     Then the key field is empty and masked
     And the screen offers Replace and Remove
 
-  @wip @DBR-302
   Scenario: Removing a key
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret setting "premiumizeApiKey" of "LibriVox" is set
@@ -28,7 +25,6 @@ Feature: Secret settings
     Then the row "Premiumize API key" shows "Not set"
     And the keychain entry of "premiumizeApiKey" is gone
 
-  @wip @DBR-302
   Scenario: Blank value not saved
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the detail screen of "LibriVox" is open
@@ -36,7 +32,6 @@ Feature: Secret settings
     Then nothing is stored for "torboxApiKey"
     And the sheet says "Enter a key or tap Cancel"
 
-  @wip @DBR-302
   Scenario: Secret row accessibility
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret setting "torboxApiKey" of "LibriVox" is set
