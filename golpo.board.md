@@ -15982,12 +15982,11 @@ Log:
 - 2026-12-24T00:01:46Z dbr-106: done
 
 ### DBR-107 Add conformance cases for secret settings and regenerate the references
-status: doing
+status: done
 agent: dbr-107
-lease: 2026-12-24T01:18:35Z
 depends: DBR-106
 group: add-librivox-debrid
-updated: 2026-12-24T01:03:24Z
+updated: 2026-12-24T01:03:34Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
@@ -15995,6 +15994,7 @@ Log:
 - 2026-12-24T00:33:35Z dbr-107: heartbeat
 - 2026-12-24T00:59:21Z dbr-107: conformance secret-settings cases on 3f403eec; gate-2 bdd red on stale feature line (fixed on main), not re-gated
 - 2026-12-24T01:03:24Z lead: Merged as 9e119c8d. The agent's gate failed bdd only on a scenario main had already fixed; lead verified on main: SDK npm test 3897 passed, tooling scenarios 225 passed 0 failed. Covered by the next lead gate.
+- 2026-12-24T01:03:34Z dbr-107: done
 
 ### DBR-108 Turn the group 1 scenarios green
 status: backlog
