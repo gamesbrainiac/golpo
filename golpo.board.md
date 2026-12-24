@@ -16577,12 +16577,11 @@ Log:
 - 2026-12-24T07:45:27Z plg-122: done
 
 ### DBR-601 Keep the secret key sheet above the on-screen keyboard
-status: doing
+status: done
 agent: dbr-601
-lease: 2026-12-24T19:23:35Z
 depends: DBR-302
 group: add-librivox-debrid
-updated: 2026-12-24T18:38:35Z
+updated: 2026-12-24T18:59:02Z
 
 Log:
 - 2026-12-24T17:44:33Z lead: added by lead
@@ -16590,6 +16589,8 @@ Log:
 - 2026-12-24T17:45:35Z dbr-601: heartbeat
 - 2026-12-24T18:16:41Z dbr-601: heartbeat
 - 2026-12-24T18:38:35Z dbr-601: heartbeat
+- 2026-12-24T18:59:02Z dbr-601: secret sheet opens on root navigator; keyboard widget test
+- 2026-12-24T18:59:02Z dbr-601: done
 
 ### DBR-602 Log why a download could not be prepared; no-account wording for a network failure
 status: doing
