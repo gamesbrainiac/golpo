@@ -579,6 +579,7 @@ agents:
   ref-725: { model: sonnet, role: builder }
   plg-414: { model: sonnet, role: builder }
   dbr-408: { model: sonnet, role: builder }
+  ref-729: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -16354,18 +16355,19 @@ Log:
 - 2026-12-24T05:03:17Z dbr-407: done
 
 ### DBR-408 Turn the group 4 scenarios green and update the plugin README
-status: doing
+status: done
 agent: dbr-408
-lease: 2026-12-24T06:21:46Z
 depends: DBR-407,DBR-209,DBR-305
 group: add-librivox-debrid
-updated: 2026-12-24T05:36:46Z
+updated: 2026-12-24T05:53:37Z
 
 Log:
 - 2026-12-23T19:40:45Z lead: added by lead
 - 2026-12-24T05:08:56Z dbr-408: claimed
 - 2026-12-24T05:09:00Z dbr-408: heartbeat
 - 2026-12-24T05:36:46Z dbr-408: heartbeat
+- 2026-12-24T05:53:37Z dbr-408: offline scenario green, key-form guard, README 0.2.0
+- 2026-12-24T05:53:37Z dbr-408: done
 
 ### DBR-501 Document secret settings in the security and source guides
 status: done
@@ -16418,11 +16420,15 @@ Log:
 - 2026-12-24T01:30:23Z ref-122: done
 
 ### REF-729 Turn the seven leftover @plugin-author-docs scenarios green
-status: backlog
+status: doing
+agent: ref-729
+lease: 2026-12-24T06:33:12Z
 depends: REF-725
 group: add-reference-plugins
-updated: 2026-12-24T05:46:50Z
+updated: 2026-12-24T05:48:12Z
 
 Log:
 - 2026-12-24T05:46:50Z lead: added by lead
+- 2026-12-24T05:48:09Z ref-729: claimed
+- 2026-12-24T05:48:12Z ref-729: heartbeat
 
