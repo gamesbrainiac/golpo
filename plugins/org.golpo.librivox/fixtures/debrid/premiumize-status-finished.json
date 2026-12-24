@@ -23,10 +23,12 @@
                 "name": "beacon_test_librivox",
                 "message": null,
                 "status": "finished",
-                "progress": 1,
+                "progress": null,
                 "src": "magnet:?xt=urn:btih:1111111111222222222233333333334444444444",
                 "folder_id": "TEST-FOLDER-1",
-                "file_id": null
+                "file_id": null,
+                "other_cloud_id": null,
+                "created_at": 1900000000
               }
             ]
           }

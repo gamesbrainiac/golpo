@@ -3,8 +3,7 @@ Feature: Handing the archive torrent to the provider
   The plugin looks for the provider's id of the item in storage, then asks the
   provider by info hash, and uploads archive.org's own torrent at most once.
 
-  @wip @DBR-406
-  Scenario: Cached at the provider
+    Scenario: Cached at the provider
     Given the LibriVox plugin is loaded on the harness
     And the download route is "premiumize" and the provider has the item ready
     When the host calls getDownload for a 12-section recording

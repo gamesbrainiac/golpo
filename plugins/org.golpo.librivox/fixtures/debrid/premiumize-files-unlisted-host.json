@@ -26,7 +26,10 @@
                 "mime_type": "audio/mpeg",
                 "crc32": "00000000",
                 "created_at": 1900000000,
-                "link": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/0/beacon_test_librivox_01_64kb.mp3"
+                "link": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/0/beacon_test_librivox_01_64kb.mp3",
+                "directlink": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/0/beacon_test_librivox_01_64kb.mp3",
+                "stream_link": null,
+                "unpackable": false
               },
               {
                 "id": "TEST-FILE-2",
@@ -36,7 +39,10 @@
                 "mime_type": "audio/mpeg",
                 "crc32": "00000000",
                 "created_at": 1900000000,
-                "link": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/1/beacon_test_librivox_02_64kb.mp3"
+                "link": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/1/beacon_test_librivox_02_64kb.mp3",
+                "directlink": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/1/beacon_test_librivox_02_64kb.mp3",
+                "stream_link": null,
+                "unpackable": false
               },
               {
                 "id": "TEST-FILE-3",
@@ -46,11 +52,14 @@
                 "mime_type": "audio/mpeg",
                 "crc32": "00000000",
                 "created_at": 1900000000,
-                "link": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/2/beacon_test_librivox_03_64kb.mp3"
+                "link": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/2/beacon_test_librivox_03_64kb.mp3",
+                "directlink": "https://files.unlisted-cdn.example/cdn3sto/fixture/1900000000/2/beacon_test_librivox_03_64kb.mp3",
+                "stream_link": null,
+                "unpackable": false
               }
             ],
             "name": "beacon_test_librivox",
-            "parent_id": null,
+            "parent_id": "TEST-PARENT-1",
             "folder_id": "TEST-FOLDER-2"
           }
         }

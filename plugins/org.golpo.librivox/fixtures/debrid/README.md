@@ -41,14 +41,14 @@ format has no room for a flag inside a file, so this table is the mark.
 | `premiumize-account` | `account/info`: `premium_until`, `limit_used` | probe |
 | `premiumize-account-bad-key` | 200, `status: error`, `authentication_failed` | probe |
 | `premiumize-cache-miss` | `cache/check`: `response: [false]` | probe |
-| `premiumize-cache-hit` | `response: [true]` | **unverified** (the other arrays are a guess) |
+| `premiumize-cache-hit` | `response: [true]`, `transcoded`, `filename`, `filesize` (a string) | probe (DBR-406) |
 | `premiumize-add` | `transfer/create`: `id`, `type: torrent` | probe |
 | `premiumize-add-quota` | `account_limit_reached` | code from the design; body **unverified** |
 | `premiumize-add-rate-limited` | `rate_limit_reached` | code from the design; body **unverified** |
 | `premiumize-status-running` | `transfer/list`: `running`, `message` | probe |
 | `premiumize-status-copying` | `running`, "File n of N uploaded" | probe |
-| `premiumize-status-finished` | `finished`, `folder_id` | probe |
+| `premiumize-status-finished` | `finished`, `folder_id`, `progress: null` | probe (DBR-406) |
 | `premiumize-status-error` | `status: error` transfer | **unverified** |
-| `premiumize-files` | `folder/list`: `name`, `size`, `mime_type`, `crc32`, `link` | probe |
+| `premiumize-files` | `folder/list`: `content[]` of `file` entries with `name`, `size`, `mime_type`, `crc32`, `link`, `directlink`, `stream_link`, `unpackable` | probe (DBR-406) |
 | `premiumize-files-unlisted-host` | the same with an unlisted host | invented host |
 | `premiumize-server-error` | 502 | **unverified** (body) |

@@ -10,15 +10,13 @@ Feature: Provider error mapping
     When TorBox answers 401 with "BAD_TOKEN"
     Then getDownload rejects with "auth-required" and the message "TorBox did not accept the API key"
 
-  @wip @DBR-406
-  Scenario: Bad Premiumize key
+    Scenario: Bad Premiumize key
     Given the LibriVox plugin is loaded on the harness
     And the download route is "premiumize" and the Premiumize API key is set
     When Premiumize answers status "error" with code "authentication_failed"
     Then getDownload rejects with "auth-required" and the message "Premiumize did not accept the API key"
 
-  @wip @DBR-406
-  Scenario: Quota used up
+    Scenario: Quota used up
     Given the LibriVox plugin is loaded on the harness
     And the download route is "premiumize" and the Premiumize API key is set
     When Premiumize answers status "error" with code "account_limit_reached"

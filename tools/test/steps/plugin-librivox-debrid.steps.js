@@ -22,17 +22,10 @@ const stub = (task, text) => {
 
 stub('DBR-405', 'TorBox answers 401 with "BAD_TOKEN"');
 stub('DBR-405', 'getDownload rejects with "auth-required" and the message "TorBox did not accept the API key"');
-stub('DBR-406', 'the download route is "premiumize" and the Premiumize API key is set');
-stub('DBR-406', 'Premiumize answers status "error" with code "authentication_failed"');
-stub('DBR-406', 'getDownload rejects with "auth-required" and the message "Premiumize did not accept the API key"');
-stub('DBR-406', 'Premiumize answers status "error" with code "account_limit_reached"');
-stub('DBR-406', 'getDownload rejects with "not-entitled" and a message that says the Premiumize account limit is reached');
 stub('DBR-405', 'TorBox answers 429 with "Retry-After: 45"');
 stub('DBR-405', 'getDownload rejects with "rate-limited" and retryAfterSeconds 45');
 stub('DBR-408', 'the plugin\'s tests run the TorBox and Premiumize flows on the fixtures');
 stub('DBR-408', 'they pass with no network access');
-stub('DBR-406', 'a Premiumize download runs from getDownload to a verified file');
-stub('DBR-406', 'no request to a CDN host carries the key in its URL or headers');
 stub('DBR-405', 'a TorBox download runs from getDownload to a verified file');
 stub('DBR-405', 'every request that carries the key goes to api.torbox.app or a host under tb-cdn.st');
 stub('DBR-405', 'no file URL is on api.torbox.app');
@@ -43,8 +36,6 @@ stub('DBR-407', 'the download route is "torbox" and a flow runs from add to read
 stub('DBR-407', 'the flow has finished');
 stub('DBR-407', 'no host.storage key or value written by the plugin contains the key or a download link');
 stub('DBR-405', 'the descriptor lists the same 64 kbps files, in the same order, with the same sizes as the direct descriptor and only the URLs differ');
-stub('DBR-406', 'the download route is "premiumize" and the provider has the item ready');
-stub('DBR-406', 'a descriptor is returned in this call and no torrent is uploaded');
 stub('DBR-405', 'the download route is "torbox" and the provider has never seen the item');
 stub('DBR-405', 'the archive\'s torrent is uploaded once and the provider\'s id is stored under the item identifier');
 
@@ -155,12 +146,14 @@ async function archiveFiles(world) {
 }
 
 async function bundleOf(s) {
-  if (!s.fakeBundle) {
-    const built = await s.sdk.bundlePlugin({ projectDir: s.dir, entry: join(s.dir, 'test/support/fake-entry.ts') });
-    assert.deepEqual(built.problems, [], 'the fake-provider entry did not bundle');
-    s.fakeBundle = built.code;
+  // The fake-provider entry, or (a scenario of a real provider) the plugin's own entry with its real providers.
+  const field = s.realEntry ? 'realBundle' : 'fakeBundle';
+  if (!s[field]) {
+    const built = await s.sdk.bundlePlugin({ projectDir: s.dir, entry: join(s.dir, s.realEntry ? 'src/index.ts' : 'test/support/fake-entry.ts') });
+    assert.deepEqual(built.problems, [], 'the plugin entry did not bundle');
+    s[field] = built.code;
   }
-  return s.fakeBundle;
+  return s[field];
 }
 
 /** A ready provider: add, status ready, the 12 files (optionally changed), and the links the callback names. */
@@ -444,4 +437,86 @@ Then(/^the plugin forgets the stored id and goes through the add step again in t
   assert.ok(urls.indexOf(`${API}/status?id=OLD`) >= 0 && urls.indexOf(`${API}/status?id=OLD`) < urls.indexOf(`${API}/add`));
   assert.equal(apiCalls(s, 'add').length, 1);
   assert.deepEqual((await s.mock.storage.get(STORED)).id, 'T1');
+});
+
+// ---------------------------------------------------------------- Premiumize on the real provider (DBR-406)
+// The plugin's own entry (src/index.ts) with the real Premiumize provider, on answers written here in the shape of the
+// recorded fixtures (fixtures/debrid/premiumize-*.json). The torrent is the tiny test torrent of this file.
+
+const PM = 'https://www.premiumize.me/api';
+const pm = (method, path, body, status = 200) => ({
+  request: { method, url: `${PM}/${path}` },
+  response: { status, headers: { 'content-type': 'application/json' }, body: { json: body } },
+});
+const PM_ERROR = (code, message) => ({ status: 'error', message, code });
+const NO_TRANSFERS = pm('GET', 'transfer/list', { status: 'success', transfers: [] });
+const NOT_CACHED = pm('POST', 'cache/check', { status: 'success', response: [false], transcoded: [false], filename: [null], filesize: [null] });
+const finished = () =>
+  pm('GET', 'transfer/list', { status: 'success', transfers: [{ id: 'PM1', name: 'x', message: null, status: 'finished', progress: null, src: 'magnet:?xt=urn:btih:abc', folder_id: 'PMF1', file_id: null }] });
+const folderOf = async (world) =>
+  pm('GET', 'folder/list?id=PMF1', {
+    status: 'success',
+    content: (await archiveFiles(world)).map((f, i) => ({ id: `F${i}`, name: f.name, type: 'file', size: f.size, mime_type: 'audio/mpeg', crc32: '00000000', created_at: 1900000000, link: `https://0-cdn2-ovh-fra.energycdn.com/cdn3sto/fixture/${i}/${f.name}`, directlink: 'x', stream_link: null, unpackable: false })),
+    name: 'x',
+    parent_id: 'P',
+    folder_id: 'PMF1',
+  });
+
+Given(/^the download route is "premiumize" and the Premiumize API key is set$/, function () {
+  const s = dbr(this);
+  s.realEntry = true;
+  Object.assign(s.settings, { downloadRoute: 'premiumize', premiumizeApiKey: KEY });
+});
+Given(/^the download route is "premiumize" and the provider has the item ready$/, async function () {
+  const s = dbr(this);
+  s.realEntry = true;
+  s.settings = { downloadRoute: 'premiumize', premiumizeApiKey: KEY };
+  // The account already holds the transfer, found by its magnet's info hash.
+  const { createHash } = await import('node:crypto');
+  const info = TORRENT.subarray(TORRENT.indexOf('4:info') + 6, TORRENT.length - 1);
+  const hash = createHash('sha1').update(info).digest('hex');
+  const held = finished();
+  held.response.body.json.transfers[0].src = `magnet:?xt=urn:btih:${hash}`;
+  s.entries = [held, await folderOf(this)];
+});
+When(/^Premiumize answers status "error" with code "authentication_failed"$/, async function () {
+  dbr(this).entries = [pm('GET', 'transfer/list', PM_ERROR('authentication_failed', 'Not logged in.'))];
+  await download(this);
+});
+When(/^Premiumize answers status "error" with code "account_limit_reached"$/, async function () {
+  dbr(this).entries = [NO_TRANSFERS, NOT_CACHED, pm('POST', 'transfer/create', PM_ERROR('account_limit_reached', 'Your account limit is reached.'))];
+  await download(this);
+});
+When(/^a Premiumize download runs from getDownload to a verified file$/, async function () {
+  const s = dbr(this);
+  s.entries = [NO_TRANSFERS, NOT_CACHED, pm('POST', 'transfer/create', { status: 'success', id: 'PM1', name: 'x', type: 'torrent' }), finished(), await folderOf(this)];
+  await download(this);
+});
+Then(/^getDownload rejects with "auth-required" and the message "Premiumize did not accept the API key"$/, function () {
+  const s = dbr(this);
+  rejected(s, 'auth-required');
+  assert.match(s.error.message, /Premiumize did not accept the API key/);
+});
+Then(/^getDownload rejects with "not-entitled" and a message that says the Premiumize account limit is reached$/, function () {
+  const s = dbr(this);
+  rejected(s, 'not-entitled');
+  assert.match(s.error.message, /Premiumize account limit is reached/);
+});
+Then(/^no request to a CDN host carries the key in its URL or headers$/, function () {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  const sent = fetched(s);
+  assert.ok(sent.some((f) => f.url.startsWith(`${PM}/transfer/create`)), 'the flow did not reach the add');
+  for (const f of sent) {
+    const carriesKey = f.url.includes(KEY) || JSON.stringify(f.options.headers ?? {}).includes(KEY);
+    if (carriesKey) assert.equal(new URL(f.url).host, 'www.premiumize.me', f.url);
+    assert.ok(!new URL(f.url).host.endsWith('energycdn.com'), `a request went to a CDN host: ${new URL(f.url).host}`);
+  }
+  for (const f of s.result.files) assert.ok(!f.url.includes(KEY) && new URL(f.url).host.endsWith('.energycdn.com'), 'a descriptor URL is wrong');
+});
+Then(/^a descriptor is returned in this call and no torrent is uploaded$/, function () {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  assert.equal(s.result.files.length, 12);
+  assert.ok(!fetched(s).some((f) => f.url.startsWith(`${PM}/transfer/create`)), 'a torrent was uploaded');
 });
