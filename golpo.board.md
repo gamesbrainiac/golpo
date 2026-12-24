@@ -568,6 +568,7 @@ agents:
   dbr-105: { model: sonnet, role: builder }
   dbr-304: { model: sonnet, role: builder }
   dbr-404: { model: sonnet, role: builder }
+  dbr-206: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15962,18 +15963,19 @@ Log:
 - 2026-12-24T00:36:05Z dbr-104: done
 
 ### DBR-105 Wipe secret setting values on plugin removal and on an update that drops them
-status: doing
+status: done
 agent: dbr-105
-lease: 2026-12-24T02:54:46Z
 depends: DBR-104
 group: add-librivox-debrid
-updated: 2026-12-24T02:09:46Z
+updated: 2026-12-24T02:31:54Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
 - 2026-12-24T01:41:44Z dbr-105: claimed
 - 2026-12-24T01:42:09Z dbr-105: heartbeat
 - 2026-12-24T02:09:46Z dbr-105: heartbeat
+- 2026-12-24T02:31:54Z dbr-105: secret settings wiped on removal and update; gate green
+- 2026-12-24T02:31:54Z dbr-105: done
 
 ### DBR-106 Add the API 1.1 SDK types and harness support for secret settings
 status: done
@@ -16087,13 +16089,17 @@ Log:
 - 2026-12-23T22:54:29Z dbr-205: done
 
 ### DBR-206 Prove token URLs are deleted in the Dart, Android and iOS engines
-status: backlog
+status: doing
+agent: dbr-206
+lease: 2026-12-24T03:16:51Z
 depends: DBR-204
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:40Z
+updated: 2026-12-24T02:31:51Z
 
 Log:
 - 2026-12-23T19:40:40Z lead: added by lead
+- 2026-12-24T02:31:29Z dbr-206: claimed
+- 2026-12-24T02:31:51Z dbr-206: heartbeat
 
 ### DBR-207 Add the sentinel-token leak test over every log, screen and export
 status: backlog
@@ -16236,15 +16242,16 @@ Log:
 ### DBR-404 Add the download route switch and the debrid provider interface
 status: doing
 agent: dbr-404
-lease: 2026-12-24T02:45:22Z
+lease: 2026-12-24T03:15:59Z
 depends: DBR-403
 group: add-librivox-debrid
-updated: 2026-12-24T02:00:22Z
+updated: 2026-12-24T02:30:59Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
 - 2026-12-24T01:59:58Z dbr-404: claimed
 - 2026-12-24T02:00:22Z dbr-404: heartbeat
+- 2026-12-24T02:30:59Z dbr-404: heartbeat
 
 ### DBR-405 Implement the TorBox provider
 status: backlog
