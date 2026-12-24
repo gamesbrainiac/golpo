@@ -55,6 +55,12 @@ jobs:
             - deps-v1-{{ arch }}-{{ checksum "pubspec.lock" }}
             - deps-v1-{{ arch }}-
       - run:
+          # The docs accessibility scenario in the BDD stage needs a browser, as the docs job does.
+          name: Install the browser for the accessibility scenario
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends chromium fonts-liberation
+      - run:
           name: Resolve dependencies
           command: |
             chown -R golpo:golpo /work /home/golpo /opt/flutter
