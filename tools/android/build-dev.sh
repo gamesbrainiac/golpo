@@ -59,6 +59,9 @@ defines=(
   "--dart-define=GOLPO_DEV_HOSTS=true"
   "--dart-define=GOLPO_DEV_HOST_ADDRESS=$address"
   "--dart-define=GOLPO_DEV_CA_PEM=$pem_line"
+  # The development exemption lives in the native download engine only (design D9); the Dart engine the app
+  # uses by default refuses the mock store's address as unsafe. Seen on the emulator, 2026-12-24.
+  "--dart-define=GOLPO_NATIVE_TRANSFER=1"
 )
 if [[ "$fixtures" == "1" ]]; then
   defines+=("--dart-define=GOLPO_DEV_FIXTURES=true")

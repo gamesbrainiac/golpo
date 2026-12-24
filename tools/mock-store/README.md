@@ -633,6 +633,19 @@ emulator -avd <your-avd> -dns-server 127.0.0.1  # the emulator flag; the emulato
 make mock-store-emulator-down                   # stops both
 ```
 
+Run on a local emulator on 2026-12-24 (Play Store image, API 37): link install, sign-in, spending a credit, the
+protected download and playback all worked. What it needed beyond the commands above:
+
+- `adb shell settings put global private_dns_mode off`, so Android asks the emulator's DNS server.
+- `adb shell settings put global captive_portal_mode 0`, then Wi-Fi off and on. With only this responder, Android
+  cannot reach its connectivity check, treats the network as offline and never starts the background download
+  ("CONNECTIVITY" unsatisfied). Delete both settings afterwards to restore the defaults.
+- A second `-dns-server` does not help: Android then asks the other server for the store's name too and fails.
+- The development build turns on the native download engine (`GOLPO_NATIVE_TRANSFER=1`), because only that
+  engine has the development exemption; with the default Dart engine the download is refused as not safe.
+- While the emulator uses this responder, other plugins (LibriVox and the rest) cannot reach their sites.
+
+
 - `make mock-store-emulator-up` is `MOCK_STORE_PORT=443 MOCK_STORE_BIND=0.0.0.0 make mock-store-node` plus
   `make mock-store-dns`; the pair is separate too (`make mock-store-dns`, `make mock-store-dns-stop`).
 - **Both are visible on the local network while they run.** On macOS an ordinary process may open port 443 and
