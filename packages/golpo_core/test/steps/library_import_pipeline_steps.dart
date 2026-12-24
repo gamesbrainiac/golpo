@@ -76,7 +76,6 @@ final class ImportWorld {
   final ImportCancelToken token = ImportCancelToken();
   final List<ImportOutcome> outcomes = [];
   final List<ImportEvent> events = [];
-  int? rssGrowth;
   Future<void>? batch;
 
   /// Books the scenario put in the library before the import under test.
@@ -187,9 +186,7 @@ void registerLibraryImportPipelineSteps(StepRegistry registry) {
   registry.define('the file is imported', (ctx, args) async {
     final w = ImportWorld.of(ctx);
     expect(w.sources, isNotEmpty, reason: 'a step must name the file first');
-    final before = ProcessInfo.currentRss;
     await w.importBook(List.of(w.sources));
-    w.rssGrowth = ProcessInfo.currentRss - before;
   });
 
   // ---- cancel -------------------------------------------------------------
@@ -338,7 +335,16 @@ void registerLibraryImportPipelineSteps(StepRegistry registry) {
       expect(b.length, lessThanOrEqualTo(w.chunkSize));
     }
     expect(fs.maxReadRequest, lessThanOrEqualTo(w.chunkSize));
-    expect(w.rssGrowth, lessThan(256 * 1024 * 1024));
+    // Everything the pipeline ever buffered, summed, stays a few chunks: far
+    // below the 3 GB file. Counted at the file-system seam, so other tests in
+    // the same process cannot move it.
+    final total = fs.totalBufferedBytes;
+    expect(
+      total,
+      lessThanOrEqualTo(4 * w.chunkSize),
+      reason: 'buffered $total bytes of a ${ctx['size']} byte file',
+    );
+    expect(total, lessThan(8 * 1024 * 1024));
   });
 
   // ---- storage full -------------------------------------------------------

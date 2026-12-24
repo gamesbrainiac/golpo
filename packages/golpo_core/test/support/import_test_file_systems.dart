@@ -31,6 +31,15 @@ final class MemoryImportFileSystem implements ImportFileSystem {
   /// Every distinct buffer passed to a read, by identity.
   final Set<Uint8List> readBuffers = Set.identity();
 
+  /// Every distinct buffer passed to a write, by identity.
+  final Set<Uint8List> writeBuffers = Set.identity();
+
+  /// Total bytes of every distinct read and write buffer the pipeline ever
+  /// handed to this file system: an upper bound on what it holds buffered at
+  /// once, independent of the process's memory.
+  int get totalBufferedBytes =>
+      {...readBuffers, ...writeBuffers}.fold(0, (sum, b) => sum + b.length);
+
   /// The largest read request, in bytes.
   int maxReadRequest = 0;
 
@@ -225,6 +234,7 @@ final class _MemWriter implements ChunkWriter {
         'No space left on device',
       );
     }
+    _fs.writeBuffers.add(buffer);
     _fs.maxWriteLength = max(_fs.maxWriteLength, length);
     _fs.writeCalls++;
     _file.length += length;
