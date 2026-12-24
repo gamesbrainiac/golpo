@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { PLUGIN_DIR, lv } from '../support/librivox.js';
+import { ENTRY_POINTS, PLUGIN_DIR, lv } from '../support/librivox.js';
 
 // Steps of the @plugin-librivox-debrid scenarios (task DBR-401). Every step here is a stub that
 // fails with "pending (<task>)": the implementing tasks of add-librivox-debrid (DBR-402 to DBR-408)
@@ -20,7 +20,6 @@ const stub = (task, text) => {
   Given(pattern, () => pending(task, text));
 };
 
-stub('DBR-405', 'the download route is "torbox" and the TorBox API key is set');
 stub('DBR-405', 'TorBox answers 401 with "BAD_TOKEN"');
 stub('DBR-405', 'getDownload rejects with "auth-required" and the message "TorBox did not accept the API key"');
 stub('DBR-406', 'the download route is "premiumize" and the Premiumize API key is set');
@@ -30,62 +29,24 @@ stub('DBR-406', 'Premiumize answers status "error" with code "account_limit_reac
 stub('DBR-406', 'getDownload rejects with "not-entitled" and a message that says the Premiumize account limit is reached');
 stub('DBR-405', 'TorBox answers 429 with "Retry-After: 45"');
 stub('DBR-405', 'getDownload rejects with "rate-limited" and retryAfterSeconds 45');
-stub('DBR-404', 'the provider\'s API cannot be reached');
-stub('DBR-404', 'getDownload rejects with the host\'s "network" error, unchanged');
 stub('DBR-408', 'the plugin\'s tests run the TorBox and Premiumize flows on the fixtures');
 stub('DBR-408', 'they pass with no network access');
 stub('DBR-406', 'a Premiumize download runs from getDownload to a verified file');
 stub('DBR-406', 'no request to a CDN host carries the key in its URL or headers');
 stub('DBR-405', 'a TorBox download runs from getDownload to a verified file');
 stub('DBR-405', 'every request that carries the key goes to api.torbox.app or a host under tb-cdn.st');
-stub('DBR-405', 'the download route is "torbox" and the provider has the item ready');
-stub('DBR-405', 'the host calls getDownload for a 12-section recording');
 stub('DBR-405', 'no file URL is on api.torbox.app');
-stub('DBR-404', 'the plugin fetches archive.org metadata or the torrent file during a provider download');
-stub('DBR-404', 'that request carries no Authorization header and no key');
-stub('DBR-404', 'TorBox answers 500 to every request');
-stub('DBR-404', 'getDownload rejects with "network" and the plugin makes no request for archive.org file URLs');
-stub('DBR-404', 'the download route is "torbox" and the provider\'s transfer is at 42%');
-stub('DBR-404', 'getDownload rejects with "rate-limited" and retryAfterSeconds 30');
-stub('DBR-404', 'the message contains "42%"');
 stub('DBR-405', 'the download route is "torbox" and TorBox reports download_finished true and download_present false');
-stub('DBR-404', 'the download route is "torbox" and the provider reports the transfer as failed');
-stub('DBR-404', 'getDownload rejects with "network" and the message "TorBox could not fetch this recording"');
-stub('DBR-404', 'the stored provider id is removed');
 stub('DBR-405', 'every file URL is on a declared CDN host, expiresAt is set and no file has headers');
 stub('DBR-405', 'with Premiumize no URL contains the key');
-stub('DBR-404', 'the host refreshes the descriptor after expiresAt');
-stub('DBR-404', 'the plugin asks the provider for fresh links and returns the same files with new URLs');
-stub('DBR-404', 'the download route is "torbox" and TorBox returns a link on "nexus-7.xyz.tb-cdn.st"');
-stub('DBR-404', 'getDownload rejects with "not-entitled" and the message "This TorBox download server is not on the plugin\'s list yet: nexus-7.xyz.tb-cdn.st"');
-stub('DBR-404', 'the activity log has one warn entry with the host name and no query');
-stub('DBR-404', 'no descriptor is returned');
 stub('DBR-407', 'the download route is "torbox" and a flow runs from add to ready');
 stub('DBR-407', 'the flow has finished');
 stub('DBR-407', 'no host.storage key or value written by the plugin contains the key or a download link');
-stub('DBR-404', 'the user never opens the plugin settings and the host calls getDownload for a 12-section recording');
-stub('DBR-404', 'the descriptor holds archive.org URLs exactly as before this change');
-stub('DBR-404', 'the download route is "torbox" and no API key is set');
-stub('DBR-404', 'getDownload rejects with "auth-required" and the message "No TorBox API key is set"');
-stub('DBR-404', 'no request is made and the book screen offers "Plugin settings"');
-stub('DBR-404', 'the download route is "premiumize" and only the TorBox API key is set');
-stub('DBR-404', 'getDownload rejects with "auth-required" and the message "No Premiumize API key is set"');
-stub('DBR-404', 'no request goes to TorBox');
-stub('DBR-404', 'the download route is "direct"');
-stub('DBR-404', 'each descriptor file carries its archive size and no checksum');
 stub('DBR-405', 'the descriptor lists the same 64 kbps files, in the same order, with the same sizes as the direct descriptor and only the URLs differ');
-stub('DBR-404', 'the provider lists a chosen file with a size different from the archive metadata');
-stub('DBR-404', 'getDownload rejects with "network" and the message "TorBox\'s copy does not match archive.org"');
-stub('DBR-404', 'a chosen file is missing from the provider\'s file list');
-stub('DBR-404', 'getDownload rejects with "not-entitled" and a message naming the missing file');
 stub('DBR-406', 'the download route is "premiumize" and the provider has the item ready');
 stub('DBR-406', 'a descriptor is returned in this call and no torrent is uploaded');
 stub('DBR-405', 'the download route is "torbox" and the provider has never seen the item');
 stub('DBR-405', 'the archive\'s torrent is uploaded once and the provider\'s id is stored under the item identifier');
-stub('DBR-404', 'the download route is "torbox" and the provider id is stored and its transfer is still running');
-stub('DBR-404', 'the plugin only reads the status and adds nothing');
-stub('DBR-404', 'the download route is "torbox" and the stored provider id is unknown to the provider');
-stub('DBR-404', 'the plugin forgets the stored id and goes through the add step again in the same call');
 
 // ---------------------------------------------------------------- recorded fixtures (DBR-402)
 // The scrub rules live in the plugin's test/support/fixture-scrub.mjs, shared with its vitest file.
@@ -146,3 +107,341 @@ Then(
     assert.deepEqual(this.settingsRows, ['Download from: LibriVox (archive.org)', 'TorBox API key: Not set', 'Premiumize API key: Not set']);
   },
 );
+
+// ---------------------------------------------------------------- route and provider flow (DBR-404)
+// These scenarios run the plugin with a FAKE provider (plugins/org.golpo.librivox/test/support/fake-entry.ts and
+// fake-provider.ts: the real getDownload with a fake provider registered for both routes), in a MockHost with
+// the settings of the scenario and the fake provider's answers as fixtures. No network, only the placeholder key.
+// The real providers are tested on the recorded fixtures by DBR-405 to DBR-408.
+
+const KEY = 'TEST-KEY';
+const ITEM = 'secret_garden_librivox';
+const RECORDING = '56';
+const API = 'https://api.torbox.app/fake';
+const TORRENT_URL = `https://archive.org/download/${ITEM}/${ITEM}_archive.torrent`;
+const STORED = `debrid.torbox.${ITEM}`;
+// A tiny valid torrent: only its `info` dictionary matters to the plugin.
+const TORRENT = Buffer.from('d8:announce3:foo4:infod6:lengthi5e4:name1:x12:piece lengthi16e6:pieces20:AAAAAAAAAAAAAAAAAAAAee');
+
+const dbr = (world) => {
+  const s = lv(world);
+  s.settings ??= {};
+  s.entries ??= [];
+  s.errors ??= [];
+  return s;
+};
+
+const entry = (method, path, status, body = {}, headers = {}) => ({
+  request: { method, url: `${API}/${path}` },
+  response: { status, headers: { 'content-type': 'application/json', ...headers }, body: { json: body } },
+});
+
+/** The fake provider's answers for a provider that has nothing yet and takes the add. */
+const adding = (status) => [entry('GET', 'find', 200, { id: null }), entry('GET', 'cached', 200, { cached: false }), entry('POST', 'add', 200, { id: 'T1' }), entry('GET', 'status?id=T1', 200, status)];
+
+/** The 12 files of the direct route, as archive.org lists them: [{ name, size }], in section order. */
+async function archiveFiles(world) {
+  const s = dbr(world);
+  if (s.archive) return s.archive;
+  const mock = new s.sdk.MockHost({ manifest: s.manifest, fixturesDir: join(s.dir, 'fixtures'), clock: new s.sdk.MockClock() });
+  const engine = await mock.load(await bundleOf(s), { entryPoints: ENTRY_POINTS });
+  try {
+    const dl = await engine.call('getDownload', [RECORDING]);
+    s.archive = dl.files.map((f) => ({ name: decodeURIComponent(f.url.split('/').pop()), size: f.sizeBytes }));
+  } finally {
+    await engine.dispose();
+  }
+  return s.archive;
+}
+
+async function bundleOf(s) {
+  if (!s.fakeBundle) {
+    const built = await s.sdk.bundlePlugin({ projectDir: s.dir, entry: join(s.dir, 'test/support/fake-entry.ts') });
+    assert.deepEqual(built.problems, [], 'the fake-provider entry did not bundle');
+    s.fakeBundle = built.code;
+  }
+  return s.fakeBundle;
+}
+
+/** A ready provider: add, status ready, the 12 files (optionally changed), and the links the callback names. */
+async function ready(world, { files = (all) => all, links = (name) => `https://nexus-1.weur.tb-cdn.st/dl/${name}?token=${KEY}`, again } = {}) {
+  const all = await archiveFiles(world);
+  const listed = files(all);
+  const linkEntries = [entry('POST', 'links?id=T1', 200, { links: all.map((f, i) => links(f.name, i, 0)) })];
+  if (again) linkEntries.push(entry('POST', 'links?id=T1', 200, { links: all.map((f, i) => again(f.name, i)) }));
+  return [...adding({ state: 'ready' }), entry('GET', 'files?id=T1', 200, { files: listed }), ...linkEntries];
+}
+
+/** Builds the host and engine of this scenario (once) from its settings, answers and stored id. */
+async function engineFor(world) {
+  const s = dbr(world);
+  if (s.engine) return s.engine;
+  const fixtures = [
+    ...s.sdk.loadFixtureDir(join(s.dir, 'fixtures')),
+    ...s.sdk.parseFixtureFile(
+      JSON.stringify({ format: 1, fixtures: [{ request: { method: 'GET', url: TORRENT_URL }, response: { status: 200, body: { base64: TORRENT.toString('base64') } } }, ...s.entries] }),
+      'debrid-steps',
+    ),
+  ];
+  s.mock = new s.sdk.MockHost({ manifest: s.manifest, clock: s.clock, fixtures, settings: s.settings, onLog: (e) => s.logs.push(e) });
+  if (s.preset) await s.mock.storage.set(STORED, s.preset);
+  s.engine = await s.mock.load(await bundleOf(s), { entryPoints: ENTRY_POINTS });
+  return s.engine;
+}
+
+/** One getDownload call. Stores `s.result` or `s.error`; every error message is kept for the key scan. */
+async function download(world) {
+  const s = dbr(world);
+  const engine = await engineFor(world);
+  s.result = undefined;
+  s.error = undefined;
+  try {
+    s.result = await engine.call('getDownload', [RECORDING]);
+  } catch (e) {
+    if (!(e instanceof s.sdk.PluginFault)) throw e;
+    const t = e.thrown ?? {};
+    s.error = { code: t.code ?? e.code, reason: t.reason ?? e.reason, retryAfterSeconds: t.retryAfterSeconds, message: e.message, fault: e };
+    s.errors.push(e.message);
+  }
+  assertNoKeyAnywhere(s);
+  return s;
+}
+
+/** The key must be in no log entry, no storage write and no error message. */
+function assertNoKeyAnywhere(s) {
+  assert.ok(!JSON.stringify(s.logs).includes(KEY), 'the key is in a log entry');
+  assert.ok(!JSON.stringify(s.mock.calls.filter((c) => c.member.startsWith('storage.'))).includes(KEY), 'the key is in a storage write');
+  for (const m of s.errors) assert.ok(!m.includes(KEY), 'the key is in an error message');
+}
+
+const fetched = (s) => s.mock.calls.filter((c) => c.member === 'fetch').map((c) => ({ url: String(c.args[0]), options: c.args[1] ?? {} }));
+const apiCalls = (s, path) => fetched(s).filter((f) => f.url.startsWith(`${API}/${path}`));
+const rejected = (s, code) => {
+  assert.ok(s.error, `expected a rejection with ${code}, got ${JSON.stringify(s.result)?.slice(0, 200)}`);
+  assert.equal(s.error.code, code, s.error.message);
+};
+
+// ---- Given: the route and what the fake provider holds
+Given(/^the download route is "torbox" and the TorBox API key is set$/, function () {
+  Object.assign(dbr(this).settings, { downloadRoute: 'torbox', torboxApiKey: KEY });
+});
+Given(/^the download route is "torbox" and no API key is set$/, function () {
+  dbr(this).settings = { downloadRoute: 'torbox' };
+});
+Given(/^the download route is "premiumize" and only the TorBox API key is set$/, function () {
+  dbr(this).settings = { downloadRoute: 'premiumize', torboxApiKey: KEY };
+});
+Given(/^the download route is "direct"$/, function () {
+  dbr(this).settings = { downloadRoute: 'direct' };
+});
+Given(/^the download route is "torbox" and the provider has the item ready$/, async function () {
+  const s = dbr(this);
+  s.settings = { downloadRoute: 'torbox', torboxApiKey: KEY };
+  s.entries = await ready(this);
+});
+Given(/^the download route is "torbox" and the provider's transfer is at 42%$/, function () {
+  const s = dbr(this);
+  s.settings = { downloadRoute: 'torbox', torboxApiKey: KEY };
+  s.entries = adding({ state: 'running', percent: 42 });
+});
+Given(/^the download route is "torbox" and the provider reports the transfer as failed$/, function () {
+  const s = dbr(this);
+  s.settings = { downloadRoute: 'torbox', torboxApiKey: KEY };
+  s.entries = adding({ state: 'failed' });
+});
+Given(/^the download route is "torbox" and TorBox returns a link on "([^"]+)"$/, async function (host) {
+  const s = dbr(this);
+  s.settings = { downloadRoute: 'torbox', torboxApiKey: KEY };
+  s.entries = await ready(this, { links: (name, i) => (i === 3 ? `https://${host}/dl/${name}?token=${KEY}` : `https://nexus-1.weur.tb-cdn.st/dl/${name}?token=${KEY}`) });
+});
+Given(/^the download route is "torbox" and the provider id is stored and its transfer is still running$/, function () {
+  const s = dbr(this);
+  s.settings = { downloadRoute: 'torbox', torboxApiKey: KEY };
+  s.preset = { id: 'T1', at: s.clock.now() };
+  s.entries = [entry('GET', 'status?id=T1', 200, { state: 'running', percent: 42 })];
+});
+Given(/^the download route is "torbox" and the stored provider id is unknown to the provider$/, function () {
+  const s = dbr(this);
+  s.settings = { downloadRoute: 'torbox', torboxApiKey: KEY };
+  s.preset = { id: 'OLD', at: s.clock.now() };
+  s.entries = [
+    entry('GET', 'status?id=OLD', 200, { state: 'missing' }),
+    entry('GET', 'find', 200, { id: null }),
+    entry('GET', 'cached', 200, { cached: false }),
+    entry('POST', 'add', 200, { id: 'T1' }),
+    entry('GET', 'status?id=T1', 200, { state: 'running', percent: 5 }),
+  ];
+});
+
+// ---- When
+When(/^the host calls getDownload for a 12-section recording$/, async function () {
+  await download(this);
+});
+When(/^the user never opens the plugin settings and the host calls getDownload for a 12-section recording$/, async function () {
+  await download(this);
+});
+When(/^the provider lists a chosen file with a size different from the archive metadata$/, async function () {
+  const s = dbr(this);
+  s.entries = await ready(this, { files: (all) => all.map((f, i) => (i === 2 ? { ...f, size: f.size + 1 } : f)) });
+  await download(this);
+});
+When(/^a chosen file is missing from the provider's file list$/, async function () {
+  const s = dbr(this);
+  s.entries = await ready(this, { files: (all) => all.filter((_, i) => i !== 4) });
+  await download(this);
+});
+When(/^the provider's API cannot be reached$/, async function () {
+  dbr(this).entries = [{ request: { method: 'GET', url: `${API}/find` }, failure: { reason: 'offline' } }];
+  await download(this);
+});
+When(/^TorBox answers 500 to every request$/, async function () {
+  dbr(this).entries = [entry('GET', 'find', 500)];
+  await download(this);
+});
+When(/^the plugin fetches archive\.org metadata or the torrent file during a provider download$/, async function () {
+  dbr(this).entries = await ready(this);
+  await download(this);
+});
+When(/^the host refreshes the descriptor after expiresAt$/, async function () {
+  const s = dbr(this);
+  s.entries = await ready(this, { again: (name) => `https://nexus-2.weur.tb-cdn.st/dl2/${name}?token=${KEY}` });
+  s.first = (await download(this)).result;
+  assert.ok(s.first, 'the first call returned no descriptor');
+  s.clock.advance(51 * 60 * 1000);
+  await download(this);
+});
+
+// ---- Then
+Then(/^getDownload rejects with "auth-required" and the message "No (TorBox|Premiumize) API key is set"$/, function (label) {
+  const s = dbr(this);
+  rejected(s, 'auth-required');
+  assert.match(s.error.message, new RegExp(`No ${label} API key is set`));
+});
+Then(/^no request is made and the book screen offers "Plugin settings"$/, function () {
+  // The host shows "Plugin settings" for auth-required from a plugin without an account (design D5).
+  const s = dbr(this);
+  assert.deepEqual(fetched(s), []);
+  assert.equal(s.error.code, 'auth-required');
+});
+Then(/^no request goes to TorBox$/, function () {
+  const s = dbr(this);
+  assert.deepEqual(fetched(s), []);
+  assert.deepEqual(
+    s.mock.calls.filter((c) => c.member === 'settings.secret').map((c) => c.args[0]),
+    ['premiumizeApiKey'],
+  );
+});
+Then(/^the descriptor holds archive\.org URLs exactly as before this change$/, function () {
+  const s = dbr(this);
+  assert.ok(!s.error, s.error?.message);
+  assert.equal(s.result.files.length, 12);
+  for (const f of s.result.files) assert.ok(f.url.startsWith(`https://archive.org/download/${ITEM}/`), f.url);
+  assert.equal(s.result.expiresAt, undefined);
+  assert.ok(!s.mock.calls.some((c) => c.member === 'settings.secret'), 'a direct download read a key');
+  assert.deepEqual(fetched(s).filter((f) => f.url.includes('/fake/') || f.url.includes('_archive.torrent')), []);
+});
+Then(/^each descriptor file carries its archive size and no checksum$/, async function () {
+  const s = dbr(this);
+  const all = await archiveFiles(this);
+  assert.deepEqual(
+    s.result.files.map((f) => f.sizeBytes),
+    all.map((f) => f.size),
+  );
+  for (const f of s.result.files) {
+    assert.ok(Number.isInteger(f.sizeBytes) && f.sizeBytes > 0);
+    assert.equal(f.sha256, undefined);
+  }
+});
+Then(/^getDownload rejects with "network" and the message "TorBox's copy does not match archive\.org"$/, function () {
+  const s = dbr(this);
+  rejected(s, 'network');
+  assert.match(s.error.message, /TorBox's copy does not match archive\.org/);
+});
+Then(/^getDownload rejects with "not-entitled" and a message naming the missing file$/, async function () {
+  const s = dbr(this);
+  rejected(s, 'not-entitled');
+  assert.ok(s.error.message.includes((await archiveFiles(this))[4].name), s.error.message);
+});
+Then(/^getDownload rejects with the host's "network" error, unchanged$/, function () {
+  const s = dbr(this);
+  rejected(s, 'network');
+  assert.equal(s.error.reason, 'offline');
+});
+Then(/^getDownload rejects with "network" and the plugin makes no request for archive\.org file URLs$/, function () {
+  const s = dbr(this);
+  rejected(s, 'network');
+  assert.deepEqual(
+    fetched(s).filter((f) => f.url.endsWith('.mp3')),
+    [],
+  );
+});
+Then(/^that request carries no Authorization header and no key$/, function () {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  const archive = fetched(s).filter((f) => /^https:\/\/(archive|librivox)\.org\//.test(f.url));
+  assert.ok(archive.some((f) => f.url.startsWith('https://archive.org/metadata/')) && archive.some((f) => f.url === TORRENT_URL), 'metadata and torrent were not both fetched');
+  for (const f of archive) {
+    assert.deepEqual(Object.keys(f.options.headers ?? {}), [], f.url);
+    assert.ok(!f.url.includes(KEY));
+  }
+});
+Then(/^getDownload rejects with "rate-limited" and retryAfterSeconds (\d+)$/, function (seconds) {
+  const s = dbr(this);
+  rejected(s, 'rate-limited');
+  assert.equal(s.error.retryAfterSeconds, Number(seconds));
+});
+Then(/^the message contains "42%"$/, function () {
+  assert.match(dbr(this).error.message, /42%/);
+});
+Then(/^getDownload rejects with "network" and the message "TorBox could not fetch this recording"$/, function () {
+  const s = dbr(this);
+  rejected(s, 'network');
+  assert.match(s.error.message, /TorBox could not fetch this recording/);
+});
+Then(/^the stored provider id is removed$/, async function () {
+  assert.equal(await dbr(this).mock.storage.get(STORED), null);
+});
+Then(/^the plugin asks the provider for fresh links and returns the same files with new URLs$/, function () {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  assert.deepEqual(
+    s.result.files.map((f) => f.sizeBytes),
+    s.first.files.map((f) => f.sizeBytes),
+  );
+  assert.notDeepEqual(
+    s.result.files.map((f) => f.url),
+    s.first.files.map((f) => f.url),
+  );
+  assert.equal(apiCalls(s, 'links').length, 2);
+  assert.equal(apiCalls(s, 'add').length, 1, 'the refresh added the torrent again');
+});
+Then(/^getDownload rejects with "not-entitled" and the message "This TorBox download server is not on the plugin's list yet: ([^"]+)"$/, function (host) {
+  const s = dbr(this);
+  rejected(s, 'not-entitled');
+  assert.ok(s.error.message.includes(`This TorBox download server is not on the plugin's list yet: ${host}`), s.error.message);
+});
+Then(/^the activity log has one warn entry with the host name and no query$/, function () {
+  const warns = dbr(this).logs.filter((e) => e.level === 'warn');
+  assert.equal(warns.length, 1);
+  const text = JSON.stringify(warns[0]);
+  assert.ok(text.includes('nexus-7.xyz.tb-cdn.st'));
+  assert.ok(!/token|\?|\/dl\//.test(text), text);
+});
+Then(/^no descriptor is returned$/, function () {
+  assert.equal(dbr(this).result, undefined);
+});
+Then(/^the plugin only reads the status and adds nothing$/, function () {
+  const s = dbr(this);
+  const urls = fetched(s).map((f) => f.url);
+  assert.ok(urls.includes(`${API}/status?id=T1`));
+  assert.equal(apiCalls(s, 'add').length, 0);
+  assert.ok(!urls.includes(TORRENT_URL), 'the torrent was fetched again');
+  assert.equal(apiCalls(s, 'find').length, 0);
+});
+Then(/^the plugin forgets the stored id and goes through the add step again in the same call$/, async function () {
+  const s = dbr(this);
+  const urls = fetched(s).map((f) => f.url);
+  assert.ok(urls.indexOf(`${API}/status?id=OLD`) >= 0 && urls.indexOf(`${API}/status?id=OLD`) < urls.indexOf(`${API}/add`));
+  assert.equal(apiCalls(s, 'add').length, 1);
+  assert.deepEqual((await s.mock.storage.get(STORED)).id, 'T1');
+});

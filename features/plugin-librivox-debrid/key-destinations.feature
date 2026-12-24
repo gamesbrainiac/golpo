@@ -24,7 +24,6 @@ Feature: Keys go only to their provider
     When the host calls getDownload for a 12-section recording
     Then no file URL is on api.torbox.app
 
-  @wip @DBR-404
   Scenario: Key never sent to archive.org
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the TorBox API key is set

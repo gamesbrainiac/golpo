@@ -18,7 +18,6 @@ Feature: Handing the archive torrent to the provider
     Then the archive's torrent is uploaded once and the provider's id is stored under the item identifier
     And getDownload rejects with "rate-limited" and retryAfterSeconds 30
 
-  @wip @DBR-404
   Scenario: Asking again does not add again
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the provider id is stored and its transfer is still running
@@ -26,7 +25,6 @@ Feature: Handing the archive torrent to the provider
     Then the plugin only reads the status and adds nothing
     And getDownload rejects with "rate-limited" and retryAfterSeconds 30
 
-  @wip @DBR-404
   Scenario: Stored id no longer exists
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the stored provider id is unknown to the provider

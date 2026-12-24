@@ -31,7 +31,6 @@ Feature: Provider error mapping
     When TorBox answers 429 with "Retry-After: 45"
     Then getDownload rejects with "rate-limited" and retryAfterSeconds 45
 
-  @wip @DBR-404
   Scenario: Provider offline
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the TorBox API key is set

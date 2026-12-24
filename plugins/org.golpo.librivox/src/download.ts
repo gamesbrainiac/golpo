@@ -14,6 +14,9 @@ import type { DownloadDescriptor, DownloadFile } from '@golpo/plugin-sdk/contrac
 import type { ItemId } from '@golpo/plugin-sdk/entry-points';
 import { chaptersOf, isObject, type Json, notFound, orderedSections, readRecord } from './details.js';
 import { Client } from './client.js';
+import type { ProviderId, ProviderRegistry } from './debrid/provider.js';
+import { LINK_LIFETIME_MS, providerLinks } from './debrid/route.js';
+import { PROVIDERS } from './debrid/registry.js';
 
 const FEED = 'https://librivox.org/api/feed/audiobooks?format=json&extended=1';
 const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
@@ -68,8 +71,55 @@ function incomplete(detail: string) {
   return new host.PluginError('not-entitled', `incomplete recording: ${detail}`);
 }
 
-export async function getDownload(id: ItemId): Promise<DownloadDescriptor> {
-  if (!/^[1-9][0-9]{0,15}$/.test(id)) throw notFound();
+const KEY_SETTING: Record<ProviderId, string> = { torbox: 'torboxApiKey', premiumize: 'premiumizeApiKey' };
+const LABEL: Record<ProviderId, string> = { torbox: 'TorBox', premiumize: 'Premiumize' };
+
+/** The route setting, read at every call: `direct` (also when unset) or a provider; anything else is refused. */
+async function routeOf(): Promise<'direct' | ProviderId> {
+  const route = await host.settings.get('downloadRoute');
+  if (route === null || route === 'direct') return 'direct';
+  if (route === 'torbox' || route === 'premiumize') return route;
+  throw new host.PluginError('network', 'the download route setting has an unknown value');
+}
+
+/** `getDownload` with the providers it may use: the real ones in `PROVIDERS`, a fake one in the route tests. */
+export function makeGetDownload(providers: ProviderRegistry) {
+  return async function getDownload(id: ItemId): Promise<DownloadDescriptor> {
+    if (!/^[1-9][0-9]{0,15}$/.test(id)) throw notFound();
+
+    // Only the chosen provider's key is read, and only when its route is chosen. No key: no request at all, and never
+    // the direct route.
+    const route = await routeOf();
+    let key = '';
+    if (route !== 'direct') {
+      const stored = await host.settings.secret(KEY_SETTING[route]);
+      if (stored === null || stored === '') throw new host.PluginError('auth-required', `No ${LABEL[route]} API key is set`);
+      key = stored;
+    }
+
+    const direct = await directDescriptor(id);
+    if (route === 'direct') return direct.descriptor;
+
+    const factory = providers[route];
+    if (factory === undefined) throw new host.PluginError('network', `${LABEL[route]} is not supported by this build of the plugin`);
+    const links = await providerLinks(
+      factory(key),
+      key,
+      direct.identifier,
+      direct.descriptor.files.map((f, i) => ({ name: direct.names[i] as string, size: f.sizeBytes })),
+    );
+    return {
+      files: direct.descriptor.files.map((f, i) => ({ url: links[i] as string, sizeBytes: f.sizeBytes, mimeType: f.mimeType })),
+      chapters: direct.descriptor.chapters,
+      expiresAt: new Date(Date.now() + LINK_LIFETIME_MS).toISOString(),
+    };
+  };
+}
+
+export const getDownload = makeGetDownload(PROVIDERS);
+
+/** The direct route's choice: the archive.org descriptor, the item identifier and each file's archive name. */
+async function directDescriptor(id: ItemId): Promise<{ descriptor: DownloadDescriptor; identifier: string; names: string[] }> {
 
   const client = new Client(); // one per call: the request cap counts per call
   const feed = await client.get(`${FEED}&id=${id}`, (a) => readRecord(a, id) !== 'bad');
@@ -93,6 +143,7 @@ export async function getDownload(id: ItemId): Promise<DownloadDescriptor> {
   const derived = mp3.filter(is64);
   const used = new Set<string>();
   const out: DownloadFile[] = [];
+  const names: string[] = [];
   for (const [index, section] of sections.entries()) {
     const listen = typeof section['listen_url'] === 'string' ? section['listen_url'] : '';
     const named = decodeURIComponent((listen.split(/[?#]/)[0] ?? '').split('/').pop() ?? '');
@@ -104,8 +155,9 @@ export async function getDownload(id: ItemId): Promise<DownloadDescriptor> {
     }
     if (file === undefined || used.has(file.name)) throw incomplete(`no audio file for section ${index + 1} in the archive item ${identifier}`);
     used.add(file.name);
+    names.push(file.name);
     if (file.size === undefined) throw new host.PluginError('not-entitled', `incomplete recording: the archive lists no known size for ${file.name}`);
     out.push({ url: `https://archive.org/download/${identifier}/${encodeURIComponent(file.name)}`, sizeBytes: file.size, mimeType: 'audio/mpeg' });
   }
-  return { files: out, chapters };
+  return { descriptor: { files: out, chapters }, identifier, names };
 }

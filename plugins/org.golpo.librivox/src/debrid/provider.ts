@@ -1,0 +1,90 @@
+// What a debrid provider (TorBox in 4.5, Premiumize in 4.6) must offer, and what the route in `route.ts` does with it.
+// The route owns: the key lookup, the stored id, the torrent fetch and its info hash, file matching by name against
+// archive.org's sizes, the link host check, the descriptor and the request cap. A provider owns only its own API.
+//
+// A provider turns its API's answers into the host error codes (design D5) by throwing `host.PluginError`:
+//   bad or expired key                       auth-required   "<Label> did not accept the API key"
+//   no plan, quota used up, slots full       not-entitled    the reason in plain words
+//   429 / rate-limit code                    rate-limited    retryAfterSeconds from Retry-After, 30 when absent
+//   5xx, unreadable or wrong-shaped answer   network
+//   the host's own transport errors          let them propagate unchanged
+// It never puts the key, a link, a request URL or account details in a message or a log entry, never logs a request
+// URL or body, never caches, and sends the key only to `apiHost` (the context refuses an Authorization header to any
+// other host) through `ctx.fetch`, which counts toward the cap of 8 and is outside `Client`'s response cache.
+import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
+
+export type ProviderId = 'torbox' | 'premiumize';
+
+/** The only way a provider reaches the network. Same arguments and answers as `host.fetch`. */
+export interface ProviderContext {
+  fetch(url: string, options?: FetchOptions | null): Promise<FetchResponse<JsonValue>>;
+}
+
+/** The torrent the route fetched from archive.org. */
+export interface Torrent {
+  /** 40 lower-case hex digits. */
+  infoHash: string;
+  /** The `.torrent` file as standard base64, ready for a `{ base64 }` upload body. */
+  base64: string;
+}
+
+/**
+ * What a provider says about a transfer it holds.
+ * - `ready`: every file can be listed and linked now (TorBox `download_present: true`, Premiumize `finished` with a
+ *   `folder_id`). TorBox with `download_finished: true` but `download_present: false` is `running`, not `ready`.
+ * - `running`: not complete; `percent` is 0 to 100 when the provider says. A queued or copying transfer is `running`.
+ * - `failed`: the provider reports an error or a dead transfer.
+ * - `missing`: the id is unknown to the provider (the listener deleted it).
+ */
+export type TransferStatus =
+  | { readonly state: 'ready' }
+  | { readonly state: 'running'; readonly percent?: number }
+  | { readonly state: 'failed' }
+  | { readonly state: 'missing' };
+
+/** A file of the provider's copy. `name` is the archive's file name, without any leading torrent folder. */
+export interface ProviderFile {
+  readonly name: string;
+  readonly size: number;
+}
+
+export interface DebridProvider {
+  readonly id: ProviderId;
+  /** "TorBox" or "Premiumize": for messages. */
+  readonly label: string;
+  /** The one host that may receive the key (`api.torbox.app`, `www.premiumize.me`). */
+  readonly apiHost: string;
+
+  /**
+   * The id of the transfer for this info hash if the account already holds it (any state, even failed), else
+   * `undefined`. One list request at most.
+   */
+  find(ctx: ProviderContext, infoHash: string): Promise<string | undefined>;
+
+  /** Whether the provider's own cache holds the torrent, so that adding it is ready at once. */
+  isCached(ctx: ProviderContext, infoHash: string): Promise<boolean>;
+
+  /**
+   * Adds the torrent and returns the id of the new transfer. `cached` is the answer of `isCached`; a provider may then
+   * add by info hash (magnet) instead of uploading the file. An add the provider refuses for plan, quota or slots is
+   * `not-entitled`. The route stores the returned id; the provider stores nothing.
+   */
+  add(ctx: ProviderContext, torrent: Torrent, cached: boolean): Promise<string>;
+
+  /** The state of a transfer (see `TransferStatus`). */
+  status(ctx: ProviderContext, id: string): Promise<TransferStatus>;
+
+  /** The files of a ready transfer. */
+  files(ctx: ProviderContext, id: string): Promise<ProviderFile[]>;
+
+  /**
+   * One HTTPS link per requested file, in the order given. For TorBox: `requestdl/batch` with `redirect=false`, never
+   * the API permalink. The route checks every link's host against the manifest list before returning it.
+   */
+  links(ctx: ProviderContext, id: string, files: readonly ProviderFile[]): Promise<string[]>;
+}
+
+/** Builds a provider around the listener's key. Only the route calls it, and only for the chosen route. */
+export type ProviderFactory = (key: string) => DebridProvider;
+
+export type ProviderRegistry = Readonly<Partial<Record<ProviderId, ProviderFactory>>>;

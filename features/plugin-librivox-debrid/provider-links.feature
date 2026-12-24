@@ -11,14 +11,12 @@ Feature: Provider links in the descriptor
     Then every file URL is on a declared CDN host, expiresAt is set and no file has headers
     And with Premiumize no URL contains the key
 
-  @wip @DBR-404
   Scenario: Link expired before a file starts
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and the provider has the item ready
     When the host refreshes the descriptor after expiresAt
     Then the plugin asks the provider for fresh links and returns the same files with new URLs
 
-  @wip @DBR-404
   Scenario: Link in an unlisted TorBox region
     Given the LibriVox plugin is loaded on the harness
     And the download route is "torbox" and TorBox returns a link on "nexus-7.xyz.tb-cdn.st"

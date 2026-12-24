@@ -1,0 +1,171 @@
+// The provider route of `getDownload` (design D2 to D8). One call does one step and returns: it may add the archive's
+// torrent at the provider and then ask the host to come back (`rate-limited`, 30 seconds), or, when the provider's copy
+// is ready, return the links of the files the direct route would have chosen.
+//
+// Rules kept here, whatever the provider:
+// - Provider requests never go through `Client`'s cache (that cache keys by URL in `host.storage`, and a TorBox link
+//   or answer carries the key). Every request of the provider flow (the torrent fetch and each provider API request)
+//   goes through `Budget`, which allows 8 per call. The feed and archive metadata requests are `Client`'s own, capped
+//   at 3 and not counted here.
+// - No fallback: nothing in this file ever returns an archive.org file URL.
+// - The key is held by the provider object only. A message of a thrown error is checked for the key before it leaves.
+// - Sizes are archive.org's, never the provider's; a provider copy that lacks a file or disagrees on size is an error.
+import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
+import { retryAfterSeconds } from '../client.js';
+import { isListedHost } from '../hosts.js';
+import type { DebridProvider, ProviderContext, ProviderFile } from './provider.js';
+import { base64ToBytes, infoHashOf } from './torrent.js';
+
+export const MAX_PROVIDER_REQUESTS = 8;
+export const NOT_READY_RETRY_SECONDS = 30;
+export const LINK_LIFETIME_MS = 50 * 60 * 1000;
+export const STALL_MS = 10 * 60 * 1000;
+
+/** A file the direct route chose: its name and size come from archive.org's metadata. */
+export interface ChosenFile {
+  name: string;
+  size: number;
+}
+
+interface Stored {
+  id: string;
+  at: number;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Counts and forwards the requests of one provider flow; refuses the 9th. */
+class Budget implements ProviderContext {
+  private sent = 0;
+
+  constructor(
+    private readonly apiHost: string,
+    private readonly key: string,
+  ) {}
+
+  async fetch(url: string, options?: FetchOptions | null): Promise<FetchResponse<JsonValue>> {
+    if (this.sent >= MAX_PROVIDER_REQUESTS) {
+      throw new host.PluginError('network', `more than ${MAX_PROVIDER_REQUESTS} provider requests would be needed for one call`);
+    }
+    const target = hostOf(url);
+    const headers = options?.headers ?? {};
+    const authorised = Object.keys(headers).some((name) => name.toLowerCase() === 'authorization');
+    if (target === undefined || ((authorised || url.includes(this.key)) && target !== this.apiHost)) {
+      throw new host.PluginError('network', 'a request that carries the key may only go to the provider');
+    }
+    this.sent += 1;
+    return host.fetch(url, options ?? {}) as Promise<FetchResponse<JsonValue>>;
+  }
+}
+
+/** The host name of an `https` URL (default port only), else `undefined`. */
+export function hostOf(url: string): string | undefined {
+  const match = /^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?#]|$)/.exec(url);
+  return match?.[1]?.toLowerCase();
+}
+
+const storageKey = (provider: DebridProvider, identifier: string): string => `debrid.${provider.id}.${identifier}`;
+
+async function readStored(provider: DebridProvider, identifier: string): Promise<Stored | undefined> {
+  const value = await host.storage.get(storageKey(provider, identifier));
+  if (!isRecord(value) || typeof value['id'] !== 'string' || value['id'] === '' || typeof value['at'] !== 'number') return undefined;
+  return { id: value['id'], at: value['at'] };
+}
+
+async function fetchTorrent(budget: Budget, identifier: string): Promise<{ infoHash: string; base64: string }> {
+  const url = `https://archive.org/download/${identifier}/${identifier}_archive.torrent`;
+  // Through the budget but with no headers: archive.org never sees the key.
+  const res = (await budget.fetch(url, { responseType: 'bytes' })) as FetchResponse<string>;
+  if (res.status === 429 || res.status === 503) {
+    throw new host.PluginError('rate-limited', `the archive answered ${res.status}`, { retryAfterSeconds: retryAfterSeconds(res.headers['retry-after'], Date.now()) });
+  }
+  if (res.status === 404) throw new host.PluginError('not-entitled', 'the archive has no torrent for this item');
+  if (res.status !== 200 || typeof res.body !== 'string') throw new host.PluginError('network', `the archive answered ${res.status} for the torrent`);
+  const bytes = base64ToBytes(res.body);
+  const infoHash = bytes === undefined ? undefined : infoHashOf(bytes);
+  if (infoHash === undefined) throw new host.PluginError('network', 'the archive torrent is not readable');
+  return { infoHash, base64: res.body };
+}
+
+/** The `not-ready` error: the host asks again after 30 seconds. */
+const preparing = (provider: DebridProvider, percent: number | undefined): Error =>
+  new host.PluginError('rate-limited', `Preparing at ${provider.label}${percent === undefined ? '' : `: ${Math.round(percent)}%`}`, {
+    retryAfterSeconds: NOT_READY_RETRY_SECONDS,
+  });
+
+const matches = (files: readonly ProviderFile[], name: string): ProviderFile | undefined => files.find((f) => f.name === name);
+
+/** One link must be a clean HTTPS link on a listed host, never an API link, and never carry a key a provider may not send. */
+function checkLink(provider: DebridProvider, key: string, link: string): void {
+  const linkHost = hostOf(link);
+  if (linkHost === undefined) throw new host.PluginError('network', `${provider.label} returned a link that is not usable`);
+  if (!isListedHost(linkHost)) {
+    host.log.warn('a download link is on a host the plugin does not list', { host: linkHost });
+    throw new host.PluginError('not-entitled', `This ${provider.label} download server is not on the plugin's list yet: ${linkHost}`);
+  }
+  if (linkHost === provider.apiHost) throw new host.PluginError('network', `${provider.label} returned an API link, not a download link`);
+  if (provider.id !== 'torbox' && link.includes(key)) throw new host.PluginError('network', `${provider.label} returned a link that carries the key`);
+}
+
+async function run(provider: DebridProvider, key: string, identifier: string, chosen: readonly ChosenFile[], budget: Budget): Promise<string[]> {
+  const ctx: ProviderContext = budget;
+  const now = Date.now();
+  let stored = await readStored(provider, identifier);
+  let repeated = false;
+  for (;;) {
+    if (stored === undefined) {
+      const torrent = await fetchTorrent(budget, identifier);
+      let id = await provider.find(ctx, torrent.infoHash);
+      if (id === undefined) id = await provider.add(ctx, torrent, await provider.isCached(ctx, torrent.infoHash));
+      stored = { id, at: now };
+      await host.storage.set(storageKey(provider, identifier), { id, at: now });
+    }
+    const status = await provider.status(ctx, stored.id);
+    if (status.state === 'missing' && !repeated) {
+      // The listener deleted it at the provider: forget it and add again, once.
+      await host.storage.remove(storageKey(provider, identifier));
+      stored = undefined;
+      repeated = true;
+      continue;
+    }
+    if (status.state === 'missing' || status.state === 'failed') {
+      await host.storage.remove(storageKey(provider, identifier));
+      throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
+    }
+    if (status.state === 'running') {
+      if ((status.percent ?? 0) <= 0 && now - stored.at > STALL_MS) {
+        await host.storage.remove(storageKey(provider, identifier));
+        throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
+      }
+      throw preparing(provider, status.percent);
+    }
+    break;
+  }
+
+  const id = stored.id;
+  const listed = await provider.files(ctx, id);
+  const picked: ProviderFile[] = [];
+  for (const file of chosen) {
+    const found = matches(listed, file.name);
+    if (found === undefined) throw new host.PluginError('not-entitled', `${provider.label}'s copy lacks the file ${file.name}`);
+    if (found.size !== file.size) throw new host.PluginError('network', `${provider.label}'s copy does not match archive.org`);
+    picked.push(found);
+  }
+  const links = await provider.links(ctx, id, picked);
+  if (links.length !== picked.length) throw new host.PluginError('network', `${provider.label} returned the wrong number of links`);
+  for (const link of links) checkLink(provider, key, link);
+  return links;
+}
+
+/** The provider links of `chosen`, in order, or a thrown `PluginError`. The key never leaves in a message. */
+export async function providerLinks(provider: DebridProvider, key: string, identifier: string, chosen: readonly ChosenFile[]): Promise<string[]> {
+  const budget = new Budget(provider.apiHost, key);
+  try {
+    return await run(provider, key, identifier, chosen, budget);
+  } catch (error) {
+    if (error instanceof Error && key !== '' && error.message.includes(key)) {
+      throw new host.PluginError('network', `${provider.label} request failed`);
+    }
+    throw error;
+  }
+}
