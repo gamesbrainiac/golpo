@@ -219,6 +219,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'progressSyncMaxPullRounds': progressSyncMaxPullRounds,
     'maxTextDescriptorRefreshAttempts': maxTextDescriptorRefreshAttempts,
     'gatewayLoggedIssuePaths': gatewayLoggedIssuePaths,
+    'maxGatewayLoggedWaits': maxGatewayLoggedWaits,
     'accountMinRefreshInterval': accountMinRefreshInterval,
     // The export holds integers only: the confidence as a percentage.
     'metadataAutoApplyConfidencePercent':

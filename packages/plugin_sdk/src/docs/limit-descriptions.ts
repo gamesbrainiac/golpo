@@ -281,6 +281,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       progressSyncMaxPullRounds: ['count', 'Rounds of `pullProgress` when the plugin keeps returning full pages.'],
       maxTextDescriptorRefreshAttempts: ['count', 'Most calls the app makes to `getTextDownload` to get a descriptor that does not need a refresh.'],
       gatewayLoggedIssuePaths: ['count', 'How many issue paths one log entry about dropped items lists.'],
+      maxGatewayLoggedWaits: ['count', 'How many downloads the app remembers having logged a preparing wait for (a `rate-limited` answer of `getDownload` or `getTextDownload` is logged once per download).'],
       accountMinRefreshIntervalMs: 'Shortest interval at which the app asks a plugin again for the account summary.',
       metadataAutoApplyConfidencePercent: ['count', 'Confidence, in percent (80 means 0.8), at which the app applies the best `lookupMetadata` candidate to a freshly imported book on its own, filling only empty details.'],
       enrichmentCoverMaxBytes: 'Largest cover image the app downloads from a confident `lookupMetadata` candidate\'s `coverUrl`; a larger one is not used.',
