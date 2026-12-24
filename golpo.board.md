@@ -590,6 +590,9 @@ agents:
   ref-419: { model: opus, role: builder }
   ref-421: { model: sonnet, role: builder }
   ref-420: { model: opus, role: builder }
+  dbr-601: { model: sonnet, role: builder }
+  dbr-602: { model: opus, role: builder }
+  dbr-603: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -16574,29 +16577,45 @@ Log:
 - 2026-12-24T07:45:27Z plg-122: done
 
 ### DBR-601 Keep the secret key sheet above the on-screen keyboard
-status: backlog
+status: doing
+agent: dbr-601
+lease: 2026-12-24T19:23:35Z
 depends: DBR-302
 group: add-librivox-debrid
-updated: 2026-12-24T17:44:33Z
+updated: 2026-12-24T18:38:35Z
 
 Log:
 - 2026-12-24T17:44:33Z lead: added by lead
+- 2026-12-24T17:45:35Z dbr-601: claimed
+- 2026-12-24T17:45:35Z dbr-601: heartbeat
+- 2026-12-24T18:16:41Z dbr-601: heartbeat
+- 2026-12-24T18:38:35Z dbr-601: heartbeat
 
 ### DBR-602 Log why a download could not be prepared; no-account wording for a network failure
-status: backlog
+status: doing
+agent: dbr-602
+lease: 2026-12-24T19:25:15Z
 depends: DBR-203,DBR-304
 group: add-librivox-debrid
-updated: 2026-12-24T17:44:33Z
+updated: 2026-12-24T18:40:15Z
 
 Log:
 - 2026-12-24T17:44:33Z lead: added by lead
+- 2026-12-24T17:45:36Z dbr-602: claimed
+- 2026-12-24T18:17:41Z dbr-602: heartbeat
+- 2026-12-24T18:40:15Z dbr-602: heartbeat
 
 ### DBR-603 TorBox: ask for separate files, clear reason when only an archive is offered
-status: backlog
+status: done
+agent: dbr-603
 depends: DBR-405
 group: add-librivox-debrid
-updated: 2026-12-24T17:44:34Z
+updated: 2026-12-24T18:47:57Z
 
 Log:
 - 2026-12-24T17:44:34Z lead: added by lead
+- 2026-12-24T17:46:18Z dbr-603: claimed
+- 2026-12-24T18:26:20Z dbr-603: heartbeat
+- 2026-12-24T18:47:57Z dbr-603: Archive-only debrid copy refused with plain reason + activity log; LibriVox 0.2.1; commit d2fe56a6; gate green
+- 2026-12-24T18:47:57Z dbr-603: done
 
