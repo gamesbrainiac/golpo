@@ -15981,14 +15981,15 @@ Log:
 ### DBR-107 Add conformance cases for secret settings and regenerate the references
 status: doing
 agent: dbr-107
-lease: 2026-12-24T00:50:41Z
+lease: 2026-12-24T01:18:35Z
 depends: DBR-106
 group: add-librivox-debrid
-updated: 2026-12-24T00:05:41Z
+updated: 2026-12-24T00:33:35Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
 - 2026-12-24T00:05:41Z dbr-107: claimed
+- 2026-12-24T00:33:35Z dbr-107: heartbeat
 
 ### DBR-108 Turn the group 1 scenarios green
 status: backlog
@@ -16266,4 +16267,13 @@ updated: 2026-12-23T19:40:46Z
 
 Log:
 - 2026-12-23T19:40:46Z lead: added by lead
+
+### REF-122 Make the "Same errors as the app" @plugin-sdk scenario consistent with the app and turn it green
+status: backlog
+depends: REF-117
+group: add-reference-plugins
+updated: 2026-12-24T00:33:52Z
+
+Log:
+- 2026-12-24T00:33:52Z lead: added by lead
 
