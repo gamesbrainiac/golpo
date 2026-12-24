@@ -65,7 +65,7 @@
   ],
   "bundle": {
     "file": "plugin.js",
-    "sha256": "c0141f1f515a550e44360904783c27521008c12b621ca300f2ab51b9172c7d3a"
+    "sha256": "dfd30549c2e1f5d0684fd87ae1653e51919f669bccec4cd721af4c09cb659e9b"
   },
   "icon": {
     "file": "icon.svg",
