@@ -14,7 +14,6 @@ Feature: Generated reference pages
     When a generated page is edited by hand
     Then the drift check fails
 
-  @wip @REF-715
   Scenario: Error code reference
     Given the generated reference pages
     When the error code generator runs

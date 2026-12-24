@@ -68,8 +68,10 @@ export interface Tokens {
 export async function saveSession(tokens: Tokens): Promise<{ stored: boolean }> {
   await host.secureStorage.set('accessToken', tokens.accessToken);
   await host.secureStorage.set('refreshToken', tokens.refreshToken);
-  await host.storage.set('expiresAt', Date.now() + tokens.expiresInSeconds * 1000);
-  host.log.info('session stored', { expiresInSeconds: tokens.expiresInSeconds });
+  const { expiresInSeconds } = tokens;
+  await host.storage.set('expiresAt', Date.now() + expiresInSeconds * 1000);
+  // Log the lifetime only. The host would redact a token here, but do not rely on that.
+  host.log.info('session stored', { expiresInSeconds });
   return { stored: (await host.secureStorage.get('accessToken')) !== null };
 }
 ```

@@ -523,8 +523,8 @@ Then(/^every forbidden capability lists a reason and an alternative$/, function 
   const s = ad(this);
   expectOk(s.last, 'the security guide check');
   const rows = tableRows(s.page);
-  const header = rows.find((r) => /reason/i.test(r.join(' ')) && /alternative/i.test(r.join(' ')));
-  assert.ok(header, 'the page has no table with Reason and Alternative columns');
+  const header = rows.find((r) => /reason/i.test(r.join(' ')) && /alternative|instead/i.test(r.join(' ')));
+  assert.ok(header, 'the page has no table with Reason and Alternative (or Instead) columns');
   for (const prohibition of CASES.sandboxProhibitions) {
     const row = rows.find((r) => prohibition.test(r[0]));
     assert.ok(row, `the sandbox table has no row for ${prohibition}`);
@@ -626,10 +626,9 @@ When(/^`golpo-plugin validate` reports an error code$/, async function () {
   assert.ok(s.code, `golpo-plugin validate reported no known error code (exit ${r.code}):\n${text(r)}`);
 });
 
-/** The troubleshooting text for `code`: its table row, or its heading's section. */
+/** The troubleshooting text for `code`: the section under its heading. */
 function entryFor(source, code) {
-  const row = source.split('\n').find((l) => /^\s*\|/.test(l) && l.includes(code));
-  if (row) return row.replace(/^\s*\||\|\s*$/g, '').split('|').slice(1).join(' ').trim();
+  // An entry is a heading that contains the code (STYLE.md): a table row or running text is not one.
   const lines = source.split('\n');
   const at = lines.findIndex((l) => /^#{2,6}\s/.test(l) && l.includes(code));
   if (at < 0) return undefined;

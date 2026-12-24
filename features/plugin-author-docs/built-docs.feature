@@ -3,13 +3,11 @@ Feature: Built documentation
   The built HTML is accessible and ships in the SDK package, where it opens
   without a network.
 
-  @wip @REF-723
   Scenario: Automated accessibility check
     Given the built documentation
     When the accessibility checker runs over every built page
     Then it reports no violations
 
-  @wip @REF-723
   Scenario: Image without alternative text
     Given the plugin author documentation source
     When a page contains an image without alternative text

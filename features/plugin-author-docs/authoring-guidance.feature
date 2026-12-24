@@ -4,13 +4,11 @@ Feature: Security, publishing and troubleshooting guidance
   sign, version and distribute a plugin without a registry, and how to fix
   validation failures.
 
-  @wip @REF-717
   Scenario: Each prohibition has a reason
     Given the security and sandbox guidance
     When the sandbox page is checked
     Then every forbidden capability lists a reason and an alternative
 
-  @wip @REF-717
   Scenario: Secret handling example
     Given the security and sandbox guidance
     When a reader follows the token storage guidance
@@ -36,13 +34,11 @@ Feature: Security, publishing and troubleshooting guidance
     When a reader looks up how to distribute a plugin from a repository without building a package archive
     Then the guide shows committing or attaching `manifest.json` and the bundle file, with `bundle.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that store builds do not offer this install path
 
-  @wip @REF-719
   Scenario: Validation failure lookup
     Given the troubleshooting page
     When `golpo-plugin validate` reports an error code
     Then the troubleshooting page has an entry for that code with a fix
 
-  @wip @REF-715
   Scenario: Missing troubleshooting entry
     Given the troubleshooting page
     When a validation error code has no troubleshooting entry
