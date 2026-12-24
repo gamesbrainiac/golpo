@@ -44,6 +44,6 @@
 
 ## 5. Docs and device check
 
-- [ ] 5.1 Document secret settings in `docs/plugins/guides/security.md` and `docs/plugins/guides/source.md`: when to use a secret setting rather than sign-in, `host.settings.secret`, what the host keeps out of logs and backups, and that a secret in a file URL narrows its redirects (verify: the docs checks in `make check` pass, including tested samples and links; model: haiku; depends: 1.7, 2.4)
-- [ ] 5.2 Write `docs/librivox-debrid-device-checklist.md` from design D14 for the owner's device run (verify: the docs link check in `make check` passes; model: haiku; depends: 4.8)
+- [x] 5.1 Document secret settings in `docs/plugins/guides/security.md` and `docs/plugins/guides/source.md`: when to use a secret setting rather than sign-in, `host.settings.secret`, what the host keeps out of logs and backups, and that a secret in a file URL narrows its redirects (verify: the docs checks in `make check` pass, including tested samples and links; model: haiku; depends: 1.7, 2.4)
+- [x] 5.2 Write `docs/librivox-debrid-device-checklist.md` from design D14 for the owner's device run (verify: the docs link check in `make check` passes; model: haiku; depends: 4.8)
 - [ ] 5.3 Owner-run: the device checklist on the tablet with the owner's TorBox and Premiumize keys (verify: the owner reports each step's result; model: haiku; depends: 5.2)
