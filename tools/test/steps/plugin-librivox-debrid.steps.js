@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
-import { PLUGIN_DIR } from '../support/librivox.js';
+import { PLUGIN_DIR, lv } from '../support/librivox.js';
 
 // Steps of the @plugin-librivox-debrid scenarios (task DBR-401). Every step here is a stub that
 // fails with "pending (<task>)": the implementing tasks of add-librivox-debrid (DBR-402 to DBR-408)
@@ -65,8 +65,6 @@ stub('DBR-407', 'the flow has finished');
 stub('DBR-407', 'no host.storage key or value written by the plugin contains the key or a download link');
 stub('DBR-404', 'the user never opens the plugin settings and the host calls getDownload for a 12-section recording');
 stub('DBR-404', 'the descriptor holds archive.org URLs exactly as before this change');
-stub('DBR-403', 'the user opens the LibriVox detail screen');
-stub('DBR-403', 'the settings rows read "Download from: LibriVox (archive.org)", "TorBox API key: Not set" and "Premiumize API key: Not set"');
 stub('DBR-404', 'the download route is "torbox" and no API key is set');
 stub('DBR-404', 'getDownload rejects with "auth-required" and the message "No TorBox API key is set"');
 stub('DBR-404', 'no request is made and the book screen offers "Plugin settings"');
@@ -128,3 +126,23 @@ When(/^every TorBox link in the fixtures carries "token=TEST-KEY"$/, async funct
 Then(/^the fixture check passes$/, function () {
   assert.deepEqual(this.problems, []);
 });
+
+// ---------------------------------------------------------------- settings (DBR-403)
+// The app's settings screen shows one row per manifest setting, in manifest order: an enum by the
+// label of its current option, a secret as "Set" or "Not set" (design D1). A fresh install holds
+// the defaults, so the rows come from the loaded plugin's own manifest.
+
+When(/^the user opens the LibriVox detail screen$/, function () {
+  const settings = lv(this).manifest.settings ?? [];
+  this.settingsRows = settings.map((s) => {
+    const shown = s.type === 'secret' ? 'Not set' : s.options.find((o) => o.value === s.default).label;
+    return `${s.label}: ${shown}`;
+  });
+});
+
+Then(
+  /^the settings rows read "Download from: LibriVox \(archive\.org\)", "TorBox API key: Not set" and "Premiumize API key: Not set"$/,
+  function () {
+    assert.deepEqual(this.settingsRows, ['Download from: LibriVox (archive.org)', 'TorBox API key: Not set', 'Premiumize API key: Not set']);
+  },
+);

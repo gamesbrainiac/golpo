@@ -10,7 +10,6 @@ Feature: Download route and key settings
     When the user never opens the plugin settings and the host calls getDownload for a 12-section recording
     Then the descriptor holds archive.org URLs exactly as before this change
 
-  @wip @DBR-403
   Scenario: Settings shown in order
     Given the LibriVox plugin is loaded on the harness
     When the user opens the LibriVox detail screen

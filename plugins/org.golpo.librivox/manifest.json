@@ -1,12 +1,12 @@
 {
   "id": "org.golpo.librivox",
   "name": "LibriVox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Golpo"
   },
   "description": "Free public-domain audiobooks from the LibriVox catalogue: search, details and per-chapter downloads. No account.",
-  "apiVersion": "1.0",
+  "apiVersion": "1.1",
   "capabilities": [
     "search",
     "source"
@@ -17,10 +17,52 @@
       "archive.org",
       "*.archive.org",
       "*.us.archive.org",
-      "*.ca.archive.org"
+      "*.ca.archive.org",
+      "api.torbox.app",
+      "www.premiumize.me",
+      "*.energycdn.com",
+      "*.weur.tb-cdn.st",
+      "*.neur.tb-cdn.st",
+      "*.ceur.tb-cdn.st",
+      "*.nord.tb-cdn.st",
+      "*.seur.tb-cdn.st"
     ],
     "secureStorage": false
   },
+  "settings": [
+    {
+      "key": "downloadRoute",
+      "label": "Download from",
+      "type": "enum",
+      "default": "direct",
+      "options": [
+        {
+          "value": "direct",
+          "label": "LibriVox (archive.org)"
+        },
+        {
+          "value": "torbox",
+          "label": "TorBox"
+        },
+        {
+          "value": "premiumize",
+          "label": "Premiumize"
+        }
+      ]
+    },
+    {
+      "key": "torboxApiKey",
+      "label": "TorBox API key",
+      "type": "secret",
+      "default": ""
+    },
+    {
+      "key": "premiumizeApiKey",
+      "label": "Premiumize API key",
+      "type": "secret",
+      "default": ""
+    }
+  ],
   "bundle": {
     "file": "plugin.js",
     "sha256": "c0141f1f515a550e44360904783c27521008c12b621ca300f2ab51b9172c7d3a"

@@ -2,7 +2,18 @@
 
 The first-party reference plugin for LibriVox, a catalogue of free public-domain audiobooks. It declares
 the `search` and `source` capabilities and has no account. It may reach `librivox.org` and the archive's
-servers (`archive.org`, `*.archive.org`, `*.us.archive.org`, `*.ca.archive.org`) and nothing else.
+servers (`archive.org`, `*.archive.org`, `*.us.archive.org`, `*.ca.archive.org`) and, from version 0.2.0 (API 1.1),
+the debrid providers' hosts (below). It declares three settings: `downloadRoute` ("Download from": `direct`,
+`torbox` or `premiumize`, default `direct`) and the secret keys `torboxApiKey` and `premiumizeApiKey`. Nothing
+reads them yet: the route logic comes with tasks 4.4 to 4.6 of `add-librivox-debrid`, so downloads stay direct.
+
+## Debrid hosts (`add-librivox-debrid`, design D8)
+
+`api.torbox.app`, `www.premiumize.me`, `*.energycdn.com` (Premiumize files) and one `*.<region>.tb-cdn.st` per
+TorBox CDN region: `weur`, `neur`, `ceur`, `nord`, `seur`. The regions were read once, without a key, from
+TorBox's public `GET /v1/api/speedtest` on **2026-12-24**. That list also named hosts under `tb-cdn.earth`,
+`tb-cdn.io`, `tb-cdn.pw` and `tb-cdn.cx`; they are not on the list (the design names only `tb-cdn.st`) and
+need a plugin update if TorBox serves files from them. Regions that appear later are unknown until an update.
 
 **Status: `search` works.** `getDetails` and `getDownload` still reject with `plugin-fault` "not implemented yet"
 (REF-206, REF-207); error mapping, rate limiting and offline behaviour are REF-205.

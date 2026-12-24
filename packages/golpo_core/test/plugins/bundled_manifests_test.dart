@@ -43,7 +43,12 @@ void main() {
           checkApiCompatibility(result.manifest!.apiVersion),
           isA<ApiCompatible>(),
         );
-        expect(result.manifest!.apiVersion, const ApiVersion(1, 0));
+        // LibriVox moved to API 1.1 with its debrid settings (add-librivox-debrid 4.3).
+        final isLibrivox = file.path.contains('org.golpo.librivox');
+        expect(
+          result.manifest!.apiVersion,
+          isLibrivox ? const ApiVersion(1, 1) : const ApiVersion(1, 0),
+        );
       });
     }
   });

@@ -8,10 +8,24 @@ import { search } from './search.js';
 
 export default definePlugin(
   {
-    apiVersion: '1.0',
+    apiVersion: '1.1',
     capabilities: ['search', 'source'],
     permissions: {
-      network: ['librivox.org', 'archive.org', '*.archive.org', '*.us.archive.org', '*.ca.archive.org'],
+      network: [
+        'librivox.org',
+        'archive.org',
+        '*.archive.org',
+        '*.us.archive.org',
+        '*.ca.archive.org',
+        'api.torbox.app',
+        'www.premiumize.me',
+        '*.energycdn.com',
+        '*.weur.tb-cdn.st',
+        '*.neur.tb-cdn.st',
+        '*.ceur.tb-cdn.st',
+        '*.nord.tb-cdn.st',
+        '*.seur.tb-cdn.st',
+      ],
       secureStorage: false,
     },
   },

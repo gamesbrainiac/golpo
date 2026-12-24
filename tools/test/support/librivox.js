@@ -70,7 +70,22 @@ export const CASES = {
 };
 
 /** Hosts the manifest must allow (spec: package and permissions). */
-export const ALLOWED_HOSTS = ['librivox.org', 'archive.org', '*.archive.org', '*.us.archive.org', '*.ca.archive.org'];
+export const ALLOWED_HOSTS = [
+  'librivox.org',
+  'archive.org',
+  '*.archive.org',
+  '*.us.archive.org',
+  '*.ca.archive.org',
+  // DBR-403: debrid providers and their download hosts (design D8).
+  'api.torbox.app',
+  'www.premiumize.me',
+  '*.energycdn.com',
+  '*.weur.tb-cdn.st',
+  '*.neur.tb-cdn.st',
+  '*.ceur.tb-cdn.st',
+  '*.nord.tb-cdn.st',
+  '*.seur.tb-cdn.st',
+];
 
 let sdkModule;
 export async function loadSdk() {
