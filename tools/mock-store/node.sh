@@ -33,9 +33,18 @@ die() {
   exit 1
 }
 
-# True when $1 is a running process whose command line runs the mock store's src/main.ts.
+# True when $1 is a running process whose command line runs the mock store's src/main.ts. Reads /proc where it
+# exists, because a slim Linux image (the CircleCI container) has no ps; falls back to ps (macOS).
 is_ours() {
-  [ -n "$1" ] && cmd=$(ps -p "$1" -o command= 2>/dev/null) && case $cmd in *mock-store/src/main.ts*) true ;; *) false ;; esac
+  [ -n "$1" ] || return 1
+  if [ -r "/proc/$1/cmdline" ]; then
+    cmd=$(tr '\0' ' ' <"/proc/$1/cmdline" 2>/dev/null) || return 1
+  elif command -v ps >/dev/null 2>&1; then
+    cmd=$(ps -p "$1" -o command= 2>/dev/null) || return 1
+  else
+    return 1
+  fi
+  case $cmd in *mock-store/src/main.ts*) true ;; *) false ;; esac
 }
 
 stop() {
@@ -60,6 +69,7 @@ start() {
   command -v node >/dev/null 2>&1 || die "node is not on PATH (Node 22.18 or newer is needed)"
   command -v openssl >/dev/null 2>&1 || die "openssl is not on PATH (pki/gen.sh needs it)"
   command -v curl >/dev/null 2>&1 || die "curl is not on PATH (the health check needs it)"
+  [ -d /proc/self ] || command -v ps >/dev/null 2>&1 || die "neither /proc nor ps is available (needed to track the process)"
   if [ -f "$PID_FILE" ] && is_ours "$(cat "$PID_FILE")"; then
     die "already running as process $(cat "$PID_FILE"); stop it with make mock-store-node-stop"
   fi
