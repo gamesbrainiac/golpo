@@ -10856,24 +10856,28 @@ Log:
 - 2026-12-10T22:25:58Z ref-412: done
 
 ### REF-413 Serve the development-signed reference plugin package at `/plugins/org.golpo.mockstore.golpo` and its unpacked form under `/plugins/org.golpo.mockstore/` for link installs (no registry in v1)
-status: doing
+status: done
 agent: ref-413
-lease: 2026-12-24T07:34:28Z
 depends: REF-412, REF-109, REF-119, PLG-515
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock store (`tools/mock-store/`)
-updated: 2026-12-24T06:49:28Z
+updated: 2026-12-24T07:28:47Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- packages fetches both forms and `npx golpo-plugin verify` accepts each
-- [ ] `make check` passes
+- [x] cd tools/mock-store && npm test -- packages fetches both forms and `npx golpo-plugin verify` accepts each
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T06:49:27Z ref-413: claimed
 - 2026-12-24T06:49:28Z ref-413: heartbeat
+- 2026-12-24T07:12:51Z ref-413: heartbeat
+- 2026-12-24T07:28:46Z ref-413: checked acceptance item 1
+- 2026-12-24T07:28:46Z ref-413: checked acceptance item 2
+- 2026-12-24T07:28:46Z ref-413: mock store serves dev-signed plugin package, both forms
+- 2026-12-24T07:28:47Z ref-413: done
 
 ### REF-414 Add the compile-time `GOLPO_DEV_HOSTS` name list, configured addresses and development-CA trust to the Dart secure HTTP client in `golpo_plugin_host` (design D9; no development registry key), compiled out of release builds
 status: backlog
@@ -16479,12 +16483,14 @@ Log:
 ### PLG-122 Refuse plugin ids ending in .setting
 status: doing
 agent: plg-122
-lease: 2026-12-24T07:34:23Z
+lease: 2026-12-24T08:13:41Z
 group: add-plugin-runtime
-updated: 2026-12-24T06:49:23Z
+updated: 2026-12-24T07:28:41Z
 
 Log:
 - 2026-12-24T06:48:13Z lead: added by lead
 - 2026-12-24T06:49:19Z plg-122: claimed
 - 2026-12-24T06:49:23Z plg-122: heartbeat
+- 2026-12-24T07:11:57Z plg-122: heartbeat
+- 2026-12-24T07:28:41Z plg-122: heartbeat
 
