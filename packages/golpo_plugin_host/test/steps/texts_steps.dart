@@ -21,6 +21,12 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
+import 'plugin_host_api_entry_points_steps.dart'
+    show
+        entryPointWorldActive,
+        expectEntryPointDroppedLogged,
+        lastEntryPointResult;
+
 const _pluginId = 'org.example.texts';
 const _domain = 'gutenberg.org';
 const _textId = 'pg345';
@@ -58,6 +64,18 @@ String _source(
       (ctx['text.exports'] as List<String>?) ??
       const ['searchTexts', 'getTextDownload'];
   final out = StringBuffer(_preamble);
+  final capabilities =
+      (ctx['text.caps'] as Set<PluginCapability>?) ??
+      const {PluginCapability.texts};
+  // The entry points of every other declared capability exist (the gate,
+  // not a missing function, is what must stop a call).
+  for (final name in requiredEntryPoints(capabilities)) {
+    if (name == 'searchTexts' || name == 'getTextDownload') continue;
+    out.write('async function $name() { return null; }\n');
+  }
+  if (exports.contains('acquire')) {
+    out.write("async function acquire() { return { status: 'owned' }; }\n");
+  }
   if (exports.contains('searchTexts')) {
     out.write(
       'async function searchTexts(q, page) {\n'
@@ -283,8 +301,30 @@ Future<GatewayError?> _invoke(_Lab lab, String id, String entryPoint) async {
     case 'getTextDownload':
       final r = await lab.gateway.getTextDownload(id, _textId, TextFormat.epub);
       return r.errorOrNull;
+    case 'acquire':
+      // A confirmation exactly as the app's controller would mint one: the
+      // gate must refuse the call before the plugin or the token matters.
+      final offer = SpendOffer.fromDetails(
+        id,
+        const PluginBookDetails(
+          item: PluginBookItem(
+            id: 'B001',
+            title: 'Dracula',
+            authors: ['Bram Stoker'],
+            availability: CreditAvailability(1),
+          ),
+          acquireMethods: [AcquireMethod.credit],
+        ),
+      )!;
+      final r = await lab.gateway.acquire(
+        id,
+        'B001',
+        'credit',
+        SpendConfirmationIssuer().issueAfterUserConfirmed(offer),
+      );
+      return r.errorOrNull;
   }
-  throw ArgumentError.value(entryPoint, 'entryPoint', 'not a texts entry');
+  throw ArgumentError.value(entryPoint, 'entryPoint', 'not a gated entry');
 }
 
 /// Registers the texts steps: real implementations of the texts
@@ -363,7 +403,12 @@ void registerTextsSteps(StepRegistry registry) {
     ..then('the removed entry is logged to the plugin log', (ctx, args) {
       _expectDroppedLogged(ctx);
     })
-    ..then('the dropped item is logged to the plugin log', (ctx, args) {
+    ..then('the dropped item is logged to the plugin log', (ctx, args) async {
+      // Shared with the search contract scenarios (`entry points` steps).
+      if (entryPointWorldActive(ctx)) {
+        await expectEntryPointDroppedLogged(ctx);
+        return;
+      }
       _expectDroppedLogged(ctx);
     })
     ..then('the host drops the item', (ctx, args) {
@@ -588,7 +633,12 @@ void registerTextsSteps(StepRegistry registry) {
       }
     })
     ..then('the plugin rejects with not-entitled reason {string}', (ctx, args) {
-      final e = _error(_downloadResults(ctx).single);
+      // Shared with the details scenario of an unknown id, whose result the
+      // entry-point steps keep.
+      final last = lastEntryPointResult(ctx);
+      final e = last != null
+          ? _error(last)
+          : _error(_downloadResults(ctx).single);
       expect(e.code, GatewayErrorCode.notEntitled);
       expect(e.reason, args[0]! as String);
     })
@@ -737,6 +787,29 @@ void registerTextsSteps(StepRegistry registry) {
           (ctx['text.caps'] as Set<PluginCapability>?) ??
           const {PluginCapability.texts};
       expect(caps.contains(PluginCapability.texts), isFalse);
+    })
+    ..given('a plugin declaring only the capability {string}', (ctx, args) {
+      ctx['text.caps'] = {_capability(args[0]! as String)};
+      // Nothing of the texts is exported unless a step says so.
+      ctx['text.exports'] = <String>[];
+    })
+    ..given('the plugin also exports the entry point {string}', (ctx, args) {
+      final exports = (ctx['text.exports'] ??= <String>[]) as List<String>;
+      exports.add(args[0]! as String);
+    })
+    ..then('the plugin is never offered as an acquisition route', (
+      ctx,
+      args,
+    ) async {
+      // An acquisition route is a plugin whose `account` capability the gate
+      // lets `acquire` through: this one is refused as unsupported.
+      final caps = (ctx['text.caps'] as Set<PluginCapability>?) ?? const {};
+      expect(caps.contains(PluginCapability.account), isFalse);
+      final lab = _lab(ctx);
+      final id = await _install(ctx);
+      final error = await _invoke(lab, id, 'acquire');
+      expect(error?.code, GatewayErrorCode.unsupported);
+      expect(lab.started[id] ?? const <String>[], isNot(contains('acquire')));
     })
     ..given('the user has disabled the plugin', (ctx, args) {
       ctx['text.enabled'] = false;

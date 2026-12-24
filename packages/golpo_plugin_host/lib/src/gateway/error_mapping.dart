@@ -130,7 +130,11 @@ _Row _rowOf(GatewayError e) {
       return _row(
         GatewayErrorBehaviour.none,
         e.reason == 'not-found'
-            ? 'This title is no longer available'
+            // A text format the plugin does not have is `not-found` too
+            // (spec, "Format not offered"): the title itself is fine.
+            ? (e.entryPoint == 'getTextDownload'
+                  ? 'This format is not available'
+                  : 'This title is no longer available')
             : "You don't have this title",
       );
     case GatewayErrorCode.rateLimited:

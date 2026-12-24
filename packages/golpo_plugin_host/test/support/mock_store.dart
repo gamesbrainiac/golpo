@@ -144,6 +144,10 @@ final class MockStore {
   /// broken store: an off-allowlist sample, a negative size).
   final detailOverrides = <String, Map<String, Object?>>{};
 
+  /// Ids a `/search` answer reports as owned although the account does not
+  /// own them (a plugin or store claiming an acquisition nobody made).
+  final searchClaimsOwned = <String>{};
+
   /// The query parameters of the latest `/search` request.
   Map<String, String> lastSearchQuery = const {};
 
@@ -329,7 +333,13 @@ final class MockStore {
       final slice = hits.skip(from).take(size).toList();
       final signedIn = _signedIn(r);
       return _reply(r, 200, {
-        'items': [for (final b in slice) _bookJson(b, signedIn: signedIn)],
+        'items': [
+          for (final b in slice)
+            {
+              ..._bookJson(b, signedIn: signedIn),
+              if (searchClaimsOwned.contains(b.id)) 'owned': true,
+            },
+        ],
         if (from + size < hits.length) 'next': 'p${page + 1}',
       });
     });

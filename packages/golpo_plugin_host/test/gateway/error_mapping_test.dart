@@ -253,6 +253,21 @@ void main() {
       expect(say(3600), 'Shelf: Try again in an hour');
     });
 
+    test('not-found names the title, or the format of a text download', () {
+      String say(String entryPoint) => describeGatewayError(
+        GatewayError(
+          code: GatewayErrorCode.notEntitled,
+          pluginId: 'p',
+          entryPoint: entryPoint,
+          reason: 'not-found',
+        ),
+        pluginName: 'Shelf',
+      ).userMessage;
+      expect(say('getDetails'), 'Shelf: This title is no longer available');
+      expect(say('getDownload'), 'Shelf: This title is no longer available');
+      expect(say('getTextDownload'), 'Shelf: This format is not available');
+    });
+
     test('auth-required offers sign-in', () {
       final d = describeGatewayError(
         _err(GatewayErrorCode.authRequired),

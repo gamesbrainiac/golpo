@@ -3,7 +3,6 @@ Feature: Entry points are gated by capability
   The host calls only entry points of capabilities the plugin declared and the
   user has not disabled.
 
-  @wip @PLG-414
   Scenario: Undeclared entry point is never called
     Given a plugin declaring only the capability "search"
     And the plugin also exports the entry point "acquire"

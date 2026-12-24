@@ -21,7 +21,16 @@ import 'package:cryptography/dart.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_core/acquisition/testing.dart'
+    show
+        FakeAccountPort,
+        FakeConnectivity,
+        FakeDetailsPort,
+        FakeLibraryLookup,
+        FakeSignInPort,
+        InMemoryAcquisitionAuditStore;
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing/fake_clock.dart' as core;
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
@@ -39,7 +48,7 @@ const _signInSource = r'''
 async function signIn(url, cookies) {
   try {
     const r = await host.auth.openSignIn({ url: url, captureCookies: cookies });
-    return { ok: true, callbackUrl: r.callbackUrl };
+    return { ok: true, callbackUrl: r.callbackUrl, cookies: r.cookies };
   } catch (e) {
     return { code: e.code, reason: e.reason };
   }
@@ -344,7 +353,429 @@ Future<GatewayResult<PluginAcquireResult>> _acquire(
 Future<List<CreditAlert>> _alerts(_Lab lab) =>
     lab.ledger.alerts(pluginId: _pluginId);
 
+// ---------------------------------------------------------------------------
+// Entry-point scenarios (PLG-414) on the same lab.
+
+/// Whether the scenario runs on the account lab (the conformance plugin and
+/// the mock store) rather than on a scripted plugin.
+bool accountLabActive(ScenarioContext ctx) => ctx['acct.lab'] is _Lab;
+
+/// A first-page search on the lab's plugin.
+Future<GatewayResult<PluginSearchPage>> accountLabSearch(
+  ScenarioContext ctx,
+  String text,
+) async {
+  final lab = await _lab(ctx);
+  return lab.gateway.search(_pluginId, PluginSearchQuery(text: text));
+}
+
+/// One detail screen of "B001" over the lab: the real acquisition controller
+/// and the real [GatewayAcquirePort] over the real gateway, scheduler, fetch
+/// service and mock store. Only the controller's details and account ports
+/// are thin readers of the gateway (the app's own adapters live in `app/`).
+final class _Screen {
+  _Screen(this.lab) : clock = core.FakeClock(DateTime.now().toUtc()) {
+    issuer = SpendConfirmationIssuer(now: clock.now);
+    port = GatewayAcquirePort(lab.gateway, issuer);
+    audit = InMemoryAcquisitionAuditStore(
+      redact: port.auditRedactor,
+      newId: () => 'attempt-${++_ids}',
+      clock: clock.now,
+    );
+    controller = AcquisitionController(
+      title: title,
+      header: const AcquisitionHeader(title: 'Dracula'),
+      details: FakeDetailsPort((title, cancel) async {
+        final details = (await lab.gateway.getDetails(
+          _pluginId,
+          title.sourceId,
+        )).valueOrNull!;
+        return AcquisitionDetails.fromPlugin(details);
+      }),
+      account: FakeAccountPort((title, cancel) async {
+        final account = (await lab.gateway.getAccount(_pluginId)).valueOrNull!;
+        return AccountSnapshot(
+          account: AcquisitionAccount.signedIn(balance: account.creditBalance),
+          updatedAt: clock.now(),
+        );
+      }),
+      library: FakeLibraryLookup(),
+      connectivity: FakeConnectivity(),
+      clock: clock,
+      audit: audit,
+      acquirer: port,
+      entitlement: port,
+      pending: PendingAcquisitions(
+        entitlement: port,
+        connectivity: FakeConnectivity(),
+        clock: clock,
+        audit: audit,
+      ),
+      signIn: FakeSignInPort(),
+      newToken: () {
+        final token = 'TokenForSpend${tokens.length + 1}'.padRight(22, 'x');
+        tokens.add(token);
+        return token;
+      },
+    );
+    addTearDown(controller.dispose);
+  }
+
+  final _Lab lab;
+  final core.FakeClock clock;
+  late final SpendConfirmationIssuer issuer;
+  late final GatewayAcquirePort port;
+  late final InMemoryAcquisitionAuditStore audit;
+  late final AcquisitionController controller;
+
+  /// The confirmation tokens the controller minted, in order.
+  final tokens = <String>[];
+  var _ids = 0;
+
+  PluginTitle get title => const PluginTitle(
+    pluginId: _pluginId,
+    pluginName: 'Mock Store',
+    sourceId: 'B001',
+  );
+
+  /// Loads the screen and taps "Use 1 credit": the confirmation opens.
+  Future<void> openConfirmation() async {
+    await controller.load();
+    expect(await controller.tapPrimaryAction(), ActionGate.confirm);
+    expect(controller.state, isA<AcquisitionConfirming>());
+  }
+}
+
+Future<_Screen> _screenOf(ScenarioContext ctx) async {
+  final existing = ctx['acct.screen'];
+  if (existing is _Screen) return existing;
+  final screen = _Screen(await _lab(ctx));
+  ctx['acct.screen'] = screen;
+  return screen;
+}
+
+String _signInDomain(ScenarioContext ctx) =>
+    ((ctx['acct.signIn'] as List<String>?) ?? const [_defaultSignInDomain])
+        .first;
+
+/// Starts the plugin's `signIn` on its sign-in domain, asking for the
+/// scenario's cookie names, and waits until the sheet shows.
+Future<_Sig> _startSignIn(ScenarioContext ctx) async {
+  final sig = await _sig(ctx);
+  sig.pending = _settle(
+    sig.runtime.call('signIn', [
+      'https://${_signInDomain(ctx)}/login',
+      ctx['acct.capture'],
+    ]),
+  );
+  await sig.presenter.waitForSheet();
+  return sig;
+}
+
+Map<Object?, Object?> _signInResult(ScenarioContext ctx) {
+  final result = ctx['acct.signIn.result'];
+  expect(result, isA<Map<Object?, Object?>>(), reason: '$result');
+  return result! as Map<Object?, Object?>;
+}
+
+void _registerEntryPointAccountSteps(StepRegistry registry) {
+  registry
+    // ----- Sign-in flow.
+    ..define('an account plugin with the sign-in domain {string}', (ctx, args) {
+      ctx['acct.signIn'] = [args[0]! as String];
+    })
+    ..define(
+      'the user completes sign-in and the page redirects to the callback address with {string}',
+      (ctx, args) async {
+        final sig = await _startSignIn(ctx);
+        final reached = '${sig.presenter.sheets.last.callback.url}${args[0]}';
+        ctx['acct.reached'] = reached;
+        sig.presenter.complete(reached);
+        ctx['acct.signIn.result'] = await sig.pending;
+      },
+    )
+    ..define('the promise resolves with that callback address', (ctx, args) {
+      final result = _signInResult(ctx);
+      expect(result['ok'], isTrue, reason: '$result');
+      expect(result['callbackUrl'], ctx['acct.reached']);
+    })
+    ..define('the plugin never receives the typed username or password', (
+      ctx,
+      args,
+    ) {
+      // All the plugin got back is the address and the (here no) cookies:
+      // the sheet's answer has no field for anything typed on the page.
+      final result = _signInResult(ctx);
+      expect(result.keys.toSet(), {'ok', 'callbackUrl', 'cookies'});
+      expect(result['cookies'], isEmpty);
+      expect(
+        jsonEncode(result),
+        jsonEncode({
+          'ok': true,
+          'callbackUrl': ctx['acct.reached'],
+          'cookies': <Object?>[],
+        }),
+      );
+    })
+    ..define('the plugin asks to capture the cookie {string}', (ctx, args) {
+      ctx['acct.capture'] = [args[0]! as String];
+    })
+    ..define('sign-in completes on its sign-in domain', (ctx, args) async {
+      final sig = await _startSignIn(ctx);
+      final domain = _signInDomain(ctx);
+      final request = sig.presenter.sheets.last;
+      sig.presenter.complete(
+        '${request.callback.url}?code=abc',
+        cookies: [
+          SignInCapturedCookie(
+            host: domain,
+            name: 'session',
+            value: 'session-value-1',
+            domain: domain,
+          ),
+          // A cookie nobody asked for, and the asked one on another site:
+          // neither may reach the plugin.
+          SignInCapturedCookie(
+            host: domain,
+            name: 'tracker',
+            value: 'tracker-value',
+            domain: domain,
+          ),
+          const SignInCapturedCookie(
+            host: 'elsewhere.example',
+            name: 'session',
+            value: 'other-site-value',
+            domain: 'elsewhere.example',
+          ),
+        ],
+      );
+      ctx['acct.signIn.result'] = await sig.pending;
+    })
+    ..define('the result carries only the {string} cookie of that domain', (
+      ctx,
+      args,
+    ) {
+      final result = _signInResult(ctx);
+      expect(result['ok'], isTrue, reason: '$result');
+      final cookies = result['cookies']! as List<Object?>;
+      expect(cookies, hasLength(1), reason: '$cookies');
+      final cookie = cookies.single! as Map<Object?, Object?>;
+      expect(cookie['name'], args[0]);
+      expect(cookie['value'], 'session-value-1');
+      expect(cookie['domain'], _signInDomain(ctx));
+      expect(jsonEncode(result), isNot(contains('tracker')));
+      expect(jsonEncode(result), isNot(contains('other-site-value')));
+    })
+    ..define('the plugin has opened its sign-in sheet', (ctx, args) async {
+      await _startSignIn(ctx);
+    })
+    ..define('the user closes the sign-in sheet', (ctx, args) async {
+      final sig = await _sig(ctx);
+      sig.presenter.cancel();
+      ctx['acct.signIn.result'] = await sig.pending;
+    })
+    ..define('the promise rejects with auth-required reason {string}', (
+      ctx,
+      args,
+    ) {
+      expect(ctx['acct.signIn.result'], {
+        'code': 'auth-required',
+        'reason': args[0],
+      });
+    })
+    // ----- Details of a credit book, and an unknown id.
+    ..define(
+      'an account plugin whose details for {string} have a description, chapters and the acquire method {string}',
+      (ctx, args) async {
+        final book = mockCatalog.firstWhere((b) => b.id == args[0]);
+        expect(book.credits, greaterThan(0));
+        expect(args[1], 'credit');
+        await _signedInLab(ctx, 3);
+      },
+    )
+    ..define('the host receives the description and the chapter list', (
+      ctx,
+      args,
+    ) {
+      final d = _details(ctx);
+      expect(d.description, isNotEmpty);
+      expect(d.chapters, isNotEmpty);
+    })
+    ..define('the host receives the acquire methods {string}', (ctx, args) {
+      expect([
+        for (final m in _details(ctx).acquireMethods) m.wireName,
+      ], (args[0]! as String).split(', '));
+    })
+    ..define('a plugin whose store no longer lists the id {string}', (
+      ctx,
+      args,
+    ) async {
+      await _lab(ctx);
+      expect(mockCatalog.any((b) => b.id == args[0]), isFalse);
+    })
+    // ----- Host-confirmed acquisition: dismiss, retry, wrong method, search.
+    ..define('the user dismisses the confirmation sheet', (ctx, args) async {
+      final screen = await _screenOf(ctx);
+      await screen.openConfirmation();
+      await screen.controller.cancelConfirmation();
+    })
+    ..define('acquire is not called', (ctx, args) async {
+      final lab = await _lab(ctx);
+      final screen = await _screenOf(ctx);
+      expect(screen.controller.state, isA<AcquisitionReady>());
+      expect(lab.calls.started, isNot(contains('acquire')));
+      expect(lab.store.acquireRequests, isEmpty);
+      expect(lab.store.charges, isEmpty);
+      expect(
+        (await screen.audit.list()).single.outcome,
+        AcquisitionOutcome.cancelled,
+      );
+    })
+    ..define('an acquire call fails with network', (ctx, args) async {
+      final lab = await _lab(ctx);
+      final screen = await _screenOf(ctx);
+      lab.store.failNext('/v1/books/B001/acquire', 503);
+      await screen.openConfirmation();
+      final approval = await screen.controller.confirm();
+      expect(approval, isNotNull);
+      ctx['acct.firstApproval'] = approval;
+      final end = await screen.controller.acquire(approval!);
+      expect(end, isA<AcquisitionUncertain>());
+      expect(lab.calls.started.where((e) => e == 'acquire'), hasLength(1));
+      expect(lab.store.charges, isEmpty);
+    })
+    ..define('the user taps {string}', (ctx, args) async {
+      final label = args[0]! as String;
+      expect(label, 'Try again', reason: 'only the retry action is driven');
+      await (await _screenOf(ctx)).controller.retry();
+    })
+    ..define('the host shows the confirmation again', (ctx, args) async {
+      final state = (await _screenOf(ctx)).controller.state;
+      expect(state, isA<AcquisitionConfirming>());
+      final sheet = (state as AcquisitionConfirming).sheet;
+      expect(sheet.title, 'Dracula');
+      expect(sheet.credits, 1);
+      // A spend that may have happened is shown with the duplicate warning.
+      expect(sheet.warning, isNotNull);
+    })
+    ..define(
+      'the host calls acquire with a new confirmation token, never reusing the spent one',
+      (ctx, args) async {
+        final lab = await _lab(ctx);
+        final screen = await _screenOf(ctx);
+        final first = ctx['acct.firstApproval']! as SpendApproval;
+        final approval = await screen.controller.confirm();
+        expect(approval, isNotNull);
+        // The spent approval can no longer be redeemed, by anyone.
+        expect(
+          screen.controller.redeemApproval(
+            first,
+            pluginId: _pluginId,
+            sourceId: 'B001',
+            credits: 1,
+          ),
+          isA<ApprovalRefused>(),
+        );
+        final end = await screen.controller.acquire(approval!);
+        expect(end, isA<AcquisitionEntitled>());
+        expect(screen.tokens, hasLength(2));
+        expect(screen.tokens[1], isNot(screen.tokens[0]));
+        expect(lab.calls.started.where((e) => e == 'acquire'), hasLength(2));
+        // The only acquire the store saw carries the second token.
+        expect(lab.store.acquireRequests.single.key, screen.tokens[1]);
+        expect(lab.store.charges.single.bookId, 'B001');
+      },
+    )
+    ..define(
+      'the host attempts acquire with the id {string} and the method {string}',
+      (ctx, args) async {
+        final lab = await _lab(ctx);
+        final id = args[0]! as String;
+        final result = await lab.gateway.acquire(
+          _pluginId,
+          id,
+          args[1]! as String,
+          await _confirm(lab, id),
+        );
+        ctx['acct.acquire'] = result;
+        ctx['ep.last'] = result;
+      },
+    )
+    ..define('the call is rejected as a plugin-fault', (ctx, args) {
+      final result = ctx['acct.acquire']! as GatewayResult<PluginAcquireResult>;
+      expect(result, isA<GatewayFailure<PluginAcquireResult>>());
+      expect(result.errorOrNull!.code, GatewayErrorCode.pluginFault);
+      expect(result.errorOrNull!.reason, 'invalid-method');
+    })
+    ..define('no spend is recorded', (ctx, args) async {
+      final lab = await _lab(ctx);
+      expect(lab.calls.started, isNot(contains('acquire')));
+      expect(lab.store.acquireRequests, isEmpty);
+      expect(lab.store.charges, isEmpty);
+      expect(lab.store.credits, 3);
+      expect(await _alerts(lab), isEmpty);
+    })
+    ..define(
+      'an account plugin {string} whose search claims {string} became owned although it was not owned before',
+      (ctx, args) async {
+        ctx['acct.name'] = args[0]! as String;
+        final lab = await _signedInLab(ctx, 3);
+        final book = mockCatalog.firstWhere((b) => b.title == args[1]);
+        expect(lab.store.owned, isNot(contains(book.id)));
+        lab.store.searchClaimsOwned.add(book.id);
+        ctx['acct.claimed'] = book.id;
+      },
+    )
+    ..define('the host records no purchase and shows no spend', (
+      ctx,
+      args,
+    ) async {
+      final lab = await _lab(ctx);
+      final page =
+          (ctx['ep.last']! as GatewayResult<PluginSearchPage>).valueOrNull!;
+      // The claim reached the host as data...
+      final claimed = page.items.singleWhere(
+        (i) => i.id == ctx['acct.claimed'],
+      );
+      expect(claimed.availability, isA<OwnedAvailability>());
+      // ...and started nothing: no acquire, no charge, no alert, no credit
+      // movement.
+      expect(lab.calls.started, isNot(contains('acquire')));
+      expect(lab.store.acquireRequests, isEmpty);
+      expect(lab.store.charges, isEmpty);
+      expect(lab.store.credits, 3);
+      expect(await _alerts(lab), isEmpty);
+    })
+    ..define(
+      'the title is treated as owned only after the account or the download confirms entitlement',
+      (ctx, args) async {
+        final lab = await _lab(ctx);
+        final id = ctx['acct.claimed']! as String;
+        final port = GatewayAcquirePort(lab.gateway, SpendConfirmationIssuer());
+        final title = PluginTitle(
+          pluginId: _pluginId,
+          pluginName: 'Mock Store',
+          sourceId: id,
+        );
+        // The host's proofs are the account and `getDownload`: both say no.
+        final account = (await lab.gateway.getAccount(_pluginId)).valueOrNull!;
+        expect(account.ownedCount, lab.store.owned.length);
+        expect(
+          await port.verify(title, CancelToken()),
+          isA<EntitlementDenied>(),
+        );
+        // Once the store really grants the title, the download confirms it.
+        lab.store.owned.add(id);
+        expect(
+          await port.verify(title, CancelToken()),
+          isA<EntitlementVerified>(),
+        );
+      },
+    );
+}
+
 void registerAccountSteps(StepRegistry registry) {
+  _registerEntryPointAccountSteps(registry);
   registry
     // ----- Sign-in refusal and callback address.
     ..define(
@@ -464,7 +895,9 @@ void registerAccountSteps(StepRegistry registry) {
       if (await lab.ledger.baselineOf(_pluginId) == null) {
         await _signedInLab(ctx, lab.store.credits);
       }
-      ctx['acct.details'] = await lab.gateway.getDetails(_pluginId, id);
+      final details = await lab.gateway.getDetails(_pluginId, id);
+      ctx['acct.details'] = details;
+      ctx['ep.last'] = details;
     })
     ..define('the host receives the sample address {string}', (ctx, args) {
       final d = _details(ctx);

@@ -132,12 +132,24 @@ final class ScenarioSignInPresenter implements SignInPresenter {
     return sheets.last;
   }
 
-  /// The latest sheet ends on [callbackUrl].
-  void complete(String callbackUrl) {
+  /// The latest sheet ends on [callbackUrl], with the page's [cookies] (the
+  /// service keeps only the ones the plugin asked for).
+  void complete(
+    String callbackUrl, {
+    List<SignInCapturedCookie> cookies = const [],
+  }) {
     final answer = _answers.last;
     if (!answer.isCompleted) {
-      answer.complete(SignInSheetCompleted(callbackUrl: callbackUrl));
+      answer.complete(
+        SignInSheetCompleted(callbackUrl: callbackUrl, cookies: cookies),
+      );
     }
+  }
+
+  /// The user closes the latest sheet.
+  void cancel() {
+    final answer = _answers.last;
+    if (!answer.isCompleted) answer.complete(const SignInSheetCancelled());
   }
 }
 

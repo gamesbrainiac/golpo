@@ -8,13 +8,11 @@ Feature: Host-confirmed acquisition
     When the user confirms "Use 1 credit for Dracula from Mock Store"
     Then the host calls acquire with the id "B001", the method "credit" and a fresh confirmation token exactly once
 
-  @wip @PLG-414
   Scenario: No confirmation, no call
     Given an account plugin "Mock Store" offering "Dracula" with the id "B001" for 1 credit
     When the user dismisses the confirmation sheet
     Then acquire is not called
 
-  @wip @PLG-414
   Scenario: Retry requires a fresh confirmation
     Given an account plugin "Mock Store" offering "Dracula" with the id "B001" for 1 credit
     And an acquire call fails with network
@@ -22,14 +20,12 @@ Feature: Host-confirmed acquisition
     Then the host shows the confirmation again
     And the host calls acquire with a new confirmation token, never reusing the spent one
 
-  @wip @PLG-414
   Scenario: Non-credit method rejected
     Given an account plugin "Mock Store" offering "Dracula" with the id "B001" for 1 credit
     When the host attempts acquire with the id "B001" and the method "purchase"
     Then the call is rejected as a plugin-fault
     And no spend is recorded
 
-  @wip @PLG-414
   Scenario: Acquisition is never initiated from other entry points
     Given an account plugin "Mock Store" whose search claims "Dracula" became owned although it was not owned before
     When the host searches for the text "dracula" on the first page
