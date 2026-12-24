@@ -433,6 +433,10 @@ context: |
     domain. The owner accepts the remaining gap (2026-12-24): after a route change followed by an app
     restart, a partial file may resume from bytes of the earlier source, because links and their
     domains are not stored. No sidecar file and no schema column is added for this.
+  - TorBox download hosts stay limited to the five European `tb-cdn.st` regions (weur, neur, ceur, nord,
+    seur) read from TorBox's public server list on 2026-12-24 (owner, 2026-12-24). The other domains on
+    that list (`tb-cdn.earth`, `tb-cdn.io`, `tb-cdn.pw`, `tb-cdn.cx`) are not allowlisted; a region is
+    added only after a refused download names it in the plugin activity log and the owner agrees.
 
   Repository layout (target):
     app/                      Flutter application (UI, platform glue)
