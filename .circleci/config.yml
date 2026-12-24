@@ -146,9 +146,73 @@ jobs:
           command: |
             runuser -u golpo -- env HOME=/home/golpo sh -c 'cd packages/plugin_sdk && npm run check:package && npm pack --dry-run --offline 2>&1 | grep -E "docs-dist/index.html|docs-src/README.md" && node bin/golpo-plugin.js docs && node bin/golpo-plugin.js docs --sources'
 
+  # Mock store service contract tests (REF-416): the store runs as plain Node from the same sources and seed
+  # as the podman image (`make mock-store-node`; CI has no podman and builds no image), the health check
+  # must answer, then the service's own tests run (every endpoint and every fault switch), then it stops.
+  mock-store:
+    docker:
+      - image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    resource_class: medium
+    working_directory: /work
+    environment:
+      GOLPO_IN_CONTAINER: "1"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      NPM_CONFIG_CACHE: /home/golpo/.npm
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+      PATH: /opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - run:
+          name: Install git for the checkout
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates git openssh-client
+      - checkout
+      - restore_cache:
+          keys:
+            - toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+      - run:
+          name: Install the pinned toolchain
+          command: sh tools/ci/install-toolchain.sh
+      - save_cache:
+          key: toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+          paths:
+            - /opt/flutter
+            - /opt/node
+      - run:
+          name: Install openssl for the development certificate
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends openssl
+      - run:
+          name: Install the dependencies of the store, the plugin and the SDK
+          command: |
+            chown -R golpo:golpo /work /home/golpo
+            for d in packages/plugin_sdk plugins/org.golpo.mockstore tools/mock-store; do
+              runuser -u golpo -- env HOME=/home/golpo npm --prefix "$d" ci --no-audit --no-fund --loglevel=error
+            done
+      - run:
+          name: Start the mock store as plain Node and check its health
+          command: |
+            runuser -u golpo -- env HOME=/home/golpo make mock-store-node
+            runuser -u golpo -- env HOME=/home/golpo curl -fsS --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 https://mock-store.golpo.test:8443/healthz
+      - run:
+          name: Service contract tests
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix tools/mock-store test
+      - run:
+          name: Stop the mock store
+          when: always
+          command: runuser -u golpo -- env HOME=/home/golpo make mock-store-node-stop
+      - store_artifacts:
+          path: build/mock-store-node.log
+          destination: mock-store/service.log
+
 workflows:
   # Every push, every branch.
   push:
     jobs:
       - check
       - docs
+      - mock-store

@@ -23,9 +23,9 @@ const code = commands.join('\n');
 // Comment-free view of the file for the "never" checks (the header comments name the rules).
 const body = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-test('parses as version 2.1 with the check job first and the docs job', () => {
+test('parses as version 2.1 with the check job first, then the docs and mock-store jobs', () => {
   assert.equal(config.version, 2.1);
-  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs']);
+  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs', 'mock-store']);
   assert.ok(job.resource_class, 'resource_class is set (one line to resize)');
 });
 
@@ -90,4 +90,27 @@ test('the docs job builds the docs, runs every docs check and the offline packag
   assert.match(text, /golpo-plugin\.js docs/);
   const wf = Object.values(config.workflows).find((w) => Array.isArray(w?.jobs));
   assert.ok(wf.jobs.includes('docs'), 'the push workflow runs the docs job');
+});
+
+test('the mock-store job runs the store as plain Node and its contract tests, in a container, with no podman, docker, machine or context', () => {
+  const store = config.jobs['mock-store'];
+  assert.ok(Array.isArray(store.docker) && store.docker.length >= 1, 'docker (container) executor');
+  assert.match(store.docker[0].image, /@sha256:[0-9a-f]{64}$/);
+  assert.equal(store.machine, undefined);
+  assert.equal(store.macos, undefined);
+  const steps = store.steps.filter((s) => s.run);
+  const text = steps.map((s) => (typeof s.run === 'string' ? s.run : s.run.command)).join('\n');
+  const at = (re) => text.search(re);
+  assert.match(text, /make mock-store-node\b/);
+  assert.match(text, /\/healthz/, 'the health check is part of the job');
+  assert.match(text, /npm --prefix tools\/mock-store test/);
+  assert.match(text, /make mock-store-node-stop/);
+  assert.ok(at(/make mock-store-node\b/) < at(/\/healthz/) && at(/\/healthz/) < at(/npm --prefix tools\/mock-store test/), 'start, health check, tests, in that order');
+  const stop = steps.find((s) => /mock-store-node-stop/.test(typeof s.run === 'string' ? s.run : s.run.command));
+  assert.equal(stop.run.when, 'always', 'the server is stopped even when the tests fail');
+  assert.doesNotMatch(text, /podman|docker|setup_remote_docker/i);
+  const section = text.split('\n').join(' ');
+  assert.doesNotMatch(section, /\bcontext\b/);
+  const wf = Object.values(config.workflows).find((w) => Array.isArray(w?.jobs));
+  assert.ok(wf.jobs.includes('mock-store'), 'the push workflow runs the mock-store job, unfiltered');
 });

@@ -12,9 +12,12 @@ on every licence response.
 **Never deploy this service publicly.** It is a test double with seeded passwords and an unprotected
 in-memory state. It binds to loopback (`127.0.0.1`) unless `MOCK_STORE_HOST` says otherwise.
 
-Status: skeleton, catalogue, TLS, the sign-in page, tokens, accounts, purchases, the library, content protection with encrypted downloads and the licence endpoint, and fault injection (tasks REF-402, REF-404 to REF-412). The podman image is
-described under "Running in a container". Packages arrive in later tasks (openspec change
-`add-reference-plugins`, group 4).
+Status: complete service: catalogue, TLS, sign-in, tokens, accounts, purchases, library, encrypted downloads,
+the licence endpoint, fault injection and the development-signed plugin package (tasks REF-402 to REF-413). It
+runs in a podman container (local) or as plain Node (CI and machines without podman). Contents: Run, Plain Node,
+Running in a container, Configuration, TLS and the development CA, Development names, Endpoints (including the admin
+and fault endpoints), Plugin package, Seed (users and credits), Fault injection, and Reaching it from a device. The
+scheme and its key delivery are under Content protection and Licence.
 
 ## Run
 
@@ -31,6 +34,33 @@ npm --prefix tools/mock-store run typecheck
 ```
 
 `make check` runs lint and typecheck (`tools/analyze.sh`) and the tests (`tools/test.sh`).
+
+## Plain Node (`make mock-store-node`)
+
+The same sources and seed as the container, run by Node directly. CircleCI uses this on every job that needs the
+store (the Linux container executor and the macOS executor run no podman); so can you, without podman.
+
+```sh
+make mock-store-node        # PKI if missing, plugin package, start in the background, wait up to 10 s for /healthz
+make mock-store-node-stop   # stop the process this checkout started
+```
+
+- Needs Node 22.18 or newer, `openssl` and `curl`, and `npm --prefix plugins/org.golpo.mockstore ci` (the plugin
+  package is built by `make mock-store-plugin`, which the target runs first; `MOCK_STORE_SKIP_PLUGIN=1` skips it).
+- The development PKI is generated into `tools/mock-store/pki/` (git-ignored) when it is missing; an existing CA is kept.
+  Nothing with a private key is committed.
+- Listens on `https://127.0.0.1:8443`. Options (environment): `MOCK_STORE_BIND` (default `127.0.0.1`),
+  `MOCK_STORE_PORT` (default `8443`), `MOCK_STORE_WAIT_SECONDS` (default `10`), `MOCK_STORE_CONTROL_TOKEN`
+  (default: the development token `golpo-mock-store-control`, the one the BDD suite uses).
+- **`MOCK_STORE_BIND=0.0.0.0` listens on every interface.** That exposes a development service with seed
+  credentials (and an admin interface with a known development token) to everyone on the local network. Use it
+  only on a network you trust, for example to reach the store from a physical tablet, and stop it afterwards.
+- The process id is in `build/mock-store-node.pid` and the log in `build/mock-store-node.log`. The stop target
+  signals only that pid, and only while the process still runs `src/main.ts`; it never kills by name.
+- Health check (the name needs `--resolve` unless the environment resolves it, see Development names):
+  `curl -s --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 https://mock-store.golpo.test:8443/healthz`.
+- CI: the `mock-store` job in `.circleci/config.yml` runs `make mock-store-node`, the health check,
+  `npm --prefix tools/mock-store test` (the service contract tests, every endpoint and every fault) and the stop target.
 
 ## Running in a container (podman only)
 
@@ -100,6 +130,13 @@ rm tools/mock-store/pki/*.pem tools/mock-store/pki/*.key   # remove everything g
 
 **The CA is for development only.** Never install it in a system, browser or phone trust store that is
 used for normal browsing; trust it only inside an emulator, simulator or debug build.
+
+## Development names
+
+The development name is `mock-store.golpo.test` (also `localhost`, `127.0.0.1`, `::1` and `10.0.2.2`, the Android
+emulator's alias for the host). The server certificate lists exactly those names and is signed by the development CA
+(`tools/mock-store/pki/ca.pem`, see TLS). The name does not resolve by itself: the environment provides name
+resolution (see Reaching it from a device); `curl --resolve mock-store.golpo.test:8443:127.0.0.1` does it for one call.
 
 ## Endpoints so far
 
@@ -547,6 +584,18 @@ publisher; the first-party key is never used. Release builds never include the p
   `signature`, `application/json` for the manifest, `text/javascript` for the bundle. A name is served only when
   it equals a regular file found by listing the folder, so `..`, encoded dots or slashes, absolute paths and
   symbolic links answer 404; so does a package that is not built (the message names the build script).
+
+## Reaching it from a device
+
+Facts only; the development trust set-up is not finished (tasks 4.14, 4.18 and 4.19 of `add-reference-plugins`).
+
+- **Android emulator:** the host is `10.0.2.2`. The certificate lists that address; the name `mock-store.golpo.test`
+  needs name resolution from the environment (design D9).
+- **iOS simulator:** it shares the host's network: the host is `127.0.0.1`.
+- **Physical device:** it needs the store to listen beyond loopback (`MOCK_STORE_BIND=0.0.0.0`, see Plain Node and its
+  warning), name resolution for `mock-store.golpo.test` provided by the environment (never by the app), and
+  the development CA trusted in the development build. The CA is for development builds only: never install it
+  for normal use.
 
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
