@@ -77,6 +77,7 @@ import 'install/installed_plugins.dart';
 import 'install/installer.dart';
 import 'install/plugin_state.dart';
 import 'install/remove.dart';
+import 'install/secret_settings_update.dart';
 import 'install/update.dart';
 import 'logging/log_store.dart';
 import 'logging/secret_registry.dart';
@@ -518,6 +519,12 @@ final class PluginHost implements EnrichmentPlugins {
       beforeLoad: (id) async {
         await secureStorage.preloadSecrets(id);
         await secretSettings.preloadSecrets(id);
+        // Finishes an update's deletion that failed (never throws).
+        try {
+          await secretSettings.deleteUndeclared(id);
+        } on Object {
+          // Tried again at the next load.
+        }
       },
     );
     final revocation = RevocationService(db, firstParty: keys);
@@ -630,6 +637,10 @@ final class PluginHost implements EnrichmentPlugins {
         PluginUpdateHook('state', (event) async {
           await state.refresh(event.pluginId);
         }),
+        secretSettingsUpdateHook(
+          secretSettings: secretSettings,
+          settings: settings,
+        ),
       ],
     );
     final bookMetadata = LibraryBookMetadataStore(db);
@@ -640,6 +651,7 @@ final class PluginHost implements EnrichmentPlugins {
         cookies: cookies,
         settings: settings,
         logs: logs,
+        secretSettings: secretSettings,
         secrets: secrets,
         credits: creditLedger,
         suspensions: suspensions,

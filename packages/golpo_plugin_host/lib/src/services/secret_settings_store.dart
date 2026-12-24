@@ -238,6 +238,51 @@ final class SecretSettingsStore {
     if (failure != null) throw failure;
   }
 
+  /// Deletes the keychain items of [pluginId]'s secret settings that the
+  /// current manifest does not declare as `secret` (an update dropped or
+  /// retyped them), plus the [alsoKeys] whatever their declaration (keys an
+  /// update turned from ordinary into secret must start unset). The items a
+  /// prefix listing finds are included, so a failed earlier attempt is
+  /// finished by a later one. Does nothing when no manifest is known for
+  /// the plugin. Tries every item, then throws the first
+  /// [SecureStoreException]. The secret registry keeps its entries.
+  Future<void> deleteUndeclared(
+    String pluginId, {
+    Iterable<String> droppedKeys = const [],
+    Iterable<String> alsoKeys = const [],
+  }) async {
+    _checkPluginId(pluginId);
+    if (declarations(pluginId) == null) return;
+    final declared = _declaredSecretKeys(pluginId).toSet();
+    final keys = <String>{
+      for (final k in droppedKeys)
+        if (_settingKeyPattern.hasMatch(k) && !declared.contains(k)) k,
+      for (final k in alsoKeys)
+        if (_settingKeyPattern.hasMatch(k)) k,
+    };
+    SecureStoreException? failure;
+    final prefix = secretSettingPrefix(pluginId);
+    try {
+      final listed = await _store.keysWithPrefix(prefix);
+      for (final name in listed ?? const <String>{}) {
+        final key = name.substring(prefix.length);
+        if (_settingKeyPattern.hasMatch(key) && !declared.contains(key)) {
+          keys.add(key);
+        }
+      }
+    } on SecureStoreException catch (e) {
+      if (e.failure != SecureStoreFailure.corrupt) failure = e;
+    }
+    for (final key in keys) {
+      try {
+        await _store.delete(secretSettingItemKey(pluginId, key));
+      } on SecureStoreException catch (e) {
+        failure ??= e;
+      }
+    }
+    if (failure != null) throw failure;
+  }
+
   /// Registers every secret setting value [pluginId] has with the secret
   /// registry, so a value the plugin cached elsewhere and logs before
   /// reading it again is still hidden. Awaited before the plugin's runtime

@@ -117,6 +117,20 @@ final class LibraryPluginSettingsStore implements PluginSettingsStore {
     _announce(pluginId);
   }
 
+  /// Deletes the stored rows of [keys] for [pluginId], declared or not (an
+  /// update that retypes a setting to `secret` must not leave the old
+  /// ordinary value behind).
+  Future<void> deleteKeys(String pluginId, Iterable<String> keys) async {
+    for (final key in keys) {
+      await _db.customUpdate(
+        'DELETE FROM plugin_settings WHERE plugin_id = ? AND key = ?',
+        variables: [Variable<String>(pluginId), Variable<String>(key)],
+        updates: const {},
+      );
+    }
+    _announce(pluginId);
+  }
+
   @override
   Future<void> deleteForPlugin(String pluginId) async {
     await _db.customUpdate(

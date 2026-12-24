@@ -48,6 +48,7 @@ export 'src/install/publisher_keys.dart';
 export 'src/install/remove.dart';
 export 'src/install/repo_resolver.dart';
 export 'src/install/rotation_source.dart';
+export 'src/install/secret_settings_update.dart';
 export 'src/install/signature_file.dart';
 export 'src/install/store_policy.dart';
 export 'src/install/unpacked_source.dart';

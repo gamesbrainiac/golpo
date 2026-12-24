@@ -78,6 +78,7 @@ import '../runtime/plugin_scheduler.dart';
 import '../services/plugin_cookie_jar.dart';
 import '../services/plugin_settings_service.dart';
 import '../services/plugin_storage_service.dart';
+import '../services/secret_settings_store.dart';
 import '../services/secure_storage_service.dart';
 import '../trust/trust_store.dart';
 import 'install_layout.dart';
@@ -105,12 +106,15 @@ List<RemovalWipe> standardWipes({
   required PluginSettingsStore settings,
   required PluginLogStore logs,
   ProgressSyncState? progressSync,
+  SecretSettingsStore? secretSettings,
   SecretRegistry? secrets,
   CreditLedger? credits,
   SuspensionStore? suspensions,
   LibraryBookMetadataStore? bookMetadata,
 }) => [
   RemovalWipe(removeStepSecureStorage, secureStorage.deleteForPlugin),
+  if (secretSettings != null)
+    RemovalWipe(removeStepSecretSettings, secretSettings.deleteAll),
   RemovalWipe(removeStepStorage, (id) async {
     await storage.deleteForPlugin(id);
   }),
@@ -131,6 +135,7 @@ List<RemovalWipe> standardWipes({
 ];
 
 const String removeStepSecureStorage = 'secure-storage';
+const String removeStepSecretSettings = 'secret-settings';
 const String removeStepStorage = 'key-value-storage';
 const String removeStepCookies = 'cookies';
 const String removeStepSettings = 'settings';
