@@ -30,7 +30,7 @@ The manifest is a promise to the user. The host shows every request before insta
 - **Download and sample hosts.** The host checks the URL of every file in a download [descriptor](glossary.md#descriptor) against the same list. If a CDN serves your files, list the CDN.
 - **Secure storage.** Set `permissions.secureStorage` to `true` only when you keep tokens or keys. An `account` plugin must set it.
 - **Sign-in domains.** List only the exact hosts where the user types a password. The user sees each one, and `host.auth.openSignIn` refuses any other host.
-- **Settings.** Declare a setting for a choice the user makes. Do not use an ordinary setting for a token: the host does not treat a `string` setting value as a secret. A key the user types, such as a provider API key, uses a `secret` setting (API 1.1 or later). The host keeps it in the platform keychain. The plugin reads it with `host.settings.secret(key)`.
+- **Settings.** Declare a setting for a choice the user makes. Do not use an ordinary setting for a token: the host does not treat a `string` setting value as a secret. A key the user types, such as a provider API key, uses a `secret` setting (API 1.1 or later). The host keeps it in the platform keychain. The plugin reads it with `host.settings.secret(key)`. See "Ask for a key with a secret setting".
 
 This manifest excerpt is the smallest that a search plugin needs. It has no secure storage and no sign-in:
 
@@ -86,6 +86,65 @@ Rotate tokens in the order that survives a crash. Store the new refresh token be
 
 Never put a token in a URL query, a header value you log or an error message. A URL is copied into logs and error reports.
 
+### Ask for a key with a secret setting
+
+Some plugins need a key that the user types, and not a sign-in. A service may hand out a personal API key that the user pastes once. Use a `secret` setting for that key. Do not use sign-in, `host.secureStorage` or an ordinary setting.
+
+- **Use a `secret` setting** when the user already holds the key and the service has no sign-in page. The plugin needs no `account` capability and no `permissions.secureStorage`.
+- **Use sign-in** when the user has a password or an OAuth account. Never ask a setting for a password.
+- **Use secure storage** for tokens that your plugin gets from the service at run time.
+
+A `secret` setting needs `apiVersion` `1.1` or later. Its `default` must be `""`, and a value has at most 1024 characters. The user sees the key under "Keys you can enter" on the install and update screens. In the settings screen the row says only "Set" or "Not set". The field is masked and never filled in again.
+
+```json
+{
+  "apiVersion": "1.1",
+  "settings": [
+    { "key": "providerApiKey", "label": "Provider API key", "type": "secret", "default": "" }
+  ]
+}
+```
+
+The sample below runs against the full manifest in `examples/secret-key/manifest.json`.
+
+The plugin reads the key with `host.settings.secret(key)`. It resolves to `null` when the user has not set the key. `host.settings.get` gives `null` for a secret key, and `host.settings.all` leaves it out.
+
+```ts run entry=readKey manifest=../examples/secret-key/manifest.json
+export async function readKey(): Promise<{ hasKey: boolean }> {
+  const key = await host.settings.secret('providerApiKey');
+  if (key === null) {
+    throw host.PluginError('auth-required', 'No provider API key is set');
+  }
+  host.log.info('key found');
+  return { hasKey: key.length > 0 };
+}
+```
+
+```json input
+[]
+```
+
+```json error
+{ "code": "auth-required" }
+```
+
+The check above calls the plugin with no key set. The plugin tells the user to set one, and the log has no key in it.
+
+What the host does with a secret setting:
+
+- It keeps the value in the device keychain. The value is never in the plugin's settings table, a library backup, the database or the exported plugin log.
+- It registers the value for log redaction when it hands the value over, and again when the plugin starts.
+- It deletes the value when the user removes the plugin. An update that drops the setting, or changes its type, deletes it too.
+- The host redacts the key as typed. It also hides the percent-encoded, base64 and hex forms. A value shorter than 6 characters is not matched, so do not log a short key.
+
+Send the key only to the host that needs it. The allowed hosts in `permissions.network` stay the real boundary, because the plugin can change the value before it sends it.
+
+#### A key in a file address
+
+A service may put the key into the address of a file, as a `token` in the query. The host checks each `url` of a [descriptor](glossary.md#descriptor) for a registered secret. It looks at the address as written, with one round of percent-decoding, and in the forms in the list above. When the address holds the key, the host narrows the allowed hosts of that file to the entries under the address's own registrable domain. A redirect to any other host is refused before any request, and the download fails with `unsafe-link`.
+
+State the limits plainly. The host does not recognise a key that has been percent-encoded twice, hashed or split into parts. In that case the file keeps the full list of allowed hosts. Put the key in the address only when the service leaves you no other way. Never add a host to `permissions.network` just to follow a redirect of a file that carries a key.
+
 ### Sign out and clear what you hold
 
 `signOut` must remove every key that grants access. A user who signs out expects the plugin to hold nothing that works. When the user removes the plugin, the host calls `signOut` first and then wipes all of your data, secure storage included.
@@ -140,7 +199,7 @@ The host cannot hide a secret that it has never seen and that no pattern matches
 - A secret that you split over two log entries is not caught.
 - A value shorter than 6 characters is not matched by value.
 - The host remembers at most 128 secrets per plugin. A newer secret pushes out the oldest.
-- A value that you keep in `host.storage` or in a setting is not registered, so only the pattern rules protect it.
+- A value that you keep in `host.storage` or in an ordinary setting is not registered, so only the pattern rules protect it. A `secret` setting is registered, as the next section says.
 
 So the rule stays simple: do not log a secret. Log what happened and how it ended, not what you sent or received.
 

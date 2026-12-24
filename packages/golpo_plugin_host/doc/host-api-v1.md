@@ -17,8 +17,9 @@ Status markers used below:
 
 ## 1. Overview and versioning
 
-API version 1.0 is the only API version the host supports. The host
-constant is `hostSupportedApi` (major 1, minor 0) in
+The host supports API 1.0 and 1.1. This page is written for 1.0, and
+the parts added in 1.1 are marked "Added in API 1.1". The host
+constant is `hostSupportedApi` (major 1, minor 1) in
 `packages/golpo_core/lib/src/plugins/api_compatibility.dart`.
 
 ### Declaring the version
@@ -37,12 +38,12 @@ parser accepts only this pattern (`ApiVersion.tryParse` in
 The host calls `checkApiCompatibility` with the declared version
 (`api_compatibility.dart`):
 
-| Declared version compared with the host (1.0) | Result |
+| Declared version compared with the host (1.1) | Result |
 | --- | --- |
-| Major 1, minor 0 (`1.0`) | Compatible |
+| Major 1, minor 0 or 1 (`1.0`, `1.1`) | Compatible |
 | Major less than 1 | `package.api-unsupported` (a retired major; the plugin must be updated) |
 | Major greater than 1 | `package.api-too-new` (the app must be updated) |
-| Major 1, minor greater than 0 | `package.api-too-new` (the app must be updated) |
+| Major 1, minor greater than 1 | `package.api-too-new` (the app must be updated) |
 
 The plugin then runs with the version it declared. `host.apiVersion`
 is that declared version as a string, so a plugin declaring `"1.0"`
@@ -57,7 +58,8 @@ These rules come from the spec ("Host API surface and versioning"):
 - A plugin sees only the members that exist in the minor it declared.
   Each member has a `since` version in the host table
   (`packages/golpo_plugin_host/lib/src/services/host_api.dart`). In
-  1.0 every member has `since` 1.0.
+  1.0 every member has `since` 1.0. `host.settings.secret` has
+  `since` 1.1.
 - Installation and launch refuse a plugin whose version is not
   compatible, before any member is granted.
 
@@ -505,6 +507,7 @@ The member table is in
 | `host.auth.openSignIn` | async | 1.0 | The `account` capability is declared |
 | `host.auth.callbackUrl` | value (string) | 1.0 | The `account` capability is declared |
 | `host.settings.get`, `host.settings.all` | async | 1.0 | Always |
+| `host.settings.secret` | async | 1.1 | Always, for a plugin that declares 1.1 or later |
 | `host.crypto.randomBytes`, `host.crypto.sha256` | async | 1.0 | Always |
 
 A member that is not granted does not exist on `host`. Reading it
@@ -991,6 +994,34 @@ argument shape. `host-error` when the store fails.
 
 ```js
 const settings = await host.settings.all();
+```
+
+#### Added in API 1.1: `host.settings.secret`
+
+A plugin that declares `apiVersion` `1.1` or later may declare a setting
+of type `secret` and read it with `host.settings.secret(key)`. A plugin
+that declares 1.0 does not have the member.
+
+| Member | Arguments | Result |
+| --- | --- | --- |
+| `host.settings.secret(key)` | `key`: string, a declared setting of type `secret` | The string the user entered, or `null` when it is not set |
+
+- The host keeps the value in the platform keychain, never in the
+  settings table, a backup, a log or an exported plugin log. It
+  deletes the value when the plugin is removed, and when an update drops
+  the setting or changes its type.
+- `host.settings.get(key)` gives `null` for a secret key, and
+  `host.settings.all()` leaves it out.
+- The host registers the value for log redaction when it hands it over.
+  A value shorter than 6 characters is not matched by redaction.
+- A key that is undeclared or not of type `secret` fails with
+  `plugin-fault`, reason `invalid-argument`.
+- A file URL in a descriptor that contains a registered secret is
+  transferred with its allowed hosts narrowed to the URL's own
+  registrable domain.
+
+```js
+const key = await host.settings.secret('providerApiKey');
 ```
 
 ### 3.9 `host.log`
@@ -1792,7 +1823,7 @@ absent leaves the member out of `host`.
 | --- | --- | --- |
 | `key` | string | The name used by `host.settings.get` |
 | `label` | string | Text shown to the user |
-| `type` | string | `string`, `boolean`, `integer` or `enum` |
+| `type` | string | `string`, `boolean`, `integer` or `enum`; since API 1.1 also `secret` (default `""`, at most 1024 characters) |
 | `default` | value | The value used when the user has not set one |
 | `options` | list of `{ value, label }` | Required for `enum` only |
 
@@ -1802,5 +1833,5 @@ Section 3.8 describes how the host uses a declared setting.
 
 ## Versioning of this document
 
-This document describes API 1.0. A later minor version adds optional
+This document describes API 1.0, with the 1.1 additions marked. A later minor version adds optional
 members only. A later major version may change or remove anything here.

@@ -1,0 +1,31 @@
+{
+  "id": "org.example.keyed",
+  "name": "Example Keyed Source",
+  "version": "0.1.0",
+  "author": {
+    "name": "Your Name"
+  },
+  "description": "The sample manifest of the security guide: a source plugin that asks the user for a provider API key.",
+  "apiVersion": "1.1",
+  "capabilities": [
+    "source"
+  ],
+  "permissions": {
+    "network": [
+      "api.example.org"
+    ],
+    "secureStorage": false
+  },
+  "settings": [
+    {
+      "key": "providerApiKey",
+      "label": "Provider API key",
+      "type": "secret",
+      "default": ""
+    }
+  ],
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  }
+}

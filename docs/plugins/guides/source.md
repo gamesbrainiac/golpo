@@ -7,7 +7,7 @@ targets: "1.1"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `source` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs one [entry point](glossary.md#entry-point): `getDownload`.
 
-The guide targets [host API](glossary.md#host-api) 1.0. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two first-party plugins. `plugins/org.golpo.librivox/` serves free files with no protection. `plugins/org.golpo.mockstore/` serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.0, and marks the parts that need 1.1. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two first-party plugins. `plugins/org.golpo.librivox/` serves free files with no protection. `plugins/org.golpo.mockstore/` serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
@@ -98,11 +98,43 @@ So every call must return links that work now. Do not cache a descriptor, a lice
 
 The host does not wait or retry for you. The [sandbox](glossary.md#sandbox) has no timers, and the host does not space calls. Not exercised in the app yet: the app's download manager does not read `expiresAt` until it lands after the first milestone. The host API document and the host tests state this behaviour.
 
+### Keys the user types
+
+A source plugin may need a key that the user owns, such as an API key of a download service. Declare it as a `secret` setting and read it with `host.settings.secret(key)`. This needs `apiVersion` 1.1 or later. [security.md](security.md) says when to use a `secret` setting and what the host keeps out of logs and backups.
+
+A service may want the key in the address of a file, as a `token` in the query. The host then narrows the allowed hosts of that one file:
+
+- The host looks for each registered secret in the file URL. It reads the URL as written, with one round of percent-decoding, and in the encoded forms that log redaction hides.
+- When the URL holds a secret, the file may go only to hosts under the URL's own registrable domain. A redirect to another host is refused before any request, and the download fails with `unsafe-link`.
+- The host does not recognise a key that is percent-encoded twice, hashed or split. Such a URL keeps the full list.
+- The host keeps these URLs in memory, and on Android in an encrypted request store that it deletes when the transfer ends. It never writes them to a log, a backup or the downloads tables.
+
+List every download host in `permissions.network`, because the host refuses a file on any other host. A wildcard still covers exactly one label. The LibriVox plugin lists the five European TorBox regions, such as `*.weur.tb-cdn.st`, and no other `tb-cdn` domain.
+
+### Waiting for the source
+
+Some sources must prepare the files first. A download service may need minutes to fetch a title. The sandbox has no timers, so do not wait inside `getDownload`. Throw `rate-limited` with `retryAfterSeconds` and return.
+
+The app shows "Preparing download" and calls `getDownload` again by itself:
+
+- The wait before each call is `retryAfterSeconds`, held between 10 and 120 seconds.
+- The app stops after 30 minutes. It then shows "This is taking longer than usual" with "Try again" and "Plugin settings".
+- The app keeps nothing across a restart. Store the id of the prepared item in `host.storage` so that a new tap continues where the last one stopped. That id is not a secret.
+- The user can cancel while the app shows "Preparing download".
+
+A plugin without the `account` capability cannot send the user to a sign-in page. When `getDownload` throws `auth-required` or `not-entitled`, the host offers "Plugin settings" and, for `not-entitled`, "Try again". "Plugin settings" opens the plugin's own screen, where the user can change a setting or a key.
+
+### A refreshed link on another domain
+
+When the host asks for a fresh descriptor, it requires the same files in the same order with the same sizes. Suppose a refreshed link for a file moves to a different registrable domain. The host then discards that file's partial bytes and starts it again from byte 0. It never joins one file from two servers. Files that are already complete stay.
+
+One gap remains. Change the route and then restart the app, and a partial file may resume from bytes of the earlier source. The host stores no links. The size check at the end still applies.
+
 ## Checksums
 
 `sha256` is the SHA-256 of the file as the server sends it, in lower-case hex. For a protected file that means the encrypted bytes. The host uses it to check the file it downloaded.
 
-Pass the digest on when your source gives a SHA-256. Convert upper-case hex to lower case first, because the host rejects other forms. Omit `sha256` when the source offers none, or a different hash. The host then checks the size and no digest. The LibriVox plugin does this: the Internet Archive lists MD5 and SHA-1 only, so it sets no `sha256`. Never compute a digest of a file you did not read, and never set a made-up value. A wrong digest makes a good download fail.
+Debrid routes of the LibriVox plugin also send no `sha256`. The host checks the size of each file and nothing else, so a provider that serves other bytes of the same length is not detected. The plugin takes every size from the archive's own data, never from the provider. Pass the digest on when your source gives a SHA-256. Convert upper-case hex to lower case first, because the host rejects other forms. Omit `sha256` when the source offers none, or a different hash. The host then checks the size and no digest. The LibriVox plugin does this: the Internet Archive lists MD5 and SHA-1 only, so it sets no `sha256`. Never compute a digest of a file you did not read, and never set a made-up value. A wrong digest makes a good download fail.
 
 ## Worked example
 
@@ -256,4 +288,6 @@ The example has such tests in `test/source.test.ts`. They use `bundlePlugin`, `M
 - **Sending a partial descriptor.** One missing file means the book is incomplete. Fail the whole call. Do not return the files you have.
 - **Treating a 4xx or 5xx as success.** `host.fetch` resolves for every HTTP answer. Check `response.status` before you read the body.
 - **Waiting for a retry.** The sandbox has no timers. Throw `rate-limited` with `retryAfterSeconds` and return.
+- **Putting a key in a log, a message or `host.storage`.** Read it with `host.settings.secret` when you need it, and do not copy it anywhere.
+- **Waiting inside `getDownload` for a slow source.** Throw `rate-limited` with `retryAfterSeconds` and let the app ask again.
 - **Forgetting the domain.** A request needs the host in `permissions.network` and the grant in `src/golpo-grants.d.ts`. Without them `host.fetch` fails or does not exist.
