@@ -534,6 +534,7 @@ interface Outcome {
   faults: PluginFault[];
   findings: string[];
   warns: number;
+  logs: Array<{ level?: string; message?: string; fields?: Json }>;
   host: MockHost;
   requests: Request[];
 }
@@ -623,7 +624,7 @@ async function runFlow(flow: Flow, key: string, options: { leak?: string } = {})
   for (const r of requests) expect(r.url).not.toMatch(/\/user\/me|\/account\/info/);
   flowsRun += options.leak ? 0 : 1;
   const warns = kept.filter((e) => (e as { level?: string }).level === 'warn').length;
-  return { descriptors, faults, findings, warns, host, requests };
+  return { descriptors, faults, findings, warns, logs: kept as Outcome['logs'], host, requests };
 }
 
 // ------------------------------------------------------------------------------------------------ the flows
@@ -655,6 +656,48 @@ describe.each(KEYS)('every flow leaks nothing (key %j)', (key) => {
     if (e.warns !== undefined) expect(r.warns).toBe(e.warns);
     if (flow.settings !== undefined) expect(r.requests.filter((x) => new URL(x.url).host === API_HOST[flow.provider])).toEqual([]);
     expect(r.findings).toEqual([]);
+  });
+});
+
+// ------------------------------------------------------------------------------------------------ the detail lines (DBR-604)
+
+/** The detail line each failure path writes before its error, as fields (every one also passes the scans above). */
+const DETAIL: Array<[provider: Provider, flow: string, message: RegExp, fields: Json]> = [
+  ['torbox', 'failed', /TorBox could not fetch/, { state: 'failed' }],
+  ['torbox', 'stalled at 0% for 10 minutes', /did not start this recording in time/, { state: 'stalled', percent: 0, waitedMinutes: 11 }],
+  ['torbox', 'missing file', /lacks a chosen file/, { offered: 3, singleArchive: false, extensions: ['mp3'], chosen: 3 }],
+  ['torbox', 'size mismatch', /differs in size/, { expectedBytes: 2097153, actualBytes: 2097152 }],
+  ['torbox', 'bad key', /answered with an error/, { status: 401 }],
+  ['torbox', 'quota (slots full)', /answered with an error/, { status: 429, code: 'ACTIVE_LIMIT' }],
+  ['torbox', '5xx', /answered with an error/, { status: 503 }],
+  ['torbox', 'archive has no torrent', /did not give the torrent/, { status: 404 }],
+  ['torbox', 'archive torrent unreadable', /torrent is not readable/, { status: 200 }],
+  ['torbox', 'request cap overrun', /request cap/, { requests: 8 }],
+  ['premiumize', 'failed', /Premiumize could not fetch/, { state: 'failed', providerState: 'error' }],
+  ['premiumize', 'stalled at 0% for 10 minutes', /did not start this recording in time/, { state: 'stalled', percent: 0, providerState: 'running' }],
+  ['premiumize', 'missing file', /lacks a chosen file/, { offered: 3, singleArchive: false, extensions: ['mp3'] }],
+  ['premiumize', 'size mismatch', /differs in size/, { expectedBytes: 2097153, actualBytes: 2097152 }],
+  ['premiumize', 'bad key', /answered with an error/, { status: 200, code: 'authentication_failed' }],
+  ['premiumize', 'quota (account limit)', /answered with an error/, { code: 'account_limit_reached' }],
+];
+
+describe.each(KEYS)('every failure path writes its detail line, and only secrets-free fields (key %j)', (key) => {
+  it.each(DETAIL.map((d) => [`${d[0]}: ${d[1]}`, d] as const))('%s', async (_name, [provider, name, message, fields]) => {
+    const flow = FLOWS.find((f) => f.provider === provider && f.name === name);
+    expect(flow, `no flow named ${name}`).toBeDefined();
+    const r = await runFlow(flow as Flow, key);
+    flowsRun -= 1; // a second run of a flow in the table above is not a new flow
+    expect(r.findings).toEqual([]);
+    const lines = r.logs.filter((l) => l.level === 'warn' && message.test(String(l.message)));
+    expect(lines, JSON.stringify(r.logs)).toHaveLength(1);
+    expect(lines[0]?.fields).toMatchObject({ provider, ...fields });
+    // No URL, query, token, header, key form, e-mail or id shape in any line of the call.
+    for (const entry of r.logs) {
+      const text = JSON.stringify(entry);
+      expect(text).not.toMatch(/https?:|:\/\/|token=|authorization|bearer/i);
+      expect(text).not.toMatch(EMAIL);
+      for (const n of keyForms(key)) expect(text.includes(n.value)).toBe(false);
+    }
   });
 });
 

@@ -8,6 +8,7 @@
 import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
 import type { DebridProvider, ProviderContext, ProviderFactory, ProviderFile, Torrent, TransferStatus } from './provider.js';
+import { logAnswer } from './diagnostics.js';
 import { base64ToBytes } from './torrent.js';
 
 const API = 'https://www.premiumize.me/api';
@@ -23,6 +24,9 @@ const wrongShape = (): Error => new host.PluginError('network', `${LABEL} answer
 /** An answer of the API as an object, with every error mapped by status or `code`. */
 function readAnswer(res: FetchResponse<JsonValue>): Json {
   const { status } = res;
+  if (status !== 200 || !isRecord(res.body) || res.body['status'] !== 'success') {
+    logAnswer('premiumize', status, isRecord(res.body) ? res.body['code'] : undefined);
+  }
   if (status === 401) throw new host.PluginError('auth-required', `${LABEL} did not accept the API key`);
   if (status === 403) throw new host.PluginError('not-entitled', `${LABEL} refused the request for this account`);
   if (status === 429) {
@@ -182,8 +186,11 @@ export const premiumizeFactory: ProviderFactory = (key: string): DebridProvider 
       const found = (await transfers(ctx)).find((t) => t.id === id);
       if (found === undefined) return { state: 'missing' };
       if ((found.status === 'finished' || found.status === 'seeding') && found.folderId !== undefined) return { state: 'ready' };
-      if (found.status === 'error' || found.status === 'timeout' || found.status === 'deleted' || found.status === 'banned') return { state: 'failed' };
-      return found.progress === undefined ? { state: 'running' } : { state: 'running', percent: Math.max(0, Math.min(100, found.progress * 100)) };
+      const percent = found.progress === undefined ? undefined : Math.max(0, Math.min(100, found.progress * 100));
+      if (found.status === 'error' || found.status === 'timeout' || found.status === 'deleted' || found.status === 'banned') {
+        return { state: 'failed', providerState: found.status, ...(percent === undefined ? {} : { percent }) };
+      }
+      return percent === undefined ? { state: 'running', providerState: found.status } : { state: 'running', percent, providerState: found.status };
     },
 
     async files(ctx, id): Promise<ProviderFile[]> {

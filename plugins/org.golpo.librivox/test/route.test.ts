@@ -124,6 +124,13 @@ function expectNoKey(ctx: Awaited<ReturnType<typeof load>>): void {
   for (const message of ctx.errors) expect(message).not.toContain(KEY);
 }
 
+/** The one detail line (DBR-604) of a failure: a warn whose message is not the host's, with no URL, token or key in it. */
+function detailLines(ctx: Awaited<ReturnType<typeof load>>): Array<{ message: string; fields: Record<string, unknown> }> {
+  const lines = ctx.logs.filter((l) => l.level === 'warn').map((l) => ({ message: String(l.message), fields: (l.fields ?? {}) as Record<string, unknown> }));
+  for (const line of lines) expect(JSON.stringify(line)).not.toMatch(/https?:|:\/\/|token=|authorization|bearer|\?/i);
+  return lines;
+}
+
 describe('route direct (the default)', () => {
   it('reads no key, asks no provider and returns archive.org URLs as before', async () => {
     const ctx = await load({ settings: { torboxApiKey: KEY, premiumizeApiKey: KEY } });
@@ -266,7 +273,24 @@ describe('not ready, failed and stalled', () => {
     expect(fault.thrown?.code).toBe('network');
     expect(fault.message).toContain('TorBox could not fetch this recording');
     expect(await ctx.host.storage.get(`debrid.torbox.${ITEM}`)).toBeNull();
+    expect(detailLines(ctx)).toEqual([{ message: 'TorBox could not fetch this recording', fields: { provider: 'torbox', state: 'failed' } }]);
     expectNoKey(ctx);
+  });
+
+  it('logs the provider state and percent before a failed transfer (DBR-604)', async () => {
+    const ctx = await load({
+      settings: torbox,
+      entries: [
+        ['GET', 'find', 200, { id: null }],
+        ['GET', 'cached', 200, { cached: false }],
+        ['POST', 'add', 200, { id: 'T1' }],
+        ['GET', 'status?id=T1', 200, { state: 'failed', percent: 37.6, providerState: 'stalled (no seeds)' }],
+      ],
+    });
+    await failure(ctx.download());
+    expect(detailLines(ctx)).toEqual([
+      { message: 'TorBox could not fetch this recording', fields: { provider: 'torbox', state: 'failed', providerState: 'stalled (no seeds)', percent: 38 } },
+    ]);
   });
 
   it('treats 0% ten minutes after the add as stalled', async () => {
@@ -284,6 +308,10 @@ describe('not ready, failed and stalled', () => {
     const fault = await failure(ctx.download());
     expect(fault.thrown?.code).toBe('network');
     expect(await ctx.host.storage.get(`debrid.torbox.${ITEM}`)).toBeNull();
+    // One line for the stall, none for the first, still-preparing call.
+    expect(detailLines(ctx)).toEqual([
+      { message: 'TorBox did not start this recording in time', fields: { provider: 'torbox', state: 'stalled', percent: 0, waitedMinutes: 11 } },
+    ]);
   });
 });
 
@@ -333,6 +361,11 @@ describe('a ready provider copy', () => {
     const fault = await failure(ctx.download());
     expect(fault.thrown?.code).toBe('network');
     expect(fault.message).toContain("TorBox's copy does not match archive.org");
+    const [line, ...more] = detailLines(ctx);
+    expect(more).toEqual([]);
+    expect(line?.message).toBe("TorBox's copy differs in size from archive.org");
+    expect(line?.fields).toMatchObject({ provider: 'torbox', actualBytes: (line?.fields['expectedBytes'] as number) + 1 });
+    expect(String(line?.fields['file'])).toContain('secretgarden_03_');
   });
 
   it('is not-entitled, naming the file, when the provider lacks a chosen file', async () => {
@@ -340,6 +373,12 @@ describe('a ready provider copy', () => {
     const fault = await failure(ctx.download());
     expect(fault.thrown?.code).toBe('not-entitled');
     expect(fault.message).toContain('secretgarden_05_burnett_64kb.mp3');
+    const [line, ...more] = detailLines(ctx);
+    expect(more).toEqual([]);
+    expect(line).toEqual({
+      message: "TorBox's copy lacks a chosen file",
+      fields: { provider: 'torbox', offered: 11, singleArchive: false, extensions: ['mp3'], chosen: 12, missing: 'secretgarden_05_burnett_64kb.mp3' },
+    });
   });
 
   it('is not-entitled with a plain reason in the error and the log when the ready copy is one archive file (DBR-603)', async () => {
@@ -350,6 +389,7 @@ describe('a ready provider copy', () => {
       'TorBox offers this recording only as one archive file (secretgarden.zip), so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book';
     expect(fault.thrown).toMatchObject({ code: 'not-entitled', message: reason });
     expect(ctx.logs).toEqual([expect.objectContaining({ level: 'warn', message: reason })]);
+    expect(detailLines(ctx)[0]?.fields).toEqual({ provider: 'torbox', files: 1, offered: 1, singleArchive: true, extensions: ['zip'], chosen: 12 });
     expect(apiRequests(ctx.urls(), 'links')).toEqual([]);
     expectNoKey(ctx);
   });
@@ -413,6 +453,7 @@ describe('provider failures', () => {
     const fault = await failure(ctx.download());
     expect(fault.thrown?.code).toBe('network');
     expect(fault.message).not.toContain(KEY);
+    expect(detailLines(ctx)).toEqual([{ message: 'a provider failure message carried the key and was replaced', fields: { provider: 'torbox', status: 418 } }]);
     expectNoKey(ctx);
   });
 });

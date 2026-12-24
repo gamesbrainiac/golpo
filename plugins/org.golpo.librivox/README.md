@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -41,6 +41,11 @@ How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
   separately; use the LibriVox (archive.org) route for this book" and writes the same line to its activity log. A
   cached zip is refused before anything is added to the account. Removing the item from the account does not help
   while TorBox's cache holds the zip, so the reason points to the direct route only. Zip links are not used.
+- **Every debrid failure writes one detail line before its error (0.2.2).** The activity log gets, for example, what the
+  provider offered (file count, one archive or not, extensions), the HTTP status or the provider's error code, the
+  provider state and percent before "could not fetch" or a stall, and the expected and actual bytes on a size mismatch.
+  Never a URL, query, header, key, e-mail, account value or provider text: only numbers, flags and words that passed a
+  character filter, and file names of the archive.org item itself.
 - **At most 8 provider requests per call** (the torrent fetch and every provider API request count). A ninth is refused.
   The feed and metadata requests are counted separately (3 at most) and are not part of the 8.
 - Provider requests never use the plugin's response cache, because a request or answer can carry the key.

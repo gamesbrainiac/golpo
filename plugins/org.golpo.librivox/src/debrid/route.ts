@@ -13,6 +13,7 @@
 import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
 import { isListedHost } from '../hosts.js';
+import { logFailure, offerOf, shortName, wholePercent, cleanWord } from './diagnostics.js';
 import { containsKey } from './key-forms.js';
 import type { DebridProvider, ProviderContext, ProviderFile } from './provider.js';
 import { base64ToBytes, infoHashOf } from './torrent.js';
@@ -38,14 +39,18 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 /** Counts and forwards the requests of one provider flow; refuses the 9th. */
 class Budget implements ProviderContext {
   private sent = 0;
+  /** The HTTP status of the last answer, for the log line of a message that carried the key. */
+  lastStatus: number | undefined;
 
   constructor(
+    private readonly provider: DebridProvider['id'],
     private readonly apiHost: string,
     private readonly key: string,
   ) {}
 
   async fetch(url: string, options?: FetchOptions | null): Promise<FetchResponse<JsonValue>> {
     if (this.sent >= MAX_PROVIDER_REQUESTS) {
+      logFailure(this.provider, 'the request cap of one call was reached', { requests: this.sent });
       throw new host.PluginError('network', `more than ${MAX_PROVIDER_REQUESTS} provider requests would be needed for one call`);
     }
     const target = hostOf(url);
@@ -58,7 +63,9 @@ class Budget implements ProviderContext {
       throw new host.PluginError('network', 'a request that carries the key may only go to the provider');
     }
     this.sent += 1;
-    return host.fetch(url, options ?? {}) as Promise<FetchResponse<JsonValue>>;
+    const answer = (await host.fetch(url, options ?? {})) as FetchResponse<JsonValue>;
+    this.lastStatus = answer.status;
+    return answer;
   }
 }
 
@@ -76,10 +83,11 @@ async function readStored(provider: DebridProvider, identifier: string): Promise
   return { id: value['id'], at: value['at'] };
 }
 
-async function fetchTorrent(budget: Budget, identifier: string): Promise<{ infoHash: string; base64: string }> {
+async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier: string): Promise<{ infoHash: string; base64: string }> {
   const url = `https://archive.org/download/${identifier}/${identifier}_archive.torrent`;
   // Through the budget but with no headers: archive.org never sees the key.
   const res = (await budget.fetch(url, { responseType: 'bytes' })) as FetchResponse<string>;
+  if (res.status !== 200) logFailure(provider.id, 'archive.org did not give the torrent', { status: res.status });
   if (res.status === 429 || res.status === 503) {
     throw new host.PluginError('rate-limited', `the archive answered ${res.status}`, { retryAfterSeconds: retryAfterSeconds(res.headers['retry-after'], Date.now()) });
   }
@@ -87,7 +95,10 @@ async function fetchTorrent(budget: Budget, identifier: string): Promise<{ infoH
   if (res.status !== 200 || typeof res.body !== 'string') throw new host.PluginError('network', `the archive answered ${res.status} for the torrent`);
   const bytes = base64ToBytes(res.body);
   const infoHash = bytes === undefined ? undefined : infoHashOf(bytes);
-  if (infoHash === undefined) throw new host.PluginError('network', 'the archive torrent is not readable');
+  if (infoHash === undefined) {
+    logFailure(provider.id, 'the archive torrent is not readable', { status: res.status });
+    throw new host.PluginError('network', 'the archive torrent is not readable');
+  }
   return { infoHash, base64: res.body };
 }
 
@@ -116,7 +127,7 @@ function refuseArchiveOnly(provider: DebridProvider, chosen: readonly ChosenFile
     archive === undefined
       ? `${provider.label}'s copy has none of this recording's chapter files, so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book`
       : `${provider.label} offers this recording only as one archive file (${archive.name}), so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book`;
-  host.log.warn(reason, { provider: provider.id, files: listed.length });
+  host.log.warn(reason, { provider: provider.id, files: listed.length, ...offerOf(listed), chosen: chosen.length });
   throw new host.PluginError('not-entitled', reason);
 }
 
@@ -139,7 +150,7 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
   let repeated = false;
   for (;;) {
     if (stored === undefined) {
-      const torrent = await fetchTorrent(budget, identifier);
+      const torrent = await fetchTorrent(provider, budget, identifier);
       let id = await provider.find(ctx, torrent.infoHash);
       if (id === undefined) {
         const cached = await provider.isCached(ctx, torrent.infoHash);
@@ -159,11 +170,22 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
       continue;
     }
     if (status.state === 'missing' || status.state === 'failed') {
+      logFailure(provider.id, `${provider.label} could not fetch this recording`, {
+        state: status.state,
+        providerState: status.state === 'failed' ? cleanWord(status.providerState) : undefined,
+        percent: status.state === 'failed' ? wholePercent(status.percent) : undefined,
+      });
       await host.storage.remove(storageKey(provider, identifier));
       throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
     }
     if (status.state === 'running') {
       if ((status.percent ?? 0) <= 0 && now - stored.at > STALL_MS) {
+        logFailure(provider.id, `${provider.label} did not start this recording in time`, {
+          state: 'stalled',
+          providerState: cleanWord(status.providerState),
+          percent: wholePercent(status.percent),
+          waitedMinutes: Math.floor((now - stored.at) / 60000),
+        });
         await host.storage.remove(storageKey(provider, identifier));
         throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
       }
@@ -178,8 +200,14 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
   const picked: ProviderFile[] = [];
   for (const file of chosen) {
     const found = matches(listed, file.name);
-    if (found === undefined) throw new host.PluginError('not-entitled', `${provider.label}'s copy lacks the file ${file.name}`);
-    if (found.size !== file.size) throw new host.PluginError('network', `${provider.label}'s copy does not match archive.org`);
+    if (found === undefined) {
+      logFailure(provider.id, `${provider.label}'s copy lacks a chosen file`, { ...offerOf(listed), chosen: chosen.length, missing: shortName(file.name) });
+      throw new host.PluginError('not-entitled', `${provider.label}'s copy lacks the file ${file.name}`);
+    }
+    if (found.size !== file.size) {
+      logFailure(provider.id, `${provider.label}'s copy differs in size from archive.org`, { file: shortName(file.name), expectedBytes: file.size, actualBytes: found.size });
+      throw new host.PluginError('network', `${provider.label}'s copy does not match archive.org`);
+    }
     picked.push(found);
   }
   const links = await provider.links(ctx, id, picked);
@@ -190,11 +218,12 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
 
 /** The provider links of `chosen`, in order, or a thrown `PluginError`. The key never leaves in a message. */
 export async function providerLinks(provider: DebridProvider, key: string, identifier: string, chosen: readonly ChosenFile[]): Promise<string[]> {
-  const budget = new Budget(provider.apiHost, key);
+  const budget = new Budget(provider.id, provider.apiHost, key);
   try {
     return await run(provider, key, identifier, chosen, budget);
   } catch (error) {
     if (error instanceof Error && key !== '' && containsKey(error.message, key)) {
+      logFailure(provider.id, 'a provider failure message carried the key and was replaced', { status: budget.lastStatus });
       throw new host.PluginError('network', `${provider.label} request failed`);
     }
     throw error;

@@ -7,6 +7,7 @@
 // message below is a fixed phrase.
 import type { FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
 import type { DebridProvider, ProviderContext, ProviderFactory, ProviderFile, Torrent, TransferStatus } from './provider.js';
+import { logAnswer } from './diagnostics.js';
 import { base64ToBytes } from './torrent.js';
 
 const API = 'https://api.torbox.app/v1/api/torrents';
@@ -45,6 +46,7 @@ function check(res: FetchResponse<JsonValue>): void {
   const code = codeOf(res);
   const failed = res.status >= 400 || (isRecord(res.body) && res.body['success'] === false);
   if (!failed) return;
+  logAnswer('torbox', res.status, code);
   if (res.status === 401 || BAD_KEY.has(code)) throw new host.PluginError('auth-required', `${LABEL} did not accept the API key`);
   const reason = NOT_ENTITLED[code];
   if (reason !== undefined) throw new host.PluginError('not-entitled', reason);
@@ -59,7 +61,10 @@ const wrong = (): Error => new host.PluginError('network', `${LABEL} sent an ans
 
 function dataOf(res: FetchResponse<JsonValue>): unknown {
   check(res);
-  if (!isRecord(res.body) || res.body['success'] !== true) throw wrong();
+  if (!isRecord(res.body) || res.body['success'] !== true) {
+    logAnswer('torbox', res.status, undefined, 'the provider answer could not be read');
+    throw wrong();
+  }
   return res.body['data'];
 }
 
@@ -209,10 +214,11 @@ export const torboxFactory: ProviderFactory = (key: string): DebridProvider => {
         if (Array.isArray(data['files']) && data['files'].length > 0) seen.set(id, parseFiles(data));
         return { state: 'ready' };
       }
-      if (/^(failed|error|expired|missing|reported missing)/.test(state)) return { state: 'failed' };
-      // Includes `download_finished: true` with `download_present: false` ("uploading": TorBox is still copying).
       const progress = data['progress'];
-      return typeof progress === 'number' && Number.isFinite(progress) ? { state: 'running', percent: Math.min(Math.max(progress * 100, 0), 100) } : { state: 'running' };
+      const percent = typeof progress === 'number' && Number.isFinite(progress) ? Math.min(Math.max(progress * 100, 0), 100) : undefined;
+      if (/^(failed|error|expired|missing|reported missing)/.test(state)) return { state: 'failed', providerState: state, ...(percent === undefined ? {} : { percent }) };
+      // Includes `download_finished: true` with `download_present: false` ("uploading": TorBox is still copying).
+      return percent === undefined ? { state: 'running', providerState: state } : { state: 'running', percent, providerState: state };
     },
 
     async files(ctx, id) {

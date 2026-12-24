@@ -117,10 +117,10 @@ describe('transfer/create', () => {
 describe('transfer/list', () => {
   const status = async (file: string, id = 'TEST-TRANSFER-1') => (await session([file])).run({ op: 'status', id });
   it('maps running, copying, finished and error', async () => {
-    expect(await status('premiumize-status-running')).toEqual({ state: 'running', percent: 40 });
-    expect(await status('premiumize-status-copying')).toEqual({ state: 'running', percent: 90 });
+    expect(await status('premiumize-status-running')).toMatchObject({ state: 'running', percent: 40 });
+    expect(await status('premiumize-status-copying')).toMatchObject({ state: 'running', percent: 90 });
     expect(await status('premiumize-status-finished')).toEqual({ state: 'ready' });
-    expect(await status('premiumize-status-error')).toEqual({ state: 'failed' });
+    expect(await status('premiumize-status-error')).toMatchObject({ state: 'failed' });
   });
   it('is missing for an id the provider does not list', async () => {
     expect(await status('premiumize-status-finished', 'TEST-OTHER')).toEqual({ state: 'missing' });

@@ -34,12 +34,13 @@ export interface Torrent {
  *   `folder_id`). TorBox with `download_finished: true` but `download_present: false` is `running`, not `ready`.
  * - `running`: not complete; `percent` is 0 to 100 when the provider says. A queued or copying transfer is `running`.
  * - `failed`: the provider reports an error or a dead transfer.
+ * `providerState` is the provider's own state word, for the activity log only (DBR-604; the route filters it).
  * - `missing`: the id is unknown to the provider (the listener deleted it).
  */
 export type TransferStatus =
   | { readonly state: 'ready' }
-  | { readonly state: 'running'; readonly percent?: number }
-  | { readonly state: 'failed' }
+  | { readonly state: 'running'; readonly percent?: number; readonly providerState?: string }
+  | { readonly state: 'failed'; readonly percent?: number; readonly providerState?: string }
   | { readonly state: 'missing' };
 
 /** A file of the provider's copy. `name` is the archive's file name, without any leading torrent folder. */
