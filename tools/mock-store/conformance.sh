@@ -7,7 +7,7 @@
 #   sh tools/mock-store/conformance.sh        make mock-store-conformance
 #
 # Needs what `make mock-store-node` needs plus `npm --prefix plugins/org.golpo.mockstore ci` and
-# `npm --prefix packages/plugin_sdk ci` (the SDK's dist is built here when it is missing). The plugin's
+# `npm --prefix packages/plugin_sdk ci` (the SDK's dist is rebuilt here on every run). The plugin's
 # requests keep the app's rules (https, allowlist, port 443 in the URL); the harness only connects the name
 # mock-store.golpo.test to 127.0.0.1:8443 and trusts the development CA (plugins/org.golpo.mockstore/conformance/live.json):
 # no /etc/hosts entry, no sudo, nothing in the app.
@@ -37,7 +37,8 @@ stop_store() {
 trap stop_store EXIT
 trap 'stop_store; exit 130' INT TERM
 
-[ -f "$REPO_ROOT/packages/plugin_sdk/dist/index.js" ] || npm --prefix "$REPO_ROOT/packages/plugin_sdk" run build
+# Always rebuilt: an older dist that predates `--live` makes the run fail with exit 2 (seen on a developer machine).
+npm --prefix "$REPO_ROOT/packages/plugin_sdk" run build
 
 sh "$SCRIPT_DIR/node.sh" start
 
