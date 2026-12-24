@@ -2,47 +2,366 @@
 /// `features/plugin-host-api/secret-settings.feature` (task DBR-101), run by
 /// the plugin host package's domain suite.
 ///
-/// Every phrase is a stub that throws [UnimplementedError] until the task that
-/// implements its scenarios (DBR-103, DBR-104 or DBR-108) replaces it, so a
-/// scenario that loses its `@wip` tag early fails loudly instead of reporting
-/// "undefined". Steps that already exist (settings, manifest, plugin-fault)
-/// are reused, not redefined.
-library;
-
-import 'package:golpo_bdd/golpo_bdd.dart';
-
+/// DBR-104 made the host API steps real: the scenarios run the real
+/// [PluginSettingsService] and [SecretSettingsStore] over an in-memory
+/// keychain ([InMemorySecureKeyValueStore]), the real `plugin_settings`
+/// table, the real [PluginLogStore] and, for the logging and API version
+/// scenarios, a real QuickJS plugin. Steps that already exist (settings,
+/// "it receives ...", the plugin-fault step) are reused, not redefined.
+///
 /// The two schema "the error says" steps (DBR-103) live in
 /// `plugin_package_steps.dart`, next to the manifest steps they share helpers
-/// with. 'validation passes in the app and in the SDK' stays a stub: the SDK
-/// is a Node package and this suite cannot run it; the SDK runs the same
-/// `secret-setting-*` vector cases in `packages/plugin_sdk/test`.
-///
-/// Every new step phrase used by the secret settings features.
-const _secretSettingsSteps = <String>[
-  'a plugin declaring apiVersion {string}',
-  'a plugin that declares the secret setting {string}',
-  'a plugin that declares the setting {string} of type {string}',
-  'the user has set {string} to {string}',
-  'the plugin reads host.settings.secret',
-  'the plugin reads the secret {string}',
-  'the plugin reads all settings and the setting {string}',
-  'the plugin reads the secret {string} and logs a message that contains it',
-  'the user exports a library backup',
+/// with. 'validation passes in the app and in the SDK' and the SDK
+/// compile-error step stay stubs: the SDK is a Node package and this suite
+/// cannot run it (DBR-108 and the SDK's own tests).
+library;
+
+import 'dart:io';
+
+import 'package:cryptography/dart.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart' show IoImportFileSystem;
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:test/test.dart';
+
+import 'host_object_steps.dart' show scenarioPlugin;
+
+/// The plugin of steps that say "the plugin".
+const _thePlugin = 'org.example.debrid';
+
+/// Phrases still stubbed (their scenarios belong to other tasks).
+const _stubbedSteps = <String>[
   'validation passes in the app and in the SDK',
-  'it is a function',
-  'host.apiVersion is {string}',
   'the SDK types make its use a compile error naming API 1.1',
-  'the result of all settings has no {string} member',
-  'reading the setting {string} gives null',
-  'the stored log entry shows {string} in its place',
-  'no file in the backup contains {string}',
 ];
 
-/// Registers the secret settings steps (stubs).
+final class _SecretWorld {
+  _SecretWorld._(this.db, this.dir);
+
+  static Future<_SecretWorld> open() async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final db = LibraryDatabase(NativeDatabase.memory());
+    for (final step in pluginLibraryFeature().steps) {
+      await step.apply(_Ctx(db));
+    }
+    final dir = Directory.systemTemp.createTempSync('golpo-secret-steps-');
+    final world = _SecretWorld._(db, dir);
+    addTearDown(world._close);
+    return world;
+  }
+
+  final LibraryDatabase db;
+  final Directory dir;
+  final keychain = InMemorySecureKeyValueStore();
+  final registry = InMemorySecretRegistry();
+  final List<SettingField> declared = [];
+
+  late final settings = LibraryPluginSettingsStore(
+    db,
+    declarations: _declarations,
+  );
+  late final secrets = SecretSettingsStore(
+    store: keychain,
+    secrets: registry,
+    declarations: _declarations,
+  );
+  late final service = PluginSettingsService(
+    store: settings,
+    declarations: _declarations,
+    secrets: secrets,
+  );
+  late final router = HostServiceRouter()..addAll(service.hostMembers);
+  late final PluginLogStore logs = PluginLogStore(db, secrets: registry);
+  var _logsUsed = false;
+
+  Future<void> _close() async {
+    if (_logsUsed) await logs.dispose();
+    await db.close();
+    if (dir.existsSync()) dir.deleteSync(recursive: true);
+  }
+
+  List<SettingField>? _declarations(String id) =>
+      id == _thePlugin ? declared : null;
+
+  SettingField field(String key) => declared.singleWhere((f) => f.key == key);
+
+  Future<Object?> call(String member, List<Object?> args) => router.dispatch(
+    HostRequest(
+      pluginId: _thePlugin,
+      callId: 1,
+      entryPoint: 'getDownload',
+      requestId: 1,
+      member: member,
+      args: List.unmodifiable(args),
+      cancellation: HostCallCancellation(),
+    ),
+  );
+
+  /// Runs [source] (plus a `getDetails` entry point) as the plugin, at API
+  /// 1.1, under a real scheduler whose host is this world's router, and
+  /// calls its `search` with [text].
+  Future<Object?> runPlugin(String source, String text) async {
+    final file = File('${dir.path}/plugin.js')
+      ..writeAsStringSync(
+        '$source\nasync function getDetails(id) { return null; }\n',
+      );
+    _logsUsed = true;
+    final scheduler = PluginScheduler(
+      hostDispatcher: router,
+      logSink: logs,
+      secrets: registry,
+      beforeLoad: secrets.preloadSecrets,
+    );
+    try {
+      await scheduler.register(
+        PluginBundle(
+          pluginId: _thePlugin,
+          capabilities: const {PluginCapability.search},
+          bundlePath: file.path,
+          sha256: hexOf(
+            const DartSha256().hashSync(file.readAsBytesSync()).bytes,
+          ),
+          apiVersion: const ApiVersion(1, 1),
+        ),
+      );
+      return await scheduler.call(
+        _thePlugin,
+        'search',
+        args: [
+          {'text': text},
+          null,
+        ],
+      );
+    } finally {
+      await scheduler.dispose();
+    }
+  }
+
+  Future<String> storedLogs() async {
+    await logs.flush();
+    final rows = await db.customSelect('SELECT * FROM plugin_logs').get();
+    return rows.map((r) => r.data.toString()).join('\n');
+  }
+
+  /// Exports a library backup of this world's database (uncompressed, so
+  /// every byte of every entry is in the file as stored).
+  Future<File> exportBackup() async {
+    final path = '${dir.path}/backup.golpobackup';
+    final result =
+        await BackupExporter(
+          library: DriftLibraryRepository(db),
+          progress: DriftProgressStore(db),
+          settings: DriftSettingsStore(db),
+          storage: StorageResolver(FixedStorageRoot(dir.path)),
+          sourceFileSystem: const IoImportFileSystem(),
+          now: () => DateTime.utc(2026, 12, 24),
+          appVersion: 'test',
+          schemaVersion: LibraryDatabase.currentSchemaVersion,
+        ).export(
+          BackupDestination(fileSystem: const IoImportFileSystem(), path: path),
+        );
+    expect(result, isA<BackupExported>(), reason: '$result');
+    return File(path);
+  }
+}
+
+Future<_SecretWorld> _world(ScenarioContext ctx) async {
+  final existing = ctx['secret.world'];
+  if (existing is _SecretWorld) return existing;
+  final world = await _SecretWorld.open();
+  ctx['secret.world'] = world;
+  return world;
+}
+
+/// Runs [body], keeping a host error as the scenario's `call.error` (read
+/// by "it receives ..." and "the call fails with plugin-fault reason").
+Future<void> _attempt(
+  ScenarioContext ctx,
+  Future<Object?> Function() body,
+) async {
+  ctx['call.error'] = null;
+  try {
+    ctx['result'] = await body();
+  } on HostCallError catch (e) {
+    ctx['call.error'] = e;
+  }
+}
+
+SettingType _type(String name) => switch (name) {
+  'string' => SettingType.string,
+  'boolean' => SettingType.boolean,
+  'integer' => SettingType.integer,
+  'enum' => SettingType.enumeration,
+  'secret' => SettingType.secret,
+  _ => throw ArgumentError.value(name, 'type'),
+};
+
+/// What `host.settings.secret` is, read by the scenario's plugin.
+Future<Map<Object?, Object?>> _read(ScenarioContext ctx, String expr) async {
+  final read = await (await scenarioPlugin(ctx)).call('search', ['read', expr]);
+  expect(read, isA<Map<Object?, Object?>>(), reason: '$read');
+  return read! as Map<Object?, Object?>;
+}
+
+/// Registers the secret settings steps.
 void registerSecretSettingsSteps(StepRegistry registry) {
-  for (final step in _secretSettingsSteps) {
+  for (final step in _stubbedSteps) {
     registry.define(step, (ctx, args) {
       throw UnimplementedError(step);
     });
   }
+  registry
+    ..define('a plugin declaring apiVersion {string}', (ctx, args) {
+      expect(ctx['runtime'], isNull, reason: 'the plugin is already loaded');
+      final parsed = ApiVersion.tryParse(args[0]! as String);
+      expect(parsed, isNotNull, reason: 'not an API version: ${args[0]}');
+      ctx['declared'] = parsed;
+    })
+    ..define('the plugin reads host.settings.secret', (ctx, args) async {
+      final read = await _read(ctx, 'host.settings.secret');
+      ctx['secret.reader'] = read['type'];
+      ctx['call.error'] = null;
+      // "it receives undefined" reads `result`: null is the wire form.
+      ctx['result'] = read['type'] == 'undefined' ? null : read['type'];
+    })
+    ..define('it is a function', (ctx, args) {
+      expect(ctx['secret.reader'], 'function');
+    })
+    ..define('host.apiVersion is {string}', (ctx, args) async {
+      final read = await _read(ctx, 'host.apiVersion');
+      expect(read, {'type': 'string', 'value': args[0]});
+    })
+    ..define('a plugin that declares the secret setting {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = await _world(ctx);
+      w.declared.add(
+        SettingField(
+          key: args[0]! as String,
+          label: args[0]! as String,
+          type: SettingType.secret,
+          defaultValue: '',
+        ),
+      );
+    })
+    ..define('a plugin that declares the setting {string} of type {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = await _world(ctx);
+      final type = _type(args[1]! as String);
+      w.declared.add(
+        SettingField(
+          key: args[0]! as String,
+          label: args[0]! as String,
+          type: type,
+          defaultValue: switch (type) {
+            SettingType.boolean => false,
+            SettingType.integer => 0,
+            SettingType.enumeration => 'direct',
+            SettingType.string || SettingType.secret => '',
+          },
+          options: type == SettingType.enumeration
+              ? const [
+                  SettingOption(value: 'direct', label: 'Direct'),
+                  SettingOption(value: 'torbox', label: 'TorBox'),
+                ]
+              : const [],
+        ),
+      );
+    })
+    ..define('the user has set {string} to {string}', (ctx, args) async {
+      final w = await _world(ctx);
+      final key = args[0]! as String;
+      if (w.field(key).type == SettingType.secret) {
+        await w.secrets.write(_thePlugin, key, args[1]);
+      } else {
+        await w.settings.set(_thePlugin, key, args[1]);
+      }
+    })
+    ..define('the plugin reads the secret {string}', (ctx, args) async {
+      final w = await _world(ctx);
+      await _attempt(ctx, () => w.call('settings.secret', [args[0]]));
+    })
+    ..define('the plugin reads all settings and the setting {string}', (
+      ctx,
+      args,
+    ) async {
+      final w = await _world(ctx);
+      ctx['secret.all'] = await w.call('settings.all', const []);
+      ctx['secret.get'] = await w.call('settings.get', [args[0]]);
+    })
+    ..define('the result of all settings has no {string} member', (ctx, args) {
+      final all = ctx['secret.all'];
+      expect(all, isA<Map<String, Object?>>());
+      expect((all! as Map<String, Object?>).containsKey(args[0]), isFalse);
+    })
+    ..define('reading the setting {string} gives null', (ctx, args) {
+      expect(ctx['secret.get'], isNull);
+    })
+    ..define('the plugin reads the secret {string} and logs a message that '
+        'contains it', (ctx, args) async {
+      final w = await _world(ctx);
+      final key = args[0]! as String;
+      ctx['secret.logged'] = await w.secrets.read(_thePlugin, key);
+      final result = await w.runPlugin(
+        'async function search(query) {\n'
+            "  const key = await host.settings.secret('$key');\n"
+            "  host.log.info('the key ' + key + ' was used');\n"
+            '  return { results: [], read: key !== null };\n'
+            '}\n',
+        'x',
+      );
+      expect(result, containsPair('read', true));
+    })
+    ..define('the stored log entry shows {string} in its place', (
+      ctx,
+      args,
+    ) async {
+      final w = await _world(ctx);
+      final text = await w.storedLogs();
+      final value = ctx['secret.logged']! as String;
+      expect(text, contains('the key ${args[0]} was used'));
+      expect(text, isNot(contains(value)));
+    })
+    ..define('the user exports a library backup', (ctx, args) async {
+      final w = await _world(ctx);
+      ctx['secret.backup'] = await w.exportBackup();
+    })
+    ..define('no file in the backup contains {string}', (ctx, args) async {
+      final w = await _world(ctx);
+      final bytes = (ctx['secret.backup']! as File).readAsBytesSync();
+      final text = String.fromCharCodes(bytes);
+      // A real backup, stored uncompressed: entry names are visible.
+      expect(text, contains('sections/settings.json'));
+      expect(text, isNot(contains(args[0]! as String)));
+      // The value is still set: it lives only in the keychain.
+      final key = w.declared
+          .firstWhere((f) => f.type == SettingType.secret)
+          .key;
+      expect(await w.secrets.read(_thePlugin, key), args[0]);
+      final rows = await w.db
+          .customSelect('SELECT * FROM plugin_settings')
+          .get();
+      expect(rows.map((r) => '${r.data}').join(), isNot(contains(args[0])));
+    });
+}
+
+final class _Ctx implements MigrationContext {
+  _Ctx(this.db);
+  final LibraryDatabase db;
+
+  @override
+  Future<void> execute(String sql, [List<Object?> parameters = const []]) =>
+      db.customStatement(sql, parameters);
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async => [for (final r in await db.customSelect(sql).get()) r.data];
 }

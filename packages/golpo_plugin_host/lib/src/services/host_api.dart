@@ -107,6 +107,7 @@ final class HostApiMember {
 }
 
 const _v1_0 = ApiVersion(1, 0);
+const _v1_1 = ApiVersion(1, 1);
 
 /// The host API of this app, every version. Add a member of a later minor
 /// with its `since`; plugins that declared an older minor never see it.
@@ -164,6 +165,8 @@ const List<HostApiMember> hostApiMembers = [
   ),
   HostApiMember('settings.get', kind: HostMemberKind.async, since: _v1_0),
   HostApiMember('settings.all', kind: HostMemberKind.async, since: _v1_0),
+  // Host API 1.1 (add-librivox-debrid D1): a 1.0 plugin never sees it.
+  HostApiMember('settings.secret', kind: HostMemberKind.async, since: _v1_1),
   // Every plugin, no permission (owner decision of 2026-12-15; PLG-314).
   HostApiMember('crypto.randomBytes', kind: HostMemberKind.async, since: _v1_0),
   HostApiMember('crypto.sha256', kind: HostMemberKind.async, since: _v1_0),

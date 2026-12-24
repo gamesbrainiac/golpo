@@ -232,9 +232,15 @@ void main() {
         'secureStorage.remove',
         'auth.openSignIn',
         'auth.callbackUrl',
+        'settings.secret',
       });
       for (final m in hostApiMembers) {
-        expect(m.since, _v1_0, reason: m.name);
+        // Host API 1.1 added only settings.secret (add-librivox-debrid D1).
+        expect(
+          m.since,
+          m.name == 'settings.secret' ? _v1_1 : _v1_0,
+          reason: m.name,
+        );
       }
     });
 
@@ -302,7 +308,12 @@ void main() {
           .names
           .toSet();
       expect(names(_v1_0), _base);
-      expect(names(_v1_1), {..._base, 'storage.clear', 'later'});
+      expect(names(_v1_1), {
+        ..._base,
+        'settings.secret',
+        'storage.clear',
+        'later',
+      });
     });
 
     test('an unsupported API version is refused', () {

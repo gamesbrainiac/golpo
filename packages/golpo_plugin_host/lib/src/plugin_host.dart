@@ -92,6 +92,7 @@ import 'services/plugin_crypto_service.dart';
 import 'services/plugin_fetch_service.dart';
 import 'services/plugin_settings_service.dart';
 import 'services/plugin_storage_service.dart';
+import 'services/secret_settings_store.dart';
 import 'services/secure_key_value_store.dart';
 import 'services/secure_storage_service.dart';
 import 'services/sign_in_callback.dart';
@@ -277,6 +278,10 @@ final class PluginHost implements EnrichmentPlugins {
 
   /// Plugin settings (read, write, change stream).
   LibraryPluginSettingsStore get settings => _p.settings;
+
+  /// The `secret` setting values in the platform keychain (the settings
+  /// screen's Set, Replace and Remove; removal and update wipes).
+  SecretSettingsStore get secretSettings => _p.secretSettings;
 
   /// Plugin logs.
   PluginLogStore get logs => _p.logs;
@@ -500,11 +505,20 @@ final class PluginHost implements EnrichmentPlugins {
     final logs = PluginLogStore(db, secrets: secrets);
     final suspensions = LibrarySuspensionStore(db);
     final dispatcher = _ForwardingDispatcher();
+    // Made below; the scheduler only calls the hook once a plugin loads.
+    late final PluginSecureStorageService secureStorage;
+    late final SecretSettingsStore secretSettings;
     final scheduler = PluginScheduler(
       hostDispatcher: dispatcher,
       logSink: logs,
       secrets: secrets,
       store: suspensions,
+      // Log redaction knows the plugin's stored secrets before its code
+      // runs (secure storage and secret settings; both never throw).
+      beforeLoad: (id) async {
+        await secureStorage.preloadSecrets(id);
+        await secretSettings.preloadSecrets(id);
+      },
     );
     final revocation = RevocationService(db, firstParty: keys);
     final trust = TrustStore(
@@ -527,9 +541,14 @@ final class PluginHost implements EnrichmentPlugins {
       declarations: (id) => state.manifestOf(id)?.settings,
     );
     final storage = PluginStorageService(db);
-    final secureStorage = PluginSecureStorageService(
+    secureStorage = PluginSecureStorageService(
       store: _secureStore,
       secrets: secrets,
+    );
+    secretSettings = SecretSettingsStore(
+      store: _secureStore,
+      secrets: secrets,
+      declarations: (id) => state.manifestOf(id)?.settings,
     );
     final cookies = PluginCookieStore(db, secrets: secrets);
     final shared = HostServiceRouter()
@@ -539,6 +558,7 @@ final class PluginHost implements EnrichmentPlugins {
         PluginSettingsService(
           store: settings,
           declarations: (id) => state.manifestOf(id)?.settings,
+          secrets: secretSettings,
         ).hostMembers,
       )
       ..addAll(PluginCryptoService().hostMembers)
@@ -686,6 +706,7 @@ final class PluginHost implements EnrichmentPlugins {
       installed: installed,
       state: state,
       settings: settings,
+      secretSettings: secretSettings,
       cookies: cookies,
       directory: directory,
       creditLedger: creditLedger,
@@ -764,6 +785,7 @@ final class _Parts {
     required this.installed,
     required this.state,
     required this.settings,
+    required this.secretSettings,
     required this.cookies,
     required this.directory,
     required this.creditLedger,
@@ -785,6 +807,7 @@ final class _Parts {
   final InstalledPluginStore installed;
   final PluginStateService state;
   final LibraryPluginSettingsStore settings;
+  final SecretSettingsStore secretSettings;
   final PluginCookieStore cookies;
   final HostServicesDirectory directory;
   final CreditLedger creditLedger;

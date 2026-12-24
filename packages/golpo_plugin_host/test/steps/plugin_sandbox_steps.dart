@@ -223,6 +223,16 @@ void _registerCallSteps(StepRegistry registry) {
       ctx,
       args,
     ) async {
+      // A host service call made by a step (no sandbox lab call): its
+      // refusal is the scenario's `call.error` (DBR-104).
+      final error = ctx['call.error'];
+      if (ctx['sandbox.call'] == null && error is HostCallError) {
+        _expect(
+          error.code == 'plugin-fault' && error.reason == args[0],
+          'Expected plugin-fault ${args[0]}, the call failed with $error',
+        );
+        return;
+      }
       await _fault(ctx, args[0]! as String);
     })
     ..define('the call fails with plugin-fault reason {string} within {int} '

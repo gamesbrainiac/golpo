@@ -26,6 +26,14 @@
 /// refused as a key. Every prefix listing is filtered the same way
 /// ([_ownKey]).
 ///
+/// The host's secret settings (`secret_settings_store.dart`) are stored as
+/// `golpo.plugin.<id>.setting.<key>`, which is the secure-storage name of
+/// key `<key>` of a plugin whose id is `<id>.setting`. So a plugin whose id
+/// ends in `.setting` ([collidesWithSecretSettings]) gets no secure
+/// storage: every call is refused as not available, [preloadSecrets] reads
+/// nothing, and a wipe deletes only names in its own stored index (never a
+/// prefix listing, which would find the other plugin's secrets).
+///
 /// ## Index and quota
 ///
 /// Keystores do not count entries reliably (Android's `readAll` decrypts
@@ -83,6 +91,7 @@ import '../logging/secret_registry.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
 import 'host_service_router.dart';
+import 'secret_settings_store.dart' show collidesWithSecretSettings;
 import 'secure_key_value_store.dart';
 
 /// The prefix of every plugin secure-storage item.
@@ -187,9 +196,7 @@ final class PluginSecureStorageService implements HostDispatcher {
   @override
   Future<Object?> dispatch(HostRequest request) async {
     final pluginId = request.pluginId;
-    if (!_pluginIdPattern.hasMatch(pluginId)) {
-      throw SecureStorageErrors.notAvailable;
-    }
+    if (!_usable(pluginId)) throw SecureStorageErrors.notAvailable;
     final args = request.args;
     switch (request.member) {
       case 'secureStorage.get':
@@ -265,7 +272,7 @@ final class PluginSecureStorageService implements HostDispatcher {
   /// unavailable keystore leaves nothing to preload (the plugin cannot read
   /// the values either). Also drops index names whose value is gone.
   Future<void> preloadSecrets(String pluginId) {
-    if (!_pluginIdPattern.hasMatch(pluginId)) return Future.value();
+    if (!_usable(pluginId)) return Future.value();
     return _serial(pluginId, () async {
       final Set<String> index;
       try {
@@ -325,10 +332,14 @@ final class PluginSecureStorageService implements HostDispatcher {
     }
   }
 
+  /// Whether [pluginId] may have secure storage: a valid id that does not
+  /// overlap the host's secret settings names.
+  static bool _usable(String pluginId) =>
+      _pluginIdPattern.hasMatch(pluginId) &&
+      !collidesWithSecretSettings(pluginId);
+
   String _key(String pluginId, Object? key) {
-    if (!_pluginIdPattern.hasMatch(pluginId)) {
-      throw SecureStorageErrors.notAvailable;
-    }
+    if (!_usable(pluginId)) throw SecureStorageErrors.notAvailable;
     if (!isValidSecureStorageKey(key)) throw SecureStorageErrors.invalidKey;
     return key! as String;
   }
@@ -426,6 +437,8 @@ final class PluginSecureStorageService implements HostDispatcher {
   /// [pluginId]'s keys from a prefix listing, or null when the store
   /// cannot list or the listing fails on an undecryptable item.
   Future<Set<String>?> _tryList(String pluginId) async {
+    // The listing would also find another plugin's secret settings.
+    if (collidesWithSecretSettings(pluginId)) return null;
     final Set<String>? all;
     try {
       all = await _store.keysWithPrefix('$securePluginKeyPrefix$pluginId.');
