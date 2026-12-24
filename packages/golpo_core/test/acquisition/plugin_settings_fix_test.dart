@@ -71,10 +71,12 @@ void main() {
       ]);
     });
 
-    test('network: the existing text; Try again, Plugin settings', () async {
+    test('network: names the plugin, never the store text; Try again, '
+        'Plugin settings', () async {
       answer = const StartDescriptorFailed('network', pluginHasAccount: false);
       final o = await start();
-      expect(shown(o), DownloadStartStrings.willRetry);
+      expect(shown(o), 'LibriVox could not be reached. Try again.');
+      expect(shown(o), isNot(DownloadStartStrings.willRetry));
       expect((o as DownloadNeedsPluginSettings).fixes, [
         PluginSettingsFix.tryAgain,
         PluginSettingsFix.pluginSettings,

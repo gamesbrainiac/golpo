@@ -50,3 +50,9 @@ Feature: Host API 1.1 and secret settings
     And the user has set "torboxApiKey" to "tb-key-123"
     When the user exports a library backup
     Then no file in the backup contains "tb-key-123"
+
+  Scenario: Failed prepare logged without the secret
+    Given a plugin that declares the secret setting "torboxApiKey"
+    And the user has set "torboxApiKey" to "tb-key-123"
+    When the plugin's getDownload fails with "not-entitled" and a message that contains the secret "torboxApiKey"
+    Then the activity log has one entry from Golpo for getDownload that names "not-entitled" and shows "[redacted]" in place of the secret

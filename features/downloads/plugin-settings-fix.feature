@@ -16,6 +16,13 @@ Feature: Fixes for a plugin without an account
     Then the book screen shows "LibriVox could not prepare this download. Its activity log says why."
     And the book screen offers "Try again" and "Plugin settings"
 
+  Scenario: Provider cannot be reached
+    Given the "LibriVox" book screen is open
+    And getDownload of "LibriVox" rejects with "network"
+    When the user taps "Download" on the book screen
+    Then the book screen shows "LibriVox could not be reached. Try again."
+    And the book screen offers "Try again" and "Plugin settings"
+
   Scenario: Refresh with a key that was revoked
     Given the Downloads tab shows a "LibriVox" entry whose link needs a refresh
     And getDownload of "LibriVox" rejects with "auth-required"

@@ -34,6 +34,16 @@ void main() {
       );
       await theBookScreenOffersAnd(tester, 'Try again', 'Plugin settings');
     });
+    testWidgets('''Provider cannot be reached''', (tester) async {
+      await theBookScreenIsOpen(tester, 'LibriVox');
+      await getdownloadOfRejectsWith(tester, 'LibriVox', 'network');
+      await theUserTapsOnTheBookScreen(tester, 'Download');
+      await theBookScreenShows(
+        tester,
+        'LibriVox could not be reached. Try again.',
+      );
+      await theBookScreenOffersAnd(tester, 'Try again', 'Plugin settings');
+    });
     testWidgets('''Refresh with a key that was revoked''', (tester) async {
       await theDownloadsTabShowsAEntryWhoseLinkNeedsARefresh(
         tester,

@@ -31,6 +31,16 @@
 ///    [PluginGateway.secrets] and the log pattern rules (PLG-421), in case
 ///    the scheduler's runtimes were built without the registry.
 ///
+/// 6. **Logs a failed prepare** (add-librivox-debrid task 6.2). When
+///    `getDownload` (first request or refresh) or `getTextDownload` ends in
+///    an error the plugin reported or a plugin fault the runtime raised, the
+///    host writes ONE entry to that plugin's log: the entry point, the error
+///    code and reason, and the plugin's own message (see
+///    [PluginGateway._logPrepareFailure]). A result the contract refuses was
+///    already logged once in step 4 and is not logged again. Host refusals
+///    (gate, back-off, queue, cancellation, suspension) are not plugin
+///    failures and are not logged.
+///
 /// Seams left for later tasks:
 ///
 /// - 4.5 (content keys): [getDownload] with a `bookId` stores an accepted
@@ -116,6 +126,17 @@ final class PluginGateway {
   /// Text entry points shut after a plugin-reported `rate-limited`, by
   /// `<pluginId>/<entryPoint>`, until the stored time.
   final Map<String, DateTime> _backoffUntil = {};
+
+  /// Downloads whose preparing wait (a plugin `rate-limited` answer) is
+  /// already in the log, by `<pluginId>/<entryPoint>/<subject>`, oldest
+  /// first; at most [maxGatewayLoggedWaits].
+  final Set<String> _loggedWaits = <String>{};
+
+  /// The entry points whose failures [_logPrepareFailure] records: the ones
+  /// behind "Its activity log says why". Other entry points (search, the
+  /// account) are left as they were: their failures are shown where they
+  /// happen and a search typed letter by letter would flood the log.
+  static const _preparingEntryPoints = {'getDownload', 'getTextDownload'};
 
   // -------------------------------------------------------------------------
   // search capability.
@@ -501,6 +522,7 @@ final class PluginGateway {
       cancellation: cancellation,
       validate: validateDownloadDescriptor,
       onAccepted: _registerSecrets,
+      logSubject: id,
     );
     // Marked at acceptance, refreshes (no book id) included: a file whose
     // URL carries a registered secret of this plugin (design D11).
@@ -686,6 +708,7 @@ final class PluginGateway {
     validate: (raw, ctx) =>
         validateTextDownloadDescriptor(raw, ctx, requested: format),
     onAccepted: _registerTextSecrets,
+    logSubject: '$id/${format.wireName}',
   );
 
   /// The descriptor a downloader may start a transfer with: [current] when
@@ -744,6 +767,7 @@ final class PluginGateway {
     required ArgumentProblem? problem,
     CallCancellation? cancellation,
     void Function(String pluginId, T value)? onAccepted,
+    String? logSubject,
   }) async {
     const capability = PluginCapability.texts;
     final refusal = _gate<T>(pluginId, entryPoint, capability);
@@ -775,6 +799,7 @@ final class PluginGateway {
       cancellation: cancellation,
       validate: validate,
       onAccepted: onAccepted,
+      logSubject: logSubject,
     );
   }
 
@@ -893,6 +918,7 @@ final class PluginGateway {
     ArgumentProblem? problem,
     CallCancellation? cancellation,
     void Function(String pluginId, T value)? onAccepted,
+    String? logSubject,
   }) async {
     final refusal = _gate<T>(pluginId, entryPoint, capability);
     if (refusal != null) return refusal;
@@ -909,6 +935,7 @@ final class PluginGateway {
       problem: problem,
       cancellation: cancellation,
       onAccepted: onAccepted,
+      logSubject: logSubject,
     );
     _noteBackoff<T>(pluginId, entryPoint, result);
     return result;
@@ -924,6 +951,7 @@ final class PluginGateway {
     ArgumentProblem? problem,
     CallCancellation? cancellation,
     void Function(String pluginId, T value)? onAccepted,
+    String? logSubject,
   }) async {
     final refusal = _gate<T>(pluginId, entryPoint, capability);
     if (refusal != null) return refusal;
@@ -956,9 +984,15 @@ final class PluginGateway {
           reason: now.disabledReason,
         );
       }
-      return GatewayFailure(
-        failureOf(pluginId, entryPoint, e, scheduler, secrets: secrets),
+      final error = failureOf(
+        pluginId,
+        entryPoint,
+        e,
+        scheduler,
+        secrets: secrets,
       );
+      _logPrepareFailure(pluginId, entryPoint, logSubject, e, error);
+      return GatewayFailure(error);
     } on ArgumentError {
       // The loaded version no longer declares the entry point (the plugin
       // was updated after the directory was read).
@@ -969,6 +1003,7 @@ final class PluginGateway {
         reason: 'missing-entry-point',
       );
     }
+    _endWait(pluginId, entryPoint, logSubject);
     final context = ContractContext(allowlist: plugin.allowlist, now: _now());
     switch (validate(raw, context)) {
       case ContractAccepted<T>(
@@ -1132,6 +1167,106 @@ final class PluginGateway {
 
   // -------------------------------------------------------------------------
   // Logging and secrets.
+
+  /// Forgets that the preparing wait of this download was logged: the
+  /// plugin answered with something else.
+  void _endWait(String pluginId, String entryPoint, String? subject) {
+    if (subject == null) return;
+    _loggedWaits.remove('$pluginId/$entryPoint/$subject');
+  }
+
+  /// The one plugin-log entry of a failed prepare (task 6.2), so that "Its
+  /// activity log says why" is true. Written for [_preparingEntryPoints]
+  /// only, and only when the plugin itself failed: a [PluginReportedError]
+  /// (`auth-required`, `not-entitled`, `network`, `rate-limited`) or a
+  /// [PluginFault]. Every host refusal is left out.
+  ///
+  /// The entry is `getDownload failed: not-entitled (not-found). The plugin
+  /// said: ...` (entry point, code, reason when there is one, then the
+  /// plugin's message when there is one) at `warn` (`error` for a plugin
+  /// fault), marked as host written, with the entry point and no call id. A
+  /// preparing wait (a plugin `rate-limited` answer) is written at `info` as
+  /// `getDownload is waiting: rate-limited, next try in 30s. The plugin
+  /// said: ...`, once per download (`subject`) until another outcome
+  /// ends the wait, so a 30 minute wait leaves one line.
+  ///
+  /// The message is plugin-authored text. It is put in this plugin's own log
+  /// only (the same place its `host.log` lines go, shown and exported only
+  /// as that plugin's log), so it may be shown there as the plugin's words:
+  /// it gives the plugin no reach it does not already have through
+  /// `host.log`. It is not shown anywhere else. It arrives in [error]
+  /// already redacted and bounded ([failureOf]: registered secrets in every
+  /// form the matcher knows, the pattern rules such as `token=`, control and
+  /// bidirectional characters replaced, at most `maxPluginErrorMessageChars`
+  /// characters); a fault's message is passed through the same function
+  /// here. The log store then redacts the whole entry again against the
+  /// registry as it is at write, at flush and at every read and export, and
+  /// caps it at `maxLogMessageChars`.
+  void _logPrepareFailure(
+    String pluginId,
+    String entryPoint,
+    String? subject,
+    PluginRuntimeException thrown,
+    GatewayError error,
+  ) {
+    final sink = _log;
+    if (sink == null || !_preparingEntryPoints.contains(entryPoint)) return;
+    final String? said;
+    final PluginLogLevel level;
+    var waiting = false;
+    switch (thrown) {
+      case PluginReportedRateLimit():
+        waiting = true;
+        level = PluginLogLevel.info;
+        said = error.message;
+      case PluginReportedError():
+        _endWait(pluginId, entryPoint, subject);
+        level = PluginLogLevel.warn;
+        said = error.message;
+      case PluginFault(:final message):
+        _endWait(pluginId, entryPoint, subject);
+        level = PluginLogLevel.error;
+        final redactor = SecretRedactor(secrets ?? InMemorySecretRegistry());
+        said = message.isEmpty
+            ? null
+            : redactBounded(
+                message,
+                (text) => redactor.redactText(pluginId, text),
+                plainPluginText,
+              );
+      default:
+        _endWait(pluginId, entryPoint, subject);
+        return;
+    }
+    if (waiting && subject != null) {
+      final key = '$pluginId/$entryPoint/$subject';
+      if (!_loggedWaits.add(key)) return;
+      while (_loggedWaits.length > maxGatewayLoggedWaits) {
+        _loggedWaits.remove(_loggedWaits.first);
+      }
+    }
+    final reason = error.reason;
+    final retry = error.retryAfterSeconds;
+    final buffer = StringBuffer(entryPoint)
+      ..write(waiting ? ' is waiting: ' : ' failed: ')
+      ..write(error.code.wireName);
+    if (reason != null) buffer.write(' ($reason)');
+    if (retry != null) buffer.write(', next try in ${retry}s');
+    buffer.write('.');
+    if (said != null && said.isNotEmpty) {
+      buffer.write(' The plugin said: $said');
+    }
+    sink.add(
+      PluginLogEntry(
+        pluginId: pluginId,
+        time: _now(),
+        level: level,
+        message: buffer.toString(),
+        entryPoint: entryPoint,
+        fromHost: true,
+      ),
+    );
+  }
 
   /// One bounded warn entry per call: the totals, counts by reason code, and
   /// the first [gatewayLoggedIssuePaths] issues as `<kind> <path> <reason>`

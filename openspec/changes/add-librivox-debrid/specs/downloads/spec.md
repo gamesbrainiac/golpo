@@ -30,7 +30,7 @@ When the first `getDownload` of a title fails with `rate-limited` and a `retryAf
 - **THEN** a screen reader hears "Preparing download" once as a polite announcement, and Cancel is a 44 pt button
 
 ### Requirement: Fixes for a plugin without an account
-For a plugin that does not declare the `account` capability, a `getDownload` failure at the first request or at a refresh SHALL be shown with host text and fixes as follows: `auth-required` as "Check this plugin's settings" with "Plugin settings"; `not-entitled` as "<plugin name> could not prepare this download. Its activity log says why." with "Try again" and "Plugin settings"; `network` with the existing network text plus "Try again" and "Plugin settings". "Plugin settings" SHALL open that plugin's detail screen.
+For a plugin that does not declare the `account` capability, a `getDownload` failure at the first request or at a refresh SHALL be shown with host text and fixes as follows: `auth-required` as "Check this plugin's settings" with "Plugin settings"; `not-entitled` as "<plugin name> could not prepare this download. Its activity log says why." with "Try again" and "Plugin settings"; `network` as "<plugin name> could not be reached. Try again." with "Try again" and "Plugin settings", never the store text "You own this title. Download will retry.", because such a plugin has no account and the listener owns nothing through it. Plugins with the `account` capability keep their existing texts and fixes. "Plugin settings" SHALL open that plugin's detail screen.
 
 #### Scenario: First download with a bad key
 - **WHEN** the LibriVox plugin's `getDownload` fails with `auth-required`
@@ -39,6 +39,10 @@ For a plugin that does not declare the `account` capability, a `getDownload` fai
 #### Scenario: Provider cannot prepare the download
 - **WHEN** the LibriVox plugin's `getDownload` fails with `not-entitled`
 - **THEN** the book screen shows "LibriVox could not prepare this download. Its activity log says why." with "Try again" and "Plugin settings"
+
+#### Scenario: Provider cannot be reached
+- **WHEN** the LibriVox plugin's `getDownload` fails with `network`
+- **THEN** the book screen shows "LibriVox could not be reached. Try again." with "Try again" and "Plugin settings"
 
 #### Scenario: Refresh with a key that was revoked
 - **WHEN** a descriptor refresh of a LibriVox entry fails with `auth-required`

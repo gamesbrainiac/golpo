@@ -57,7 +57,7 @@ void main() {
     ),
     (
       'network',
-      'You own this title. Download will retry.',
+      'LibriVox could not be reached. Try again.',
       ['Try again', 'Plugin settings'],
     ),
   ];

@@ -39,3 +39,10 @@ A setting of type `secret` SHALL be read only through `host.settings.secret(key)
 #### Scenario: Secret not in a backup
 - **WHEN** the user exports a library backup after setting `torboxApiKey`
 - **THEN** no file in the backup contains the value or the key name's stored value
+
+### Requirement: A download that cannot be prepared is logged
+When `getDownload` (at the first request or at a refresh) or `getTextDownload` ends in an error the plugin reported or in a plugin fault, the host SHALL write one entry to that plugin's activity log, marked as written by Golpo, naming the entry point, the error code and reason, and the plugin's own message. The message SHALL pass through the same secret redaction, control-character cleaning and length limits as the plugin's own log entries, and SHALL be shown only in that plugin's log and its export. A `rate-limited` answer while the download is being prepared SHALL be logged at most once per download until another answer ends the wait. Refusals the host makes without the plugin's answer (back-off, queue, cancellation, suspension) SHALL NOT be logged by this rule. A result refused by the contract keeps its single existing entry.
+
+#### Scenario: Failed prepare logged without the secret
+- **WHEN** the user has set `torboxApiKey` and the plugin's `getDownload` fails with `not-entitled` and a message that contains the key
+- **THEN** the activity log has one entry from Golpo for `getDownload` that names `not-entitled` and shows `[redacted]` in place of the key

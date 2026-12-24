@@ -897,9 +897,19 @@ void main() {
         expect(_issueCounts, isNotEmpty);
         expect(_issueCounts.values.every((n) => n == 0), isTrue);
         final all = await _logs.export(_pluginId);
+        // The only host entries are the two downloads the journey makes
+        // fail on purpose (add-librivox-debrid task 6.2: a download that
+        // cannot be prepared is logged with the plugin's reason).
         expect(
-          all.where((l) => l.fromHost),
-          isEmpty,
+          [
+            for (final l in all)
+              if (l.fromHost) l.message,
+          ],
+          [
+            'getDownload failed: not-entitled. The plugin said: You do not '
+                'own this title',
+            startsWith('getTextDownload failed: not-entitled (not-found).'),
+          ],
           reason: 'the host noted nothing dropped, cut or refused',
         );
       },

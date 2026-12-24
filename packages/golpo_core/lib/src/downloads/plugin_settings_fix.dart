@@ -4,11 +4,14 @@
 ///
 /// Such a plugin cannot sign in, so its failures are mended in its own
 /// settings: `auth-required` offers "Plugin settings"; `not-entitled` and
-/// `network` offer "Try again" and "Plugin settings". Plugins WITH the
-/// `account` capability keep their own texts and fixes (sign in, retry). All
-/// text here is host text, never the plugin's. There is no silent fallback
-/// to a direct download and no one-tap direct download: the listener changes
-/// the route in Plugin settings and taps Download again.
+/// `network` offer "Try again" and "Plugin settings". A `network` failure
+/// names the plugin ("LibriVox could not be reached. Try again.", task
+/// 6.2), never the store text "You own this title. Download will retry.".
+/// Plugins WITH the `account` capability keep their own texts and fixes
+/// (sign in, retry). All text here is host text, never the plugin's. There
+/// is no silent fallback to a direct download and no one-tap direct
+/// download: the listener changes the route in Plugin settings and taps
+/// Download again.
 library;
 
 /// A button of the fix, in the order shown.
@@ -30,8 +33,11 @@ abstract final class PluginSettingsFixStrings {
       '$pluginName could not prepare this download. Its activity log says '
       'why.';
 
-  /// `network`: the existing network text of a download that will retry.
-  static const network = 'You own this title. Download will retry.';
+  /// `network` (add-librivox-debrid task 6.2): a plugin without an account
+  /// owns nothing for the listener, so the store text "You own this title.
+  /// Download will retry." would be wrong; this names the plugin instead.
+  static String unreachable(String pluginName) =>
+      '$pluginName could not be reached. Try again.';
 
   /// The same text in a needs-attention row.
   static const networkAttention = 'The connection was lost. Try again.';
@@ -67,7 +73,7 @@ final class PluginSettingsFailure {
   String message(String pluginName) => switch (code) {
     'auth-required' => PluginSettingsFixStrings.checkSettings,
     'not-entitled' => PluginSettingsFixStrings.couldNotPrepare(pluginName),
-    _ => PluginSettingsFixStrings.network,
+    _ => PluginSettingsFixStrings.unreachable(pluginName),
   };
 
   static const _authRequired = PluginSettingsFailure._('auth-required', [

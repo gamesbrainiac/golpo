@@ -120,9 +120,12 @@ Host side, for a plugin without the `account` capability:
 | --- | --- | --- |
 | `auth-required` | "Check this plugin's settings" | "Plugin settings" |
 | `not-entitled` | "<plugin> could not prepare this download. Its activity log says why." | "Try again", "Plugin settings" |
-| `network` or the 30-minute cap | the existing network or "taking longer" text | "Try again", "Plugin settings" |
+| `network` | "<plugin> could not be reached. Try again." (task 6.2; the store text "You own this title. Download will retry." was wrong for a plugin with no account) | "Try again", "Plugin settings" |
+| the 30-minute cap | the "taking longer" text | "Try again", "Plugin settings" |
 
-The same fixes apply in the Downloads needs-attention table at a refresh. The listener changes the route in Plugin settings and taps Download again: two taps, never silent, no one-tap direct download.
+The same fixes apply in the Downloads needs-attention table at a refresh.
+
+"Its activity log says why" is made true by the host, not left to each plugin (task 6.2): when `getDownload` (first request or refresh) or `getTextDownload` ends in an error the plugin reported or a plugin fault, the gateway writes one host entry to that plugin's log with the entry point, the error code and reason and the plugin's own message. The message is redacted and bounded exactly as the plugin's `host.log` lines are. A preparing wait (`rate-limited`) is logged once per download, not once per poll. The listener changes the route in Plugin settings and taps Download again: two taps, never silent, no one-tap direct download.
 
 The provider's copy stays in the listener's account. No entry point runs after the host finishes, and both providers expire old items on their own.
 

@@ -13,6 +13,9 @@
 /// `plugin_package_steps.dart`, next to the manifest steps they share helpers
 /// with. DBR-108: 'validation passes in the app and in the SDK' runs the
 /// built SDK CLI; the compile-error step reads the SDK type fixture.
+/// DBR-602: "Failed prepare logged without the secret" runs a real QuickJS
+/// plugin's failing `getDownload` through the real [PluginGateway] into the
+/// real [PluginLogStore].
 library;
 
 import 'dart:convert';
@@ -144,6 +147,59 @@ final class _SecretWorld {
           null,
         ],
       );
+    } finally {
+      await scheduler.dispose();
+    }
+  }
+
+  /// Runs [source] (plus `search` and `getDetails`) as a `source` plugin
+  /// and calls its `getDownload` through a real [PluginGateway] whose log is
+  /// this world's [logs]; returns the gateway's answer.
+  Future<GatewayResult<DownloadDescriptor>> runGetDownload(
+    String source,
+  ) async {
+    final file = File('${dir.path}/plugin.js')
+      ..writeAsStringSync(
+        '$source\n'
+        'async function search(q) { return { items: [] }; }\n'
+        'async function getDetails(id) { return null; }\n',
+      );
+    _logsUsed = true;
+    const caps = {PluginCapability.search, PluginCapability.source};
+    final scheduler = PluginScheduler(
+      hostDispatcher: router,
+      logSink: logs,
+      secrets: registry,
+      beforeLoad: secrets.preloadSecrets,
+    );
+    final table = GatewayPluginTable()
+      ..put(
+        GatewayPlugin(
+          pluginId: _thePlugin,
+          capabilities: caps,
+          allowlist: DomainAllowlist.parse(const ['example.org']),
+        ),
+      );
+    try {
+      await scheduler.register(
+        PluginBundle(
+          pluginId: _thePlugin,
+          capabilities: caps,
+          bundlePath: file.path,
+          sha256: hexOf(
+            const DartSha256().hashSync(file.readAsBytesSync()).bytes,
+          ),
+          apiVersion: const ApiVersion(1, 1),
+          networkDomains: const ['example.org'],
+        ),
+      );
+      final gateway = PluginGateway(
+        scheduler: scheduler,
+        plugins: table,
+        logSink: logs,
+        secrets: registry,
+      );
+      return await gateway.getDownload(_thePlugin, 'b1');
     } finally {
       await scheduler.dispose();
     }
@@ -394,6 +450,37 @@ void registerSecretSettingsSteps(StepRegistry registry) {
       final value = ctx['secret.logged']! as String;
       expect(text, contains('the key ${args[0]} was used'));
       expect(text, isNot(contains(value)));
+    })
+    ..define('the plugin\'s getDownload fails with {string} and a message '
+        'that contains the secret {string}', (ctx, args) async {
+      final w = await _world(ctx);
+      final code = args[0]! as String;
+      final key = args[1]! as String;
+      ctx['secret.logged'] = await w.secrets.read(_thePlugin, key);
+      final result = await w.runGetDownload(
+        'async function getDownload(id) {\n'
+        "  const key = await host.settings.secret('$key');\n"
+        "  throw host.PluginError('$code', 'the provider refused ' + key);\n"
+        '}\n',
+      );
+      expect(result.errorOrNull?.code.wireName, code, reason: '$result');
+    })
+    ..define('the activity log has one entry from Golpo for getDownload that '
+        'names {string} and shows {string} in place of the secret', (
+      ctx,
+      args,
+    ) async {
+      final w = await _world(ctx);
+      final value = ctx['secret.logged']! as String;
+      final entries = await w.logs.export(_thePlugin);
+      final host = [
+        for (final e in entries)
+          if (e.fromHost && e.entryPoint == 'getDownload') e,
+      ];
+      expect(host, hasLength(1));
+      expect(host.single.message, contains(args[0]! as String));
+      expect(host.single.message, contains('the provider refused ${args[1]}'));
+      expect(await w.storedLogs(), isNot(contains(value)));
     })
     ..define('the user exports a library backup', (ctx, args) async {
       final w = await _world(ctx);

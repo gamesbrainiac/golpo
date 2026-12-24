@@ -687,6 +687,13 @@ const int maxTextDescriptorRefreshAttempts = 3;
 /// How many issue paths a dropped-items log entry lists.
 const int gatewayLoggedIssuePaths = 5;
 
+/// Most downloads (plugin, entry point, id) whose `rate-limited` preparing
+/// wait the gateway remembers having logged (add-librivox-debrid task 6.2).
+/// A wait is logged once per download until another outcome ends it; past
+/// this many open waits the oldest is forgotten (it may then be logged once
+/// more), so the memory stays bounded.
+const int maxGatewayLoggedWaits = 64;
+
 /// Shortest interval at which `PluginAccountService` re-asks a plugin for the
 /// account summary.
 const Duration accountMinRefreshInterval = Duration(minutes: 1);
