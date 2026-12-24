@@ -15,7 +15,8 @@ FROM ${NODE_IMAGE}
 ENV NODE_ENV=production \
     MOCK_STORE_HOST=0.0.0.0 \
     MOCK_STORE_PORT=8443 \
-    MOCK_STORE_SEED_DIR=/app/seed
+    MOCK_STORE_SEED_DIR=/app/seed \
+    MOCK_STORE_PLUGIN_DIR=/app/plugin-dist
 
 WORKDIR /app
 
@@ -23,6 +24,8 @@ WORKDIR /app
 COPY package.json ./
 COPY src ./src
 COPY seed ./seed
+# The development-signed reference plugin package, built before the image by scripts/build-plugin.sh (container.sh does it).
+COPY plugin-dist ./plugin-dist
 
 # Non-root: the official image's unprivileged `node` user (uid 1000). Nothing here is writable by it.
 USER 1000:1000

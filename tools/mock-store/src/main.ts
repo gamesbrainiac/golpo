@@ -1,5 +1,7 @@
+import { join } from 'node:path';
 import { createApp } from './app.ts';
-import { configFromEnv } from './config.ts';
+import { configFromEnv, packageDir } from './config.ts';
+import { stalePackageReason } from './plugin-package.ts';
 
 /** Starts the service from the environment and stops it gracefully on SIGINT or SIGTERM. */
 async function main(): Promise<void> {
@@ -10,6 +12,9 @@ async function main(): Promise<void> {
   if (config.controlToken === null) {
     console.log('admin interface disabled: set MOCK_STORE_CONTROL_TOKEN to enable it');
   }
+  // The image holds no plugin source, so this only warns on a developer checkout.
+  const stale = stalePackageReason(config.pluginDir, join(packageDir, '..', '..', 'plugins', 'org.golpo.mockstore', 'manifest.json'));
+  if (stale !== null) console.log(`warning: ${stale}`);
   const stop = (signal: string): void => {
     console.log(`${signal}: shutting down`);
     void app.close().then(() => process.exit(0));

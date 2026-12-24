@@ -56,6 +56,8 @@ ensure_pki() {
 }
 
 build_image() {
+  # The image carries the development-signed reference plugin package, rebuilt from the plugin source every time.
+  sh "$SCRIPT_DIR/scripts/build-plugin.sh" || die "building the reference plugin package failed (npm --prefix plugins/org.golpo.mockstore ci first?)"
   (cd "$REPO_ROOT" && podman build -f tools/mock-store/Containerfile -t "$IMAGE" tools/mock-store) ||
     die "podman build failed (see the output above)"
 }

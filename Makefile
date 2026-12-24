@@ -82,7 +82,10 @@ bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gut
 # --- TXT-412: Project Gutenberg release gate (end) ---
 
 # --- mock store containers (REF-403, podman only) BEGIN ---
-.PHONY: mock-store-up mock-store-kube mock-store-down
+.PHONY: mock-store-plugin mock-store-up mock-store-kube mock-store-down
+
+mock-store-plugin: ## Build the development-signed reference plugin package the mock store serves (tools/mock-store/plugin-dist)
+	sh tools/mock-store/scripts/build-plugin.sh
 
 mock-store-up: ## Build the mock store image and run it with podman on https://127.0.0.1:8443
 	sh tools/mock-store/container.sh up

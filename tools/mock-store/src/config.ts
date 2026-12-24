@@ -21,6 +21,8 @@ export interface Config {
    * means 32 random bytes per process. Secret: never log or serve it.
    */
   contentSecret: Buffer | null;
+  /** Folder with the built reference plugin package (`scripts/build-plugin.sh`), from MOCK_STORE_PLUGIN_DIR. */
+  pluginDir: string;
 }
 
 export const DEFAULT_HOST = '127.0.0.1';
@@ -34,6 +36,7 @@ function integer(name: string, value: string | undefined, fallback: number, min:
 }
 
 export const DEFAULT_TLS_CERT_FILE = join(packageDir, 'pki', 'server.pem');
+export const DEFAULT_PLUGIN_DIR = join(packageDir, 'plugin-dist');
 export const DEFAULT_TLS_KEY_FILE = join(packageDir, 'pki', 'server.key');
 
 /** Reads the configuration from environment variables; every one is optional and has a safe default. */
@@ -56,6 +59,7 @@ export function configFromEnv(env: Readonly<Record<string, string | undefined>> 
     maxBodyBytes: integer('MOCK_STORE_MAX_BODY_BYTES', env['MOCK_STORE_MAX_BODY_BYTES'], DEFAULT_MAX_BODY_BYTES, 1, 64 * 1024 * 1024),
     tlsCertFile: insecure ? null : (cert ?? DEFAULT_TLS_CERT_FILE),
     tlsKeyFile: insecure ? null : (key ?? DEFAULT_TLS_KEY_FILE),
+    pluginDir: env['MOCK_STORE_PLUGIN_DIR'] || DEFAULT_PLUGIN_DIR,
     contentSecret: env['MOCK_STORE_CONTENT_SECRET'] ? parseContentSecret(env['MOCK_STORE_CONTENT_SECRET']) : null,
   };
 }

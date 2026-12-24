@@ -67,6 +67,7 @@ make mock-store-down   # stops and removes whichever of the two is running; succ
 | `MOCK_STORE_TLS_CERT` | `pki/server.pem` | Server certificate (PEM) the service presents. |
 | `MOCK_STORE_TLS_KEY` | `pki/server.key` | Its private key (PEM). |
 | `MOCK_STORE_INSECURE_HTTP` | unset | `1` serves plain HTTP instead of HTTPS (explicit opt-in for tests; cannot be combined with the two variables above). |
+| `MOCK_STORE_PLUGIN_DIR` | `plugin-dist/` next to this file | Folder with the built reference plugin package, see Plugin package. |
 | `MOCK_STORE_MAX_BODY_BYTES` | `1048576` | Largest accepted request body (413 above it). |
 | `MOCK_STORE_CONTENT_SECRET` | random per process | Master secret of content protection: 64 to 256 hex digits (32 to 128 bytes). Set it for reproducible keys, IVs and digests; never logged. See Content protection. |
 
@@ -120,6 +121,8 @@ used for normal browsing; trust it only inside an emulator, simulator or debug b
 | `GET /v1/library/:id` | bearer | Entitlement check for one title, see Library. |
 | `GET /v1/titles/:id/licence?quality=` | bearer | Content key, per-file IVs and fresh signed URLs of an owned title, see Licence. |
 | `GET\|HEAD /v1/downloads/:purchaseId/:quality/:chapter` | signed URL (no bearer) | Encrypted chapter file with ranges, see Content protection. |
+| `GET\|HEAD /plugins/org.golpo.mockstore.golpo` | none | The development-signed reference plugin archive, see Plugin package. |
+| `GET\|HEAD /plugins/org.golpo.mockstore/:file` | none | One file of its unpacked form (`manifest.json`, the bundle, `signature`). |
 | `POST /admin/reset` | `x-control-token` | `200 {"status":"reset"}`: state returns to the seed, faults cleared. |
 | `GET\|POST\|DELETE /admin/faults` | `x-control-token` | List, switch on and clear faults, see Fault injection. |
 | `POST /admin/config` | `x-control-token` | `{"downloadUrlTtlSeconds": n}` sets the download URL lifetime, see Content protection. |
@@ -522,6 +525,28 @@ const plain = Buffer.concat([d.update(ciphertext), d.final()]);
 The vector file is regenerated with `UPDATE_VECTORS=1 npm test -- crypto` (a test fails when it is stale);
 `packages/golpo_core/test/plugins/mock_store_vectors_test.dart` validates its descriptor with the app's own
 validator, and the app's decryptor (add-search-and-downloads task 3.9, SRD-309) should decrypt its cases.
+
+## Plugin package (task REF-413)
+
+**These endpoints exist for link installs in development, and the package is development-signed.** They let an
+open-flavour development build install the reference plugin `org.golpo.mockstore` by link from the store itself
+(there is no registry in v1): `https://mock-store.golpo.test/plugins/org.golpo.mockstore.golpo` (archive) or
+`https://mock-store.golpo.test/plugins/org.golpo.mockstore/manifest.json` (unpacked form, the app fetches the
+files beside it). The package is signed with the repository's public **TEST ONLY unknown publisher key**
+(`packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json`), so the app shows it as an unverified
+publisher; the first-party key is never used. Release builds never include the plugin.
+
+- **Built, not copied.** `sh tools/mock-store/scripts/build-plugin.sh [out-dir]` builds, signs and packs
+  `plugins/org.golpo.mockstore` with the SDK (`pack`, `pack --unpacked`) into the git-ignored `plugin-dist/`
+  and verifies both forms with `golpo-plugin verify`. `container.sh` runs it before every image build. Run
+  `npm --prefix plugins/org.golpo.mockstore ci` first. Files are read on each request, so rebuilding needs no restart.
+- **Freshness.** `main` warns at start when the built version differs from the plugin source's, and
+  `test/packages.test.ts` fails unless the served package equals a fresh build of the source byte for byte.
+- **Answers.** `GET` and `HEAD` only (405 otherwise), `Content-Length`, a SHA-256 `ETag` (`If-None-Match` gives 304),
+  `Cache-Control: no-cache`, `X-Content-Type-Options: nosniff`; `application/octet-stream` for the archive and
+  `signature`, `application/json` for the manifest, `text/javascript` for the bundle. A name is served only when
+  it equals a regular file found by listing the folder, so `..`, encoded dots or slashes, absolute paths and
+  symbolic links answer 404; so does a package that is not built (the message names the build script).
 
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
