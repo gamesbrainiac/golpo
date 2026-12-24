@@ -3,7 +3,6 @@ Feature: Secret settings schema
   A secret setting holds a key the user types, such as a provider API key. It
   has no default and needs host API 1.1 or later.
 
-  @wip @DBR-103
   Scenario: Secret setting accepted on API 1.1
     Given a valid manifest
     And the manifest sets "apiVersion" to "1.1"

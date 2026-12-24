@@ -10,7 +10,6 @@ Feature: Host API 1.1 and secret settings
     Then it is a function
     And host.apiVersion is "1.1"
 
-  @wip @DBR-108
   Scenario: Plugin declaring 1.0 does not see the secret reader
     Given a plugin declaring apiVersion "1.0"
     When the plugin reads host.settings.secret

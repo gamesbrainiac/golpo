@@ -11,17 +11,18 @@
 ///
 /// The two schema "the error says" steps (DBR-103) live in
 /// `plugin_package_steps.dart`, next to the manifest steps they share helpers
-/// with. 'validation passes in the app and in the SDK' and the SDK
-/// compile-error step stay stubs: the SDK is a Node package and this suite
-/// cannot run it (DBR-108 and the SDK's own tests).
+/// with. DBR-108: 'validation passes in the app and in the SDK' runs the
+/// built SDK CLI; the compile-error step reads the SDK type fixture.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cryptography/dart.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_bdd/plugin_package_fixture.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart' show IoImportFileSystem;
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -32,11 +33,19 @@ import 'host_object_steps.dart' show scenarioPlugin;
 /// The plugin of steps that say "the plugin".
 const _thePlugin = 'org.example.debrid';
 
-/// Phrases still stubbed (their scenarios belong to other tasks).
-const _stubbedSteps = <String>[
-  'validation passes in the app and in the SDK',
-  'the SDK types make its use a compile error naming API 1.1',
-];
+/// The repository root (the directory holding the SDK package).
+Directory _repoRoot() {
+  var dir = Directory.current.absolute;
+  while (true) {
+    if (File('${dir.path}/packages/plugin_sdk/bin/golpo-plugin.js')
+        .existsSync()) {
+      return dir;
+    }
+    final parent = dir.parent;
+    if (parent.path == dir.path) throw StateError('repository root not found');
+    dir = parent;
+  }
+}
 
 final class _SecretWorld {
   _SecretWorld._(this.db, this.dir);
@@ -208,12 +217,70 @@ Future<Map<Object?, Object?>> _read(ScenarioContext ctx, String expr) async {
 
 /// Registers the secret settings steps.
 void registerSecretSettingsSteps(StepRegistry registry) {
-  for (final step in _stubbedSteps) {
-    registry.define(step, (ctx, args) {
-      throw UnimplementedError(step);
-    });
-  }
   registry
+    ..define('validation passes in the app and in the SDK', (ctx, args) async {
+      // App half: the scenario's own manifest, through the app's validator.
+      final fixture = ctx['fixture'];
+      expect(fixture, isA<PluginPackageFixture>());
+      final manifest = (fixture! as PluginPackageFixture).manifestJson();
+      final app = validateManifest(manifest);
+      expect(app.errors, isEmpty, reason: 'the app rejected the manifest');
+      expect(app.manifest, isNotNull);
+      // SDK half: the same manifest through the built SDK's `validate`
+      // command in a node child process (as sdk_interop_test does). A
+      // missing build fails, it never skips.
+      final root = _repoRoot();
+      expect(
+        File('${root.path}/packages/plugin_sdk/dist/cli.js').existsSync(),
+        isTrue,
+        reason:
+            'packages/plugin_sdk/dist/cli.js is missing: run '
+            '`npm --prefix packages/plugin_sdk ci`',
+      );
+      final tmp = Directory.systemTemp.createTempSync('golpo-secret-sdk-');
+      addTearDown(() => tmp.deleteSync(recursive: true));
+      File('${tmp.path}/manifest.json').writeAsStringSync(jsonEncode(manifest));
+      final sdk = await Process.run('node', [
+        '${root.path}/packages/plugin_sdk/bin/golpo-plugin.js',
+        'validate',
+        tmp.path,
+      ]);
+      expect(
+        sdk.exitCode,
+        0,
+        reason: 'the SDK rejected the manifest: ${sdk.stdout}${sdk.stderr}',
+      );
+    })
+    ..define('the SDK types make its use a compile error naming API 1.1', (
+      ctx,
+      args,
+    ) {
+      // Compile-time half: the SDK's type fixture for a plugin declaring 1.0
+      // that calls host.settings.secret. scripts/test-types.mjs (part of the
+      // SDK's `npm test` and `make check`) requires this fixture and checks
+      // that the error it marks is really produced.
+      final root = _repoRoot();
+      const dir = 'packages/plugin_sdk/test-types/wrong-shape/settings-secret';
+      final grants = File('${root.path}/$dir/grants.d.ts').readAsStringSync();
+      expect(grants, contains("apiVersion: '1.0'"));
+      final plugin = File('${root.path}/$dir/plugin.ts').readAsStringSync();
+      expect(plugin, contains('host.settings.secret('));
+      expect(
+        plugin,
+        contains('// @wrong: NotInApiMinor<"secret", "1.1", "1.0">'),
+      );
+      final script = File(
+        '${root.path}/packages/plugin_sdk/scripts/test-types.mjs',
+      ).readAsStringSync();
+      expect(
+        RegExp(
+          r'REQUIRED_WRONG = \[[^\]]*'
+          "'settings-secret'",
+        ).hasMatch(script),
+        isTrue,
+        reason: 'test-types.mjs no longer requires the settings-secret fixture',
+      );
+    })
     ..define('a plugin declaring apiVersion {string}', (ctx, args) {
       expect(ctx['runtime'], isNull, reason: 'the plugin is already loaded');
       final parsed = ApiVersion.tryParse(args[0]! as String);
