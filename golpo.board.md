@@ -582,6 +582,8 @@ agents:
   ref-729: { model: sonnet, role: builder }
   ref-120: { model: sonnet, role: builder }
   plg-512: { model: sonnet, role: builder }
+  plg-122: { model: sonnet, role: builder }
+  ref-413: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6945,25 +6947,28 @@ Log:
 - 2026-12-18T23:35:09Z plg-511: done
 
 ### PLG-512 Document first-party key custody by the owner, the manual owner-started signing workflow, key rotation, revocation-list releases and the App Store / Play pre-submission checklist in `packages/golpo_plugin_host/doc/trust-and-policy.md`, with a check script
-status: doing
+status: done
 agent: plg-512
-lease: 2026-12-24T07:24:42Z
 depends: PLG-502, PLG-503
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
-updated: 2026-12-24T06:39:42Z
+updated: 2026-12-24T06:59:32Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `dart run tool/check_trust_doc.dart` in packages/golpo_plugin_host passes, finding every file in assets/trust/ and every design D11 policy point named in the doc
-- [ ] `make check` passes
+- [x] `dart run tool/check_trust_doc.dart` in packages/golpo_plugin_host passes, finding every file in assets/trust/ and every design D11 policy point named in the doc
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T06:19:05Z plg-512: claimed
 - 2026-12-24T06:19:09Z plg-512: heartbeat
 - 2026-12-24T06:39:42Z plg-512: heartbeat
+- 2026-12-24T06:59:32Z plg-512: checked acceptance item 1
+- 2026-12-24T06:59:32Z plg-512: checked acceptance item 2
+- 2026-12-24T06:59:32Z plg-512: trust-and-policy doc, check_trust_doc.dart and tests; gate green
+- 2026-12-24T06:59:32Z plg-512: done
 
 ### PLG-513 Turn the non-UI @plugin-management steps green
 status: done
@@ -10839,17 +10844,24 @@ Log:
 - 2026-12-10T22:25:58Z ref-412: done
 
 ### REF-413 Serve the development-signed reference plugin package at `/plugins/org.golpo.mockstore.golpo` and its unpacked form under `/plugins/org.golpo.mockstore/` for link installs (no registry in v1)
-status: backlog
+status: doing
+agent: ref-413
+lease: 2026-12-24T07:34:28Z
 depends: REF-412, REF-109, REF-119, PLG-515
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock store (`tools/mock-store/`)
+updated: 2026-12-24T06:49:28Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- packages fetches both forms and `npx golpo-plugin verify` accepts each
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T06:49:27Z ref-413: claimed
+- 2026-12-24T06:49:28Z ref-413: heartbeat
 
 ### REF-414 Add the compile-time `GOLPO_DEV_HOSTS` name list, configured addresses and development-CA trust to the Dart secure HTTP client in `golpo_plugin_host` (design D9; no development registry key), compiled out of release builds
 status: backlog
@@ -16453,10 +16465,14 @@ Log:
 - 2026-12-24T06:25:06Z ref-729: done
 
 ### PLG-122 Refuse plugin ids ending in .setting
-status: backlog
+status: doing
+agent: plg-122
+lease: 2026-12-24T07:34:23Z
 group: add-plugin-runtime
-updated: 2026-12-24T06:48:13Z
+updated: 2026-12-24T06:49:23Z
 
 Log:
 - 2026-12-24T06:48:13Z lead: added by lead
+- 2026-12-24T06:49:19Z plg-122: claimed
+- 2026-12-24T06:49:23Z plg-122: heartbeat
 
