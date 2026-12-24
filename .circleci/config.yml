@@ -342,9 +342,13 @@ jobs:
           name: Warm the npm cache for the offline template install
           command: runuser -u golpo -- env HOME=/home/golpo sh tools/ci/warm-npm-cache.sh
       - run:
-          name: Walkthrough and tutorial runners
+          name: Walkthrough runner
           no_output_timeout: 10m
-          command: runuser -u golpo -- env HOME=/home/golpo sh -c 'npm --prefix packages/plugin_sdk run test:walkthrough && npm --prefix packages/plugin_sdk run test:tutorial'
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run test:walkthrough
+      - run:
+          name: Tutorial runner
+          no_output_timeout: 10m
+          command: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run test:tutorial
       - run:
           name: Pack check (offline)
           no_output_timeout: 10m
