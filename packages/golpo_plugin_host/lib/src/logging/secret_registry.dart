@@ -81,6 +81,15 @@ final class InMemorySecretRegistry implements SecretRegistry {
     final trimmed = text.trim();
     if (trimmed != text && secretEligible(trimmed)) forms.add(trimmed);
     forms.addAll(_jsonLeaves(text));
+    // A plugin can hex-encode its own key before logging it, so the hex of the
+    // value's UTF-8 bytes is hidden too, in both letter cases.
+    if (secretEligible(text)) {
+      final bytes = utf8.encode(text);
+      for (final upper in const [false, true]) {
+        final hex = _hex(bytes, upper: upper);
+        if (secretEligible(hex)) forms.add(hex);
+      }
+    }
     _put(pluginId, 's\u0000$text', forms);
   }
 

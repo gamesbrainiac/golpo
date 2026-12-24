@@ -196,7 +196,7 @@ void main() {
     });
   });
 
-  group('known limit', () {
+  group('a key the plugin encodes itself', () {
     test(
       'a plugin that hex-encodes a key itself and logs the result is hidden',
       () async {
@@ -205,12 +205,6 @@ void main() {
         final text = _entryTexts(await lab.logs.export(leakPluginId));
         expect(_scan.findInText(text), isEmpty, reason: text);
       },
-      skip:
-          'FINDING: log redaction by value registers a secret as it is, '
-          'percent-encoded and in base64, but not in hex (only content keys '
-          'registered with addBytes get hex). A plugin that writes its own '
-          'key in hex and logs it is not scrubbed. No host path hex-encodes a '
-          'key and the first-party plugins never do; left for the lead.',
     );
   });
 
