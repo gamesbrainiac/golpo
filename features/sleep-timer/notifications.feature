@@ -4,7 +4,6 @@ Feature: Sleep timer notifications
   with the actions "Add 10 min" and "Turn off"; iOS posts a notification when the
   timer has paused playback. Neither shows while the notification type is off.
 
-  @wip @PLY-410
   Scenario: Android countdown appears
     Given the platform is Android
     And a timer is running
@@ -12,21 +11,18 @@ Feature: Sleep timer notifications
     When 5 minutes remain on the timer
     Then a countdown notification shows "5 minutes left" with "Add 10 min" and "Turn off"
 
-  @wip @PLY-410
   Scenario: Add 10 min from the background
     Given the countdown notification is shown
     And the app is in the background
     When the user taps the notification action "Add 10 min"
     Then the timer gains 10 minutes, any fade is cancelled and the countdown updates
 
-  @wip @PLY-410
   Scenario: Turn off from the background
     Given the countdown notification is shown
     And the screen is locked
     When the user taps the notification action "Turn off"
     Then the timer is cancelled, the notification goes away and playback continues
 
-  @wip @PLY-410
   Scenario: Notification ends with the timer
     Given the countdown notification is shown
     When the timer fires

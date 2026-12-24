@@ -104,16 +104,37 @@ StreamSubscription<LocalNotificationTap> routeNotificationTaps(
   unawaited(() async {
     try {
       final launch = await notifier.launchTap();
-      if (launch != null) await _route(ref, router, linkOfTap(launch));
+      if (launch != null && !handledOutsideRouting(launch)) {
+        await _route(ref, router, linkOfTap(launch));
+      } else if (launch?.payload == sleepTimerNotificationPayload) {
+        showPlayerRoute(router);
+      }
     } on Object catch (error) {
       // No plugin in host tests; nothing to route.
       debugPrint('Notification launch tap not read: ${error.runtimeType}');
     }
   }());
-  return notifier.taps.listen(
-    (tap) => unawaited(_route(ref, router, linkOfTap(tap))),
-  );
+  return notifier.taps.listen((tap) {
+    if (handledOutsideRouting(tap)) {
+      // The sleep timer's own buttons run in the background and never
+      // navigate; a tap on its body opens the player.
+      if (tap.payload == sleepTimerNotificationPayload &&
+          !tap.inBackground &&
+          !isSleepTimerActionId(tap.actionId)) {
+        showPlayerRoute(router);
+      }
+      return;
+    }
+    unawaited(_route(ref, router, linkOfTap(tap)));
+  });
 }
+
+/// Whether [tap] belongs to the sleep timer: a button that is handled in the
+/// background (never a link, never a route) or the notification's body.
+bool handledOutsideRouting(LocalNotificationTap tap) =>
+    tap.inBackground ||
+    isSleepTimerActionId(tap.actionId) ||
+    tap.payload == sleepTimerNotificationPayload;
 
 /// Opens what a link asks for on [router]. A null link, an unknown plugin or
 /// book, or any failure lands on the Downloads tab. Never throws.

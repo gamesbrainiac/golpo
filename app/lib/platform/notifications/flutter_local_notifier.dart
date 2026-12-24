@@ -1,9 +1,42 @@
 import 'dart:async';
+import 'dart:isolate';
+import 'dart:ui' show IsolateNameServer;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as fln;
 import 'package:golpo_core/golpo_core.dart';
+
+/// The name the main isolate registers its port under, so the background
+/// isolate the plugin starts for a button that does not open the app can
+/// hand the tap back.
+const String notificationBackgroundPortName = 'golpo/notification-actions';
+
+/// The plugin's entry point for a tap on a button with
+/// `showsUserInterface: false` ([LocalNotificationAction.opensApp] false):
+/// Android starts it in a separate isolate with no app state. It only hands
+/// the button's id to the main isolate, which owns the timer and the audio
+/// handler. With no main isolate (the process was killed) there is nothing to
+/// act on and the tap is dropped; the plugin has already removed the
+/// notification.
+@pragma('vm:entry-point')
+void notificationBackgroundResponse(fln.NotificationResponse response) {
+  if (response.notificationResponseType ==
+      fln.NotificationResponseType.notificationDismissed) {
+    return;
+  }
+  IsolateNameServer.lookupPortByName(notificationBackgroundPortName)
+      ?.send(<String?>[response.actionId, response.payload]);
+}
+
+/// The Android button for [action]: one that does not open the app is
+/// handled by [notificationBackgroundResponse].
+fln.AndroidNotificationAction androidActionOf(LocalNotificationAction action) =>
+    fln.AndroidNotificationAction(
+      action.id,
+      action.label,
+      showsUserInterface: action.opensApp,
+    );
 
 /// golpo_core's [LocalNotifier] on `flutter_local_notifications` (add-playback
 /// task 4.9). The only file that names the plugin's types.
@@ -35,6 +68,30 @@ final class FlutterLocalNotifier implements LocalNotifier {
   bool get _ios => _platform == TargetPlatform.iOS;
 
   final _taps = StreamController<LocalNotificationTap>.broadcast();
+  ReceivePort? _backgroundPort;
+
+  // Android only: receives the buttons handled in the background.
+  void _listenForBackgroundActions() {
+    if (!_android || _backgroundPort != null) return;
+    final port = _backgroundPort = ReceivePort();
+    IsolateNameServer.removePortNameMapping(notificationBackgroundPortName);
+    IsolateNameServer.registerPortWithName(
+      port.sendPort,
+      notificationBackgroundPortName,
+    );
+    port.listen((Object? message) {
+      if (message is! List || message.length != 2) return;
+      final id = message[0];
+      final payload = message[1];
+      _taps.add(
+        LocalNotificationTap(
+          actionId: id is String ? id : null,
+          payload: payload is String ? payload : null,
+          inBackground: true,
+        ),
+      );
+    });
+  }
 
   void _onResponse(fln.NotificationResponse response) {
     // A dismissal is not a tap.
@@ -50,17 +107,21 @@ final class FlutterLocalNotifier implements LocalNotifier {
     );
   }
 
-  Future<void> _init() => _initialised ??= _plugin.initialize(
-    onDidReceiveNotificationResponse: _onResponse,
-    settings: const fln.InitializationSettings(
-      android: fln.AndroidInitializationSettings(androidIcon),
-      iOS: fln.DarwinInitializationSettings(
-        requestAlertPermission: false,
-        requestSoundPermission: false,
-        requestBadgePermission: false,
-      ),
-    ),
-  );
+  Future<void> _init() => _initialised ??= _plugin
+      .initialize(
+        onDidReceiveNotificationResponse: _onResponse,
+        onDidReceiveBackgroundNotificationResponse:
+            notificationBackgroundResponse,
+        settings: const fln.InitializationSettings(
+          android: fln.AndroidInitializationSettings(androidIcon),
+          iOS: fln.DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestSoundPermission: false,
+            requestBadgePermission: false,
+          ),
+        ),
+      )
+      .then((_) => _listenForBackgroundActions());
 
   @override
   Future<void> ensureChannel(LocalNotificationChannel channel) async {
@@ -158,14 +219,7 @@ final class FlutterLocalNotifier implements LocalNotifier {
               : fln.Priority.defaultPriority,
           ongoing: notification.ongoing,
           onlyAlertOnce: true,
-          actions: [
-            for (final a in notification.actions)
-              fln.AndroidNotificationAction(
-                a.id,
-                a.label,
-                showsUserInterface: true,
-              ),
-          ],
+          actions: [for (final a in notification.actions) androidActionOf(a)],
         ),
         iOS: const fln.DarwinNotificationDetails(presentSound: false),
       ),

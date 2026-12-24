@@ -440,6 +440,23 @@ final class SleepTimer {
     return true;
   }
 
+  /// Adds [add] to a running timer, whenever it is (the countdown
+  /// notification's "Add 10 min"; [extend] is limited to the last minute).
+  /// Any fade is cancelled at once and starts again over the last 30 seconds
+  /// of the longer timer; an end-of-chapter timer turns into a duration
+  /// timer. Returns false, changing nothing, when no timer runs, when
+  /// [add] is not positive or when the result would pass the longest custom
+  /// timer ([maxCustomSleepMinutes]).
+  bool addTime(Duration add) {
+    if (_disposed || !_state.isRunning || add <= Duration.zero) return false;
+    if (_remainingNow() + add >
+        const Duration(minutes: maxCustomSleepMinutes)) {
+      return false;
+    }
+    _extendRunning(add);
+    return true;
+  }
+
   void _extendRunning(Duration add) {
     final wasCounting = _countingSince != null;
     final left = _remainingNow() + add;

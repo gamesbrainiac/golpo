@@ -112,6 +112,13 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON"/>
             </intent-filter>
         </receiver>
+        <!-- Sleep timer notification buttons that do not open the app
+             (PLY-410): flutter_local_notifications delivers them to this
+             receiver, which hands them to the app's Dart code. Not exported:
+             only this app's own PendingIntents reach it. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver"
+            android:exported="false"/>
         <!-- Background downloads (SRD-316, design D13): WorkManager's own
              foreground service, merged with the dataSync type the transfer
              workers ask for. Not exported, no intent filter; the workers are

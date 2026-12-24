@@ -62,8 +62,14 @@ final class FakeLocalNotifier implements LocalNotifier {
   int launchReads = 0;
 
   /// Simulates a tap while the app runs.
-  void tap({String? payload, String? actionId}) =>
-      _taps.add(LocalNotificationTap(payload: payload, actionId: actionId));
+  void tap({String? payload, String? actionId, bool inBackground = false}) =>
+      _taps.add(
+        LocalNotificationTap(
+          payload: payload,
+          actionId: actionId,
+          inBackground: inBackground,
+        ),
+      );
 
   @override
   Stream<LocalNotificationTap> get taps => _taps.stream;

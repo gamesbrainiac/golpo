@@ -42,13 +42,23 @@ final class LocalNotificationChannel {
 /// A button on a notification.
 final class LocalNotificationAction {
   /// Creates an action.
-  const LocalNotificationAction({required this.id, required this.label});
+  const LocalNotificationAction({
+    required this.id,
+    required this.label,
+    this.opensApp = true,
+  });
 
   /// What the app is told when the action is tapped.
   final String id;
 
   /// The button's text.
   final String label;
+
+  /// Whether a tap brings the app to the front (the default). False: the
+  /// action is handled in the background, the app stays where it is, and it
+  /// arrives on [LocalNotifier.taps] with [LocalNotificationTap.inBackground]
+  /// set, so a link router must not act on it.
+  final bool opensApp;
 }
 
 /// A notification. Text is plain: it is never parsed as markup, so nothing a
@@ -93,7 +103,11 @@ final class LocalNotification {
 /// the operating system: treat them as untrusted input.
 final class LocalNotificationTap {
   /// Creates a tap.
-  const LocalNotificationTap({this.payload, this.actionId});
+  const LocalNotificationTap({
+    this.payload,
+    this.actionId,
+    this.inBackground = false,
+  });
 
   /// The notification's [LocalNotification.payload].
   final String? payload;
@@ -101,6 +115,11 @@ final class LocalNotificationTap {
   /// The tapped button's [LocalNotificationAction.id]; null or empty for a
   /// tap on the notification's body.
   final String? actionId;
+
+  /// Whether this is a button that opted out of opening the app
+  /// ([LocalNotificationAction.opensApp] false). It is handled where it
+  /// arrives and never navigates anywhere.
+  final bool inBackground;
 }
 
 /// The platform's local notifications.

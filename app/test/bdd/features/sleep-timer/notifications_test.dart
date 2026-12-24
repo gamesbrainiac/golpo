@@ -46,7 +46,7 @@ void main() {
         'Add 10 min',
         'Turn off',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Add 10 min from the background''', (tester) async {
       await theCountdownNotificationIsShown(tester);
       await theAppIsInTheBackground(tester);
@@ -55,7 +55,7 @@ void main() {
         tester,
         10,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Turn off from the background''', (tester) async {
       await theCountdownNotificationIsShown(tester);
       await theScreenIsLocked(tester);
@@ -63,12 +63,12 @@ void main() {
       await theTimerIsCancelledTheNotificationGoesAwayAndPlaybackContinues(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Notification ends with the timer''', (tester) async {
       await theCountdownNotificationIsShown(tester);
       await theTimerFires(tester);
       await theCountdownNotificationIsRemoved(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''iOS notified after the pause''', (tester) async {
       await theAppRunsOnIos(tester);
       await theSleepTimerNotificationTypeIsOn(tester);

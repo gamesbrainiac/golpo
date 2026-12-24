@@ -118,6 +118,7 @@ export 'playback/position_saver.dart';
 export 'playback/shake_source.dart';
 export 'playback/skip_interval.dart';
 export 'playback/sleep_timer.dart';
+export 'playback/sleep_timer_countdown.dart';
 export 'playback/sleep_timer_notifications.dart';
 export 'playback/sleep_timer_window.dart';
 export 'playback/smart_rewind_policy.dart';
