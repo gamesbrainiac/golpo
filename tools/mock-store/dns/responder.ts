@@ -14,6 +14,9 @@ export const DEV_NAMES: readonly string[] = [
   'dn720001.ca.archive.org',
 ];
 
+/** The one name answered unless the fixture names are asked for (MOCK_STORE_DNS_FIXTURES=1). */
+export const STORE_NAME = 'mock-store.golpo.test';
+
 export const TTL_SECONDS = 30;
 const MAX_QUERY_BYTES = 512;
 const HEADER_BYTES = 12;

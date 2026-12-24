@@ -618,10 +618,12 @@ here is 8443).
 ### Emulator set-up (task 4.21)
 
 The emulator reaches the store as `mock-store.golpo.test` (port 443, the only port the app uses). A small Node
-DNS responder (`tools/mock-store/dns/`, plain Node, no podman, no dependency) answers that name, and only the
-fixed development names (`mock-store.golpo.test`, plus `librivox.org`, `archive.org` and `dn720001.ca.archive.org`
-for the fixtures build), with `10.0.2.2`. Every other name is refused: it never forwards or recurses. A test
-keeps its list equal to `devHostNames` in `dev_hosts.dart`.
+DNS responder (`tools/mock-store/dns/`, plain Node, no podman, no dependency) answers that name with `10.0.2.2`.
+With `MOCK_STORE_DNS_FIXTURES=1` it also answers the fixture names (`librivox.org`, `archive.org` and
+`dn720001.ca.archive.org`) for the fixtures build; that is off by default, so the real LibriVox plugin is not
+pointed at this machine by accident. Every other name is refused: it never forwards or recurses, so while the
+emulator uses only this DNS server, nothing else on the internet resolves. A test keeps the full list equal to
+`devHostNames` in `dev_hosts.dart`.
 
 ```sh
 sh tools/mock-store/pki/gen.sh                  # once per machine
