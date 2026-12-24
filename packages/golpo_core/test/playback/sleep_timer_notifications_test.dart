@@ -115,4 +115,10 @@ final class _Broken implements LocalNotifier {
   @override
   Future<void> show(LocalNotification notification) =>
       Future.error(StateError('x'));
+
+  @override
+  Stream<LocalNotificationTap> get taps => const Stream.empty();
+
+  @override
+  Future<LocalNotificationTap?> launchTap() async => null;
 }

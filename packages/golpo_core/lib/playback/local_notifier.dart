@@ -87,6 +87,22 @@ final class LocalNotification {
   final String? payload;
 }
 
+/// The user tapped a notification or one of its buttons.
+///
+/// Both values are text this app posted earlier, but they come back through
+/// the operating system: treat them as untrusted input.
+final class LocalNotificationTap {
+  /// Creates a tap.
+  const LocalNotificationTap({this.payload, this.actionId});
+
+  /// The notification's [LocalNotification.payload].
+  final String? payload;
+
+  /// The tapped button's [LocalNotificationAction.id]; null or empty for a
+  /// tap on the notification's body.
+  final String? actionId;
+}
+
 /// The platform's local notifications.
 ///
 /// Implementations never prompt by themselves: [requestPermission] is the
@@ -108,4 +124,14 @@ abstract interface class LocalNotifier {
 
   /// Removes the notification with [id]; nothing happens when there is none.
   Future<void> cancel(int id);
+
+  /// Taps on notifications and their buttons while the app runs. Nothing is
+  /// delivered until [launchTap] has been called once (that is what makes the
+  /// platform start reporting taps).
+  Stream<LocalNotificationTap> get taps;
+
+  /// The tap that started the app, if the app was started by one; call once
+  /// at start. Never prompts. Completes with null where there are no
+  /// notifications.
+  Future<LocalNotificationTap?> launchTap();
 }

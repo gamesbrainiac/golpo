@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart'
     as fln;
@@ -32,7 +34,24 @@ final class FlutterLocalNotifier implements LocalNotifier {
   bool get _android => _platform == TargetPlatform.android;
   bool get _ios => _platform == TargetPlatform.iOS;
 
+  final _taps = StreamController<LocalNotificationTap>.broadcast();
+
+  void _onResponse(fln.NotificationResponse response) {
+    // A dismissal is not a tap.
+    if (response.notificationResponseType ==
+        fln.NotificationResponseType.notificationDismissed) {
+      return;
+    }
+    _taps.add(
+      LocalNotificationTap(
+        payload: response.payload,
+        actionId: response.actionId,
+      ),
+    );
+  }
+
   Future<void> _init() => _initialised ??= _plugin.initialize(
+    onDidReceiveNotificationResponse: _onResponse,
     settings: const fln.InitializationSettings(
       android: fln.AndroidInitializationSettings(androidIcon),
       iOS: fln.DarwinInitializationSettings(
@@ -141,7 +160,11 @@ final class FlutterLocalNotifier implements LocalNotifier {
           onlyAlertOnce: true,
           actions: [
             for (final a in notification.actions)
-              fln.AndroidNotificationAction(a.id, a.label),
+              fln.AndroidNotificationAction(
+                a.id,
+                a.label,
+                showsUserInterface: true,
+              ),
           ],
         ),
         iOS: const fln.DarwinNotificationDetails(presentSound: false),
@@ -154,5 +177,25 @@ final class FlutterLocalNotifier implements LocalNotifier {
     if (!_android && !_ios) return;
     await _init();
     await _plugin.cancel(id: id);
+  }
+
+  @override
+  Stream<LocalNotificationTap> get taps => _taps.stream;
+
+  @override
+  Future<LocalNotificationTap?> launchTap() async {
+    if (!_android && !_ios) return null;
+    await _init();
+    final details = await _plugin.getNotificationAppLaunchDetails();
+    final response = details?.notificationResponse;
+    if (details == null ||
+        !details.didNotificationLaunchApp ||
+        response == null) {
+      return null;
+    }
+    return LocalNotificationTap(
+      payload: response.payload,
+      actionId: response.actionId,
+    );
   }
 }

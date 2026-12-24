@@ -9,6 +9,7 @@ import 'package:golpo/features/downloads/downloads_providers.dart';
 import 'package:golpo/features/downloads/downloads_row.dart';
 import 'package:golpo/features/downloads/downloads_storage_footer.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
+import 'package:golpo/features/downloads/notifications_off_hint.dart';
 import 'package:golpo/features/downloads/pending_download_row.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -191,6 +192,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen>
     return PlaceholderScreen(
       title: DownloadsText.screenTitle,
       children: [
+        const NotificationsOffHint(),
         Expanded(
           child: rows == null
               ? const SizedBox.shrink()

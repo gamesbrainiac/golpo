@@ -1,6 +1,8 @@
 /// A scripted [LocalNotifier].
 library;
 
+import 'dart:async';
+
 import '../local_notifier.dart';
 import '../notification_permission.dart';
 
@@ -50,4 +52,25 @@ final class FakeLocalNotifier implements LocalNotifier {
 
   @override
   Future<void> cancel(int id) async => active.remove(id);
+
+  final _taps = StreamController<LocalNotificationTap>.broadcast(sync: true);
+
+  /// The tap that "started the app"; set before the app starts.
+  LocalNotificationTap? launch;
+
+  /// How many times [launchTap] was called.
+  int launchReads = 0;
+
+  /// Simulates a tap while the app runs.
+  void tap({String? payload, String? actionId}) =>
+      _taps.add(LocalNotificationTap(payload: payload, actionId: actionId));
+
+  @override
+  Stream<LocalNotificationTap> get taps => _taps.stream;
+
+  @override
+  Future<LocalNotificationTap?> launchTap() async {
+    launchReads++;
+    return launch;
+  }
 }

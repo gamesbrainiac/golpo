@@ -10,6 +10,10 @@ import 'package:golpo_core/golpo_core.dart';
 abstract final class DownloadsText {
   static const screenTitle = 'Downloads';
 
+  /// The hint shown when the system blocks notifications, and its link.
+  static const notificationsOff = 'Notifications are off.';
+  static const notificationsOffLink = 'Open system settings';
+
   // Section headings, in screen order.
   static const pendingHeading = 'Waiting for confirmation';
   static const activeHeading = 'Active';

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/downloads/notification_routing.dart';
 import 'package:golpo/features/library/import/import_announcements.dart';
 import 'package:golpo/features/library/import/incoming_files_hook.dart';
 import 'package:golpo/features/library/import/watched_folder_hook.dart';
@@ -32,16 +33,19 @@ class _GolpoAppState extends ConsumerState<GolpoApp> {
   );
 
   StreamSubscription<void>? _notificationTaps;
+  StreamSubscription<void>? _linkTaps;
 
   @override
   void initState() {
     super.initState();
     _notificationTaps = openPlayerOnNotificationTaps(ref, _router);
+    _linkTaps = routeNotificationTaps(ref, _router);
   }
 
   @override
   void dispose() {
     unawaited(_notificationTaps?.cancel());
+    unawaited(_linkTaps?.cancel());
     _router.dispose();
     super.dispose();
   }
