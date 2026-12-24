@@ -10100,38 +10100,50 @@ Log:
 - 2026-12-10T20:43:49Z ref-119: done
 
 ### REF-120 Extend the sdk-interop CI job so unpacked directories from the SDK validate in the Dart installer and fixtures from `tools/plugin-fixtures/` verify in the SDK
-status: doing
+status: done
 agent: ref-120
-lease: 2026-12-24T07:24:55Z
 depends: REF-119, REF-116, PLG-115
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, plugin sdk (`packages/plugin_sdk/`)
-updated: 2026-12-24T06:39:55Z
+updated: 2026-12-24T07:00:01Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] the sdk-interop CI job passes both directions for the unpacked form
-- [ ] `make check` passes
+- [x] the sdk-interop CI job passes both directions for the unpacked form
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T06:18:48Z ref-120: claimed
 - 2026-12-24T06:19:08Z ref-120: heartbeat
 - 2026-12-24T06:39:55Z ref-120: heartbeat
+- 2026-12-24T07:00:00Z ref-120: checked acceptance item 1
+- 2026-12-24T07:00:00Z ref-120: checked acceptance item 2
+- 2026-12-24T07:00:00Z ref-120: unpacked SDK interop both directions as Dart test sdk_interop_unpacked_test.dart (8ca4cc09); gate green
+- 2026-12-24T07:00:01Z ref-120: done
 
 ### REF-121 Turn the unpacked @plugin-sdk step definitions green
-status: backlog
+status: done
+agent: ref-120
 depends: REF-119, REF-120
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-24T07:00:07Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every unpacked @plugin-sdk scenario green
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, every unpacked @plugin-sdk scenario green
+- [x] `make check` passes
+
+Log:
+- 2026-12-24T07:00:01Z ref-120: claimed
+- 2026-12-24T07:00:06Z ref-120: checked acceptance item 1
+- 2026-12-24T07:00:06Z ref-120: checked acceptance item 2
+- 2026-12-24T07:00:07Z ref-120: no change needed: unpacked.feature has no @wip, 3 scenarios green in gate (ref-120-gate-2.log), steps real
+- 2026-12-24T07:00:07Z ref-120: done
 
 ### REF-201 Write `features/plugin-librivox/*.feature` mirroring every plugin-librivox spec scenario except the journey (tagged `@plugin-librivox`) with failing step definitions on the SDK harness
 status: done
