@@ -595,6 +595,7 @@ agents:
   dbr-603: { model: opus, role: builder }
   ref-514: { model: sonnet, role: builder }
   dbr-604: { model: sonnet, role: builder }
+  ref-602: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -11452,17 +11453,28 @@ Log:
 - 2026-12-17T13:37:00Z ref-601: done
 
 ### REF-602 Add `.github/workflows/reference-plugins.yml` jobs for the SDK, plugins and mock-store stages with podman build, run, health wait and log upload on failure
-status: backlog
+status: done
+agent: ref-602
 depends: REF-601, REF-416, REF-208, REF-307
 group: add-reference-plugins
 priority: low
 tags: model:haiku, end-to-end journeys in ci
+updated: 2026-12-24T20:46:59Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.2. Model tier: haiku.
 
 Acceptance:
-- [ ] the workflow runs on a branch and the mock-store job shows podman commands and a green health check
-- [ ] `make check` passes
+- [x] the workflow runs on a branch and the mock-store job shows podman commands and a green health check
+- [x] `make check` passes
+
+Log:
+- 2026-12-24T20:11:15Z ref-602: claimed
+- 2026-12-24T20:11:18Z ref-602: heartbeat
+- 2026-12-24T20:32:28Z ref-602: heartbeat
+- 2026-12-24T20:46:58Z ref-602: checked acceptance item 1
+- 2026-12-24T20:46:58Z ref-602: checked acceptance item 2
+- 2026-12-24T20:46:59Z ref-602: reference-plugins workflow: sdk + plugins jobs, mock-store jobs moved in; gate green
+- 2026-12-24T20:46:59Z ref-602: done
 
 ### REF-603 Add the mock store's fixtures mode serving recorded LibriVox and archive responses plus short MP3s over TLS for `librivox.org` and the archive host names
 status: backlog
