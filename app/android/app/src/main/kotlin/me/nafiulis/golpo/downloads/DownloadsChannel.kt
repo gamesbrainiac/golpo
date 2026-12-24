@@ -122,11 +122,7 @@ class DownloadsChannel private constructor(private val context: Context) :
         TransferHub.silence(id)
         work.cancelUniqueWork(nameOf(id)).result.get()
         waitStopped(id)
-        TransferSpecStore(context).delete(id)
-        if (deletePart) {
-            val (entryId, ordinal) = splitId(id)!!
-            TransferWorker.stagingDirectory(context).partFile(entryId, ordinal).delete()
-        }
+        forgetStopped(TransferSpecStore(context), TransferWorker.stagingDirectory(context), id, deletePart)
         return null
     }
 

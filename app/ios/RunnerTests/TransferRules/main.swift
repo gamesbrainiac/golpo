@@ -192,6 +192,8 @@ journal.remove("entry-1/0")
 expect(TransferJournal(directory: journalDir).records.isEmpty, "journal removal persisted")
 expect(journal.segmentFile("entry-1/0").lastPathComponent == "entry-1-0.seg", "segment name")
 
+checkJournalNeverStoresAUrl(scratch: scratch, expect: expect)
+
 // MARK: Hop audit
 
 func audit(_ hops: [HopFact], vetted: [String] = []) -> HopVerdict {

@@ -16,7 +16,6 @@ Feature: Files whose address carries a secret
     When that URL redirects to "nexus-2.weur.tb-cdn.st"
     Then the hop is followed
 
-  @wip @DBR-206
   Scenario: Link gone after hand-off
     Given a download manager with a fake transfer engine
     And a download whose file URLs carry a token
@@ -25,7 +24,6 @@ Feature: Files whose address carries a secret
     And no URL of it remains in the Android request store
     And no URL of it remains in the iOS journal
 
-  @wip @DBR-206
   Scenario: Link gone after cancel and plugin removal
     Given a download manager with a fake transfer engine
     And a download whose file URLs carry a token

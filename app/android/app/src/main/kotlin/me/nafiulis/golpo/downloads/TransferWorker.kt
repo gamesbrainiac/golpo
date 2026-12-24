@@ -97,6 +97,64 @@ object TransferHub {
     }
 }
 
+/** What [runStored] found. */
+internal sealed interface StoredRun {
+    /** No readable stored request (its file, if any, is deleted). */
+    object Missing : StoredRun
+
+    class Ended(val event: NativeEvent) : StoredRun
+}
+
+/**
+ * Runs the stored request of [id] with [run] and ends its life in the
+ * store (design D9 of add-librivox-debrid: a TorBox link carries the
+ * listener's key, so the request is deleted the moment its transfer ends):
+ * after a completion, after a failure of any kind, after an unexpected
+ * exception, and when the file cannot be read. Only a stop by the system
+ * (cancellation) keeps it: WorkManager runs the work again and resumes.
+ */
+internal suspend fun runStored(
+    id: String,
+    store: TransferSpecStore,
+    staging: StagingDirectory,
+    around: suspend (TransferSpec, suspend () -> StoredRun) -> StoredRun = { _, body -> body() },
+    run: suspend (TransferSpec) -> NativeEvent,
+): StoredRun {
+    val spec = store.load(id, staging)
+    if (spec == null) {
+        store.delete(id)
+        return StoredRun.Missing
+    }
+    // [around] is the worker's per-id lock: the delete happens inside it, so
+    // a restart of the same id (which waits for the lock to be free) saves
+    // its new request only after this one is gone, never before.
+    return around(spec) {
+        val event = try {
+            run(spec)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            store.delete(id)
+            throw e
+        }
+        // The request (with its headers) is not needed any more.
+        store.delete(id)
+        StoredRun.Ended(event)
+    }
+}
+
+/**
+ * Pause and cancel (the channel's `stop`): the stored request is deleted
+ * either way; the part file only on cancel.
+ */
+internal fun forgetStopped(store: TransferSpecStore, staging: StagingDirectory, id: String, deletePart: Boolean) {
+    store.delete(id)
+    if (deletePart) {
+        val (entryId, ordinal) = splitId(id)!!
+        staging.partFile(entryId, ordinal).delete()
+    }
+}
+
 /**
  * One file's transfer as WorkManager work (design D13): a [CoroutineWorker]
  * promoted to a foreground service of type `dataSync` with a progress
@@ -140,17 +198,17 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private suspend fun work(id: String): Result {
         val staging = stagingDirectory(applicationContext)
         val store = TransferSpecStore(applicationContext)
-        val spec = store.load(id, staging)
-        if (spec == null) {
-            val event = NativeEvent.Failed(FailureKind.unknown, "transfer details missing or unreadable")
-            TransferLog.i("$id: failed: ${event.detail}")
-            TransferHub.emit(id, event)
-            return Result.success(failedData(event.kind, event.detail))
-        }
-        title = spec.title
-        promote(null)
-        return TransferHub.exclusive(id) {
-            val transfer = RangeTransfer(
+        val run = runStored(
+            id,
+            store,
+            staging,
+            around = { spec, body ->
+                title = spec.title
+                promote(null)
+                TransferHub.exclusive(id, body)
+            },
+        ) { spec ->
+            RangeTransfer(
                 spec,
                 HopPolicy(SystemHostResolver),
                 PinnedTlsTransport,
@@ -159,19 +217,23 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     if (event is NativeEvent.Progress) progress(spec, event.bytesDone)
                 },
                 log = TransferLog::i,
-            )
-            val result = when (val event = transfer.run()) {
-                is NativeEvent.Completed -> Result.success(
-                    Data.Builder().putString(KEY_OUTCOME, OUTCOME_COMPLETED).putLong(KEY_BYTES, event.bytes).build(),
-                )
-                is NativeEvent.Failed -> Result.success(failedData(event.kind, event.detail))
-                else -> Result.success(failedData(FailureKind.unknown, "transfer ended without a result"))
-            }
-            // The request (with its headers) is not needed any more.
-            store.delete(id)
-            TransferLog.i("$id: worker done")
-            result
+            ).run()
         }
+        if (run !is StoredRun.Ended) {
+            val event = NativeEvent.Failed(FailureKind.unknown, "transfer details missing or unreadable")
+            TransferLog.i("$id: failed: ${event.detail}")
+            TransferHub.emit(id, event)
+            return Result.success(failedData(event.kind, event.detail))
+        }
+        val result = when (val event = run.event) {
+            is NativeEvent.Completed -> Result.success(
+                Data.Builder().putString(KEY_OUTCOME, OUTCOME_COMPLETED).putLong(KEY_BYTES, event.bytes).build(),
+            )
+            is NativeEvent.Failed -> Result.success(failedData(event.kind, event.detail))
+            else -> Result.success(failedData(FailureKind.unknown, "transfer ended without a result"))
+        }
+        TransferLog.i("$id: worker done")
+        return result
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo =

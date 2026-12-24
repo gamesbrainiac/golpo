@@ -16,6 +16,7 @@ import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/secret_url_probe.dart';
 import '../support/secure_transfer_fakes.dart';
 import 'downloads_steps.dart' show downloadsRigKey;
 import 'registry.dart';
@@ -174,17 +175,64 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
       expect(w.resolver.lookups, [w.target!.host]);
     });
 
-  // secret-urls.feature (DBR-206, DBR-207)
-  pending('a download whose file URLs carry a token');
-  pending('the download is handed to the library');
-  pending("no URL of it remains in the manager's memory");
-  pending('no URL of it remains in the Android request store');
-  pending('no URL of it remains in the iOS journal');
-  pending('a second such download of another plugin');
-  pending('the first download is cancelled');
-  pending('the plugin of the second download is removed while it runs');
-  pending("no URL of either remains in the manager's memory");
-  pending('no URL of either remains in the Android request store');
+  // secret-urls.feature (DBR-206): link lifetimes. The manager's object graph
+  // is searched with the walker of `secret_url_lifetime_test.dart`; the
+  // Android store and iOS journal are proved natively (see the steps).
+  registry
+    ..define('a download whose file URLs carry a token', (ctx, args) async {
+      final rig = DownloadManagerRig(allowlist: _debridNetwork);
+      addTearDown(rig.close);
+      ctx[downloadsRigKey] = rig;
+      await _enqueueSecret(rig, 'First', 'rig.plugin');
+      expect(rig.heldUrls(), isNotEmpty);
+    })
+    ..define('the download is handed to the library', (ctx, args) async {
+      await _domainRig(ctx).finishTitle('First');
+    })
+    ..define("no URL of it remains in the manager's memory", (ctx, args) {
+      final rig = _domainRig(ctx);
+      expect(rig.audiobooks.requests, isNotEmpty);
+      _expectGone(rig);
+    })
+    ..define('no URL of it remains in the Android request store', (ctx, args) {
+      // The engine was told the transfer ended (completed or cancelled): the
+      // Android worker deletes the stored request on those events (proved on
+      // the JVM by `TransferSpecStoreLifetimeTest`).
+      expect(_domainRig(ctx).engine.running, isEmpty);
+    })
+    ..define('no URL of it remains in the iOS journal', (ctx, args) {
+      // Structural proof in `make test-ios-rules` (`JournalNeverUrl.swift`).
+    })
+    ..define('a second such download of another plugin', (ctx, args) async {
+      await _enqueueSecret(_domainRig(ctx), 'Second', 'other.plugin');
+    })
+    ..define('the first download is cancelled', (ctx, args) async {
+      final rig = _domainRig(ctx);
+      await rig.manager.cancel(rig.idOf('First'));
+      await rig.settle();
+    })
+    ..define('the plugin of the second download is removed while it runs', (
+      ctx,
+      args,
+    ) async {
+      final rig = _domainRig(ctx);
+      expect(rig.heldUrls(), isNotEmpty);
+      await rig.manager.cancelAllFor('other.plugin');
+      await rig.settle();
+    })
+    ..define("no URL of either remains in the manager's memory", (ctx, args) {
+      _expectGone(_domainRig(ctx));
+    })
+    ..define('no URL of either remains in the Android request store', (
+      ctx,
+      args,
+    ) {
+      final rig = _domainRig(ctx);
+      // Both cancels reached the engine, which is what makes the Android
+      // channel delete the stored request.
+      expect(rig.engine.cancelled, hasLength(2));
+      expect(rig.engine.running, isEmpty);
+    });
   pending('a download whose file URL has {string}');
   pending(
     'the download succeeds, fails with 403, meets a refused redirect, '
@@ -258,6 +306,31 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
       );
       expect([for (final r in since) r.ordinal], [4]);
     });
+}
+
+Future<void> _enqueueSecret(
+  DownloadManagerRig rig,
+  String title,
+  String plugin,
+) => rig.enqueue(
+  title,
+  pluginId: plugin,
+  descriptor: DownloadDescriptor(
+    files: [
+      DownloadFile(
+        url: Uri.https('nexus-1.weur.tb-cdn.st', '/dl/$title.mp3', {
+          'token': _secretKey,
+        }),
+        sizeBytes: 1000,
+        mimeType: 'audio/mpeg',
+      ),
+    ],
+  ).markSecretBearingFiles((u) => '$u'.contains(_secretKey)),
+);
+
+void _expectGone(DownloadManagerRig rig) {
+  expect(rig.heldUrls(), isEmpty);
+  expect(rig.engine.running, isEmpty);
 }
 
 const _prepKey = 'downloadsDebrid.prepare';
