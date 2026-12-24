@@ -4,7 +4,6 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/consent_parts.dart';
