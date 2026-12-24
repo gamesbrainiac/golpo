@@ -43,13 +43,15 @@ final class ConsentRequest {
     required List<String> signInDomains,
     required this.usesSecureStorage,
     required this.settingsCount,
+    required List<String> secretSettingLabels,
     required this.sourceKind,
     required this.sourceOrigin,
     this.sourceRelease,
     this.update,
   }) : capabilities = List.unmodifiable(capabilities),
        networkDomains = List.unmodifiable(networkDomains),
-       signInDomains = List.unmodifiable(signInDomains);
+       signInDomains = List.unmodifiable(signInDomains),
+       secretSettingLabels = List.unmodifiable(secretSettingLabels);
 
   /// The request for a verified [manifest] of trust [trust], signed by
   /// [signer] (null: unsigned), from [source].
@@ -81,6 +83,11 @@ final class ConsentRequest {
     signInDomains: manifest.permissions.signInDomains,
     usesSecureStorage: manifest.permissions.secureStorage,
     settingsCount: manifest.settings.length,
+    secretSettingLabels: [
+      for (final s in manifest.settings)
+        if (s.type == SettingType.secret)
+          boundedDisplayText(s.label, ManifestLimits.settingLabelMaxLength),
+    ],
     sourceKind: source.kind,
     sourceOrigin: source.origin,
     sourceRelease: source is RepositoryPackageSource
@@ -119,6 +126,7 @@ final class ConsentRequest {
       signInDomains: base.signInDomains,
       usesSecureStorage: base.usesSecureStorage,
       settingsCount: base.settingsCount,
+      secretSettingLabels: base.secretSettingLabels,
       sourceKind: base.sourceKind,
       sourceOrigin: base.sourceOrigin,
       sourceRelease: base.sourceRelease,
@@ -173,6 +181,10 @@ final class ConsentRequest {
 
   /// How many settings the plugin declares.
   final int settingsCount;
+
+  /// The labels of the plugin's `secret` settings, in manifest order (labels
+  /// only: a secret's value is never part of a consent request).
+  final List<String> secretSettingLabels;
 
   /// Where the package came from.
   final InstallSourceKind sourceKind;

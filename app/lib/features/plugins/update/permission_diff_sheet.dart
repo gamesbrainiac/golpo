@@ -210,7 +210,8 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
                       children: added,
                     ),
                   ),
-                ] else if (removed.isEmpty)
+                ] else if (removed.isEmpty &&
+                    request.secretSettingLabels.isEmpty)
                   const ConsentLine(diffNothingNewLine),
                 if (removed.isNotEmpty) ...[
                   const ConsentHeading(diffRemovedHeading),
@@ -222,6 +223,7 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
                     ),
                   ),
                 ],
+                ConsentKeys(request.secretSettingLabels),
                 if (unchanged.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: GolpoSpacing.md),

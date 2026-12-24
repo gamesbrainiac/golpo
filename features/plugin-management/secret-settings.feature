@@ -46,7 +46,6 @@ Feature: Secret settings
     And the row is at least 44 pt tall
     And the row stays usable at 200% text size
 
-  @wip @DBR-303
   Scenario: Consent lists secret settings
     Given a plugin declaring the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     When the consent screen is opened

@@ -61,6 +61,52 @@ class ConsentLine extends StatelessWidget {
   }
 }
 
+/// Heading of the list of keys a plugin asks the user to enter (spec, "Consent
+/// and removal cover secret settings").
+const consentKeysHeading = 'Keys you can enter';
+
+/// Spec text under the keys: where the values go.
+const consentKeysStorageLine =
+    "Stored in this device's keychain. Sent only by the plugin, to the hosts "
+    'listed above.';
+
+/// Key of the keys section (heading, labels and storage line).
+const consentKeysKey = ValueKey('consent-keys');
+
+/// The "Keys you can enter" section for the secret settings' [labels]: a
+/// heading, one plain-text line per label, and the storage line. Builds
+/// nothing when the plugin declares no secret setting, so no section appears.
+class ConsentKeys extends StatelessWidget {
+  const ConsentKeys(this.labels, {super.key});
+
+  /// The labels of the secret settings, in manifest order.
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    if (labels.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
+    return KeyedSubtree(
+      key: consentKeysKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const ConsentHeading(consentKeysHeading),
+          for (final label in labels) ConsentLine(label, icon: Icons.key),
+          Padding(
+            padding: const EdgeInsets.only(top: GolpoSpacing.sm),
+            child: Text(
+              consentKeysStorageLine,
+              style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// A bordered warning, a single semantics node.
 class ConsentWarning extends StatelessWidget {
   const ConsentWarning(this.text, {super.key});

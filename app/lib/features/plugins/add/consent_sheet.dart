@@ -303,6 +303,7 @@ class _ConsentSheetState extends State<ConsentSheet>
                       icon: Icons.public,
                     ),
                 ],
+                ConsentKeys(request.secretSettingLabels),
                 if (request.signInDomains.isNotEmpty ||
                     request.usesSecureStorage ||
                     request.settingsCount > 0)

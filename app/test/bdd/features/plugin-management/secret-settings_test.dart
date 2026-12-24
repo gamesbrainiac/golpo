@@ -128,7 +128,7 @@ void main() {
         'Premiumize API key',
         'Keys you can enter',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Removal wipes secret settings''', (tester) async {
       await thePluginDeclaresTheSecretSettingsLabelledAndLabelled(
         tester,

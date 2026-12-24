@@ -86,6 +86,9 @@ class ScenarioConsent {
   List<String> signIn = [];
   bool secureStorage = true;
   bool unsigned = false;
+
+  /// The plugin's `secret` settings: key to label, in manifest order.
+  final secretSettings = <String, String>{};
 }
 
 class _FakeQr implements PluginQrScanner {
@@ -151,13 +154,18 @@ class PluginScenario {
       'version': '1.2.0',
       'author': {'name': 'Example Author'},
       'description': 'Finds audiobooks.',
-      'apiVersion': '1.0',
+      // Secret settings arrived with API 1.1.
+      'apiVersion': c.secretSettings.isEmpty ? '1.0' : '1.1',
       'capabilities': c.capabilities,
       'permissions': {
         'network': c.network,
         if (c.signIn.isNotEmpty) 'signIn': c.signIn,
         'secureStorage': c.secureStorage,
       },
+      'settings': [
+        for (final e in c.secretSettings.entries)
+          {'key': e.key, 'label': e.value, 'type': 'secret', 'default': ''},
+      ],
       'bundle': {'file': 'plugin.js', 'sha256': 'a' * 64},
     });
     final manifest = switch (parsed) {
