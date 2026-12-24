@@ -596,6 +596,9 @@ agents:
   ref-514: { model: sonnet, role: builder }
   dbr-604: { model: sonnet, role: builder }
   ref-602: { model: sonnet, role: builder }
+  srd-318: { model: sonnet, role: builder }
+  ref-603: { model: opus, role: builder }
+  opn-101: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -9278,17 +9281,25 @@ Log:
 - 2026-12-23T18:35:41Z srd-317: done
 
 ### SRD-318 Add notification tap routing (go_router deep links `/downloads`, `/plugins/<id>/sign-in`, `/player/<bookId>`) and the "Notifications are off" hint with a link to system settings
-status: backlog
+status: doing
+agent: srd-318
+lease: 2026-12-24T22:08:12Z
 depends: SRD-316, SRD-317
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-24T21:23:12Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.18. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/notification_routing_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T20:51:14Z srd-318: claimed
+- 2026-12-24T20:51:37Z srd-318: heartbeat
+- 2026-12-24T21:23:12Z srd-318: heartbeat
 
 ### SRD-319 Build the Downloads tab in `app/lib/features/downloads/` with Active, Waiting, Needs attention and Finished sections, throttled progress, time-left estimate with "Calculating", empty state and per-row controls
 status: done
@@ -11477,17 +11488,25 @@ Log:
 - 2026-12-24T20:46:59Z ref-602: done
 
 ### REF-603 Add the mock store's fixtures mode serving recorded LibriVox and archive responses plus short MP3s over TLS for `librivox.org` and the archive host names
-status: backlog
+status: doing
+agent: ref-603
+lease: 2026-12-24T22:08:26Z
 depends: REF-602, REF-414, REF-203
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, end-to-end journeys in ci
+updated: 2026-12-24T21:23:26Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/mock-store && npm test -- fixtures-mode passes and a podman run in fixtures mode serves the search fixture
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T20:51:33Z ref-603: claimed
+- 2026-12-24T20:51:36Z ref-603: heartbeat
+- 2026-12-24T21:23:26Z ref-603: heartbeat
 
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
 status: backlog
@@ -14275,17 +14294,27 @@ Acceptance:
 ## add-open-distribution
 
 ### OPN-101 Write `features/build-flavours/*.feature` mirroring every build-flavours spec scenario (tagged `@build-flavours`, tooling scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 1.14`) with failing step definitions, and register `add-open-distribution:build-flavours` in `tools/trace/in-progress.txt`
-status: backlog
+status: done
+agent: opn-101
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-24T21:47:16Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` passes and `make bdd` lists every @build-flavours scenario as deferred, none undefined
-- [ ] `make check` passes
+- [x] `make trace` passes and `make bdd` lists every @build-flavours scenario as deferred, none undefined
+- [x] `make check` passes
+
+Log:
+- 2026-12-24T20:51:35Z opn-101: claimed
+- 2026-12-24T21:22:29Z opn-101: heartbeat
+- 2026-12-24T21:47:15Z opn-101: checked acceptance item 1
+- 2026-12-24T21:47:16Z opn-101: checked acceptance item 2
+- 2026-12-24T21:47:16Z opn-101: build-flavours features written, 31 scenarios deferred @wip OPN-114, trace registered
+- 2026-12-24T21:47:16Z opn-101: done
 
 ### OPN-102 Add `app/lib/flavour/flavour.dart` reading `GOLPO_FLAVOUR`, `GOLPO_STORE_SAFE` and, for open only, `GOLPO_RELEASES_REPO` into agreeing constants with a failing assertion on mismatch, and make the plugin host policy read the same define
 status: backlog
