@@ -16573,3 +16573,30 @@ Log:
 - 2026-12-24T07:45:27Z plg-122: ids ending .setting refused in app+SDK validators, shared vectors, docs
 - 2026-12-24T07:45:27Z plg-122: done
 
+### DBR-601 Keep the secret key sheet above the on-screen keyboard
+status: backlog
+depends: DBR-302
+group: add-librivox-debrid
+updated: 2026-12-24T17:44:33Z
+
+Log:
+- 2026-12-24T17:44:33Z lead: added by lead
+
+### DBR-602 Log why a download could not be prepared; no-account wording for a network failure
+status: backlog
+depends: DBR-203,DBR-304
+group: add-librivox-debrid
+updated: 2026-12-24T17:44:33Z
+
+Log:
+- 2026-12-24T17:44:33Z lead: added by lead
+
+### DBR-603 TorBox: ask for separate files, clear reason when only an archive is offered
+status: backlog
+depends: DBR-405
+group: add-librivox-debrid
+updated: 2026-12-24T17:44:34Z
+
+Log:
+- 2026-12-24T17:44:34Z lead: added by lead
+
