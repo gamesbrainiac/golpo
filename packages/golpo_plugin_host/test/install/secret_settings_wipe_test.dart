@@ -322,21 +322,20 @@ void main() {
       expect(rig.secrets.matcherFor(_id), SecretMatcher.empty);
     });
 
-    test('a plugin id ending in .setting wipes only its own names', () async {
+    test('a plugin id ending in .setting is refused at install', () async {
       // `org.example`'s secret `x` is named `golpo.plugin.org.example.setting.x`,
-      // inside the secure-storage namespace of `org.example.setting`.
+      // inside the secure-storage namespace of `org.example.setting`; the
+      // manifest validator refuses that id (PLG-122), and the collision guard
+      // in the secure storage service stays as defence in depth.
       await rig.publish('org.example', [_secret('x')]);
       await rig.secretSettings.write('org.example', 'x', _value);
-      await rig.publish('org.example.setting', [_secret('y')]);
-      await rig.secretSettings.write('org.example.setting', 'y', _value);
 
-      await rig.removeAndRefresh(
-        'org.example.setting',
-        (o) => expect(o, isA<Removed>()),
-      );
+      final outcome = await rig.publish('org.example.setting', [_secret('y')]);
 
-      expect(await rig.secretSettings.read('org.example', 'x'), _value);
+      expect(outcome, isA<PackageInvalid>());
+      expect((outcome as PackageInvalid).error.field, 'id');
       expect(rig.secretNames('org.example.setting'), isEmpty);
+      expect(await rig.secretSettings.read('org.example', 'x'), _value);
     });
   });
 
