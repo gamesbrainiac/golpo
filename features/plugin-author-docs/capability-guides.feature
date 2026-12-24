@@ -4,7 +4,6 @@ Feature: Capability guides
   complete worked example. The account, source, texts and combined guides add
   their own rules.
 
-  @wip @REF-725
   Scenario: Guide has every section
     Given the six capability guides
     When the structure check runs over the six capability guides
@@ -15,7 +14,6 @@ Feature: Capability guides
     When a guide has no common-mistakes section
     Then the structure check fails naming the guide and the section
 
-  @wip @REF-725
   Scenario: Worked example is complete
     Given the six capability guides
     When an author copies a guide's worked example into a new project and runs build and test

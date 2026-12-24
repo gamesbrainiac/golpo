@@ -3,7 +3,6 @@ Feature: Documentation source tree and static site
   The plugin author documentation lives as Markdown under docs/plugins, reads as
   plain Markdown in the repository and builds to static HTML.
 
-  @wip @REF-725
   Scenario: Plain Markdown is readable
     Given the plugin author documentation source
     When a reader opens "docs/plugins/README.md" in a repository viewer
