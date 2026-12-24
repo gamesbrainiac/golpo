@@ -16146,13 +16146,17 @@ Log:
 - 2026-12-23T23:56:31Z dbr-208: done
 
 ### DBR-209 Turn the group 2 scenarios green
-status: backlog
+status: done
+agent: lead
 depends: DBR-205,DBR-207,DBR-208
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:41Z
+updated: 2026-12-24T04:45:58Z
 
 Log:
 - 2026-12-23T19:40:41Z lead: added by lead
+- 2026-12-24T04:45:58Z lead: claimed
+- 2026-12-24T04:45:58Z lead: No @wip left in the group 2 feature files after DBR-202/203/204/205/206/207/208; core and app downloads scenarios pass on main at 5afe8c30.
+- 2026-12-24T04:45:58Z lead: done
 
 ### DBR-301 Write the widget feature files for secret setting rows and consent
 status: done
