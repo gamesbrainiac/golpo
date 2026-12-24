@@ -11492,20 +11492,19 @@ Log:
 - 2026-12-24T20:46:59Z ref-602: done
 
 ### REF-603 Add the mock store's fixtures mode serving recorded LibriVox and archive responses plus short MP3s over TLS for `librivox.org` and the archive host names
-status: doing
+status: done
 agent: ref-603
-lease: 2026-12-24T22:08:26Z
 depends: REF-602, REF-414, REF-203
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, end-to-end journeys in ci
-updated: 2026-12-24T22:17:08Z
+updated: 2026-12-24T22:17:18Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
 - [x] cd tools/mock-store && npm test -- fixtures-mode passes and a podman run in fixtures mode serves the search fixture
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T20:51:33Z ref-603: claimed
@@ -11514,6 +11513,8 @@ Log:
 - 2026-12-24T21:48:53Z ref-603: checked acceptance item 1
 - 2026-12-24T21:48:53Z ref-603: e3e88eed fixtures mode service side; fixtures certificate/CA left open (design silent), not done until decided
 - 2026-12-24T22:17:08Z ref-603: Service side merged (31bc6dd1). Owner decided 2026-12-24: no CA for real host names; app-side trust and the offline LibriVox journey are not built.
+- 2026-12-24T22:17:18Z ref-603: checked acceptance item 2
+- 2026-12-24T22:17:18Z ref-603: done
 
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
 status: backlog
