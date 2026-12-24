@@ -599,6 +599,7 @@ agents:
   srd-318: { model: sonnet, role: builder }
   ref-603: { model: opus, role: builder }
   opn-101: { model: sonnet, role: builder }
+  opn-102: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -11495,18 +11496,20 @@ depends: REF-602, REF-414, REF-203
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, end-to-end journeys in ci
-updated: 2026-12-24T21:23:26Z
+updated: 2026-12-24T21:48:53Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/mock-store && npm test -- fixtures-mode passes and a podman run in fixtures mode serves the search fixture
+- [x] cd tools/mock-store && npm test -- fixtures-mode passes and a podman run in fixtures mode serves the search fixture
 - [ ] `make check` passes
 
 Log:
 - 2026-12-24T20:51:33Z ref-603: claimed
 - 2026-12-24T20:51:36Z ref-603: heartbeat
 - 2026-12-24T21:23:26Z ref-603: heartbeat
+- 2026-12-24T21:48:53Z ref-603: checked acceptance item 1
+- 2026-12-24T21:48:53Z ref-603: e3e88eed fixtures mode service side; fixtures certificate/CA left open (design silent), not done until decided
 
 ### REF-604 Implement the mock-store journey steps on the Android emulator: install by link from the mock store accepting the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and playback
 status: backlog
@@ -14317,17 +14320,24 @@ Log:
 - 2026-12-24T21:47:16Z opn-101: done
 
 ### OPN-102 Add `app/lib/flavour/flavour.dart` reading `GOLPO_FLAVOUR`, `GOLPO_STORE_SAFE` and, for open only, `GOLPO_RELEASES_REPO` into agreeing constants with a failing assertion on mismatch, and make the plugin host policy read the same define
-status: backlog
+status: doing
+agent: opn-102
+lease: 2026-12-24T22:34:09Z
 depends: OPN-101, PLG-510
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-24T21:49:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/flavour/flavour_test.dart --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T21:49:06Z opn-102: claimed
+- 2026-12-24T21:49:09Z opn-102: heartbeat
 
 ### OPN-103 Replace bootstrap's unflavoured `build-android`, `build-ios` and `container-build-android` with `make build-<platform>-<flavour>` targets that always pass `--flavor` and the defines and fail with the list of valid flavours when none or an unknown one is given, and update bootstrap's dev-environment feature steps and `pr.yml` jobs to build `store`
 status: backlog
