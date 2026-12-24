@@ -67,6 +67,10 @@ class SecretSettingRow extends ConsumerWidget {
         isScrollControlled: true,
         showDragHandle: true,
         useSafeArea: true,
+        // The root navigator: a sheet on the shell's nested navigator is
+        // already shrunk by the shell Scaffold's keyboard resize, and its own
+        // keyboard padding then left a viewport of zero height (a blank sheet).
+        useRootNavigator: true,
         builder: (_) =>
             _SecretSheet(pluginId: pluginId, field: field, isSet: isSet),
       );
