@@ -575,6 +575,7 @@ agents:
   dbr-305: { model: sonnet, role: builder }
   dbr-207: { model: opus, role: builder }
   dbr-407: { model: opus, role: builder }
+  dbr-501: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -16116,17 +16117,18 @@ Log:
 - 2026-12-24T03:38:45Z dbr-206: done
 
 ### DBR-207 Add the sentinel-token leak test over every log, screen and export
-status: doing
+status: done
 agent: dbr-207
-lease: 2026-12-24T05:07:49Z
 depends: DBR-206
 group: add-librivox-debrid
-updated: 2026-12-24T04:22:49Z
+updated: 2026-12-24T04:41:54Z
 
 Log:
 - 2026-12-23T19:40:40Z lead: added by lead
 - 2026-12-24T03:41:55Z dbr-207: claimed
 - 2026-12-24T04:22:49Z dbr-207: heartbeat
+- 2026-12-24T04:41:54Z dbr-207: Leak proof D10 for token links (Dart, app, Kotlin, Swift); fixed Dart native-engine side echoing platform text; gate green
+- 2026-12-24T04:41:54Z dbr-207: done
 
 ### DBR-208 Build the Preparing, Try again and Plugin settings UI in Downloads
 status: done
@@ -16311,14 +16313,15 @@ Log:
 ### DBR-407 Prove no secret reaches any log or error in every plugin flow
 status: doing
 agent: dbr-407
-lease: 2026-12-24T04:58:26Z
+lease: 2026-12-24T05:26:23Z
 depends: DBR-405,DBR-406
 group: add-librivox-debrid
-updated: 2026-12-24T04:13:26Z
+updated: 2026-12-24T04:41:23Z
 
 Log:
 - 2026-12-23T19:40:45Z lead: added by lead
 - 2026-12-24T04:13:26Z dbr-407: claimed
+- 2026-12-24T04:41:23Z dbr-407: heartbeat
 
 ### DBR-408 Turn the group 4 scenarios green and update the plugin README
 status: backlog
@@ -16330,13 +16333,17 @@ Log:
 - 2026-12-23T19:40:45Z lead: added by lead
 
 ### DBR-501 Document secret settings in the security and source guides
-status: backlog
+status: doing
+agent: dbr-501
+lease: 2026-12-24T05:20:33Z
 depends: DBR-107,DBR-204
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:46Z
+updated: 2026-12-24T04:35:33Z
 
 Log:
 - 2026-12-23T19:40:46Z lead: added by lead
+- 2026-12-24T04:35:14Z dbr-501: claimed
+- 2026-12-24T04:35:33Z dbr-501: heartbeat
 
 ### DBR-502 Write the debrid device checklist document
 status: backlog
