@@ -507,8 +507,10 @@ The member table is in
 | `host.auth.openSignIn` | async | 1.0 | The `account` capability is declared |
 | `host.auth.callbackUrl` | value (string) | 1.0 | The `account` capability is declared |
 | `host.settings.get`, `host.settings.all` | async | 1.0 | Always |
-| `host.settings.secret` | async | 1.1 | Always, for a plugin that declares 1.1 or later |
 | `host.crypto.randomBytes`, `host.crypto.sha256` | async | 1.0 | Always |
+
+The one member added in API 1.1, `host.settings.secret`, is described
+in section 3.8 and is not in this 1.0 table.
 
 A member that is not granted does not exist on `host`. Reading it
 gives `undefined`.
