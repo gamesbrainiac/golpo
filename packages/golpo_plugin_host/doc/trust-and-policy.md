@@ -252,11 +252,10 @@ From `openspec/config.yaml`:
 - **Money purchases are not supported anywhere.** The plugin API has no money
   acquisition method and no price display.
 
-Review angle to think about, not a rule: the debrid route involves a paid
-third-party service the user buys outside the app. D11 says nothing about it,
-and this page does not guess how a reviewer will see it. Describe it plainly in
-the review notes and decide before submission whether to keep it in the store
-flavour.
+The owner has decided the debrid route (2026-12-23): it stays in every build,
+store builds included, because it is completely optional and the user buys the
+subscription themselves. D11 says nothing about it. Describe it plainly in the
+review notes.
 
 ## 10. Pre-submission checklist (App Store and Google Play)
 
@@ -284,7 +283,8 @@ Tick each item for the exact build being submitted.
 - [ ] The review notes describe plugins as implementing only the advertised
       purpose through the fixed host API (`advertised-purpose`) and say that
       the plugins are bundled and reviewed with the binary.
-- [ ] The decision on the debrid route in this build is made and written in the
-      review notes (section 9).
+- [ ] The review notes describe the debrid route plainly: optional, off by
+      default, and using a subscription the user buys from the provider outside
+      the app (section 9).
 - [ ] Release checksums, signatures and the signed provenance file exist for the
       build (section 4).
