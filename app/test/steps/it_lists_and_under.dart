@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 
-
 /// Usage: it lists {'TorBox API key'} and {'Premiumize API key'} under {'Keys you can enter'}
 ///
 /// Each label is on the consent screen once, and sits below the heading.
