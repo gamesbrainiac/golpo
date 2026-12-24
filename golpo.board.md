@@ -564,6 +564,7 @@ agents:
   ref-122: { model: sonnet, role: builder }
   dbr-302: { model: sonnet, role: builder }
   dbr-403: { model: haiku, role: builder }
+  dbr-204: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -16049,13 +16050,16 @@ Log:
 - 2026-12-23T22:53:10Z dbr-203: done
 
 ### DBR-204 Mark secret-bearing URLs and narrow their allowlist to their own domain
-status: backlog
+status: doing
+agent: dbr-204
+lease: 2026-12-24T02:17:18Z
 depends: DBR-104,DBR-201
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:39Z
+updated: 2026-12-24T01:32:18Z
 
 Log:
 - 2026-12-23T19:40:39Z lead: added by lead
+- 2026-12-24T01:32:18Z dbr-204: claimed
 
 ### DBR-205 Restart a file from byte 0 when a refresh moves it to another domain
 status: done
@@ -16140,12 +16144,11 @@ Log:
 - 2026-12-24T01:21:27Z dbr-302: heartbeat
 
 ### DBR-303 List "Keys you can enter" on the install and update consent screens
-status: doing
+status: done
 agent: dbr-303
-lease: 2026-12-24T01:57:39Z
 depends: DBR-103,DBR-301
 group: add-librivox-debrid
-updated: 2026-12-24T01:12:39Z
+updated: 2026-12-24T01:37:43Z
 
 Log:
 - 2026-12-23T19:40:42Z lead: added by lead
@@ -16153,6 +16156,8 @@ Log:
 - 2026-12-23T23:59:53Z dbr-303: heartbeat
 - 2026-12-24T00:30:06Z dbr-303: heartbeat
 - 2026-12-24T01:12:39Z dbr-303: heartbeat
+- 2026-12-24T01:37:42Z dbr-303: consent lists secret setting labels under Keys you can enter (install and update diff); commit 3c95b8e5 plus fixes
+- 2026-12-24T01:37:43Z dbr-303: done
 
 ### DBR-304 Prove secrets are absent from backup, log export and screen text
 status: backlog
@@ -16201,15 +16206,16 @@ Log:
 ### DBR-403 Move the LibriVox manifest to API 1.1 with settings, hosts and TorBox regions
 status: doing
 agent: dbr-403
-lease: 2026-12-24T01:49:31Z
+lease: 2026-12-24T02:16:21Z
 depends: DBR-106,DBR-107,DBR-401
 group: add-librivox-debrid
-updated: 2026-12-24T01:04:31Z
+updated: 2026-12-24T01:31:21Z
 
 Log:
 - 2026-12-23T19:40:43Z lead: added by lead
 - 2026-12-24T01:04:04Z dbr-403: claimed
 - 2026-12-24T01:04:31Z dbr-403: heartbeat
+- 2026-12-24T01:31:21Z dbr-403: heartbeat
 
 ### DBR-404 Add the download route switch and the debrid provider interface
 status: backlog
