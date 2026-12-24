@@ -16593,18 +16593,19 @@ Log:
 - 2026-12-24T18:59:02Z dbr-601: done
 
 ### DBR-602 Log why a download could not be prepared; no-account wording for a network failure
-status: doing
+status: done
 agent: dbr-602
-lease: 2026-12-24T19:25:15Z
 depends: DBR-203,DBR-304
 group: add-librivox-debrid
-updated: 2026-12-24T18:40:15Z
+updated: 2026-12-24T19:00:15Z
 
 Log:
 - 2026-12-24T17:44:33Z lead: added by lead
 - 2026-12-24T17:45:36Z dbr-602: claimed
 - 2026-12-24T18:17:41Z dbr-602: heartbeat
 - 2026-12-24T18:40:15Z dbr-602: heartbeat
+- 2026-12-24T19:00:15Z dbr-602: host logs failed getDownload/getTextDownload with redacted plugin reason; no-account network text; 5cf34371 + 875cd8ff; gate green
+- 2026-12-24T19:00:15Z dbr-602: done
 
 ### DBR-603 TorBox: ask for separate files, clear reason when only an archive is offered
 status: done
