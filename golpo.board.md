@@ -16246,18 +16246,19 @@ Log:
 - 2026-12-24T01:55:52Z dbr-403: done
 
 ### DBR-404 Add the download route switch and the debrid provider interface
-status: doing
+status: done
 agent: dbr-404
-lease: 2026-12-24T03:15:59Z
 depends: DBR-403
 group: add-librivox-debrid
-updated: 2026-12-24T02:30:59Z
+updated: 2026-12-24T02:55:53Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
 - 2026-12-24T01:59:58Z dbr-404: claimed
 - 2026-12-24T02:00:22Z dbr-404: heartbeat
 - 2026-12-24T02:30:59Z dbr-404: heartbeat
+- 2026-12-24T02:55:52Z dbr-404: route switch, provider interface, fake-provider tests; 15 scenarios green
+- 2026-12-24T02:55:53Z dbr-404: done
 
 ### DBR-405 Implement the TorBox provider
 status: backlog
