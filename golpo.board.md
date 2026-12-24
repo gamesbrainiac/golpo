@@ -14576,25 +14576,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
-status: doing
+status: done
 agent: opn-201
-lease: 2026-12-24T23:59:09Z
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-24T23:14:09Z
+updated: 2026-12-24T23:40:32Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` passes and `make bdd` lists every @open-distribution-android scenario as deferred, none undefined
-- [ ] `make check` passes
+- [x] `make trace` passes and `make bdd` lists every @open-distribution-android scenario as deferred, none undefined
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T22:30:24Z opn-201: claimed
 - 2026-12-24T22:30:24Z opn-201: heartbeat
 - 2026-12-24T23:14:09Z opn-201: heartbeat
+- 2026-12-24T23:40:31Z opn-201: checked acceptance item 1
+- 2026-12-24T23:40:31Z opn-201: checked acceptance item 2
+- 2026-12-24T23:40:31Z opn-201: features written, gate green
+- 2026-12-24T23:40:32Z opn-201: done
 
 ### OPN-202 Implement `tools/release/version.mjs` computing version name and version code from a tag and rejecting malformed tags and any code not greater than the highest code ever released including withdrawn versions (read from the `checksums/` ledger), used by both flavours with no per-ABI offset
 status: backlog
