@@ -9479,26 +9479,30 @@ Log:
 - 2026-12-21T17:59:55Z lead: moved to done
 
 ### SRD-326 Add the three download notification type switches, the Android channels "Download progress", "Download finished" and "Needs attention" and the iOS permission request at first download behind a `DownloadNotifier` interface
-status: doing
+status: done
 agent: srd-326
-lease: 2026-12-25T00:02:28Z
 depends: SRD-325, SRD-318
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-24T23:17:28Z
+updated: 2026-12-24T23:44:28Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.26. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/notification_settings_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/notification_settings_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T22:30:05Z srd-326: claimed
 - 2026-12-24T22:30:24Z srd-326: heartbeat
 - 2026-12-24T23:04:34Z srd-326: heartbeat
 - 2026-12-24T23:17:28Z srd-326: heartbeat
+- 2026-12-24T23:44:27Z srd-326: claimed
+- 2026-12-24T23:44:27Z srd-326: checked acceptance item 1
+- 2026-12-24T23:44:27Z srd-326: checked acceptance item 2
+- 2026-12-24T23:44:28Z srd-326: settings, channels, permission request, DownloadNotifier; gate green, build-android-host ok; commits c0d18166, 0d4f3d1c (merge), c755e629
+- 2026-12-24T23:44:28Z srd-326: done
 
 ### SRD-327 Implement the Android ongoing queue-summary progress notification with Pause and Cancel actions, foreground service type `dataSync` and Android 14 timeout handling in `app/android/` and `app/lib/platform/downloads/`
 status: backlog
