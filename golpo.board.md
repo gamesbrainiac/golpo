@@ -567,6 +567,7 @@ agents:
   dbr-204: { model: opus, role: builder }
   dbr-105: { model: sonnet, role: builder }
   dbr-304: { model: sonnet, role: builder }
+  dbr-404: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15963,15 +15964,16 @@ Log:
 ### DBR-105 Wipe secret setting values on plugin removal and on an update that drops them
 status: doing
 agent: dbr-105
-lease: 2026-12-24T02:27:09Z
+lease: 2026-12-24T02:54:46Z
 depends: DBR-104
 group: add-librivox-debrid
-updated: 2026-12-24T01:42:09Z
+updated: 2026-12-24T02:09:46Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
 - 2026-12-24T01:41:44Z dbr-105: claimed
 - 2026-12-24T01:42:09Z dbr-105: heartbeat
+- 2026-12-24T02:09:46Z dbr-105: heartbeat
 
 ### DBR-106 Add the API 1.1 SDK types and harness support for secret settings
 status: done
@@ -16056,16 +16058,18 @@ Log:
 - 2026-12-23T22:53:10Z dbr-203: done
 
 ### DBR-204 Mark secret-bearing URLs and narrow their allowlist to their own domain
-status: doing
+status: done
 agent: dbr-204
-lease: 2026-12-24T02:17:18Z
 depends: DBR-104,DBR-201
 group: add-librivox-debrid
-updated: 2026-12-24T01:32:18Z
+updated: 2026-12-24T02:29:10Z
 
 Log:
 - 2026-12-23T19:40:39Z lead: added by lead
 - 2026-12-24T01:32:18Z dbr-204: claimed
+- 2026-12-24T02:05:57Z dbr-204: heartbeat
+- 2026-12-24T02:29:09Z dbr-204: Secret-bearing URLs marked in gateway; manager narrows allowlist to the URL's registrable domain; fake-range-server redirect proofs; 2 scenarios green
+- 2026-12-24T02:29:10Z dbr-204: done
 
 ### DBR-205 Restart a file from byte 0 when a refresh moves it to another domain
 status: done
@@ -16169,14 +16173,15 @@ Log:
 ### DBR-304 Prove secrets are absent from backup, log export and screen text
 status: doing
 agent: dbr-304
-lease: 2026-12-24T02:37:42Z
+lease: 2026-12-24T03:10:43Z
 depends: DBR-302
 group: add-librivox-debrid
-updated: 2026-12-24T01:52:42Z
+updated: 2026-12-24T02:25:43Z
 
 Log:
 - 2026-12-23T19:40:42Z lead: added by lead
 - 2026-12-24T01:52:42Z dbr-304: claimed
+- 2026-12-24T02:25:43Z dbr-304: heartbeat
 
 ### DBR-305 Turn the group 3 scenarios green
 status: backlog
@@ -16229,13 +16234,17 @@ Log:
 - 2026-12-24T01:55:52Z dbr-403: done
 
 ### DBR-404 Add the download route switch and the debrid provider interface
-status: backlog
+status: doing
+agent: dbr-404
+lease: 2026-12-24T02:45:22Z
 depends: DBR-403
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:44Z
+updated: 2026-12-24T02:00:22Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
+- 2026-12-24T01:59:58Z dbr-404: claimed
+- 2026-12-24T02:00:22Z dbr-404: heartbeat
 
 ### DBR-405 Implement the TorBox provider
 status: backlog
