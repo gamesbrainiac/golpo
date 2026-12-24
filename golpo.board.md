@@ -559,6 +559,7 @@ agents:
   dbr-208: { model: sonnet, role: builder }
   ref-117: { model: sonnet, role: builder }
   dbr-104: { model: opus, role: builder }
+  dbr-303: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -15956,12 +15957,11 @@ Log:
 - 2026-12-23T19:40:37Z lead: added by lead
 
 ### DBR-106 Add the API 1.1 SDK types and harness support for secret settings
-status: doing
+status: done
 agent: dbr-106
-lease: 2026-12-24T00:21:21Z
 depends: DBR-102
 group: add-librivox-debrid
-updated: 2026-12-23T23:36:21Z
+updated: 2026-12-24T00:01:46Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
@@ -15969,6 +15969,8 @@ Log:
 - 2026-12-23T22:57:08Z dbr-106: heartbeat
 - 2026-12-23T23:29:23Z dbr-106: heartbeat
 - 2026-12-23T23:36:21Z dbr-106: heartbeat
+- 2026-12-24T00:01:46Z dbr-106: host.settings.secret since-1.1 types, mock-host secrets, HOST_API 1.1; gate green
+- 2026-12-24T00:01:46Z dbr-106: done
 
 ### DBR-107 Add conformance cases for secret settings and regenerate the references
 status: backlog
@@ -16118,13 +16120,17 @@ Log:
 - 2026-12-23T19:40:41Z lead: added by lead
 
 ### DBR-303 List "Keys you can enter" on the install and update consent screens
-status: backlog
+status: doing
+agent: dbr-303
+lease: 2026-12-24T00:44:53Z
 depends: DBR-103,DBR-301
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:42Z
+updated: 2026-12-23T23:59:53Z
 
 Log:
 - 2026-12-23T19:40:42Z lead: added by lead
+- 2026-12-23T23:59:53Z dbr-303: claimed
+- 2026-12-23T23:59:53Z dbr-303: heartbeat
 
 ### DBR-304 Prove secrets are absent from backup, log export and screen text
 status: backlog
