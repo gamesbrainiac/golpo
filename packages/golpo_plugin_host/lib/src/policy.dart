@@ -880,8 +880,10 @@ const String golpoDevHostAddress = String.fromEnvironment(
 
 /// With [golpoDevHosts]: the development CA certificate, PEM (the public
 /// `tools/mock-store/pki/ca.pem` that `gen.sh` writes on each developer's
-/// machine; never its key), passed as
-/// `--dart-define=GOLPO_DEV_CA_PEM="$(cat tools/mock-store/pki/ca.pem)"`.
+/// machine; never its key), passed on one line (a define cannot carry line
+/// breaks through the flutter tool) as
+/// `--dart-define=GOLPO_DEV_CA_PEM="$(tr '\n' ' ' < tools/mock-store/pki/ca.pem)"`
+/// (`make build-android-dev` does this); `normalizeDevCaPem` re-wraps it.
 /// The CA is generated per machine and git-ignored, so it cannot be a
 /// committed asset. It is trusted only for the development names. Read
 /// only by `services/dev_hosts.dart`.

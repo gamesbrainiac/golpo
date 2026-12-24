@@ -132,6 +132,33 @@ final class DevHostPolicy {
       'is not the configured development address';
 }
 
+/// What the app's native download engines receive in a development build
+/// (design D9 point 2; task 4.19): the listed names, sorted, and the
+/// configured address in its plain textual form.
+typedef DevHostsForPlatform = ({List<String> names, String address});
+
+/// The development names and address for a native engine's platform
+/// channel, or null: always null when [golpoDevHosts] is false (the branch
+/// is then dead code and tree-shaken), and null when no valid address was
+/// configured (no exemption at all, so nothing is worth sending). The
+/// address is the one [parseDevHostAddress] accepts. [overrides] replaces
+/// the build defines for tests, as in [DevHostPolicy.forBuild].
+DevHostsForPlatform? devHostsForPlatform([DevHostOverrides? overrides]) {
+  if (!golpoDevHosts) return null;
+  final o =
+      overrides ??
+      const DevHostOverrides(
+        address: golpoDevHostAddress,
+        fixtures: golpoDevFixtures,
+      );
+  final address = parseDevHostAddress(o.address);
+  if (address == null) return null;
+  return (
+    names: devHostNames(fixtures: o.fixtures).toList()..sort(),
+    address: address.address,
+  );
+}
+
 /// [text] as the configured development address: an IPv4 or IPv6 literal
 /// whose category is loopback or private; otherwise null (no exemption).
 InternetAddress? parseDevHostAddress(String text) {
@@ -158,16 +185,41 @@ InternetAddress? parseDevHostAddress(String text) {
   return address;
 }
 
+/// The certificates of [pem] in standard PEM form (each base64 body
+/// re-wrapped at 64 columns), or '' when it holds none. A build define
+/// cannot carry line breaks (the flutter tool and the Dart compiler then
+/// read the argument as a file), so `make build-android-dev` passes the CA
+/// on ONE line, its line breaks turned into spaces; the Android build's
+/// Gradle step re-wraps it the same way. Anything but certificate blocks
+/// (a private key above all) is dropped.
+String normalizeDevCaPem(String pem) {
+  final block = RegExp(
+    r'-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\s]+?)-----END CERTIFICATE-----',
+  );
+  final out = StringBuffer();
+  for (final m in block.allMatches(pem)) {
+    final body = m.group(1)!.replaceAll(RegExp(r'\s'), '');
+    if (body.isEmpty) continue;
+    out.writeln('-----BEGIN CERTIFICATE-----');
+    for (var i = 0; i < body.length; i += 64) {
+      out.writeln(
+        body.substring(i, i + 64 > body.length ? body.length : i + 64),
+      );
+    }
+    out.writeln('-----END CERTIFICATE-----');
+  }
+  return out.toString();
+}
+
 /// A context trusting only the certificate(s) in [pem]; one that trusts
 /// nothing when [pem] is empty or unreadable. Never the platform roots.
 SecurityContext devCaContext(String pem) {
   final context = SecurityContext(withTrustedRoots: false)
     ..minimumTlsProtocolVersion = TlsProtocolVersion.tls1_2;
-  if (pem.trim().isEmpty || !pem.contains('-----BEGIN CERTIFICATE-----')) {
-    return context;
-  }
+  final certificates = normalizeDevCaPem(pem);
+  if (certificates.isEmpty) return context;
   try {
-    context.setTrustedCertificatesBytes(utf8.encode(pem));
+    context.setTrustedCertificatesBytes(utf8.encode(certificates));
   } on Object {
     return SecurityContext(withTrustedRoots: false)
       ..minimumTlsProtocolVersion = TlsProtocolVersion.tls1_2;

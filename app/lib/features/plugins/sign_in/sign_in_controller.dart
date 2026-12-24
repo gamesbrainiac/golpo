@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_navigation.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_platform_web_view.dart';
@@ -39,11 +40,28 @@ final signInSheetControllerProvider = Provider<SignInSheetController>(
   ),
 );
 
+/// How [request]'s sheet is shown on [platform]: [SignInSheetRequest.mode]
+/// (the system session unless cookies are requested), except in a
+/// development build (`GOLPO_DEV_HOSTS`, add-reference-plugins design D9
+/// point 3; task 4.19) on Android, which always uses the isolated in-app
+/// web view: a Custom Tab runs in Chrome, which trusts only Chrome's own
+/// store and never the development CA of the app's debug network security
+/// configuration. iOS keeps the system session (the simulator keychain
+/// holds the CA). Without the define the branch is dead code.
+SignInMode signInModeFor(SignInSheetRequest request, TargetPlatform platform) {
+  if (golpoDevHosts && platform == TargetPlatform.android) {
+    return SignInMode.isolatedWebView;
+  }
+  return request.mode;
+}
+
 /// Shows sign-in sheets for `host.auth.openSignIn` (design D7; task 4.8):
 /// the [SignInPresenter] the host package calls.
 ///
 /// - [warnUnverified]: the host-owned [SignInWarningSheet] the service
 ///   shows before every sheet of an unverified plugin (task 4.21).
+///
+/// The mode is [signInModeFor] the running platform.
 ///
 /// - [SignInMode.systemSession]: the platform's ephemeral authentication
 ///   session; the result is the callback URL the platform returns (the
@@ -133,7 +151,7 @@ class SignInSheetController implements SignInPresenter {
     }
     _showing = true;
     try {
-      return switch (request.mode) {
+      return switch (signInModeFor(request, defaultTargetPlatform)) {
         SignInMode.systemSession => await _system(request, close),
         SignInMode.isolatedWebView => await _webView(request, close),
       };

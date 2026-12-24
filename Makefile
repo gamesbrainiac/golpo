@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-ios test-ios-rules ios-smoke build-android-host install-android run-android test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-ios test-ios-rules ios-smoke build-android-host build-android-dev install-android run-android test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -30,6 +30,11 @@ build-android: ## Build the debug APK with the pinned toolchain; prints its path
 
 # Alias of build-android, kept for install-android, run-android and the docs that name it.
 build-android-host: build-android
+
+# DEVELOPMENT ONLY (add-reference-plugins D9, task 4.19): the debug APK with GOLPO_DEV_HOSTS for the
+# local mock store on the emulator. No store, release or other target depends on it.
+build-android-dev: ## Development debug APK for the mock store: DEV_HOST_ADDRESS=10.0.2.2 DEV_CA=tools/mock-store/pki/ca.pem [DEV_FIXTURES=1]
+	DEV_HOST_ADDRESS="$(DEV_HOST_ADDRESS)" DEV_CA="$(DEV_CA)" DEV_FIXTURES="$(DEV_FIXTURES)" tools/android/build-dev.sh
 
 build-ios: ## Unsigned iOS simulator debug build (macOS with Xcode only); prints its path ($(IOS_SIM_APP_PATH))
 	tools/ios/build.sh

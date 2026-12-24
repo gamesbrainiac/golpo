@@ -70,6 +70,12 @@ export 'src/runtime/runtime_errors.dart';
 export 'src/runtime/runtime_state.dart';
 export 'src/runtime/watchdog.dart';
 export 'src/runtime/worker_protocol.dart' show SandboxLimits;
+export 'src/services/dev_hosts.dart'
+    show
+        DevHostOverrides,
+        DevHostsForPlatform,
+        devHostsForPlatform,
+        normalizeDevCaPem;
 export 'src/services/host_api.dart';
 export 'src/services/host_service_router.dart';
 export 'src/services/host_services_directory.dart';

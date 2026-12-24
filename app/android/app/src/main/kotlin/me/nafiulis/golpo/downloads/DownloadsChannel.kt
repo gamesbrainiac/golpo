@@ -93,7 +93,7 @@ class DownloadsChannel private constructor(private val context: Context) :
 
     private fun start(args: Map<*, *>): Any? {
         val staging = TransferWorker.stagingDirectory(context)
-        val spec = TransferSpec.parse(args, staging)
+        val spec = TransferSpec.parse(args, staging, DevHostExemptions.allowedIn(context))
         // A work item of this id still stopping in this process is waited
         // for first, so two workers never append to one part file.
         waitStopped(spec.id)

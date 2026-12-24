@@ -48,7 +48,9 @@ object SystemHostResolver : HostResolver {
  * the name again), then TLS layered on it for the checked host name (SNI
  * and certificate host name both [host]). Trust is the platform default
  * `SSLSocketFactory`: the system CAs under the app's network security
- * configuration, which adds no user or custom CA. A certificate that does
+ * configuration, which adds no user or custom CA in release builds (a
+ * development debug build adds the development CA through its
+ * `<debug-overrides>`, src/debug/res/xml; task 4.19). A certificate that does
  * not match [host] fails as [SSLPeerUnverifiedException] (an `SSLException`:
  * the transfer fails as an unsafe link). No proxy is ever used.
  */

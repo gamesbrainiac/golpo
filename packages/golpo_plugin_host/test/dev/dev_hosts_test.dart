@@ -564,7 +564,11 @@ void main() {
           setters.add(f.path.substring(root.path.length + 1));
         }
       }
-      expect(setters, ['tools/test.sh']);
+      // tools/test.sh: the test runs. tools/android/build-dev.sh: the one
+      // development build, `make build-android-dev` (task 4.19; debug APK
+      // only, used by no store, release or other target, which the app's
+      // test/platform/downloads/android_dev_hosts_test.dart checks).
+      expect(setters..sort(), ['tools/android/build-dev.sh', 'tools/test.sh']);
     });
   });
 }

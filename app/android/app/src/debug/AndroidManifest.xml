@@ -4,7 +4,12 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Debug only: cleartext to 127.0.0.1 for the sign-in integration test
-         (res/xml/network_security_config.xml in this source set). -->
-    <application android:networkSecurityConfig="@xml/network_security_config"/>
+    <!-- Debug only (res/xml in this source set): cleartext to 127.0.0.1 for
+         the sign-in integration test, and in a development build
+         (GOLPO_DEV_HOSTS with a development CA, task 4.19) the development
+         CA under debug-overrides. app/build.gradle.kts sets the placeholder:
+         network_security_config for a development build, otherwise
+         network_security_config_no_dev_ca. Never in main, release or
+         profile. -->
+    <application android:networkSecurityConfig="@xml/${golpoNetworkSecurityConfig}"/>
 </manifest>

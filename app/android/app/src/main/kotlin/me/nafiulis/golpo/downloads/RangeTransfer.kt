@@ -61,7 +61,9 @@ sealed class HopDecision {
 /**
  * The per-hop policy, the native twin of `SecureTransferPolicy.check`:
  * the URL rules ([UrlRules.check]), then ONE lookup of the normalised host;
- * if ANY address is not public the hop is refused and nothing connects;
+ * if ANY address is not public the hop is refused and nothing connects
+ * (in a development build, unless [TransferSpec.devHosts] exempts that
+ * exact address for that listed name);
  * the vetted addresses (at most [NativeTransferLimits.MAX_RESOLVED_ADDRESSES])
  * are the only ones the hop may connect to. A failed or empty lookup is an
  * [IOException] (a network error, retried), never a refusal.
@@ -74,9 +76,17 @@ class HopPolicy(private val resolver: HostResolver) {
         }
         val addresses = resolver.lookup(checked.host)
         if (addresses.isEmpty()) throw IOException("name lookup returned no address")
+        // Development builds only: spec.devHosts is null in every other
+        // build (add-reference-plugins task 4.19, [AddressExemption]).
+        val dev = spec.devHosts
         for (a in addresses) {
             val category = AddressRules.classify(a)
-            if (!category.isPublic) return HopDecision.Refused("the host resolved to a ${category.name} address")
+            if (category.isPublic) continue
+            if (dev != null) {
+                if (dev.exempts(checked.host, a)) continue
+                if (dev.lists(checked.host)) return HopDecision.Refused(dev.refusal(category))
+            }
+            return HopDecision.Refused("the host resolved to a ${category.name} address")
         }
         return HopDecision.Allowed(checked, addresses.take(NativeTransferLimits.MAX_RESOLVED_ADDRESSES))
     }

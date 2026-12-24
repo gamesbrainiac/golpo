@@ -43,8 +43,9 @@ fi
 # development-host tests and the secure client's and package fetcher's own
 # tests again with GOLPO_DEV_HOSTS on, so
 # the exemption's positive path is gated and every protection is proved
-# with it compiled in, for hosts not on its list. No build target sets this
-# define; this test run is the only place in the repository that does.
+# with it compiled in, for hosts not on its list. Besides these test runs
+# only the development build `make build-android-dev`
+# (tools/android/build-dev.sh) sets this define; no store or release target.
 if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
   dart_cmd -DGOLPO_DEV_HOSTS=true test --compiler=source \
     test/dev/dev_hosts_test.dart \
@@ -56,6 +57,20 @@ if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
   echo "golpo_plugin_host development hosts (GOLPO_DEV_HOSTS=true): PASS"
 else
   echo "golpo_plugin_host development hosts (GOLPO_DEV_HOSTS=true): FAIL"
+  status=1
+fi
+
+# Android development hosts (add-reference-plugins task 4.19): the app's
+# development-host tests again with GOLPO_DEV_HOSTS on (the start map's
+# development names and the sign-in web view choice); the app suite below
+# runs them without it.
+if (cd "$REPO_ROOT/app" &&
+  flutter_cmd test --dart-define=GOLPO_DEV_HOSTS=true \
+    test/platform/downloads/android_dev_hosts_test.dart \
+    test/features/plugins/sign_in/dev_presenter_test.dart); then
+  echo "app development hosts (GOLPO_DEV_HOSTS=true): PASS"
+else
+  echo "app development hosts (GOLPO_DEV_HOSTS=true): FAIL"
   status=1
 fi
 

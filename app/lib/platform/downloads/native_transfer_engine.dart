@@ -144,6 +144,12 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
   @protected
   String? preflightRefusal(TransferRequest request) => null;
 
+  /// Extra entries of every `start` map a platform engine adds (the
+  /// Android engine's development names in development builds only, task
+  /// 4.19 of add-reference-plugins); none by default.
+  @protected
+  Map<String, Object?> platformStartArgs() => const {};
+
   @override
   Future<void> start(TransferRequest request) async {
     if (_closed) throw StateError('$runtimeType is closed');
@@ -197,6 +203,7 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
         'allowlist': request.allowlist.patterns,
         'title': await _title(request.entryId),
         'unmeteredOnly': await _unmetered(request.entryId),
+        ...platformStartArgs(),
       };
     } on Object catch (e) {
       _failLater(

@@ -18,7 +18,6 @@ import 'dart:typed_data';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
-import '../services/dev_hosts.dart';
 import 'test_certificates.dart';
 
 /// A context trusting only the TEST ONLY CA.

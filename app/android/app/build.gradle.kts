@@ -26,6 +26,67 @@ val dartDefines: Map<String, String> = run {
 val golpoCallbackScheme: String =
     if (dartDefines["GOLPO_STORE_SAFE"] == "true") "golpo-plugin" else "golpo-open-plugin"
 
+// Development CA for DEBUG builds only (add-reference-plugins design D9
+// point 1; task 4.19). The CA is generated per machine by
+// tools/mock-store/pki/gen.sh and never committed, so it comes from the
+// build's own GOLPO_DEV_CA_PEM define (the same PEM the Dart client trusts;
+// `make build-android-dev` passes it with GOLPO_DEV_HOSTS=true). With both,
+// the debug variant gets a generated raw resource golpo_dev_ca holding it
+// and its manifest selects src/debug/res/xml/network_security_config.xml
+// (`debug-overrides` trusting @raw/golpo_dev_ca). Otherwise golpo_dev_ca is
+// an empty, unreferenced placeholder and the manifest selects
+// network_security_config_no_dev_ca.xml, so a normal `make build-android`
+// on a machine without a CA builds exactly as before. Release and profile
+// variants get neither the resource nor any network security config: the
+// generation is registered for the debug build type only, and only the
+// debug manifest references a config.
+// A define cannot carry line breaks, so the PEM arrives on one line; each
+// certificate is re-wrapped at 64 columns (normalizeDevCaPem in
+// golpo_plugin_host does the same) and anything else is dropped.
+fun golpoNormalizePem(text: String): String = buildString {
+    val block = Regex("-----BEGIN CERTIFICATE-----([A-Za-z0-9+/=\\s]+?)-----END CERTIFICATE-----")
+    for (m in block.findAll(text)) {
+        val body = m.groupValues[1].replace(Regex("\\s"), "")
+        if (body.isEmpty()) continue
+        append("-----BEGIN CERTIFICATE-----\n")
+        body.chunked(64).forEach { append(it).append('\n') }
+        append("-----END CERTIFICATE-----\n")
+    }
+}
+val golpoDevCaPem: String? = dartDefines["GOLPO_DEV_CA_PEM"]
+    ?.takeIf { dartDefines["GOLPO_DEV_HOSTS"] == "true" }
+    ?.let(::golpoNormalizePem)
+    ?.takeIf { it.isNotEmpty() }
+if (dartDefines["GOLPO_DEV_HOSTS"] == "true" && golpoDevCaPem == null) {
+    logger.warn("GOLPO_DEV_HOSTS is set without a GOLPO_DEV_CA_PEM certificate: the debug build trusts no development CA")
+}
+
+/** Writes the debug variant's raw resource golpo_dev_ca (see above). */
+abstract class GolpoDevTrustTask : DefaultTask() {
+    @get:Input
+    abstract val pem: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val raw = outputDir.get().dir("raw").asFile
+        raw.deleteRecursively()
+        raw.mkdirs()
+        File(raw, "golpo_dev_ca.pem").writeText(pem.get())
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val task = tasks.register<GolpoDevTrustTask>("golpoDevTrust${variant.name.replaceFirstChar { it.uppercase() }}") {
+            pem.set(golpoDevCaPem ?: "")
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(task, GolpoDevTrustTask::outputDir)
+    }
+}
+
 android {
     namespace = "me.nafiulis.golpo"
     compileSdk = flutter.compileSdkVersion
@@ -59,6 +120,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Which debug network security config the debug manifest names
+            // (task 4.19; see golpoDevCaPem above).
+            manifestPlaceholders["golpoNetworkSecurityConfig"] =
+                if (golpoDevCaPem != null) "network_security_config" else "network_security_config_no_dev_ca"
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.

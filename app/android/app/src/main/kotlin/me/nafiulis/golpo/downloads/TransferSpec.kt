@@ -262,6 +262,13 @@ data class TransferSpec(
     val allowlist: Allowlist,
     val title: String,
     val unmeteredOnly: Boolean,
+    /**
+     * Development builds only (add-reference-plugins task 4.19): the
+     * exemption [HopPolicy] applies to the development names. Always null
+     * in release and profile builds ([DevHostExemptions] of their source
+     * sets) and in a build that is not debuggable.
+     */
+    val devHosts: AddressExemption? = null,
 ) {
     val id: String get() = "$entryId/$ordinal"
 
@@ -287,6 +294,7 @@ data class TransferSpec(
             if (allowlist != other.allowlist) add("allowlist")
             if (title != other.title) add("title")
             if (unmeteredOnly != other.unmeteredOnly) add("unmeteredOnly")
+            if (devHosts != other.devHosts) add("devHosts")
         }
     }
 
@@ -304,7 +312,7 @@ data class TransferSpec(
         "allowlist" to allowlist.patterns.map { it.toString() },
         "title" to title,
         "unmeteredOnly" to unmeteredOnly,
-    )
+    ) + (devHosts?.toMap() ?: emptyMap())
 
     companion object {
         /**
@@ -314,8 +322,12 @@ data class TransferSpec(
          * outside the limits, or an allowlist that is not in normal form.
          * The URL itself is checked per hop by the transfer (a refusal there
          * is a policy failure, not invalid input).
+         *
+         * The development names and address are read only when
+         * [devHostsAllowed] (the running app is debuggable) and only by the
+         * debug source set's [DevHostExemptions]; otherwise they are ignored.
          */
-        fun parse(args: Map<*, *>, staging: StagingDirectory): TransferSpec {
+        fun parse(args: Map<*, *>, staging: StagingDirectory, devHostsAllowed: Boolean = false): TransferSpec {
             val entryId = args["entryId"] as? String ?: throw InvalidTransferSpec("entryId missing")
             val ordinal = (args["ordinal"] as? Number)?.toLong()
                 ?: throw InvalidTransferSpec("ordinal missing")
@@ -363,6 +375,7 @@ data class TransferSpec(
                 allowlist = allowlist,
                 title = title,
                 unmeteredOnly = args["unmeteredOnly"] as? Boolean ?: true,
+                devHosts = DevHostExemptions.parse(args, devHostsAllowed),
             )
         }
     }

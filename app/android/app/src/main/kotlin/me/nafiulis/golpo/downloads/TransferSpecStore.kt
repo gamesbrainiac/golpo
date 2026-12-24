@@ -27,11 +27,14 @@ class TransferSpecStore internal constructor(
     private val dir: File,
     private val sealer: RequestSealer,
     private val codec: RequestCodec,
+    /** Whether a stored request's development names are read back (debuggable builds; task 4.19). */
+    private val devHostsAllowed: Boolean = false,
 ) {
     constructor(context: Context) : this(
         File(context.noBackupFilesDir, "golpo-transfer-requests"),
         KeystoreSealer,
         OrgJsonCodec,
+        DevHostExemptions.allowedIn(context),
     )
 
     private fun fileOf(id: String): File {
@@ -59,7 +62,7 @@ class TransferSpecStore internal constructor(
         if (!file.isFile) return null
         return try {
             val map = codec.decode(sealer.open(file.readBytes()))
-            val spec = TransferSpec.parse(map, staging)
+            val spec = TransferSpec.parse(map, staging, devHostsAllowed)
             if (spec.id != id) null else spec
         } catch (e: Exception) {
             null

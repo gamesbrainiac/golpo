@@ -597,6 +597,24 @@ Facts only; the development trust set-up is not finished (tasks 4.14, 4.18 and 4
   the development CA trusted in the development build. The CA is for development builds only: never install it
   for normal use.
 
+### Android development build (task 4.19)
+
+`make build-android-dev` builds the development debug APK (debug only; no store or release target uses it):
+
+```sh
+sh tools/mock-store/pki/gen.sh                    # once per machine: tools/mock-store/pki/ca.pem (git-ignored)
+make build-android-dev                            # DEV_HOST_ADDRESS=10.0.2.2, DEV_CA=tools/mock-store/pki/ca.pem
+make build-android-dev DEV_FIXTURES=1             # also the recorded LibriVox and archive hosts
+```
+
+It sets `GOLPO_DEV_HOSTS`, `GOLPO_DEV_HOST_ADDRESS` and `GOLPO_DEV_CA_PEM`. Gradle copies that PEM into the
+debug-only raw resource `golpo_dev_ca`, which `app/android/app/src/debug/res/xml/network_security_config.xml` trusts
+under `debug-overrides`. That trust covers the native download engine and the in-app sign-in web view, which a
+development build always uses on Android. The download engine skips its private-address refusal only for a listed
+name that resolves to exactly `DEV_HOST_ADDRESS`. Ports are unchanged: the app and its download engine connect to
+port 443 only, so the emulator journey needs the store reachable on the host's port 443 (the default port
+here is 8443).
+
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 
 Task REF-401's provisional paths and names are kept unless noted: `/healthz`, `/about`, `/v1/titles`,
