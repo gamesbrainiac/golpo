@@ -11,7 +11,6 @@ Feature: Recorded provider fixtures
     When every TorBox link in the fixtures carries "token=TEST-KEY"
     Then the fixture check passes
 
-  @wip @DBR-408
   Scenario: Provider flow on fixtures
     Given the LibriVox plugin is loaded on the harness
     When the plugin's tests run the TorBox and Premiumize flows on the fixtures

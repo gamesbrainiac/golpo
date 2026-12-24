@@ -1,5 +1,8 @@
 import { Given, When, Then } from '@cucumber/cucumber';
-import { cpSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -21,8 +24,32 @@ const stub = (task, text) => {
   Given(pattern, () => pending(task, text));
 };
 
-stub('DBR-408', 'the plugin\'s tests run the TorBox and Premiumize flows on the fixtures');
-stub('DBR-408', 'they pass with no network access');
+// ---------------------------------------------------------------- offline provider tests (DBR-408)
+// The plugin's own vitest files for both providers and the no-secrets scan run in a child process with the REF-117 guard
+// (support/no-network.cjs) preloaded: it refuses every TCP, DNS, HTTP and fetch attempt and logs each one. A control
+// first proves the guard is live in a child of this kind, so an empty log means "no attempt", not "no guard".
+const GUARD = join(dirname(fileURLToPath(import.meta.url)), '../support/no-network.cjs');
+const PROVIDER_TESTS = ['test/torbox.test.ts', 'test/premiumize.test.ts', 'test/no-secrets.test.ts'];
+
+When(/^the plugin's tests run the TorBox and Premiumize flows on the fixtures$/, { timeout: 240_000 }, function () {
+  const log = join(mkdtempSync(join(tmpdir(), 'debrid-offline-')), 'attempts.log');
+  const env = { ...process.env, GOLPO_NO_NETWORK_LOG: log, NODE_OPTIONS: `--require ${GUARD}` };
+  writeFileSync(log, '');
+  const control = spawnSync(process.execPath, ['-e', "fetch('https://example.invalid/').catch(() => {})"], { env, encoding: 'utf8' });
+  assert.equal(control.status, 0, control.stderr);
+  assert.match(readFileSync(log, 'utf8'), /fetch https:\/\/example\.invalid/, 'the offline guard did not record the control attempt');
+  writeFileSync(log, '');
+  const run = spawnSync('npx', ['vitest', 'run', ...PROVIDER_TESTS], { cwd: PLUGIN_DIR, env, encoding: 'utf8', timeout: 220_000 });
+  this.offlineRun = { status: run.status, output: `${run.stdout}\n${run.stderr}`, attempts: readFileSync(log, 'utf8').trim() };
+});
+
+Then(/^they pass with no network access$/, function () {
+  const { status, output, attempts } = this.offlineRun;
+  assert.equal(status, 0, output);
+  assert.match(output, /Test Files\s+3 passed \(3\)/, output);
+  assert.doesNotMatch(output, /failed|skipped/, output);
+  assert.equal(attempts, '', `a network attempt was made:\n${attempts}`);
+});
 
 // ---------------------------------------------------------------- recorded fixtures (DBR-402)
 // The scrub rules live in the plugin's test/support/fixture-scrub.mjs, shared with its vitest file.

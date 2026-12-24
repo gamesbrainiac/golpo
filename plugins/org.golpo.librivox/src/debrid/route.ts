@@ -13,6 +13,7 @@
 import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
 import { isListedHost } from '../hosts.js';
+import { containsKey } from './key-forms.js';
 import type { DebridProvider, ProviderContext, ProviderFile } from './provider.js';
 import { base64ToBytes, infoHashOf } from './torrent.js';
 
@@ -50,7 +51,10 @@ class Budget implements ProviderContext {
     const target = hostOf(url);
     const headers = options?.headers ?? {};
     const authorised = Object.keys(headers).some((name) => name.toLowerCase() === 'authorization');
-    if (target === undefined || ((authorised || url.includes(this.key)) && target !== this.apiHost)) {
+    const raw = options?.body;
+    const body = typeof raw === 'string' ? raw : (raw?.base64 ?? '');
+    const carries = [url, body, ...Object.values(headers)].some((text) => containsKey(String(text), this.key));
+    if (target === undefined || ((authorised || carries) && target !== this.apiHost)) {
       throw new host.PluginError('network', 'a request that carries the key may only go to the provider');
     }
     this.sent += 1;
@@ -163,7 +167,7 @@ export async function providerLinks(provider: DebridProvider, key: string, ident
   try {
     return await run(provider, key, identifier, chosen, budget);
   } catch (error) {
-    if (error instanceof Error && key !== '' && error.message.includes(key)) {
+    if (error instanceof Error && key !== '' && containsKey(error.message, key)) {
       throw new host.PluginError('network', `${provider.label} request failed`);
     }
     throw error;

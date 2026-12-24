@@ -1,22 +1,69 @@
 # LibriVox plugin (`org.golpo.librivox`)
 
 The first-party reference plugin for LibriVox, a catalogue of free public-domain audiobooks. It declares
-the `search` and `source` capabilities and has no account. It may reach `librivox.org` and the archive's
-servers (`archive.org`, `*.archive.org`, `*.us.archive.org`, `*.ca.archive.org`) and, from version 0.2.0 (API 1.1),
-the debrid providers' hosts (below). It declares three settings: `downloadRoute` ("Download from": `direct`,
-`torbox` or `premiumize`, default `direct`) and the secret keys `torboxApiKey` and `premiumizeApiKey`. Nothing
-reads them yet: the route logic comes with tasks 4.4 to 4.6 of `add-librivox-debrid`, so downloads stay direct.
+the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.1) adds an optional download
+route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
+archive.org as before.
+
+## Download route and keys (version 0.2.0)
+
+Three settings, shown on the plugin's detail screen:
+
+- **Download from** (`downloadRoute`): "LibriVox (archive.org)" (`direct`, the default), "TorBox" or "Premiumize".
+  It is read at every download, so a change applies to the next one.
+- **TorBox API key** (`torboxApiKey`) and **Premiumize API key** (`premiumizeApiKey`): secret settings. The app
+  keeps them in the device's secure key store (the same store as content keys), never in the plugin's settings
+  table, a backup, a log export or the plugin's own storage. The screen shows only "Set" or "Not set", and the
+  field is empty when reopened. Only the key of the chosen route is read.
+
+How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
+
+- The plugin picks the files the direct route would pick, takes the item's `.torrent` from archive.org, and asks the
+  provider to fetch it (or reuses a copy the account already holds, or the provider's cache). The provider fetches
+  the whole item, not only the chosen files.
+- A copy that is not ready is not an error: the plugin answers "rate-limited, ask again in 30 seconds" and the app
+  shows **Preparing download**. The app asks again until 30 minutes have passed, then shows "This is taking longer
+  than usual" with "Try again" (the provider keeps working, so a later try often finds it ready). The plugin keeps
+  the provider's transfer id in its storage, so a new tap continues instead of adding a second copy. A transfer with
+  no progress for 10 minutes is dropped and reported as failed.
+- **No fallback to archive.org.** A provider route never returns an archive.org file link. A missing or rejected key,
+  a full plan, a failed transfer or an offline provider is an error the user sees; the user switches the route to
+  "LibriVox (archive.org)" to download directly.
+- **Files are matched by exact name and size, and nothing else.** There is no checksum: archive.org offers only MD5
+  and SHA-1, and the providers give none. The sizes come from archive.org; a provider copy that lacks a file or
+  disagrees on a size is refused. A provider could in principle serve different bytes of the same length, and this
+  check would not notice.
+- **At most 8 provider requests per call** (the torrent fetch and every provider API request count). A ninth is refused.
+  The feed and metadata requests are counted separately (3 at most) and are not part of the 8.
+- Provider requests never use the plugin's response cache, because a request or answer can carry the key.
+- The key goes only to the provider's API host (`api.torbox.app`, `www.premiumize.me`). A request to any other host
+  that carries the key is refused before it is sent, whether the key is in a header, the address or a text body, and
+  whether it is written plainly, percent-encoded, form-encoded, base64, base64url or hex. An error message that holds
+  the key in any of those forms is replaced by a short fixed one (`src/debrid/key-forms.ts`).
+- Provider links last 50 minutes (`expiresAt`); the app asks for fresh ones when it needs them.
 
 ## Debrid hosts (`add-librivox-debrid`, design D8)
 
 `api.torbox.app`, `www.premiumize.me`, `*.energycdn.com` (Premiumize files) and one `*.<region>.tb-cdn.st` per
-TorBox CDN region: `weur`, `neur`, `ceur`, `nord`, `seur`. The regions were read once, without a key, from
+TorBox CDN region: `weur`, `neur`, `ceur`, `nord`, `seur` (five European regions). The regions were read once, without a key, from
 TorBox's public `GET /v1/api/speedtest` on **2026-12-24**. That list also named hosts under `tb-cdn.earth`,
-`tb-cdn.io`, `tb-cdn.pw` and `tb-cdn.cx`; they are not on the list (the design names only `tb-cdn.st`) and
-need a plugin update if TorBox serves files from them. Regions that appear later are unknown until an update.
+`tb-cdn.io`, `tb-cdn.pw` and `tb-cdn.cx`; they are not on the list and need a plugin update if TorBox serves files
+from them.
 
-**Status: `search` works.** `getDetails` and `getDownload` still reject with `plugin-fault` "not implemented yet"
-(REF-206, REF-207); error mapping, rate limiting and offline behaviour are REF-205.
+**Why only five regions.** The app's network allowlist is the plugin's declared list and nothing else: a download
+host must be named in advance, and a TorBox link carries the key, so the plugin does not widen the list to all of
+`tb-cdn.st` or guess. A link on an unlisted TorBox region (or any unlisted host) is **refused** with a message, and
+the host name is written to the plugin log (`a download link is on a host the plugin does not list`), so the owner
+can see which region to add in an update. Regions that appear later are unknown until that update.
+
+**A TorBox link carries the key.** TorBox file links are `https://<server>.<region>.tb-cdn.st/dl/...?token=<key>`.
+The key is therefore in the link while it exists. The plugin never logs or stores it; the app keeps links in memory,
+and on Android in an encrypted request store (Keystore key, excluded from backups) that is emptied when the transfer
+ends. A download whose link holds a registered secret is transferred with its allowlist narrowed to the link's own
+domain (`tb-cdn.st` regions), so a redirect to any other host is refused and the key cannot follow it. Premiumize
+links carry no key, and the plugin refuses one that does.
+
+**Status of the other entry points:** `search`, `getDetails` and `getDownload` all work.
 
 `search` (`src/search.ts`):
 
@@ -30,7 +77,21 @@ need a plugin update if TorBox serves files from them. Regions that appear later
   validated strictly and a bad one is refused before any request.
 - No `coverUrl`: the feed has no cover field, and the plugin does not guess one.
 
-Tests: `npx vitest run` (the gate runs them). They use the recorded fixtures and need no network.
+Tests: `npx vitest run` (the gate runs them). They run on scrubbed, recorded fixtures (`fixtures/`, `fixtures/debrid/`)
+with the placeholder key `TEST-KEY` and need no network. The BDD scenario "Provider flow on fixtures" runs the TorBox,
+Premiumize and no-secrets test files in a child process with the repo's offline guard
+(`tools/test/support/no-network.cjs`), which refuses and logs every connection attempt, and checks that the files pass
+and the log is empty. `test/no-secrets.test.ts` scans every provider flow's logs, storage writes, errors and outgoing
+requests for the key (in several encodings) and fails if a fixture is never used.
+
+**Response shapes still unverified.** Most fixtures come from the owner's live probe of 2026-12-23 (values invented).
+These are written from the providers' public documentation and not yet confirmed against a real answer; see
+`fixtures/debrid/README.md` for the full table: TorBox `download_state: failed` text (`torbox-status-failed`) and the
+503 body (`torbox-status-server-error`); Premiumize `account_limit_reached` and `rate_limit_reached` bodies
+(`premiumize-add-quota`, `premiumize-add-rate-limited`), the errored-transfer shape (`premiumize-status-error`) and the
+502 body (`premiumize-server-error`). The TorBox quota answer (`torbox-add-quota`) is from TorBox's published OpenAPI
+with an invented body text. The plugin maps these by status and code, so a different body text costs only a less
+specific message.
 
 ## Layout
 

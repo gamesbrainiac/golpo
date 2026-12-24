@@ -737,7 +737,6 @@ describe('a leaking provider is caught through the real capture', () => {
   it.each([
     ['log-key', /key as typed in log \(as written\)/],
     ['log-data-encoded-key', /key percent-encoded in log/],
-    ['error-base64-key', /key base64 in error #0 message/],
     ['storage-key-hex-key', /unexpected storage key k\.|key hex in storage/],
     ['storage-value-link', /download link in storage/],
     ['log-link-query', /download link query in log/],
@@ -751,6 +750,13 @@ describe('a leaking provider is caught through the real capture', () => {
     for (const key of KEYS) {
       const r = await runFlow(stored, key, { leak: mode });
       expect(r.findings.join('\n'), `${mode} with ${key}`).toMatch(pattern);
+    }
+  });
+
+  it('error-base64-key: the route now replaces a message that holds the key in another form (DBR-408), so nothing leaks', async () => {
+    for (const key of KEYS) {
+      const r = await runFlow(stored, key, { leak: 'error-base64-key' });
+      expect(r.findings, `with ${key}`).toEqual([]);
     }
   });
 
