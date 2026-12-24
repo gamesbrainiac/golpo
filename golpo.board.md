@@ -604,6 +604,8 @@ agents:
   ply-410: { model: sonnet, role: builder }
   opn-201: { model: sonnet, role: builder }
   opn-104: { model: opus, role: builder }
+  opn-301: { model: sonnet, role: builder }
+  ply-311: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3941,17 +3943,24 @@ Log:
 - 2026-12-10T04:27:18Z ply-310: done
 
 ### PLY-311 Build the queue UI (add to queue from library row actions and the player, list, move up and down, clear with confirmation)
-status: backlog
+status: doing
+agent: ply-311
+lease: 2026-12-25T00:30:18Z
 depends: PLY-302, PLY-110, LIB-303
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
+updated: 2026-12-24T23:45:18Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (queue scenarios including non-drag reorder)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T23:45:17Z ply-311: claimed
+- 2026-12-24T23:45:18Z ply-311: heartbeat
 
 ### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
 status: done
@@ -14377,38 +14386,50 @@ Log:
 - 2026-12-24T22:27:27Z opn-102: done
 
 ### OPN-103 Replace bootstrap's unflavoured `build-android`, `build-ios` and `container-build-android` with `make build-<platform>-<flavour>` targets that always pass `--flavor` and the defines and fail with the list of valid flavours when none or an unknown one is given, and update bootstrap's dev-environment feature steps and `pr.yml` jobs to build `store`
-status: backlog
+status: done
+agent: opn-104
 depends: OPN-102, FND-307, FND-308
 group: add-open-distribution
 priority: low
 tags: model:haiku, build flavours
+updated: 2026-12-24T23:57:01Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.3. Model tier: haiku.
 
 Acceptance:
-- [ ] the "Build without a flavour" and "Unknown flavour" tooling scenarios pass and `make build-android-store` still produces the debug APK
-- [ ] `make check` passes
+- [x] the "Build without a flavour" and "Unknown flavour" tooling scenarios pass and `make build-android-store` still produces the debug APK
+- [x] `make check` passes
+
+Log:
+- 2026-12-24T23:56:59Z opn-104: claimed
+- 2026-12-24T23:57:00Z opn-104: checked acceptance item 1
+- 2026-12-24T23:57:01Z opn-104: checked acceptance item 2
+- 2026-12-24T23:57:01Z opn-104: fbefff58 (+merge 80698d61): store/open product flavours, make build-<platform>-<flavour>, Kotlin tests both flavours; gate green 1323 passed
+- 2026-12-24T23:57:01Z opn-104: done
 
 ### OPN-104 Add Android product flavours `store` and `open` in `app/android/app/build.gradle.kts` with the `.open` application id suffix, the `Golpo Open` label and an `open` source set
-status: doing
+status: done
 agent: opn-104
-lease: 2026-12-25T00:21:00Z
 depends: OPN-102
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-24T23:36:00Z
+updated: 2026-12-24T23:57:00Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] ./gradlew :app:processOpenDebugManifest in podman shows application id ending `.open`, and the store manifest does not
-- [ ] `make check` passes
+- [x] ./gradlew :app:processOpenDebugManifest in podman shows application id ending `.open`, and the store manifest does not
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T22:50:02Z opn-104: claimed
 - 2026-12-24T22:50:03Z opn-104: heartbeat
 - 2026-12-24T23:36:00Z opn-104: heartbeat
+- 2026-12-24T23:56:59Z opn-104: checked acceptance item 1
+- 2026-12-24T23:56:59Z opn-104: checked acceptance item 2
+- 2026-12-24T23:57:00Z opn-104: fbefff58 (+merge 80698d61): store/open product flavours, make build-<platform>-<flavour>, Kotlin tests both flavours; gate green 1323 passed
+- 2026-12-24T23:57:00Z opn-104: done
 
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
 status: backlog
@@ -14773,17 +14794,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-301 Write `features/open-distribution-ios/*.feature` mirroring every open-distribution-ios spec scenario (tagged `@open-distribution-ios`, script scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 3.12`) with failing steps, and register the capability in `in-progress.txt`
-status: backlog
+status: doing
+agent: opn-301
+lease: 2026-12-25T00:30:17Z
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-24T23:45:17Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` passes and `make bdd` lists every @open-distribution-ios scenario as deferred, none undefined
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T23:45:14Z opn-301: claimed
+- 2026-12-24T23:45:17Z opn-301: heartbeat
 
 ### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
 status: backlog
