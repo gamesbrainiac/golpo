@@ -563,6 +563,7 @@ agents:
   dbr-107: { model: haiku, role: builder }
   ref-122: { model: sonnet, role: builder }
   dbr-302: { model: sonnet, role: builder }
+  dbr-403: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -16128,28 +16129,30 @@ Log:
 ### DBR-302 Build the secret setting row and its entry sheet
 status: doing
 agent: dbr-302
-lease: 2026-12-24T01:27:56Z
+lease: 2026-12-24T02:06:27Z
 depends: DBR-104,DBR-301
 group: add-librivox-debrid
-updated: 2026-12-24T00:42:56Z
+updated: 2026-12-24T01:21:27Z
 
 Log:
 - 2026-12-23T19:40:41Z lead: added by lead
 - 2026-12-24T00:42:56Z dbr-302: claimed
+- 2026-12-24T01:21:27Z dbr-302: heartbeat
 
 ### DBR-303 List "Keys you can enter" on the install and update consent screens
 status: doing
 agent: dbr-303
-lease: 2026-12-24T01:15:06Z
+lease: 2026-12-24T01:57:39Z
 depends: DBR-103,DBR-301
 group: add-librivox-debrid
-updated: 2026-12-24T00:30:06Z
+updated: 2026-12-24T01:12:39Z
 
 Log:
 - 2026-12-23T19:40:42Z lead: added by lead
 - 2026-12-23T23:59:53Z dbr-303: claimed
 - 2026-12-23T23:59:53Z dbr-303: heartbeat
 - 2026-12-24T00:30:06Z dbr-303: heartbeat
+- 2026-12-24T01:12:39Z dbr-303: heartbeat
 
 ### DBR-304 Prove secrets are absent from backup, log export and screen text
 status: backlog
@@ -16196,13 +16199,17 @@ Log:
 - 2026-12-23T22:03:34Z dbr-402: done
 
 ### DBR-403 Move the LibriVox manifest to API 1.1 with settings, hosts and TorBox regions
-status: backlog
+status: doing
+agent: dbr-403
+lease: 2026-12-24T01:49:31Z
 depends: DBR-106,DBR-107,DBR-401
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:43Z
+updated: 2026-12-24T01:04:31Z
 
 Log:
 - 2026-12-23T19:40:43Z lead: added by lead
+- 2026-12-24T01:04:04Z dbr-403: claimed
+- 2026-12-24T01:04:31Z dbr-403: heartbeat
 
 ### DBR-404 Add the download route switch and the debrid provider interface
 status: backlog
@@ -16277,15 +16284,17 @@ Log:
 - 2026-12-23T19:40:46Z lead: added by lead
 
 ### REF-122 Make the "Same errors as the app" @plugin-sdk scenario consistent with the app and turn it green
-status: doing
+status: done
 agent: ref-122
-lease: 2026-12-24T01:19:47Z
 depends: REF-117
 group: add-reference-plugins
-updated: 2026-12-24T00:34:47Z
+updated: 2026-12-24T01:30:23Z
 
 Log:
 - 2026-12-24T00:33:52Z lead: added by lead
 - 2026-12-24T00:34:43Z ref-122: claimed
 - 2026-12-24T00:34:47Z ref-122: heartbeat
+- 2026-12-24T01:06:27Z ref-122: heartbeat
+- 2026-12-24T01:30:23Z ref-122: scenario aligned with app, wip removed, gate green
+- 2026-12-24T01:30:23Z ref-122: done
 
