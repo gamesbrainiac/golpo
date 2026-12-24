@@ -16365,12 +16365,11 @@ Log:
 - 2026-12-24T05:36:46Z dbr-408: heartbeat
 
 ### DBR-501 Document secret settings in the security and source guides
-status: doing
+status: done
 agent: dbr-501
-lease: 2026-12-24T06:05:29Z
 depends: DBR-107,DBR-204
 group: add-librivox-debrid
-updated: 2026-12-24T05:20:29Z
+updated: 2026-12-24T05:43:43Z
 
 Log:
 - 2026-12-23T19:40:46Z lead: added by lead
@@ -16378,15 +16377,18 @@ Log:
 - 2026-12-24T04:35:33Z dbr-501: heartbeat
 - 2026-12-24T04:59:48Z dbr-501: heartbeat
 - 2026-12-24T05:20:29Z dbr-501: heartbeat
+- 2026-12-24T05:43:43Z dbr-501: docs: secret settings, host API 1.1 section, device checklist
+- 2026-12-24T05:43:43Z dbr-501: done
 
 ### DBR-502 Write the debrid device checklist document
-status: backlog
+status: done
 depends: DBR-408
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:46Z
+updated: 2026-12-24T05:43:44Z
 
 Log:
 - 2026-12-23T19:40:46Z lead: added by lead
+- 2026-12-24T05:43:44Z dbr-501: done
 
 ### DBR-503 Owner-run: debrid device checklist on the tablet
 status: backlog
