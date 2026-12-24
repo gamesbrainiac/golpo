@@ -219,8 +219,10 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
         token,
         TransferFailureKind.unknown,
         e.code == 'invalid'
-            ? 'the transfer engine refused the request: ${e.message}'
-            : 'the transfer engine failed (${e.code}: ${e.message})',
+            ? 'the transfer engine refused the request: '
+                  '${_platformText('${e.message}')}'
+            : 'the transfer engine failed '
+                  '(${_platformText(e.code)}: ${_platformText('${e.message}')})',
       );
     } on MissingPluginException {
       _fail(id, token, TransferFailureKind.unknown, 'no transfer engine');
@@ -275,7 +277,7 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
     if (id is! String || _split(id) == null) return;
     _note(
       '$id: failed while the app was not running: '
-      '${_kind(item['kind']).name} (${_string(item['detail']) ?? ''})',
+      '${_kind(item['kind']).name} (${_detail(item['detail']) ?? ''})',
     );
     await acknowledge(id);
   }
@@ -388,12 +390,15 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
         _add(TransferCompleted(id, bytes: bytes));
       case 'failed':
         _running.remove(id);
-        _note('$id: failed: ${raw['kind']} (${_string(raw['detail'])})');
+        _note(
+          '$id: failed: ${_kind(raw['kind']).name} '
+          '(${_detail(raw['detail'])})',
+        );
         _add(
           TransferFailed(
             id,
             _kind(raw['kind']),
-            detail: _string(raw['detail']),
+            detail: _detail(raw['detail']),
           ),
         );
     }
@@ -402,6 +407,30 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
   void _onPlatformError(Object error) => _log('event channel', error);
 
   static String? _string(Object? v) => v is String ? v : null;
+
+  static String? _detail(Object? v) => v is String ? _platformText(v) : null;
+
+  static final _pathLike = RegExp(r'(?:[A-Za-z][A-Za-z0-9+.-]*://)?\S*/\S*');
+  static final _queryLike = RegExp(r'[?&#]\S*');
+  static final _secretLike = RegExp(
+    r'(bearer|basic|token|key|auth\w*|cookie|sig\w*)(?:\s*[=:]\s*|\s+)'
+    r'(?:bearer\s+|basic\s+)?\S+',
+    caseSensitive: false,
+  );
+
+  /// A text from the platform (an error message, a failure detail) with
+  /// anything path-, query- or credential-like removed, by the rules of the
+  /// native `TransferLog.clean`, and at most 200 characters. The native
+  /// engines send fixed texts; this keeps a link out of a log line and a
+  /// stored detail even if one ever sent more (add-librivox-debrid D10).
+  static String _platformText(String? text) {
+    if (text == null || text.trim().isEmpty) return '';
+    final out = text
+        .replaceAll(_pathLike, '<path>')
+        .replaceAll(_queryLike, '')
+        .replaceAllMapped(_secretLike, (m) => '${m[1]} <hidden>');
+    return out.length <= 200 ? out : out.substring(0, 200);
+  }
 
   static TransferFailureKind _kind(Object? name) {
     for (final kind in TransferFailureKind.values) {

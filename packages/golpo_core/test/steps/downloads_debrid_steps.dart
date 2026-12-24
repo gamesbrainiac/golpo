@@ -1,10 +1,9 @@
 /// Step definitions for the `@domain` scenarios of the downloads delta of
 /// `add-librivox-debrid` (the "Preparing download" rules, files whose address
 /// carries a secret, and a refresh that changes a file's domain). The
-/// preparing rules (DBR-202), the domain change (DBR-205) and the secret-URL
-/// redirects (DBR-204) are real; every step of a still-deferred
-/// scenario fails until the task named by its `@wip` tag (DBR-204 to
-/// DBR-207) implements it.
+/// preparing rules (DBR-202), the domain change (DBR-205), the secret-URL
+/// redirects (DBR-204), the link lifetimes (DBR-206) and the leak proof
+/// (DBR-207) are real.
 library;
 
 import 'dart:async';
@@ -16,18 +15,14 @@ import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/secret_url_leak_world.dart';
 import '../support/secret_url_probe.dart';
 import '../support/secure_transfer_fakes.dart';
 import 'downloads_steps.dart' show downloadsRigKey;
 import 'registry.dart';
 
-Never _pending(String step) => throw UnimplementedError(step);
-
 /// Registers the steps of the debrid scenarios of `features/downloads`.
 void registerDownloadsDebridSteps(StepRegistry registry) {
-  void pending(String step) =>
-      registry.define(step, (ctx, args) => _pending(step));
-
   // preparing-rules.feature (DBR-202): the enqueuer on a fake clock.
   registry
     ..define('a download step for {string} with a fake clock', (ctx, args) {
@@ -233,17 +228,83 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
       expect(rig.engine.cancelled, hasLength(2));
       expect(rig.engine.running, isEmpty);
     });
-  pending('a download whose file URL has {string}');
-  pending(
-    'the download succeeds, fails with 403, meets a refused redirect, '
-    'and fails',
-  );
-  pending("the sentinel appears in none of the three engines' logs");
-  pending(
-    'the sentinel appears in neither the plugin activity log nor its export',
-  );
-  pending('the sentinel appears in none of the Downloads tab texts and labels');
-  pending('the sentinel is not in a backup made afterwards');
+
+  // secret-urls.feature (DBR-207): the leak proof of design D10. The
+  // manager runs the real Dart range engine against the fake range server
+  // on a database file (`SecretUrlLeakWorld`); both halves run, the file
+  // marked as carrying a registered secret and unmarked.
+  registry
+    ..define('a download whose file URL has {string}', (ctx, args) async {
+      expect(args[0], 'token=$leakSentinel');
+      ctx.state[_leakKey] = await SecretUrlLeakWorld.start();
+    })
+    ..define('the download succeeds, fails with 403, meets a refused redirect, '
+        'and fails', (ctx, args) async {
+      final w = _leak(ctx);
+      for (final registered in [true, false]) {
+        await w.runFlows(registered: registered);
+        expect(
+          (await w.outcomeOf(LeakFlow.success, registered: registered)).$1,
+          DownloadEntryState.finished,
+        );
+        for (final flow in LeakFlow.values.skip(1)) {
+          expect(
+            (await w.outcomeOf(flow, registered: registered)).$1,
+            DownloadEntryState.needsAttention,
+            reason: flow.name,
+          );
+        }
+      }
+      // Control: the token did go to the server, and the scan sees it.
+      expect(SecretUrlLeakWorld.find('${w.started.first.url}'), isNotEmpty);
+    })
+    ..define("the sentinel appears in none of the three engines' logs", (
+      ctx,
+      args,
+    ) {
+      // The Dart engine here; Android's `GolpoTransfer` lines in the JVM test
+      // `TransferLogLeakTest`, iOS's in `make test-ios-rules`
+      // (`TransferLogNeverUrl.swift`), and the Dart side of both native
+      // engines in the app's `test/features/downloads/secret_url_leak_test.dart`.
+      final texts = _leak(ctx).texts;
+      expect(texts, isNotEmpty);
+      for (final text in texts) {
+        expect(SecretUrlLeakWorld.find(text), isEmpty, reason: text);
+      }
+    })
+    ..define(
+      'the sentinel appears in neither the plugin activity log nor its export',
+      (ctx, args) {
+        // The download side writes nothing to a plugin's activity log: what
+        // it hands on is in [SecretUrlLeakWorld.texts], searched above. The
+        // log a plugin writes about its links, and its export, are proved
+        // with a real QuickJS plugin, the real log store and the real export
+        // in the app's `test/features/downloads/secret_url_leak_test.dart`.
+        for (final text in _leak(ctx).texts) {
+          expect(SecretUrlLeakWorld.find(text), isEmpty, reason: text);
+        }
+      },
+    )
+    ..define(
+      'the sentinel appears in none of the Downloads tab texts and labels',
+      (ctx, args) async {
+        // Every row and field the tab reads; the screen itself, texts and
+        // semantics labels, in the app's `secret_url_leak_test.dart`.
+        final rows = await _leak(ctx).rows();
+        expect(rows, isNotEmpty);
+        for (final row in rows) {
+          expect(SecretUrlLeakWorld.find(row), isEmpty, reason: row);
+        }
+      },
+    )
+    ..define('the sentinel is not in a backup made afterwards', (
+      ctx,
+      args,
+    ) async {
+      final w = _leak(ctx);
+      await w.exportBackup();
+      expect(await w.scanFiles(), isEmpty);
+    });
 
   // refresh-domain-change.feature (DBR-205): the manager over the fake
   // engine; the refresh follows a refused link of file 5.
@@ -334,6 +395,7 @@ void _expectGone(DownloadManagerRig rig) {
 }
 
 const _prepKey = 'downloadsDebrid.prepare';
+const _leakKey = 'downloadsDebrid.leak';
 const _startsBeforeKey = 'downloadsDebrid.startsBefore';
 const _domainTitle = 'Beacon Second Reader';
 
@@ -353,6 +415,9 @@ DownloadDescriptor _fiveFilesOn(String host) => DownloadDescriptor(
 );
 
 _PrepWorld _prep(ScenarioContext ctx) => ctx.state[_prepKey]! as _PrepWorld;
+
+SecretUrlLeakWorld _leak(ScenarioContext ctx) =>
+    ctx.state[_leakKey]! as SecretUrlLeakWorld;
 
 /// The test key of the secret-URL scenarios (never a real key).
 const _secretKey = 'TEST-KEY';

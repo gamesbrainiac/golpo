@@ -289,14 +289,21 @@ final class SecretLeakLab {
   SecretLeakLab._(this.dir, this.dbFile, this.db, this.server);
 
   /// Builds the device in a fresh temporary folder. Call [close] when done.
-  static Future<SecretLeakLab> create() async {
+  /// [source], [capabilities] and [network] replace the lab plugin's code
+  /// (default [leakPluginSource]), capabilities (`search`) and allowlist
+  /// (default [leakHost] only), for a proof that needs another entry point.
+  static Future<SecretLeakLab> create({
+    String source = leakPluginSource,
+    Set<PluginCapability> capabilities = const {PluginCapability.search},
+    List<String> network = const [leakHost],
+  }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final dir = Directory.systemTemp.createTempSync('golpo-secret-leak-');
     final dbFile = File('${dir.path}/golpo.db');
     final db = LibraryDatabase(NativeDatabase(dbFile));
     final server = await HttpsHarness.start();
     final lab = SecretLeakLab._(dir, dbFile, db, server);
-    await lab._wire();
+    await lab._wire(source, capabilities, network);
     return lab;
   }
 
@@ -324,7 +331,11 @@ final class SecretLeakLab {
   List<SettingField>? _declared(String id) =>
       id == leakPluginId ? leakSettings : null;
 
-  Future<void> _wire() async {
+  Future<void> _wire(
+    String source,
+    Set<PluginCapability> caps,
+    List<String> network,
+  ) async {
     // The app's features, as `libraryFeatureRegistryProvider` builds them.
     features = LibraryFeatureRegistry()
       ..register(playbackLibraryFeature(database: () => db))
@@ -352,7 +363,7 @@ final class SecretLeakLab {
     logs = PluginLogStore(db, secrets: registry);
     final fetch = PluginFetchService(
       pluginId: leakPluginId,
-      client: server.client(const [leakHost]),
+      client: server.client(network),
       appVersion: '1.0.0',
       secrets: registry,
       resultLimitBytes: null,
@@ -386,9 +397,7 @@ final class SecretLeakLab {
         ..write(text);
       return r.response.close();
     });
-    final file = File('${dir.path}/plugin.js')
-      ..writeAsStringSync(leakPluginSource);
-    const caps = {PluginCapability.search};
+    final file = File('${dir.path}/plugin.js')..writeAsStringSync(source);
     await scheduler.register(
       PluginBundle(
         pluginId: leakPluginId,
@@ -398,14 +407,14 @@ final class SecretLeakLab {
           const DartSha256().hashSync(file.readAsBytesSync()).bytes,
         ),
         apiVersion: const ApiVersion(1, 1),
-        networkDomains: const [leakHost],
+        networkDomains: network,
       ),
     );
     table.put(
       GatewayPlugin(
         pluginId: leakPluginId,
         capabilities: caps,
-        allowlist: DomainAllowlist.parse(const [leakHost]),
+        allowlist: DomainAllowlist.parse(network),
       ),
     );
   }

@@ -33,7 +33,6 @@ Feature: Files whose address carries a secret
     Then no URL of either remains in the manager's memory
     And no URL of either remains in the Android request store
 
-  @wip @DBR-207
   Scenario: Token absent everywhere
     Given a download manager with a fake transfer engine
     And a download whose file URL has "token=SENTINEL-7f3a"

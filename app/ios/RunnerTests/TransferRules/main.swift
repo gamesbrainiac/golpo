@@ -193,6 +193,10 @@ expect(TransferJournal(directory: journalDir).records.isEmpty, "journal removal 
 expect(journal.segmentFile("entry-1/0").lastPathComponent == "entry-1-0.seg", "segment name")
 
 checkJournalNeverStoresAUrl(scratch: scratch, expect: expect)
+// DBR-207: no GolpoTransfer line shows a link's query (`app/` is five levels above the vectors file).
+var appDir = URL(fileURLWithPath: arguments[1])
+for _ in 0..<5 { appDir.deleteLastPathComponent() }
+checkTransferLogNeverShowsAUrl(appDir: appDir, expect: expect)
 
 // MARK: Hop audit
 

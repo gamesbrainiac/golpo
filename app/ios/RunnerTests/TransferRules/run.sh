@@ -19,5 +19,5 @@ trap 'rm -rf "$OUT"' EXIT
 swiftc -swift-version 5 -o "$OUT/transfer-rules" \
   "$SRC/TransferRules.swift" "$SRC/TransferSpec.swift" "$SRC/TransferJournal.swift" \
   "$SRC/TransferLog.swift" "$SRC/PreResolution.swift" "$SRC/HopAudit.swift" "$SRC/ResponseRules.swift" \
-  "$HERE/JournalNeverUrl.swift" "$HERE/main.swift"
+  "$HERE/JournalNeverUrl.swift" "$HERE/TransferLogNeverUrl.swift" "$HERE/main.swift"
 "$OUT/transfer-rules" "$APP/test/platform/downloads/fixtures/transfer_security_vectors.json"

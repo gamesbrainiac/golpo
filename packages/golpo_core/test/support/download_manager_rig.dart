@@ -210,6 +210,7 @@ final class FakeFreeSpace implements DownloadFreeSpaceProbe {
 /// gives the manager a content-key vault (task 3.9); `audiobookHandler`
 /// replaces the recording audiobook handler (task 3.14). `allowlist` is
 /// every plugin's network allowlist (default: [rigFileHost] only).
+/// `database` replaces the in-memory database (a file, for backup proofs).
 final class DownloadManagerRig {
   DownloadManagerRig({
     FakeClock? clock,
@@ -225,6 +226,7 @@ final class DownloadManagerRig {
     HandoffHandler? audiobookHandler,
     HandoffHandler? textHandler,
     List<String>? allowlist,
+    LibraryDatabase? database,
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
        finisher = finisher ?? StubFileFinisher(),
        freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes),
@@ -234,7 +236,7 @@ final class DownloadManagerRig {
        _fileSystem = fileSystem,
        _paths = DownloadPaths(downloadsRoot) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    db = LibraryDatabase(NativeDatabase.memory());
+    db = database ?? LibraryDatabase(NativeDatabase.memory());
     final drift = DriftDownloadStore(db, clock: this.clock);
     store = wrapStore == null ? drift : wrapStore(drift);
     registry
