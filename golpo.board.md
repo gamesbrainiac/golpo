@@ -603,6 +603,7 @@ agents:
   srd-326: { model: sonnet, role: builder }
   ply-410: { model: sonnet, role: builder }
   opn-201: { model: sonnet, role: builder }
+  opn-104: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4217,24 +4218,28 @@ Log:
 - 2026-12-22T05:09:32Z ply-409: done
 
 ### PLY-410 Implement the Android countdown notification in the final 5 minutes with Add 10 min and Turn off handled from the background in the audio handler
-status: doing
+status: done
 agent: ply-410
-lease: 2026-12-24T23:15:26Z
 depends: PLY-409, PLY-405, PLY-407
 group: add-playback
 priority: low
 tags: model:opus, sleep timer
-updated: 2026-12-24T22:30:26Z
+updated: 2026-12-24T23:37:52Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.10. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags sleep-timer` passes (countdown and action scenarios go green with a fake clock and fake notifier)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags sleep-timer` passes (countdown and action scenarios go green with a fake clock and fake notifier)
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T22:30:22Z ply-410: claimed
 - 2026-12-24T22:30:26Z ply-410: heartbeat
+- 2026-12-24T23:09:39Z ply-410: heartbeat
+- 2026-12-24T23:37:51Z ply-410: checked acceptance item 1
+- 2026-12-24T23:37:51Z ply-410: checked acceptance item 2
+- 2026-12-24T23:37:51Z ply-410: Android sleep timer countdown notification with background Add 10 min and Turn off; gate green
+- 2026-12-24T23:37:52Z ply-410: done
 
 ### PLY-411 Implement the iOS notification posted when the timer has paused playback, with tap to open the player, and the type-off and permission-denied behaviour
 status: backlog
@@ -9476,12 +9481,12 @@ Log:
 ### SRD-326 Add the three download notification type switches, the Android channels "Download progress", "Download finished" and "Needs attention" and the iOS permission request at first download behind a `DownloadNotifier` interface
 status: doing
 agent: srd-326
-lease: 2026-12-24T23:15:24Z
+lease: 2026-12-25T00:02:28Z
 depends: SRD-325, SRD-318
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-24T22:30:24Z
+updated: 2026-12-24T23:17:28Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.26. Model tier: sonnet.
 
@@ -9492,6 +9497,8 @@ Acceptance:
 Log:
 - 2026-12-24T22:30:05Z srd-326: claimed
 - 2026-12-24T22:30:24Z srd-326: heartbeat
+- 2026-12-24T23:04:34Z srd-326: heartbeat
+- 2026-12-24T23:17:28Z srd-326: heartbeat
 
 ### SRD-327 Implement the Android ongoing queue-summary progress notification with Pause and Cancel actions, foreground service type `dataSync` and Android 14 timeout handling in `app/android/` and `app/lib/platform/downloads/`
 status: backlog
@@ -14379,17 +14386,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-104 Add Android product flavours `store` and `open` in `app/android/app/build.gradle.kts` with the `.open` application id suffix, the `Golpo Open` label and an `open` source set
-status: backlog
+status: doing
+agent: opn-104
+lease: 2026-12-25T00:21:00Z
 depends: OPN-102
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-24T23:36:00Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] ./gradlew :app:processOpenDebugManifest in podman shows application id ending `.open`, and the store manifest does not
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T22:50:02Z opn-104: claimed
+- 2026-12-24T22:50:03Z opn-104: heartbeat
+- 2026-12-24T23:36:00Z opn-104: heartbeat
 
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
 status: backlog
@@ -14563,12 +14578,12 @@ Acceptance:
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
 status: doing
 agent: opn-201
-lease: 2026-12-24T23:15:24Z
+lease: 2026-12-24T23:59:09Z
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-24T22:30:24Z
+updated: 2026-12-24T23:14:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.1. Model tier: sonnet.
 
@@ -14579,6 +14594,7 @@ Acceptance:
 Log:
 - 2026-12-24T22:30:24Z opn-201: claimed
 - 2026-12-24T22:30:24Z opn-201: heartbeat
+- 2026-12-24T23:14:09Z opn-201: heartbeat
 
 ### OPN-202 Implement `tools/release/version.mjs` computing version name and version code from a tag and rejecting malformed tags and any code not greater than the highest code ever released including withdrawn versions (read from the `checksums/` ledger), used by both flavours with no per-ABI offset
 status: backlog
