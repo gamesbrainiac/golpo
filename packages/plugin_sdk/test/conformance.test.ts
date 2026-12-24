@@ -7,7 +7,7 @@ import { type CheckResult, type ConformanceReport, parseConformanceConfig, Confo
 import { HOST_ROOTS, referencedHostMembers } from '../src/conformance/suite.js';
 import { hostMemberNames } from '../src/docs/gen-host.js';
 import { layoutFor } from '../src/docs/paths.js';
-import { fixturePluginSource, writeProject } from './support/conformance-project.js';
+import { fixturePluginSource, type ProjectOptions, writeProject } from './support/conformance-project.js';
 
 interface Outcome {
   readonly code: number;
@@ -350,7 +350,6 @@ describe('limits and behaviour', () => {
     const bundle = searchPlugin({ search: "async function search(q) { const r = await host.fetch('https://api.example.org/x'); return { items: [] }; }" });
     // The fixture manifest grants a network: remove it for this variant.
     const dir = writeProject({
-      inputs: false,
       bundle,
       manifest: (m) => {
         m['capabilities'] = ['search'];
@@ -442,6 +441,130 @@ describe('limits and behaviour', () => {
     const check = byId(report, 'account.sign-out');
     expect(check.status).toBe('fail');
     expect(text(check)).toContain('still reports signedIn: true');
+  });
+});
+
+// Secret settings (host API 1.1, add-librivox-debrid 1.7). The suite has no settings check of its own: each probe plugin
+// writes what it saw from `host.settings` into a fetch URL, and the fixture for the expected URL answers only when every
+// observation is right. A host that leaked the key, or a plugin that got a value where it should get null, requests a
+// URL no fixture answers and fails bundle.fixtures with that URL. Values are TEST-KEY only.
+const secretFixture = (...urls: string[]): string =>
+  JSON.stringify({ format: 1, fixtures: urls.map((url) => ({ request: { method: 'GET', url }, response: { status: 200, body: { json: {} } } })) });
+
+const routeSetting = {
+  key: 'downloadRoute',
+  label: 'Download route',
+  type: 'enum',
+  default: 'direct',
+  options: [
+    { value: 'direct', label: 'Direct' },
+    { value: 'torbox', label: 'TorBox' },
+  ],
+};
+const secretSetting = { key: 'torboxApiKey', label: 'TorBox API key', type: 'secret', default: '' };
+
+const apiManifest = (apiVersion: '1.0' | '1.1', settings: unknown[]) => (m: Record<string, unknown>) => {
+  m['apiVersion'] = apiVersion;
+  m['capabilities'] = ['search'];
+  m['permissions'] = { network: ['api.example.org'], secureStorage: false };
+  m['settings'] = settings;
+};
+
+/** Reads the secret three ways (secret, get, all), refuses an undeclared and a non-secret key, then requests a URL that says what it saw. */
+const SECRET_PROBE = [
+  'async function refusal(read) {',
+  "  try { await read(); return 'accepted'; } catch (e) { return e.code === 'plugin-fault' && e.reason === 'invalid-argument' ? 'refused' : 'other'; }",
+  '}',
+  'async function search() {',
+  "  const key = await host.settings.secret('torboxApiKey');",
+  "  const got = await host.settings.get('torboxApiKey');",
+  '  const all = await host.settings.all();',
+  "  const undeclared = await refusal(() => host.settings.secret('nope'));",
+  "  const plain = await refusal(() => host.settings.secret('downloadRoute'));",
+  "  const url = 'https://api.example.org/v1/probe?key=' + (key === null ? 'none' : key) + '&get=' + (got === null ? 'none' : got)",
+  "    + '&all=' + (all.torboxApiKey === undefined ? 'absent' : 'present') + '&undeclared=' + undeclared + '&plain=' + plain;",
+  '  await host.fetch(url);',
+  "  return { items: [{ id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free' }] };",
+  '}',
+].join('\n');
+
+/** A project for `bundle` with the given manifest changes and files (the fixture's own inputs are left out). */
+async function secretVariant(bundle: string, options: Pick<ProjectOptions, 'manifest' | 'files'>): Promise<Outcome> {
+  const getDetails = "async function getDetails(id) { return { id: id, title: 'A Book', authors: ['An Author'], availability: 'free' }; }";
+  return conformance(writeProject({ ...options, bundle: `${bundle}\n${getDetails}`, inputs: false }), '--json');
+}
+
+describe('secret settings (host API 1.1)', () => {
+  const probe = 'https://api.example.org/v1/probe?';
+  const refusals = '&undeclared=refused&plain=refused';
+
+  it('a 1.1 plugin reads a set secret, gets get and all without it, and is refused for an undeclared or non-secret key', async () => {
+    const { code, report } = await secretVariant(SECRET_PROBE, {
+      manifest: apiManifest('1.1', [routeSetting, secretSetting]),
+      files: {
+        'conformance.json': JSON.stringify({ format: 1, settings: { torboxApiKey: 'TEST-KEY' } }),
+        'fixtures/probe.json': secretFixture(`${probe}key=TEST-KEY&get=none&all=absent${refusals}`),
+      },
+    });
+    expect(code, JSON.stringify(report?.checks.filter((c) => c.status !== 'pass'), null, 2)).toBe(0);
+    expect(byId(report, 'bundle.fixtures').status).toBe('pass');
+    expect(byId(report, 'search.result-shape').status).toBe('pass');
+    expect(byId(report, 'search.error-taxonomy').status).toBe('pass');
+  });
+
+  it('an unset secret reads as null through secret and get, and the probe still sees it absent from all', async () => {
+    const { code, report } = await secretVariant(SECRET_PROBE, {
+      manifest: apiManifest('1.1', [routeSetting, secretSetting]),
+      files: {
+        'conformance.json': JSON.stringify({ format: 1 }),
+        'fixtures/probe.json': secretFixture(`${probe}key=none&get=none&all=absent${refusals}`),
+      },
+    });
+    expect(code).toBe(0);
+    expect(byId(report, 'bundle.fixtures').status).toBe('pass');
+  });
+
+  it('a fixture that expects the secret in get and all fails bundle.fixtures, with the requested URL redacted', async () => {
+    const { code, report } = await secretVariant(SECRET_PROBE, {
+      manifest: apiManifest('1.1', [routeSetting, secretSetting]),
+      files: {
+        'conformance.json': JSON.stringify({ format: 1, settings: { torboxApiKey: 'TEST-KEY' } }),
+        // A wrong expectation: the probe asks for get=none and all=absent, so this fixture never answers it.
+        'fixtures/probe.json': secretFixture(`${probe}key=TEST-KEY&get=TEST-KEY&all=present${refusals}`),
+      },
+    });
+    expect(code).toBe(1);
+    const fixtures = byId(report, 'bundle.fixtures');
+    expect(fixtures.status).toBe('fail');
+    expect(text(fixtures)).toContain(`no fixture answers GET ${probe}key=[REDACTED]&get=none&all=absent${refusals}`);
+  });
+
+  it('a 1.0 plugin does not see the secret member: the guarded probe takes the absent branch and passes', async () => {
+    const guarded = [
+      'async function search() {',
+      "  const member = typeof host.settings.secret === 'function' ? 'present' : 'absent';",
+      "  await host.fetch('https://api.example.org/v1/probe?member=' + member);",
+      "  return { items: [{ id: 'b1', title: 'A Book', authors: ['An Author'], availability: 'free' }] };",
+      '}',
+    ].join('\n');
+    const { code, report } = await secretVariant(guarded, {
+      manifest: apiManifest('1.0', [routeSetting]),
+      files: { 'conformance.json': JSON.stringify({ format: 1 }), 'fixtures/probe.json': secretFixture(`${probe}member=absent`) },
+    });
+    expect(code).toBe(0);
+    expect(byId(report, 'bundle.fixtures').status).toBe('pass');
+  });
+
+  it('a 1.0 plugin that calls the secret member unguarded fails error-taxonomy: the call is a TypeError', async () => {
+    const unguarded = "async function search() { await host.settings.secret('torboxApiKey'); return { items: [] }; }";
+    const { code, report } = await secretVariant(unguarded, {
+      manifest: apiManifest('1.0', [routeSetting]),
+      files: { 'conformance.json': JSON.stringify({ format: 1 }) },
+    });
+    expect(code).toBe(1);
+    const taxonomy = byId(report, 'search.error-taxonomy');
+    expect(taxonomy.status).toBe('fail');
+    expect(text(taxonomy)).toContain('TypeError');
   });
 });
 
