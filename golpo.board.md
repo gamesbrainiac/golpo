@@ -580,6 +580,8 @@ agents:
   plg-414: { model: sonnet, role: builder }
   dbr-408: { model: sonnet, role: builder }
   ref-729: { model: sonnet, role: builder }
+  ref-120: { model: sonnet, role: builder }
+  plg-512: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6943,17 +6945,24 @@ Log:
 - 2026-12-18T23:35:09Z plg-511: done
 
 ### PLG-512 Document first-party key custody by the owner, the manual owner-started signing workflow, key rotation, revocation-list releases and the App Store / Play pre-submission checklist in `packages/golpo_plugin_host/doc/trust-and-policy.md`, with a check script
-status: backlog
+status: doing
+agent: plg-512
+lease: 2026-12-24T07:04:09Z
 depends: PLG-502, PLG-503
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, trust revocation and install pipeline
+updated: 2026-12-24T06:19:09Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 5.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `dart run tool/check_trust_doc.dart` in packages/golpo_plugin_host passes, finding every file in assets/trust/ and every design D11 policy point named in the doc
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T06:19:05Z plg-512: claimed
+- 2026-12-24T06:19:09Z plg-512: heartbeat
 
 ### PLG-513 Turn the non-UI @plugin-management steps green
 status: done
@@ -10085,17 +10094,24 @@ Log:
 - 2026-12-10T20:43:49Z ref-119: done
 
 ### REF-120 Extend the sdk-interop CI job so unpacked directories from the SDK validate in the Dart installer and fixtures from `tools/plugin-fixtures/` verify in the SDK
-status: backlog
+status: doing
+agent: ref-120
+lease: 2026-12-24T07:04:08Z
 depends: REF-119, REF-116, PLG-115
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, plugin sdk (`packages/plugin_sdk/`)
+updated: 2026-12-24T06:19:08Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 1.20. Model tier: sonnet.
 
 Acceptance:
 - [ ] the sdk-interop CI job passes both directions for the unpacked form
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T06:18:48Z ref-120: claimed
+- 2026-12-24T06:19:08Z ref-120: heartbeat
 
 ### REF-121 Turn the unpacked @plugin-sdk step definitions green
 status: backlog
@@ -16420,15 +16436,17 @@ Log:
 - 2026-12-24T01:30:23Z ref-122: done
 
 ### REF-729 Turn the seven leftover @plugin-author-docs scenarios green
-status: doing
+status: done
 agent: ref-729
-lease: 2026-12-24T06:33:12Z
 depends: REF-725
 group: add-reference-plugins
-updated: 2026-12-24T05:48:12Z
+updated: 2026-12-24T06:25:06Z
 
 Log:
 - 2026-12-24T05:46:50Z lead: added by lead
 - 2026-12-24T05:48:09Z ref-729: claimed
 - 2026-12-24T05:48:12Z ref-729: heartbeat
+- 2026-12-24T06:10:06Z ref-729: heartbeat
+- 2026-12-24T06:25:06Z ref-729: 7 plugin-author-docs scenarios green; tooling 265 passed
+- 2026-12-24T06:25:06Z ref-729: done
 
