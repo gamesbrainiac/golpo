@@ -5,7 +5,7 @@ import '../support/player_ui_harness.dart';
 
 /// Usage: switches for {'Download progress'}, {'Download finished'} and {'Needs attention'} are shown
 ///
-/// Each reads as "<name> notifications" with its state, in the Notifications
+/// Each reads as "NAME notifications" with its state, in the Notifications
 /// section of Settings, and is a 44 pt target.
 Future<void> switchesForAndAreShown(
   WidgetTester tester,
