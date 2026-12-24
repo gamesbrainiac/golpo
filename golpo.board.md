@@ -16635,16 +16635,17 @@ Log:
 - 2026-12-24T18:47:57Z dbr-603: done
 
 ### DBR-604 LibriVox plugin: log what the provider offered before each debrid failure
-status: doing
+status: done
 agent: dbr-604
-lease: 2026-12-24T20:32:25Z
 depends: DBR-602,DBR-603
 group: add-librivox-debrid
-updated: 2026-12-24T19:47:25Z
+updated: 2026-12-24T20:05:10Z
 
 Log:
 - 2026-12-24T19:19:32Z lead: added by lead
 - 2026-12-24T19:20:27Z dbr-604: claimed
 - 2026-12-24T19:20:30Z dbr-604: heartbeat
 - 2026-12-24T19:47:25Z dbr-604: heartbeat
+- 2026-12-24T20:05:10Z dbr-604: debrid failure detail lines, LibriVox 0.2.2, 10e6b69c
+- 2026-12-24T20:05:10Z dbr-604: done
 
