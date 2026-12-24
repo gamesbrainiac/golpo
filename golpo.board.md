@@ -578,6 +578,7 @@ agents:
   dbr-501: { model: haiku, role: builder }
   ref-725: { model: sonnet, role: builder }
   plg-414: { model: sonnet, role: builder }
+  dbr-408: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -6408,12 +6409,12 @@ Log:
 ### PLG-414 Turn the entry-point @plugin-host-api steps green
 status: doing
 agent: plg-414
-lease: 2026-12-24T05:32:00Z
+lease: 2026-12-24T06:08:03Z
 depends: PLG-412, PLG-413
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, entry-point contracts and gateway
-updated: 2026-12-24T04:47:00Z
+updated: 2026-12-24T05:23:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 4.14. Model tier: sonnet.
 
@@ -6424,6 +6425,7 @@ Acceptance:
 Log:
 - 2026-12-24T04:46:57Z plg-414: claimed
 - 2026-12-24T04:47:00Z plg-414: heartbeat
+- 2026-12-24T05:23:03Z plg-414: heartbeat
 
 ### PLG-415 Add `TextItem`, `TextFormat` and `TextDownloadDescriptor` types and validators in `packages/golpo_core/lib/src/plugins/contracts/` (format set, per-item and per-format dropping, no availability or price, single file, allowlisted URL, 100 MB ceiling, `contentKey` rejected)
 status: done
@@ -11954,24 +11956,28 @@ Log:
 - 2026-12-23T21:50:27Z ref-724: done
 
 ### REF-725 Turn the @plugin-author-docs step definitions green and confirm the plugin-sdk documentation requirement is satisfied by this capability
-status: doing
+status: done
 agent: ref-725
-lease: 2026-12-24T05:31:35Z
 depends: REF-724, REF-117
 group: add-reference-plugins
 priority: urgent
 tags: model:sonnet, m1, plugin author documentation (`docs/plugins/`)
-updated: 2026-12-24T04:46:35Z
+updated: 2026-12-24T05:42:13Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 7.25. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-author-docs and @plugin-sdk scenario green
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, every @plugin-author-docs and @plugin-sdk scenario green
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T04:46:32Z ref-725: claimed
 - 2026-12-24T04:46:35Z ref-725: heartbeat
+- 2026-12-24T05:19:07Z ref-725: heartbeat
+- 2026-12-24T05:42:12Z ref-725: checked acceptance item 1
+- 2026-12-24T05:42:13Z ref-725: checked acceptance item 2
+- 2026-12-24T05:42:13Z ref-725: 3 REF-725 scenarios green; gate green
+- 2026-12-24T05:42:13Z ref-725: done
 
 ### REF-726 Add the "Publishing as two plain files" scenario to `features/plugin-author-docs/` with a failing step
 status: done
@@ -16345,27 +16351,33 @@ Log:
 - 2026-12-24T05:03:17Z dbr-407: done
 
 ### DBR-408 Turn the group 4 scenarios green and update the plugin README
-status: backlog
+status: doing
+agent: dbr-408
+lease: 2026-12-24T06:21:46Z
 depends: DBR-407,DBR-209,DBR-305
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:45Z
+updated: 2026-12-24T05:36:46Z
 
 Log:
 - 2026-12-23T19:40:45Z lead: added by lead
+- 2026-12-24T05:08:56Z dbr-408: claimed
+- 2026-12-24T05:09:00Z dbr-408: heartbeat
+- 2026-12-24T05:36:46Z dbr-408: heartbeat
 
 ### DBR-501 Document secret settings in the security and source guides
 status: doing
 agent: dbr-501
-lease: 2026-12-24T05:44:48Z
+lease: 2026-12-24T06:05:29Z
 depends: DBR-107,DBR-204
 group: add-librivox-debrid
-updated: 2026-12-24T04:59:48Z
+updated: 2026-12-24T05:20:29Z
 
 Log:
 - 2026-12-23T19:40:46Z lead: added by lead
 - 2026-12-24T04:35:14Z dbr-501: claimed
 - 2026-12-24T04:35:33Z dbr-501: heartbeat
 - 2026-12-24T04:59:48Z dbr-501: heartbeat
+- 2026-12-24T05:20:29Z dbr-501: heartbeat
 
 ### DBR-502 Write the debrid device checklist document
 status: backlog
