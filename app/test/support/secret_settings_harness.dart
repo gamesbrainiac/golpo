@@ -6,7 +6,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_secret_row.dart';
+import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_fixtures.dart';
@@ -191,3 +193,55 @@ Future<void> expectSecretRowUsableAtScale(
   expect(tester.takeException(), isNull);
   releaseScreenReader();
 }
+
+// ---------------------------------------------------------------------------
+// The real host behind the removal and update scenarios.
+
+SecretWipeWorld? _wipeWorld;
+
+/// The real plugin host the wipe scenarios run on. It is built when the
+/// scenario first needs it from what the Given steps put in the scenario:
+/// the plugin [name] with the secret settings it declares and the keys the
+/// scenario's keychain holds, each installed and stored (as [sentinelKey])
+/// in a real [PluginHost] on a scratch device, so removal and update run
+/// the host's own wiring, not a fake.
+Future<SecretWipeWorld> wipeWorldOf(WidgetTester tester, String name) async {
+  final existing = _wipeWorld;
+  if (existing != null) return existing;
+  final plugin = pluginScenario.plugin(name);
+  final declared = {for (final f in plugin.settings) f.key: f.label};
+  final set = [
+    for (final f in plugin.settings)
+      if (keychainHolds(name, f.key)) f.key,
+  ];
+  final world = await tester.runAsync(() async {
+    final w = await SecretWipeWorld.start();
+    await w.install(declared);
+    for (final key in set) {
+      await w.setSecret(key, sentinelKey);
+    }
+    return w;
+  });
+  _wipeWorld = world!;
+  addTearDown(() async {
+    _wipeWorld = null;
+    await tester.runAsync(world.close);
+  });
+  // The keys the scenario says are set are really in the host's keychain.
+  expect(world.keychainItems(), hasLength(set.length));
+  return world;
+}
+
+/// The app's port over the real host, as the Plugins screens use it.
+HostPluginPort wipePortOf(SecretWipeWorld world) =>
+    HostPluginPort(world.host, storeSafe: false);
+
+/// The scenario plugin's secret setting keys.
+List<String> declaredSecretKeys(String name) => [
+  for (final f in pluginScenario.plugin(name).settings) f.key,
+];
+
+/// The keys and labels the scenario plugin declares.
+Map<String, String> declaredSecrets(String name) => {
+  for (final f in pluginScenario.plugin(name).settings) f.key: f.label,
+};

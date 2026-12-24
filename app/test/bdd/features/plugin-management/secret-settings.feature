@@ -47,14 +47,12 @@ Feature: Secret settings
     When the consent screen is opened
     Then it lists "TorBox API key" and "Premiumize API key" under "Keys you can enter"
 
-  @wip
   Scenario: Removal wipes secret settings
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret settings "torboxApiKey" and "premiumizeApiKey" of "LibriVox" are set
     When the user removes the plugin "LibriVox" in the app
     Then neither key remains in the keychain
 
-  @wip
   Scenario: Update that drops a secret
     Given the plugin "LibriVox" declares the secret settings "torboxApiKey" labelled "TorBox API key" and "premiumizeApiKey" labelled "Premiumize API key"
     And the secret setting "premiumizeApiKey" of "LibriVox" is set

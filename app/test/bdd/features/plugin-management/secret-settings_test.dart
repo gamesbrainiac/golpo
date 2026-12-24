@@ -146,7 +146,7 @@ void main() {
       );
       await theUserRemovesThePluginInTheApp(tester, 'LibriVox');
       await neitherKeyRemainsInTheKeychain(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Update that drops a secret''', (tester) async {
       await thePluginDeclaresTheSecretSettingsLabelledAndLabelled(
         tester,
@@ -159,6 +159,6 @@ void main() {
       await theSecretSettingOfIsSet(tester, 'premiumizeApiKey', 'LibriVox');
       await anUpdateThatNoLongerDeclaresIsInstalled(tester, 'premiumizeApiKey');
       await theStoredValueOfIsDeleted(tester, 'premiumizeApiKey');
-    }, tags: ['wip']);
+    });
   });
 }
