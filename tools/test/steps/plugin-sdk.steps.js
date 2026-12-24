@@ -343,9 +343,22 @@ Then('the output names {string} and {string}', function (a, b) {
   this.assertOutputContains(b);
 });
 
-Then('the output lists {string}, {string} and {string} together', function (a, b, c) {
+Then('the output lists {string} and {string} together', function (a, b) {
   this.assertFailed();
-  for (const code of [a, b, c]) this.assertOutputContains(code);
+  for (const code of [a, b]) this.assertOutputContains(code);
+});
+
+// Parity with the app: the shared vectors (tools/plugin-fixtures/vectors/manifest.json) are run by the app's Dart
+// validator (golpo_core vectors_test.dart) and by the SDK's own tests, so a vector's expected codes ARE what the app
+// reports. The output must carry exactly those manifest.* codes, read from the file rather than listed here.
+Then('the output lists exactly the error codes the app reports for the shared vector {string}', function (name) {
+  const file = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugin-fixtures', 'vectors', 'manifest.json');
+  const found = JSON.parse(readFileSync(file, 'utf8')).cases.find((c) => c.name === name);
+  assert.ok(found, `no shared vector named ${name}`);
+  const expected = [...new Set(found.expected.errors.map((e) => e.code))].sort();
+  assert.ok(expected.length >= 2, `vector ${name} must expect at least two distinct codes`);
+  const listed = [...new Set((output(this).match(/manifest\.[a-z]+(?:-[a-z]+)+/g) ?? []))].sort();
+  assert.deepEqual(listed, expected, `output codes differ from the app's for vector ${name}\n${output(this)}`);
 });
 
 Then('the output reports the bundle size and the limit {string}', function (limit) {

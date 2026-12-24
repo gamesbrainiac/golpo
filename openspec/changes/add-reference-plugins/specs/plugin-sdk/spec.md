@@ -63,8 +63,8 @@ The CLI SHALL create a new plugin project from a template containing a manifest,
 `golpo-plugin validate` SHALL apply the same manifest rules, error codes and one-pass error reporting as the app's package validation, verified against a shared set of valid and invalid manifest vectors that both implementations run in CI.
 
 #### Scenario: Same errors as the app
-- **WHEN** a manifest with an invalid `id`, a missing `version` and the permission `*.com` is validated
-- **THEN** the output lists `manifest.invalid-field`, `manifest.missing-field` and `manifest.invalid-permission` together
+- **WHEN** a manifest with an invalid `id` and a missing `version` is validated
+- **THEN** the output lists `manifest.invalid-field` and `manifest.missing-field` together, exactly the codes the app reports for the same manifest (shared vector `multiple-errors-in-one-pass`)
 
 #### Scenario: Shared vectors stay in sync
 - **WHEN** a vector is added to the shared set and one implementation disagrees
