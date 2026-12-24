@@ -194,6 +194,33 @@ describe('status, files, links', () => {
   });
 });
 
+describe('archive or separate files (DBR-603)', () => {
+  it('keeps the files a cached copy lists, without another request: one zip, or the separate files', async () => {
+    const zip = await provider(debridFixtures('torbox-cache-hit-zip'));
+    expect(ok(await zip.run('isCached', HASH))).toBe(true);
+    expect(ok(await zip.run('cachedFiles', HASH))).toEqual([{ name: 'beacon_test_librivox.zip', size: 6291456 }]);
+    const separate = await provider(debridFixtures('torbox-cache-hit'));
+    expect(ok(await separate.run('isCached', HASH))).toBe(true);
+    expect(ok(await separate.run('cachedFiles', HASH))).toHaveLength(3);
+    const miss = await provider(debridFixtures('torbox-cache-miss'));
+    expect(ok(await miss.run('isCached', HASH))).toBe(false);
+    expect(ok(await miss.run('cachedFiles', HASH))).toBeUndefined();
+    expect(zip.fetches()).toHaveLength(1);
+    zip.clean();
+  });
+
+  it('reads a ready item that is one zip as one file, and a ready item of separate files as each file', async () => {
+    const p = await provider(debridFixtures('torbox-status-ready-zip', 'torbox-status-ready-separate'));
+    expect(ok(await p.run('status', '4205'))).toEqual({ state: 'ready' });
+    expect(ok(await p.run('files', '4205'))).toEqual([{ name: 'beacon_test_librivox.zip', size: 6291456 }]);
+    expect(ok(await p.run('status', '4206'))).toEqual({ state: 'ready' });
+    const files = ok(await p.run('files', '4206')) as Array<{ name: string }>;
+    expect(files).toHaveLength(7);
+    expect(files.map((f) => f.name)).toContain('beacon_test_librivox_02_64kb.mp3');
+    p.clean();
+  });
+});
+
 describe('error mapping', () => {
   const mylist = `${API}/mylist?bypass_cache=true`;
   const answering = (status: number, body: unknown, headers: Record<string, string> = {}) => provider(inline([{ url: mylist, response: json(status, body, headers) }]));
@@ -298,6 +325,8 @@ describe('the whole route with the real entry', () => {
   interface Setup {
     find?: unknown[];
     cached?: boolean;
+    /** The files `checkcached` lists for a cached copy (empty when absent, as in the probe). */
+    cachedFiles?: (files: Array<{ name: string; size: number }>) => Array<{ name: string; size: number }>;
     item?: (files: Array<{ name: string; size: number }>) => unknown;
     links?: (name: string) => string;
     stored?: { id: string; at: number };
@@ -307,7 +336,7 @@ describe('the whole route with the real entry', () => {
     const files = await archiveFiles();
     const entries: Parameters<typeof inline>[0] = [
       { url: `${API}/mylist?bypass_cache=true`, response: ok200(setup.find ?? []) },
-      { url: `${API}/checkcached?hash=${infoHash}&format=list&list_files=true`, response: ok200(setup.cached ? [{ hash: infoHash, name: ITEM, size: 1, files: [] }] : []) },
+      { url: `${API}/checkcached?hash=${infoHash}&format=list&list_files=true`, response: ok200(setup.cached ? [{ hash: infoHash, name: ITEM, size: 1, files: (setup.cachedFiles?.(files) ?? []).map((f, i) => ({ id: i, name: `${ITEM}/${f.name}`, size: f.size, short_name: f.name, mimetype: f.name.endsWith('.zip') ? 'application/zip' : 'audio/mpeg', opensubtitles_hash: null })) }] : []) },
       { method: 'POST', url: `${API}/createtorrent`, response: ok200({ torrent_id: 4201, hash: infoHash }) },
       { url: `${API}/myitem?id=4201&bypass_cache=true`, response: ok200((setup.item ?? ((f) => stateItem(f, true)))(files)) },
       {
@@ -339,7 +368,7 @@ describe('the whole route with the real entry', () => {
       expect(JSON.stringify(host.calls.filter((c) => c.member.startsWith('storage.')))).not.toContain(KEY);
       for (const m of errors) expect(m).not.toContain(KEY);
     };
-    return { files, download, requests, providerRequests, clean, host, errors };
+    return { files, download, requests, providerRequests, clean, host, errors, logs };
   }
 
   it('a new item the provider has not seen: 5 requests, stores the id, asks to come back in 30 seconds', async () => {
@@ -401,5 +430,67 @@ describe('the whole route with the real entry', () => {
     );
     expect(error?.thrown).toMatchObject({ code: 'network' });
     r.clean();
+  });
+
+  describe('a copy offered only as one archive (DBR-603)', () => {
+    const ZIP = { name: `${ITEM}.zip`, size: 2029643214 };
+    const zipItem = () => ({ ...stateItem([], true), download_state: 'cached', files: [{ id: 0, md5: null, name: `${ITEM}/${ZIP.name}`, short_name: ZIP.name, size: ZIP.size, zipped: true, mimetype: 'application/zip' }] });
+    const REASON = `TorBox offers this recording only as one archive file (${ZIP.name}), so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book`;
+    const failure = async (r: Awaited<ReturnType<typeof run>>) =>
+      r.download().then(
+        () => undefined,
+        (e: unknown) => e as PluginFault,
+      );
+    const route = (r: Awaited<ReturnType<typeof run>>) => r.providerRequests().map((x) => x.url.replace(API, '').replace(TORRENT_URL, 'torrent').replace(/\?.*/, ''));
+
+    it("a cached copy that is one zip is refused before anything is added to the listener's account", async () => {
+      const r = await run({ cached: true, cachedFiles: () => [ZIP] });
+      const error = await failure(r);
+      expect(error?.thrown).toMatchObject({ code: 'not-entitled', message: REASON });
+      expect(route(r)).toEqual(['torrent', '/mylist', '/checkcached']);
+      expect(await r.host.storage.get(`debrid.torbox.${ITEM}`)).toBeNull();
+      expect(r.logs).toEqual([expect.objectContaining({ level: 'warn', message: REASON })]);
+      r.clean();
+    });
+
+    it('an item already in the account as one zip fails with the same reason, logged, and asks for no link', async () => {
+      const r = await run({ find: [{ id: 4201, hash: infoHash }], item: zipItem });
+      const error = await failure(r);
+      expect(error?.thrown).toMatchObject({ code: 'not-entitled', message: REASON });
+      expect(route(r)).toEqual(['torrent', '/mylist', '/myitem']);
+      expect(JSON.stringify(r.logs)).toContain(REASON);
+      r.clean();
+    });
+
+    it('an item added by the plugin that comes back as one zip fails the same way on the next call', async () => {
+      const r = await run({ stored: { id: '4201', at: 0 }, item: zipItem });
+      expect((await failure(r))?.thrown).toMatchObject({ code: 'not-entitled', message: REASON });
+      expect(route(r)).toEqual(['/myitem']);
+    });
+
+    it('a copy with none of the chapter files and no archive says so plainly', async () => {
+      const r = await run({ item: () => stateItem([{ name: 'something_else.mp3', size: 5 }], true) });
+      const error = await failure(r);
+      expect(error?.thrown).toMatchObject({ code: 'not-entitled' });
+      expect((error?.thrown as { message: string }).message).toBe(
+        "TorBox's copy has none of this recording's chapter files, so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book",
+      );
+      r.clean();
+    });
+
+    it('a cached copy listing the separate files is added and downloaded as before', async () => {
+      const r = await run({ cached: true, cachedFiles: (files) => [...files, { name: `${ITEM}_01_128kb.mp3`, size: 9 }] });
+      const dl = await r.download();
+      expect(dl.files).toHaveLength(12);
+      expect(route(r)).toEqual(['torrent', '/mylist', '/checkcached', '/createtorrent', '/myitem', '/requestdl/batch']);
+      expect(r.logs).toEqual([]);
+    });
+
+    it('one chapter present but another missing keeps the "lacks the file" reason, not the archive one', async () => {
+      const r = await run({ item: (files) => stateItem(files.slice(1), true) });
+      const error = await failure(r);
+      expect(error?.thrown).toMatchObject({ code: 'not-entitled' });
+      expect((error?.thrown as { message: string }).message).toContain("TorBox's copy lacks the file");
+    });
   });
 });

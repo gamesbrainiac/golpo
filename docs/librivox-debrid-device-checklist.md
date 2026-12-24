@@ -2,7 +2,7 @@
 
 An owner-run check of the LibriVox download routes through TorBox and Premiumize. It needs the tablet, and it needs your own provider accounts. The lead helps over adb. Nothing here is automatic: you do each step and write what you saw.
 
-The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.0.
+The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.1.
 
 ## Before you start
 

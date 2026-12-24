@@ -99,6 +99,27 @@ const preparing = (provider: DebridProvider, percent: number | undefined): Error
 
 const matches = (files: readonly ProviderFile[], name: string): ProviderFile | undefined => files.find((f) => f.name === name);
 
+const ARCHIVE_NAME = /\.(zip|rar|7z|tar|tgz|tar\.gz)$/i;
+
+/**
+ * Refuses a provider copy that holds none of the chosen chapter files (DBR-603). TorBox stores a torrent of 100 files
+ * or more as one zip when it is allowed to (`allow_zip`, default true), and a copy already in TorBox's shared cache
+ * keeps the form it was cached in, whatever `allow_zip=false` the plugin sends (live check of 2026-12-24 on
+ * `pride_and_prejudice_librivox`). Removing the item from the listener's account does not help then, so the reason
+ * names the other route only. The same reason is written to the activity log. File names are archive.org's public
+ * names; no key, link or id is in either.
+ */
+function refuseArchiveOnly(provider: DebridProvider, chosen: readonly ChosenFile[], listed: readonly ProviderFile[]): void {
+  if (chosen.length === 0 || chosen.some((file) => matches(listed, file.name) !== undefined)) return;
+  const archive = listed.find((f) => ARCHIVE_NAME.test(f.name));
+  const reason =
+    archive === undefined
+      ? `${provider.label}'s copy has none of this recording's chapter files, so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book`
+      : `${provider.label} offers this recording only as one archive file (${archive.name}), so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book`;
+  host.log.warn(reason, { provider: provider.id, files: listed.length });
+  throw new host.PluginError('not-entitled', reason);
+}
+
 /** One link must be a clean HTTPS link on a listed host, never an API link, and never carry a key a provider may not send. */
 function checkLink(provider: DebridProvider, key: string, link: string): void {
   const linkHost = hostOf(link);
@@ -120,7 +141,12 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
     if (stored === undefined) {
       const torrent = await fetchTorrent(budget, identifier);
       let id = await provider.find(ctx, torrent.infoHash);
-      if (id === undefined) id = await provider.add(ctx, torrent, await provider.isCached(ctx, torrent.infoHash));
+      if (id === undefined) {
+        const cached = await provider.isCached(ctx, torrent.infoHash);
+        const cachedFiles = cached ? provider.cachedFiles?.(torrent.infoHash) : undefined;
+        if (cachedFiles !== undefined) refuseArchiveOnly(provider, chosen, cachedFiles);
+        id = await provider.add(ctx, torrent, cached);
+      }
       stored = { id, at: now };
       await host.storage.set(storageKey(provider, identifier), { id, at: now });
     }
@@ -148,6 +174,7 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
 
   const id = stored.id;
   const listed = await provider.files(ctx, id);
+  refuseArchiveOnly(provider, chosen, listed);
   const picked: ProviderFile[] = [];
   for (const file of chosen) {
     const found = matches(listed, file.name);

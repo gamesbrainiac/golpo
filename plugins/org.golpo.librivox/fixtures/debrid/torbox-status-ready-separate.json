@@ -1,0 +1,126 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/myitem?id=4206&bypass_cache=true",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "ok",
+            "data": {
+              "id": 4206,
+              "hash": "1111111111222222222233333333334444444444",
+              "name": "beacon_test_librivox",
+              "size": 18915328,
+              "active": false,
+              "progress": 1,
+              "download_state": "completed",
+              "download_finished": true,
+              "download_present": true,
+              "cached": true,
+              "eta": 0,
+              "files": [
+                {
+                  "id": 1,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox_01_64kb.mp3",
+                  "size": 1048576,
+                  "zipped": false,
+                  "infected": false,
+                  "mimetype": "audio/mpeg",
+                  "short_name": "beacon_test_librivox_01_64kb.mp3",
+                  "opensubtitles_hash": null
+                },
+                {
+                  "id": 4,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox_01_128kb.mp3",
+                  "size": 2097152,
+                  "zipped": false,
+                  "infected": false,
+                  "mimetype": "audio/mpeg",
+                  "short_name": "beacon_test_librivox_01_128kb.mp3",
+                  "opensubtitles_hash": null
+                },
+                {
+                  "id": 2,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox_02_64kb.mp3",
+                  "size": 2097152,
+                  "zipped": false,
+                  "infected": false,
+                  "mimetype": "audio/mpeg",
+                  "short_name": "beacon_test_librivox_02_64kb.mp3",
+                  "opensubtitles_hash": null
+                },
+                {
+                  "id": 5,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox_02_128kb.mp3",
+                  "size": 4194304,
+                  "zipped": false,
+                  "infected": false,
+                  "mimetype": "audio/mpeg",
+                  "short_name": "beacon_test_librivox_02_128kb.mp3",
+                  "opensubtitles_hash": null
+                },
+                {
+                  "id": 3,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox_03_64kb.mp3",
+                  "size": 3145728,
+                  "zipped": false,
+                  "infected": false,
+                  "mimetype": "audio/mpeg",
+                  "short_name": "beacon_test_librivox_03_64kb.mp3",
+                  "opensubtitles_hash": null
+                },
+                {
+                  "id": 6,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox_03_128kb.mp3",
+                  "size": 6291456,
+                  "zipped": false,
+                  "infected": false,
+                  "mimetype": "audio/mpeg",
+                  "short_name": "beacon_test_librivox_03_128kb.mp3",
+                  "opensubtitles_hash": null
+                },
+                {
+                  "id": 7,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox.png",
+                  "size": 40960,
+                  "zipped": false,
+                  "infected": false,
+                  "mimetype": "image/png",
+                  "short_name": "beacon_test_librivox.png",
+                  "opensubtitles_hash": null
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/checkcached?hash=1111111111222222222233333333334444444444&format=list&list_files=true",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "Torrent cache status retrieved successfully.",
+            "data": [
+              {
+                "hash": "1111111111222222222233333333334444444444",
+                "name": "beacon_test_librivox",
+                "size": 6291456,
+                "files": [
+                  {
+                    "id": 0,
+                    "name": "beacon_test_librivox/beacon_test_librivox.zip",
+                    "size": 6291456,
+                    "opensubtitles_hash": null,
+                    "short_name": "beacon_test_librivox.zip",
+                    "mimetype": "application/zip"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

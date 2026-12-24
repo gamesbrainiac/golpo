@@ -38,6 +38,9 @@ format has no room for a flag inside a file, so this table is the mark.
 | `torbox-status-running` | `myitem`: `downloading`, `progress` 0.4 | probe |
 | `torbox-status-copying` | `myitem`: `uploading (no peers)`, `download_finished: true`, `download_present: false` | probe |
 | `torbox-status-ready` | `myitem`: `completed`, `download_present: true`, `files[]` (ids, names, sizes) | probe |
+| `torbox-cache-hit-zip` | `checkcached` list entry whose `files[]` is ONE `<item>/<item>.zip`, `application/zip` (DBR-603) | live answer of 2026-12-24 for `pride_and_prejudice_librivox` (one zip, 317 torrent files), written with invented values |
+| `torbox-status-ready-zip` | `myitem` 4205: `cached`, `download_present: true`, `files[]` is one zip with `zipped: true` (DBR-603) | the owner's tablet item of 2026-12-24 as the lead described it, plus the OpenAPI file keys; invented values |
+| `torbox-status-ready-separate` | `myitem` 4206: separate files with the OpenAPI file keys (`zipped: false`, `infected`, `hash`, `md5: null`), chosen 64 kbps files ids 1 to 3 among 128 kbps and image files (DBR-603) | OpenAPI `CreateTorrentResponse` example shape; invented values |
 | `torbox-status-server-error` | 503 | **unverified** (body) |
 | `torbox-links` | `POST requestdl/batch?token&torrent_id&redirect=false`, JSON body `{file_ids:[int]}`; `data` is a list of `{file_id, success, url, error}` | probe (DBR-405): live answer on `*.weur.tb-cdn.st`, link query holds only `token` |
 | `torbox-links-unlisted-region` | the same on `nexus-9.zzreg.tb-cdn.st` | invented host, shape as above |

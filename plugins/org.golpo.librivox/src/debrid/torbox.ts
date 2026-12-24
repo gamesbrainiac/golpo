@@ -78,7 +78,12 @@ const bytesToBase64 = (bytes: Uint8Array): string => {
 
 const ascii = (text: string): Uint8Array => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 0x7f);
 
-/** The multipart body of `createtorrent`: the torrent as field `file`, `seed=3` (do not seed), `allow_zip=false`. */
+/**
+ * The multipart body of `createtorrent`: the torrent as field `file`, `seed=3` (do not seed), `allow_zip=false`.
+ * `allow_zip` (OpenAPI `Body_create_torrent`: boolean, default true, "TorBox only zips if the torrent is 100 files or
+ * larger") keeps a torrent TorBox fetches itself as separate files. It does not change a copy already in TorBox's
+ * cache: that answer keeps the cached form, which may be one zip (DBR-603; the route then refuses it).
+ */
 function multipart(torrent: Uint8Array): string {
   const field = (name: string, value: string) => `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
   const head = ascii(`--${BOUNDARY}\r\nContent-Disposition: form-data; name="file"; filename="archive.torrent"\r\nContent-Type: application/x-bittorrent\r\n\r\n`);
@@ -117,6 +122,7 @@ export const torboxFactory: ProviderFactory = (key: string): DebridProvider => {
   // in the same flow, so a ready item costs one request, not two. In memory only, used once, never persisted.
   const seen = new Map<string, Listed[]>();
   const fileIds = new Map<string, number>();
+  const cached = new Map<string, ProviderFile[]>();
 
   async function item(ctx: ProviderContext, id: string): Promise<Json | undefined> {
     const res = await ctx.fetch(`${API}/myitem?id=${id}&bypass_cache=true`, { headers: auth, responseType: 'json' });
@@ -155,11 +161,27 @@ export const torboxFactory: ProviderFactory = (key: string): DebridProvider => {
     },
 
     async isCached(ctx, infoHash) {
+      cached.delete(infoHash);
       const res = await ctx.fetch(`${API}/checkcached?hash=${infoHash}&format=list&list_files=true`, { headers: auth, responseType: 'json' });
       const data = dataOf(res);
       if (data === null || data === undefined || data === false) return false;
       if (!Array.isArray(data)) throw wrong();
-      return data.some((e) => isRecord(e) && typeof e['hash'] === 'string' && e['hash'].toLowerCase() === infoHash);
+      const entry = data.find((e): e is Json => isRecord(e) && typeof e['hash'] === 'string' && e['hash'].toLowerCase() === infoHash);
+      if (entry === undefined) return false;
+      // The cached copy's files, kept for `cachedFiles`: one zip there means an add would get the zip too. An entry
+      // without a readable, non-empty list says nothing about the form, so nothing is kept.
+      if (Array.isArray(entry['files']) && entry['files'].length > 0) {
+        try {
+          cached.set(infoHash, parseFiles(entry).map(({ name, size }) => ({ name, size })));
+        } catch {
+          // An unreadable cache listing is not a reason to refuse: the ready item's own list is checked again later.
+        }
+      }
+      return true;
+    },
+
+    cachedFiles(infoHash) {
+      return cached.get(infoHash);
     },
 
     async add(ctx, torrent: Torrent) {

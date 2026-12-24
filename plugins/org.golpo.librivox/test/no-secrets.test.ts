@@ -136,6 +136,9 @@ const torboxItemId = (id: number) => (d: Doc) => {
   first(d).request['url'] = `${TB}/myitem?id=${id}&bypass_cache=true`;
   first(d).response['body'].json.data.id = id;
 };
+const torboxLinksOf = (id: number) => (d: Doc) => {
+  first(d).request['url'] = String(first(d).request['url']).replace(/torrent_id=\d+/, `torrent_id=${id}`);
+};
 const torboxNoProgress = (d: Doc) => {
   first(d).response['body'].json.data.progress = 0;
 };
@@ -196,6 +199,10 @@ const TORBOX: Flow[] = [
   },
   { name: 'missing file', provider: 'torbox', stored: { id: '4203' }, archive: 'missing-file', uses: [u('torbox-status-ready')], expect: { code: 'not-entitled', message: /lacks the file/ } },
   { name: 'size mismatch', provider: 'torbox', stored: { id: '4203' }, archive: 'size-mismatch', uses: [u('torbox-status-ready')], expect: { code: 'network', message: /does not match archive\.org/ } },
+  // DBR-603: TorBox's cached copy, or the item in the account, is one zip; the reason reaches the activity log too.
+  { name: 'cached copy is one zip', provider: 'torbox', uses: [u('torbox-find-miss'), u('torbox-cache-hit-zip')], expect: { code: 'not-entitled', message: /only as one archive file \(beacon_test_librivox\.zip\)/, storedAfter: null, warns: 1 } },
+  { name: 'stored item is one zip', provider: 'torbox', stored: { id: '4205' }, uses: [u('torbox-status-ready-zip')], expect: { code: 'not-entitled', message: /only as one archive file/, storedAfter: '4205', warns: 1 } },
+  { name: 'stored item of separate files', provider: 'torbox', stored: { id: '4206' }, uses: [u('torbox-status-ready-separate'), u('torbox-links', torboxLinksOf(4206), 'the links of item 4206')], expect: { descriptor: true, storedAfter: '4206', warns: 0 } },
   {
     name: 'unlisted link host',
     provider: 'torbox',

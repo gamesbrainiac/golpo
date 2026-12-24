@@ -65,6 +65,13 @@ export interface DebridProvider {
   isCached(ctx: ProviderContext, infoHash: string): Promise<boolean>;
 
   /**
+   * Optional, no request: the files of the provider's cached copy as the last `isCached` for this info hash listed
+   * them, or `undefined` when that answer listed none. TorBox's cache lists them; the route uses them to refuse a
+   * cached copy that is only an archive BEFORE adding anything to the listener's account (DBR-603).
+   */
+  cachedFiles?(infoHash: string): readonly ProviderFile[] | undefined;
+
+  /**
    * Adds the torrent and returns the id of the new transfer. `cached` is the answer of `isCached`; a provider may then
    * add by info hash (magnet) instead of uploading the file. An add the provider refuses for plan, quota or slots is
    * `not-entitled`. The route stores the returned id; the provider stores nothing.

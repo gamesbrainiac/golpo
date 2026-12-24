@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://api.torbox.app/v1/api/torrents/myitem?id=4205&bypass_cache=true",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "success": true,
+            "error": null,
+            "detail": "ok",
+            "data": {
+              "id": 4205,
+              "hash": "1111111111222222222233333333334444444444",
+              "name": "beacon_test_librivox",
+              "size": 6291456,
+              "active": false,
+              "progress": 1,
+              "download_state": "cached",
+              "download_finished": true,
+              "download_present": true,
+              "cached": true,
+              "eta": 0,
+              "files": [
+                {
+                  "id": 0,
+                  "md5": null,
+                  "hash": "1111111111222222222233333333334444444444",
+                  "name": "beacon_test_librivox/beacon_test_librivox.zip",
+                  "size": 6291456,
+                  "zipped": true,
+                  "infected": false,
+                  "mimetype": "application/zip",
+                  "short_name": "beacon_test_librivox.zip",
+                  "opensubtitles_hash": null
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

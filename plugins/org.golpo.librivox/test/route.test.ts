@@ -342,6 +342,18 @@ describe('a ready provider copy', () => {
     expect(fault.message).toContain('secretgarden_05_burnett_64kb.mp3');
   });
 
+  it('is not-entitled with a plain reason in the error and the log when the ready copy is one archive file (DBR-603)', async () => {
+    const entries = (await readyEntries()).map((e) => (Array.isArray(e) && e[1] === 'files?id=T1' ? (['GET', 'files?id=T1', 200, { files: [{ name: 'secretgarden.zip', size: 99 }] }] as Entry) : e));
+    const ctx = await load({ settings: torbox, entries });
+    const fault = await failure(ctx.download());
+    const reason =
+      'TorBox offers this recording only as one archive file (secretgarden.zip), so its chapters cannot be downloaded separately; use the LibriVox (archive.org) route for this book';
+    expect(fault.thrown).toMatchObject({ code: 'not-entitled', message: reason });
+    expect(ctx.logs).toEqual([expect.objectContaining({ level: 'warn', message: reason })]);
+    expect(apiRequests(ctx.urls(), 'links')).toEqual([]);
+    expectNoKey(ctx);
+  });
+
   it('refuses a link on an unlisted TorBox region, logs the host only and returns no descriptor', async () => {
     const ctx = await load({ settings: torbox, entries: await readyEntries({ links: (n, i) => (i === 3 ? `https://nexus-7.xyz.tb-cdn.st/dl/${n}?token=${KEY}` : `https://nexus-1.weur.tb-cdn.st/dl/${n}?token=${KEY}`) }) });
     const fault = await failure(ctx.download());

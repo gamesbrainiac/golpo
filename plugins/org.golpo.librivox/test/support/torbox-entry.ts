@@ -25,7 +25,8 @@ export default definePlugin(
       provider ??= torboxFactory(key);
       try {
         const method = provider[op] as (...a: unknown[]) => Promise<unknown>;
-        return { ok: true, value: await method.call(provider, ctx, ...args) };
+        // `cachedFiles` sends no request, so it takes no context.
+        return { ok: true, value: await (op === 'cachedFiles' ? method.call(provider, ...args) : method.call(provider, ctx, ...args)) };
       } catch (e) {
         if (!(e instanceof host.PluginError)) throw e;
         const error = e as { code: string; message: string; retryAfterSeconds?: number; reason?: string };
