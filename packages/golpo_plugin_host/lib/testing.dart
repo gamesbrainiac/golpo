@@ -7,3 +7,4 @@ library;
 export 'src/testing/host_world.dart';
 export 'src/testing/https_harness.dart';
 export 'src/testing/open_library_world.dart';
+export 'src/testing/secret_leak_lab.dart';
