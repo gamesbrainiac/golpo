@@ -570,6 +570,8 @@ agents:
   dbr-404: { model: sonnet, role: builder }
   dbr-206: { model: sonnet, role: builder }
   dbr-108: { model: sonnet, role: builder }
+  dbr-406: { model: sonnet, role: builder }
+  dbr-405: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -16010,17 +16012,19 @@ Log:
 - 2026-12-24T01:03:34Z dbr-107: done
 
 ### DBR-108 Turn the group 1 scenarios green
-status: doing
+status: done
 agent: dbr-108
-lease: 2026-12-24T03:21:34Z
 depends: DBR-104,DBR-105,DBR-107
 group: add-librivox-debrid
-updated: 2026-12-24T02:36:34Z
+updated: 2026-12-24T03:25:11Z
 
 Log:
 - 2026-12-23T19:40:38Z lead: added by lead
 - 2026-12-24T02:36:05Z dbr-108: claimed
 - 2026-12-24T02:36:34Z dbr-108: heartbeat
+- 2026-12-24T03:01:04Z dbr-108: heartbeat
+- 2026-12-24T03:25:11Z dbr-108: secret-settings scenarios green; no @wip left in group 1
+- 2026-12-24T03:25:11Z dbr-108: done
 
 ### DBR-201 Write the feature files for preparing downloads and the plugin settings fix
 status: done
@@ -16096,15 +16100,16 @@ Log:
 ### DBR-206 Prove token URLs are deleted in the Dart, Android and iOS engines
 status: doing
 agent: dbr-206
-lease: 2026-12-24T03:16:51Z
+lease: 2026-12-24T04:02:07Z
 depends: DBR-204
 group: add-librivox-debrid
-updated: 2026-12-24T02:31:51Z
+updated: 2026-12-24T03:17:07Z
 
 Log:
 - 2026-12-23T19:40:40Z lead: added by lead
 - 2026-12-24T02:31:29Z dbr-206: claimed
 - 2026-12-24T02:31:51Z dbr-206: heartbeat
+- 2026-12-24T03:17:07Z dbr-206: heartbeat
 
 ### DBR-207 Add the sentinel-token leak test over every log, screen and export
 status: backlog
@@ -16261,22 +16266,30 @@ Log:
 - 2026-12-24T02:55:53Z dbr-404: done
 
 ### DBR-405 Implement the TorBox provider
-status: backlog
+status: doing
+agent: dbr-405
+lease: 2026-12-24T03:48:12Z
 depends: DBR-402,DBR-404
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:44Z
+updated: 2026-12-24T03:03:12Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
+- 2026-12-24T03:03:09Z dbr-405: claimed
+- 2026-12-24T03:03:12Z dbr-405: heartbeat
 
 ### DBR-406 Implement the Premiumize provider
-status: backlog
+status: doing
+agent: dbr-406
+lease: 2026-12-24T03:48:13Z
 depends: DBR-402,DBR-404
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:44Z
+updated: 2026-12-24T03:03:13Z
 
 Log:
 - 2026-12-23T19:40:44Z lead: added by lead
+- 2026-12-24T03:02:52Z dbr-406: claimed
+- 2026-12-24T03:03:13Z dbr-406: heartbeat
 
 ### DBR-407 Prove no secret reaches any log or error in every plugin flow
 status: backlog
