@@ -562,6 +562,7 @@ agents:
   dbr-303: { model: haiku, role: builder }
   dbr-107: { model: haiku, role: builder }
   ref-122: { model: sonnet, role: builder }
+  dbr-302: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15986,12 +15987,13 @@ agent: dbr-107
 lease: 2026-12-24T01:18:35Z
 depends: DBR-106
 group: add-librivox-debrid
-updated: 2026-12-24T00:33:35Z
+updated: 2026-12-24T00:59:21Z
 
 Log:
 - 2026-12-23T19:40:37Z lead: added by lead
 - 2026-12-24T00:05:41Z dbr-107: claimed
 - 2026-12-24T00:33:35Z dbr-107: heartbeat
+- 2026-12-24T00:59:21Z dbr-107: conformance secret-settings cases on 3f403eec; gate-2 bdd red on stale feature line (fixed on main), not re-gated
 
 ### DBR-108 Turn the group 1 scenarios green
 status: backlog
@@ -16123,13 +16125,16 @@ Log:
 - 2026-12-23T20:50:51Z dbr-301: done
 
 ### DBR-302 Build the secret setting row and its entry sheet
-status: backlog
+status: doing
+agent: dbr-302
+lease: 2026-12-24T01:27:56Z
 depends: DBR-104,DBR-301
 group: add-librivox-debrid
-updated: 2026-12-23T19:40:41Z
+updated: 2026-12-24T00:42:56Z
 
 Log:
 - 2026-12-23T19:40:41Z lead: added by lead
+- 2026-12-24T00:42:56Z dbr-302: claimed
 
 ### DBR-303 List "Keys you can enter" on the install and update consent screens
 status: doing
