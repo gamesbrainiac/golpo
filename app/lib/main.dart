@@ -7,11 +7,13 @@ import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
+import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo/theme/font_licenses.dart';
 
 /// Keep this function free of awaits other than `bootstrap`; see its doc
 /// comment for the startup rule (`test/startup_test.dart` enforces it).
 Future<void> main() async {
+  checkFlavourDefines();
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
   installReaderErrorHook();

@@ -21,7 +21,8 @@ Every flavoured build passes exactly this define, spelled `GOLPO_STORE_SAFE`:
 | open    | `--dart-define=GOLPO_STORE_SAFE=false` |
 
 (add-open-distribution design D1 and task 1.2: `app/lib/flavour/flavour.dart`
-reads the same define and asserts it agrees with `GOLPO_FLAVOUR`; its
+uses `golpoStoreSafe` itself, never a second read of the define, and a build
+whose `GOLPO_FLAVOUR` disagrees with it does not compile; its
 `make build-<platform>-<flavour>` targets always pass both.)
 
 A build that passes no define is open (`false`). That is the default

@@ -847,9 +847,11 @@ const int maxRevocationListDepth = 5;
 ///
 /// A build that passes no define is the open flavour (`false`), the same
 /// default `flutter test` and `dart test` use. The store flavour must pass
-/// `true` explicitly; add-open-distribution's flavour constants assert that
-/// `GOLPO_FLAVOUR` and this define agree and its build targets always pass
-/// both (see docs/store-safe-mode.md).
+/// `true` explicitly. The app's flavour constants
+/// (`app/lib/flavour/flavour.dart`, add-open-distribution task 1.2) take
+/// this constant rather than reading the define again, and a build whose
+/// `GOLPO_FLAVOUR` disagrees with it does not compile; the flavoured build
+/// targets always pass both (see docs/store-safe-mode.md).
 const bool golpoStoreSafe = bool.fromEnvironment('GOLPO_STORE_SAFE');
 
 /// Whether safe mode applies when a caller asks for [requested] (null: the
