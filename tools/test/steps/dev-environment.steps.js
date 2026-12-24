@@ -60,13 +60,15 @@ Then('the exit code of the inner command is returned', SLOW, function () {
 
 // "Building the APK" (FND-307). A real Gradle build takes minutes (and under emulation far longer
 // in the container), so it is opt-in and skipped loudly in every normal gate:
-//   make android-smoke                        GOLPO_ANDROID_SCENARIOS=1: runs `make build-android` on the
-//                                             host (the recipe the container runs) and checks APK_DEBUG_PATH
-//   GOLPO_ANDROID_SCENARIOS=container ...     runs the real `make container-build-android` and checks
-//                                             build/container-out/<APK_DEBUG_PATH>
+//   make android-smoke                        GOLPO_ANDROID_SCENARIOS=1: runs `make build-android-store` on
+//                                             the host (the recipe the container runs) and checks
+//                                             APK_DEBUG_PATH_STORE
+//   GOLPO_ANDROID_SCENARIOS=container ...     runs the real `make container-build-android-store` and checks
+//                                             build/container-out/<APK_DEBUG_PATH_STORE>
+// The store flavour: the one the CI build jobs are to build (add-open-distribution 1.3).
 // The fast, always-on proof of both targets is tools/android/test/build_android_test.sh and
 // tools/container/test/run_test.sh (fake flutter / fake podman).
-const apkRelative = () => /^APK_DEBUG_PATH=(.+)$/m.exec(readFileSync(join(repo, 'tools/versions.env'), 'utf8'))[1].trim();
+const apkRelative = () => /^APK_DEBUG_PATH_STORE=(.+)$/m.exec(readFileSync(join(repo, 'tools/versions.env'), 'utf8'))[1].trim();
 
 Before({ tags: '@host and @android' }, function () {
   const mode = process.env.GOLPO_ANDROID_SCENARIOS;
@@ -77,9 +79,9 @@ Before({ tags: '@host and @android' }, function () {
   return undefined;
 });
 
-When('`make container-build-android` completes successfully', { timeout: 90 * 60 * 1000 }, function () {
+When('`make container-build-android-store` completes successfully', { timeout: 90 * 60 * 1000 }, function () {
   const container = process.env.GOLPO_ANDROID_SCENARIOS === 'container';
-  const r = make(container ? 'container-build-android' : 'build-android', {});
+  const r = make(container ? 'container-build-android-store' : 'build-android-store', {});
   this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
   this.apkRoot = container ? join(repo, 'build/container-out') : repo;
   this.assertExitCode(0);
@@ -93,7 +95,7 @@ Then('a debug APK exists at the documented output path', function () {
 
 // "Building for the simulator" (FND-308): a real unsigned Xcode build, minutes, macOS only; opt-in
 // like the Android one (make ios-smoke, GOLPO_IOS_SCENARIOS=1) and skipped loudly otherwise.
-// "Non-macOS host" is always on: on Linux it runs the real `make build-ios`; on macOS it runs it
+// "Non-macOS host" is always on: on Linux it runs the real `make build-ios-store`; on macOS it runs it
 // with a fake `uname` first on PATH, so the refusal is exercised locally too. Fast proof of the
 // script: tools/ios/test/build_ios_test.sh.
 const iosAppRelative = () => /^IOS_SIM_APP_PATH=(.+)$/m.exec(readFileSync(join(repo, 'tools/versions.env'), 'utf8'))[1].trim();
@@ -110,8 +112,8 @@ Before({ tags: '@host and @ios' }, function () {
   return undefined;
 });
 
-When('`make build-ios` runs on a macOS host with the pinned Xcode', { timeout: 90 * 60 * 1000 }, function () {
-  const r = make('build-ios', {});
+When('`make build-ios-store` runs on a macOS host with the pinned Xcode', { timeout: 90 * 60 * 1000 }, function () {
+  const r = make('build-ios-store', {});
   this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
   this.assertExitCode(0);
 });
@@ -122,7 +124,7 @@ Then('an unsigned simulator build of the app is produced', function () {
   assert.ok(!existsSync(join(app, '_CodeSignature')), `${app} is signed`);
 });
 
-When('`make build-ios` runs on Linux', function () {
+When('`make build-ios-store` runs on Linux', function () {
   let env = {};
   if (process.platform !== 'linux') {
     // not Linux here: put a fake `uname` that says Linux first on PATH
@@ -130,7 +132,7 @@ When('`make build-ios` runs on Linux', function () {
     writeFileSync(join(dir, 'uname'), '#!/bin/sh\necho Linux\n', { mode: 0o755 });
     env = { PATH: `${dir}:${process.env.PATH}` };
   }
-  const r = make('build-ios', env);
+  const r = make('build-ios-store', env);
   this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
 });
 

@@ -1,4 +1,8 @@
-import { Given } from '@cucumber/cucumber';
+import { Given, When, Then } from '@cucumber/cucumber';
+import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
 
 // Steps of the @build-flavours @tooling scenarios (task OPN-101). Every step here is a stub that fails
 // with "pending (OPN-114)": the implementing tasks of add-open-distribution (OPN-103, OPN-111 to OPN-113,
@@ -13,8 +17,6 @@ const stub = (text, pattern) => Given(new RegExp(pattern), () => {
 stub("CI inspects the application or bundle id of each", "^CI inspects the application or bundle id of each$");
 stub("CI reports a separate result for the open Android build and test run", "^CI reports a separate result for the open Android build and test run$");
 stub("CI reports a separate result for the store Android build and test run", "^CI reports a separate result for the store Android build and test run$");
-stub("a build is started without naming a flavour", "^a build is started without naming a flavour$");
-stub("a build names the flavour \"beta\"", "^a build names the flavour \"([^\"]*)\"$");
 stub("a build sets the \"store\" flavour with store-safe mode \"off\"", "^a build sets the \"([^\"]*)\" flavour with store-safe mode \"([^\"]*)\"$");
 stub("a built open package and a built store package", "^a built open package and a built store package$");
 stub("a change that breaks only the open flavour", "^a change that breaks only the open flavour$");
@@ -41,7 +43,6 @@ stub("neither requests access to the storage or secure storage of the other", "^
 stub("no request went to the releases repository", "^no request went to the releases repository$");
 stub("the CircleCI configuration", "^the CircleCI configuration$");
 stub("the app is produced with store-safe mode off and the open identity", "^the app is produced with store-safe mode off and the open identity$");
-stub("the build fails with a message listing the flavours \"store\" and \"open\"", "^the build fails with a message listing the flavours \"([^\"]*)\" and \"([^\"]*)\"$");
 stub("the build fails with an error naming the inconsistency", "^the build fails with an error naming the inconsistency$");
 stub("the check fails and names the missing size \"xxhdpi\"", "^the check fails and names the missing size \"([^\"]*)\"$");
 stub("the commands of docs/flavours.md are executed", "^the commands of docs\\/flavours\\.md are executed$");
@@ -64,3 +65,34 @@ stub("the store build and the open build are installed on one device", "^the sto
 stub("the store build runs its full journey tests", "^the store build runs its full journey tests$");
 stub("the store id does not", "^the store id does not$");
 stub("they are inspected for shared user ids, queries and app groups", "^they are inspected for shared user ids, queries and app groups$");
+
+// Real steps (task OPN-103, add-open-distribution 1.3): the flavoured make targets refuse a build with
+// no flavour or an unknown one before anything is built (tools/lib/flavour.sh, exit 2), so these run
+// the real targets in every gate; GOLPO_SKIP_BUILD=1 is a second guard against a real build.
+const repo = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const make = (target) => {
+  const r = spawnSync('make', ['--no-print-directory', target], {
+    cwd: repo, encoding: 'utf8', timeout: 60_000, env: { ...process.env, GOLPO_SKIP_BUILD: '1', GOLPO_CONTAINER_NO_BUILD: '1' },
+  });
+  return { target, code: r.status ?? -1, out: (r.stdout ?? '') + (r.stderr ?? '') + (r.error ? String(r.error) : '') };
+};
+// Every unflavoured build entry point of the Makefile.
+const unflavoured = ['build-android', 'build-ios', 'install-android', 'run-android', 'container-build-android'];
+
+When('a build is started without naming a flavour', function () {
+  this.builds = unflavoured.map(make);
+});
+
+When(/^a build names the flavour "([^"]*)"$/, function (flavour) {
+  this.builds = ['build-android', 'build-ios', 'install-android', 'run-android', 'container-build-android']
+    .map((t) => make(`${t}-${flavour}`));
+  for (const b of this.builds) assert.match(b.out, new RegExp(`unknown build flavour "${flavour}"`), `${b.target}: ${b.out}`);
+});
+
+Then(/^the build fails with a message listing the flavours "([^"]*)" and "([^"]*)"$/, function (a, b) {
+  for (const r of this.builds) {
+    assert.equal(r.code, 2, `make ${r.target} exited ${r.code}, wanted 2: ${r.out}`);
+    assert.ok(r.out.includes(`valid flavours: ${a}, ${b}`), `make ${r.target} does not list the flavours: ${r.out}`);
+    assert.doesNotMatch(r.out, /^building:/m, `make ${r.target} started a build: ${r.out}`);
+  }
+});

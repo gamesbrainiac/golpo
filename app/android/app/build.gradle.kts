@@ -35,7 +35,7 @@ val golpoCallbackScheme: String =
 // and its manifest selects src/debug/res/xml/network_security_config.xml
 // (`debug-overrides` trusting @raw/golpo_dev_ca). Otherwise golpo_dev_ca is
 // an empty, unreferenced placeholder and the manifest selects
-// network_security_config_no_dev_ca.xml, so a normal `make build-android`
+// network_security_config_no_dev_ca.xml, so a normal `make build-android-<flavour>`
 // on a machine without a CA builds exactly as before. Release and profile
 // variants get neither the resource nor any network security config: the
 // generation is registered for the debug build type only, and only the
@@ -119,6 +119,33 @@ android {
         manifestPlaceholders["golpoCallbackScheme"] = golpoCallbackScheme
     }
 
+    // Build flavours (add-open-distribution design D2, task 1.4). Every build names one:
+    // `make build-android-store` / `make build-android-open` pass `--flavor` together with the
+    // agreeing GOLPO_FLAVOUR and GOLPO_STORE_SAFE defines (tools/lib/flavour.sh); an unflavoured
+    // `flutter build apk` now fails ("You must specify a --flavor option"). The store flavour keeps
+    // the base id and the "Golpo" label of every earlier build; the open flavour installs beside it
+    // as me.nafiulis.golpo.open ("Golpo Open"), with its own data. The build-type source sets
+    // (src/debug, src/profile, src/release) apply to both flavours unchanged, so the development-host
+    // code stays debug-only in both. src/open/ is the open flavour's own source set (its icon variant
+    // arrives with task 1.6).
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("store") {
+            dimension = "distribution"
+            resValue("string", "app_name", "Golpo")
+        }
+        create("open") {
+            dimension = "distribution"
+            applicationIdSuffix = ".open"
+            resValue("string", "app_name", "Golpo Open")
+        }
+    }
+
+    buildFeatures {
+        // resValue (the flavour's app_name above) is off by default in this Android Gradle plugin.
+        resValues = true
+    }
+
     buildTypes {
         debug {
             // Which debug network security config the debug manifest names
@@ -157,7 +184,7 @@ dependencies {
     // FOREGROUND_SERVICE into the manifest.
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     // JVM unit tests of the native transfer rules (test classpath only;
-    // never in the APK): `cd app/android && ./gradlew :app:testDebugUnitTest`.
+    // never in the APK): `bash tools/android/unit-test.sh` (both flavours).
     testImplementation("junit:junit:4.13.2")
 }
 

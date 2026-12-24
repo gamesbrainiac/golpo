@@ -1,11 +1,21 @@
 #!/usr/bin/env bash
-# `make build-ios`: an UNSIGNED iOS simulator debug build of app/ with the pinned toolchain (fvm,
-# else flutter on PATH). macOS with Xcode only; no signing, no provisioning, no simulator boot,
+# `make build-ios-<flavour>` (usage: build.sh <flavour>): an UNSIGNED iOS simulator debug build of one
+# build flavour of app/ with the pinned toolchain (fvm, else flutter on PATH), with the flavour's
+# agreeing defines (tools/lib/flavour.sh). No flavour, or an unknown one, fails at once (exit 2) with
+# the list of valid flavours.
+#
+# `--flavor` on iOS needs an Xcode scheme per flavour (add-open-distribution task 1.5; Flutter refuses
+# `--flavor` when the project has no custom schemes). Until those schemes exist
+# (app/ios/Runner.xcodeproj/xcshareddata/xcschemes/<flavour>.xcscheme) the store build runs without
+# `--flavor`, through the Runner scheme, and is the same app as before (base bundle id); the open
+# build refuses (exit 14) rather than produce an app with the store's bundle id. Once the scheme of
+# a flavour exists, `--flavor <flavour>` is passed. macOS with Xcode only; no signing, no provisioning, no simulator boot,
 # no install. The output path is defined once, as IOS_SIM_APP_PATH in tools/versions.env, and the
 # minimum iOS version as IOS_MIN_VERSION. GOLPO_SKIP_BUILD=1 skips the build and GOLPO_IOS_APP
-# overrides the .app path (tests only).
+# overrides the .app path and GOLPO_IOS_SCHEMES_DIR the Xcode schemes folder (tests only).
 #
-# Exit codes: 0 ok; 10 not macOS; 11 Xcode missing or licence not accepted; 12 no iOS simulator
+# Exit codes: 0 ok; 2 no or unknown flavour; 14 the flavour's Xcode scheme is missing (open, before
+# task 1.5); 10 not macOS; 11 Xcode missing or licence not accepted; 12 no iOS simulator
 # SDK; 13 CocoaPods needed but not installed; 20 .app missing after the build; 21 not a simulator
 # build for this host; 22 MinimumOSVersion differs from IOS_MIN_VERSION; 23 Xcode project or
 # Podfile differs from IOS_MIN_VERSION; any other non-zero: the flutter build failed.
@@ -13,6 +23,14 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+
+# shellcheck disable=SC1091 # resolved at runtime
+source "$REPO_ROOT/tools/versions.env"
+# shellcheck disable=SC1091 # resolved at runtime
+source "$REPO_ROOT/tools/lib/flavour.sh"
+FLAVOUR="${1:-}"
+flavour_require "$FLAVOUR" build-ios
+flavour_defines "$FLAVOUR"
 
 # First, before anything else runs: iOS builds need macOS.
 if [[ "$(uname -s)" != "Darwin" ]]; then
@@ -22,8 +40,6 @@ fi
 
 # shellcheck disable=SC1091 # resolved at runtime
 source "$SCRIPT_DIR/../lib/toolchain.sh"
-# shellcheck disable=SC1091 # resolved at runtime
-source "$REPO_ROOT/tools/versions.env"
 
 APP="${GOLPO_IOS_APP:-$REPO_ROOT/$IOS_SIM_APP_PATH}"
 
@@ -62,9 +78,19 @@ if [[ -f "$podfile" ]]; then
 fi
 [[ "$mismatch" -eq 0 ]] || exit 23
 
+# --flavor only once the flavour's Xcode scheme exists (task 1.5); see the header.
+FLAVOR_ARGS=()
+SCHEMES="${GOLPO_IOS_SCHEMES_DIR:-$REPO_ROOT/app/ios/Runner.xcodeproj/xcshareddata/xcschemes}"
+if [[ -f "$SCHEMES/$FLAVOUR.xcscheme" ]]; then
+  FLAVOR_ARGS=(--flavor "$FLAVOUR")
+elif [[ "$FLAVOUR" != "store" ]]; then
+  echo "error: the $FLAVOUR iOS flavour needs its Xcode scheme and configurations (app/ios/Runner.xcodeproj/xcshareddata/xcschemes/$FLAVOUR.xcscheme; add-open-distribution task 1.5); nothing was built" >&2
+  exit 14
+fi
+
 if [[ "${GOLPO_SKIP_BUILD:-}" != "1" ]]; then
-  echo "building: unsigned iOS simulator debug build with $(toolchain_label)"
-  (cd "$REPO_ROOT/app" && flutter_cmd build ios --simulator --debug --no-codesign)
+  echo "building: unsigned iOS simulator debug build, flavour $FLAVOUR, with $(toolchain_label)"
+  (cd "$REPO_ROOT/app" && flutter_cmd build ios --simulator --debug --no-codesign ${FLAVOR_ARGS[@]+"${FLAVOR_ARGS[@]}"} "${FLAVOUR_DEFINES[@]}")
 fi
 
 if [[ ! -d "$APP" ]]; then

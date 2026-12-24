@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-ios test-ios-rules ios-smoke build-android-host build-android-dev install-android run-android test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -25,19 +25,43 @@ test: ## Run the Dart package (golpo_core, golpo_bdd, golpo_plugin_host) and app
 run: ## Run the app (extra flags via ARGS=...)
 	tools/run.sh $(ARGS)
 
-build-android: ## Build the debug APK with the pinned toolchain; prints its path ($(APK_DEBUG_PATH))
+# Build flavours (add-open-distribution D1, task 1.3): every build names its flavour, store or open;
+# tools/lib/flavour.sh passes --flavor and the agreeing defines. A target without a flavour
+# (build-android, build-ios, install-android, run-android, container-build-android) or with an unknown
+# one (build-android-beta) fails with the list of valid flavours and builds nothing.
+build-android-store: ## Debug APK of the store flavour ($(APP_ID)); prints its path ($(APK_DEBUG_PATH_STORE))
+	tools/android/build.sh store
+
+build-android-open: ## Debug APK of the open flavour ($(APP_ID_OPEN), "Golpo Open"); prints its path ($(APK_DEBUG_PATH_OPEN))
+	tools/android/build.sh open
+
+build-android:
 	tools/android/build.sh
 
-# Alias of build-android, kept for install-android, run-android and the docs that name it.
-build-android-host: build-android
+build-android-%:
+	tools/android/build.sh "$*"
+
+# The host build check of the task briefs ("the app builds for Android"): the store flavour, the one CI
+# is to build. Not a third flavour; install and run need install-android-<flavour>, run-android-<flavour>.
+build-android-host: build-android-store
 
 # DEVELOPMENT ONLY (add-reference-plugins D9, task 4.19): the debug APK with GOLPO_DEV_HOSTS for the
 # local mock store on the emulator. No store, release or other target depends on it.
-build-android-dev: ## Development debug APK for the mock store: DEV_HOST_ADDRESS=10.0.2.2 DEV_CA=tools/mock-store/pki/ca.pem [DEV_FIXTURES=1]
+# An open flavour build (owner-recorded reading, openspec/config.yaml, 2026-12-24).
+build-android-dev: ## Development debug APK (open flavour, $(APP_ID_OPEN)) for the mock store: DEV_HOST_ADDRESS=10.0.2.2 DEV_CA=tools/mock-store/pki/ca.pem [DEV_FIXTURES=1]
 	DEV_HOST_ADDRESS="$(DEV_HOST_ADDRESS)" DEV_CA="$(DEV_CA)" DEV_FIXTURES="$(DEV_FIXTURES)" tools/android/build-dev.sh
 
-build-ios: ## Unsigned iOS simulator debug build (macOS with Xcode only); prints its path ($(IOS_SIM_APP_PATH))
+build-ios-store: ## Unsigned iOS simulator debug build of the store flavour (macOS with Xcode only); prints its path ($(IOS_SIM_APP_PATH))
+	tools/ios/build.sh store
+
+build-ios-open: ## Unsigned iOS simulator debug build of the open flavour (needs the Xcode schemes of add-open-distribution 1.5)
+	tools/ios/build.sh open
+
+build-ios:
 	tools/ios/build.sh
+
+build-ios-%:
+	tools/ios/build.sh "$*"
 
 test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors (macOS swiftc; no simulator)
 	app/ios/RunnerTests/TransferRules/run.sh
@@ -45,11 +69,29 @@ test-ios-rules: ## Compile and run the iOS transfer engine's security rules agai
 ios-smoke: ## Run the opt-in "Building for the simulator" scenario (a real Xcode build, minutes; macOS)
 	GOLPO_IOS_SCENARIOS=1 npm --prefix tools test -- --name "Building for the simulator"
 
-install-android: ## Build, install and launch on the one attached Android device
+install-android-store: ## Build, install and launch the store flavour ($(APP_ID)) on the one attached Android device
+	tools/android/install.sh store
+
+install-android-open: ## Build, install and launch the open flavour ($(APP_ID_OPEN), installs beside the store one)
+	tools/android/install.sh open
+
+install-android:
 	tools/android/install.sh
 
-run-android: ## flutter run (hot reload) on the one attached Android device
-	tools/android/run.sh $(ARGS)
+install-android-%:
+	tools/android/install.sh "$*"
+
+run-android-store: ## flutter run (hot reload) of the store flavour on the one attached Android device
+	tools/android/run.sh store $(ARGS)
+
+run-android-open: ## flutter run (hot reload) of the open flavour on the one attached Android device
+	tools/android/run.sh open $(ARGS)
+
+run-android:
+	tools/android/run.sh
+
+run-android-%:
+	tools/android/run.sh "$*" $(ARGS)
 
 android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle build, minutes)
 	GOLPO_ANDROID_SCENARIOS=1 npm --prefix tools test -- --name "Building the APK"
@@ -137,7 +179,7 @@ fake-range-server-down: ## Stop and remove the fake range server container
 # --- fake range server container (SRD-301, podman only) END ---
 
 # --- dev container targets (FND-304, podman only) BEGIN ---
-.PHONY: container-build container-build-android container-check container-shell container-clean container-smoke
+.PHONY: container-build container-build-android container-build-android-store container-build-android-open container-check container-shell container-clean container-smoke
 
 container-build: ## Build the golpo-dev image with podman when missing or out of date
 	sh tools/container/ensure-image.sh
@@ -148,8 +190,18 @@ container-check: ## Run `make check` inside the golpo-dev container (podman)
 container-shell: ## Open a shell in the golpo-dev container on a copy of the working tree
 	sh tools/container/run.sh bash
 
-container-build-android: ## Build the debug APK in the podman container; exported to build/container-out/$(APK_DEBUG_PATH)
+container-build-android-store: ## Store debug APK in the podman container; exported to build/container-out/$(APK_DEBUG_PATH_STORE)
+	sh tools/container/build-android.sh store
+
+container-build-android-open: ## Open debug APK in the podman container; exported to build/container-out/$(APK_DEBUG_PATH_OPEN)
+	sh tools/container/build-android.sh open
+
+container-build-android:
 	sh tools/container/build-android.sh
+
+# (before container-%: make 3.81 takes the first matching pattern)
+container-build-android-%:
+	sh tools/container/build-android.sh "$*"
 
 container-clean: ## Remove this working tree's golpo-work-* volume (podman)
 	sh tools/container/clean.sh

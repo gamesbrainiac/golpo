@@ -3,7 +3,8 @@
 # it the library fails to load on a real device ("cannot locate symbol scalbn", found on the owner's
 # tablet, 2026-12-23). Two checks:
 #   1. static: packages/golpo_plugin_host/hook/build.dart lists 'm' for Android (always runs);
-#   2. built: when the debug APK exists (APK_DEBUG_PATH in tools/versions.env, after `make build-android`)
+#   2. built: when the store flavour's debug APK exists (APK_DEBUG_PATH_STORE in tools/versions.env,
+#      after `make build-android-store`; the native libraries are the same in both flavours)
 #      every libquickjs.so inside it names libm.so as a needed library. Without an APK this part is
 #      skipped, LOUDLY (a SKIPPED line), never silently passed.
 set -euo pipefail
@@ -18,7 +19,7 @@ if ! grep -E "^[[:space:]]*libraries:.*OS\.android.*'m'" "$HOOK" >/dev/null; the
   bad "hook/build.dart does not list 'm' in libraries for OS.android"
 fi
 
-APK_REL="$(sed -n 's/^APK_DEBUG_PATH=//p' "$ROOT/tools/versions.env")"
+APK_REL="$(sed -n 's/^APK_DEBUG_PATH_STORE=//p' "$ROOT/tools/versions.env")"
 APK="${GOLPO_APK:-$ROOT/$APK_REL}"
 if [[ -f "$APK" ]]; then
   TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -38,7 +39,7 @@ PY
   [[ "$found" -eq 1 ]] || bad "no libquickjs*.so in $APK"
   [[ "$fail" -eq 0 ]] && echo "quickjs libm test: APK checked ($APK)"
 else
-  echo "quickjs libm test: SKIPPED the APK check: no APK at $APK (run make build-android first)"
+  echo "quickjs libm test: SKIPPED the APK check: no APK at $APK (run make build-android-store first)"
 fi
 [[ "$fail" -eq 0 ]] || exit 1
 echo "quickjs libm test: ok"

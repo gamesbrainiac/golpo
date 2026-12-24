@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Tests tools/ios/build.sh (make build-ios) with a fake flutter, uname, xcodebuild, xcrun, plutil,
+# Tests tools/ios/build.sh (make build-ios-<flavour>) with a fake flutter, uname, xcodebuild, xcrun, plutil,
 # vtool and lipo on PATH: no Xcode needed, runs on Linux too. Proves: the non-macOS refusal builds
 # nothing, each missing requirement has its own exit code and message, the right flutter command
-# runs in app/, IOS_SIM_APP_PATH is the only output path, and a missing or wrong .app fails.
+# runs in app/ with the flavour's defines, IOS_SIM_APP_PATH is the only output path, a missing or
+# wrong .app fails, no or an unknown flavour fails listing the flavours, and `--flavor` is passed only
+# once the flavour's Xcode scheme exists (task 1.5): before that the open flavour refuses (exit 14).
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -28,18 +30,20 @@ fake lipo 'echo "${FAKE_LIPO:-arm64}"'
 export FAKE_LOG="$TMP/log" FAKE_APP="$TMP/out/Runner.app"
 export PATH="$BIN:/usr/bin:/bin"
 
-run() { # <expected-exit> <substring> -- env...
+FLAVOUR=store
+mkdir -p "$TMP/no-schemes" "$TMP/schemes"; : > "$TMP/schemes/store.xcscheme"; : > "$TMP/schemes/open.xcscheme"
+run() { # <expected-exit> <substring> -- env...   (builds $FLAVOUR)
   local want="$1" msg="$2" code=0 out; shift 3
   : > "$FAKE_LOG"; rm -rf "$TMP/out"
-  out="$(env "$@" bash "$ROOT/tools/ios/build.sh" 2>&1)" || code=$?
+  out="$(env "$@" bash "$ROOT/tools/ios/build.sh" $FLAVOUR 2>&1)" || code=$?
   [[ "$code" -eq "$want" ]] || bad "exit $code, wanted $want ($msg): $out"
   [[ "$out" == *"$msg"* ]] || bad "output lacks '$msg': $out"
   RUN_OUT="$out"
 }
-OK=(GOLPO_IOS_APP="$TMP/out/Runner.app" FAKE_MAKE_APP=yes)
+OK=(GOLPO_IOS_APP="$TMP/out/Runner.app" FAKE_MAKE_APP=yes GOLPO_IOS_SCHEMES_DIR="$TMP/no-schemes")
 
 run 0 "app: $TMP/out/Runner.app" -- "${OK[@]}"
-grep -q "/app :: build ios --simulator --debug --no-codesign" "$FAKE_LOG" || bad "flutter not called as the unsigned simulator build in app/: $(cat "$FAKE_LOG")"
+grep -qx ".*/app :: build ios --simulator --debug --no-codesign --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true" "$FAKE_LOG" || bad "flutter not called as the unsigned store simulator build in app/ (no --flavor before task 1.5): $(cat "$FAKE_LOG")"
 for want in "bundle id: me.nafiulis.golpo" "minimum iOS: $MIN" "size: " "iOS simulator, arm64"; do
   [[ "$RUN_OUT" == *"$want"* ]] || bad "no '$want' line: $RUN_OUT"
 done
@@ -54,6 +58,22 @@ run 22 "MinimumOSVersion '15.0'" -- "${OK[@]}" FAKE_MIN=15.0
 run 21 "not an iOS simulator binary" -- "${OK[@]}" FAKE_PLATFORM=IOS
 run 21 "no arm64 slice" -- "${OK[@]}" FAKE_LIPO=x86_64
 run 1 "" -- "${OK[@]}" FAKE_FLUTTER_EXIT=1
+# open before task 1.5 (no scheme): refused, nothing built; no and unknown flavours: listed
+FLAVOUR=open
+run 14 "needs its Xcode scheme" -- "${OK[@]}"
+[[ ! -s "$FAKE_LOG" ]] || bad "flutter ran for open without its scheme"
+FLAVOUR=
+run 2 "valid flavours: store, open" -- "${OK[@]}"
+FLAVOUR=beta
+run 2 'unknown build flavour "beta"' -- "${OK[@]}"
+[[ ! -s "$FAKE_LOG" ]] || bad "flutter ran without a valid flavour"
+# after task 1.5 (schemes present): --flavor and the flavour's defines
+FLAVOUR=open
+run 0 "app: $TMP/out/Runner.app" -- "${OK[@]}" GOLPO_IOS_SCHEMES_DIR="$TMP/schemes"
+grep -qx ".*/app :: build ios --simulator --debug --no-codesign --flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases" "$FAKE_LOG" || bad "open with its scheme: wrong flutter command: $(cat "$FAKE_LOG")"
+FLAVOUR=store
+run 0 "app: $TMP/out/Runner.app" -- "${OK[@]}" GOLPO_IOS_SCHEMES_DIR="$TMP/schemes"
+grep -q -- "--flavor store --dart-define=GOLPO_FLAVOUR=store" "$FAKE_LOG" || bad "store with its scheme: no --flavor store: $(cat "$FAKE_LOG")"
 # without GOLPO_IOS_APP the default is IOS_SIM_APP_PATH from versions.env
 # (a real earlier build may have left the app there: then the check passes and still names the path)
 if [[ -d "$ROOT/$APP_REL" ]]; then run 0 "app: $ROOT/$APP_REL" -- GOLPO_SKIP_BUILD=1; else run 20 "$ROOT/$APP_REL" -- GOLPO_SKIP_BUILD=1; fi

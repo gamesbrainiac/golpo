@@ -75,10 +75,15 @@ source "$SCRIPT_DIR/../android/device.sh"
 
 require_one_device || exit 1
 
-APK="${GOLPO_APK:-$REPO_ROOT/app/build/app/outputs/flutter-apk/app-profile.apk}"
+# The store flavour (the base application id $APP_ID; add-open-distribution D1): every build names
+# its flavour, and the benchmark measures the one the stores ship.
+# shellcheck disable=SC1091 # resolved at runtime
+source "$REPO_ROOT/tools/lib/flavour.sh"
+flavour_defines store
+APK="${GOLPO_APK:-$REPO_ROOT/app/build/app/outputs/flutter-apk/app-store-profile.apk}"
 if [[ "${GOLPO_SKIP_BUILD:-}" != "1" ]]; then
   echo "Building the profile APK (the first build can take several minutes)"
-  (cd "$REPO_ROOT/app" && flutter_cmd build apk --profile)
+  (cd "$REPO_ROOT/app" && flutter_cmd build apk --profile --flavor store "${FLAVOUR_DEFINES[@]}")
 fi
 if [[ ! -f "$APK" ]]; then
   echo "error: profile APK not found at $APK" >&2

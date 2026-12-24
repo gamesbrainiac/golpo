@@ -33,6 +33,16 @@ and continuation orbs (the config uses no orbs) and could hide a break in the sh
 
 The mock store listens on 127.0.0.1:8443 only. The Android and iOS journeys are not in this workflow (no emulator on CircleCI).
 
+## Build flavours (add-open-distribution 1.3)
+
+Every app build names its flavour (`make build-android-store`, `make build-android-open`, `make build-ios-store`,
+`make build-ios-open`; the unflavoured `build-android`, `build-ios` and `container-build-android` now fail with the
+list of valid flavours). Task 1.3 says the bootstrap CI build jobs build `store`, but this configuration has no
+Android or iOS build job yet (bootstrap-foundation 7.3 `android-build` and 7.4 `ios-build` are open), so there was
+nothing to change. When they are added they run `make build-android-store` and `make build-ios-store` (and the store
+APK at `APK_DEBUG_PATH_STORE` is what 7.12 stores as an artifact); the per-flavour matrix is add-open-distribution 1.12.
+The `check` job's Kotlin unit tests run for both flavours when an Android SDK is present, and are skipped here today.
+
 ## Local check
 
 `circleci config validate .circleci/config.yml` and `node --test tools/ci/test/circleci-config.test.mjs`.

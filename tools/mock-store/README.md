@@ -655,7 +655,9 @@ Facts only; the development trust set-up is not finished (tasks 4.14, 4.18 and 4
 
 ### Android development build (task 4.19)
 
-`make build-android-dev` builds the development debug APK (debug only; no store or release target uses it):
+`make build-android-dev` builds the development debug APK (debug only; no store or release target uses it). It is an
+`open` flavour build (`--flavor open`, application id `me.nafiulis.golpo.open`, "Golpo Open", at `APK_DEBUG_PATH_OPEN`),
+so it installs beside a store build with its own data:
 
 ```sh
 sh tools/mock-store/pki/gen.sh                    # once per machine: tools/mock-store/pki/ca.pem (git-ignored)

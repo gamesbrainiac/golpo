@@ -230,7 +230,7 @@ else
   status=1
 fi
 
-# make build-android (FND-307): fake flutter on PATH, no Gradle.
+# make build-android-<flavour> (FND-307, OPN-103): fake flutter on PATH, no Gradle.
 if bash "$REPO_ROOT/tools/android/test/build_android_test.sh"; then
   echo "android build script: PASS"
 else
@@ -238,7 +238,7 @@ else
   status=1
 fi
 
-# make build-ios (FND-308): fake flutter, uname and Xcode tools on PATH, no Xcode needed.
+# make build-ios-<flavour> (FND-308, OPN-103): fake flutter, uname and Xcode tools on PATH, no Xcode needed.
 if bash "$REPO_ROOT/tools/ios/test/build_ios_test.sh"; then
   echo "ios build script: PASS"
 else

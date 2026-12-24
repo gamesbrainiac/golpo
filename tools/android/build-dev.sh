@@ -14,8 +14,11 @@
 #                                 git-ignored); Gradle also writes it into the debug-only raw
 #                                 resource golpo_dev_ca that the debug network security config
 #                                 trusts under debug-overrides (app/android/app/build.gradle.kts)
-# The APK is written to the normal debug path ($APK_DEBUG_PATH), replacing a normal debug build
-# there; `make build-android` builds the normal one again. Nothing is installed.
+# It is an `open` flavour build (owner-recorded reading, openspec/config.yaml, 2026-12-24: it installs
+# plugins by link): `--flavor open` with the open flavour's defines from tools/lib/flavour.sh, so it
+# installs as the open application id ($APP_ID_OPEN, "Golpo Open"), beside a store build.
+# The APK is written to the open flavour's debug path ($APK_DEBUG_PATH_OPEN), replacing a normal open
+# debug build there; `make build-android-open` builds the normal one again. Nothing is installed.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -23,6 +26,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/toolchain.sh"
 # shellcheck disable=SC1091 # resolved at runtime
 source "$REPO_ROOT/tools/versions.env"
+# shellcheck disable=SC1091 # resolved at runtime
+source "$REPO_ROOT/tools/lib/flavour.sh"
+flavour_defines open
 
 address="${DEV_HOST_ADDRESS:-10.0.2.2}"
 ca="${DEV_CA:-$REPO_ROOT/tools/mock-store/pki/ca.pem}"
@@ -56,6 +62,7 @@ fi
 pem_line="$(tr '\n' ' ' < "$ca")"
 
 defines=(
+  "${FLAVOUR_DEFINES[@]}"
   "--dart-define=GOLPO_DEV_HOSTS=true"
   "--dart-define=GOLPO_DEV_HOST_ADDRESS=$address"
   "--dart-define=GOLPO_DEV_CA_PEM=$pem_line"
@@ -67,10 +74,10 @@ if [[ "$fixtures" == "1" ]]; then
   defines+=("--dart-define=GOLPO_DEV_FIXTURES=true")
 fi
 
-echo "development build: names for the mock store at $address, CA $ca${fixtures:+, fixtures mode}"
-(cd "$REPO_ROOT/app" && flutter_cmd build apk --debug "${defines[@]}")
+echo "development build (open flavour): names for the mock store at $address, CA $ca${fixtures:+, fixtures mode}"
+(cd "$REPO_ROOT/app" && flutter_cmd build apk --debug --flavor open "${defines[@]}")
 
-APK="$REPO_ROOT/$APK_DEBUG_PATH"
+APK="$REPO_ROOT/$APK_DEBUG_PATH_OPEN"
 if [[ ! -f "$APK" ]]; then
   echo "error: debug APK not found at $APK" >&2
   exit 1

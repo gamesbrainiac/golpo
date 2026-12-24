@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# Builds the debug APK, installs it on the single attached device, launches it
-# and confirms the process is alive.
+# `make install-android-<flavour>` (usage: install.sh <flavour>): builds the debug APK of one build
+# flavour (tools/android/build.sh), installs it on the single attached device, launches it and
+# confirms the process is alive. No flavour, or an unknown one, fails at once with the list of valid
+# flavours. The two flavours have different application ids, so installing `open` never replaces an
+# installed `store` build (and its data), and the other way round.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,13 +12,18 @@ source "$SCRIPT_DIR/../lib/toolchain.sh"
 # shellcheck disable=SC1091 # resolved at runtime
 source "$REPO_ROOT/tools/versions.env"
 # shellcheck disable=SC1091 # resolved at runtime
+source "$REPO_ROOT/tools/lib/flavour.sh"
+FLAVOUR="${1:-}"
+flavour_require "$FLAVOUR" install-android
+APP_ID="$(flavour_app_id "$FLAVOUR")"
+# shellcheck disable=SC1091 # resolved at runtime
 source "$SCRIPT_DIR/env.sh" || exit 1
 # shellcheck disable=SC1091 # resolved at runtime
 source "$SCRIPT_DIR/device.sh"
 
 require_one_device || exit 1
 
-build_out="$("$SCRIPT_DIR/build.sh")"
+build_out="$("$SCRIPT_DIR/build.sh" "$FLAVOUR")"
 echo "$build_out"
 APK="${build_out##*APK: }"
 
