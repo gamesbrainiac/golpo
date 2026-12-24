@@ -31,7 +31,7 @@ function manifest(apiVersion: string): string {
 
 function validate(dir: string): { code: number; out: string } {
   let out = '';
-  const code = validateCommand([dir], { io: { out: (t) => (out += t), err: (t) => (out += t) }, cwd: dir });
+  const code = validateCommand([dir], { io: { out: (t) => (out += t), err: (t) => (out += t) }, cwd: dir, env: {} });
   return { code, out };
 }
 
