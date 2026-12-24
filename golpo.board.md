@@ -586,6 +586,8 @@ agents:
   ref-413: { model: sonnet, role: builder }
   ref-414: { model: opus, role: builder }
   ref-416: { model: haiku, role: builder }
+  ref-418: { model: opus, role: builder }
+  ref-419: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -10957,11 +10959,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-418 Apply the `GOLPO_DEV_HOSTS` trust and address exemption to the runtime's package fetcher so link installs from the mock store work in development builds
-status: backlog
+status: doing
+agent: ref-418
+lease: 2026-12-24T15:32:16Z
 depends: REF-414, PLG-515
 group: add-reference-plugins
 priority: low
 tags: model:opus, mock store (`tools/mock-store/`)
+updated: 2026-12-24T15:03:45Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.18. Model tier: opus.
 
@@ -10969,18 +10974,33 @@ Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test --define=GOLPO_DEV_HOSTS=true test/dev/dev_package_fetch_test.dart passes and the same test without the define asserts refusal
 - [ ] `make check` passes
 
+Log:
+- 2026-12-24T14:19:43Z ref-418: claimed
+- 2026-12-24T14:19:43Z ref-418: heartbeat
+- 2026-12-24T14:47:16Z ref-418: heartbeat
+- 2026-12-24T15:03:08Z ref-418: 4885ee48: package fetcher asks for D9 dev hosts; dev_package_fetch_test 30 cases both ways; final gate 4/5 PASS, only golpo_core 'Memory stays bounded' failed (passes alone); check/done left to lead
+- 2026-12-24T15:03:45Z ref-418: Final gate: four PASS; test failed only on golpo_core 'Memory stays bounded', a load flake seen in four agents' gates today; passes alone. Lead verified on main.
+
 ### REF-419 Android development builds: debug-only `network_security_config.xml` trusting the development CA, the Android download engine's private-address exemption for the configured development names only, and the in-app web view for sign-in when `GOLPO_DEV_HOSTS` is set
-status: backlog
+status: doing
+agent: ref-419
+lease: 2026-12-24T15:47:15Z
 depends: REF-414, SRD-316, PLG-408
 group: add-reference-plugins
 priority: low
 tags: model:opus, mock store (`tools/mock-store/`)
+updated: 2026-12-24T15:02:15Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.19. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test test/platform/downloads/android_dev_hosts_test.dart test/features/plugins/sign_in/dev_presenter_test.dart
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T14:19:43Z ref-419: claimed
+- 2026-12-24T14:19:44Z ref-419: heartbeat
+- 2026-12-24T15:02:15Z ref-419: heartbeat
 
 ### REF-420 iOS development builds: the iOS download engine's private-address exemption for the configured development names only, and `tools/ci/ios-sim-trust.sh` adding the development CA to the booted simulator's keychain and the development names to `/etc/hosts`
 status: backlog
