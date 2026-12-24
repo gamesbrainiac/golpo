@@ -588,6 +588,8 @@ agents:
   ref-416: { model: haiku, role: builder }
   ref-418: { model: opus, role: builder }
   ref-419: { model: opus, role: builder }
+  ref-421: { model: sonnet, role: builder }
+  ref-420: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -11008,11 +11010,14 @@ Log:
 - 2026-12-24T15:17:02Z ref-419: done
 
 ### REF-420 iOS development builds: the iOS download engine's private-address exemption for the configured development names only, and `tools/ci/ios-sim-trust.sh` adding the development CA to the booted simulator's keychain and the development names to `/etc/hosts`
-status: backlog
+status: doing
+agent: ref-420
+lease: 2026-12-24T16:05:27Z
 depends: REF-414, SRD-317
 group: add-reference-plugins
 priority: low
 tags: model:opus, mock store (`tools/mock-store/`)
+updated: 2026-12-24T15:20:27Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.20. Model tier: opus.
 
@@ -11020,18 +11025,29 @@ Acceptance:
 - [ ] cd app && flutter test test/platform/downloads/ios_dev_hosts_test.dart && tools/ci/ios-sim-trust.sh --dry-run prints the simctl and hosts commands
 - [ ] `make check` passes
 
+Log:
+- 2026-12-24T15:20:26Z ref-420: claimed
+- 2026-12-24T15:20:27Z ref-420: heartbeat
+
 ### REF-421 Add the dnsmasq container in `tools/mock-store/dns/` and `make mock-store-dns` (podman) answering the development names with `10.0.2.2` on the runner's UDP port 53 (rootless podman with `net.ipv4.ip_unprivileged_port_start=53` set by the CI job), and start the CI emulator with `-dns-server` pointing at it
-status: backlog
+status: doing
+agent: ref-421
+lease: 2026-12-24T16:05:24Z
 depends: REF-403, REF-405
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock store (`tools/mock-store/`)
+updated: 2026-12-24T15:20:24Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] make mock-store-dns && dig @127.0.0.1 mock-store.golpo.test +short prints 10.0.2.2
 - [ ] `make check` passes
+
+Log:
+- 2026-12-24T15:20:07Z ref-421: claimed
+- 2026-12-24T15:20:24Z ref-421: heartbeat
 
 ### REF-422 Add `make mock-store-node`, running the mock store as plain Node from the same sources and seed for the macOS CI runner only, and allow it in the no-docker guardrail
 status: done
