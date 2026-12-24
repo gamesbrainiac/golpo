@@ -561,6 +561,7 @@ agents:
   dbr-104: { model: opus, role: builder }
   dbr-303: { model: haiku, role: builder }
   dbr-107: { model: haiku, role: builder }
+  ref-122: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -15941,17 +15942,18 @@ Log:
 - 2026-12-23T23:31:07Z dbr-103: done
 
 ### DBR-104 Add the host secret settings store and host.settings.secret with log redaction
-status: doing
+status: done
 agent: dbr-104
-lease: 2026-12-24T00:58:01Z
 depends: DBR-103
 group: add-librivox-debrid
-updated: 2026-12-24T00:13:01Z
+updated: 2026-12-24T00:36:05Z
 
 Log:
 - 2026-12-23T19:40:36Z lead: added by lead
 - 2026-12-23T23:36:25Z dbr-104: claimed
 - 2026-12-24T00:13:01Z dbr-104: heartbeat
+- 2026-12-24T00:36:05Z dbr-104: secret settings store + host.settings.secret (1.1); 7 scenarios green; gate 2 five PASS
+- 2026-12-24T00:36:05Z dbr-104: done
 
 ### DBR-105 Wipe secret setting values on plugin removal and on an update that drops them
 status: backlog
@@ -16269,11 +16271,15 @@ Log:
 - 2026-12-23T19:40:46Z lead: added by lead
 
 ### REF-122 Make the "Same errors as the app" @plugin-sdk scenario consistent with the app and turn it green
-status: backlog
+status: doing
+agent: ref-122
+lease: 2026-12-24T01:19:47Z
 depends: REF-117
 group: add-reference-plugins
-updated: 2026-12-24T00:33:52Z
+updated: 2026-12-24T00:34:47Z
 
 Log:
 - 2026-12-24T00:33:52Z lead: added by lead
+- 2026-12-24T00:34:43Z ref-122: claimed
+- 2026-12-24T00:34:47Z ref-122: heartbeat
 
