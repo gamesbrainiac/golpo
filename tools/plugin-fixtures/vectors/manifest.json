@@ -547,6 +547,142 @@
       }
     },
     {
+      "name": "id-setting-as-non-last-part",
+      "description": "The word setting is allowed in any part but the last: org.setting.example.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.setting.example",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "id-settings-last-part",
+      "description": "settings (plural) as the last part is allowed: org.example.settings.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.settings",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "id-ends-with-setting-without-dot",
+      "description": "A last part that merely ends in setting is allowed: org.example.mysetting.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.mysetting",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expected": {
+        "ok": true
+      }
+    },
+    {
+      "name": "id-last-part-setting",
+      "description": "A last part of setting is refused: its keychain names would overlap the secret settings of org.example.",
+      "inputEncoding": "json",
+      "input": {
+        "id": "org.example.setting",
+        "name": "Example Catalog",
+        "version": "1.2.0",
+        "author": {
+          "name": "Example Author",
+          "url": "https://example.org"
+        },
+        "description": "Searches the example catalogue.",
+        "apiVersion": "1.0",
+        "capabilities": [
+          "search"
+        ],
+        "permissions": {
+          "network": [
+            "catalog.example.org"
+          ],
+          "secureStorage": false
+        },
+        "bundle": {
+          "file": "plugin.js",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+      },
+      "expected": {
+        "ok": false,
+        "code": "manifest.invalid-field",
+        "field": "id",
+        "errors": [
+          {
+            "code": "manifest.invalid-field",
+            "field": "id"
+          }
+        ]
+      }
+    },
+    {
       "name": "id-spaces-and-capitals",
       "description": "Invalid id: the spec example.",
       "inputEncoding": "json",

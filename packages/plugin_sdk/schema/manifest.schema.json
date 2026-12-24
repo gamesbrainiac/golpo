@@ -9,8 +9,8 @@
       "type": "string",
       "minLength": 3,
       "maxLength": 100,
-      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$",
-      "description": "The reverse-DNS name that identifies the plugin, such as `org.example.catalog`. Use lowercase letters, digits and single hyphens in dot-separated segments. Use at least two segments. Never change it between versions."
+      "pattern": "^(?!.*\\.setting$)[a-z][a-z0-9]*(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$",
+      "description": "The reverse-DNS name that identifies the plugin, such as `org.example.catalog`. Use lowercase letters, digits and single hyphens in dot-separated segments. Use at least two segments. The last segment must not be `setting`, because secret-setting names in the keychain would overlap. Never change it between versions."
     },
     "name": {
       "type": "string",

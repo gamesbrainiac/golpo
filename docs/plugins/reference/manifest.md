@@ -17,7 +17,7 @@ The members of `manifest.json` itself.
 
 | Field | Type | Required | Limits and rules | Description |
 | --- | --- | --- | --- | --- |
-| `id` | string | yes | 3 to 100 characters; matches `^[a-z][a-z0-9]*(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$` | The reverse-DNS name that identifies the plugin, such as `org.example.catalog`. Use lowercase letters, digits and single hyphens in dot-separated segments. Use at least two segments. Never change it between versions. |
+| `id` | string | yes | 3 to 100 characters; matches `^(?!.*\.setting$)[a-z][a-z0-9]*(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$` | The reverse-DNS name that identifies the plugin, such as `org.example.catalog`. Use lowercase letters, digits and single hyphens in dot-separated segments. Use at least two segments. The last segment must not be `setting`, because secret-setting names in the keychain would overlap. Never change it between versions. |
 | `name` | string | yes | at most 40 characters; matches `^(?=[\s\S]*\S)[^\u0000-\u001f\u007f-\u009f]+$` | The name the app shows for the plugin. It must not be blank and must not contain control characters. |
 | `version` | string | yes | matches `^(0\|[1-9]\d*)\.(0\|[1-9]\d*)\.(0\|[1-9]\d*)(?:-((?:0\|[1-9]\d*\|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0\|[1-9]\d*\|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$` | The version of the plugin, as a semantic version such as `1.2.0`. Each number must fit in a signed 64-bit integer, which the schema cannot check. |
 | `author` | object | yes | none | Who wrote the plugin. |

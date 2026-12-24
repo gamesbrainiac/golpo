@@ -1064,6 +1064,38 @@
       }
     },
     {
+      "name": "id-setting-as-non-last-part",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case id-setting-as-non-last-part, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "d0ac74fa0c146f629889335fe61e0df98ca3e3a263fc19146aba2e5d94e6d96d"
+      }
+    },
+    {
+      "name": "id-settings-last-part",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case id-settings-last-part, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "f68c654f3a26914154edf9fc7a09830e2dd2ed9d77189389a2ef3e6449c008b9"
+      }
+    },
+    {
+      "name": "id-ends-with-setting-without-dot",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case id-ends-with-setting-without-dot, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "25b7434863d9020d3252f5260e092fdcedc024461d994424db2ae72be845e29c"
+      }
+    },
+    {
+      "name": "id-last-part-setting",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case id-last-part-setting, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "00f2e0ccddf5cd663e2f25256b26b83593fe4f3c578d02271279c0cce99615c9"
+      }
+    },
+    {
       "name": "id-spaces-and-capitals",
       "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case id-spaces-and-capitals, as the host computes it.",
       "expected": {

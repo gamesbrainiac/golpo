@@ -416,6 +416,29 @@ void _identity(_Builder b) {
     'Hyphens inside segments and digits in later segments are allowed.',
     _m((m, p) => m['id'] = 'org.ex-ample.1p-2'),
   );
+  b.ok(
+    'id-setting-as-non-last-part',
+    'The word setting is allowed in any part but the last: org.setting.example.',
+    _m((m, p) => m['id'] = 'org.setting.example'),
+  );
+  b.ok(
+    'id-settings-last-part',
+    'settings (plural) as the last part is allowed: org.example.settings.',
+    _m((m, p) => m['id'] = 'org.example.settings'),
+  );
+  b.ok(
+    'id-ends-with-setting-without-dot',
+    'A last part that merely ends in setting is allowed: org.example.mysetting.',
+    _m((m, p) => m['id'] = 'org.example.mysetting'),
+  );
+  b.bad(
+    'id-last-part-setting',
+    'A last part of setting is refused: its keychain names would overlap '
+        'the secret settings of org.example.',
+    _m((m, p) => m['id'] = 'org.example.setting'),
+    _invalid,
+    'id',
+  );
   for (final (name, id, why) in const [
     ('id-spaces-and-capitals', 'LibriVox Catalog', 'the spec example'),
     ('id-uppercase', 'Org.example.plugin', 'uppercase letters'),

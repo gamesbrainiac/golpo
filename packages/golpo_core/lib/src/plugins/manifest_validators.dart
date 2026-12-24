@@ -143,6 +143,15 @@ List<PackageError> identityErrors({
             'dot-separated segments, such as org.example.plugin',
         id,
       );
+    } else if (id.endsWith('.setting')) {
+      // Secret settings live in the keychain under `golpo.plugin.<id>.setting.<key>`,
+      // so an id ending in `.setting` could share names with another plugin's.
+      invalid(
+        'id',
+        'the last part of the id must not be "setting": its keychain names '
+            'could overlap another plugin\'s secret settings',
+        id,
+      );
     }
   }
   if (name != null &&

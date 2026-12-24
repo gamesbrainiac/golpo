@@ -32,6 +32,16 @@ void main() {
       expect(manifests, hasLength(4));
     });
 
+    // Secret-setting keychain names must not overlap (PLG-122): no bundled
+    // plugin id may end in `.setting`.
+    test('no bundled plugin id ends in .setting', () {
+      for (final file in manifests) {
+        final json =
+            jsonDecode(file.readAsStringSync())! as Map<String, Object?>;
+        expect(json['id'], isNot(endsWith('.setting')));
+      }
+    });
+
     for (final file in manifests) {
       test('${file.parent.uri.pathSegments.reversed.skip(1).first} validates '
           'and is compatible', () {
