@@ -16935,3 +16935,21 @@ Log:
 - 2026-12-24T20:05:10Z dbr-604: debrid failure detail lines, LibriVox 0.2.2, 10e6b69c
 - 2026-12-24T20:05:10Z dbr-604: done
 
+### OPN-118 Give the consent, trust and plugin-management safety tests a bundled-route version both editions share and add them to the flavour parity set
+status: backlog
+depends: OPN-109
+group: add-open-distribution
+updated: 2026-12-25T04:31:06Z
+
+Log:
+- 2026-12-25T04:31:06Z lead: added by lead
+
+### OPN-119 Add a flavour-parity job to CircleCI that runs make flavour-parity on every push
+status: backlog
+depends: OPN-109
+group: add-open-distribution
+updated: 2026-12-25T04:31:06Z
+
+Log:
+- 2026-12-25T04:31:06Z lead: added by lead
+
