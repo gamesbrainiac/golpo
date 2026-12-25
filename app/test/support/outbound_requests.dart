@@ -304,9 +304,12 @@ final class _FakeRequest implements HttpClientRequest {
     if (invocation.isSetter) return null;
     if (invocation.memberName == #add ||
         invocation.memberName == #write ||
-        invocation.memberName == #writeln) {
+        invocation.memberName == #writeln ||
+        invocation.memberName == #abort ||
+        invocation.memberName == #addError) {
       return null;
     }
+    if (invocation.memberName == #flush) return Future<void>.value();
     throw UnsupportedError('${invocation.memberName} on the recording request');
   }
 }
