@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 // Steps of the dev-environment scenarios (FND-304). They run the real `make container-check`
@@ -139,4 +139,91 @@ When('`make build-ios-store` runs on Linux', function () {
 Then('it exits non-zero with a message that iOS builds need macOS', function () {
   assert.notEqual(this.result.code, 0);
   this.assertOutputContains('iOS builds need macOS');
+});
+
+// "Listing targets" and "Check aggregates the gates" (FND-301): the real Makefile and the real
+// tools/check.sh, the latter in a temporary tree whose gate scripts are stubs, so no gate really runs.
+// "Docker is never invoked": the real guard over this repository, and over a planted docker invocation.
+When('a contributor runs {string} in a fresh clone', function (command) {
+  assert.equal(command, 'make help');
+  const r = spawnSync('make', ['help'], { cwd: repo, encoding: 'utf8' });
+  this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+  this.assertExitCode(0);
+});
+
+// The spec names `build-android` and `build-ios`; since add-open-distribution 1.3 those are
+// flavoured (`build-android-store`, ...) and the bare name fails on purpose, so a name counts as
+// listed when a listed target is that name or starts with it plus a dash.
+const SURFACE = ['setup', 'format', 'analyze', 'test', 'bdd', 'check', 'build-android', 'build-ios', 'run', 'container-'];
+
+Then('every target named above is listed with a description', function () {
+  const rows = this.result.stdout.split('\n').map((l) => l.trim().split(/\s+/)).filter((p) => p[0]);
+  for (const name of SURFACE) {
+    const hit = rows.filter(([t, ...d]) => (name.endsWith('-') ? t.startsWith(name) : t === name || t.startsWith(`${name}-`)) && d.length > 0);
+    assert.ok(hit.length > 0, `make help does not list ${name}\n${this.result.stdout}`);
+  }
+});
+
+const checkTree = (world, failing) => {
+  const dir = mkdtempSync(join(tmpdir(), 'golpo-check-'));
+  world.checkDir = dir;
+  const put = (rel, body, mode = 0o755) => {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), body, { mode });
+  };
+  for (const f of ['tools/check.sh', 'tools/lib/toolchain.sh']) put(f, readFileSync(join(repo, f), 'utf8'));
+  const stub = (name) => `#!/bin/sh\necho ${name} >> "${dir}/ran"\n${name === failing ? 'exit 1' : 'exit 0'}\n`;
+  for (const n of ['format', 'analyze', 'test']) put(`tools/${n}.sh`, stub(n));
+  put('tools/bdd/run.mjs', `import { appendFileSync } from 'node:fs';\nappendFileSync('${dir}/ran', 'bdd\\n');\nprocess.exit(${failing === 'bdd' ? 1 : 0});\n`, 0o644);
+  put('tools/trace/trace.mjs', `import { appendFileSync } from 'node:fs';\nappendFileSync('${dir}/ran', 'trace\\n');\nprocess.exit(${failing === 'trace' ? 1 : 0});\n`, 0o644);
+  const env = { ...process.env, GOLPO_GATE_QUEUE: '0' };
+  delete env.GOLPO_CHECK_STEPS;
+  const r = spawnSync('bash', [join(dir, 'tools/check.sh')], { cwd: dir, encoding: 'utf8', env });
+  world.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+  world.ran = existsSync(join(dir, 'ran')) ? readFileSync(join(dir, 'ran'), 'utf8').split('\n').filter(Boolean) : [];
+  rmSync(dir, { recursive: true, force: true });
+};
+
+When('a contributor runs {string}', function (command) {
+  assert.equal(command, 'make check');
+  // the target is a plain call of tools/check.sh
+  const dry = spawnSync('make', ['-n', 'check'], { cwd: repo, encoding: 'utf8' });
+  assert.match(dry.stdout, /tools\/check\.sh/);
+  checkTree(this, null);
+});
+
+Then('formatting, static analysis, unit tests, BDD tests and the traceability check all run', function () {
+  assert.deepEqual(this.ran, ['format', 'analyze', 'test', 'bdd', 'trace']);
+  for (const s of ['format', 'analyze', 'test', 'bdd', 'trace']) this.assertOutputContains(`PASS ${s}`);
+  this.assertExitCode(0);
+});
+
+Then('the command exits non-zero if any of them fails', function () {
+  for (const failing of ['format', 'analyze', 'test', 'bdd', 'trace']) {
+    checkTree(this, failing);
+    assert.notEqual(this.result.code, 0, `check exited 0 although ${failing} failed`);
+    this.assertOutputContains(`FAIL ${failing}`);
+    assert.equal(this.ran.length, 5, 'a failing step must not stop the others');
+  }
+});
+
+When('any make target or script in the repository runs', function () {
+  // The guard that make check runs, over this repository's tracked files.
+  const r = spawnSync('sh', [join(repo, 'tools/guardrails/no-docker.sh')], { cwd: repo, encoding: 'utf8' });
+  this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+});
+
+Then('no {string} command is executed', function (command) {
+  assert.equal(command, 'docker');
+  this.assertExitCode(0);
+  this.assertOutputContains('no-docker: ok');
+  // and the guard does fail on a fixture holding a docker command
+  this.createFixtureRepo();
+  const guard = readFileSync(join(repo, 'tools/guardrails/no-docker.sh'), 'utf8');
+  this.writeFile('tools/guardrails/no-docker.sh', guard);
+  this.writeFile('tools/build.sh', `#!/bin/sh\n${'dock' + 'er'} run --rm node:24 npm test\n`);
+  this.run('git', ['add', '-A']);
+  this.run('sh', ['tools/guardrails/no-docker.sh']);
+  this.assertFailed();
+  this.assertOutputContains('docker command');
 });
