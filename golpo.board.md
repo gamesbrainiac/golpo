@@ -3859,24 +3859,27 @@ Log:
 - 2026-12-25T13:49:36Z ply-212: done
 
 ### PLY-213 Make the media controls behave with notification permission denied and add labelled custom actions and readable notification text
-status: doing
+status: done
 agent: ply-213
-lease: 2026-12-25T17:23:27Z
 depends: PLY-211, PLY-212, PLY-207
 group: add-playback
 priority: low
 tags: model:sonnet, background playback
-updated: 2026-12-25T16:38:27Z
+updated: 2026-12-25T16:57:24Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags playback-background` passes (denied-permission and accessibility scenarios in playback-background go green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags playback-background` passes (denied-permission and accessibility scenarios in playback-background go green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T15:59:00Z ply-213: claimed
 - 2026-12-25T16:38:27Z ply-213: heartbeat
+- 2026-12-25T16:57:23Z ply-213: checked acceptance item 1
+- 2026-12-25T16:57:24Z ply-213: checked acceptance item 2
+- 2026-12-25T16:57:24Z ply-213: text fallback, truncation, spoken summary, denied-permission and label scenarios green
+- 2026-12-25T16:57:24Z ply-213: done
 
 ### PLY-301 Write `features/player-ui/*.feature` for every player-ui scenario (tag @player-ui) with failing widget steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -17385,14 +17388,15 @@ Log:
 ### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
 status: doing
 agent: fnd-718
-lease: 2026-12-25T16:44:22Z
+lease: 2026-12-25T17:33:15Z
 group: bootstrap-foundation
-updated: 2026-12-25T15:59:22Z
+updated: 2026-12-25T16:48:15Z
 
 Log:
 - 2026-12-25T15:50:01Z lead: added by lead
 - 2026-12-25T15:59:05Z fnd-718: claimed
 - 2026-12-25T15:59:22Z fnd-718: heartbeat
+- 2026-12-25T16:48:15Z fnd-718: heartbeat
 
 ### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
 status: backlog
