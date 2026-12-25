@@ -622,6 +622,7 @@ agents:
   opn-303: { model: sonnet, role: builder }
   opn-119: { model: sonnet, role: builder }
   ply-315: { model: sonnet, role: builder }
+  ref-730: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -14993,12 +14994,16 @@ depends: OPN-301
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-25T06:06:16Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- schema-pin passes and fails when the schema file changes without an owner-approved marker
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T06:06:16Z opn-303: Merged as f5fd663e; schema is project-written from the design, field names not yet verified against upstream AltStore; pin marker approvedBy is pending-owner
 
 ### OPN-304 Implement the source generator in `tools/release/altstore.mjs` that adds a version entry with size, date, URL, minimum iOS, notes, permission and entitlement descriptions, preserves history and removes a withdrawn version
 status: backlog
