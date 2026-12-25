@@ -654,6 +654,7 @@ agents:
   ref-733: { model: sonnet, role: builder }
   srd-344: { model: sonnet, role: builder }
   ply-411: { model: sonnet, role: builder }
+  dbr-702: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -4437,12 +4438,12 @@ Log:
 ### PLY-411 Implement the iOS notification posted when the timer has paused playback, with tap to open the player, and the type-off and permission-denied behaviour
 status: doing
 agent: ply-411
-lease: 2026-12-25T18:24:00Z
+lease: 2026-12-25T19:00:21Z
 depends: PLY-409, PLY-407
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-25T17:39:00Z
+updated: 2026-12-25T18:15:21Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.11. Model tier: sonnet.
 
@@ -4453,6 +4454,7 @@ Acceptance:
 Log:
 - 2026-12-25T17:28:19Z ply-411: claimed
 - 2026-12-25T17:39:00Z ply-411: heartbeat
+- 2026-12-25T18:15:21Z ply-411: heartbeat
 
 ### PLY-412 Add accessibility labels for the countdown notification and its actions and the settings switch
 status: backlog
@@ -17409,9 +17411,9 @@ Log:
 ### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
 status: doing
 agent: fnd-718
-lease: 2026-12-25T18:43:18Z
+lease: 2026-12-25T18:55:04Z
 group: bootstrap-foundation
-updated: 2026-12-25T17:58:18Z
+updated: 2026-12-25T18:10:04Z
 
 Log:
 - 2026-12-25T15:50:01Z lead: added by lead
@@ -17420,6 +17422,7 @@ Log:
 - 2026-12-25T16:48:15Z fnd-718: heartbeat
 - 2026-12-25T17:26:30Z fnd-718: heartbeat
 - 2026-12-25T17:58:18Z fnd-718: heartbeat
+- 2026-12-25T18:10:04Z fnd-718: heartbeat
 
 ### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
 status: doing
@@ -17460,13 +17463,16 @@ Log:
 - 2026-12-25T18:08:39Z lead: done
 
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
-status: backlog
+status: doing
+agent: dbr-702
+lease: 2026-12-25T18:55:38Z
 depends: DBR-701
 group: add-librivox-debrid
-updated: 2026-12-25T17:54:46Z
+updated: 2026-12-25T18:10:38Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
+- 2026-12-25T18:10:38Z dbr-702: claimed
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
 status: backlog
@@ -17494,4 +17500,12 @@ updated: 2026-12-25T17:54:47Z
 
 Log:
 - 2026-12-25T17:54:47Z lead: added by lead
+
+### REF-734 License the plugin SDK and the plugin documentation MIT
+status: backlog
+group: add-reference-plugins
+updated: 2026-12-25T18:33:30Z
+
+Log:
+- 2026-12-25T18:33:30Z lead: added by lead
 
