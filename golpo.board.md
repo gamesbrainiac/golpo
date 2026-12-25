@@ -638,6 +638,9 @@ agents:
   ply-209: { model: sonnet, role: builder }
   srd-343: { model: sonnet, role: builder }
   srd-329: { model: opus, role: builder }
+  ply-212: { model: sonnet, role: builder }
+  lib-115: { model: sonnet, role: builder }
+  ref-515: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2228,12 +2231,14 @@ Log:
 - 2026-12-25T10:21:59Z lib-114: done
 
 ### LIB-115 Document the schema, migration authoring and backup format in `docs/library-persistence.md`
-status: backlog
+status: doing
+agent: lib-115
+lease: 2026-12-25T12:53:13Z
 depends: LIB-112
 group: add-library
 priority: low
 tags: model:haiku, library persistence
-updated: 2026-12-15T22:40:52Z
+updated: 2026-12-25T12:08:13Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.15. Model tier: haiku.
 
@@ -2243,6 +2248,7 @@ Acceptance:
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: document schema v2 (linked parts, linked_grants, m0002_linked_files) and the backup's linked-part fields (design L4)
+- 2026-12-25T12:08:13Z lib-115: claimed
 
 ### LIB-116 Write `features/library-persistence/*.feature` for the requirements from "Recover from missing files" to "Library scales to large collections" (tagged @library-persistence, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -3789,17 +3795,23 @@ Log:
 - 2026-12-10T06:24:41Z ply-211: done
 
 ### PLY-212 Implement the iOS lock-screen and Control Centre card with scrubber, rewind, play or pause, forward following the configured intervals, no output icon, and chapter remote commands only while a Bluetooth or wired route is current
-status: backlog
+status: doing
+agent: ply-212
+lease: 2026-12-25T12:53:12Z
 depends: PLY-210, PLY-203
 group: add-playback
 priority: low
 tags: model:sonnet, background playback
+updated: 2026-12-25T12:08:12Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.12. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags playback-background` passes (remote-command unit tests and iOS lock-screen scenarios); owner-run: on an iPhone the speaker card keeps its skip buttons
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T12:08:12Z ply-212: claimed
 
 ### PLY-213 Make the media controls behave with notification permission denied and add labelled custom actions and readable notification text
 status: backlog
@@ -9647,24 +9659,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
-status: doing
+status: done
 agent: srd-329
-lease: 2026-12-25T11:43:38Z
 depends: SRD-326, SRD-320, SRD-321, SRD-318
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-25T10:58:38Z
+updated: 2026-12-25T12:06:14Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.29. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/notification_actions_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/notification_actions_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T10:58:34Z srd-329: claimed
 - 2026-12-25T10:58:38Z srd-329: heartbeat
+- 2026-12-25T11:45:20Z srd-329: heartbeat
+- 2026-12-25T12:06:13Z srd-329: checked acceptance item 1
+- 2026-12-25T12:06:14Z srd-329: checked acceptance item 2
+- 2026-12-25T12:06:14Z srd-329: Finished/attention notifications with Play, fix links, grouping, per-plugin coalescing; a7a52508 + merge 2fd99ee0; gate 5 PASS
+- 2026-12-25T12:06:14Z srd-329: done
 
 ### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
 status: backlog
@@ -11583,17 +11599,23 @@ Log:
 - 2026-12-24T20:01:54Z ref-514: done
 
 ### REF-515 Serve the development-signed package and its unpacked form from the mock store's package endpoint and exclude the plugin from release bundles
-status: backlog
+status: doing
+agent: ref-515
+lease: 2026-12-25T12:53:13Z
 depends: REF-514, REF-413, REF-415
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-25T12:08:13Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bundle-plugins RELEASE=1 output contains no org.golpo.mockstore and `curl --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 -o /tmp/p.golpo https://mock-store.golpo.test:8443/plugins/org.golpo.mockstore.golpo && npx golpo-plugin verify --allow-unsigned /tmp/p.golpo` succeeds
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T12:08:13Z ref-515: claimed
 
 ### REF-516 Turn the @plugin-mock-store step definitions green except the journey scenarios
 status: backlog
