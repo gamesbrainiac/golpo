@@ -636,6 +636,7 @@ agents:
   srd-327: { model: opus, role: builder }
   txt-132: { model: sonnet, role: builder }
   ply-209: { model: sonnet, role: builder }
+  srd-343: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -14619,25 +14620,29 @@ Log:
 - 2026-12-25T01:30:23Z opn-107: done
 
 ### OPN-108 Show the install source and update path in the open edition's About, with the Android installer package lookup and the iOS AltStore text
-status: doing
+status: done
 agent: opn-108
-lease: 2026-12-25T11:08:44Z
 depends: OPN-107
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T10:23:44Z
+updated: 2026-12-25T10:54:51Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/about/install_source_test.dart passes for sideload, AltStore and unknown installer
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/about/install_source_test.dart passes for sideload, AltStore and unknown installer
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T09:37:50Z opn-108: claimed
 - 2026-12-25T09:49:54Z opn-108: heartbeat
 - 2026-12-25T10:23:44Z opn-108: heartbeat
+- 2026-12-25T10:54:50Z opn-108: claimed
+- 2026-12-25T10:54:50Z opn-108: checked acceptance item 1
+- 2026-12-25T10:54:50Z opn-108: checked acceptance item 2
+- 2026-12-25T10:54:51Z opn-108: About install source and update path, open edition only; gate green
+- 2026-12-25T10:54:51Z opn-108: done
 
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
 status: done
@@ -17201,11 +17206,15 @@ Log:
 - 2026-12-25T10:21:06Z txt-132: heartbeat
 
 ### SRD-343 Write docs/downloads-device-checklist.md with every device-only downloads check, including the notification and the Android 15 time limit
-status: backlog
+status: doing
+agent: srd-343
+lease: 2026-12-25T11:23:23Z
 depends: SRD-327
 group: add-search-and-downloads
-updated: 2026-12-25T10:37:09Z
+updated: 2026-12-25T10:38:23Z
 
 Log:
 - 2026-12-25T10:37:09Z lead: added by lead
+- 2026-12-25T10:37:42Z srd-343: claimed
+- 2026-12-25T10:38:23Z srd-343: heartbeat
 
