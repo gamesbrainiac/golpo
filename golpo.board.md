@@ -17416,9 +17416,9 @@ Log:
 ### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
 status: doing
 agent: fnd-718
-lease: 2026-12-25T18:55:04Z
+lease: 2026-12-25T19:32:48Z
 group: bootstrap-foundation
-updated: 2026-12-25T18:10:04Z
+updated: 2026-12-25T18:47:48Z
 
 Log:
 - 2026-12-25T15:50:01Z lead: added by lead
@@ -17428,14 +17428,14 @@ Log:
 - 2026-12-25T17:26:30Z fnd-718: heartbeat
 - 2026-12-25T17:58:18Z fnd-718: heartbeat
 - 2026-12-25T18:10:04Z fnd-718: heartbeat
+- 2026-12-25T18:47:48Z fnd-718: heartbeat
 
 ### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
-status: doing
+status: done
 agent: srd-344
-lease: 2026-12-25T18:43:07Z
 depends: SRD-341
 group: add-search-and-downloads
-updated: 2026-12-25T17:58:07Z
+updated: 2026-12-25T19:01:41Z
 
 Log:
 - 2026-12-25T16:47:45Z lead: added by lead
@@ -17443,6 +17443,9 @@ Log:
 - 2026-12-25T17:00:05Z srd-344: heartbeat
 - 2026-12-25T17:33:36Z srd-344: heartbeat
 - 2026-12-25T17:58:07Z srd-344: heartbeat
+- 2026-12-25T18:57:58Z srd-344: heartbeat
+- 2026-12-25T19:01:41Z srd-344: 3.44 done: live download state on book screen; plugin cover carried to library
+- 2026-12-25T19:01:41Z srd-344: done
 
 ### REF-733 LibriVox: do not offer unfinished recordings for download, or say plainly why they fail
 status: done
@@ -17470,15 +17473,16 @@ Log:
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
 status: doing
 agent: dbr-702
-lease: 2026-12-25T19:19:04Z
+lease: 2026-12-25T19:45:43Z
 depends: DBR-701
 group: add-librivox-debrid
-updated: 2026-12-25T18:34:04Z
+updated: 2026-12-25T19:00:43Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
 - 2026-12-25T18:10:38Z dbr-702: claimed
 - 2026-12-25T18:34:04Z dbr-702: heartbeat
+- 2026-12-25T19:00:43Z dbr-702: heartbeat
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
 status: backlog
