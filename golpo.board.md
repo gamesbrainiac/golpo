@@ -15358,17 +15358,24 @@ Log:
 - 2026-12-25T06:20:52Z opn-303: done
 
 ### OPN-304 Implement the source generator in `tools/release/altstore.mjs` that adds a version entry with size, date, URL, minimum iOS, notes, permission and entitlement descriptions, preserves history and removes a withdrawn version
-status: backlog
+status: doing
+agent: opn-304
+lease: 2026-12-25T23:01:58Z
 depends: OPN-303
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-25T22:16:58Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- altstore passes for first release, new release, withdrawal and a missing required field
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T22:16:36Z opn-304: claimed
+- 2026-12-25T22:16:58Z opn-304: heartbeat
 
 ### OPN-305 Add source validation and consistency checks (schema validation, size equals asset size, URL resolves to an asset, IPA hash listed in `SHA256SUMS`) as `make release-check-source`
 status: backlog
