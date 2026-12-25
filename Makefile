@@ -129,6 +129,9 @@ trace: ## Check spec scenarios have feature scenarios
 docs-check: ## Run the fenced shell blocks of every document marked <!-- docs-check --> (not part of make check); ARGS="docs/x.md"
 	node tools/docs-check/docs-check.mjs $(ARGS)
 
+check-docs: ## Short gate for a change to README.md and docs/**/*.md only; refuses any other change
+	node tools/check-docs/check-docs.mjs $(ARGS)
+
 check: ## Run every local gate (format, analyze, test, bdd, trace)
 	tools/check.sh
 

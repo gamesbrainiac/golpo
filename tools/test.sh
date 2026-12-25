@@ -400,4 +400,12 @@ else
   status=1
 fi
 
+# Short gate for documentation-only changes (make check-docs): it must refuse every other change.
+if node --test "$REPO_ROOT/tools/check-docs/test/check-docs.test.mjs"; then
+  echo "check-docs (node --test): PASS"
+else
+  echo "check-docs (node --test): FAIL"
+  status=1
+fi
+
 exit "$status"
