@@ -630,6 +630,10 @@ agents:
   opn-211: { model: sonnet, role: builder }
   lib-108: { model: sonnet, role: builder }
   ref-732: { model: sonnet, role: builder }
+  txt-124: { model: sonnet, role: builder }
+  lib-114: { model: sonnet, role: builder }
+  opn-108: { model: sonnet, role: builder }
+  srd-327: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2053,20 +2057,19 @@ Log:
 - 2026-12-09T21:00:02Z lib-107: done
 
 ### LIB-108 Add read-only recovery mode and newer-version message UI in `app/lib/features/library/`
-status: doing
+status: done
 agent: lib-108
-lease: 2026-12-25T09:32:29Z
 depends: LIB-107
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T08:47:29Z
+updated: 2026-12-25T09:17:56Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget tests for both states pass, labels present)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget tests for both states pass, labels present)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T07:23:33Z lib-108: claimed
@@ -2074,6 +2077,10 @@ Log:
 - 2026-12-25T08:06:03Z lib-108: heartbeat
 - 2026-12-25T08:36:58Z lib-108: heartbeat
 - 2026-12-25T08:47:29Z lib-108: heartbeat
+- 2026-12-25T09:17:55Z lib-108: heartbeat
+- 2026-12-25T09:17:56Z lib-108: checked acceptance item 1
+- 2026-12-25T09:17:56Z lib-108: checked acceptance item 2
+- 2026-12-25T09:17:56Z lib-108: done
 
 ### LIB-109 Implement missing-file detection in a background isolate, with partial status for multi-file books
 status: done
@@ -2193,17 +2200,24 @@ Log:
 - 2026-12-22T05:18:22Z lib-113: done
 
 ### LIB-114 Add large-library performance test with 5,000 seeded books for paged list and search queries
-status: backlog
+status: doing
+agent: lib-114
+lease: 2026-12-25T09:55:01Z
 depends: LIB-104, LIB-116
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
+updated: 2026-12-25T09:10:01Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] `dart test --tags perf` meets first-page time budget
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T09:09:39Z lib-114: claimed
+- 2026-12-25T09:10:01Z lib-114: heartbeat
 
 ### LIB-115 Document the schema, migration authoring and backup format in `docs/library-persistence.md`
 status: backlog
@@ -12888,17 +12902,24 @@ Log:
 - 2026-12-23T01:45:41Z txt-123: done
 
 ### TXT-124 Turn every @companion-texts step definition green and document the linking model, limits and flows in `docs/companion-texts.md`
-status: backlog
+status: doing
+agent: txt-124
+lease: 2026-12-25T09:55:02Z
 depends: TXT-123, TXT-109, TXT-111, TXT-112, TXT-125
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
+updated: 2026-12-25T09:10:02Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.24. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @companion-texts scenario green and the docs link check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T09:09:39Z txt-124: claimed
+- 2026-12-25T09:10:02Z txt-124: heartbeat
 
 ### TXT-125 Add the "Also delete its text" checkbox (off by default) to the library delete confirmation dialog and pass it to the delete flow
 status: done
@@ -14921,20 +14942,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
-status: doing
+status: done
 agent: opn-211
-lease: 2026-12-25T09:32:29Z
 depends: OPN-201, PLY-708
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-25T08:47:29Z
+updated: 2026-12-25T09:17:57Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/audio_output/cast_unavailable_test.dart` passes; owner-run: launch on a device or emulator image without Play services and play a file
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/audio_output/cast_unavailable_test.dart` passes; owner-run: launch on a device or emulator image without Play services and play a file
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T07:23:09Z opn-211: claimed
@@ -14942,6 +14962,10 @@ Log:
 - 2026-12-25T08:06:21Z opn-211: heartbeat
 - 2026-12-25T08:36:56Z opn-211: heartbeat
 - 2026-12-25T08:47:29Z opn-211: heartbeat
+- 2026-12-25T09:17:56Z opn-211: heartbeat
+- 2026-12-25T09:17:57Z opn-211: checked acceptance item 1
+- 2026-12-25T09:17:57Z opn-211: checked acceptance item 2
+- 2026-12-25T09:17:57Z opn-211: done
 
 ### OPN-212 Write `docs/installing-open.md` Android section: download, checksum and fingerprint verification, unknown sources and how to revoke it, side-by-side, third-party updater asset pattern
 status: backlog
@@ -17110,15 +17134,17 @@ Log:
 - 2026-12-25T08:17:52Z ref-731: done
 
 ### REF-732 Remove the last references to the non-existent test --record flag from scenarios, steps and comments
-status: doing
+status: done
 agent: ref-732
-lease: 2026-12-25T09:06:03Z
 depends: REF-731
 group: add-reference-plugins
-updated: 2026-12-25T08:21:03Z
+updated: 2026-12-25T09:08:00Z
 
 Log:
 - 2026-12-25T08:20:04Z lead: added by lead
 - 2026-12-25T08:21:02Z ref-732: claimed
 - 2026-12-25T08:21:03Z ref-732: heartbeat
+- 2026-12-25T08:49:26Z ref-732: heartbeat
+- 2026-12-25T09:07:59Z ref-732: 7.32 done: record-flag references and stale 1.0 comments removed
+- 2026-12-25T09:08:00Z ref-732: done
 
