@@ -22,7 +22,6 @@ Feature: Sleep timer notification setting
     When a timer runs
     Then the timer works and no notification is shown
 
-  @wip @PLY-412
   Scenario: Switch is accessible
     Given a screen reader is on
     And the notification settings are open

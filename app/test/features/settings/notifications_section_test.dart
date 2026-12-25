@@ -7,6 +7,7 @@ import 'package:golpo/features/settings/notifications_section.dart';
 import 'package:golpo/features/settings/notifications_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 
+import '../../support/device_fixtures.dart';
 import '../../support/notification_harness.dart';
 import '../../support/player_ui_harness.dart';
 import '../../support/shell_harness.dart';
@@ -61,4 +62,34 @@ void main() {
     await openNotificationSettings(tester);
     expect(find.byKey(notificationsBlockedHintKey), findsNothing);
   });
+
+  testWidgets(
+    'a refused permission is also the switch hint for a screen reader',
+    (tester) async {
+      ensureScreenReader(tester);
+      testNotifier.current = NotificationPermissionStatus.denied;
+      await ensureGolpoApp(tester);
+      await _store(tester).setNotificationPermissionAsked();
+      await openNotificationSettings(tester);
+      final node = nodeOf(tester, sleepTimerNotificationsSwitchKey);
+      expect(node.getSemanticsData().hint, notificationsBlockedHint);
+      expect(spokenText(node), 'Sleep timer notifications, on');
+      releaseScreenReader();
+    },
+  );
+
+  testWidgets(
+    'the switch reads its state and is 48 points tall at 200 percent text',
+    (tester) async {
+      useDevice(tester, phone, textScale: 2);
+      ensureScreenReader(tester);
+      await openNotificationSettings(tester);
+      final node = nodeOf(tester, sleepTimerNotificationsSwitchKey);
+      expect(spokenText(node), 'Sleep timer notifications, on');
+      expect(node.rect.size.height, greaterThanOrEqualTo(48));
+      expect(node.rect.size.width, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+      releaseScreenReader();
+    },
+  );
 }

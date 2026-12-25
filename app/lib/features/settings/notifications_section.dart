@@ -21,8 +21,9 @@ const downloadAttentionNotificationsSwitchKey = ValueKey(
 );
 const notificationsBlockedHintKey = ValueKey('notifications-blocked-hint');
 
-/// Smallest target: 44 pt (the iOS minimum; Android's 48 dp is met by the row).
-const double _minTarget = 44;
+/// Smallest target of a switch row: 48, which meets the 44 pt minimum of the
+/// spec (sleep-timer, "Switch is accessible") and Android's 48 dp.
+const double _minTarget = 48;
 
 /// The Settings section for notification types: "Sleep timer" (spec
 /// sleep-timer, "Sleep timer notification setting") and the three download
@@ -75,6 +76,10 @@ class NotificationsSection extends ConsumerWidget {
           title: sleepTimerNotificationsTitle,
           subtitle: sleepTimerNotificationsSubtitle,
           label: sleepTimerNotificationsLabel,
+          // Read as the hint when the system refuses notifications.
+          hint: (values?.blockedBySystem ?? false)
+              ? notificationsBlockedHint
+              : null,
           on: sleep,
           onChanged: ({required on}) =>
               unawaited(controller.setSleepTimer(on: on)),
@@ -124,12 +129,16 @@ class _NotificationSwitch extends StatelessWidget {
     required this.label,
     required this.on,
     required this.onChanged,
+    this.hint,
   });
 
   final Key switchKey;
   final String title;
   final String subtitle;
   final String label;
+
+  /// What a screen reader adds after the state; the subtitle when null.
+  final String? hint;
   final bool on;
   final void Function({required bool on}) onChanged;
 
@@ -142,7 +151,7 @@ class _NotificationSwitch extends StatelessWidget {
       container: true,
       toggled: on,
       label: label,
-      hint: subtitle,
+      hint: hint ?? subtitle,
       excludeSemantics: true,
       onTap: toggle,
       child: InkWell(

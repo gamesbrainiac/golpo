@@ -784,7 +784,7 @@ holds for that part.
 
 #### Check 59. Scenario: Actions are accessible
 - Capability: sleep-timer
-- Status: Not built yet (`@wip @PLY-412`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab or Android 13+ with TalkBack.
 - Set up: Countdown notification showing.
 - Steps: Focus it and its buttons.

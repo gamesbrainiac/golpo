@@ -52,6 +52,6 @@ void main() {
       await theSwitchIsFocused(tester);
       await itReads(tester, 'Sleep timer notifications, on');
       await theTargetIsAtLeastPoints(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }

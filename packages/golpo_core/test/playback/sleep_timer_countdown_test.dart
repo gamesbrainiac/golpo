@@ -70,7 +70,10 @@ void main() {
     expect(note.title, 'Sleep timer');
     expect(note.body, '5 minutes left');
     expect(note.channel.id, 'sleep_timer');
-    expect([for (final a in note.actions) a.label], ['Add 10 min', 'Turn off']);
+    expect(
+      [for (final a in note.actions) a.label],
+      ['Add 10 minutes', 'Turn off sleep timer'],
+    );
     expect(note.actions.every((a) => !a.opensApp), isTrue);
     expect(isSleepTimerActionId(note.actions.first.id), isTrue);
     expect(parseableAsLink(note.actions.first.id), isFalse);
@@ -229,6 +232,21 @@ void main() {
     expect(sleepCountdownText(const Duration(minutes: 1)), '1 minute left');
     expect(sleepCountdownText(const Duration(seconds: 59)), '59 seconds left');
     expect(sleepCountdownText(const Duration(seconds: 1)), '1 second left');
+  });
+
+  test('the spoken strings for 59 s, 1 min, 12 min and 1 h 5 min', () {
+    expect(sleepCountdownText(const Duration(seconds: 59)), '59 seconds left');
+    expect(sleepCountdownText(const Duration(minutes: 1)), '1 minute left');
+    expect(sleepCountdownText(const Duration(minutes: 12)), '12 minutes left');
+    expect(
+      sleepCountdownText(const Duration(hours: 1, minutes: 5)),
+      '1 hour 5 minutes left',
+    );
+    expect(sleepCountdownText(const Duration(hours: 2)), '2 hours left');
+    expect(
+      sleepCountdownText(const Duration(hours: 2, minutes: 1)),
+      '2 hours 1 minute left',
+    );
   });
 }
 

@@ -24,6 +24,14 @@ const Duration sleepCountdownFastWindow = Duration(minutes: 1);
 /// What "Add 10 min" adds.
 const Duration sleepCountdownAdd = Duration(minutes: 10);
 
+/// The spoken and shown text of the "Add 10 min" button. Written out in full
+/// because a screen reader reads a notification button's text as it is (the
+/// platform offers no separate description for it): "Add 10 minutes".
+const String sleepAddLabel = 'Add 10 minutes';
+
+/// The text of the "Turn off" button, in full for the same reason.
+const String sleepOffLabel = 'Turn off sleep timer';
+
 /// The id of the "Add 10 min" button. Never a link (see the app's tap
 /// router, which accepts only `/...` shapes) and handled in the background.
 const String sleepAddActionId = 'sleep-timer:add-10';
@@ -53,8 +61,8 @@ bool isSleepTimerActionId(String? id) =>
 /// while [screenOn] says the screen is on. Updates replace the notification
 /// (same id) and never make a sound.
 ///
-/// **Buttons.** "Add 10 min" adds [sleepCountdownAdd] through
-/// [SleepTimer.addTime]; "Turn off" cancels the timer (playback goes on).
+/// **Buttons.** [sleepAddLabel] adds [sleepCountdownAdd] through
+/// [SleepTimer.addTime]; [sleepOffLabel] cancels the timer (playback goes on).
 /// Both arrive on [actions] (the notifier's taps) and run here, in the
 /// isolate of the timer and the audio handler, with no screen involved.
 final class SleepTimerCountdown {
@@ -151,12 +159,12 @@ final class SleepTimerCountdown {
         actions: const [
           LocalNotificationAction(
             id: sleepAddActionId,
-            label: 'Add 10 min',
+            label: sleepAddLabel,
             opensApp: false,
           ),
           LocalNotificationAction(
             id: sleepOffActionId,
-            label: 'Turn off',
+            label: sleepOffLabel,
             opensApp: false,
           ),
         ],
@@ -180,8 +188,10 @@ final class SleepTimerCountdown {
 int _ceilDiv(Duration a, Duration unit) =>
     (a.inMicroseconds + unit.inMicroseconds - 1) ~/ unit.inMicroseconds;
 
-/// "5 minutes left", "1 minute left", "45 seconds left": whole minutes
-/// rounded up, and seconds in the last minute.
+/// The countdown as a screen reader says it, with the time in words:
+/// "5 minutes left", "1 minute left", "45 seconds left", "1 hour 5 minutes
+/// left" or "2 hours left". Whole minutes are rounded up, and seconds are
+/// used in the last minute. Plain text: no digits as symbols, no colons.
 String sleepCountdownText(Duration remaining) {
   if (remaining < const Duration(minutes: 1)) {
     final seconds = _ceilDiv(
@@ -191,5 +201,13 @@ String sleepCountdownText(Duration remaining) {
     return seconds == 1 ? '1 second left' : '$seconds seconds left';
   }
   final minutes = _ceilDiv(remaining, const Duration(minutes: 1));
-  return minutes == 1 ? '1 minute left' : '$minutes minutes left';
+  if (minutes < 60) {
+    return minutes == 1 ? '1 minute left' : '$minutes minutes left';
+  }
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  final hourText = hours == 1 ? '1 hour' : '$hours hours';
+  if (rest == 0) return '$hourText left';
+  final restText = rest == 1 ? '1 minute' : '$rest minutes';
+  return '$hourText $restText left';
 }

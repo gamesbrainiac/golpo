@@ -43,14 +43,14 @@ void main() {
       await aCountdownNotificationShowsWithAnd(
         tester,
         '5 minutes left',
-        'Add 10 min',
-        'Turn off',
+        'Add 10 minutes',
+        'Turn off sleep timer',
       );
     });
     testWidgets('''Add 10 min from the background''', (tester) async {
       await theCountdownNotificationIsShown(tester);
       await theAppIsInTheBackground(tester);
-      await theUserTapsTheNotificationAction(tester, 'Add 10 min');
+      await theUserTapsTheNotificationAction(tester, 'Add 10 minutes');
       await theTimerGainsMinutesAnyFadeIsCancelledAndTheCountdownUpdates(
         tester,
         10,
@@ -59,7 +59,7 @@ void main() {
     testWidgets('''Turn off from the background''', (tester) async {
       await theCountdownNotificationIsShown(tester);
       await theScreenIsLocked(tester);
-      await theUserTapsTheNotificationAction(tester, 'Turn off');
+      await theUserTapsTheNotificationAction(tester, 'Turn off sleep timer');
       await theTimerIsCancelledTheNotificationGoesAwayAndPlaybackContinues(
         tester,
       );
@@ -96,6 +96,6 @@ void main() {
         'Add 10 minutes',
         'Turn off sleep timer',
       );
-    }, tags: ['wip']);
+    });
   });
 }
