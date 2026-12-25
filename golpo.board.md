@@ -2694,25 +2694,28 @@ Log:
 - 2026-12-19T17:52:30Z lib-214: done
 
 ### LIB-215 Add offline and 3 GB import integration tests asserting UI stays responsive
-status: doing
+status: done
 agent: lib-215
-lease: 2026-12-25T21:20:06Z
 depends: LIB-208, LIB-211, LIB-214, LIB-216
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-25T20:35:06Z
+updated: 2026-12-25T21:25:54Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` integration target passes
-- [ ] `make check` passes
+- [x] `make check` integration target passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: picked files are linked, not copied; the 3 GB responsiveness test should cover a linked import as well as a copied one (zip or share)
 - 2026-12-25T20:33:43Z lib-215: claimed
 - 2026-12-25T20:35:06Z lib-215: heartbeat
+- 2026-12-25T21:25:53Z lib-215: checked acceptance item 1
+- 2026-12-25T21:25:54Z lib-215: checked acceptance item 2
+- 2026-12-25T21:25:54Z lib-215: offline + 3 GB import tests, b9609a9c
+- 2026-12-25T21:25:54Z lib-215: done
 
 ### LIB-216 Write `features/library-import/*.feature` for the requirements from "Read embedded metadata" to "Imports work offline" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -15164,12 +15167,12 @@ Log:
 ### OPN-209 Build the update banner, About row, Download action choosing the device ABI asset, and the Settings switch that turns checks off, with no requests when off
 status: doing
 agent: opn-209
-lease: 2026-12-25T22:05:49Z
+lease: 2026-12-25T22:14:06Z
 depends: OPN-208, OPN-107
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-25T21:20:49Z
+updated: 2026-12-25T21:29:06Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.9. Model tier: sonnet.
 
@@ -15186,6 +15189,7 @@ Log:
 - 2026-12-25T21:04:17Z opn-209: heartbeat
 - 2026-12-25T21:12:34Z opn-209: heartbeat
 - 2026-12-25T21:20:49Z opn-209: heartbeat
+- 2026-12-25T21:29:06Z opn-209: heartbeat
 
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
 status: backlog
@@ -17533,22 +17537,28 @@ Log:
 - 2026-12-25T20:50:55Z dbr-702: done
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
-status: backlog
+status: done
+agent: dbr-703
 depends: DBR-702
 group: add-librivox-debrid
-updated: 2026-12-25T17:54:46Z
+updated: 2026-12-25T21:34:56Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
+- 2026-12-25T21:34:56Z dbr-703: claimed
+- 2026-12-25T21:34:56Z dbr-703: done
 
 ### DBR-704 Core and app: a preparing download appears in Downloads and on the book screen with provider and progress, survives leaving the screen and a restart, and can be cancelled
-status: backlog
+status: done
+agent: dbr-704
 depends: DBR-702
 group: add-librivox-debrid
-updated: 2026-12-25T17:54:46Z
+updated: 2026-12-25T21:34:57Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
+- 2026-12-25T21:34:56Z dbr-704: claimed
+- 2026-12-25T21:34:57Z dbr-704: done
 
 ### DBR-705 Scenarios green, docs and the tablet checklist for the preparing state
 status: backlog
