@@ -48,6 +48,10 @@ enum EntryEvent {
   /// The app started again and found the entry active: the transfer died
   /// with the process, so it is back in line.
   recover,
+
+  /// "Try again" on an entry that needs attention while it was PREPARING
+  /// (it has no files): back to `preparing` (design D15).
+  prepareAgain,
 }
 
 /// Why an entry event was refused.
@@ -108,6 +112,7 @@ final class EntryRefused extends EntryTransition {
 }
 
 const _live = {
+  DownloadEntryState.preparing,
   DownloadEntryState.queued,
   DownloadEntryState.waiting,
   DownloadEntryState.active,
@@ -136,6 +141,7 @@ entryTransitions = {
   },
   EntryEvent.resume: {DownloadEntryState.paused: DownloadEntryState.queued},
   EntryEvent.needAttention: {
+    DownloadEntryState.preparing: DownloadEntryState.needsAttention,
     DownloadEntryState.queued: DownloadEntryState.needsAttention,
     DownloadEntryState.waiting: DownloadEntryState.needsAttention,
     DownloadEntryState.active: DownloadEntryState.needsAttention,
@@ -148,6 +154,9 @@ entryTransitions = {
   EntryEvent.cancel: {for (final s in _live) s: null},
   EntryEvent.remove: {DownloadEntryState.finished: null},
   EntryEvent.recover: {DownloadEntryState.active: DownloadEntryState.queued},
+  EntryEvent.prepareAgain: {
+    DownloadEntryState.needsAttention: DownloadEntryState.preparing,
+  },
 };
 
 /// Applies [event] to an entry in [from]. [reason] (and [fix]) are the stable

@@ -127,9 +127,24 @@ final class DownloadItem {
         DownloadEntryState.paused ||
         DownloadEntryState.queued ||
         DownloadEntryState.waiting => true,
+        DownloadEntryState.preparing ||
         DownloadEntryState.needsAttention ||
         DownloadEntryState.finished => false,
       };
+
+  /// The kept preparing detail (provider, progress, stage) of a download the
+  /// plugin is still preparing; null for every other entry and when none was
+  /// kept. Already validated by the plugin host; only for fixed sentences.
+  PreparingDetail? get preparingDetail =>
+      entry.state == DownloadEntryState.preparing
+      ? PreparingMetadata.decode(entry.metadataJson)
+      : null;
+
+  /// How long a preparing download has waited, at [sampledAt].
+  Duration get waited {
+    final d = sampledAt.difference(entry.enqueuedAt);
+    return d.isNegative ? Duration.zero : d;
+  }
 
   String get id => entry.id;
 

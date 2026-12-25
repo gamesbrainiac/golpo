@@ -578,11 +578,26 @@ final class AcquisitionController {
     if (changed != title ||
         (s is! AcquisitionEntitled &&
             s is! AcquisitionDownload &&
-            !_startingDownload)) {
+            !_startingDownload &&
+            !_offersDownload(s))) {
       return;
+    }
+    // A download that the queue resumed (after a restart) shows on a screen
+    // that offers Download; nothing else changes a state it does not own.
+    if (_offersDownload(s)) {
+      final outcome = _downloads?.statusOf(title);
+      if (outcome is! DownloadPreparing && outcome is! DownloadPrepareTooLong) {
+        return;
+      }
     }
     _emit(_entitledState());
   }
+
+  /// Whether [s] offers the Download action of a free or owned title.
+  static bool _offersDownload(AcquisitionState s) =>
+      s is AcquisitionReady &&
+      (s.decision.action is DownloadFreeAction ||
+          s.decision.action is DownloadOwnedAction);
 
   /// Starts the download step of a title that is the user's: after a verified
   /// spend (done by the controller itself), for a free or owned title (the
@@ -1405,8 +1420,17 @@ final class AcquisitionController {
 
   void _emit(AcquisitionState next) {
     if (_disposed) return;
-    _state = next;
-    _changes.add(next);
+    var shown = next;
+    // A title whose download is preparing (the queue kept it across a
+    // restart) shows that, not the Download action (design D15).
+    if (_offersDownload(next)) {
+      final outcome = _downloads?.statusOf(title);
+      if (outcome is DownloadPreparing) {
+        shown = AcquisitionDownload(outcome, pluginName: title.pluginName);
+      }
+    }
+    _state = shown;
+    _changes.add(shown);
   }
 }
 

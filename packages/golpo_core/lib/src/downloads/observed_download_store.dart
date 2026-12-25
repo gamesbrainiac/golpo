@@ -66,6 +66,48 @@ final class ObservedDownloadStore implements DownloadStore {
   }
 
   @override
+  Future<DownloadEntry> createPreparing({
+    required String id,
+    required String bookId,
+    required String pluginId,
+    required String itemId,
+    required String title,
+    String? author,
+    String? metadataJson,
+    DateTime? at,
+  }) async {
+    final entry = await _inner.createPreparing(
+      id: id,
+      bookId: bookId,
+      pluginId: pluginId,
+      itemId: itemId,
+      title: title,
+      author: author,
+      metadataJson: metadataJson,
+      at: at,
+    );
+    _report(id);
+    return entry;
+  }
+
+  @override
+  Future<DownloadRecord> attachPreparing(
+    String entryId, {
+    required List<NewDownloadFile> files,
+    String? encryptionScheme,
+    String? metadataJson,
+  }) async {
+    final record = await _inner.attachPreparing(
+      entryId,
+      files: files,
+      encryptionScheme: encryptionScheme,
+      metadataJson: metadataJson,
+    );
+    _report(entryId);
+    return record;
+  }
+
+  @override
   Future<DownloadRecord?> find(String id) => _inner.find(id);
 
   @override

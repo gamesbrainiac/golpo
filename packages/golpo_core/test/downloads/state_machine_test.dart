@@ -18,6 +18,8 @@ void main() {
       (EntryEvent.pause, DownloadEntryState.waiting): DownloadEntryState.paused,
       (EntryEvent.pause, DownloadEntryState.active): DownloadEntryState.paused,
       (EntryEvent.resume, DownloadEntryState.paused): DownloadEntryState.queued,
+      (EntryEvent.needAttention, DownloadEntryState.preparing):
+          DownloadEntryState.needsAttention,
       (EntryEvent.needAttention, DownloadEntryState.queued):
           DownloadEntryState.needsAttention,
       (EntryEvent.needAttention, DownloadEntryState.waiting):
@@ -30,6 +32,7 @@ void main() {
           DownloadEntryState.queued,
       (EntryEvent.finish, DownloadEntryState.active):
           DownloadEntryState.finished,
+      (EntryEvent.cancel, DownloadEntryState.preparing): null,
       (EntryEvent.cancel, DownloadEntryState.queued): null,
       (EntryEvent.cancel, DownloadEntryState.waiting): null,
       (EntryEvent.cancel, DownloadEntryState.active): null,
@@ -38,11 +41,15 @@ void main() {
       (EntryEvent.remove, DownloadEntryState.finished): null,
       (EntryEvent.recover, DownloadEntryState.active):
           DownloadEntryState.queued,
+      // A download the plugin is still preparing (design D15): it has no
+      // files, so only these three moves exist for it.
+      (EntryEvent.prepareAgain, DownloadEntryState.needsAttention):
+          DownloadEntryState.preparing,
     };
 
-    test('covers all 66 pairs: 23 allowed, the rest refused', () {
-      expect(EntryEvent.values.length * S.length, 66);
-      expect(allowed.length, 23);
+    test('covers all 84 pairs: 26 allowed, the rest refused', () {
+      expect(EntryEvent.values.length * S.length, 84);
+      expect(allowed.length, 26);
     });
 
     for (final event in EntryEvent.values) {

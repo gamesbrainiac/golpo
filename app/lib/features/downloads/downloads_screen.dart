@@ -262,7 +262,11 @@ class _Sections extends StatelessWidget {
       ),
       (
         DownloadsText.activeHeading,
-        _in(rows, {DownloadEntryState.active, DownloadEntryState.paused}),
+        _in(rows, {
+          DownloadEntryState.active,
+          DownloadEntryState.paused,
+          DownloadEntryState.preparing,
+        }),
       ),
       (
         DownloadsText.waitingHeading,

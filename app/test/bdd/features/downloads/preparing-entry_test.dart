@@ -54,7 +54,7 @@ void main() {
       await thePreparingEntrysProgressBarIsAtPercent(tester, 42);
       await thePreparingEntryShows(tester, 'Waiting less than a minute');
       await thePreparingEntryOffers(tester, 'Cancel');
-    }, tags: ['wip']);
+    });
     testWidgets('''Preparing entry without progress''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfAnswersPreparingWithProviderAndNoProgressOrStage(
@@ -69,7 +69,7 @@ void main() {
         'Sent to TorBox. Waiting for it to prepare the files.',
       );
       await thePreparingEntrysProgressBarIsIndeterminate(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Preparing entry without a provider name''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfAnswersPreparingWithNoPreparingDetail(
@@ -82,7 +82,7 @@ void main() {
         tester,
         'LibriVox is preparing this download.',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Preparing entry updates at each poll''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfAnswersPreparingWithProviderAndProgressThenWithProgress(
@@ -99,7 +99,7 @@ void main() {
         tester,
         'Sent to Premiumize. Preparing: 60%',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Leaving the book screen keeps the entry''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfAnswersPreparingWithProviderAndProgress(
@@ -113,7 +113,7 @@ void main() {
       await secondsPass(tester, 60);
       await theDownloadsTabListsThePreparingEntryOfTheTitle(tester);
       await getdownloadOfHasBeenCalledTimes(tester, 'LibriVox', 3);
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancel a preparing entry in Downloads''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfAnswersPreparingWithProviderAndProgress(
@@ -127,7 +127,7 @@ void main() {
       await theUserTapsOnThePreparingEntry(tester, 'Cancel');
       await theDownloadsTabListsNoEntryForTheTitle(tester);
       await noFurtherGetdownloadCallIsMade(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Preparing while offline''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');
       await getdownloadOfAnswersPreparingWithProviderAndProgress(
@@ -146,7 +146,7 @@ void main() {
       await getdownloadOfHasBeenCalledTimes(tester, 'LibriVox', 1);
       await theDeviceComesBackOnline(tester);
       await getdownloadOfHasBeenCalledTimes(tester, 'LibriVox', 2);
-    }, tags: ['wip']);
+    });
     testWidgets('''Preparing entry not in notifications''', (tester) async {
       await aDownloadIsPreparingWithProviderAndAnotherTitleIsTransferring(
         tester,
@@ -157,6 +157,6 @@ void main() {
       await theNotificationNamesOnlyTheTransferringTitle(tester);
       await theNotificationCountsNothingForThePreparingTitle(tester);
       await theNotificationContainsNoProviderName(tester);
-    }, tags: ['wip']);
+    });
   });
 }

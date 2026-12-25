@@ -543,6 +543,75 @@ final class _CompositionSink implements DownloadEnqueueSink {
       (await _composition).manager.enqueue(request);
 }
 
+/// [PreparingEntries] over the (future) composition: the preparing entries
+/// of the app's one download queue. The first attach of a session tells the
+/// notifier a download starts (the permission request), as an enqueue does.
+final class _CompositionPreparing implements PreparingEntries {
+  const _CompositionPreparing(this._composition, this._onAttach);
+
+  final Future<DownloadsComposition> _composition;
+  final void Function() _onAttach;
+
+  Future<PreparingEntries> get _entries async =>
+      ManagerPreparingEntries((await _composition).manager);
+
+  @override
+  Stream<void> get changes =>
+      Stream.fromFuture(_composition)
+          .asyncExpand((c) => c.manager.changes)
+          .handleError((Object _) {});
+
+  @override
+  Future<PreparingEntry?> openEntryOf(PluginTitle title) async =>
+      (await _entries).openEntryOf(title);
+
+  @override
+  Future<List<PreparingEntry>> preparing() async =>
+      (await _entries).preparing();
+
+  @override
+  Future<PreparingEntry> begin(
+    PluginTitle title, {
+    required String bookTitle,
+    String? author,
+    PreparingDetail? detail,
+    required DateTime at,
+  }) async => (await _entries).begin(
+    title,
+    bookTitle: bookTitle,
+    author: author,
+    detail: detail,
+    at: at,
+  );
+
+  @override
+  Future<bool> update(String entryId, PreparingDetail? detail) async =>
+      (await _entries).update(entryId, detail);
+
+  @override
+  Future<EnqueueOutcome?> attach(
+    String entryId,
+    DownloadRequest request,
+  ) async {
+    _onAttach();
+    return (await _entries).attach(entryId, request);
+  }
+
+  @override
+  Future<bool> fail(
+    String entryId, {
+    required String reason,
+    required String fix,
+  }) async => (await _entries).fail(entryId, reason: reason, fix: fix);
+
+  @override
+  Future<bool> restart(String entryId, {required DateTime at}) async =>
+      (await _entries).restart(entryId, at: at);
+
+  @override
+  Future<bool> remove(String entryId) async => (await _entries).remove(entryId);
+}
+
 /// [DownloadKeyWriter] over the host's [ContentKeyStore].
 final class _ContentKeyWriter implements DownloadKeyWriter {
   const _ContentKeyWriter(this._composition);
@@ -677,6 +746,20 @@ DownloadStartWiring downloadStartWiringFor(Ref ref) {
       () => ref.read(downloadNotifierProvider.future),
     ),
     keys: _ContentKeyWriter(composition),
+    preparing: _CompositionPreparing(composition, () {
+      unawaited(
+        ref
+            .read(downloadNotifierProvider.future)
+            .then<void>(
+              (notifier) => notifier.onDownloadStarted(),
+              onError: (Object e) => debugPrint(
+                'Download notifications not prepared: ${e.runtimeType}',
+              ),
+            ),
+      );
+    }),
+    pluginNameOf: (pluginId) async =>
+        (await composition).plugins.displayNameOf(pluginId),
   );
 }
 

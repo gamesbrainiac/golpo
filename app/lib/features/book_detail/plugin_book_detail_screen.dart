@@ -19,6 +19,7 @@ import 'package:golpo/features/book_detail/plugin_book_download_state.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/book_detail/plugin_book_text.dart';
 import 'package:golpo/features/book_detail/plugin_sample_control.dart';
+import 'package:golpo/features/downloads/preparing_view.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
@@ -383,6 +384,17 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           }
         } else {
           lead.add(_Message(_attributed(s)));
+          // The provider's name and progress, in fixed host sentences
+          // (add-librivox-debrid design D15).
+          if (s.outcome case final DownloadPreparing preparing) {
+            lead.add(
+              PreparingBlock(
+                id: '${widget.request.pluginId}:${widget.request.itemId}',
+                pluginName: widget.request.pluginName,
+                outcome: preparing,
+              ),
+            );
+          }
         }
         _downloadActions(s, actions);
       case AcquisitionCheckingCost() ||

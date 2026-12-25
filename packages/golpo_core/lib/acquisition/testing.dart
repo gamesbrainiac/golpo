@@ -3,7 +3,10 @@
 /// from `golpo_core.dart`; production code must not import it.
 library;
 
+import 'dart:async';
+
 import '../library/db/tables.dart' show DownloadEntryState, DownloadKind;
+import '../playback/clock.dart';
 import '../src/downloads/downloads.dart';
 import '../src/plugins/contracts/download_descriptor.dart';
 import '../src/search/cancel_token.dart';
@@ -11,6 +14,8 @@ import 'acquisition_controller.dart' show ApprovalRedeemed;
 import 'acquisition_ports.dart';
 import 'cost_authority.dart';
 import 'download_start.dart';
+import 'preparing_detail.dart';
+import 'preparing_entries.dart';
 
 export 'in_memory_audit_store.dart';
 
@@ -242,5 +247,196 @@ final class FakeKeyWriter implements DownloadKeyWriter {
   ) async {
     if (failures.isNotEmpty) throw failures.removeAt(0);
     saved.add((bookId, title.pluginId));
+  }
+}
+
+/// An in-memory [PreparingEntries]: the preparing entries of a download
+/// queue without a database, for widget tests. [queue] lists every entry it
+/// holds in queue order; [changes] fires (synchronously) after every change,
+/// like the manager's. Cancel from a screen is [remove].
+final class InMemoryPreparingEntries implements PreparingEntries {
+  InMemoryPreparingEntries({this.clock = const SystemClock()});
+
+  /// Stamps `updated_at` and the restart time.
+  final Clock clock;
+
+  final _entries = <DownloadEntry>[];
+  final _files = <String, int>{};
+  final _changes = StreamController<void>.broadcast(sync: true);
+  int _n = 0;
+
+  /// The entries, in queue order (a copy).
+  List<DownloadEntry> get queue => List.unmodifiable(_entries);
+
+  /// Files an attached entry got, by entry id.
+  Map<String, int> get fileCounts => Map.unmodifiable(_files);
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  int _index(String entryId) => _entries.indexWhere((e) => e.id == entryId);
+
+  PreparingEntry _view(DownloadEntry e) =>
+      PreparingEntry.of(e, hasFiles: _files.containsKey(e.id));
+
+  void _replace(
+    int i, {
+    DownloadEntryState? state,
+    Patch<String>? reason,
+    Patch<String>? fix,
+    Patch<String>? metadata,
+    DateTime? enqueuedAt,
+  }) {
+    final e = _entries[i];
+    _entries[i] = DownloadEntry(
+      id: e.id,
+      kind: e.kind,
+      bookId: e.bookId,
+      pluginId: e.pluginId,
+      itemId: e.itemId,
+      title: e.title,
+      author: e.author,
+      state: state ?? e.state,
+      stateReason: reason == null ? e.stateReason : reason.value,
+      attentionFix: fix == null ? e.attentionFix : fix.value,
+      queueOrder: e.queueOrder,
+      cellularOnce: false,
+      metadataJson: metadata == null ? e.metadataJson : metadata.value,
+      enqueuedAt: enqueuedAt ?? e.enqueuedAt,
+      updatedAt: clock.now(),
+    );
+    _changes.add(null);
+  }
+
+  @override
+  Future<PreparingEntry?> openEntryOf(PluginTitle title) async {
+    for (final e in _entries) {
+      if (e.pluginId == title.pluginId &&
+          e.itemId == title.sourceId &&
+          e.state != DownloadEntryState.finished) {
+        return _view(e);
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<List<PreparingEntry>> preparing() async => [
+    for (final e in _entries)
+      if (e.state == DownloadEntryState.preparing) _view(e),
+  ];
+
+  @override
+  Future<PreparingEntry> begin(
+    PluginTitle title, {
+    required String bookTitle,
+    String? author,
+    PreparingDetail? detail,
+    required DateTime at,
+  }) async {
+    final open = await openEntryOf(title);
+    if (open != null) return open;
+    _n++;
+    _entries.add(
+      DownloadEntry(
+        id: 'prep-$_n',
+        kind: DownloadKind.audiobook,
+        bookId: 'prep-book-$_n',
+        pluginId: title.pluginId,
+        itemId: title.sourceId,
+        title: bookTitle,
+        author: author,
+        state: DownloadEntryState.preparing,
+        queueOrder: _n,
+        cellularOnce: false,
+        metadataJson: PreparingMetadata.encode(detail),
+        enqueuedAt: at,
+        updatedAt: clock.now(),
+      ),
+    );
+    _changes.add(null);
+    return _view(_entries.last);
+  }
+
+  @override
+  Future<bool> update(String entryId, PreparingDetail? detail) async {
+    final i = _index(entryId);
+    if (i < 0 || _entries[i].state != DownloadEntryState.preparing) {
+      return false;
+    }
+    _replace(i, metadata: Patch.set(PreparingMetadata.encode(detail)));
+    return true;
+  }
+
+  @override
+  Future<EnqueueOutcome?> attach(
+    String entryId,
+    DownloadRequest request,
+  ) async {
+    final i = _index(entryId);
+    if (i < 0 || _entries[i].state != DownloadEntryState.preparing) {
+      return null;
+    }
+    final violation = checkDownloadDescriptor(request.descriptor);
+    if (violation != null) {
+      _entries.removeAt(i);
+      _changes.add(null);
+      return EnqueueRejected(violation);
+    }
+    _files[entryId] = request.descriptor.files.length;
+    _replace(
+      i,
+      state: DownloadEntryState.queued,
+      reason: const Patch.set(null),
+      fix: const Patch.set(null),
+      metadata: Patch.set(request.metadataJson),
+    );
+    return EnqueueAccepted(DownloadRecord(_entries[i], const []));
+  }
+
+  @override
+  Future<bool> fail(
+    String entryId, {
+    required String reason,
+    required String fix,
+  }) async {
+    final i = _index(entryId);
+    if (i < 0 || _entries[i].state != DownloadEntryState.preparing) {
+      return false;
+    }
+    _replace(
+      i,
+      state: DownloadEntryState.needsAttention,
+      reason: Patch.set(reason),
+      fix: Patch.set(fix),
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> restart(String entryId, {required DateTime at}) async {
+    final i = _index(entryId);
+    if (i < 0 ||
+        _files.containsKey(entryId) ||
+        _entries[i].state != DownloadEntryState.needsAttention) {
+      return false;
+    }
+    _replace(
+      i,
+      state: DownloadEntryState.preparing,
+      reason: const Patch.set(null),
+      fix: const Patch.set(null),
+      enqueuedAt: at,
+    );
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String entryId) async {
+    final i = _index(entryId);
+    if (i < 0 || _files.containsKey(entryId)) return false;
+    _entries.removeAt(i);
+    _changes.add(null);
+    return true;
   }
 }

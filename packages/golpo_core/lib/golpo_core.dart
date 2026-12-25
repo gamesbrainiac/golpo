@@ -13,6 +13,7 @@ export 'acquisition/drift_audit_store.dart';
 export 'acquisition/pending_acquisitions.dart';
 export 'acquisition/pending_downloads.dart';
 export 'acquisition/preparing_detail.dart';
+export 'acquisition/preparing_entries.dart';
 export 'acquisition/text_download_start.dart';
 export 'design/tokens.dart';
 export 'library/availability/book_availability.dart';

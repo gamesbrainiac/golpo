@@ -70,6 +70,13 @@ final class ControllerCardTextDownloads implements CardTextDownloads {
           ].join(' '),
           canRetry: fixes.contains(AttentionFix.retry),
         );
+      // Only an audiobook is ever prepared; a text entry cannot be here.
+      case DownloadEntryState.preparing:
+        return CardDownloading(
+          waiting: true,
+          entryId: e.id,
+          statusText: PreparingStrings.status,
+        );
       case DownloadEntryState.queued || DownloadEntryState.waiting:
         return CardDownloading(
           waiting: true,

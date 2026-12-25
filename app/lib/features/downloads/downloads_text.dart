@@ -248,6 +248,8 @@ abstract final class DownloadsText {
         'This plugin could not prepare this download. Its activity log says '
         'why.',
     'plugin-settings-network': PluginSettingsFixStrings.networkAttention,
+    // A preparing download that waited past the cap (design D15).
+    prepareTooLongReason: DownloadStartStrings.takingLonger,
   };
 
   /// What went wrong: a sentence for [item]'s code; codes the app does not

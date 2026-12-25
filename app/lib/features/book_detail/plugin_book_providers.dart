@@ -109,7 +109,16 @@ final class DownloadStartWiring {
     required this.descriptors,
     required this.manager,
     this.keys,
+    this.preparing,
+    this.pluginNameOf,
   });
+
+  /// The preparing entries of the download queue (design D15); null keeps
+  /// the wait in memory only.
+  final PreparingEntries? preparing;
+
+  /// A plugin's display name, for a download resumed after a restart.
+  final Future<String?> Function(String pluginId)? pluginNameOf;
 
   /// `getDownload` for an owned title, WITHOUT storing the content key.
   final DownloadDescriptorPort descriptors;
@@ -176,6 +185,10 @@ final acquisitionServicesProvider = FutureProvider<AcquisitionServices>((
       keys: wiring.keys,
       onEnqueued: pending.forget,
       clock: clock,
+      preparing: wiring.preparing,
+      connectivity: connectivity,
+      onlineChanges: ref.read(searchConnectivityProvider).changes,
+      pluginNameOf: wiring.pluginNameOf,
     );
     pending.downloads = downloads;
     ref.onDispose(downloads.dispose);

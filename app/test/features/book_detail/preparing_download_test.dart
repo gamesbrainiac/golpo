@@ -80,6 +80,28 @@ void main() {
         await _audit(tester, 'preparing', dark);
       });
 
+      testWidgets(
+        'preparing with the provider and progress',
+        tags: ['golden'],
+        (tester) async {
+          answerPreparing(
+            const PreparingDetail(provider: 'Premiumize', progress: 0.42),
+          );
+          await _open(tester, dark: dark);
+          await tapBookButton(tester, 'Download');
+          expect(find.text('Preparing download'), findsOneWidget);
+          expect(
+            find.text('Sent to Premiumize. Preparing: 42%'),
+            findsOneWidget,
+          );
+          expect(find.text('Waiting less than a minute'), findsOneWidget);
+          expect(find.text('Cancel'), findsOneWidget);
+          await _audit(tester, 'preparing_provider', dark);
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+        },
+      );
+
       testWidgets('taking longer', tags: ['golden'], (tester) async {
         final world = preparingWorld;
         _keepFailing();
@@ -102,6 +124,91 @@ void main() {
       });
     });
   }
+
+  group('the provider and its progress', () {
+    LinearProgressIndicator bar(WidgetTester tester) =>
+        tester.widget<LinearProgressIndicator>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is LinearProgressIndicator &&
+                (w.key as ValueKey<String>?)?.value.startsWith(
+                      'preparing-progress:',
+                    ) ==
+                    true,
+          ),
+        );
+
+    testWidgets('the detail follows each poll and the time waited', (
+      tester,
+    ) async {
+      var progress = 0.42;
+      preparingWorld.descriptors.handler = (_) async => StartDescriptorFailed(
+        'rate-limited',
+        retryAfterSeconds: 30,
+        pluginHasAccount: false,
+        preparing: PreparingDetail(provider: 'Premiumize', progress: progress),
+      );
+      await _open(tester);
+      await tapBookButton(tester, 'Download');
+      expect(find.text('Sent to Premiumize. Preparing: 42%'), findsOneWidget);
+      expect(bar(tester).value, closeTo(0.42, 0.0001));
+      progress = 0.6;
+      await passTime(tester, const Duration(seconds: 90));
+      expect(find.text('Sent to Premiumize. Preparing: 60%'), findsOneWidget);
+      expect(bar(tester).value, closeTo(0.6, 0.0001));
+      expect(find.text('Waiting 1 min'), findsOneWidget);
+      // It is also an entry of the download queue, with the same detail.
+      expect(preparingWorld.queue.queue, hasLength(1));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Download'), findsOneWidget);
+      expect(preparingWorld.queue.queue, isEmpty);
+    });
+
+    testWidgets(
+      'without a provider: the plugin\'s own sentence, an indeterminate bar',
+      (tester) async {
+        answerPreparing(null);
+        await _open(tester);
+        await tapBookButton(tester, 'Download');
+        expect(
+          find.text('LibriVox is preparing this download.'),
+          findsOneWidget,
+        );
+        expect(bar(tester).value, isNull);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets('it follows the queue: Cancel in the Downloads tab', (
+      tester,
+    ) async {
+      answerPreparing(const PreparingDetail(provider: 'TorBox'));
+      await _open(tester);
+      await tapBookButton(tester, 'Download');
+      expect(
+        find.text('Sent to TorBox. Waiting for it to prepare the files.'),
+        findsOneWidget,
+      );
+      // The entry is removed from the queue (the tab's Cancel); the screen
+      // offers Download again.
+      final calls = preparingWorld.descriptors.calls;
+      await preparingWorld.controller.cancel(
+        preparingWorld.queue.queue.single.id,
+      );
+      await passTime(tester, const Duration(seconds: 1));
+      await tester.pump();
+      expect(find.text('Download'), findsOneWidget);
+      expect(find.text('Preparing download'), findsNothing);
+      await passTime(
+        tester,
+        const Duration(minutes: 3),
+        step: const Duration(seconds: 30),
+      );
+      expect(preparingWorld.descriptors.calls, calls);
+    });
+  });
 
   group('announcements', () {
     testWidgets('each state is said once, politely, never on a poll', (

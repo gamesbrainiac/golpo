@@ -21,6 +21,7 @@ export 'file_verification.dart';
 export 'handoff_registry.dart';
 export 'observed_download_store.dart';
 export 'plugin_settings_fix.dart';
+export 'preparing_entry.dart';
 export 'staged_extension.dart';
 export 'text_download_mapping.dart';
 export 'text_handoff_handler.dart';

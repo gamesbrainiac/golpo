@@ -44,6 +44,33 @@ void main() {
       expect(summary.toChannel(), containsPair('progress', true));
     });
 
+    test('a preparing download is not counted and not named', () {
+      final preparing = s.item(
+        'Emma',
+        state: DownloadEntryState.preparing,
+        totalBytes: 0,
+        bytesDone: 0,
+        metadataJson: PreparingMetadata.encode(
+          const PreparingDetail(provider: 'Premiumize', progress: 0.42),
+        ),
+      );
+      final summary = buildQueueSummary([
+        s.item('Dracula', totalMb: 500, percent: 42),
+        preparing,
+      ], progressOn: true)!;
+      expect(summary.title, 'Dracula');
+      expect(summary.queued, 0);
+      expect(summary.text, isNot(contains('queued')));
+      for (final text in [summary.title, summary.text]) {
+        expect(text, isNot(contains('Emma')));
+        expect(text, isNot(contains('Premiumize')));
+      }
+      // Alone, it gives no notification at all.
+      expect(buildQueueSummary([preparing], progressOn: true), isNull);
+      // Nor does the Pause action of the notification take it.
+      expect(summary.toChannel().toString(), isNot(contains('Premiumize')));
+    });
+
     test('unknown size: no percent, so the bar is indeterminate', () {
       final summary = buildQueueSummary([
         s.item('Dracula', totalBytes: 0, bytesDone: 10),

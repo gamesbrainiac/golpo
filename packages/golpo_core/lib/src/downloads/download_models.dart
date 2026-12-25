@@ -186,7 +186,12 @@ final class DownloadEntryPatch {
     this.cellularOnce,
     this.metadataJson,
     this.finishedAt,
+    this.enqueuedAt,
   });
+
+  /// A new `enqueued_at` (only "Try again" on a preparing entry restarts
+  /// the 30 minute cap this way).
+  final DateTime? enqueuedAt;
 
   final DownloadEntryState? state;
   final Patch<String>? stateReason;

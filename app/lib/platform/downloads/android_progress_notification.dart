@@ -434,6 +434,7 @@ final class AndroidProgressNotificationBridge {
             i.pending == null &&
             (i.entry.state == DownloadEntryState.active ||
                 (fromEngine.contains(i.id) &&
+                    i.entry.state != DownloadEntryState.preparing &&
                     i.entry.state != DownloadEntryState.finished &&
                     i.entry.state != DownloadEntryState.needsAttention)))
           i.id,

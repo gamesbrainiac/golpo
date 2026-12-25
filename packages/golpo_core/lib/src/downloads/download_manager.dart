@@ -66,6 +66,7 @@ library;
 
 import 'dart:async';
 
+import '../../acquisition/preparing_detail.dart';
 import '../../library/db/tables.dart'
     show DownloadEntryState, DownloadFileState, DownloadKind;
 import '../../library/drift_library_repository.dart'
@@ -84,10 +85,12 @@ import 'download_reconciler.dart';
 import 'download_state_machine.dart';
 import 'download_store.dart';
 import 'handoff_registry.dart';
+import 'preparing_entry.dart';
 import 'staged_extension.dart';
 import 'text_handoff_handler.dart' show textRemoveFix;
 import 'transfer_engine.dart';
 
+part 'download_manager_preparing.dart';
 part 'download_manager_refresh.dart';
 
 /// A title to download.
@@ -1426,8 +1429,20 @@ final class DownloadManager {
   /// complete files stay complete, failed files go back to pending (a file
   /// that failed after its transfer starts again from zero, its part and
   /// staged files deleted), the reason is cleared and the entry is queued.
-  Future<ControlOutcome> retry(String entryId) =>
-      _reenter(entryId, EntryEvent.retry, retryFiles: true);
+  ///
+  /// An entry that stopped while PREPARING has no files: "Try again" puts it
+  /// back in `preparing` instead (design D15); the download step asks the
+  /// plugin again at once.
+  Future<ControlOutcome> retry(String entryId) async {
+    final record = await _store.find(entryId);
+    if (record != null &&
+        record.files.isEmpty &&
+        record.entry.state == DownloadEntryState.needsAttention) {
+      await restartPreparing(entryId);
+      return const ControlDone();
+    }
+    return _reenter(entryId, EntryEvent.retry, retryFiles: true);
+  }
 
   Future<ControlOutcome> _reenter(
     String entryId,

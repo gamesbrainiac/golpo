@@ -6,6 +6,7 @@ import 'dart:async';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
@@ -362,13 +363,17 @@ DownloadsScenario get downloadsScenario {
 
 /// Pumps the real app on the Downloads tab over the scenario's controller and
 /// clock.
-Future<void> openDownloadsTab(WidgetTester tester) async {
+Future<void> openDownloadsTab(
+  WidgetTester tester, {
+  List<Override> extraOverrides = const [],
+}) async {
   if (golpoAppPumped) return;
   final s = downloadsScenario;
   await pumpGolpoApp(
     tester,
     location: AppRoutes.downloads,
     overrides: [
+      ...extraOverrides,
       downloadsControllerProvider.overrideWithValue(s.controller),
       downloadsClockProvider.overrideWithValue(s.clock),
       downloadsSignInProvider.overrideWithValue(s.signIn),

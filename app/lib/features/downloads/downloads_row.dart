@@ -9,6 +9,7 @@ import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
 import 'package:golpo/features/downloads/downloads_row_keys.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
+import 'package:golpo/features/downloads/preparing_view.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -27,7 +28,7 @@ const double downloadRowCoverSize = 48;
 /// lines. The whole info block is one semantics node reading as a sentence
 /// ("Dracula, downloading", value "42 percent, 12 minutes left"); the
 /// controls are separate nodes labelled with the title.
-class DownloadRowTile extends StatelessWidget {
+class DownloadRowTile extends ConsumerWidget {
   const DownloadRowTile({
     required this.row,
     required this.controller,
@@ -48,17 +49,21 @@ class DownloadRowTile extends StatelessWidget {
   final ValueChanged<String>? onRowGone;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final item = row.item;
     final entry = item.entry;
     final theme = Theme.of(context);
     final title = DownloadsText.clip(entry.title);
+    // Only a preparing download reads the network (its offline sentence).
+    final offline =
+        entry.state == DownloadEntryState.preparing &&
+        (ref.watch(preparingOfflineProvider).value ?? false);
     final sourceName = DownloadsText.clip(item.sourceName ?? entry.pluginId);
     // A text names its format and size (or that the size is unknown).
     final source = item.isText
         ? '$sourceName, ${DownloadsText.textDetail(item.textFormatLabel, item.totalBytes)}'
         : sourceName;
-    final info = _Info(row: row, title: title);
+    final info = _Info(row: row, title: title, offline: offline);
     return Padding(
       key: downloadRowKey(entry.id),
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -131,10 +136,16 @@ class DownloadRowTile extends StatelessWidget {
 
 /// The words and the spoken sentence of a row.
 class _Info {
-  _Info({required this.row, required this.title});
+  _Info({required this.row, required this.title, this.offline = false});
 
   final DownloadListRow row;
   final String title;
+
+  /// The device has no network (a preparing download says so).
+  final bool offline;
+
+  String get _pluginName =>
+      DownloadsText.clip(item.sourceName ?? item.entry.pluginId);
 
   DownloadItem get item => row.item;
   DownloadEntryState get state => item.entry.state;
@@ -159,6 +170,7 @@ class _Info {
     DownloadEntryState.paused => DownloadsText.paused,
     DownloadEntryState.queued ||
     DownloadEntryState.waiting => DownloadsText.waiting(item.entry),
+    DownloadEntryState.preparing => PreparingStrings.status,
     DownloadEntryState.needsAttention => DownloadsText.needsAttention,
     DownloadEntryState.finished when item.isText => DownloadsText.textLinked,
     DownloadEntryState.finished => DownloadsText.addedToLibrary,
@@ -174,6 +186,14 @@ class _Info {
   );
 
   String? get value {
+    if (state == DownloadEntryState.preparing) {
+      return preparingSpoken(
+        pluginName: _pluginName,
+        detail: item.preparingDetail,
+        waited: item.waited,
+        offline: offline,
+      );
+    }
     if (state == DownloadEntryState.needsAttention) {
       return DownloadsText.sentences([
         DownloadsText.attention(item),
@@ -215,6 +235,14 @@ class _Info {
           ],
         ),
       ),
+      if (state == DownloadEntryState.preparing)
+        PreparingLines(
+          id: item.id,
+          pluginName: _pluginName,
+          detail: item.preparingDetail,
+          waited: item.waited,
+          offline: offline,
+        ),
       if (state == DownloadEntryState.needsAttention)
         Text(DownloadsText.attention(item), style: small),
       if (state == DownloadEntryState.needsAttention && _shortfall != null)
@@ -367,6 +395,15 @@ class _Controls extends ConsumerWidget {
             onPressed: controller.recheckStorage,
           ),
         cancel(),
+      ],
+      // Nothing is on disk yet, so no confirmation: Cancel removes the entry
+      // and no further call is made.
+      DownloadEntryState.preparing => [
+        control(
+          'cancel',
+          DownloadsText.cancel,
+          () => gone(() => controller.cancel(id)),
+        ),
       ],
       DownloadEntryState.needsAttention => const <Widget>[],
       DownloadEntryState.finished => [

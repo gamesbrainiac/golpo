@@ -510,6 +510,12 @@ enum DownloadEntryState {
 
   /// Handed off to its handler.
   finished,
+
+  /// The plugin is still preparing the files (add-librivox-debrid design
+  /// D15): no files yet, nothing to schedule. Stored as text like the other
+  /// values; the `state` column has no CHECK on its values, so this needs no
+  /// migration. `metadata_json` holds the last kept preparing detail.
+  preparing,
 }
 
 /// Where one file stands (design D8).

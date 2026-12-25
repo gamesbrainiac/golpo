@@ -12,6 +12,7 @@ import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/prepare_world.dart';
 
 const _title = PluginTitle(
   pluginId: 'org.golpo.librivox',
@@ -22,6 +23,7 @@ const _title = PluginTitle(
 const _limited30 = StartDescriptorFailed('rate-limited', retryAfterSeconds: 30);
 
 void main() {
+  _storedEntryTests();
   late FakeClock clock;
   late FakeDownloadSink sink;
   late List<StartDescriptorResult> script;
@@ -416,4 +418,281 @@ final class _TokenPort implements DownloadDescriptorPort {
   @override
   Future<StartDescriptorResult> fetch(PluginTitle title, CancelToken cancel) =>
       _handler(cancel);
+}
+
+/// The preparing entry in the download queue (task 7.4, design D15): the
+/// download step over a real queue (manager, in-memory database) on a fake
+/// clock.
+void _storedEntryTests() {
+  group('as a queue entry', () {
+    late PrepareWorld w;
+
+    setUp(() {
+      w = PrepareWorld('LibriVox');
+      addTearDown(w.close);
+    });
+
+    const premiumize = PreparingDetail(
+      provider: 'Premiumize',
+      progress: 0.42,
+      stage: PreparingStage.fetching,
+    );
+
+    Future<void> startPreparing([PreparingDetail? detail]) async {
+      w.answer = StartDescriptorFailed(
+        'rate-limited',
+        retryAfterSeconds: 30,
+        pluginHasAccount: false,
+        preparing: detail,
+      );
+      unawaited(w.start());
+      await w.pump();
+    }
+
+    test(
+      'the first preparing answer creates the entry with its detail',
+      () async {
+        await startPreparing(premiumize);
+        final entry = await w.requireEntry();
+        expect(entry.state, DownloadEntryState.preparing);
+        expect(entry.enqueuedAt, w.clock.now());
+        expect(entry.title, 'Beacon Second Reader');
+        expect(await w.rig.store.files(entry.id), isEmpty);
+        expect(PreparingMetadata.decode(entry.metadataJson), premiumize);
+        expect(w.port.calls, 1);
+      },
+    );
+
+    test('a failure of the FIRST call creates no entry', () async {
+      w.answer = const StartDescriptorFailed(
+        'network',
+        pluginHasAccount: false,
+      );
+      final outcome = await w.start();
+      expect(outcome, isA<DownloadNeedsPluginSettings>());
+      expect(await w.entry(), isNull);
+    });
+
+    test('each poll updates the kept detail, not the entry', () async {
+      await startPreparing(premiumize);
+      final first = await w.requireEntry();
+      w.answer = const StartDescriptorFailed(
+        'rate-limited',
+        retryAfterSeconds: 30,
+        pluginHasAccount: false,
+        preparing: PreparingDetail(provider: 'Premiumize', progress: 0.6),
+      );
+      await w.pass(const Duration(seconds: 30));
+      final next = await w.requireEntry();
+      expect(next.id, first.id);
+      expect(next.enqueuedAt, first.enqueuedAt);
+      expect(PreparingMetadata.decode(next.metadataJson)?.percent, 60);
+      final status = w.enqueuer.statusOf(w.title) as DownloadPreparing;
+      expect(status.preparing?.percent, 60);
+      // An answer without a detail clears the old one: nothing stale.
+      w.answer = const StartDescriptorFailed(
+        'rate-limited',
+        retryAfterSeconds: 30,
+        pluginHasAccount: false,
+      );
+      await w.pass(const Duration(seconds: 30));
+      expect(
+        PreparingMetadata.decode((await w.requireEntry()).metadataJson),
+        isNull,
+      );
+    });
+
+    test('the descriptor joins the same entry: no duplicate, no gap', () async {
+      await startPreparing(premiumize);
+      final before = await w.requireEntry();
+      final seen = <DownloadEntryState?>[];
+      final sub = w.manager.changes.listen(
+        (_) async => seen.add((await w.entry())?.state),
+      );
+      addTearDown(sub.cancel);
+      w.answer = StartDescriptorFetched(
+        DownloadManagerRig.descriptor(sizes: [1000, 1000]),
+      );
+      await w.pass(const Duration(seconds: 30));
+      final after = await w.requireEntry();
+      expect(after.id, before.id);
+      expect(after.bookId, before.bookId);
+      expect(after.state, isNot(DownloadEntryState.preparing));
+      expect(await w.rig.store.files(after.id), hasLength(2));
+      expect(await w.entriesOfTitle(), 1);
+      expect(seen, isNot(contains(null)), reason: 'never absent in between');
+      expect(w.enqueuer.statusOf(w.title), isA<DownloadStarted>());
+    });
+
+    test('a second tap creates nothing and starts no second poll', () async {
+      await startPreparing(premiumize);
+      final calls = w.port.calls;
+      final again = w.start();
+      await w.pump();
+      expect(w.port.calls, calls);
+      expect(await w.entriesOfTitle(), 1);
+      expect(w.clock.pendingTimers, 1);
+      // Both taps end together, with the one wait.
+      w.answer = StartDescriptorFetched(
+        DownloadManagerRig.descriptor(sizes: [1000]),
+      );
+      await w.pass(const Duration(seconds: 30));
+      expect(await again, isA<DownloadStarted>());
+    });
+
+    test('Cancel removes the entry and no further call is made', () async {
+      await startPreparing(premiumize);
+      expect(w.enqueuer.cancelPreparing(w.title), isTrue);
+      await w.pump();
+      final calls = w.port.calls;
+      await w.pass(
+        const Duration(minutes: 5),
+        step: const Duration(seconds: 30),
+      );
+      expect(w.port.calls, calls);
+      expect(await w.entry(), isNull);
+      expect(w.enqueuer.statusOf(w.title), isNull);
+    });
+
+    test('Cancel in the Downloads tab (the manager) ends the poll', () async {
+      await startPreparing(premiumize);
+      final entry = await w.requireEntry();
+      expect(await w.manager.cancel(entry.id), isA<ControlDone>());
+      await w.pump();
+      final calls = w.port.calls;
+      await w.pass(
+        const Duration(minutes: 5),
+        step: const Duration(seconds: 30),
+      );
+      expect(w.port.calls, calls);
+      expect(w.enqueuer.statusOf(w.title), isNull);
+    });
+
+    test('the 30 minutes: needs attention, then Try again', () async {
+      await startPreparing();
+      final first = await w.requireEntry();
+      await w.pass(
+        const Duration(minutes: 31),
+        step: const Duration(seconds: 120),
+      );
+      final stopped = await w.requireEntry();
+      expect(stopped.state, DownloadEntryState.needsAttention);
+      expect(stopped.stateReason, prepareTooLongReason);
+      expect(stopped.attentionFix, PluginSettingsAttentionFix.retryAndSettings);
+      expect(w.clock.pendingTimers, 0);
+      // "Try again" (the tab's retry): preparing again with a fresh cap, one
+      // call at once.
+      w.markCalls();
+      expect(await w.manager.retry(stopped.id), isA<ControlDone>());
+      await w.pump();
+      final again = await w.requireEntry();
+      expect(again.id, first.id);
+      expect(again.state, DownloadEntryState.preparing);
+      expect(again.enqueuedAt, w.clock.now());
+      expect(w.port.calls, w.callsMark + 1);
+      await w.pass(
+        const Duration(minutes: 29),
+        step: const Duration(seconds: 120),
+      );
+      expect((await w.requireEntry()).state, DownloadEntryState.preparing);
+    });
+
+    test('a second tap on a stopped entry is "Try again" too', () async {
+      await startPreparing();
+      await w.pass(
+        const Duration(minutes: 31),
+        step: const Duration(seconds: 120),
+      );
+      w.markCalls();
+      unawaited(w.start());
+      await w.pump();
+      expect((await w.requireEntry()).state, DownloadEntryState.preparing);
+      expect(w.port.calls, w.callsMark + 1);
+      expect(await w.entriesOfTitle(), 1);
+    });
+
+    test(
+      'another failure: needs attention with the plugin settings fixes',
+      () async {
+        await startPreparing(premiumize);
+        w.answer = const StartDescriptorFailed(
+          'network',
+          pluginHasAccount: false,
+        );
+        await w.pass(const Duration(seconds: 30));
+        final entry = await w.requireEntry();
+        expect(entry.state, DownloadEntryState.needsAttention);
+        expect(entry.attentionFix, PluginSettingsAttentionFix.retryAndSettings);
+        expect(entry.stateReason, 'plugin-settings-network');
+        expect(
+          w.enqueuer.statusOf(w.title),
+          isA<DownloadNeedsPluginSettings>(),
+        );
+      },
+    );
+
+    test('a plugin with an account: the generic retry fix', () async {
+      await startPreparing();
+      w.answer = const StartDescriptorFailed('network');
+      await w.pass(const Duration(seconds: 30));
+      final entry = await w.requireEntry();
+      expect(entry.state, DownloadEntryState.needsAttention);
+      expect(entry.attentionFix, DownloadManager.retryFix);
+      expect(entry.stateReason, 'network');
+    });
+
+    test('a refused descriptor leaves no entry', () async {
+      await startPreparing();
+      w.answer = StartDescriptorFetched(DownloadDescriptor(files: const []));
+      await w.pass(const Duration(seconds: 30));
+      expect(await w.entry(), isNull);
+      expect(w.enqueuer.statusOf(w.title), isA<DownloadDescriptorRejected>());
+    });
+
+    test('offline: no call, the first poll as soon as it is back', () async {
+      await startPreparing(premiumize);
+      expect(w.port.calls, 1);
+      w.rig.connectivity.kind = NetworkKind.offline;
+      await w.pass(
+        const Duration(minutes: 3),
+        step: const Duration(seconds: 30),
+      );
+      expect(w.port.calls, 1);
+      // The cap keeps counting; the entry is still preparing.
+      expect((await w.requireEntry()).state, DownloadEntryState.preparing);
+      w.rig.connectivity.kind = NetworkKind.wifi;
+      await w.pump();
+      expect(w.port.calls, 2);
+    });
+
+    test('Wi-Fi only on cellular: polls go out, the transfer waits', () async {
+      expect(w.rig.networkSettings.wifiOnly, isTrue);
+      w.rig.connectivity.kind = NetworkKind.cellular;
+      await startPreparing(premiumize);
+      await w.pass(
+        const Duration(seconds: 90),
+        step: const Duration(seconds: 30),
+      );
+      expect(w.port.calls, 4);
+      w.answer = StartDescriptorFetched(
+        DownloadManagerRig.descriptor(sizes: [1000]),
+      );
+      await w.pass(const Duration(seconds: 30));
+      final entry = await w.requireEntry();
+      expect(entry.state, DownloadEntryState.waiting);
+      expect(entry.stateReason, WaitingReason.wifi.code);
+      expect(w.rig.engine.started, isEmpty);
+    });
+
+    test('the detail never reaches the activity of the app', () async {
+      // The kept detail is plain data in the entry; its debug text carries
+      // no provider label, so a stray print cannot leak it.
+      expect(premiumize.toString(), isNot(contains('Premiumize')));
+      await startPreparing(premiumize);
+      expect(
+        (await w.requireEntry()).toString(),
+        isNot(contains('Premiumize')),
+      );
+    });
+  });
 }

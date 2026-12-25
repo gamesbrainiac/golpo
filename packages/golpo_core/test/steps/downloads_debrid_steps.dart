@@ -8,13 +8,12 @@ library;
 
 import 'dart:async';
 
-import 'package:golpo_core/acquisition/testing.dart';
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../support/download_manager_rig.dart';
+import '../support/prepare_world.dart';
 import '../support/secret_url_leak_world.dart';
 import '../support/secret_url_probe.dart';
 import '../support/secure_transfer_fakes.dart';
@@ -26,7 +25,12 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
   // preparing-rules.feature (DBR-202): the enqueuer on a fake clock.
   registry
     ..define('a download step for {string} with a fake clock', (ctx, args) {
-      ctx.state[_prepKey] = _PrepWorld(args[0]! as String);
+      final world = PrepareWorld(args[0]! as String);
+      addTearDown(world.close);
+      ctx.state[_prepKey] = world;
+      // The rig is the scenario's download queue for the shared downloads
+      // steps too (the network, for one).
+      ctx[downloadsRigKey] = world.rig;
     })
     ..define(
       'the first getDownload fails with {string} and no retryAfterSeconds',
@@ -55,40 +59,21 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
       expect(_prep(ctx).port.calls, 1);
     })
     ..define('the download step is showing {string}', (ctx, args) async {
-      final w = _prep(ctx)
-        ..answer = const StartDescriptorFailed(
-          'rate-limited',
-          retryAfterSeconds: 30,
-        );
+      final w = _prep(ctx);
       unawaited(w.start());
-      await pumpEventQueue();
+      await w.pump();
       final shown = AcquisitionDownload(
         w.enqueuer.statusOf(w.title)!,
         pluginName: w.title.pluginName,
       );
       expect(shown.outcome, isA<DownloadPreparing>());
       expect(shown.message, args[0]! as String);
+      await w.rememberEntry();
     })
     ..define('the app is closed and opened again', (ctx, args) async {
-      final w = _prep(ctx)..restart();
-      // Long past every wait and the cap.
-      w.clock.advance(const Duration(hours: 2));
-      await pumpEventQueue();
-    })
-    ..define(
-      'no getDownload call is made for that title until the user taps {string}',
-      (ctx, args) async {
-        final w = _prep(ctx);
-        expect(w.port.calls, w.callsAtRestart);
-        expect(w.enqueuer.statusOf(w.title), isNull);
-        w.answer = StartDescriptorFetched(
-          DownloadManagerRig.descriptor(sizes: [1000]),
-        );
-        expect(await w.start(), isA<DownloadStarted>());
-        expect(w.port.calls, w.callsAtRestart + 1);
-        w.enqueuer.dispose();
-      },
-    );
+      // Soon after, well inside the 30 minutes.
+      await _prep(ctx).restartProcess(after: const Duration(minutes: 2));
+    });
 
   // secret-urls.feature, redirects (DBR-204): the manager over the fake
   // engine gives the marked file its narrowed allowlist; each redirect hop
@@ -414,7 +399,15 @@ DownloadDescriptor _fiveFilesOn(String host) => DownloadDescriptor(
   ],
 );
 
-_PrepWorld _prep(ScenarioContext ctx) => ctx.state[_prepKey]! as _PrepWorld;
+/// The download-step world of the scenario (DBR-202, DBR-704).
+PrepareWorld prepareWorldOf(ScenarioContext ctx) =>
+    ctx.state[_prepKey]! as PrepareWorld;
+
+/// The download-step world, or null when the scenario has none.
+PrepareWorld? preparingWorldOrNull(ScenarioContext ctx) =>
+    ctx.state[_prepKey] as PrepareWorld?;
+
+PrepareWorld _prep(ScenarioContext ctx) => prepareWorldOf(ctx);
 
 SecretUrlLeakWorld _leak(ScenarioContext ctx) =>
     ctx.state[_leakKey]! as SecretUrlLeakWorld;
@@ -455,38 +448,3 @@ final class _SecretWorld {
 }
 
 /// An [AcquisitionEnqueuer] of one title over a scripted `getDownload`.
-final class _PrepWorld {
-  _PrepWorld(String pluginName)
-    : title = PluginTitle(
-        pluginId: 'org.golpo.${pluginName.toLowerCase()}',
-        pluginName: pluginName,
-        sourceId: 'beacon-second-reader',
-      ) {
-    port = FakeDownloadDescriptorPort((_) async => answer);
-    enqueuer = _make();
-  }
-
-  final PluginTitle title;
-  final clock = FakeClock();
-  final sink = FakeDownloadSink();
-  late final FakeDownloadDescriptorPort port;
-  late AcquisitionEnqueuer enqueuer;
-  StartDescriptorResult answer = const StartDescriptorFailed('network');
-  DownloadStartOutcome? outcome;
-  int callsAtRestart = 0;
-
-  AcquisitionEnqueuer _make() =>
-      AcquisitionEnqueuer(descriptors: port, manager: sink, clock: clock);
-
-  Future<DownloadStartOutcome> start() =>
-      enqueuer.start(title, bookTitle: 'Beacon Second Reader');
-
-  /// The process dies (its timers with it) and a new one starts: nothing of
-  /// the old enqueuer survives.
-  void restart() {
-    clock.cancelAllTimers();
-    enqueuer.dispose();
-    enqueuer = _make();
-    callsAtRestart = port.calls;
-  }
-}

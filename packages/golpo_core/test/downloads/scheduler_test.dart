@@ -44,6 +44,40 @@ final class _CrashingStore implements DownloadStore {
   );
 
   @override
+  Future<DownloadEntry> createPreparing({
+    required String id,
+    required String bookId,
+    required String pluginId,
+    required String itemId,
+    required String title,
+    String? author,
+    String? metadataJson,
+    DateTime? at,
+  }) => _inner.createPreparing(
+    id: id,
+    bookId: bookId,
+    pluginId: pluginId,
+    itemId: itemId,
+    title: title,
+    author: author,
+    metadataJson: metadataJson,
+    at: at,
+  );
+
+  @override
+  Future<DownloadRecord> attachPreparing(
+    String entryId, {
+    required List<NewDownloadFile> files,
+    String? encryptionScheme,
+    String? metadataJson,
+  }) => _inner.attachPreparing(
+    entryId,
+    files: files,
+    encryptionScheme: encryptionScheme,
+    metadataJson: metadataJson,
+  );
+
+  @override
   Future<DownloadRecord?> find(String id) => _inner.find(id);
 
   @override

@@ -53,6 +53,7 @@ import '../src/search/cancel_token.dart';
 import '../src/search/library_duplicate.dart' show pluginBookSourceUrl;
 import 'acquisition_ports.dart';
 import 'preparing_detail.dart';
+import 'preparing_entries.dart';
 
 /// The words of the download step.
 abstract final class DownloadStartStrings {
@@ -310,6 +311,10 @@ abstract interface class DownloadStarter {
 
   /// Fires with the title whose [statusOf] changed.
   Stream<PluginTitle> get changes;
+
+  /// Resumes every download that the queue still keeps as preparing (call
+  /// once at app start): each asks `getDownload` once at once. Never throws.
+  Future<void> resumePreparing();
 }
 
 /// The one implementation of [DownloadStarter].
@@ -320,7 +325,13 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     this._keys,
     this._onEnqueued,
     this._clock = const SystemClock(),
-  });
+    this._preparing,
+    this._connectivity,
+    this._onlineChanges,
+    this._pluginNameOf,
+  }) {
+    _storeChanges = _preparing?.changes.listen((_) => _requestSync());
+  }
 
   final DownloadDescriptorPort _descriptors;
   final DownloadEnqueueSink _manager;
@@ -333,6 +344,27 @@ final class AcquisitionEnqueuer implements DownloadStarter {
   /// `PendingAcquisitions.forget`. Never called on a failure, so the pending
   /// record survives until the download step worked.
   final void Function(PluginTitle title)? _onEnqueued;
+
+  /// The preparing entries of the download queue; null keeps the wait in
+  /// memory only.
+  final PreparingEntries? _preparing;
+
+  /// Whether the device is online; calls of a preparing download are
+  /// skipped while it is not. Null means always online.
+  final ConnectivityPort? _connectivity;
+
+  /// Fires when the network changes (true: online), so a preparing
+  /// download that waited for it asks at once.
+  final Stream<bool>? _onlineChanges;
+
+  /// The display name of a plugin, for a resumed download's book screen.
+  final Future<String?> Function(String pluginId)? _pluginNameOf;
+
+  StreamSubscription<void>? _storeChanges;
+  bool _disposed = false;
+  bool _syncing = false;
+  bool _syncAgain = false;
+  final _polls = <String, _Poll>{};
 
   final _status = <String, DownloadStartOutcome>{};
   final _running = <String, Future<DownloadStartOutcome>>{};
@@ -349,7 +381,19 @@ final class AcquisitionEnqueuer implements DownloadStarter {
 
   @override
   bool cancelPreparing(PluginTitle title) {
-    final wait = _waits[_key(title)];
+    final key = _key(title);
+    for (final poll in _polls.values.toList()) {
+      if (poll.titleKey != key || poll.wait.cancelled) continue;
+      poll.wait.cancel();
+      final store = _preparing;
+      if (store != null) {
+        unawaited(
+          store.remove(poll.entryId).then<void>((_) {}, onError: (Object _) {}),
+        );
+      }
+      return true;
+    }
+    final wait = _waits[key];
     if (wait == null || wait.cancelled) return false;
     wait.cancel();
     return true;
@@ -433,6 +477,20 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     String bookTitle,
     List<String> authors,
     Uri? coverUrl,
+  ) {
+    final store = _preparing;
+    if (store != null) {
+      return _attemptStored(store, title, bookTitle, authors, coverUrl);
+    }
+    return _attemptInMemory(title, bookTitle, authors, coverUrl);
+  }
+
+  /// The task 2.2 wait: nothing is stored.
+  Future<DownloadStartOutcome> _attemptInMemory(
+    PluginTitle title,
+    String bookTitle,
+    List<String> authors,
+    Uri? coverUrl,
   ) async {
     final key = _key(title);
     final since = _clock.now();
@@ -479,13 +537,323 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     }
   }
 
+  // ------------------------------------------------- preparing entries
+
+  /// The download step with a stored preparing entry (design D15).
+  Future<DownloadStartOutcome> _attemptStored(
+    PreparingEntries store,
+    PluginTitle title,
+    String bookTitle,
+    List<String> authors,
+    Uri? coverUrl,
+  ) async {
+    final author = authors.isEmpty ? null : authors.join(', ');
+    PreparingEntry? open;
+    try {
+      open = await store.openEntryOf(title);
+    } on Object {
+      return const DownloadWillRetry('storage');
+    }
+    if (open != null && !open.hasFiles) {
+      if (open.isPreparing) {
+        // A second tap: the same entry, the same poll, nothing new.
+        return _joinPoll(title, open);
+      }
+      // Stopped while preparing: a tap is "Try again" (a new 30 minutes).
+      PreparingEntry? again;
+      try {
+        if (await store.restart(open.entryId, at: _clock.now())) {
+          again = await store.openEntryOf(title);
+        }
+      } on Object {
+        return const DownloadWillRetry('storage');
+      }
+      if (again != null && again.isPreparing) return _joinPoll(title, again);
+    }
+    final since = _clock.now();
+    final fetched = await _fetch(title, CancelToken());
+    if (downloadPrepareWait(fetched) == null) {
+      return _enqueueAs(title, bookTitle, author, fetched, coverUrl);
+    }
+    // The first still-preparing answer creates the entry.
+    final PreparingEntry created;
+    try {
+      created = await store.begin(
+        title,
+        bookTitle: bookTitle,
+        author: author,
+        detail: fetched is StartDescriptorFailed ? fetched.preparing : null,
+        coverUrl: coverUrl,
+        at: since,
+      );
+    } on Object {
+      return const DownloadWillRetry('storage');
+    }
+    if (created.hasFiles) {
+      return DownloadStarted(entryId: created.entryId, alreadyQueued: true);
+    }
+    return _startPoll(title, created, first: fetched);
+  }
+
+  /// The running poll of [entry], or a new one that calls at once.
+  Future<DownloadStartOutcome> _joinPoll(
+    PluginTitle title,
+    PreparingEntry entry,
+  ) => _polls[entry.entryId]?.done ?? _startPoll(title, entry);
+
+  /// Starts the poll of [entry]; [first] is an answer already in hand (the
+  /// one that created the entry), so no call is made before its wait.
+  Future<DownloadStartOutcome> _startPoll(
+    PluginTitle title,
+    PreparingEntry entry, {
+    StartDescriptorResult? first,
+  }) {
+    final poll = _Poll(entry.entryId, _key(title));
+    _polls[entry.entryId] = poll;
+    poll.done = _pollLoop(title, entry, poll, first).whenComplete(() {
+      poll.wait.cancel();
+      if (identical(_polls[entry.entryId], poll)) _polls.remove(entry.entryId);
+    });
+    return poll.done;
+  }
+
+  /// The wait of one stored entry: ask, keep the detail, sleep, and again,
+  /// until a descriptor, a failure, Cancel (or the entry's removal) or the
+  /// cap counted from the entry's `enqueued_at`.
+  Future<DownloadStartOutcome> _pollLoop(
+    PluginTitle title,
+    PreparingEntry entry,
+    _Poll poll,
+    StartDescriptorResult? first,
+  ) async {
+    final store = _preparing!;
+    final key = _key(title);
+    final deadline = entry.enqueuedAt.add(DownloadLimits.downloadPrepareCap);
+    var result = first;
+    if (result == null) {
+      _status[key] = DownloadPreparing(
+        since: entry.enqueuedAt,
+        nextCallAt: _clock.now(),
+        preparing: entry.detail,
+      );
+      _changed(title);
+    }
+    while (true) {
+      if (result == null) {
+        final online = _connectivity;
+        if (online != null &&
+            !await poll.wait.untilOnline(online, _onlineChanges, _clock)) {
+          return const DownloadPrepareCancelled();
+        }
+        // Cancel in the Downloads tab, or the plugin's removal, took the
+        // entry away: no further call.
+        if (!await _isPreparing(store, entry.entryId) || poll.wait.cancelled) {
+          return const DownloadPrepareCancelled();
+        }
+        final cancel = CancelToken();
+        poll.wait.call = cancel;
+        result = await _fetch(title, cancel);
+      }
+      // A call that was in flight at Cancel: its answer is ignored.
+      if (poll.wait.cancelled) return const DownloadPrepareCancelled();
+      final delay = downloadPrepareWait(result);
+      if (delay == null) {
+        poll.finishing = true;
+        return _enqueueAs(
+          title,
+          entry.title,
+          entry.author,
+          result,
+          entry.coverUrl,
+          entry: entry,
+        );
+      }
+      final detail = result is StartDescriptorFailed ? result.preparing : null;
+      final now = _clock.now();
+      if (!now.isBefore(deadline)) return _tooLong(poll, entry);
+      var next = now.add(delay);
+      // No call at or after the cap: the last wait ends at the cap.
+      final last = !next.isBefore(deadline);
+      if (last) next = deadline;
+      _status[key] = DownloadPreparing(
+        since: entry.enqueuedAt,
+        nextCallAt: next,
+        preparing: detail,
+      );
+      try {
+        if (!await store.update(entry.entryId, detail)) {
+          return const DownloadPrepareCancelled();
+        }
+      } on Object {
+        // The detail is not kept this time; the wait goes on.
+      }
+      if (poll.wait.cancelled) return const DownloadPrepareCancelled();
+      _changed(title);
+      if (!await poll.wait.sleep(_clock, next.difference(now))) {
+        return const DownloadPrepareCancelled();
+      }
+      if (last) return _tooLong(poll, entry);
+      result = null;
+    }
+  }
+
+  /// Whether the queue still holds [entryId] as `preparing` (true when it
+  /// cannot be read: the wait goes on).
+  Future<bool> _isPreparing(PreparingEntries store, String entryId) async {
+    try {
+      return (await store.preparing()).any((e) => e.entryId == entryId);
+    } on Object {
+      return true;
+    }
+  }
+
+  Future<DownloadStartOutcome> _tooLong(
+    _Poll poll,
+    PreparingEntry entry,
+  ) async {
+    poll.finishing = true;
+    await _failEntry(
+      entry,
+      reason: prepareTooLongReason,
+      fix: PluginSettingsAttentionFix.retryAndSettings,
+    );
+    return const DownloadPrepareTooLong();
+  }
+
+  Future<void> _removeEntry(PreparingEntry? entry) async {
+    final store = _preparing;
+    if (entry == null || store == null) return;
+    try {
+      await store.remove(entry.entryId);
+    } on Object {
+      // A leftover entry is removed with Cancel or by the user.
+    }
+  }
+
+  /// Resumes the polls of the queue's `preparing` entries, each with one
+  /// call at once (call at app start, after the download pipeline is up),
+  /// and follows the queue from then on. Never throws.
+  @override
+  Future<void> resumePreparing() => _sync();
+
+  void _requestSync() {
+    if (_disposed) return;
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    unawaited(_sync());
+  }
+
+  /// Brings the polls in line with the queue: an entry that is no longer
+  /// preparing ends its poll; a preparing entry with no poll gets one.
+  Future<void> _sync() async {
+    final store = _preparing;
+    if (store == null || _disposed) return;
+    if (_syncing) {
+      _syncAgain = true;
+      return;
+    }
+    _syncing = true;
+    try {
+      do {
+        _syncAgain = false;
+        final List<PreparingEntry> entries;
+        try {
+          entries = await store.preparing();
+        } on Object {
+          return;
+        }
+        if (_disposed) return;
+        final ids = {for (final e in entries) e.entryId};
+        for (final poll in _polls.values.toList()) {
+          if (!poll.finishing &&
+              !poll.wait.cancelled &&
+              !ids.contains(poll.entryId)) {
+            poll.wait.cancel();
+          }
+        }
+        for (final e in entries) {
+          final key = '${e.pluginId}\u0000${e.itemId}';
+          if (_polls.containsKey(e.entryId) || _running.containsKey(key)) {
+            continue;
+          }
+          String? name;
+          try {
+            name = await _pluginNameOf?.call(e.pluginId);
+          } on Object {
+            name = null;
+          }
+          if (_disposed || _polls.containsKey(e.entryId)) continue;
+          final title = PluginTitle(
+            pluginId: e.pluginId,
+            pluginName: name ?? e.pluginId,
+            sourceId: e.itemId,
+          );
+          unawaited(_resumed(title, e));
+        }
+      } while (_syncAgain);
+    } finally {
+      _syncing = false;
+    }
+  }
+
+  /// A poll that no [start] owns (after a restart, or "Try again" in the
+  /// Downloads tab): its end is recorded like a start's.
+  Future<void> _resumed(PluginTitle title, PreparingEntry entry) async {
+    final outcome = await _startPoll(title, entry);
+    final key = _key(title);
+    if (outcome is DownloadPrepareCancelled) {
+      _status.remove(key);
+    } else {
+      _status[key] = outcome;
+    }
+    _changed(title);
+  }
+
   Future<DownloadStartOutcome> _enqueue(
     PluginTitle title,
     String bookTitle,
     List<String> authors,
     StartDescriptorResult fetched,
-    Uri? coverUrl,
-  ) async {
+    Uri? coverUrl, {
+    PreparingEntry? entry,
+  }) async {
+    final author = authors.isEmpty ? null : authors.join(', ');
+    return _enqueueAs(
+      title,
+      bookTitle,
+      author,
+      fetched,
+      coverUrl,
+      entry: entry,
+    );
+  }
+
+  /// A failed answer of a download that has a preparing entry: the entry
+  /// needs attention with the fix of the failure (design D15).
+  Future<void> _failEntry(
+    PreparingEntry? entry, {
+    required String reason,
+    required String fix,
+  }) async {
+    final store = _preparing;
+    if (entry == null || store == null) return;
+    try {
+      await store.fail(entry.entryId, reason: reason, fix: fix);
+    } on Object {
+      // The entry stays as it is; the next start meets it again.
+    }
+  }
+
+  Future<DownloadStartOutcome> _enqueueAs(
+    PluginTitle title,
+    String bookTitle,
+    String? author,
+    StartDescriptorResult fetched,
+    Uri? coverUrl, {
+    PreparingEntry? entry,
+  }) async {
     final DownloadDescriptor descriptor;
     switch (fetched) {
       case StartDescriptorFailed(
@@ -499,14 +867,26 @@ final class AcquisitionEnqueuer implements DownloadStarter {
           reason: reason,
         );
         if (settings != null) {
+          // The reason codes of a refresh failure of such a plugin, so the
+          // Downloads row words it the same way.
+          await _failEntry(
+            entry,
+            reason: 'plugin-settings-$code',
+            fix: code == 'auth-required'
+                ? PluginSettingsAttentionFix.settingsOnly
+                : PluginSettingsAttentionFix.retryAndSettings,
+          );
           return DownloadNeedsPluginSettings(settings, reason: reason);
         }
-        return isDescriptorRejection(code, reason)
-            ? DownloadDescriptorRejected(
-                reason ?? DownloadLimits.rejectionCode,
-                DownloadStartStrings.rejected,
-              )
-            : DownloadWillRetry(code, reason: reason);
+        if (isDescriptorRejection(code, reason)) {
+          await _removeEntry(entry);
+          return DownloadDescriptorRejected(
+            reason ?? DownloadLimits.rejectionCode,
+            DownloadStartStrings.rejected,
+          );
+        }
+        await _failEntry(entry, reason: code, fix: DownloadManager.retryFix);
+        return DownloadWillRetry(code, reason: reason);
       case StartDescriptorFetched(descriptor: final d):
         descriptor = d;
     }
@@ -514,41 +894,46 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     // key.
     final violation = checkDownloadDescriptor(descriptor);
     if (violation != null) {
+      await _removeEntry(entry);
       return DownloadDescriptorRejected(violation.code, violation.userMessage);
     }
     final playback = downloadPlaybackFromDescriptor(descriptor);
-    final EnqueueOutcome enqueued;
+    final request = DownloadRequest(
+      pluginId: title.pluginId,
+      itemId: title.sourceId,
+      title: bookTitle,
+      author: author,
+      kind: DownloadKind.audiobook,
+      descriptor: descriptor,
+      metadataJson: jsonEncode({
+        'sourceUrl': pluginBookSourceUrl(title.pluginId, title.sourceId),
+        // The plugin's cover address (public, no secret): the hand-off asks
+        // the host's checked cover fetcher for it once the book is in the
+        // library. Never fetched here.
+        downloadCoverUrlKey: ?coverUrl?.toString(),
+        // What the descriptor says about chapters and lengths, so a book
+        // played while it downloads shows them; absent when the plugin gave
+        // nothing usable.
+        downloadPlaybackKey: ?playback,
+        // One chapter per file: the chapter titles name the files in the
+        // library at hand-over (never the staged file names).
+        downloadFileTitlesKey: ?downloadFileTitlesFromDescriptor(descriptor),
+      }),
+    );
+    final store = _preparing;
+    final EnqueueOutcome? enqueued;
     try {
-      enqueued = await _manager.enqueue(
-        DownloadRequest(
-          pluginId: title.pluginId,
-          itemId: title.sourceId,
-          title: bookTitle,
-          author: authors.isEmpty ? null : authors.join(', '),
-          kind: DownloadKind.audiobook,
-          descriptor: descriptor,
-          metadataJson: jsonEncode({
-            'sourceUrl': pluginBookSourceUrl(title.pluginId, title.sourceId),
-            // The plugin's cover address (public, no secret): the hand-off
-            // asks the host's checked cover fetcher for it once the book is
-            // in the library. Never fetched here.
-            downloadCoverUrlKey: ?coverUrl?.toString(),
-            // What the descriptor says about chapters and lengths, so a
-            // book played while it downloads shows them; absent when the
-            // plugin gave nothing usable.
-            downloadPlaybackKey: ?playback,
-            // One chapter per file: the chapter titles name the files in
-            // the library at hand-over (never the staged file names).
-            downloadFileTitlesKey: ?downloadFileTitlesFromDescriptor(
-              descriptor,
-            ),
-          }),
-        ),
-      );
+      // A preparing entry gets its files in one transaction (same id, same
+      // book id); otherwise the manager enqueues (and merges a repeat).
+      enqueued = entry != null && store != null
+          ? await store.attach(entry.entryId, request)
+          : await _manager.enqueue(request);
     } on Object {
+      await _failEntry(entry, reason: 'storage', fix: DownloadManager.retryFix);
       return const DownloadWillRetry('storage');
     }
-    final DownloadEntry entry;
+    if (enqueued == null) return const DownloadPrepareCancelled();
+    final DownloadEntry queued;
     final bool merged;
     switch (enqueued) {
       case EnqueueRejected(:final violation):
@@ -557,33 +942,53 @@ final class AcquisitionEnqueuer implements DownloadStarter {
           violation.userMessage,
         );
       case EnqueueAccepted(:final record):
-        entry = record.entry;
+        queued = record.entry;
         merged = false;
       case EnqueueMerged(:final existing):
-        entry = existing;
+        queued = existing;
         merged = true;
     }
     final keys = _keys;
     if (keys != null && descriptor.contentKey != null) {
       try {
-        await keys.save(entry.bookId, title, descriptor);
+        await keys.save(queued.bookId, title, descriptor);
       } on Object {
         // The entry stays; the retry merges into it and saves the key again.
         return const DownloadWillRetry('secure-storage');
       }
     }
     _onEnqueued?.call(title);
-    return DownloadStarted(entryId: entry.id, alreadyQueued: merged);
+    return DownloadStarted(entryId: queued.id, alreadyQueued: merged);
   }
 
   /// Stops every preparing wait (as a process exit would) and closes
   /// [changes].
   void dispose() {
+    _disposed = true;
+    unawaited(_storeChanges?.cancel());
     for (final wait in _waits.values.toList()) {
       wait.cancel();
     }
+    for (final poll in _polls.values.toList()) {
+      poll.wait.cancel();
+    }
     unawaited(_changes.close());
   }
+}
+
+/// One running poll of a stored preparing entry.
+final class _Poll {
+  _Poll(this.entryId, this.titleKey);
+
+  final String entryId;
+  final String titleKey;
+  final wait = _PrepareWait();
+
+  /// The poll has a final answer in hand and is writing it: the queue
+  /// leaving `preparing` is its own doing, not a Cancel.
+  bool finishing = false;
+
+  late final Future<DownloadStartOutcome> done;
 }
 
 /// The wait of one preparing start: its timer, the call in flight, and
@@ -603,6 +1008,34 @@ final class _PrepareWait {
       if (!done.isCompleted) done.complete(true);
     });
     return done.future;
+  }
+
+  /// Completes with true when [connectivity] says online (at once if it
+  /// does), false when cancelled. Rechecks on [changes] and, as a safety
+  /// net, every [DownloadLimits.downloadPrepareMinWait] on [clock].
+  Future<bool> untilOnline(
+    ConnectivityPort connectivity,
+    Stream<bool>? changes,
+    Clock clock,
+  ) async {
+    while (!cancelled) {
+      if (connectivity.isOnline) return true;
+      final done = Completer<bool>();
+      _sleeping = done;
+      final sub = changes?.listen((_) {
+        if (!done.isCompleted) done.complete(true);
+      });
+      _timer = clock.schedule(DownloadLimits.downloadPrepareMinWait, () {
+        if (!done.isCompleted) done.complete(true);
+      });
+      final cancelledMeanwhile = !await done.future;
+      _timer?.cancel();
+      // Not awaited: a subscription's cancel future only completes once real
+      // time passes when this runs on a fake-async zone (tests).
+      unawaited(sub?.cancel());
+      if (cancelledMeanwhile) return false;
+    }
+    return false;
   }
 
   void cancel() {

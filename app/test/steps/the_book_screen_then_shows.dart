@@ -7,5 +7,7 @@ Future<void> theBookScreenThenShows(WidgetTester tester, String param1) async {
   await passTime(tester, const Duration(seconds: 2));
   await tester.pumpAndSettle();
   expect(find.text(param1), findsOneWidget);
-  expect(preparingWorld.sink.entries, hasLength(1));
+  // The same entry that was preparing now has its files: one entry.
+  expect(preparingWorld.queue.queue, hasLength(1));
+  expect(preparingWorld.queue.fileCounts, hasLength(1));
 }

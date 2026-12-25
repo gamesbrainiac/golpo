@@ -15,6 +15,7 @@ import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
 import '../bdd/runner.dart' show findRepoRoot;
+import 'downloads_debrid_steps.dart' show preparingWorldOrNull;
 import 'library_storage_steps.dart' show deviceOfflineKey;
 import 'registry.dart';
 
@@ -864,6 +865,14 @@ void _registerCostSteps(StepRegistry registry) {
     ..define('{int} seconds pass on the acquisition clock', (ctx, args) async {
       // One second at a time, letting the controller's checks finish in
       // between, so a timer-driven check sees the time it was due.
+      final prepare = preparingWorldOrNull(ctx);
+      if (prepare != null) {
+        await prepare.pass(
+          Duration(seconds: args.single! as int),
+          step: const Duration(seconds: 10),
+        );
+        return;
+      }
       final clock = _CostWorld.of(ctx).clock;
       for (var i = 0; i < (args.single! as int); i++) {
         clock.advance(const Duration(seconds: 1));

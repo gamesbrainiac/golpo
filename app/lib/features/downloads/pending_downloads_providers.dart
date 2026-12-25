@@ -56,6 +56,15 @@ final pendingDownloadsProvider = FutureProvider<PendingDownloads>((ref) async {
     unawaited(signedIn.cancel());
     list.dispose();
   });
+  // Every download the plugin was still preparing when the app closed asks
+  // again at once, without a tap (add-librivox-debrid design D15).
+  unawaited(
+    (services.downloads?.resumePreparing() ?? Future<void>.value()).catchError((
+      Object e,
+    ) {
+      logDownloadsProblem('Preparing downloads could not be resumed', e);
+    }),
+  );
   unawaited(
     list.recover().catchError((Object e) {
       logDownloadsProblem('Pending acquisitions could not be resumed', e);

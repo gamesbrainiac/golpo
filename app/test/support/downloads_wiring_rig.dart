@@ -154,11 +154,24 @@ final class ScriptedPluginSide implements DownloadsPluginSide {
   @override
   late final TextDescriptorPort textDescriptors = _TextPort(this);
 
+  /// Scripted answers of the download step's own `getDownload` per item id
+  /// (a still-preparing answer, say); they win over [answers].
+  final Map<String, Future<StartDescriptorResult> Function()> startScripts = {};
+
   @override
   Future<StartDescriptorResult> startDescriptor(
     PluginTitle title,
     CancelToken cancel,
-  ) async => switch (_answer(title.sourceId)) {
+  ) async {
+    final script = startScripts[title.sourceId];
+    if (script == null) return _startAnswer(title);
+    calls.add(title.sourceId);
+    return script();
+  }
+
+  StartDescriptorResult _startAnswer(PluginTitle title) => switch (_answer(
+    title.sourceId,
+  )) {
     DescriptorFetched(:final descriptor) => StartDescriptorFetched(descriptor),
     DescriptorFetchFailed(:final error) => StartDescriptorFailed(
       error == DescriptorFetchError.authRequired ? 'auth-required' : 'network',

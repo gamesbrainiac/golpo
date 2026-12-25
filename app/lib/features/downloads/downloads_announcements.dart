@@ -72,6 +72,9 @@ final class DownloadAnnouncementPolicy {
   String? _stateLine(DownloadItem item, String title) {
     final entry = item.entry;
     return switch (entry.state) {
+      // Once, when the entry appears; polls do not change the key.
+      DownloadEntryState.preparing =>
+        '$title, ${_lower(PreparingStrings.status)}',
       DownloadEntryState.active => '$title, downloading',
       DownloadEntryState.paused => '$title, paused',
       DownloadEntryState.queued || DownloadEntryState.waiting =>
