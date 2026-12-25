@@ -440,6 +440,16 @@ void main() {
         isBackupSettingExcluded('downloads.network.org.golpo.x', 'wifi'),
         isTrue,
       );
+      expect(
+        isBackupSettingExcluded(
+          'library.watchedFolderTreeUri',
+          'content://com.android.externalstorage.documents/tree/primary%3AA',
+        ),
+        isTrue,
+      );
+      expect(isBackupSettingExcluded('updates.etag', '"x"'), isTrue);
+      expect(isBackupSettingExcluded('download.handoff.k', 'b'), isTrue);
+      expect(isBackupSettingExcluded('library.sort', 'title'), isFalse);
       expect(isBackupSettingExcluded('downloads.concurrent', '2'), isFalse);
       expect(isBackupSettingExcluded('downloads.wifi', 'x'), isFalse);
       expect(

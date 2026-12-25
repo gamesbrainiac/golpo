@@ -560,6 +560,114 @@ void main() {
       expect(await b.settings.getString('theme_mode'), 'dark');
     });
 
+    const tree =
+        'content://com.android.externalstorage.documents/tree/primary%3AA';
+    const ownTree =
+        'content://com.android.externalstorage.documents/tree/primary%3AB';
+
+    test('an export leaves the watched folder address and the per-install '
+        'memory out, and names them in the manifest', () async {
+      await seed(a);
+      await a.settings.setString(watchedFolderTreeSettingKey, tree);
+      await a.settings.setString('updates.etag', '"abc"');
+      await a.settings.setString('download.handoff.key-1', 'book-1');
+
+      final zip = readZip(await a.export());
+
+      final settings =
+          (jsonDecode(zip['sections/settings.json']!.text)
+                  as Map<String, Object?>)['settings']!
+              as Map<String, Object?>;
+      expect(settings.keys, isNot(contains(watchedFolderTreeSettingKey)));
+      expect(settings.keys, contains('theme_mode'));
+      expect(settings.keys.where((k) => k.startsWith('updates.')), isEmpty);
+      expect(
+        settings.keys.where((k) => k.startsWith('download.handoff.')),
+        isEmpty,
+      );
+      for (final entry in zip.values) {
+        expect(entry.text, isNot(contains('content://')), reason: entry.name);
+      }
+      expect(
+        zip['manifest.json']!.text,
+        allOf(
+          contains(watchedFolderTreeSettingKey),
+          contains('updates.etag'),
+          contains('download.handoff.key-1'),
+        ),
+      );
+    });
+
+    for (final mode in BackupImportMode.values) {
+      test('${mode.name} import ignores a watched folder address an older '
+          'backup holds; the device keeps its own', () async {
+        final legacy = _backup(
+          settings: {
+            watchedFolderTreeSettingKey: tree,
+            'updates.not_before_ms': '99999999999999',
+            'theme_mode': 'dark',
+          },
+        );
+        await b.settings.setString(watchedFolderTreeSettingKey, ownTree);
+
+        await b.import(legacy, mode);
+
+        expect(
+          await b.settings.getString(watchedFolderTreeSettingKey),
+          ownTree,
+        );
+        expect(await b.settings.getString('updates.not_before_ms'), isNull);
+        expect(await b.settings.getString('theme_mode'), 'dark');
+      });
+
+      test('${mode.name} import of an older backup leaves the watched folder '
+          'unset on a device that had none', () async {
+        final legacy = _backup(settings: {watchedFolderTreeSettingKey: tree});
+
+        await b.import(legacy, mode);
+
+        expect(await b.settings.getString(watchedFolderTreeSettingKey), isNull);
+      });
+    }
+
+    test('the search history and the download queue stay out of backups, and '
+        'an import leaves the device ones alone', () async {
+      await seed(a);
+      await a.db.customStatement(
+        'INSERT INTO recent_searches (fold_key, query, last_used) '
+        "VALUES ('zzfold', 'zzsecretquery', 1)",
+      );
+      final backup = await a.export();
+      final zip = readZip(backup);
+      for (final entry in zip.values) {
+        expect(
+          entry.text,
+          isNot(contains('zzsecretquery')),
+          reason: entry.name,
+        );
+        expect(entry.text, isNot(contains('recent_searches')));
+        expect(entry.text, isNot(contains('download_files')));
+      }
+      expect(
+        zip.keys.where((k) => k.startsWith('sections/')).toList()..sort(),
+        [
+          'sections/library.json',
+          'sections/progress.json',
+          'sections/settings.json',
+        ],
+      );
+
+      await b.db.customStatement(
+        'INSERT INTO recent_searches (fold_key, query, last_used) '
+        "VALUES ('own', 'own query', 2)",
+      );
+      await b.import(backup, BackupImportMode.replace);
+      final rows = await b.db
+          .customSelect('SELECT query FROM recent_searches')
+          .get();
+      expect(rows.map((r) => r.read<String>('query')), ['own query']);
+    });
+
     test('replace removes what the backup does not hold, but no file and no '
         'setting the backup lacks', () async {
       await a.copiedBook('kept', 'Kept');

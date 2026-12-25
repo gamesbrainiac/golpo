@@ -270,8 +270,12 @@ is not how the newer tests work (see the differences below). Other models: `migr
   its own test file rather than editing this one);
 - the doc comment of `LibraryDatabase`, this page, and `db/README.md` ("Drift schema v8").
 
-The tests that use `LibraryDatabase.currentSchemaVersion` need no change. Nothing checks that
-`drift_schemas/drift_schema_vN.json` was dumped: forgetting step 5's second command is not caught by a test.
+The tests that use `LibraryDatabase.currentSchemaVersion` need no change. `schema_snapshot_test.dart` fails
+when `schemaVersion` has no `drift_schemas/drift_schema_vN.json` (any version from 1 up) and when the snapshot of
+the current version disagrees with the code on table names, column names and nullability, or index names, so
+forgetting step 5's second command is caught. It does not compare column types, defaults or constraints (that
+needs `drift_dev`'s schema tools, which a plain test run does not have); the migration tests compare a migrated
+file with a fresh one for those.
 
 ### Feature tables
 
@@ -343,6 +347,8 @@ Verified against the code and the owner decisions in `openspec/config.yaml`:
 | Download network settings | `downloads.wifiOnly` and `downloads.network.<pluginId>` dropped; other `downloads.` keys stay. The download queue tables are not a section |
 | Secrets | keys containing `apikey`, `api_key`, `api-key`, `oauth`, `credential`, `passwd`, `password`, `secret` or `token` (any case) are dropped; the real secrets are in the keychain and not in the database. Plugin tables are not a section |
 | Device paths | a setting whose value contains the storage root path |
+| The watched folder (`library.watchedFolderTreeUri`) | a `content://` tree address that only the exporting device holds a grant for: dropped on export (named in `excludedSettings`) and ignored on import, so an older backup that holds it changes nothing. After a restore the device keeps its own folder, or, with none chosen, Settings shows "No folder chosen" and "Choose a folder" |
+| Per-install memory: `updates.*`, `download.handoff.*` | the release check's ETag and rate-limit window, and which download hand-offs this device completed; dropped on export, ignored on import |
 | `companion.preserved.*`, `companion.matches.*`, `book.<id>.bound` | the first travels inside `companionTexts` with its rows; the others are derived or device memory |
 | Linked grants (`linked_grants`) | not exported; a grant cannot move to another device |
 
@@ -408,8 +414,9 @@ directory and every local header before anything is read into memory:
 
 Entry names that climb out (`..`) or are absolute are refused; a cover path outside `Covers/` writes nothing.
 On export, `BackupExporter` estimates the size and returns `BackupInsufficientStorage` before writing when the
-destination reports less free space; the app passes no free-space probe today, so a full disk is caught while
-writing and leaves no file. The export streams the library, so 50,000 books stay in bounded memory and more
+destination reports less free space; the app passes the platform free-space probe (`freeSpaceProbeProvider`,
+asked about the folder the file goes to). An unknown answer (no figure, an error) proceeds, and a full disk is
+then caught while writing; neither case leaves a file (`.part` is removed). The export streams the library, so 50,000 books stay in bounded memory and more
 than 65,535 entries use zip64.
 
 ## Where the code differs from the design
@@ -428,15 +435,12 @@ than 65,535 entries use zip64.
 - **`Books/` and `Covers/` excluded from platform backup** (decision 16): built in LIB-119, and the same rule also leaves out `Texts/`, `Downloads/` and `PendingDelete/` (see [platform-config.md](platform-config.md), "Device backups"). Not observable without a device.
 - **Tests per migration use the v1 fixture**: the README asks for a fixture of version N-1; the tests build
   version N-1 from the one v1 fixture. `db/README.md` also lists only the fixture route.
-- **Settings in a backup** include `library.watchedFolderTreeUri`, a device-specific document tree address
-  (no rule in `isBackupSettingExcluded` drops it and no test pins either way). Restoring it on another device
-  gives a folder the device holds no grant for.
-- **Free-space check on export** exists in the exporter but the app passes none.
 
 ## Tests that guard each part
 
 | Part | Tests (under `packages/golpo_core/test/library/` unless noted) |
 | --- | --- |
+| Schema snapshot present and in step with the code | `schema_snapshot_test.dart` |
 | Schema, cascades, defaults | `db_schema_test.dart`, `settings_store_test.dart`, `progress_store_test.dart` |
 | Query plans and budgets | `large_library_perf_test.dart`, `library_search_test.dart`, `library_sort_test.dart` |
 | Opening: newer, corrupt, kill points, restore problems | `migration_runner_test.dart` |

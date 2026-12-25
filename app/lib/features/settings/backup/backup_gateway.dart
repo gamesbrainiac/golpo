@@ -5,6 +5,7 @@ import 'package:golpo/features/library/delete_book.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
+import 'package:golpo/platform/storage/free_space_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_backup_io.dart';
 import 'package:golpo_core/library_import_io.dart';
@@ -102,7 +103,10 @@ final class CoreBackupGateway implements BackupGateway {
       BackupDestination(
         fileSystem: fileSystem,
         path: p.join(directory, name),
-        freeSpaceBytes: () async => null,
+        // Unknown (null) means "proceed": the exporter then relies on the
+        // failure while writing, which leaves no file.
+        freeSpaceBytes: () =>
+            _ref.read(freeSpaceProbeProvider).freeBytes(directory),
       ),
     );
   }

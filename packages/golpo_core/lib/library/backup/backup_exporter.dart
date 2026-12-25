@@ -32,6 +32,7 @@ import '../progress_store.dart';
 import '../relative_path.dart';
 import '../settings_store.dart';
 import '../storage_root.dart';
+import '../watch/watched_folder.dart';
 import 'backup_section.dart';
 import 'zip_stream_writer.dart';
 
@@ -63,7 +64,10 @@ const List<String> backupSecretSettingMarkers = [
 ///
 /// Excluded: keys containing one of [backupSecretSettingMarkers] (any case),
 /// the download network settings (exact `downloads.wifiOnly` and the
-/// `downloads.network.<pluginId>` keys; other `downloads.` keys stay), and
+/// `downloads.network.<pluginId>` keys; other `downloads.` keys stay), the
+/// watched folder's `content://` tree address (only the exporting device holds
+/// a permission grant for it), the per-install update-check memory
+/// (`updates.`) and the download hand-off memory (`download.handoff.`), and
 /// values that contain [storageRootPath] (a device-specific absolute
 /// path; backups hold relative paths only).
 bool isBackupSettingExcluded(
@@ -74,6 +78,16 @@ bool isBackupSettingExcluded(
   final lower = key.toLowerCase();
   // Search history switch and per-plugin search choices describe this device.
   if (lower.startsWith('search.')) return true;
+  // The watched folder is an address (and a permission grant) of this device
+  // only; restored elsewhere it points at a folder nothing may read. The
+  // importer applies the same rule, so an older backup that holds it is
+  // ignored.
+  if (key == watchedFolderTreeSettingKey) return true;
+  // Per-install memory of the release check (ETag, rate-limit window) and of
+  // which download hand-offs this device completed.
+  if (lower.startsWith('updates.') || lower.startsWith('download.handoff.')) {
+    return true;
+  }
   // Download network choices (Wi-Fi only, per plugin) describe this device.
   if (key == DownloadNetworkSettings.wifiOnlyKey ||
       key.startsWith(DownloadNetworkSettings.pluginKeyPrefix)) {
