@@ -17516,16 +17516,16 @@ Log:
 - 2026-12-25T17:54:47Z lead: added by lead
 
 ### REF-734 License the plugin SDK and the plugin documentation MIT
-status: doing
+status: done
 agent: ref-734
-lease: 2026-12-25T19:21:59Z
 group: add-reference-plugins
-updated: 2026-12-25T18:36:59Z
+updated: 2026-12-25T19:30:46Z
 
 Log:
 - 2026-12-25T18:33:30Z lead: added by lead
 - 2026-12-25T18:36:52Z ref-734: claimed
 - 2026-12-25T18:36:59Z ref-734: heartbeat
+- 2026-12-25T19:30:46Z ref-734: done
 
 ### REF-735 Rename the package @golpo/plugin-sdk to @golpoaudio/plugin-sdk everywhere
 status: backlog
