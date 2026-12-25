@@ -716,3 +716,33 @@ Then(/^no host\.storage key or value written by the plugin contains the key or a
     if (key === STORED && c.member === 'storage.set') assert.deepEqual(Object.keys(c.args[1]).sort(), ['at', 'id']);
   }
 });
+
+// ---------------------------------------------------------------- preparing detail (DBR-701 stubs, DBR-703 implements)
+// Design D15: the `preparing` detail of a still-preparing answer (provider label, progress, stage). Every step below fails
+// with "pending (DBR-703)" until that task replaces it.
+Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)" at progress ([\d.]+) with the message "([^"]+)"$/, () =>
+  pending('DBR-703', 'Premiumize transfer state, progress and message'),
+);
+Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)" with the message "([^"]+)"$/, () =>
+  pending('DBR-703', 'Premiumize transfer state and message'),
+);
+Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)"$/, () =>
+  pending('DBR-703', 'Premiumize transfer state'),
+);
+Given(/^the download route is "torbox" and TorBox reports download_state "([^"]+)" at progress ([\d.]+)$/, () =>
+  pending('DBR-703', 'TorBox download_state and progress'),
+);
+Then(/^the preparing detail is provider "([^"]+)", progress ([\d.]+) and stage "([^"]+)"$/, () =>
+  pending('DBR-703', 'preparing detail with progress'),
+);
+Then(/^the preparing detail is provider "([^"]+)" and stage "([^"]+)", with no progress$/, () =>
+  pending('DBR-703', 'preparing detail without progress'),
+);
+When(/^every fixture flow that rejects with a preparing detail runs$/, () => pending('DBR-703', 'every preparing fixture flow'));
+Then(/^each preparing detail has only the members provider, progress and stage$/, () => pending('DBR-703', 'detail members'));
+Then(/^each preparing detail's provider is an option label of the manifest's downloadRoute setting$/, () =>
+  pending('DBR-703', 'detail provider from the manifest'),
+);
+Then(/^no preparing detail value contains the key, a URL, a provider id or a provider message$/, () =>
+  pending('DBR-703', 'detail carries no secret or provider text'),
+);

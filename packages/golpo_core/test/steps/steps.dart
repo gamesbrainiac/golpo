@@ -16,6 +16,7 @@ import 'chapter_matching_steps.dart';
 import 'companion_texts_steps.dart';
 import 'downloads_debrid_steps.dart';
 import 'downloads_playback_steps.dart';
+import 'downloads_preparing_entry_steps.dart';
 import 'downloads_steps.dart';
 import 'library_import_steps.dart';
 import 'library_link_folder_steps.dart';
@@ -53,6 +54,7 @@ StepRegistry buildDomainRegistry() {
   registerDownloadsSteps(registry);
   registerDownloadsDebridSteps(registry);
   registerDownloadsPlaybackSteps(registry);
+  registerDownloadsPreparingEntrySteps(registry);
   registerTextReaderSteps(registry);
   return registry;
 }

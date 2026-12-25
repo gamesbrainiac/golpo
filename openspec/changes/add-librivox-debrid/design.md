@@ -97,7 +97,7 @@ Residual risk, accepted with the owner's "size only": a provider that serves dif
 
 Provider requests never go through `Client`'s 10-minute response cache. That cache keys entries by request URL in `host.storage`, and a TorBox `requestdl` URL carries the key. Its answer carries the key too. The request cap for a provider call is 8.
 
-On the host side, `AcquisitionEnqueuer` gets a new outcome, `DownloadPreparing`. When the first `getDownload` fails with `rate-limited` and a `retryAfterSeconds`, the book screen shows "Preparing download" with Cancel. The step calls again after that many seconds, clamped to 10 to 120, until 30 minutes have passed since the first call (`downloadPrepareCap` in `DownloadLimits`). After that it shows "This is taking longer than usual" with "Try again" and "Plugin settings". Nothing is kept across a restart: the plugin's stored id lets a fresh tap continue. The plugin's progress text is not shown, because user-facing text stays host text. A refresh that meets `rate-limited` is `transient`, as today.
+On the host side, `AcquisitionEnqueuer` gets a new outcome, `DownloadPreparing`. When the first `getDownload` fails with `rate-limited` and a `retryAfterSeconds`, the book screen shows "Preparing download" with Cancel. The step calls again after that many seconds, clamped to 10 to 120, until 30 minutes have passed since the first call (`downloadPrepareCap` in `DownloadLimits`). After that it shows "This is taking longer than usual" with "Try again" and "Plugin settings". Nothing is kept across a restart: the plugin's stored id lets a fresh tap continue. The plugin's progress text is not shown, because user-facing text stays host text. A refresh that meets `rate-limited` is `transient`, as today. (Superseded in part by D15, owner request of 2026-12-25: a preparing download becomes a persisted Downloads entry that survives leaving the screen and a restart, and shows the provider's name and progress from a validated structured detail. The plugin's message text is still never shown.)
 
 Measured: the Beacon item (559 MB through web seeds) took 11 minutes on Premiumize and 22 on TorBox. Larger items will pass 30 minutes. The provider keeps fetching, so a later "Try again" finds the item ready.
 
@@ -210,6 +210,74 @@ The plugin's allowlist also holds archive.org and Premiumize's CDN, so a redirec
 6. `adb logcat -s GolpoTransfer` during a TorBox download, then export the plugin log and a library backup. Search all three for the first 8 characters of each key: no match.
 7. Remove the LibriVox plugin, restore built-in plugins: both keys are "Not set".
 
+### D15. Preparing downloads shown in Downloads, with the provider and its progress (owner request of 2026-12-25)
+
+The owner: when a download goes through Premiumize or TorBox and is not ready at once, nothing shows that it was sent there. Show the provider's progress; where there is none, add it to Downloads saying it was added to Premiumize or TorBox. Before this decision the wait lived in `AcquisitionEnqueuer` memory only (D4), showed only "Preparing download" on the plugin book screen, and vanished when the screen closed or the app restarted.
+
+**What each provider tells us** (from the plugin's clients `src/debrid/torbox.ts`, `src/debrid/premiumize.ts` and the scrubbed fixtures in `fixtures/debrid/`; no live call was made for this design):
+
+| Provider state | TorBox `GET /torrents/myitem` | Premiumize `GET /transfer/list` (the transfer's entry) | `stage` | `progress` |
+| --- | --- | --- | --- | --- |
+| Accepted, nothing moving | `download_state` `queued`, `metaDL`, `checkingResumeData`, `stalled (no seeds)` (probe: 2 minutes of "stalled"); `progress` 0 | `status: queued` (documented; no fixture) | `queued` | the provider's `progress` when above 0, else absent |
+| Fetching at the provider | `download_state: downloading`, `progress` 0..1 (fixture 0.4), `eta` seconds (fixture 600; also `download_speed` in the public API, not in a fixture) | `status: running`, `progress` 0..1 (fixture 0.4), `message` like "from 0 peer" | `fetching` | `progress` |
+| Fetched, copying to the provider's storage | `download_finished: true`, `download_present: false`, `download_state` `uploading…` (fixture "uploading (no peers)", `progress` 1) | `status: running`, `message` "File n of m uploaded" (fixture `progress` 0.9) | `finalising` | absent (TorBox says 1 and Premiumize's value during the copy is not a fraction of the copy) |
+| Ready (descriptor returned, no detail) | `download_present: true` (`completed`, `cached`, also `uploading` once present) | `finished` or `seeding` with a `folder_id` | — | — |
+| Failed | `failed`, `error`, `expired`, `missing…` | `error`, `timeout`, `deleted`, `banned` | — (`network`, D4) | — |
+
+Neither provider gives a reliable byte count of its own copy step. Premiumize's `message` and TorBox's `eta` and speed are NOT passed on: the message is provider text, and an ETA that jumps would mislead. `queued` for TorBox and Premiumize and TorBox's speed field are taken from the providers' public API shapes, not from a recorded answer; task 7.3 adds a fixture per mapped state.
+
+**Contract: host API 1.2, a `preparing` detail on a still-preparing answer.** `host.PluginError('rate-limited', message, { retryAfterSeconds, preparing })` where
+
+```ts
+interface PreparingDetail {            // every member optional; unknown members are dropped
+  readonly provider?: string;          // where the files are being prepared: must equal a declared enum option label
+  readonly progress?: number;          // 0..1, the provider's own fraction
+  readonly stage?: 'queued' | 'fetching' | 'finalising';
+}
+```
+
+- Since-1.2 member of `PluginErrorRetryOptions` (`ApiMinorsUpTo['1.2']`); `hostSupportedApi` becomes 1.2. A 1.0 or 1.1 plugin gets a compile error naming API 1.2, and at run time the host drops the member from a plugin that declares less than 1.2. A host that supports only 1.1 refuses a 1.2 plugin with the existing "needs a newer Golpo" message, so older hosts never see the field. Older plugins keep working: no detail means the fallback sentence.
+- Honoured only on `getDownload` answers of code `rate-limited` that carry a `retryAfterSeconds` (the preparing path of D4). Ignored on every other code and entry point. `getTextDownload` has no preparing wait today, so the field is dropped there too; a later change can add it with the same rules.
+- `provider`: the host trims it and then keeps it only if ALL hold: at most 40 characters (`maxPreparingProviderChars` in `packages/plugin_sdk/policy/limits.json`, generated into the Dart policy like the other limits); one line, no C0 or C1 control character, no bidi embedding, override or isolate (U+202A..U+202E, U+2066..U+2069), no zero-width or BOM character; unchanged by the plugin's `SecretRedactor` (DBR-602; a value the redactor would alter is dropped, never shown as `[redacted]`); and equal, character for character, to the `label` of an option of one of the plugin's own declared `enum` settings in its installed, signed manifest. Otherwise it is dropped. **Recommended label source: the manifest.** The plugin still names the provider (only it knows which route this transfer took), but it can only pick a string the listener already saw on the consent screen and in Plugin settings. For LibriVox those are exactly "TorBox" and "Premiumize" (and "LibriVox (archive.org)"), so the owner's words appear and a plugin cannot invent text such as a phone number or "Golpo support". Alternative (open choice for the owner): accept any sanitised short label. Rejected as the default because it puts free plugin text on a host screen.
+- `progress`: kept only when it is a finite number with 0 ≤ p ≤ 1. NaN, infinities, negatives, values above 1 and non-numbers mean "unknown" (dropped, not clamped). Shown as `min(floor(p × 100), 99)` percent: never "100%" while still preparing.
+- `stage`: kept only when it is one of the three words; anything else is dropped.
+- A dropped member is not an error, not a fault and not a suspension strike: the detail is advisory. Nothing in it is rendered as rich text, a link or Markdown; it only fills a slot of a fixed host sentence. It never reaches a notification (below).
+
+**Host and app: the preparing entry.**
+
+- The first `rate-limited`-with-retry answer of a Download creates an entry in the download queue in a new entry state `preparing`, with the title, author, plugin and item id, a book id (kept when files arrive, as today) and no files. Later answers update it at each poll. The book screen and the Downloads tab both read this entry, so leaving the book screen changes nothing.
+- **Persistence: no schema change; the schema stays at version 8.** `downloads.state` is a text column (`textEnum<DownloadEntryState>`) with no CHECK constraint on its values, so the new `DownloadEntryState.preparing` value needs no migration (task 7.4 confirms in the generated table code that no constraint lists the values; if one does, it stops and the lead decides on schema 9). Existing columns carry everything: `enqueued_at` is the moment of the first preparing answer and anchors the 30-minute cap (reset by "Try again"); `metadata_json` holds the last kept detail as `{"preparing":{"provider":…,"progress":…,"stage":…}}` (already validated, no URL, header or key, as the column's rule says) and is replaced by the hand-off metadata when files arrive; `state_reason` and `attention_fix` carry the outcomes below. A new state (not `waiting` with a reason) is chosen on purpose: the scheduler, the reconciler, storage checks, the hand-off and the queue notification act on `queued`, `waiting`, `active` and `paused`, and none of them may touch an entry with no files; a new value makes every exhaustive `switch` in the code show where it must be handled. The store gains two calls: create a preparing entry, and attach the descriptor's files to it (state `queued`, files `pending`, at the end of the queue) in one transaction.
+- **No flicker, no duplicate:** the accepted descriptor is attached to the same entry (same id, same book id). The manager's merge of a repeat enqueue (`findOpenByTitle`) finds the preparing entry, so a second Download tap while preparing opens the same entry and starts no second poll.
+- **After a restart:** at start-up the enqueuer reads the `preparing` entries and resumes each one's poll with one `getDownload` call at once, then at the plugin's `retryAfterSeconds` clamped to 10..120 s as before. No second transfer is created at the provider: the plugin keeps the provider's transfer id in `host.storage` (`debrid.<provider>.<identifier>`, D4 step 2) and only reads the status; even if that record is gone, D4 step 3 looks up the info hash in the account before adding. If the cap has passed while the app was closed, the one call is still made (the item may be ready); if it still answers preparing, the entry shows the taking-longer outcome.
+- **Background:** polling runs only while the app's Dart side runs (in the foreground, and on Android while the process stays alive in the background). No background job is scheduled. When the process is gone, preparation continues at the provider, and the app catches up when it is opened again. The spec says this plainly.
+- **Offline:** no `getDownload` call is made while the device is offline; the entry shows the offline sentence; the first poll happens as soon as the device is online. The cap keeps counting (wall clock).
+- **Wi-Fi only:** polls are small API calls and are made on any network; the setting governs the file transfer, so once files arrive the entry waits for Wi-Fi as today.
+- **Outcomes kept from D4 and D5:** Cancel (book screen or Downloads row) removes the entry, makes no further call, and leaves the provider's copy in the listener's account. The 30-minute cap turns the entry into `needsAttention` with reason `prepare-too-long` and fix `retry-plugin-settings` (existing `PluginSettingsAttentionFix.retryAndSettings` code): "This is taking longer than usual" with "Try again" (back to `preparing`, cap restarted) and "Plugin settings", plus "Remove". Any other failure while preparing turns it into `needsAttention` with the existing plugin-settings fixes of D5 (with "Try again" meaning "ask `getDownload` again", not a file refresh). A failure of the FIRST call still creates no entry and shows on the book screen as today.
+- **Plugin removal** removes its preparing entries with its other downloads.
+- **Notifications:** a preparing entry is neither counted nor mentioned in the queue-summary or finished/needs-attention notifications (`buildQueueSummary` counts `active`, `queued`, `waiting` and `paused` only, which already excludes it). No plugin-supplied text, not even the manifest label, enters a notification. The needs-attention notification of a `prepare-too-long` entry, if any, uses its existing fixed wording.
+- Accessibility: the entry's status line is announced politely once when the entry appears ("Preparing download", as today), not at each poll; the percent is in the row's semantics label; Cancel is a 44 pt target; 200% text wraps.
+
+**Screen wording (fixed host strings; `{provider}` is the kept `provider`, `{plugin}` the manifest name, `{n}` the percent, `{m}` whole minutes):**
+
+| Where | Condition | Text |
+| --- | --- | --- |
+| Status line (row and book screen) | preparing | "Preparing download" (unchanged) |
+| Detail line | provider and progress | "Sent to {provider}. Preparing: {n}%" |
+| Detail line | provider, stage `queued`, no progress | "Sent to {provider}. Waiting in its queue." |
+| Detail line | provider, stage `fetching`, no progress | "Sent to {provider}. Waiting for it to prepare the files." |
+| Detail line | provider, stage `finalising` | "Sent to {provider}. Almost ready." |
+| Detail line | provider, nothing else | "Sent to {provider}. Waiting for it to prepare the files." |
+| Detail line | no provider kept | "{plugin} is preparing this download." (with ": {n}%" appended as "{plugin} is preparing this download: {n}%" when progress is known) |
+| Time line | under a minute / later | "Waiting less than a minute" / "Waiting {m} min" |
+| Detail line | offline | "Offline. Golpo will check again when you are back online." |
+| Progress bar | progress known / unknown | determinate at {n}% / indeterminate |
+| Button | preparing | "Cancel" |
+| Needs attention | cap | "This is taking longer than usual" with "Try again", "Plugin settings", "Remove" |
+
+**`not-found` from a plugin without an account (folded in from REF-733).** LibriVox 0.2.3 throws `not-entitled` reason `not-found` for a recording that is not finished or not in the catalogue. `PluginSettingsFailure.of` ignores the reason, so the listener sees "LibriVox could not prepare this download. Its activity log says why." with "Plugin settings", which no setting can fix. Smallest rule, no contract change (`not-found` is already a reason a plugin may set): for a plugin WITHOUT the `account` capability, a first-request `getDownload` failure `not-entitled` with reason `not-found` is shown as the fixed host text "This title is not available from {plugin} right now." with no "Plugin settings" and no "Try again"; the Download action stays offered. No plugin text is shown (the plugin's message already reaches the activity log through 6.2), so no new sanitising is needed. At a refresh the reason keeps today's `not-entitled` needs-attention row (a recording that vanishes mid-download is not this case). Plugins with an account keep their texts.
+
+**Threat note for the new plugin-supplied fields.** A hostile or buggy plugin controls `provider`, `progress` and `stage`. Risks: spoofed host text (phishing words, fake "Golpo" messages), layout or reading-order attacks (bidi overrides, control characters, very long text), secret leakage (a key placed in the label), log or notification injection, and a misleading 100%. Mitigations: the provider must equal a label from the plugin's own signed manifest that the listener saw at consent, after length, line, control, bidi and zero-width checks and an unchanged-by-redaction check; progress outside 0..1 is unknown and the display stops at 99%; stage is a closed set; all three only fill fixed sentences, are never a link, rich text or notification text, and are never logged by the host beyond the existing once-per-download preparing entry (which logs the message, redacted, not the detail). The detail is at rest only in `metadata_json` of the device-local queue, which no backup includes. Residual: a plugin can show any of its own option labels as "Sent to …" for a transfer that went elsewhere; the plugin chooses the route anyway, so this adds no power.
+
 ## Risks / Trade-offs
 
 - [The TorBox key is in TorBox download URLs and at rest in the Android request store while a file runs] -> accepted by the owner. The store is Keystore-encrypted in `noBackupFilesDir` and deleted at the end of each transfer. The URLs are never logged (D10), and redirects are narrowed to TorBox's hosts (D11).
@@ -226,3 +294,5 @@ Additive. The plugin-package delta MODIFIES "Settings schema" of add-plugin-runt
 ## Open Questions
 
 None open. The owner's decisions of 2026-12-23 and the lead's settlement of the cap and the provider's copy answer every earlier question.
+
+D15 (2026-12-25) takes these defaults, which the owner may change: the provider label must be a declared enum option label of the plugin's manifest (alternative: any sanitised label of at most 40 characters); a preparing entry is not counted or named in any notification; polls run on cellular even with "Wi-Fi only"; the persistence uses a new `preparing` entry state with no schema change (schema stays 8).

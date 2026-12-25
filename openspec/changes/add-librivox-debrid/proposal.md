@@ -14,6 +14,7 @@ The owner wants LibriVox downloads to be able to go through a debrid provider, T
 - **Settings screen** (`app/lib/features/plugins/detail/`): a secret row shows only "Not set" or "Set". It offers Set or Replace (a masked field, paste allowed, never pre-filled) and Remove. The consent screen lists "Keys you can enter".
 - **LibriVox plugin** (`plugins/org.golpo.librivox/`, version 0.2.0, API 1.1): three settings, `downloadRoute` (`direct`, `torbox`, `premiumize`, default `direct`), `torboxApiKey` and `premiumizeApiKey`. With a provider route, the plugin chooses the same files and sizes as the direct route from archive.org's metadata. It hands the archive's `.torrent` to the provider, or finds the provider's existing copy, waits for it, and returns the provider's links. New hosts: `api.torbox.app`, `www.premiumize.me`, `*.energycdn.com`, and `*.<region>.tb-cdn.st` for each TorBox region (`weur` seen).
 - **TorBox key in download links**: TorBox's download links carry the API key as `token`, and its download hosts refuse links without it. The owner accepted this. The key goes only to TorBox's API and download hosts, and never to a log, backup, fixture, error message or export.
+- **Preparing downloads in Downloads** (owner request of 2026-12-25, design D15): host API 1.2 lets a still-preparing `getDownload` answer carry a validated `preparing` detail (the provider's name, which must be one of the plugin's own manifest option labels, a progress fraction and a stage). A preparing download is a persisted Downloads entry ("Sent to Premiumize. Preparing: 42%") that survives leaving the book screen and a restart, with no schema change. A plugin without an account that answers `not-entitled` reason `not-found` shows "This title is not available from <plugin name> right now." with no settings button.
 - **Docs and conformance**: generated references, the security and source guides, manifest vectors, the SDK harness and the conformance suite cover the secret type.
 
 ## Capabilities
@@ -30,7 +31,7 @@ The owner wants LibriVox downloads to be able to go through a debrid provider, T
 ## Impact
 
 - Code: `packages/plugin_sdk/`, `packages/golpo_core/lib/src/plugins/`, `packages/golpo_core/lib/src/downloads/`, `packages/golpo_core/lib/acquisition/download_start.dart`, `packages/golpo_plugin_host/lib/src/services/` and `gateway/`, `app/lib/features/plugins/`, `app/lib/features/book_detail/`, `app/lib/features/downloads/`, `plugins/org.golpo.librivox/`. Android and iOS engine code is unchanged; their tests gain sentinel checks.
-- Contract: host API 1.0 becomes 1.1 (additive).
+- Contract: host API 1.0 becomes 1.1, then 1.2 (both additive).
 - Data: secret values in the keychain. No database schema change.
 - Dependencies: none added.
 

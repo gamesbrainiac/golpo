@@ -24,6 +24,15 @@ Feature: Fixes for a plugin without an account
     Then the book screen shows "LibriVox could not be reached. Try again."
     And the book screen offers "Try again" and "Plugin settings"
 
+  @wip
+  Scenario: Recording not available from the plugin
+    Given the "LibriVox" book screen is open
+    And getDownload of "LibriVox" rejects with "not-entitled" and reason "not-found"
+    When the user taps "Download" on the book screen
+    Then the book screen shows "This title is not available from LibriVox right now."
+    And the book screen offers neither "Plugin settings" nor "Try again"
+    And the book screen offers "Download" again
+
   Scenario: Refresh with a key that was revoked
     Given the Downloads tab shows a "LibriVox" entry whose link needs a refresh
     And getDownload of "LibriVox" rejects with "auth-required"

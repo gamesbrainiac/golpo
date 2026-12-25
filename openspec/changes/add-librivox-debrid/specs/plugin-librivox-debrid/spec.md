@@ -67,7 +67,7 @@ With a provider route, `getDownload` SHALL look in `host.storage` for the provid
 - **THEN** the plugin forgets it and goes through the add step again in the same call
 
 ### Requirement: Not ready yet
-While the provider's copy is not complete, `getDownload` SHALL reject with `rate-limited`, `retryAfterSeconds` 30, and a message with the provider's progress such as "Preparing at TorBox: 42%". When the provider reports the transfer as failed or stalled for more than 10 minutes, `getDownload` SHALL reject with `network` and the message "TorBox could not fetch this recording", and SHALL forget the stored id.
+While the provider's copy is not complete, `getDownload` SHALL reject with `rate-limited`, `retryAfterSeconds` 30, and a message with the provider's progress such as "Preparing at TorBox: 42%". From plugin API 1.2 it SHALL also pass the `preparing` detail: `provider` the label of the route's `downloadRoute` option ("TorBox" or "Premiumize"); `stage` `queued` while the provider has accepted the transfer but moves nothing (TorBox `queued`, `metaDL`, `checkingResumeData` or `stalled…`; Premiumize `queued`), `fetching` while it downloads (TorBox `downloading`; Premiumize `running` without an upload message), and `finalising` once fetched but not yet ready (TorBox `download_finished` true with `download_present` false; Premiumize `running` with a "File n of m uploaded" message); `progress` the provider's own fraction from 0 to 1 when it gives one and the stage is not `finalising` (in `queued` only when above 0). The detail SHALL carry nothing else: never a provider message, URL, id, ETA, speed or key. When the provider reports the transfer as failed or stalled for more than 10 minutes, `getDownload` SHALL reject with `network` and the message "TorBox could not fetch this recording", and SHALL forget the stored id.
 
 #### Scenario: Progress reported
 - **WHEN** the provider's transfer is at 42%
@@ -76,6 +76,30 @@ While the provider's copy is not complete, `getDownload` SHALL reject with `rate
 #### Scenario: TorBox finished but still copying
 - **WHEN** TorBox reports `download_finished` true and `download_present` false
 - **THEN** `getDownload` rejects with `rate-limited` and `retryAfterSeconds` 30, because the copy is not ready yet
+
+#### Scenario: Premiumize progress and name reported
+- **WHEN** the route is `premiumize` and Premiumize reports the transfer `running` at progress 0.4 with the message "from 0 peer"
+- **THEN** `getDownload` rejects with `rate-limited`, `retryAfterSeconds` 30 and `preparing` provider "Premiumize", progress 0.4 and stage "fetching"
+
+#### Scenario: TorBox progress and name reported
+- **WHEN** the route is `torbox` and TorBox reports `download_state` "downloading" at progress 0.4
+- **THEN** `getDownload` rejects with `rate-limited` and `preparing` provider "TorBox", progress 0.4 and stage "fetching"
+
+#### Scenario: TorBox copying reported as finalising
+- **WHEN** the route is `torbox` and TorBox reports `download_finished` true and `download_present` false
+- **THEN** the `preparing` detail is provider "TorBox" and stage "finalising", with no progress
+
+#### Scenario: Premiumize copying reported as finalising
+- **WHEN** the route is `premiumize` and Premiumize reports the transfer `running` with the message "File 2 of 3 uploaded"
+- **THEN** the `preparing` detail is provider "Premiumize" and stage "finalising", with no progress
+
+#### Scenario: Queued transfer reported as queued
+- **WHEN** the route is `premiumize` and Premiumize reports the transfer `queued`
+- **THEN** the `preparing` detail is provider "Premiumize" and stage "queued", with no progress
+
+#### Scenario: Preparing detail carries nothing else
+- **WHEN** `getDownload` rejects with a `preparing` detail in any fixture flow
+- **THEN** the detail has only the members provider, progress and stage, its provider is an option label of the manifest's `downloadRoute` setting, and no value in it contains the key, a URL, a provider id or a provider message
 
 #### Scenario: Provider transfer failed
 - **WHEN** the provider reports the transfer as failed
