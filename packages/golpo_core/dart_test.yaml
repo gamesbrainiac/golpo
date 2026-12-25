@@ -5,6 +5,8 @@ tags:
   bookmarks:
   library-import:
   library-persistence:
+  # Large-library timing tests (add-library 1.14); they run with every dart test.
+  perf:
   playback-background:
   playback-engine:
   security:
