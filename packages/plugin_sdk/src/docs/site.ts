@@ -26,6 +26,12 @@ export interface BuildResult {
 const SKIPPED_DIRS = new Set(['examples', 'node_modules']);
 
 /**
+ * Pages at the top of the docs folder that are for the maintainers, not for plugin authors: the release runbook. They
+ * are neither built, nor in the navigation, nor in the SDK package.
+ */
+const MAINTAINER_PAGES = new Set(['publishing-the-sdk.md']);
+
+/**
  * Every Markdown page under the docs folder, relative to it with posix separators, sorted. A file whose name starts
  * with `_` is a fragment for `<!-- include: -->`, not a page.
  */
@@ -37,7 +43,8 @@ export function listPages(docsDir: string): string[] {
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRS.has(entry.name) && !entry.name.startsWith('.')) walk(path);
       } else if (entry.isFile() && entry.name.endsWith('.md') && !entry.name.startsWith('_')) {
-        pages.push(toPosix(relative(docsDir, path)));
+        const page = toPosix(relative(docsDir, path));
+        if (!MAINTAINER_PAGES.has(page)) pages.push(page);
       }
     }
   };

@@ -42,7 +42,8 @@ network access and no `npm install`.
 - Exit codes: 0 created, 1 refused (invalid id or name, non-empty directory, I/O error; nothing written), 2 usage.
 - The project refers to the SDK by its package name, `@golpoaudio/plugin-sdk`, as a `devDependency`. The scripts call
   `golpo-plugin` (from `node_modules/.bin`) and `tsconfig.json` has no `paths`, so the project holds no path of the machine
-  that ran `init`. The SDK is not published to npm yet: install it from a package file with
+  that ran `init`. Install it with `npm install --save-dev @golpoaudio/plugin-sdk`. The package is not on npm until the first release
+  (`docs/plugins/publishing-the-sdk.md`): until then, install it from a package file with
   `npm install --save-dev <file>.tgz` (see `docs/plugins/guides/getting-started.md`).
 - `test/init.test.ts` scaffolds into a temporary directory and runs `validate`, `build` and `test --conformance` on it
   through the CLI, with the network disabled (proxies, `fetch`, sockets and DNS fail if used).

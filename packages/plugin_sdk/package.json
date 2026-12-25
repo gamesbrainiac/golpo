@@ -3,7 +3,15 @@
   "version": "0.1.0",
   "description": "Types, harness and CLI (golpo-plugin) for writing Golpo plugins",
   "license": "MIT",
-  "private": true,
+  "homepage": "https://nafiulis.me/golpo/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gamesbrainiac/golpo.git",
+    "directory": "packages/plugin_sdk"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "bin": {
     "golpo-plugin": "bin/golpo-plugin.js"
@@ -61,6 +69,7 @@
     "docs:pack": "tsc -p tsconfig.build.json && node scripts/docs-pack.mjs",
     "prepack": "npm run docs:pack",
     "check:package": "node scripts/check-package.mjs",
+    "sdk-pack-check": "node scripts/sdk-pack-check.mjs",
     "docs:build": "tsc -p tsconfig.build.json && node scripts/docs-build.mjs",
     "test:docs": "tsc -p tsconfig.build.json && node scripts/docs-test.mjs",
     "docs:gen:host": "tsc -p tsconfig.build.json && node scripts/docs-gen-host.mjs",

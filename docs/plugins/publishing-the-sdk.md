@@ -1,0 +1,87 @@
+# Publishing the plugin SDK (maintainer runbook)
+
+This page is for the owner of the npm organisation, not for plugin authors. It is not part of the plugin documentation site, and it is not in the SDK package. Plugin authors read [guides/publishing.md](guides/publishing.md).
+
+Agents prepare and verify the package. Only the owner runs the commands marked **owner only** below. Nobody else runs `npm publish`, `npm login` or `npm token`, creates an npm token, or puts credentials in an `.npmrc` file that is committed.
+
+## What the package is
+
+The package is `@golpoaudio/plugin-sdk` (the `golpoaudio` npm organisation), source in `packages/plugin_sdk/`, licence MIT. It holds the `golpo-plugin` command, the harness, the types, the built documentation and the project template. `package.json` is ready to publish. It is not `private`. It sets `publishConfig.access` to `public`, because a scoped package is private by default. It names the repository, the directory in it and the documentation site.
+
+## Before every release
+
+Run these from the repository root, on a clean checkout of `main` at the commit you mean to release.
+
+1. Run the whole SDK check. It lints, type-checks, runs every test, regenerates and compares the reference pages, and checks the package listing:
+
+   ```sh
+   npm --prefix packages/plugin_sdk ci
+   npm --prefix packages/plugin_sdk run check
+   ```
+
+2. Run the package check. It builds the tarball in a temporary folder. It fails on any file that is not on its allowlist: no tests, fixtures, keys, `.env` files, source maps or internal documents. Then it installs the tarball into an empty project and runs `golpo-plugin init`, `validate`, `build` and `test --conformance`:
+
+   ```sh
+   make sdk-pack-check
+   ```
+
+   It needs the npm cache or the network for the two dependencies of the package (`esbuild` and `markdown-it`). With neither, it fails and says so; it never passes without running the commands.
+
+3. Read the file list once. This only reads; it publishes nothing:
+
+   ```sh
+   cd packages/plugin_sdk && npm pack --dry-run
+   ```
+
+4. Check that the version is the one you mean, and that the changelog or release notes say what changed (see "The version rule").
+
+5. Check that the package guides still say the right thing about the registry (see "After the first release").
+
+## Publishing (owner only)
+
+These commands run from `packages/plugin_sdk/`, on your machine, signed in as a member of the `golpoaudio` organisation with permission to publish.
+
+```sh
+npm login
+npm whoami
+npm publish
+```
+
+- Turn on two-factor authentication for the account and for publishing (`npm profile enable-2fa auth-and-writes`). npm then asks for a one-time code at `npm publish`. Do not use a long-lived token on a shared machine.
+- `npm publish` runs `prepack`, which builds `dist/`, `docs-dist/` and `docs-src/` again. It publishes with public access because of `publishConfig`; you do not need `--access public`.
+- Before the first release, create the `golpoaudio` organisation on npmjs.com and check that the name `@golpoaudio/plugin-sdk` is free.
+- Tag the commit after the publish succeeds, for example `git tag sdk-v0.1.0`, and push the tag. The tag is for people. The registry is the record.
+- Check the result from a clean folder: `npm view @golpoaudio/plugin-sdk version` and then, in an empty project, `npm install --save-dev @golpoaudio/plugin-sdk` and `npx golpo-plugin --version`.
+
+A published version cannot be changed or reused. If something is wrong, you publish a new version.
+
+## The version rule
+
+Two version numbers are in play, and they are independent.
+
+- The **package version** is the `version` in `packages/plugin_sdk/package.json`. It versions the SDK itself: the command line tool, the harness, the types and the documentation. It follows semantic versioning of that surface. A bug fix in the tool is a patch. A new command, option or helper is a minor. A change that breaks a plugin project's scripts or imports is a major. While the version starts with 0, a minor may break. The project template depends on `^0.1.0` (in `templates/default/package.json`), which covers only that minor. Raise it when you raise the minor.
+- The **host API version** is `major.minor`, the `HOST_API` constant in `src/manifest/versions.ts` and the `apiVersion` that a plugin's `manifest.json` declares. It versions the contract between a plugin and the Golpo app. A plugin runs when its major equals the app's and its minor is not higher than the app's.
+
+The two move for different reasons:
+
+- A new host API minor needs an SDK release that targets it, so authors get its types. Make that a minor release of the package at least.
+- An SDK release does not change the host API. The same host API version can ship in many package versions, and the package version says nothing about which apps run a plugin. Do not read `0.3.0` as API 0.3, or API 1.2 as package 1.2.
+- A host API major version is a package major version too, because the types change.
+- State the host API version in the release notes of every release.
+
+## If a release is bad
+
+- Do not unpublish. npm allows it only for a short time after a publish and it breaks anyone who already depends on the version.
+- Publish a fixed version, a patch, as soon as you can.
+- Mark the bad version, so that npm warns everyone who installs it. This is **owner only**:
+
+  ```sh
+  npm deprecate @golpoaudio/plugin-sdk@0.1.1 "Broken package: use 0.1.2 or newer"
+  ```
+
+  A deprecated version stays installable. To remove the warning later, run the same command with an empty message.
+- If a secret or a private file was in the tarball, treat it as leaked. Rotate the key first. Then deprecate the version, and ask npm support to remove it if you must. The package check exists to stop this; add the missing rule to `scripts/check-package.mjs` and a planted file for it to `test/sdk-pack-check.test.ts`.
+
+## After the first release
+
+Until the first release, the package is not on npm. These pages say so: the install step of [guides/getting-started.md](guides/getting-started.md) and the install note in `packages/plugin_sdk/README.md`. After the first release, remove those sentences and make the registry command the main path. The tutorial check (`npm run test:tutorial`) installs the SDK from a package file, offline, and must keep doing so: keep that command as the from-source note.

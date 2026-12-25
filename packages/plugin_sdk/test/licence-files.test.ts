@@ -62,3 +62,21 @@ describe('SDK licence files', () => {
     }
   });
 });
+
+describe('SDK publishing fields (task 7.36)', () => {
+  const pkg = JSON.parse(readText('package.json')) as Record<string, unknown>;
+
+  it('is publishable: not private, public access, repository, homepage and engines', () => {
+    expect(pkg.private).toBeUndefined();
+    expect(pkg.name).toBe('@golpoaudio/plugin-sdk');
+    expect(pkg.publishConfig).toEqual({ access: 'public' });
+    expect(pkg.repository).toMatchObject({ type: 'git', directory: 'packages/plugin_sdk' });
+    expect(pkg.homepage).toBe('https://nafiulis.me/golpo/');
+    expect((pkg.engines as { node?: string }).node).toMatch(/^>=22/);
+  });
+
+  it('names no author email or other personal contact in package.json', () => {
+    expect(pkg.author).toBeUndefined();
+    expect(JSON.stringify(pkg)).not.toMatch(/@[a-z0-9-]+\.[a-z]{2,}/i);
+  });
+});

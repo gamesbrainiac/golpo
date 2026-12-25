@@ -4,10 +4,15 @@
 //     are missing;
 //   - a file looks like a secret (.env, key or certificate files, a `.npmrc`, an SDK signing key) or like a test
 //     fixture or test (test/, test-types/, fixtures/, *.test.*, node_modules/, src/, scripts/);
+//   - a file is outside the ALLOWLIST below (every shipped file must match one pattern: no source maps, which point
+//     at a src/ folder that is not shipped; no internal docs);
 //   - the package is larger than the bounds below.
+// `checkContents` also looks inside the files for private-key blocks. `npm run sdk-pack-check` (make sdk-pack-check)
+// runs both on a real tarball and then installs it into an empty project (scripts/sdk-pack-check.mjs).
 // It needs no network. Run from this package (`npm run check:package`).
 import { spawnSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Bounds, with room for growth: the package was about 1.2 MB packed and 4 MB unpacked when written. */
@@ -24,6 +29,7 @@ export const REQUIRED = [
   /^skills\/golpo-plugin\/SKILL\.md$/,
   /^engine\/golpo_qjs\.wasm$/,
 ];
+/** @type {[RegExp, string][]} */
 export const FORBIDDEN = [
   [/(^|\/)\.env(\.|$)/, 'an environment file'],
   [/(^|\/)\.npmrc$/, 'an npm credentials file'],
@@ -36,8 +42,53 @@ export const FORBIDDEN = [
   [/^(src|scripts|coverage)\//, 'a source or tooling folder that is not part of the package'],
 ];
 
-/** Returns the problems found in a package listing ({ files: [{ path, size }], size, unpackedSize }). Empty when fine. */
+/** The only files the package may hold. Anything else is reported as an offender. */
+export const ALLOWLIST = [
+  /^package\.json$/,
+  /^(LICENSE|README\.md|THIRD_PARTY_NOTICES\.md|WALKTHROUGH\.md)$/,
+  /^bin\/golpo-plugin\.js$/,
+  /^dist\/(.+\/)?[^/]+\.(js|d\.ts)$/, // compiled code and its declarations; no .map files
+  /^types\/[^/]+\.d\.ts$/,
+  /^engine\/(golpo_qjs\.wasm|provenance\.json)$/,
+  /^policy\/[^/]+\.json$/,
+  /^schema\/[^/]+\.json$/,
+  /^skills\/golpo-plugin\/[^/]+\.md$/,
+  /^templates\/default\/(.+\/)?[^/]+$/, // the `init` project template
+  /^docs-dist\/(.+\/)?[^/]+\.html$/, // the built documentation
+  /^docs-src\/(.+\/)?[^/]+\.md$/, // its Markdown sources, served by `golpo-plugin docs`
+];
+
+/** A private-key block with a body (the SDK's own code spells the header out as a string literal, without a body). */
+const PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/=]{40,}/;
+
+/**
+ * Looks inside the listed files under `dir` for private-key blocks. Returns problems.
+ * @param {string} dir
+ * @param {string[]} paths
+ * @returns {string[]}
+ */
+export function checkContents(dir, paths) {
+  /** @type {string[]} */
+  const problems = [];
+  for (const path of paths) {
+    let text;
+    try {
+      text = readFileSync(join(dir, path), 'latin1');
+    } catch {
+      continue;
+    }
+    if (PRIVATE_KEY_BLOCK.test(text)) problems.push(`${path} holds a private key block`);
+  }
+  return problems;
+}
+
+/**
+ * Returns the problems found in a package listing ({ files: [{ path, size }], size, unpackedSize }). Empty when fine.
+ * @param {{ files: { path: string, size: number }[], size: number, unpackedSize: number }} listing
+ * @returns {string[]}
+ */
 export function checkListing(listing) {
+  /** @type {string[]} */
   const problems = [];
   const paths = listing.files.map((f) => f.path);
   for (const wanted of REQUIRED) {
@@ -46,6 +97,11 @@ export function checkListing(listing) {
   for (const path of paths.filter((p) => !p.startsWith('templates/'))) { // the project template ships its own fixtures and tests on purpose
     for (const [pattern, what] of FORBIDDEN) {
       if (pattern.test(path)) problems.push(`${path} is in the package but looks like ${what}`);
+    }
+  }
+  for (const path of paths) {
+    if (!ALLOWLIST.some((pattern) => pattern.test(path)) && !problems.some((p) => p.startsWith(`${path} `))) {
+      problems.push(`${path} is in the package but not on the allowlist`);
     }
   }
   if (listing.size > MAX_PACKED_BYTES) problems.push(`the package is ${listing.size} bytes, over the bound of ${MAX_PACKED_BYTES}`);

@@ -17,9 +17,15 @@ The check compares each command's output with the block under it, line by line. 
 
 ## 1. Install the SDK
 
-The SDK is not published to a package registry yet. You install it from a package file that you build from the repository. When it is published, you will run `npm install --save-dev @golpoaudio/plugin-sdk` instead, and nothing else in this tutorial changes.
+The SDK is published to npm as `@golpoaudio/plugin-sdk`. From a registry, a project installs it with:
 
-Build the package file in the repository, in `packages/plugin_sdk/`, and copy it to your working folder:
+```sh
+npm install --save-dev @golpoaudio/plugin-sdk
+```
+
+**The package is not on npm yet.** Until the first release, that command fails. The route that works is to build the package file from the repository, as below. Once the first release is out, the registry command replaces the package-file one, and nothing else in this tutorial changes.
+
+Note: install from source. Build the package file in the repository, in `packages/plugin_sdk/`, and copy it to your working folder:
 
 ```sh
 npm run build
@@ -69,7 +75,7 @@ npm install --save-dev ../golpoaudio-plugin-sdk-0.1.0.tgz
 added {{count}} packages in {{time}}
 ```
 
-Because the SDK comes from a file, npm records the path of that file in `package.json`. Until the SDK is published, edit that path if you move the file. Now `golpo-plugin` is in the project:
+Because the SDK comes from a file, npm records the path of that file in `package.json`. Until the first release, edit that path if you move the file. Now `golpo-plugin` is in the project:
 
 ```sh run
 npx golpo-plugin --version
