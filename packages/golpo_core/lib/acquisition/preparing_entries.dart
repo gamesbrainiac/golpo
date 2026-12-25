@@ -34,6 +34,7 @@ abstract interface class PreparingEntries {
     required String bookTitle,
     String? author,
     PreparingDetail? detail,
+    Uri? coverUrl,
     required DateTime at,
   });
 
@@ -80,6 +81,7 @@ final class ManagerPreparingEntries implements PreparingEntries {
     required String bookTitle,
     String? author,
     PreparingDetail? detail,
+    Uri? coverUrl,
     required DateTime at,
   }) => _manager.beginPreparing(
     pluginId: title.pluginId,
@@ -87,6 +89,7 @@ final class ManagerPreparingEntries implements PreparingEntries {
     title: bookTitle,
     author: author,
     detail: detail,
+    coverUrl: coverUrl,
     at: at,
   );
 

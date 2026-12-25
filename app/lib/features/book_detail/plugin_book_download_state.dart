@@ -38,6 +38,9 @@ final class TitleDownloadOpen extends TitleDownload {
   /// "Waiting for Wi-Fi", "Needs attention").
   String get line => switch (state) {
     DownloadEntryState.queued => PluginBookText.addedToDownloads,
+    // Shown by the screen's own preparing lines while the step waits; this
+    // is the queue's word if the entry is read on its own.
+    DownloadEntryState.preparing => PreparingStrings.status,
     DownloadEntryState.active =>
       item.sizeUnknown
           ? DownloadsText.downloading

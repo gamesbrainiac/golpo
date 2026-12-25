@@ -575,12 +575,14 @@ final class _CompositionPreparing implements PreparingEntries {
     required String bookTitle,
     String? author,
     PreparingDetail? detail,
+    Uri? coverUrl,
     required DateTime at,
   }) async => (await _entries).begin(
     title,
     bookTitle: bookTitle,
     author: author,
     detail: detail,
+    coverUrl: coverUrl,
     at: at,
   );
 

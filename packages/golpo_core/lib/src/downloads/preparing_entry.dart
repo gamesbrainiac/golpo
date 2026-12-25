@@ -14,6 +14,7 @@ import 'dart:convert';
 
 import '../../acquisition/preparing_detail.dart';
 import '../../library/db/tables.dart' show DownloadEntryState;
+import 'download_book_source.dart' show downloadCoverUrlKey;
 import 'download_models.dart';
 
 /// The `needsAttention` reason of the 30 minute cap (design D15).
@@ -28,16 +29,55 @@ abstract final class PreparingMetadata {
   /// stored label is dropped on read.
   static const maxProviderChars = 40;
 
-  /// `metadata_json` for [detail]; null when nothing was kept.
-  static String? encode(PreparingDetail? detail) {
-    if (detail == null || detail.isEmpty) return null;
+  /// `metadata_json` for [detail] (and the plugin's public [coverUrl], which
+  /// the hand-off asks the host's checked cover fetcher for); null when
+  /// nothing is kept.
+  static String? encode(PreparingDetail? detail, {Uri? coverUrl}) {
+    final kept = detail == null || detail.isEmpty ? null : detail;
+    if (kept == null && coverUrl == null) return null;
     return jsonEncode({
-      key: {
-        'provider': ?detail.provider,
-        'progress': ?detail.progress,
-        'stage': ?detail.stage?.wireName,
-      },
+      if (kept != null)
+        key: {
+          'provider': ?kept.provider,
+          'progress': ?kept.progress,
+          'stage': ?kept.stage?.wireName,
+        },
+      downloadCoverUrlKey: ?coverUrl?.toString(),
     });
+  }
+
+  /// [existing] with only the preparing detail replaced by [detail] (the
+  /// other members, the cover address, stay); null when nothing is left.
+  static String? replaceDetail(String? existing, PreparingDetail? detail) {
+    Map<String, Object?> root = {};
+    try {
+      final decoded = existing == null ? null : jsonDecode(existing);
+      if (decoded is Map<String, Object?>) root = {...decoded};
+    } on Object {
+      root = {};
+    }
+    root.remove(key);
+    final kept = detail == null || detail.isEmpty ? null : detail;
+    if (kept != null) {
+      root[key] = {
+        'provider': ?kept.provider,
+        'progress': ?kept.progress,
+        'stage': ?kept.stage?.wireName,
+      };
+    }
+    return root.isEmpty ? null : jsonEncode(root);
+  }
+
+  /// The cover address kept with the entry, or null.
+  static Uri? decodeCoverUrl(String? metadataJson) {
+    if (metadataJson == null) return null;
+    try {
+      final root = jsonDecode(metadataJson);
+      final text = root is Map ? root[downloadCoverUrlKey] : null;
+      return text is String ? Uri.tryParse(text) : null;
+    } on Object {
+      return null;
+    }
   }
 
   /// The detail in [metadataJson], or null when there is none (or it is not
@@ -86,6 +126,7 @@ final class PreparingEntry {
     this.stateReason,
     this.attentionFix,
     this.hasFiles = false,
+    this.coverUrl,
   });
 
   /// The preparing view of [entry] (any state; the caller picks).
@@ -123,6 +164,10 @@ final class PreparingEntry {
   final PreparingDetail? detail;
   final String? stateReason;
   final String? attentionFix;
+
+  /// The plugin's public cover address, kept so a resumed download still
+  /// hands it on.
+  final Uri? coverUrl;
 
   /// Whether the entry has files (a real download that is not a preparing
   /// wait at all).

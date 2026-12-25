@@ -332,6 +332,7 @@ final class InMemoryPreparingEntries implements PreparingEntries {
     required String bookTitle,
     String? author,
     PreparingDetail? detail,
+    Uri? coverUrl,
     required DateTime at,
   }) async {
     final open = await openEntryOf(title);
@@ -349,7 +350,7 @@ final class InMemoryPreparingEntries implements PreparingEntries {
         state: DownloadEntryState.preparing,
         queueOrder: _n,
         cellularOnce: false,
-        metadataJson: PreparingMetadata.encode(detail),
+        metadataJson: PreparingMetadata.encode(detail, coverUrl: coverUrl),
         enqueuedAt: at,
         updatedAt: clock.now(),
       ),
@@ -364,7 +365,12 @@ final class InMemoryPreparingEntries implements PreparingEntries {
     if (i < 0 || _entries[i].state != DownloadEntryState.preparing) {
       return false;
     }
-    _replace(i, metadata: Patch.set(PreparingMetadata.encode(detail)));
+    _replace(
+      i,
+      metadata: Patch.set(
+        PreparingMetadata.replaceDetail(_entries[i].metadataJson, detail),
+      ),
+    );
     return true;
   }
 

@@ -42,6 +42,7 @@ extension DownloadManagerPreparing on DownloadManager {
     required String title,
     String? author,
     PreparingDetail? detail,
+    Uri? coverUrl,
     DateTime? at,
   }) {
     if (_closed) throw StateError('DownloadManager is disposed');
@@ -60,7 +61,7 @@ extension DownloadManagerPreparing on DownloadManager {
         itemId: itemId,
         title: title,
         author: author,
-        metadataJson: PreparingMetadata.encode(detail),
+        metadataJson: PreparingMetadata.encode(detail, coverUrl: coverUrl),
         at: at,
       );
       return PreparingEntry.of(entry);
@@ -78,7 +79,12 @@ extension DownloadManagerPreparing on DownloadManager {
           record.entry.state != DownloadEntryState.preparing) {
         return false;
       }
-      final json = PreparingMetadata.encode(detail);
+      // The detail only: whatever else the entry carries (the cover address)
+      // stays.
+      final json = PreparingMetadata.replaceDetail(
+        record.entry.metadataJson,
+        detail,
+      );
       if (json != record.entry.metadataJson) {
         await _store.update(
           entryId,
