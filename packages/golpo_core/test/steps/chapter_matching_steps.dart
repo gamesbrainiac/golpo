@@ -1,6 +1,7 @@
-/// Step definitions for the `chapter-matching` domain features. Every step
-/// throws until the task named by its scenario's `@wip` tag (TXT-302 to
-/// TXT-319) implements it. The golden chapter lists the scenarios compare
+/// Step definitions for the `chapter-matching` domain features. No
+/// `@chapter-matching` scenario is `@wip` any more (TXT-302 to TXT-326); the
+/// `_pending` calls only guard a step run without its Given. The golden
+/// chapter lists the scenarios compare
 /// against are in `../fixtures/chapter_matching/` and load through
 /// `../support/chapter_matching_fixtures.dart`.
 library;

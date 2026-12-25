@@ -7,8 +7,9 @@ audio. This page describes how it works and where it stops working. The requirem
 by the scenarios in `features/chapter-matching/`.
 
 Matching only ever works on **chapter titles and chapter order**. It does not listen to the audio,
-read the text, or place a position inside a chapter. (The estimated position inside a chapter is
-separate work, listed at the end.)
+read the text, or place a position inside a chapter. The estimated position inside a matched chapter
+is a second, separate step built on top of the matches: see "The estimate in plain words" and
+"Position estimate" below.
 
 All of the matching code is pure Dart in `packages/golpo_core/lib/src/companion/matching/`. The
 alignment is a function of two lists of strings: no clock, no randomness, no locale, no network and
@@ -336,8 +337,9 @@ seconds (30 under the gate).
   chapters before storing.
 - **Known disagreements.** None with the fixtures today. That says nothing about books that are
   not in the fixture set, which was written from memory.
-- **No position inside a chapter.** Matching claims chapters only; the summary and the review
-  screen never show a timestamp-to-text mapping and nothing is highlighted as spoken.
+- **No position inside a chapter from matching.** Matching claims chapters only; the summary and the
+  review screen never show a timestamp-to-text mapping and nothing is highlighted as spoken. The
+  estimate inside a chapter has its own limits, in "The estimate in plain words".
 
 ## Word index
 
@@ -372,6 +374,93 @@ when it is linked, and never parsed when the Text tab opens.
   rebuilt. It is written to a temp file and renamed, so a crash leaves the old file.
 - **Use**: `ChapterWordIndex.blockOfWord(word)` (1-based word, binary search) and `blockStarts`.
   Deleting the text folder removes the file with it.
+
+## The estimate in plain words
+
+Once an audio chapter is matched to a text chapter, the Text tab can show roughly where the narrator
+is. There is no speech recognition and no alignment of sentences to sound. The only inputs are:
+
+- the matched text chapter, indexed once into **counted words** (words in body text; front and back
+  matter and images count for nothing; `ChapterWordIndex`, see "Word index");
+- the audio chapter's duration; and
+- the playback position inside that chapter, in media time (playback speed is never an input).
+
+**What it is.** A words-per-second mapping per matched chapter: if the narrator spoke at a constant
+pace, the word being read after `t` of a chapter lasting `D` is word `ceil(t / D * counted words)`.
+With no corrections that is one straight line from the chapter start (word 0 at 0 s) to its end (all
+words at the duration). With **correction points** ("I'm hearing this") the line is bent: the map is
+piecewise linear through the chapter start, each point and the chapter end, so the pace is assumed
+constant only between two neighbouring anchors. The rule and its integer arithmetic are in
+`packages/golpo_core/lib/src/companion/position/position_map.dart`.
+
+**What it assumes.**
+
+- The recording reads the text that is linked, from its first counted word to its last, with nothing
+  skipped and nothing added, at a steady pace.
+- The chapter start of the audio is where the text chapter starts, and the audio chapter ends where
+  the text ends.
+- The match is right. A wrong match gives a confident, wrong marker; fix it on the review screen
+  (changing a chapter's match discards that chapter's corrections only).
+
+**Limits.**
+
+- **Narration pace varies.** Pauses, dramatic readings, dialogue against description and chapters
+  read by several voices make the true pace uneven, so the marker can be a paragraph or several off
+  inside a long chapter. The marker is "about here", not a highlight of the spoken word. The error is
+  bounded between anchors, and a correction point resets it locally.
+- **Spoken intros and outros.** A LibriVox disclaimer or "This is chapter 3, read by ..." shifts every
+  later word. One correction point after the intro removes most of it.
+- **Front matter and credits.** Front and back matter named in English (title page, contents,
+  licence, Project Gutenberg boilerplate) is not counted, so a text's licence does not stretch the
+  first chapter. A matter chapter is never given a position. Matter the classifier does not know
+  (another language, an unusual heading) is counted as narrated words.
+- **Unmatched chapters** (audio with no text, or "No match") get no estimate and no marker: the
+  reader stays where it is and says "No matching text for this chapter". An uncertain match is
+  followed and estimated like a confident one.
+- **Texts that differ from the recording.** An abridged recording, a different edition, notes read
+  aloud or text that is skipped gives a straight line over the wrong words. Corrections help locally;
+  they cannot make a different text agree with the recording.
+- **Very short chapters** (under 30 s or under 100 counted words) get no estimate: the reader shows the
+  chapter start and nothing scrolls.
+- **One-file audiobooks without chapters** get an estimate only when "Estimate position over the whole
+  book (rough)" is on for that book (off by default). Drift grows with the length, so corrections matter
+  most there.
+- **Cost.** The word index is built once when the text is converted; each update is two binary
+  searches. Nothing runs on the audio thread.
+
+**The marker.** A small triangle in the reader's start-side gutter, at the estimated fraction of the
+estimated paragraph. It means "the audio is about here". It does not highlight text, is not announced
+by screen readers, and follows the estimate even while the reader is free (not following), where it
+never scrolls the page.
+
+**The follow indicator.** A labelled toggle (at least 48 points tall, never colour alone) above the
+reader. "Following the audio chapter" means the reader follows the audio at chapter level but there is
+no estimate to place inside the chapter (unmatched, very short, whole-book estimate off, or the index
+is not ready). "Estimated position" followed by On or Off means an estimate exists; On also scrolls
+the page to keep the marker in the comfortable zone (see "Auto-scroll"), Off leaves the reader still.
+With no match the indicator is disabled ("No matching text for this audio chapter"). Constants:
+`kFollowingLabel` and `kEstimatedPositionLabel` in
+`packages/golpo_core/lib/src/companion/matching/text_follow_controller.dart`.
+
+**Correcting it ("I'm hearing this").** Tap a paragraph in the reader (or use the "Paragraph actions"
+screen reader action) and choose **I'm hearing this** while the audio is playing the words of that
+paragraph. That stores a correction point: the audio position now and that paragraph's first word. The
+sheet also offers **Listen from about here** (seeks the audio to the earliest moment the estimate puts
+in that paragraph) and **Clear corrections for this chapter** / **Clear corrections for the whole
+book**, each after a confirmation. UI: `app/lib/features/player/text/reader/paragraph_actions.dart`.
+The storage rules (replacement of contradicting points, 200 per chapter, when points are discarded)
+are in "Correction points".
+
+**What is stored and what is in a backup.** Points live in the table `text_correction_points` of the
+library database (no separate file) and survive restarts. The library backup's `companionTexts`
+section carries them per audiobook (with the manual matches, the whole-book switch and the reading
+position). It does not carry: the text's bytes, the automatic matches, the word index, or any
+computed estimate; those are rebuilt from the text file once it is added again. After a restore on
+another device the link is "Text file missing" until the file is added again; the points are then
+used again unchanged, provided the text converts to the same word counts (a different converter
+version discards them). Corrections are discarded when the text is unlinked with Delete file,
+replaced or taken by another audiobook, when the audiobook is deleted, or when that audio chapter's
+match changes.
 
 ## Position estimate
 
@@ -478,12 +567,32 @@ a counted word of the matched text chapter.
   rest of a chapter is made strictly monotonic with the same rule (newest wins)
   and capped; a chapter that already has points here keeps them.
 
-## Not described here yet
+## Checking it by hand on a device
 
-The rest of the estimated position inside a chapter (position map, margin marker, auto-scroll, correction
-points, the whole-book estimate for a one-file audiobook without chapters) is tasks 3.15 to 3.26
-of `add-companion-texts`. Its scenarios are tagged `@wip` (`TXT-319`, `TXT-321`, `TXT-323`) and
-this page will cover it with task 3.26.
+The automated tests (`app/test/features/player/text/estimate_journey_test.dart` and the
+`@chapter-matching` scenarios) use hand-computed values; only a device tells you whether the estimate
+feels right on a real recording. Use a book with a linked text and chapter matches (the owner's
+LibriVox test book and its Gutenberg text work). This has not been run on a device for this page.
+
+1. Open the book, switch to **Text**, and check the card on the book says "N of M audio chapters
+   matched". The indicator reads "Estimated position On" and a triangle shows in the gutter.
+2. Play. After a minute the marker should sit within a few paragraphs of what you hear, and the page
+   should scroll only when the marker leaves the middle band of the screen, at most every 2 seconds.
+3. Scroll by hand: the indicator turns Off and the page stops moving, but the marker keeps moving.
+   Tap the indicator: the page lands at the marker and follows again.
+4. Seek far ahead and back in the scrubber: the marker jumps to the new place and the page follows
+   once, without bouncing.
+5. Tap the paragraph you are hearing, choose **I'm hearing this**. The marker moves onto that
+   paragraph. Seek to the chapter's start and to its end: the marker stays correct at both ends and is
+   proportional between. Close and reopen the app: the correction is kept.
+6. Tap another paragraph and choose **Listen from about here**: the audio seeks near it.
+7. Go to a chapter with no text (credits): "No matching text for this chapter" shows and nothing
+   scrolls. Turn on reduced motion in the system settings: scrolling is instant.
+8. Choose **Clear corrections for this chapter**, confirm, and check the marker returns to the
+   proportional place.
+
+If the marker is always late or early by the same amount in one chapter, that is a spoken intro: add
+one correction after it. If it is far off in every chapter, the text probably differs from the recording.
 
 ## Tests and features
 
@@ -496,4 +605,6 @@ this page will cover it with task 3.26.
   `audio_chapters_test.dart`, `golden_test.dart`); correction points:
   `packages/golpo_core/test/companion/position/corrections_test.dart`; fixtures in
   `packages/golpo_core/test/fixtures/chapter_matching/` (see its `README.md`).
+- Position estimate: `packages/golpo_core/test/companion/position/` and the widget tests under
+  `app/test/features/player/text/` (the journey in `estimate_journey_test.dart`).
 - Run everything with `make bdd`.
