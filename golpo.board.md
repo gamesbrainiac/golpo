@@ -634,6 +634,7 @@ agents:
   lib-114: { model: sonnet, role: builder }
   opn-108: { model: sonnet, role: builder }
   srd-327: { model: opus, role: builder }
+  txt-132: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2200,25 +2201,28 @@ Log:
 - 2026-12-22T05:18:22Z lib-113: done
 
 ### LIB-114 Add large-library performance test with 5,000 seeded books for paged list and search queries
-status: doing
+status: done
 agent: lib-114
-lease: 2026-12-25T10:37:00Z
 depends: LIB-104, LIB-116
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T09:52:00Z
+updated: 2026-12-25T10:21:59Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `dart test --tags perf` meets first-page time budget
-- [ ] `make check` passes
+- [x] `dart test --tags perf` meets first-page time budget
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T09:09:39Z lib-114: claimed
 - 2026-12-25T09:10:01Z lib-114: heartbeat
 - 2026-12-25T09:52:00Z lib-114: heartbeat
+- 2026-12-25T10:21:58Z lib-114: checked acceptance item 1
+- 2026-12-25T10:21:58Z lib-114: checked acceptance item 2
+- 2026-12-25T10:21:59Z lib-114: 5000-book perf test, all budgets met; gate green
+- 2026-12-25T10:21:59Z lib-114: done
 
 ### LIB-115 Document the schema, migration authoring and backup format in `docs/library-persistence.md`
 status: backlog
@@ -17171,11 +17175,15 @@ Log:
 - 2026-12-25T09:08:00Z ref-732: done
 
 ### TXT-132 Make companion-text wording match the app: Unlinked texts location, size-limit unit, Text switch with a missing file, stale comments
-status: backlog
+status: doing
+agent: txt-132
+lease: 2026-12-25T11:06:06Z
 depends: TXT-124
 group: add-companion-texts
-updated: 2026-12-25T10:20:24Z
+updated: 2026-12-25T10:21:06Z
 
 Log:
 - 2026-12-25T10:20:24Z lead: added by lead
+- 2026-12-25T10:21:03Z txt-132: claimed
+- 2026-12-25T10:21:06Z txt-132: heartbeat
 
