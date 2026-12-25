@@ -17509,3 +17509,39 @@ updated: 2026-12-25T18:33:30Z
 Log:
 - 2026-12-25T18:33:30Z lead: added by lead
 
+### REF-735 Rename the package @golpo/plugin-sdk to @golpoaudio/plugin-sdk everywhere
+status: backlog
+depends: DBR-703
+group: add-reference-plugins
+updated: 2026-12-25T18:33:38Z
+
+Log:
+- 2026-12-25T18:33:38Z lead: added by lead
+
+### REF-736 Make the SDK package publishable (not published): pack check, registry install commands, owner runbook
+status: backlog
+depends: REF-734,REF-735,DBR-705
+group: add-reference-plugins
+updated: 2026-12-25T18:33:38Z
+
+Log:
+- 2026-12-25T18:33:38Z lead: added by lead
+
+### REF-737 Plugin documentation site for GitHub Pages, built from docs/plugins only
+status: backlog
+depends: REF-734,REF-735
+group: add-reference-plugins
+updated: 2026-12-25T18:33:39Z
+
+Log:
+- 2026-12-25T18:33:39Z lead: added by lead
+
+### REF-738 Public read-through of the SDK and plugin docs, compatibility statement, internal-id guardrail
+status: backlog
+depends: REF-736,REF-737
+group: add-reference-plugins
+updated: 2026-12-25T18:33:39Z
+
+Log:
+- 2026-12-25T18:33:39Z lead: added by lead
+
