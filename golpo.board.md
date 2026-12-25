@@ -642,6 +642,8 @@ agents:
   lib-115: { model: sonnet, role: builder }
   ref-515: { model: sonnet, role: builder }
   txt-218: { model: sonnet, role: builder }
+  lib-233: { model: sonnet, role: builder }
+  lib-119: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2316,17 +2318,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-119 Exclude the audio and cover directories from iOS iCloud backup and Android auto backup in `app/ios/` and `app/android/`
-status: backlog
+status: doing
+agent: lib-119
+lease: 2026-12-25T14:01:32Z
 depends: LIB-103
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
+updated: 2026-12-25T13:16:32Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.19. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/backup_exclusion_test.dart` passes (plist and manifest or extraction-rules assertions)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T13:16:27Z lib-119: claimed
+- 2026-12-25T13:16:32Z lib-119: heartbeat
 
 ### LIB-201 Write `features/library-import/*.feature` for the requirements from "Import audio files with the system file picker" to "Import zip archives" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -3801,25 +3810,29 @@ Log:
 - 2026-12-10T06:24:41Z ply-211: done
 
 ### PLY-212 Implement the iOS lock-screen and Control Centre card with scrubber, rewind, play or pause, forward following the configured intervals, no output icon, and chapter remote commands only while a Bluetooth or wired route is current
-status: doing
+status: done
 agent: ply-212
-lease: 2026-12-25T13:35:17Z
 depends: PLY-210, PLY-203
 group: add-playback
 priority: low
 tags: model:sonnet, background playback
-updated: 2026-12-25T12:50:17Z
+updated: 2026-12-25T13:49:36Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags playback-background` passes (remote-command unit tests and iOS lock-screen scenarios); owner-run: on an iPhone the speaker card keeps its skip buttons
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags playback-background` passes (remote-command unit tests and iOS lock-screen scenarios); owner-run: on an iPhone the speaker card keeps its skip buttons
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T12:08:12Z ply-212: claimed
 - 2026-12-25T12:08:34Z ply-212: heartbeat
 - 2026-12-25T12:50:17Z ply-212: heartbeat
+- 2026-12-25T13:20:19Z ply-212: heartbeat
+- 2026-12-25T13:49:36Z ply-212: checked acceptance item 1
+- 2026-12-25T13:49:36Z ply-212: checked acceptance item 2
+- 2026-12-25T13:49:36Z ply-212: iOS card: live chapter commands, interval resend, 6 scenarios green; gate green
+- 2026-12-25T13:49:36Z ply-212: done
 
 ### PLY-213 Make the media controls behave with notification permission denied and add labelled custom actions and readable notification text
 status: backlog
@@ -13424,12 +13437,12 @@ Log:
 ### TXT-218 Accessibility pass for the reader: reading order, heading roles, image alt text and "Illustration" fallback, polite chapter announcements, 44 pt targets, 200 percent text
 status: doing
 agent: txt-218
-lease: 2026-12-25T13:35:30Z
+lease: 2026-12-25T14:06:39Z
 depends: TXT-214, TXT-216, TXT-217, PLY-307
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-25T12:50:30Z
+updated: 2026-12-25T13:21:39Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.18. Model tier: sonnet.
 
@@ -13441,6 +13454,7 @@ Log:
 - 2026-12-25T12:08:29Z txt-218: claimed
 - 2026-12-25T12:08:32Z txt-218: heartbeat
 - 2026-12-25T12:50:30Z txt-218: heartbeat
+- 2026-12-25T13:21:39Z txt-218: heartbeat
 
 ### TXT-219 Add performance tests: first screen within 1 second for a 5 MB book, scrolling within the frame budget on a 100,000 word chapter, two-chapter memory cap
 status: backlog
@@ -17278,11 +17292,15 @@ Log:
 - 2026-12-25T11:39:50Z srd-343: done
 
 ### LIB-233 Keep the watched-folder address out of backups, run the export free-space check, and test that each schema version has its snapshot
-status: backlog
+status: doing
+agent: lib-233
+lease: 2026-12-25T14:01:33Z
 depends: LIB-115
 group: add-library
-updated: 2026-12-25T13:15:26Z
+updated: 2026-12-25T13:16:33Z
 
 Log:
 - 2026-12-25T13:15:26Z lead: added by lead
+- 2026-12-25T13:16:14Z lib-233: claimed
+- 2026-12-25T13:16:33Z lib-233: heartbeat
 
