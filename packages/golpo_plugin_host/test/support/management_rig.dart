@@ -8,6 +8,12 @@
 /// nothing, fails it with a network error while [RigDispatcher.offline] is
 /// set, and parks it while [RigDispatcher.hold] is set (a call "in flight").
 /// Packages are built with TEST ONLY keys (tools/plugin-fixtures labels).
+///
+/// [ManagementRig.start] with `bundled: true` installs through the bundled
+/// route both flavours share (add-open-distribution task 1.18): [install]
+/// and [source] hand the installer a [BundledPluginSource] and [package]
+/// signs with the TEST ONLY first-party key, so the same scenarios run in
+/// the store flavour, which refuses every other install source.
 library;
 
 import 'dart:async';
@@ -115,10 +121,12 @@ final class ManagementRig {
     this.db,
     this.firstPartyKey,
     this.publisher,
-    this.firstParty,
-  );
+    this.firstParty, {
+    required this.bundled,
+  });
 
-  static Future<ManagementRig> start() async {
+  /// [bundled]: install through the bundled route (see the library comment).
+  static Future<ManagementRig> start({bool bundled = false}) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final tmp = Directory.systemTemp.createTempSync('golpo-management-');
     final root = Directory('${tmp.path}/root')..createSync();
@@ -134,6 +142,7 @@ final class ManagementRig {
       fp,
       await TestSigningKey.fromLabel(pinnedLabel),
       FirstPartyKeys.of([fp.key], productBuild: false),
+      bundled: bundled,
     );
     rig._build(rigHostApi);
     return rig;
@@ -147,6 +156,9 @@ final class ManagementRig {
   /// The TEST ONLY key the plugins are published with.
   final TestSigningKey publisher;
   final FirstPartyKeys firstParty;
+
+  /// Whether [install] and [source] use the bundled route.
+  final bool bundled;
 
   final keychain = InMemorySecureKeyValueStore();
   final dispatcher = RigDispatcher();
@@ -281,16 +293,19 @@ final class ManagementRig {
     if (tmp.existsSync()) tmp.deleteSync(recursive: true);
   }
 
-  /// The package of [id] at [version] signed by [signer].
+  /// The package of [id] at [version] signed by [signer] (default: the
+  /// publisher key, or the first-party key on the bundled route; none when
+  /// [unsigned]).
   Future<Uint8List> package(
     String id, {
     String version = '1.2.0',
     TestSigningKey? signer,
+    bool unsigned = false,
     String api = '1.0',
     List<String> network = const ['*.mockstore.test'],
   }) async => buildZip(
     await signedPackageEntries(
-      signer ?? publisher,
+      unsigned ? null : signer ?? (bundled ? firstPartyKey : publisher),
       bundle: utf8.encode(rigPluginSource(version)),
       overrides: {
         'id': id,
@@ -312,7 +327,7 @@ final class ManagementRig {
     final bundle = utf8.encode(rigPluginSource('1.2.0'));
     return buildZip(
       await signedPackageEntries(
-        publisher,
+        bundled ? firstPartyKey : publisher,
         bundle: bundle,
         storedBundle: [...bundle]..[0] ^= 0x01,
         overrides: {
@@ -341,6 +356,20 @@ final class ManagementRig {
           e.path.substring(root.path.length),
   ];
 
+  /// [bytes] as the rig's install source for plugin [id] at [version]: a
+  /// package file, or on the bundled route the app build's bundled package.
+  InstallSource source(String id, List<int> bytes, {String version = '1.2.0'}) {
+    if (!bundled) return PackageBytesSource(bytes, name: '$id.golpo');
+    final copy = Uint8List.fromList(bytes);
+    return BundledPluginSource(
+      BundledPluginPackage(
+        id: id,
+        version: version,
+        open: () => Stream.value(Uint8List.fromList(copy)),
+      ),
+    );
+  }
+
   /// Installs plugin [id] (accepting the consent) and starts it.
   Future<InstalledPlugin> install(
     String id, {
@@ -348,9 +377,10 @@ final class ManagementRig {
     String api = '1.0',
   }) async {
     final outcome = await installer.install(
-      PackageBytesSource(
+      source(
+        id,
         await package(id, version: version, api: api),
-        name: '$id.golpo',
+        version: version,
       ),
       consent: (_) async => ConsentDecision.accept,
     );

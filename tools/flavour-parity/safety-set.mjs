@@ -44,10 +44,12 @@ export const HOST_FILES = {
     'test/services/storage_test.dart',
   ],
   'permissions and consent for bundled plugins': [
+    'test/install/bundled_route_management_test.dart',
     'test/install/bundled_seeding_test.dart',
     'test/install/bundled_test.dart',
     'test/install/signature_test.dart',
     'test/install/texts_consent_summary_test.dart',
+    'test/security/bundled_route_trust_test.dart',
   ],
   'spend confirmation': [
     'test/gateway/acquire_call_sites_test.dart',
@@ -77,11 +79,16 @@ export const APP_PATHS = [
   'test/bdd/features/plugin-management/consent_test.dart',
 ];
 
+/** The bundled-route versions (task 1.18) of the file-route safety tests, compared above. */
+const BUNDLED_MANAGEMENT = 'packages/golpo_plugin_host/test/install/bundled_route_management_test.dart';
+const BUNDLED_TRUST = 'packages/golpo_plugin_host/test/security/bundled_route_trust_test.dart';
+
 /**
  * What is deliberately not compared, each with its reason; printed by every run. `kind` says how it
  * is left out: a whole file or directory, or the tests or scenarios whose name matches `match`.
- * `sharedRoute: true` marks consent or trust coverage that exists only through a route the store
- * flavour removes; a follow-up task is to give it a version through the bundled route.
+ * `bundledVersion` names the compared file that proves, through the bundled route both flavours
+ * share (task 1.18, OPN-118), the properties of an entry that also exist in a store build; what the
+ * entry proves beyond that needs a route the store flavour removes and stays open-only.
  */
 export const EXCLUDED = [
   {
@@ -92,13 +99,17 @@ export const EXCLUDED = [
   {
     what: 'packages/golpo_plugin_host/test/install/{installer,update}_test.dart',
     reason: 'install and update consent, conflicts and recovery, all installed from a package file: ' +
-      'the file route is absent in store (SourceNotAllowed)',
-    sharedRoute: true,
+      'the file route is absent in store (SourceNotAllowed). Open-only beyond the bundled versions: the ' +
+      'unverified and unsigned trust levels, rotation statements, link update checks, stage-by-stage ' +
+      'cancellation, crash recovery and races of file installs',
+    bundledVersion: [BUNDLED_MANAGEMENT, BUNDLED_TRUST],
   },
   {
     what: 'packages/golpo_plugin_host/test/security/trust_pipeline_test.dart',
-    reason: 'signature, revocation and rollback checks driven through file installs (SourceNotAllowed in store)',
-    sharedRoute: true,
+    reason: 'signature, revocation and rollback checks driven through file installs (SourceNotAllowed in store). ' +
+      'Open-only beyond the bundled version: revocation by a third-party signing key, rotation statements, ' +
+      'permission escalation through link updates, and the store-safe declines of shared files and links',
+    bundledVersion: [BUNDLED_TRUST],
   },
   {
     what: 'packages/golpo_plugin_host/test/trust/trust_store_test.dart',
@@ -116,8 +127,11 @@ export const EXCLUDED = [
     what: '@domain plugin-management features other than "Bundled first-party plugins"',
     reason: 'install sources and consent, trust levels, revocation, removal, enable and disable, updates, ' +
       'same-id install, API version, link and repository installs: every scenario installs its plugin ' +
-      'from a file, link or repository (SourceNotAllowed or the step fails in store)',
-    sharedRoute: true,
+      'from a file, link or repository (SourceNotAllowed or the step fails in store). Their bundled ' +
+      'versions: enable and disable, removal, API version, invalid package, cancel, same-id and updates ' +
+      '(management file), revocation and removal through the host (trust file). Open-only: trust levels ' +
+      '(the unknown-key badge), link and repository installs, non-HTTPS links',
+    bundledVersion: [BUNDLED_MANAGEMENT, BUNDLED_TRUST],
   },
   {
     what: '@domain plugin-package "Unpacked package form"',
@@ -143,8 +157,10 @@ export const EXCLUDED = [
   })),
   {
     what: 'app consent_sheet_test.dart group "install from the file picker through the real host"',
-    reason: 'opens the consent sheet through the file picker route (SourceNotAllowed(file) in store)',
-    sharedRoute: true,
+    reason: 'opens the consent sheet through the file picker route (SourceNotAllowed(file) in store). Open-only: ' +
+      'a store build shows no install consent sheet through the real host (a bundled plugin installs without ' +
+      'one and the app declines a bundled update that needs approval, held as the trust file proves); the ' +
+      'sheet itself over a first-party request is compared in the other groups of this file',
     appNameExcluded: 'install from the file picker through the real host ',
   },
 ];

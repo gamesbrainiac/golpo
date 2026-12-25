@@ -114,12 +114,15 @@ Future<List<String>> pluginIdTables(LibraryDatabase db) async {
 
 /// Asserts that nothing exists for [pluginId]: no `plugins/<id>` entry (in
 /// any letter case), no `removals/<id>` marker, nothing in `staging/`, and
-/// no row with that plugin id in any `plugin_*` table.
+/// no row with that plugin id in any `plugin_*` table except the
+/// [retained] ones (removal keeps a bundled plugin's seeding marker, so it
+/// stays removed).
 Future<void> expectNoTraceOf(
   Directory root,
   LibraryDatabase db,
-  String pluginId,
-) async {
+  String pluginId, {
+  Set<String> retained = const {},
+}) async {
   final state = await InstallState.capture(root, db);
   final lower = 'plugins/${pluginId.toLowerCase()}';
   expect(
@@ -150,7 +153,7 @@ Future<void> expectNoTraceOf(
           variables: [Variable<String>(name)],
         )
         .getSingle();
-    if (keyed.read<int>('n') == 0) continue;
+    if (keyed.read<int>('n') == 0 || retained.contains(name)) continue;
     final n = await db
         .customSelect(
           'SELECT COUNT(*) AS n FROM "$name" WHERE plugin_id = ?',

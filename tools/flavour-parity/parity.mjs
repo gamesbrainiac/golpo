@@ -168,8 +168,11 @@ async function main() {
 
   console.log('\nSafety set (compared parts run once per flavour):');
   for (const [name, d] of Object.entries(PART_DESCRIPTIONS)) console.log(`  ${name}: ${d}`);
-  console.log('\nNot compared (each with its reason; [shared route] = needs a version through the bundled route):');
-  for (const e of EXCLUDED) console.log(`  ${e.sharedRoute ? '[shared route] ' : ''}${e.what}\n    ${e.reason}`);
+  console.log('\nNot compared (each with its reason, and the compared bundled-route version where one exists):');
+  for (const e of EXCLUDED) {
+    console.log(`  ${e.what}\n    ${e.reason}`);
+    if (e.bundledVersion) console.log(`    bundled-route version (compared): ${e.bundledVersion.join(', ')}`);
+  }
   console.log(`\nFlavour-specific tests (reviewed list): ${FLAVOUR_SPECIFIC.length ? '' : 'none'}`);
   for (const f of FLAVOUR_SPECIFIC) console.log(`  ${f.key}\n    store=${f.store} open=${f.open}: ${f.reason}`);
   console.log('\nCounts (total / passed / skipped / failed):');
