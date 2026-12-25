@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/player_ui_harness.dart' show releaseScreenReader;
 import '../support/chrome_harness.dart';
+import '../support/player_ui_harness.dart' show releaseScreenReader;
 
 /// Usage: a polite announcement states {'Chapter 7, The Letter'}
 ///

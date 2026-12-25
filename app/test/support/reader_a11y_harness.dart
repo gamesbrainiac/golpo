@@ -30,7 +30,7 @@ ReaderA11yScenario get readerA11y {
 /// Every semantics node of the screen, in traversal order.
 List<SemanticsData> readerSemantics(WidgetTester tester) => [
   for (final n in collectAllSemanticsNodesFrom(
-    tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!,
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
   ))
     n.getSemanticsData(),
 ];

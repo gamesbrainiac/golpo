@@ -17,8 +17,6 @@ import 'dart:io';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
-import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -62,10 +60,11 @@ List<TextChapter> _book(String imageDir) => [
   plainChapter(2, 6, title: 'The Storm'),
 ];
 
-Iterable<SemanticsNode> _nodes(WidgetTester tester) =>
-    collectAllSemanticsNodesFrom(
-      tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!,
-    );
+Iterable<SemanticsNode> _nodes(
+  WidgetTester tester,
+) => collectAllSemanticsNodesFrom(
+  tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+);
 
 List<SemanticsData> _data(WidgetTester tester) => [
   for (final n in _nodes(tester)) n.getSemanticsData(),
@@ -190,7 +189,7 @@ void main() {
     // the action on its container, because Flutter cannot merge link nodes.)
     expect(labels, contains(paragraphActionsSemanticLabel));
     // Using it opens the sheet.
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
       node.id,
       SemanticsAction.customAction,
       CustomSemanticsAction.getIdentifier(
@@ -229,10 +228,10 @@ void main() {
     final handle = tester.ensureSemantics();
     final rig = ChromeRig(
       FakeReaderSource([
-        TextChapter(
+        const TextChapter(
           id: 'c0',
           title: 'Arabic',
-          blocks: const [
+          blocks: [
             HeadingBlock(1, [TextRun('الفصل الأول')]),
             ParagraphBlock([TextRun('مرحبا بالعالم')]),
             ParagraphBlock([TextRun('فقرة ثانية')]),
