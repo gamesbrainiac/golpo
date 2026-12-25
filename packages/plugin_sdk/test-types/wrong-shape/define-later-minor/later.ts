@@ -1,5 +1,5 @@
 // A plugin that declares API 1.0 cannot use what the (pretend) 1.1 added: the error names the member and the minor.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.0', capabilities: ['search'] },

@@ -1,7 +1,7 @@
 // A sample search plugin. Replace the calls to books.example.org with your store's API and keep
 // the manifest, src/golpo-grants.d.ts and fixtures/ in step with what the plugin calls.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { BookDetails, BookItem, SearchPage } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { BookDetails, BookItem, SearchPage } from '@golpoaudio/plugin-sdk';
 
 const BASE_URL = 'https://books.example.org';
 

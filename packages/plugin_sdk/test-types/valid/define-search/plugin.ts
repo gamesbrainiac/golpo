@@ -1,7 +1,7 @@
 // A search plugin: search and getDetails are required, nothing else may be given. Without a network
 // permission host.fetch has no use, but host.storage, host.settings and host.log are there.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { BookDetails, SearchPage } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { BookDetails, SearchPage } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.0', capabilities: ['search'] },

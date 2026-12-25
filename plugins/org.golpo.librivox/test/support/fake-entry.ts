@@ -1,6 +1,6 @@
 // Test-only plugin entry: the real entry points, except that `getDownload` knows a fake TorBox provider (DBR-404).
 // Keep the declaration equal to src/index.ts.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import { getDetails } from '../../src/details.js';
 import { makeGetDownload } from '../../src/download.js';
 import { search } from '../../src/search.js';

@@ -1,6 +1,6 @@
 // The account capability: signIn, signOut, getAccount and acquire; host.auth needs permissions.signIn,
 // which needs the account capability.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 

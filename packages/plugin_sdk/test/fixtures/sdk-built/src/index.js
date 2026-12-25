@@ -1,5 +1,5 @@
 // TEST ONLY sample plugin source, built by `golpo-plugin build` into ../plugin.js (REF-107).
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import { describeBook, slug } from './books.js';
 
 const CATALOGUE = [

@@ -81,7 +81,7 @@ export function apiMinorWarnings(manifest: PluginManifest): string[] {
   if (declared.major !== HOST_API.major || declared.minor <= HOST_API.minor) return [];
   const text = formatApiVersion(declared);
   return [
-    `apiVersion ${text} is newer than the host API ${formatApiVersion(HOST_API)} this SDK targets: types for API version ${text} are unavailable; update @golpo/plugin-sdk`,
+    `apiVersion ${text} is newer than the host API ${formatApiVersion(HOST_API)} this SDK targets: types for API version ${text} are unavailable; update @golpoaudio/plugin-sdk`,
   ];
 }
 

@@ -1,5 +1,5 @@
 // texts declared together with search and source: the entry points of all three capabilities are required.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.0', capabilities: ['search', 'source', 'texts'], permissions: { network: ['books.example.org'] } },

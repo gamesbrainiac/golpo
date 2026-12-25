@@ -1,5 +1,5 @@
 // The account capability needs all four entry points (and a project that states network, secure storage and account).
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   {

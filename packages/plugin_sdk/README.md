@@ -1,4 +1,4 @@
-# @golpo/plugin-sdk
+# @golpoaudio/plugin-sdk
 
 Tools for writing Golpo plugins: types, a test harness and the `golpo-plugin` CLI.
 
@@ -40,7 +40,7 @@ network access and no `npm install`.
   with exclusive open, so `init` never overwrites or deletes anything.
 - `--capabilities` takes `search` only; the template is the only one so far.
 - Exit codes: 0 created, 1 refused (invalid id or name, non-empty directory, I/O error; nothing written), 2 usage.
-- The project refers to the SDK by its package name, `@golpo/plugin-sdk`, as a `devDependency`. The scripts call
+- The project refers to the SDK by its package name, `@golpoaudio/plugin-sdk`, as a `devDependency`. The scripts call
   `golpo-plugin` (from `node_modules/.bin`) and `tsconfig.json` has no `paths`, so the project holds no path of the machine
   that ran `init`. The SDK is not published to npm yet: install it from a package file with
   `npm install --save-dev <file>.tgz` (see `docs/plugins/guides/getting-started.md`).
@@ -168,7 +168,7 @@ declare global {
 ### `definePlugin` and the entry points (`types/entry-points.d.ts`)
 
 ```ts
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   {
@@ -252,9 +252,9 @@ API: it is the whole of the SDK that is in a plugin bundle.
 
 ### Which module a specifier names
 
-`@golpo/plugin-sdk` has `types` and a `default` condition: `dist/index.js`, the Node API (harness, CLI commands,
+`@golpoaudio/plugin-sdk` has `types` and a `default` condition: `dist/index.js`, the Node API (harness, CLI commands,
 bundler, `definePlugin` and `checkDeclaration`), for a Node `import` such as a test of your plugin that runs its
-source under Node. `@golpo/plugin-sdk/plugin` is `dist/plugin/index.js`, the `definePlugin` part alone. Plugin
+source under Node. `@golpoaudio/plugin-sdk/plugin` is `dist/plugin/index.js`, the `definePlugin` part alone. Plugin
 bundles never contain either: `golpo-plugin build` bundles `src/plugin/define-plugin.ts` for both specifiers (one copy),
 so the sandbox gets the real `definePlugin` and none of the Node code. The two specifiers have the same types.
 
@@ -369,7 +369,7 @@ SHA-256 of exactly those bytes. Exit codes: 0 built, 1 failed (nothing written),
   point to be an own data property of the global object holding a function. So the output is
   `"use strict";` plus an IIFE (no top-level `var`s) that ends by defining each named export of the entry
   module and each member of its `export default { ... }` object on `globalThis`
-  (`export default definePlugin(declaration, { search, getDetails })` works; `definePlugin` from `@golpo/plugin-sdk`
+  (`export default definePlugin(declaration, { search, getDetails })` works; `definePlugin` from `@golpoaudio/plugin-sdk`
   is the run-time module `src/plugin/define-plugin.ts` bundled in by `build`, so the SDK itself, which uses Node,
   is never bundled).
   A name exported twice, or one that already exists on `globalThis`, throws when the bundle loads.

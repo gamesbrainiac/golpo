@@ -9,7 +9,7 @@
     "sign:dev": "sh scripts/sign-dev.sh"
   },
   "devDependencies": {
-    "@golpo/plugin-sdk": "file:../../packages/plugin_sdk",
+    "@golpoaudio/plugin-sdk": "file:../../packages/plugin_sdk",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   }

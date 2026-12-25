@@ -1,7 +1,7 @@
 // search and source with a network permission: host.fetch is granted; a download descriptor with every
 // content key form.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { ContentKey, DownloadDescriptor } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { ContentKey, DownloadDescriptor } from '@golpoaudio/plugin-sdk';
 
 const sharedIv: ContentKey = { scheme: 'aes-256-ctr', key: 'a'.repeat(43) + '=', iv: 'b'.repeat(22) + '==' };
 const perFile: ContentKey = { scheme: 'aes-128-ctr', key: 'a'.repeat(22) + '==', perFile: true };

@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type Fixture, type HarnessEngine, loadFixtureDir, MockClock, MockHost, parseFixtureFile, PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type Fixture, type HarnessEngine, loadFixtureDir, MockClock, MockHost, parseFixtureFile, PluginFault } from '@golpoaudio/plugin-sdk';
 import { NETWORK_HOSTS } from '../src/hosts.js';
 import { base64ToBytes, infoHashOf, sha1Hex } from '../src/debrid/torrent.js';
 

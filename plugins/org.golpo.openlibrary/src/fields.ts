@@ -2,7 +2,7 @@
 // (text or `{ type, value }`), publisher, release date, language, and the cover address. Absent fields are left
 // out of the candidate (never `null`), as the host document allows. Open Library names no series in these
 // records, so `series` is never set.
-import type { MetadataCandidate } from '@golpo/plugin-sdk/entry-points';
+import type { MetadataCandidate } from '@golpoaudio/plugin-sdk/entry-points';
 
 /** The optional candidate fields this module fills. */
 export type CandidateFields = Partial<Pick<MetadataCandidate, 'description' | 'publisher' | 'releaseDate' | 'language' | 'coverUrl'>>;

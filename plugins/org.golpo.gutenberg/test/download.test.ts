@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type HarnessEngine, MockHost, PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type HarnessEngine, MockHost, PluginFault } from '@golpoaudio/plugin-sdk';
 import { CONTACT } from '../src/contact';
 import { PLUGIN_VERSION } from '../src/download';
 

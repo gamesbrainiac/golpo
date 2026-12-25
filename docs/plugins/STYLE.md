@@ -52,7 +52,7 @@ Attributes follow the mark as `key=value`. Write a value that has spaces in doub
 - `entry=search` (run only) names the entry point the page calls. It is required.
 - `fixtures=../fixtures/search` (run only) names a folder of `host.fetch` answers. Paths are relative to the page and stay inside the repository. The network is never used: a request with no fixture fails the sample.
 
-Each sample compiles as its own module, with strict settings and only the ES2022 library. The `@golpo/plugin-sdk` imports resolve to the SDK's types.
+Each sample compiles as its own module, with strict settings and only the ES2022 library. The `@golpoaudio/plugin-sdk` imports resolve to the SDK's types.
 
 ### How a run sample states its call and result
 

@@ -1,6 +1,6 @@
 // `search`: title and author queries against the LibriVox audiobooks feed, with an opaque paging token.
-import type { BookItem, SearchPage } from '@golpo/plugin-sdk/contracts';
-import type { PageToken, SearchQuery } from '@golpo/plugin-sdk/entry-points';
+import type { BookItem, SearchPage } from '@golpoaudio/plugin-sdk/contracts';
+import type { PageToken, SearchQuery } from '@golpoaudio/plugin-sdk/entry-points';
 import { type Answer, Client } from './client.js';
 import { isUnfinished, toItem } from './records.js';
 import { encodeQueryValue } from './text.js';

@@ -1,6 +1,6 @@
 // A plugin whose manifest grants nothing extra: ungranted members, members that do not exist in host
 // API 1.0, read-only members, and values that are not JSON.
-import type { PluginError } from '@golpo/plugin-sdk';
+import type { PluginError } from '@golpoaudio/plugin-sdk';
 
 export async function ungranted(): Promise<void> {
   // @wrong: network domain

@@ -1,8 +1,8 @@
 // The Open Library reference plugin. `lookupMetadata` does the ISBN lookup (REF-303) and the title and author
 // lookup (REF-304); REF-305 added candidate fields and covers, REF-306 the client (errors, request cap, offline cache).
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { MetadataCandidate, MetadataQuery } from '@golpo/plugin-sdk/entry-points';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { MetadataCandidate, MetadataQuery } from '@golpoaudio/plugin-sdk/entry-points';
 import { Client } from './client.js';
 import { lookupByIsbn } from './isbn.js';
 import { lookupByText } from './text.js';

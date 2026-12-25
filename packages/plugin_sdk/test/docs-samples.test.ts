@@ -349,7 +349,7 @@ describe('the marks', () => {
     const docs = repo({
       'i.md': page(
         [
-          fence('ts illustrative', 'import { definePlugin } from "@golpo/plugin-sdk";'),
+          fence('ts illustrative', 'import { definePlugin } from "@golpoaudio/plugin-sdk";'),
           fence('ts illustrative', 'const r = host.log.info("x");'),
           fence('ts illustrative', '// definePlugin is mentioned in a comment only\nconst query = 1;'),
         ].join('\n'),

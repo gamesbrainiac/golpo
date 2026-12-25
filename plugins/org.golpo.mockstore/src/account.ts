@@ -10,7 +10,7 @@
 import { STORAGE_KEYS, STORE_ORIGIN } from './keys.js';
 import { throwOnFault, unusable } from './status.js';
 import { authorisedFetch } from './tokens.js';
-import type { AccountSummary } from '@golpo/plugin-sdk';
+import type { AccountSummary } from '@golpoaudio/plugin-sdk';
 
 const MAX_NAME_CODE_POINTS = 200;
 

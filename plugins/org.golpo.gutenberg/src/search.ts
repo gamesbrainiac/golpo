@@ -1,6 +1,6 @@
 // Search over the frozen catalogue index (design D13, task 4.8). Pure: no request and no storage use.
 // The index is split into rows and folded search keys on the first search after a load and kept in module scope.
-import type { TextFormatOffer, TextItem, TextSearchPage } from '@golpo/plugin-sdk/contracts';
+import type { TextFormatOffer, TextItem, TextSearchPage } from '@golpoaudio/plugin-sdk/contracts';
 import { CATALOGUE } from './catalogue/index.generated';
 
 export const PAGE_SIZE = 25;

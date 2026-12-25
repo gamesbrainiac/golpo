@@ -1,9 +1,9 @@
 // Project Gutenberg, a demonstration `texts` plugin (design D13). `searchTexts` searches the frozen index (4.8);
 // `getTextDownload` builds one file descriptor from the same index (4.9): no request, no storage.
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { TextDownloadDescriptor, TextFormat, TextSearchPage } from '@golpo/plugin-sdk/contracts';
-import type { ItemId, PageToken, TextSearchQuery } from '@golpo/plugin-sdk/entry-points';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { TextDownloadDescriptor, TextFormat, TextSearchPage } from '@golpoaudio/plugin-sdk/contracts';
+import type { ItemId, PageToken, TextSearchQuery } from '@golpoaudio/plugin-sdk/entry-points';
 import { CONTACT } from './contact';
 import { downloadFile } from './download';
 import { hasEbook, searchIndex } from './search';

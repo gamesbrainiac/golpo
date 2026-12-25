@@ -1,5 +1,5 @@
 // A search-only plugin: the entry points of every other capability are compile errors that name it.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export const a = definePlugin(
   { apiVersion: '1.0', capabilities: ['search'] },

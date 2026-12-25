@@ -15,7 +15,7 @@ import { availabilityOf, ownedIds, query, signedIn } from './availability.js';
 import { STORE_ORIGIN } from './keys.js';
 import { marketplace } from './settings.js';
 import { throwOnFault, unusable } from './status.js';
-import type { BookItem, PageToken, SearchPage, SearchQuery } from '@golpo/plugin-sdk';
+import type { BookItem, PageToken, SearchPage, SearchQuery } from '@golpoaudio/plugin-sdk';
 
 interface StoreTitle {
   id?: unknown;

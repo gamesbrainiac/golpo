@@ -11,7 +11,7 @@
 // It never puts the key, a link, a request URL or account details in a message or a log entry, never logs a request
 // URL or body, never caches, and sends the key only to `apiHost` (the context refuses an Authorization header to any
 // other host) through `ctx.fetch`, which counts toward the cap of 8 and is outside `Client`'s response cache.
-import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
+import type { FetchOptions, FetchResponse, JsonValue } from '@golpoaudio/plugin-sdk/host';
 
 export type ProviderId = 'torbox' | 'premiumize';
 

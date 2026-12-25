@@ -47,8 +47,8 @@ export interface BundleResult {
  * The specifiers a plugin imports `definePlugin` from. The root name is what the types and the docs use; the
  * `/plugin` subpath is the same module for code that wants to say it needs only the run-time part.
  */
-export const SDK_MODULE = '@golpo/plugin-sdk';
-export const SDK_PLUGIN_MODULE = '@golpo/plugin-sdk/plugin';
+export const SDK_MODULE = '@golpoaudio/plugin-sdk';
+export const SDK_PLUGIN_MODULE = '@golpoaudio/plugin-sdk/plugin';
 
 /**
  * The run-time module behind those specifiers: `src/plugin/define-plugin.ts` of this package (its compiled
@@ -136,7 +136,7 @@ export async function bundlePlugin(options: BundleOptions): Promise<BundleResult
     name: 'golpo-plugin-build',
     setup(b) {
       // Both specifiers are one module (one copy in the bundle).
-      b.onResolve({ filter: /^@golpo\/plugin-sdk(\/plugin)?$/ }, () => ({ path: SDK_MODULE, namespace: 'golpo-sdk' }));
+      b.onResolve({ filter: /^@golpoaudio\/plugin-sdk(\/plugin)?$/ }, () => ({ path: SDK_MODULE, namespace: 'golpo-sdk' }));
       b.onLoad({ filter: /.*/, namespace: 'golpo-sdk' }, async () => {
         const file = sdkRuntimeFile();
         return { contents: await readFile(file, 'utf8'), loader: extname(file) === '.ts' ? 'ts' : 'js', resolveDir: projectDir };

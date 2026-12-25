@@ -62,11 +62,11 @@ const baseOptions = {
   isolatedModules: true,
   verbatimModuleSyntax: true,
   paths: {
-    '@golpo/plugin-sdk': [join(typesDir, 'index.d.ts')],
-    '@golpo/plugin-sdk/host': [join(typesDir, 'host.d.ts')],
-    '@golpo/plugin-sdk/contracts': [join(typesDir, 'contracts.d.ts')],
-    '@golpo/plugin-sdk/entry-points': [join(typesDir, 'entry-points.d.ts')],
-    '@golpo/plugin-sdk/plugin': [join(typesDir, 'index.d.ts')],
+    '@golpoaudio/plugin-sdk': [join(typesDir, 'index.d.ts')],
+    '@golpoaudio/plugin-sdk/host': [join(typesDir, 'host.d.ts')],
+    '@golpoaudio/plugin-sdk/contracts': [join(typesDir, 'contracts.d.ts')],
+    '@golpoaudio/plugin-sdk/entry-points': [join(typesDir, 'entry-points.d.ts')],
+    '@golpoaudio/plugin-sdk/plugin': [join(typesDir, 'index.d.ts')],
   },
 };
 

@@ -1,8 +1,8 @@
 // The worked example of the account guide: sign in to a sample shop, read the credits and spend one credit.
 // Tokens live only in secure storage. Every request after sign-in goes through `authorisedFetch`, which refreshes the
 // access token when it is old, and sends a request again once at most.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { AccountSummary, AcquireResult } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { AccountSummary, AcquireResult } from '@golpoaudio/plugin-sdk';
 
 const ORIGIN = 'https://shop.example.org';
 const CLIENT_ID = 'org.example.account';

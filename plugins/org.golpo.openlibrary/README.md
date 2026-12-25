@@ -39,4 +39,4 @@ npm run sign:dev                            # builds, signs and packs with the d
 scratch copy, so the committed `manifest.json` keeps its empty bundle hash.
 
 The SDK is linked with a relative `file:` path (`../../packages/plugin_sdk`), so the project has no absolute
-paths. `tsconfig.json` maps `@golpo/plugin-sdk` to the same SDK directory for editors.
+paths. `tsconfig.json` maps `@golpoaudio/plugin-sdk` to the same SDK directory for editors.

@@ -1,5 +1,5 @@
 // A declared capability needs every one of its entry points.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 // @wrong: Property 'getDetails' is missing
 export const a = definePlugin({ apiVersion: '1.0', capabilities: ['search'] }, {

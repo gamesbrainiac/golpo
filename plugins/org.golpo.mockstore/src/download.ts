@@ -23,7 +23,7 @@ import { STORE_ORIGIN } from './keys.js';
 import { marketplace, quality } from './settings.js';
 import { throwOnFault, unusable } from './status.js';
 import { authorisedFetch } from './tokens.js';
-import type { Chapter, DownloadDescriptor } from '@golpo/plugin-sdk';
+import type { Chapter, DownloadDescriptor } from '@golpoaudio/plugin-sdk';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 const MAX_FILE_BYTES = 68719476736;

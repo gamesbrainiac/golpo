@@ -172,8 +172,8 @@ Each item lists all three formats, with a label for the user. The label of the E
 Gutenberg's search never leaves the sandbox. A plugin for a live catalogue differs in how it finds items, not in what it returns. This sample keeps a short shelf in memory and shows the search page shape and the paging token. The page runs it on the SDK harness. It calls `searchTexts` for the words `the` on the first page. A page holds two items, so the answer has a `nextPage`:
 
 ```ts run capabilities=texts entry=searchTexts
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { TextItem } from '@golpo/plugin-sdk/contracts';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { TextItem } from '@golpoaudio/plugin-sdk/contracts';
 
 const PAGE_SIZE = 2;
 
@@ -234,8 +234,8 @@ export default definePlugin(
 The next sample is the other entry point. It offers a text in `epub` and `txt` only. The page runs it with the format `mobi`, which the text does not offer. The plugin throws the error that the next section describes:
 
 ```ts run capabilities=texts network=texts.example.org entry=getTextDownload
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { TextFormat } from '@golpo/plugin-sdk/contracts';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { TextFormat } from '@golpoaudio/plugin-sdk/contracts';
 
 const OFFERED: Readonly<Record<string, readonly TextFormat[]>> = { 'moby-dick': ['epub', 'txt'] };
 

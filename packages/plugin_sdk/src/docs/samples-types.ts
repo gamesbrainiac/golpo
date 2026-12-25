@@ -2,7 +2,7 @@
 //
 // Every sample is a module of its own (`export {}` is added, so two samples may declare the same name), compiled
 // strictly with only the ES2022 library (the sandbox has no DOM and no Node) and the SDK's `types/` through the
-// `@golpo/plugin-sdk` specifiers. The declaration the manifest makes (`GolpoHostGrants`) is a generated file from the
+// `@golpoaudio/plugin-sdk` specifiers. The declaration the manifest makes (`GolpoHostGrants`) is a generated file from the
 // sample's context; samples with the same context share one program, so the standard library is read once.
 // Positions are mapped back to the sample's lines: the hidden preamble sits before the code and its lines count.
 import { existsSync } from 'node:fs';
@@ -51,11 +51,11 @@ const options: ts.CompilerOptions = {
   isolatedModules: true,
   verbatimModuleSyntax: true,
   paths: {
-    '@golpo/plugin-sdk': [join(typesDir, 'index.d.ts')],
-    '@golpo/plugin-sdk/host': [join(typesDir, 'host.d.ts')],
-    '@golpo/plugin-sdk/contracts': [join(typesDir, 'contracts.d.ts')],
-    '@golpo/plugin-sdk/entry-points': [join(typesDir, 'entry-points.d.ts')],
-    '@golpo/plugin-sdk/plugin': [join(typesDir, 'index.d.ts')],
+    '@golpoaudio/plugin-sdk': [join(typesDir, 'index.d.ts')],
+    '@golpoaudio/plugin-sdk/host': [join(typesDir, 'host.d.ts')],
+    '@golpoaudio/plugin-sdk/contracts': [join(typesDir, 'contracts.d.ts')],
+    '@golpoaudio/plugin-sdk/entry-points': [join(typesDir, 'entry-points.d.ts')],
+    '@golpoaudio/plugin-sdk/plugin': [join(typesDir, 'index.d.ts')],
   },
 };
 

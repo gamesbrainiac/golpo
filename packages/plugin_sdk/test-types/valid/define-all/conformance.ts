@@ -1,7 +1,7 @@
 // (Task 1.4: the same plugin, now declared with definePlugin; every entry point is checked against its signature.)
 // The conformance plugin (packages/golpo_plugin_host/test/fixtures/conformance/plugin.js) translated to
 // TypeScript: every host member and every data shape the way a plugin author uses them.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import type {
   AccountSummary,
   AcquireResult,
@@ -17,7 +17,7 @@ import type {
   TextDownloadDescriptor,
   TextFormat,
   TextSearchPage,
-} from '@golpo/plugin-sdk';
+} from '@golpoaudio/plugin-sdk';
 
 const API = 'https://api.example.org/v1';
 const USER_AGENT = 'GolpoConformance/1.0 (TEST ONLY; +https://example.org/contact)';

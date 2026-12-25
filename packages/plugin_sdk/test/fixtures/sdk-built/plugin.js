@@ -12,7 +12,7 @@
     default: () => src_default
   });
 
-  // golpo-sdk:@golpo/plugin-sdk
+  // golpo-sdk:@golpoaudio/plugin-sdk
   var CAPABILITY_ENTRY_POINTS = Object.freeze({
     search: Object.freeze(["search", "getDetails"]),
     source: Object.freeze(["getDownload"]),

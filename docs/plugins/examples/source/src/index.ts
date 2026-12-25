@@ -1,7 +1,7 @@
 // The worked example of the source guide: a source plugin for a sample store whose files are encrypted. It maps the
 // store's licence of an owned title to the host's download descriptor. It never downloads or decrypts a file.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { Chapter, DownloadDescriptor, DownloadFile } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { Chapter, DownloadDescriptor, DownloadFile } from '@golpoaudio/plugin-sdk';
 
 const SHOP = 'https://shop.example.org';
 const CDN = 'https://cdn.example.org/';

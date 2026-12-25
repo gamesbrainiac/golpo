@@ -1,5 +1,5 @@
 // progress-sync (and metadata), with a manifest that has permissions.secureStorage: false.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.0', capabilities: ['progress-sync', 'metadata'], permissions: { secureStorage: false } },

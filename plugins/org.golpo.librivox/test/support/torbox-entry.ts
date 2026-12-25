@@ -1,7 +1,7 @@
 // Test-only plugin entry (DBR-405): runs one method of the real TorBox provider per `getDownload` call, through the
 // real `host.fetch`, so test/torbox.test.ts can drive it on the fixtures. `id` is a JSON text `{ op, args }`; the answer
 // is `{ ok, value }` or `{ ok: false, code, message, retryAfterSeconds }`. Not shipped: nothing imports this file.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import type { DebridProvider, ProviderContext } from '../../src/debrid/provider.js';
 import { torboxFactory } from '../../src/debrid/torbox.js';
 

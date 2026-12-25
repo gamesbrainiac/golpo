@@ -9,7 +9,7 @@
 // Offline fallback: an entry is served whenever it is under 10 minutes old, before any request is made, so a
 // device that is offline gets the cached answer of a recent request and `network` reason `offline` (from the host)
 // otherwise. Entries older than 10 minutes are never served.
-import type { JsonValue } from '@golpo/plugin-sdk/host';
+import type { JsonValue } from '@golpoaudio/plugin-sdk/host';
 
 export const CACHE_TTL_MS = 10 * 60 * 1000;
 export const MAX_REQUESTS_PER_CALL = 3;

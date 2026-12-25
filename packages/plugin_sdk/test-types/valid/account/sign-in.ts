@@ -1,5 +1,5 @@
 // host.auth is granted by the account capability.
-import type { SignInCookie, SignInResult } from '@golpo/plugin-sdk';
+import type { SignInCookie, SignInResult } from '@golpoaudio/plugin-sdk';
 
 function query(params: Record<string, string>): string {
   return Object.keys(params)

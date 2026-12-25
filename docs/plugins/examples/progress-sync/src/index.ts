@@ -1,7 +1,7 @@
 // The worked example of the progress-sync guide: reading positions kept with a sample sync service. Each call makes one
 // request. The service has no sign-in: a service that needs one is the case of the `account` capability.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { ProgressEntry, PushProgressResult } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { ProgressEntry, PushProgressResult } from '@golpoaudio/plugin-sdk';
 
 const BASE_URL = 'https://sync.example.org/v1/progress';
 

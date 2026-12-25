@@ -153,7 +153,7 @@ export async function readAccountAfterExpiry(): Promise<unknown> {
 The sample searches for `dracula` with no account. It maps the store's answer to the item shape and sets the availability from the store's `creditEligible` flag. The store has no price, and the sample reports none:
 
 ```ts run network=mock-store.golpo.test entry=search fixtures=../../../plugins/org.golpo.mockstore/fixtures
-import type { SearchPage, SearchQuery } from '@golpo/plugin-sdk';
+import type { SearchPage, SearchQuery } from '@golpoaudio/plugin-sdk';
 
 interface StoreTitle {
   id: string;

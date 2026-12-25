@@ -1,6 +1,6 @@
 // A plugin whose manifest grants nothing extra (no network, no secure storage, no account) still has
 // apiVersion, PluginError, log, storage, settings and crypto.
-import type { JsonValue, PluginError, SettingValue } from '@golpo/plugin-sdk';
+import type { JsonValue, PluginError, SettingValue } from '@golpoaudio/plugin-sdk';
 
 type SearchRecord = { text: string; page: string | null; count: number };
 

@@ -1,5 +1,5 @@
 // TEST ONLY: with `apiVersion: '1.1'` (a pretend minor, added by pretend-minor.d.ts) the new members exist.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.1', capabilities: ['search'] },

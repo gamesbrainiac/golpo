@@ -1,7 +1,7 @@
 // The Host<G> type can be used without the global: libraries and helpers take a host parameter.
-import type { Host, HostAuth, HostFetch, NotGranted } from '@golpo/plugin-sdk';
-import type { JsonValue } from '@golpo/plugin-sdk/host';
-import type { SearchPage } from '@golpo/plugin-sdk/contracts';
+import type { Host, HostAuth, HostFetch, NotGranted } from '@golpoaudio/plugin-sdk';
+import type { JsonValue } from '@golpoaudio/plugin-sdk/host';
+import type { SearchPage } from '@golpoaudio/plugin-sdk/contracts';
 
 type Searchable = Host<{ network: true }>;
 

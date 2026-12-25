@@ -1,7 +1,7 @@
 // Test-only plugin entry (DBR-408): the real entry points, except that the TorBox route uses the key-probing provider
 // of test/support/probe-provider.ts.
 // Keep the declaration equal to src/index.ts.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import { getDetails } from '../../src/details.js';
 import { makeGetDownload } from '../../src/download.js';
 import { search } from '../../src/search.js';

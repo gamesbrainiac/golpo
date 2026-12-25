@@ -1,5 +1,5 @@
 // host.fetch is granted because the manifest lists a network domain.
-import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk';
+import type { FetchOptions, FetchResponse, JsonValue } from '@golpoaudio/plugin-sdk';
 
 const API = 'https://api.example.org/v1';
 const USER_AGENT = 'GolpoExample/1.0 (+https://example.org/contact)';

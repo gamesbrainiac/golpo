@@ -1,8 +1,8 @@
 // The worked example of the metadata guide: a metadata plugin for a sample catalogue, modelled on the Open Library
 // plugin. It makes at most 2 requests per call and keeps answers for 24 hours.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { MetadataCandidate } from '@golpo/plugin-sdk';
-import type { MetadataQuery } from '@golpo/plugin-sdk/entry-points';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { MetadataCandidate } from '@golpoaudio/plugin-sdk';
+import type { MetadataQuery } from '@golpoaudio/plugin-sdk/entry-points';
 
 const BASE_URL = 'https://catalogue.example.org';
 const COVER_URL = 'https://covers.example.org';
