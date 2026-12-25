@@ -660,6 +660,12 @@ agents:
   opn-209: { model: sonnet, role: builder }
   ply-412: { model: haiku, role: builder }
   dbr-705: { model: sonnet, role: builder }
+  lib-215: { model: sonnet, role: builder }
+  ply-309: { model: sonnet, role: builder }
+  srd-301: { model: sonnet, role: builder }
+  txt-326: { model: sonnet, role: builder }
+  fnd-715: { model: sonnet, role: builder }
+  dbr-703: { model: sonnet, role: builder }
 ---
 
 # Golpo
