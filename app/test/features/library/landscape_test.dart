@@ -19,7 +19,6 @@ import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/selection/bulk_actions.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
-import 'package:golpo/shell/golpo_navigation_rail.dart';
 import 'package:golpo/shell/shell_layout.dart';
 import 'package:material_ui/material_ui.dart';
 
