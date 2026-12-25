@@ -8,13 +8,19 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Channel `me.nafiulis.golpo/install_source` (open flavour, task 1.8), method `installer`:
- * the package name that installed this app, or null when the platform does not say. Only
- * the open edition's About asks. The store flavour's copy of this class registers nothing.
+ * the package name that installed this app, or null when the platform does not say; method
+ * `abis`: the device's supported ABIs, most preferred first (the update check picks the APK).
+ * Only the open edition's About and update check ask. The store flavour's copy of this class registers nothing.
  */
 class InstallSourceChannel private constructor(private val context: Context) :
     MethodChannel.MethodCallHandler {
     @Suppress("DEPRECATION")
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "abis") {
+            // Build.SUPPORTED_ABIS, most preferred first (task 2.9: picks the update APK).
+            result.success(Build.SUPPORTED_ABIS.toList())
+            return
+        }
         if (call.method != "installer") {
             result.notImplemented()
             return

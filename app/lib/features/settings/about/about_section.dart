@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/settings/about/about_text.dart';
 import 'package:golpo/features/settings/about/install_source_lines.dart';
 import 'package:golpo/features/settings/app_info.dart';
+import 'package:golpo/features/updates/update_check_policy.dart';
+import 'package:golpo/features/updates/update_rows.dart';
 import 'package:golpo/flavour/flavour.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,6 +89,11 @@ class AboutSection extends ConsumerWidget {
           ),
         if (flavour == Flavour.open)
           OpenInstallSourceLines(platform: platform ?? defaultTargetPlatform),
+        // Update controls: open edition only, and compiled out of store builds.
+        if (updateChecksCompiledIn &&
+            flavour == Flavour.open &&
+            (platform ?? defaultTargetPlatform) == TargetPlatform.android)
+          const UpdateRows(),
         Semantics(
           button: true,
           label: 'Open-source licences',

@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/audio_output/output_announcer.dart';
 import 'package:golpo/features/player/mini_player.dart';
+import 'package:golpo/features/updates/update_banner.dart';
+import 'package:golpo/features/updates/update_check_policy.dart';
 import 'package:golpo/shell/golpo_navigation_bar.dart';
 import 'package:golpo/shell/golpo_navigation_rail.dart';
 import 'package:golpo/shell/shell_layout.dart';
@@ -65,6 +67,8 @@ class AppShell extends StatelessWidget {
                 child: Column(
                   children: [
                     Expanded(child: navigationShell),
+                    // Open edition only; compiled out of store builds.
+                    if (updateChecksCompiledIn) const UpdateBanner(),
                     const OutputChangeAnnouncer(child: MiniPlayer()),
                   ],
                 ),

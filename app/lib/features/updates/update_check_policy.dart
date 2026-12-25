@@ -80,3 +80,29 @@ abstract final class UpdateCheckKeys {
   /// as rate limited without a request.
   static const notBefore = 'updates.not_before_ms';
 }
+
+/// Settings keys of the open edition's update controls (task 2.9). Both start
+/// with `updates.`, so a library backup leaves them out like the keys above.
+abstract final class UpdateControlKeys {
+  /// `true` or `false`: the "Check for updates" switch. Unset means on.
+  static const enabled = 'updates.enabled';
+
+  /// The tag of the release whose banner the user dismissed.
+  static const dismissed = 'updates.dismissed_tag';
+}
+
+/// Longest notes summary the banner shows, in characters.
+const int updateNotesSummaryMaxChars = 140;
+
+/// Most lines of the release notes the banner summary takes.
+const int updateNotesSummaryMaxLines = 2;
+
+/// The only asset host of a download: the releases page host (a download
+/// address is `https://github.com/<repo>/releases/download/<tag>/<asset>`).
+const String updateDownloadHost = releasesPageHost;
+
+/// The ABIs a release has an APK for besides the universal one.
+const List<String> updateAbis = ['arm64-v8a', 'armeabi-v7a', 'x86_64'];
+
+/// The ABI name of the APK that runs everywhere.
+const String updateUniversalAbi = 'universal';

@@ -108,6 +108,14 @@ Built today:
 - Application id and launcher label on Android (table above).
 - Settings, About names the edition ("Store edition" or "Open edition"), shows the version and build number, and in the
   open edition adds "Plugins can be installed from links."
+- Update controls, open edition on Android only (compiled out of the store build, which has no update code path and
+  makes no update request): a banner above the mini player when a newer stable version is known ("Version 1.5.0 is
+  available", a short notes summary, **Download**, dismissible for that version), and in About the **Check for
+  updates** switch (on by default; off means no request at all, also after a restart), the status ("Up to date",
+  "Version 1.5.0 available", "Could not check right now"), when the last request was sent, and **Check now**.
+  **Download** opens the APK for the device's first supported ABI (`arm64-v8a`, `armeabi-v7a`, `x86_64`, else the
+  universal one) at `https://github.com/<releases repository>/releases/download/<tag>/golpo-open-<version>-<abi>.apk`
+  in the system browser. The app downloads and installs nothing itself.
 - The Backup section of Settings says the two editions keep separate libraries and that a backup is how to move
   between them. The store build's text names no download channel.
 
@@ -117,7 +125,7 @@ capability-gated host API, the unverified-plugin warning and the confirmation be
 **Planned, not built** (tasks of `add-open-distribution`):
 
 - an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
-- About showing where the open edition was installed from and how it updates, and the in-app update check;
+- About showing where the open edition was installed from and how it updates;
 - iOS bundle ids, schemes and the Live Activity extension id of the open edition (task 1.5);
 - the artefact guard that scans builds for open-only code and for the releases repository address, and the build matrix
   that runs both flavours on every pull request;
