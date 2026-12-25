@@ -120,19 +120,6 @@ final _surfaces = <_Surface>[
   ),
 ];
 
-/// Drops the layout errors of the placeholder screen under the player: the
-/// Library at 200 percent text in a 320 point window overflows by itself
-/// (not the surface under test, and not changed here); every other error
-/// still reaches the test.
-void _ignoreShellScreenOverflow() {
-  final original = FlutterError.onError;
-  FlutterError.onError = (details) {
-    if (details.toString().contains('placeholder_screen.dart')) return;
-    original?.call(details);
-  };
-  addTearDown(() => FlutterError.onError = original);
-}
-
 void _setWindow(
   WidgetTester tester,
   Size size, {
@@ -146,14 +133,7 @@ void _setWindow(
     ..cutout = cutout
     ..textScale = scale;
   applyDevice(tester);
-  if (!_guarded) {
-    _guarded = true;
-    _ignoreShellScreenOverflow();
-    addTearDown(() => _guarded = false);
-  }
 }
-
-bool _guarded = false;
 
 Future<void> _resize(WidgetTester tester, Size size) async {
   _setWindow(tester, size, scale: device.textScale);

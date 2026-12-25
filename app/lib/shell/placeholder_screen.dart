@@ -30,38 +30,59 @@ class PlaceholderScreen extends StatelessWidget {
   final bool showTitle;
   final List<Widget> children;
 
+  /// The least height, at 100 percent text, that the header and the fixed
+  /// rows above the body leave room for (the body takes the rest). The
+  /// layout never gets less than this scaled by the user's text size: a
+  /// shorter window (a phone on its side with the mini player) scrolls the
+  /// whole screen instead of overflowing. The body keeps a bounded height
+  /// either way, so a list in it stays lazy and scrolls by itself.
+  static const double minHeight = 140;
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (showTitle)
-              Row(
-                children: [
-                  ?leading,
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        maxLines: titleMaxLines,
-                        overflow: titleMaxLines == null
-                            ? null
-                            : TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                    ),
-                  ),
-                  ?trailing,
-                ],
-              ),
-            ...children,
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final column = _column(context);
+            final floor = MediaQuery.textScalerOf(context).scale(minHeight);
+            if (constraints.maxHeight >= floor) return column;
+            return SingleChildScrollView(
+              child: SizedBox(height: floor, child: column),
+            );
+          },
         ),
       ),
+    );
+  }
+
+  Widget _column(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (showTitle)
+          Row(
+            children: [
+              ?leading,
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    maxLines: titleMaxLines,
+                    overflow: titleMaxLines == null
+                        ? null
+                        : TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ...children,
+      ],
     );
   }
 }
