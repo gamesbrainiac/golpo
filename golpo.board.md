@@ -616,6 +616,7 @@ agents:
   ref-415: { model: opus, role: builder }
   opn-115: { model: sonnet, role: builder }
   opn-208: { model: opus, role: builder }
+  fnd-210: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -952,17 +953,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-210 Add `tools/docs-check/` that extracts and runs the fenced shell blocks of a document marked `<!-- docs-check -->` and expose it as `make docs-check`
-status: backlog
+status: doing
+agent: fnd-210
+lease: 2026-12-25T05:11:44Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, bdd harness and traceability
+updated: 2026-12-25T04:26:44Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.10. Model tier: haiku.
 
 Acceptance:
 - [ ] `npm --prefix tools test -- docs-check` passes for a passing, failing and unmarked fixture document
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T04:26:27Z fnd-210: claimed
+- 2026-12-25T04:26:44Z fnd-210: heartbeat
 
 ### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
 status: backlog
@@ -14546,20 +14554,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
-status: doing
+status: done
 agent: opn-109
-lease: 2026-12-25T04:42:27Z
 depends: OPN-102, PLG-608, PLG-406
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T03:57:27Z
+updated: 2026-12-25T04:27:01Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make bdd` shows the parity scenarios green with `--dart-define=GOLPO_FLAVOUR=store` and with `open`
-- [ ] `make check` passes
+- [x] `make bdd` shows the parity scenarios green with `--dart-define=GOLPO_FLAVOUR=store` and with `open`
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T00:30:57Z opn-109: claimed
@@ -14571,6 +14578,10 @@ Log:
 - 2026-12-25T03:30:32Z opn-109: heartbeat
 - 2026-12-25T03:41:52Z opn-109: heartbeat
 - 2026-12-25T03:57:27Z opn-109: heartbeat
+- 2026-12-25T04:27:00Z opn-109: checked acceptance item 1
+- 2026-12-25T04:27:01Z opn-109: checked acceptance item 2
+- 2026-12-25T04:27:01Z opn-109: make flavour-parity PASS (store 248 s, open 164 s, 412 s total); gate-2 five PASS; commits ca31e08d + merge 8ce24e39
+- 2026-12-25T04:27:01Z opn-109: done
 
 ### OPN-110 Add a test restoring a library backup exported by the store flavour in the open flavour, asserting that secrets are absent and newer-version backups are refused
 status: done
