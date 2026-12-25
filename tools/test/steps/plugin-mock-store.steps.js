@@ -118,10 +118,14 @@ Then(/^both accept it with capabilities search, source and account and secure st
 
 When(/^a release build lists bundled plugins$/, function () {
   const s = ms(this);
-  // Provisional (REF-515 fixes it here): `make bundle-plugins RELEASE=1 OUT=<dir>` writes the release bundle set to OUT.
+  // `make bundle-plugins RELEASE=1` with GOLPO_BUNDLE_OUT_DIR (tools/bundle-plugins.sh) writes the release bundle set to a scratch folder.
   s.out = join(this.repoDir, 'release-bundles');
   mkdirSync(s.out, { recursive: true });
-  s.bundled = spawnSync('make', ['bundle-plugins', 'RELEASE=1', `OUT=${s.out}`], { cwd: repoRoot, encoding: 'utf8' });
+  s.bundled = spawnSync('make', ['bundle-plugins', 'RELEASE=1'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    env: { ...process.env, GOLPO_BUNDLE_OUT_DIR: s.out },
+  });
 });
 
 Then(/^the mock store plugin is absent$/, function () {

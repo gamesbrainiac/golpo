@@ -3,7 +3,6 @@ Feature: TLS and reachable development address
   The mock store serves HTTPS under mock-store.golpo.test with a certificate from a
   repository-generated development CA that only development builds trust.
 
-  @wip @REF-414
   Scenario: Development build reaches the store
     Given the mock store is running with its seed data
     When a debug build with the development mapping calls the store host name

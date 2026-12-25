@@ -18,7 +18,6 @@ Feature: Runs with podman only
     And the service listens on the documented port
     And the seeded catalogue can be queried
 
-  @wip @REF-422
   Scenario: Plain Node on the macOS runner
     Given no mock store is running
     When an end-to-end job runs "make mock-store-node" on CircleCI

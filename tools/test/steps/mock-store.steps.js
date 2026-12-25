@@ -37,6 +37,7 @@ import {
   sha256,
   signIn,
   startDetached,
+  useDocumentedAddress,
   store,
   submitSignIn,
   waitForHealth,
@@ -119,8 +120,18 @@ Then('the store answers {int} with the error code {string}', function (status, c
 // ---------------------------------------------------------------- runs with podman only
 
 Given('no mock store is running', { timeout: MAKE_MS }, async function () {
-  runAtRoot('make', ['mock-store-down']);
-  assert.ok(await isDown(), `a mock store still answers at ${config().url} after make mock-store-down`);
+  // Looks at the documented address, not at the in-process service an earlier scenario may have started.
+  const restore = useDocumentedAddress();
+  try {
+    if (!(await isDown())) {
+      // Plain Node first (no podman needed); the container or pod only when something still answers.
+      runAtRoot('make', ['mock-store-node-stop']);
+      if (!(await isDown())) runAtRoot('make', ['mock-store-down']);
+    }
+    assert.ok(await isDown(), `a mock store still answers at ${config().url} after stopping it`);
+  } finally {
+    restore();
+  }
 });
 
 function startWithMake(world, command) {
@@ -144,23 +155,23 @@ When('the developer runs {string} with the provided YAML through {string}', { ti
 When('an end-to-end job runs {string} on CircleCI', function (command) {
   const [cmd, ...args] = splitArgs(command);
   assert.equal(cmd, 'make');
-  const proc = startDetached(this, cmd, args);
-  store(this).state.node = proc;
-  store(this).stoppedBy = 'mock-store-down';
+  const s = store(this);
+  s.restoreAddress = useDocumentedAddress();
+  s.stoppedBy = 'mock-store-node-stop';
+  s.state.node = startDetached(this, cmd, args);
 });
 
 Then('the health endpoint answers within {int} seconds', { timeout: WAIT_MS }, async function (seconds) {
   await waitForHealth(seconds);
 });
 
-Then('the service starts without podman and answers its health endpoint within {int} seconds', { timeout: WAIT_MS }, async function (seconds) {
-  const { out, child } = store(this).state.node;
-  await waitForHealth(seconds, {
-    abort: () => {
-      if (child.exitCode !== null) throw new Error(`the start command exited ${child.exitCode} before the service answered:\n${out.stdout}${out.stderr}`);
-    },
-  });
-  assert.equal(child.exitCode, null, 'the plain Node service exited');
+Then('the service starts without podman and answers its health endpoint within {int} seconds', { timeout: MAKE_MS }, async function (seconds) {
+  const { out, exited } = store(this).state.node;
+  // make mock-store-node returns once the service it started in the background is healthy (its own wait is
+  // MOCK_STORE_WAIT_SECONDS, 10 by default); a non-zero exit means it never became healthy.
+  const code = await exited;
+  assert.equal(code, 0, `make mock-store-node exited ${code}:\n${out.stdout}${out.stderr}`);
+  await waitForHealth(seconds);
   assert.ok(!/podman/i.test(out.stdout + out.stderr), `the plain Node start used podman:\n${out.stdout}${out.stderr}`);
 });
 

@@ -9,13 +9,11 @@ Feature: Mock store plugin package, permissions and distribution
     When the package is validated by the app and the SDK
     Then both accept it with capabilities search, source and account and secure storage declared
 
-  @wip @REF-515
   Scenario: Not in release builds
     Given the mock store plugin is loaded on the harness
     When a release build lists bundled plugins
     Then the mock store plugin is absent
 
-  @wip @REF-515
   Scenario: Installed by link from the mock store
     Given the mock store plugin is loaded on the harness
     When an open-flavour development build installs the plugin from the mock store's package link

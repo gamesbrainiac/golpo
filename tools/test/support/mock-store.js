@@ -106,6 +106,10 @@ export const serviceLifecycle = {
       options.tlsCertFile = join(dir, 'server.pem');
       options.tlsKeyFile = join(dir, 'server.key');
     }
+    // The package scenarios (and the plugin's link install) need the development-signed package: build it
+    // from the plugin source into the git-ignored plugin-dist, as make mock-store-node does.
+    const build = spawnSync('sh', [join(mockStoreDir, 'scripts/build-plugin.sh')], { encoding: 'utf8' });
+    if (build.status !== 0) throw new Error(`scripts/build-plugin.sh failed:\n${build.stdout}${build.stderr}`);
     const app = createApp(options);
     const { url, port } = await app.listen();
     this.app = app;
@@ -239,6 +243,23 @@ export async function waitForHealth(seconds, { abort } = {}) {
     await new Promise((r) => setTimeout(r, 250));
   }
   throw new Error(`health endpoint ${config().url}${WIRE.health} did not answer within ${seconds} seconds (last: ${last})`);
+}
+
+/**
+ * Points the helpers at the documented address (https://mock-store.golpo.test:8443, the development CA of
+ * tools/mock-store/pki) instead of the in-process service an earlier scenario may have started, and
+ * returns the function that puts the previous environment back (the After hook calls it).
+ */
+export function useDocumentedAddress() {
+  const saved = { url: process.env.MOCK_STORE_URL, ca: process.env.MOCK_STORE_CA };
+  process.env.MOCK_STORE_URL = 'https://mock-store.golpo.test:8443';
+  delete process.env.MOCK_STORE_CA;
+  return () => {
+    for (const [key, value] of [['MOCK_STORE_URL', saved.url], ['MOCK_STORE_CA', saved.ca]]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  };
 }
 
 /** True when nothing answers on the health endpoint. */
@@ -500,6 +521,7 @@ After(async function () {
     }
   }
   if (s.stoppedBy) runAtRoot('make', [s.stoppedBy]);
+  s.restoreAddress?.();
   if (s.touchedService) {
     try {
       await resetService();
