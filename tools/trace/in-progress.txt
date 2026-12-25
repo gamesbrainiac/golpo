@@ -33,3 +33,4 @@ add-open-distribution:build-flavours
 add-open-distribution:open-distribution-android
 add-open-distribution:open-distribution-ios
 add-open-distribution:release-pipeline
+bootstrap-foundation:quality-gates
