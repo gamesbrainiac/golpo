@@ -619,6 +619,7 @@ agents:
   fnd-210: { model: sonnet, role: builder }
   opn-116: { model: sonnet, role: builder }
   opn-118: { model: opus, role: builder }
+  opn-303: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -14697,12 +14698,12 @@ Log:
 ### OPN-116 Add a store-flavour test recording outbound requests during the app journey tests and asserting none goes to the releases repository
 status: doing
 agent: opn-116
-lease: 2026-12-25T05:17:08Z
+lease: 2026-12-25T05:59:40Z
 depends: OPN-102
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T04:32:08Z
+updated: 2026-12-25T05:14:40Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.16. Model tier: sonnet.
 
@@ -14713,6 +14714,7 @@ Acceptance:
 Log:
 - 2026-12-25T04:32:04Z opn-116: claimed
 - 2026-12-25T04:32:08Z opn-116: heartbeat
+- 2026-12-25T05:14:40Z opn-116: heartbeat
 
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
 status: backlog
@@ -14841,24 +14843,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-208 Implement `UpdateChecker` in `app/lib/features/updates/` with the releases lookup, ETag, 24-hour throttle, semantic version comparison, pre-release exclusion, a no-release (404) state and offline and rate-limit states
-status: doing
+status: done
 agent: opn-208
-lease: 2026-12-25T04:42:06Z
 depends: OPN-201, OPN-102
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-25T03:57:06Z
+updated: 2026-12-25T05:13:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/updates/update_checker_test.dart` passes against recorded API fixtures
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/updates/update_checker_test.dart` passes against recorded API fixtures
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T03:57:03Z opn-208: claimed
 - 2026-12-25T03:57:06Z opn-208: heartbeat
+- 2026-12-25T04:38:00Z opn-208: heartbeat
+- 2026-12-25T05:13:37Z opn-208: UpdateChecker + store no-request test; final gate 5 PASS; commit b557410f (merge 7e13a7d7)
+- 2026-12-25T05:13:43Z opn-208: checked acceptance item 1
+- 2026-12-25T05:13:44Z opn-208: checked acceptance item 2
+- 2026-12-25T05:13:44Z opn-208: done
 
 ### OPN-209 Build the update banner, About row, Download action choosing the device ABI asset, and the Settings switch that turns checks off, with no requests when off
 status: backlog
