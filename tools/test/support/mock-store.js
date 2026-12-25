@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import { tmpdir } from 'node:os';
@@ -508,11 +508,61 @@ export function readServiceLogs() {
   return r.stdout + r.stderr;
 }
 
+// The plain-Node and podman scenarios use the documented, fixed port 8443, so two test runs on one machine
+// (several worktrees gating at once) would stop or collide with each other's service. A lock directory in
+// /tmp, created atomically and holding the owner's pid, lets one run at a time use that port; a lock whose
+// owner is no longer alive is taken over. Released in the After hook below.
+const DOCUMENTED_PORT_LOCK = '/tmp/golpo-mock-store-8443.lock';
+
+function lockOwnerAlive() {
+  try {
+    const pid = Number(readFileSync(join(DOCUMENTED_PORT_LOCK, 'pid'), 'utf8'));
+    if (!Number.isInteger(pid) || pid <= 0) return false;
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+}
+
+export async function acquireDocumentedPortLock(world, waitMs = 240000) {
+  if (world.holdsDocumentedPortLock) return;
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    try {
+      mkdirSync(DOCUMENTED_PORT_LOCK);
+      writeFileSync(join(DOCUMENTED_PORT_LOCK, 'pid'), String(process.pid));
+      world.holdsDocumentedPortLock = true;
+      return;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+    }
+    // Give a fresh lock a moment to get its pid file before judging it stale.
+    await new Promise((r) => setTimeout(r, 1000));
+    if (!lockOwnerAlive()) {
+      rmSync(DOCUMENTED_PORT_LOCK, { recursive: true, force: true });
+      continue;
+    }
+    if (Date.now() > deadline) {
+      throw new Error(`another test run has held ${DOCUMENTED_PORT_LOCK} (mock store port 8443) for over ${waitMs / 1000} seconds`);
+    }
+  }
+}
+
+function releaseDocumentedPortLock(world) {
+  if (!world.holdsDocumentedPortLock) return;
+  world.holdsDocumentedPortLock = false;
+  rmSync(DOCUMENTED_PORT_LOCK, { recursive: true, force: true });
+}
+
 // Cleanup: only for scenarios that really used the service. Never throws, never runs for deferred
 // scenarios (they leave no session behind).
 After(async function () {
   const s = this.mockStore;
-  if (!s) return;
+  if (!s) {
+    releaseDocumentedPortLock(this);
+    return;
+  }
   for (const { child } of s.started) {
     try {
       process.kill(-child.pid, 'SIGTERM');
@@ -521,6 +571,7 @@ After(async function () {
     }
   }
   if (s.stoppedBy) runAtRoot('make', [s.stoppedBy]);
+  releaseDocumentedPortLock(this);
   s.restoreAddress?.();
   if (s.touchedService) {
     try {

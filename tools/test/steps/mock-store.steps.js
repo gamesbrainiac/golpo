@@ -7,6 +7,7 @@ import {
   SEED,
   WIRE,
   account,
+  acquireDocumentedPortLock,
   admin,
   authorizeQuery,
   balanceOf,
@@ -120,6 +121,8 @@ Then('the store answers {int} with the error code {string}', function (status, c
 // ---------------------------------------------------------------- runs with podman only
 
 Given('no mock store is running', { timeout: MAKE_MS }, async function () {
+  // One test run at a time may use the documented port on this machine (other worktrees may be gating).
+  await acquireDocumentedPortLock(this);
   // Looks at the documented address, not at the in-process service an earlier scenario may have started.
   const restore = useDocumentedAddress();
   try {
