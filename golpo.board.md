@@ -17025,30 +17025,31 @@ Log:
 - 2026-12-25T06:53:25Z opn-120: heartbeat
 
 ### PLY-315 Keep the play queue across restarts with a new schema version and migration; not part of backups
-status: doing
+status: done
 agent: ply-315
-lease: 2026-12-25T07:15:39Z
 depends: PLY-311
 group: add-playback
-updated: 2026-12-25T06:30:39Z
+updated: 2026-12-25T07:05:54Z
 
 Log:
 - 2026-12-25T05:27:49Z lead: added by lead
 - 2026-12-25T05:50:52Z ply-315: claimed
 - 2026-12-25T05:50:56Z ply-315: heartbeat
 - 2026-12-25T06:30:39Z ply-315: heartbeat
+- 2026-12-25T07:05:54Z ply-315: done
 
 ### REF-730 Add a skill for agents writing a Golpo plugin, shipped in the SDK package and mirrored into the repository skills folders
-status: doing
+status: done
 agent: ref-730
-lease: 2026-12-25T07:21:53Z
 group: add-reference-plugins
-updated: 2026-12-25T06:36:53Z
+updated: 2026-12-25T07:05:01Z
 
 Log:
 - 2026-12-25T05:53:57Z lead: added by lead
 - 2026-12-25T06:32:48Z ref-730: claimed
 - 2026-12-25T06:36:53Z ref-730: heartbeat
+- 2026-12-25T07:05:01Z ref-730: golpo-plugin skill: one source, SDK package, template, mirrors, command test; gate green
+- 2026-12-25T07:05:01Z ref-730: done
 
 ### FND-717 Find and fix the app test hang that timed out CircleCI check on fd5acad3, and make the gate name a stuck test and fail fast
 status: backlog
