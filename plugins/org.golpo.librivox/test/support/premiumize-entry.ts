@@ -37,7 +37,7 @@ async function run(command: string): Promise<unknown> {
 
 export default definePlugin(
   {
-    apiVersion: '1.1',
+    apiVersion: '1.2',
     capabilities: ['search', 'source'],
     permissions: {
       network: [

@@ -128,7 +128,7 @@ describe('status, files, links', () => {
 
   it('maps the transfer states: ready means download_present, finished-but-copying is running', async () => {
     const p = await provider(statuses);
-    expect(ok(await p.run('status', '4201'))).toEqual({ state: 'running', percent: 40, providerState: 'downloading' });
+    expect(ok(await p.run('status', '4201'))).toEqual({ state: 'running', percent: 40, providerState: 'downloading', stage: 'fetching', progress: 0.4 });
     expect(ok(await p.run('status', '4202'))).toMatchObject({ state: 'running' });
     expect(ok(await p.run('status', '4203'))).toEqual({ state: 'ready' });
     expect(ok(await p.run('status', '4300'))).toMatchObject({ state: 'failed' });

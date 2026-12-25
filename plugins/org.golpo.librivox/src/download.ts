@@ -15,7 +15,7 @@ import type { ItemId } from '@golpo/plugin-sdk/entry-points';
 import { identifierOf, NOT_FINISHED } from './records.js';
 import { chaptersOf, isObject, type Json, notFound, orderedSections, readRecord } from './details.js';
 import { Client } from './client.js';
-import type { ProviderId, ProviderRegistry } from './debrid/provider.js';
+import { PROVIDER_LABEL, type ProviderId, type ProviderRegistry } from './debrid/provider.js';
 import { LINK_LIFETIME_MS, providerLinks } from './debrid/route.js';
 import { PROVIDERS } from './debrid/registry.js';
 
@@ -67,7 +67,7 @@ function incomplete(detail: string) {
 }
 
 const KEY_SETTING: Record<ProviderId, string> = { torbox: 'torboxApiKey', premiumize: 'premiumizeApiKey' };
-const LABEL: Record<ProviderId, string> = { torbox: 'TorBox', premiumize: 'Premiumize' };
+const LABEL = PROVIDER_LABEL;
 
 /** The route setting, read at every call: `direct` (also when unset) or a provider; anything else is refused. */
 async function routeOf(): Promise<'direct' | ProviderId> {

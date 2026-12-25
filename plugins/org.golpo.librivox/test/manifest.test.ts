@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { PROVIDER_LABEL } from '../src/debrid/provider.js';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(join(DIR, 'manifest.json'), 'utf8')) as {
@@ -23,10 +24,10 @@ function listAfter(name: string): string[] {
 }
 
 describe('manifest and index.ts agree', () => {
-  it('declare API 1.1 and version 0.2.3', () => {
-    expect(manifest.apiVersion).toBe('1.1');
-    expect(source).toContain("apiVersion: '1.1'");
-    expect(manifest.version).toBe('0.2.3');
+  it('declare API 1.2 and version 0.2.4', () => {
+    expect(manifest.apiVersion).toBe('1.2');
+    expect(source).toContain("apiVersion: '1.2'");
+    expect(manifest.version).toBe('0.2.4');
   });
 
   it('list the same network hosts, in the same order', () => {
@@ -66,5 +67,16 @@ describe('settings', () => {
       { key: 'torboxApiKey', label: 'TorBox API key', type: 'secret', default: '' },
       { key: 'premiumizeApiKey', label: 'Premiumize API key', type: 'secret', default: '' },
     ]);
+  });
+});
+
+describe('the route labels the plugin sends as `preparing.provider`', () => {
+  // The host keeps the provider only when it equals an option label of a declared enum setting, so the one constant the
+  // plugin sends (PROVIDER_LABEL, used by the route and both providers) must be the manifest's own words.
+  const route = manifest.settings.find((s) => s.key === 'downloadRoute');
+  it('equal the labels of the downloadRoute options torbox and premiumize', () => {
+    expect(PROVIDER_LABEL.torbox).toBe(route?.options?.find((o) => o.value === 'torbox')?.label);
+    expect(PROVIDER_LABEL.premiumize).toBe(route?.options?.find((o) => o.value === 'premiumize')?.label);
+    expect(PROVIDER_LABEL).toEqual({ torbox: 'TorBox', premiumize: 'Premiumize' });
   });
 });

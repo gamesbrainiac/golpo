@@ -195,7 +195,7 @@ async function engineFor(world) {
     ),
   ];
   s.mock = new s.sdk.MockHost({ manifest: s.manifest, clock: s.clock, fixtures, settings: s.settings, onLog: (e) => s.logs.push(e) });
-  if (s.preset) await s.mock.storage.set(STORED, s.preset);
+  if (s.preset) await s.mock.storage.set(s.presetKey ?? STORED, s.preset);
   s.engine = await s.mock.load(await bundleOf(s), { entryPoints: ENTRY_POINTS });
   return s.engine;
 }
@@ -717,32 +717,111 @@ Then(/^no host\.storage key or value written by the plugin contains the key or a
   }
 });
 
-// ---------------------------------------------------------------- preparing detail (DBR-701 stubs, DBR-703 implements)
-// Design D15: the `preparing` detail of a still-preparing answer (provider label, progress, stage). Every step below fails
-// with "pending (DBR-703)" until that task replaces it.
-Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)" at progress ([\d.]+) with the message "([^"]+)"$/, () =>
-  pending('DBR-703', 'Premiumize transfer state, progress and message'),
-);
-Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)" with the message "([^"]+)"$/, () =>
-  pending('DBR-703', 'Premiumize transfer state and message'),
-);
-Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)"$/, () =>
-  pending('DBR-703', 'Premiumize transfer state'),
-);
-Given(/^the download route is "torbox" and TorBox reports download_state "([^"]+)" at progress ([\d.]+)$/, () =>
-  pending('DBR-703', 'TorBox download_state and progress'),
-);
-Then(/^the preparing detail is provider "([^"]+)", progress ([\d.]+) and stage "([^"]+)"$/, () =>
-  pending('DBR-703', 'preparing detail with progress'),
-);
-Then(/^the preparing detail is provider "([^"]+)" and stage "([^"]+)", with no progress$/, () =>
-  pending('DBR-703', 'preparing detail without progress'),
-);
-When(/^every fixture flow that rejects with a preparing detail runs$/, () => pending('DBR-703', 'every preparing fixture flow'));
-Then(/^each preparing detail has only the members provider, progress and stage$/, () => pending('DBR-703', 'detail members'));
-Then(/^each preparing detail's provider is an option label of the manifest's downloadRoute setting$/, () =>
-  pending('DBR-703', 'detail provider from the manifest'),
-);
-Then(/^no preparing detail value contains the key, a URL, a provider id or a provider message$/, () =>
-  pending('DBR-703', 'detail carries no secret or provider text'),
-);
+// ---------------------------------------------------------------- preparing detail (DBR-703)
+// Design D15: the `preparing` detail of a still-preparing answer (provider label, progress, stage), read from the thrown
+// record of the real entry's `getDownload`. Premiumize answers come from a stored transfer id (`PM1`) read from
+// `transfer/list`; TorBox answers go through the add flow of `tbAdding` and its `myitem` answer.
+
+const PM_STORED = `debrid.premiumize.${ITEM}`;
+const pmTransfer = (status, progress, message) => ({
+  id: 'PM1',
+  name: 'x',
+  message,
+  status,
+  progress,
+  src: 'magnet:?xt=urn:btih:abc',
+  folder_id: null,
+  file_id: null,
+});
+function premiumizeReports(world, status, progress, message) {
+  const s = dbr(world);
+  s.realEntry = true;
+  s.settings = { downloadRoute: 'premiumize', premiumizeApiKey: KEY };
+  s.preset = { id: 'PM1', at: s.clock.now() };
+  s.presetKey = PM_STORED;
+  s.entries = [pm('GET', 'transfer/list', { status: 'success', transfers: [pmTransfer(status, progress, message)] })];
+}
+async function torboxReports(world, state, progress) {
+  const s = realMode(world);
+  s.entries = await tbAdding(world, () => ({ ...tbItem(state, false, false), progress }));
+}
+
+Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)" at progress ([\d.]+) with the message "([^"]+)"$/, function (status, progress, message) {
+  premiumizeReports(this, status, Number(progress), message);
+});
+Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)" with the message "([^"]+)"$/, function (status, message) {
+  premiumizeReports(this, status, 0.9, message);
+});
+Given(/^the download route is "premiumize" and Premiumize reports the transfer "([^"]+)"$/, function (status) {
+  premiumizeReports(this, status, 0, 'in queue');
+});
+Given(/^the download route is "torbox" and TorBox reports download_state "([^"]+)" at progress ([\d.]+)$/, async function (state, progress) {
+  await torboxReports(this, state, Number(progress));
+});
+
+/** The detail the host would keep, after the app's own rules (labels of the manifest's enum options, range, closed set). */
+function preparingOf(world) {
+  const s = dbr(world);
+  rejected(s, 'rate-limited');
+  const detail = s.error.fault.thrown?.preparing;
+  assert.ok(detail, 'the rejection carries no preparing detail');
+  const verdict = s.mock.judgePreparing(detail);
+  assert.deepEqual(verdict.dropped, [], 'the host would drop part of the detail');
+  assert.deepEqual(verdict.kept, detail);
+  return detail;
+}
+Then(/^the preparing detail is provider "([^"]+)", progress ([\d.]+) and stage "([^"]+)"$/, function (provider, progress, stage) {
+  assert.deepEqual(preparingOf(this), { provider, progress: Number(progress), stage });
+});
+Then(/^the preparing detail is provider "([^"]+)" and stage "([^"]+)", with no progress$/, function (provider, stage) {
+  assert.deepEqual(preparingOf(this), { provider, stage });
+});
+
+// Every still-preparing flow of both providers: the states of design D15, on the recorded answers' shape.
+const PREPARING_FLOWS = [
+  ['torbox', 'downloading', 0.4, false],
+  ['torbox', 'uploading (no peers)', 1, true],
+  ['torbox', 'stalled (no seeds)', 0, false],
+  ['premiumize', 'running', 0.4, 'from 0 peer'],
+  ['premiumize', 'running', 0.9, 'File 2 of 3 uploaded'],
+  ['premiumize', 'queued', 0, 'in queue'],
+];
+const PROVIDER_TEXT = ['from 0 peer', 'File 2 of 3 uploaded', 'in queue', 'uploading', 'stalled', 'downloading'];
+When(/^every fixture flow that rejects with a preparing detail runs$/, async function () {
+  const s = dbr(this);
+  s.details = [];
+  for (const [provider, state, progress, extra] of PREPARING_FLOWS) {
+    // A fresh scenario state for each flow: its own host, engine, settings and answers.
+    for (const field of ['engine', 'mock', 'preset', 'presetKey', 'realEntry', 'real', 'error', 'result']) s[field] = undefined;
+    s.logs = [];
+    s.errors = [];
+    if (provider === 'torbox') {
+      const item = { ...tbItem(state, extra === true, false), progress };
+      realMode(this);
+      s.entries = await tbAdding(this, () => item);
+    } else {
+      premiumizeReports(this, state, progress, extra);
+    }
+    await download(this);
+    s.details.push({ provider, state, detail: preparingOf(this) });
+  }
+});
+Then(/^each preparing detail has only the members provider, progress and stage$/, function () {
+  const { details } = dbr(this);
+  assert.equal(details.length, PREPARING_FLOWS.length);
+  for (const { detail } of details) assert.ok(Object.keys(detail).every((k) => ['provider', 'progress', 'stage'].includes(k)), JSON.stringify(detail));
+});
+Then(/^each preparing detail's provider is an option label of the manifest's downloadRoute setting$/, function () {
+  const s = dbr(this);
+  const labels = s.manifest.settings.find((x) => x.key === 'downloadRoute').options.map((o) => o.label);
+  for (const { provider, detail } of s.details) {
+    assert.ok(labels.includes(detail.provider), detail.provider);
+    assert.equal(detail.provider, provider === 'torbox' ? 'TorBox' : 'Premiumize');
+  }
+});
+Then(/^no preparing detail value contains the key, a URL, a provider id or a provider message$/, function () {
+  for (const { detail } of dbr(this).details) {
+    const text = JSON.stringify(detail);
+    for (const word of [KEY, 'http', '4201', 'PM1', ITEM, ...PROVIDER_TEXT]) assert.ok(!text.includes(word), `${word} in ${text}`);
+  }
+});

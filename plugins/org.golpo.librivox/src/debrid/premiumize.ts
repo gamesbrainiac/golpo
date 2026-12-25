@@ -7,12 +7,12 @@
 // per transfer and shared by `files` and `links`.
 import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
-import type { DebridProvider, ProviderContext, ProviderFactory, ProviderFile, Torrent, TransferStatus } from './provider.js';
+import { type DebridProvider, type PreparingStage, PROVIDER_LABEL, type ProviderContext, type ProviderFactory, type ProviderFile, type Torrent, type TransferStatus } from './provider.js';
 import { logAnswer } from './diagnostics.js';
 import { base64ToBytes } from './torrent.js';
 
 const API = 'https://www.premiumize.me/api';
-const LABEL = 'Premiumize';
+const LABEL = PROVIDER_LABEL.premiumize;
 
 type Json = Record<string, unknown>;
 
@@ -87,6 +87,8 @@ interface Transfer {
   id: string;
   status: string;
   progress: number | undefined;
+  /** Only to tell "copying" from "fetching"; never passed on. */
+  copying: boolean;
   folderId: string | undefined;
   src: string;
 }
@@ -101,6 +103,7 @@ function readTransfers(body: Json): Transfer[] {
       id: raw['id'],
       status: raw['status'],
       progress: typeof raw['progress'] === 'number' ? raw['progress'] : undefined,
+      copying: typeof raw['message'] === 'string' && /^File \d+ of \d+ uploaded/.test(raw['message']),
       folderId: typeof raw['folder_id'] === 'string' && raw['folder_id'] !== '' ? raw['folder_id'] : undefined,
       src: typeof raw['src'] === 'string' ? raw['src'] : '',
     });
@@ -190,7 +193,16 @@ export const premiumizeFactory: ProviderFactory = (key: string): DebridProvider 
       if (found.status === 'error' || found.status === 'timeout' || found.status === 'deleted' || found.status === 'banned') {
         return { state: 'failed', providerState: found.status, ...(percent === undefined ? {} : { percent }) };
       }
-      return percent === undefined ? { state: 'running', providerState: found.status } : { state: 'running', percent, providerState: found.status };
+      // Design D15: queued is `queued`; running is `fetching`, or `finalising` while the message says files are uploaded.
+      const stage: PreparingStage | undefined = found.status === 'queued' ? 'queued' : found.status === 'running' ? (found.copying ? 'finalising' : 'fetching') : undefined;
+      const fraction = found.progress !== undefined && Number.isFinite(found.progress) && found.progress >= 0 && found.progress <= 1 ? found.progress : undefined;
+      return {
+        state: 'running',
+        providerState: found.status,
+        ...(percent === undefined ? {} : { percent }),
+        ...(stage === undefined ? {} : { stage }),
+        ...(fraction === undefined ? {} : { progress: fraction }),
+      };
     },
 
     async files(ctx, id): Promise<ProviderFile[]> {

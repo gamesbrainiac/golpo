@@ -188,6 +188,7 @@ const TORBOX: Flow[] = [
   { name: 'stored id ready, refreshed after expiry', provider: 'torbox', stored: { id: '4203' }, refresh: true, uses: [u('torbox-status-ready'), u('torbox-links')], expect: { descriptor: true, storedAfter: '4203' } },
   { name: 'running', provider: 'torbox', stored: { id: '4201' }, uses: [u('torbox-status-running')], expect: { code: 'rate-limited', retry: 30, message: /40%/, storedAfter: '4201' } },
   { name: 'finished but still copying', provider: 'torbox', stored: { id: '4202' }, uses: [u('torbox-status-copying')], expect: { code: 'rate-limited', retry: 30, storedAfter: '4202' } },
+  { name: 'stalled, accepted but nothing moving', provider: 'torbox', stored: { id: '4207' }, uses: [u('torbox-status-stalled')], expect: { code: 'rate-limited', retry: 30, storedAfter: '4207' } },
   { name: 'failed', provider: 'torbox', stored: { id: '4300' }, uses: [u('torbox-status-failed')], expect: { code: 'network', message: /TorBox could not fetch this recording/, storedAfter: null } },
   { name: 'stalled at 0% for 10 minutes', provider: 'torbox', stored: { id: '4201', ageMs: STALE }, uses: [u('torbox-status-running', torboxNoProgress, 'progress 0')], expect: { code: 'network', storedAfter: null } },
   {
@@ -254,6 +255,7 @@ const PREMIUMIZE: Flow[] = [
   },
   { name: 'running', provider: 'premiumize', stored: { id: 'TEST-TRANSFER-1' }, uses: [u('premiumize-status-running')], expect: { code: 'rate-limited', retry: 30, message: /40%/ } },
   { name: 'finished but still copying', provider: 'premiumize', stored: { id: 'TEST-TRANSFER-1' }, uses: [u('premiumize-status-copying')], expect: { code: 'rate-limited', retry: 30 } },
+  { name: 'queued', provider: 'premiumize', stored: { id: 'TEST-TRANSFER-1' }, uses: [u('premiumize-status-queued')], expect: { code: 'rate-limited', retry: 30 } },
   { name: 'failed', provider: 'premiumize', stored: { id: 'TEST-TRANSFER-1' }, uses: [u('premiumize-status-error')], expect: { code: 'network', message: /Premiumize could not fetch this recording/, storedAfter: null } },
   {
     name: 'stalled at 0% for 10 minutes',

@@ -10,12 +10,12 @@
 // - No fallback: nothing in this file ever returns an archive.org file URL.
 // - The key is held by the provider object only. A message of a thrown error is checked for the key before it leaves.
 // - Sizes are archive.org's, never the provider's; a provider copy that lacks a file or disagrees on size is an error.
-import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
+import type { FetchOptions, FetchResponse, JsonValue, PreparingDetail } from '@golpo/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
 import { isListedHost } from '../hosts.js';
 import { logFailure, offerOf, shortName, wholePercent, cleanWord } from './diagnostics.js';
 import { containsKey } from './key-forms.js';
-import type { DebridProvider, ProviderContext, ProviderFile } from './provider.js';
+import { type DebridProvider, type ProviderContext, type ProviderFile, PROVIDER_LABEL, type TransferStatus } from './provider.js';
 import { base64ToBytes, infoHashOf } from './torrent.js';
 
 export const MAX_PROVIDER_REQUESTS = 8;
@@ -102,10 +102,21 @@ async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier
   return { infoHash, base64: res.body };
 }
 
+/**
+ * The detail of a still-preparing answer (design D15): the route's own label, the stage, and the provider's fraction
+ * when it gives one and the stage is not `finalising` (in `queued` only above 0). Nothing else leaves this function.
+ */
+function preparingDetail(provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>): PreparingDetail {
+  const { stage, progress } = status;
+  const shown = progress !== undefined && stage !== 'finalising' && (stage !== 'queued' || progress > 0);
+  return { provider: PROVIDER_LABEL[provider.id], ...(stage === undefined ? {} : { stage }), ...(shown ? { progress } : {}) };
+}
+
 /** The `not-ready` error: the host asks again after 30 seconds. */
-const preparing = (provider: DebridProvider, percent: number | undefined): Error =>
-  new host.PluginError('rate-limited', `Preparing at ${provider.label}${percent === undefined ? '' : `: ${Math.round(percent)}%`}`, {
+const preparing = (provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>): Error =>
+  new host.PluginError('rate-limited', `Preparing at ${provider.label}${status.percent === undefined ? '' : `: ${Math.round(status.percent)}%`}`, {
     retryAfterSeconds: NOT_READY_RETRY_SECONDS,
+    preparing: preparingDetail(provider, status),
   });
 
 const matches = (files: readonly ProviderFile[], name: string): ProviderFile | undefined => files.find((f) => f.name === name);
@@ -189,7 +200,7 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
         await host.storage.remove(storageKey(provider, identifier));
         throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
       }
-      throw preparing(provider, status.percent);
+      throw preparing(provider, status);
     }
     break;
   }

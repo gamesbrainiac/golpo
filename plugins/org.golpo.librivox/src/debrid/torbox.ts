@@ -6,13 +6,13 @@
 // else. Nothing here logs, caches or puts a URL, a body, an account detail or the key into an error message: every
 // message below is a fixed phrase.
 import type { FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
-import type { DebridProvider, ProviderContext, ProviderFactory, ProviderFile, Torrent, TransferStatus } from './provider.js';
+import { type DebridProvider, type PreparingStage, PROVIDER_LABEL, type ProviderContext, type ProviderFactory, type ProviderFile, type Torrent, type TransferStatus } from './provider.js';
 import { logAnswer } from './diagnostics.js';
 import { base64ToBytes } from './torrent.js';
 
 const API = 'https://api.torbox.app/v1/api/torrents';
 const HOST = 'api.torbox.app';
-const LABEL = 'TorBox';
+const LABEL = PROVIDER_LABEL.torbox;
 const DEFAULT_RETRY_SECONDS = 30;
 const MAX_RETRY_SECONDS = 3600;
 const BOUNDARY = '----GolpoTorBoxBoundary7d2f9a41c3';
@@ -121,6 +121,14 @@ function parseFiles(data: Json): Listed[] {
   return out;
 }
 
+/** Design D15: TorBox's state words as the stage of a preparing detail; a state the table does not name has none. */
+function stageOf(state: string, finished: boolean): PreparingStage | undefined {
+  if (finished) return 'finalising'; // fetched, `download_present` still false: TorBox is copying to its storage
+  if (state === 'downloading') return 'fetching';
+  if (/^(queued|metadl|checkingresumedata|stalled)/.test(state)) return 'queued';
+  return undefined;
+}
+
 export const torboxFactory: ProviderFactory = (key: string): DebridProvider => {
   const auth = { authorization: `Bearer ${key}` };
   // `myitem` already holds the files once the item is present: `status` keeps them for the `files` call that follows
@@ -218,7 +226,15 @@ export const torboxFactory: ProviderFactory = (key: string): DebridProvider => {
       const percent = typeof progress === 'number' && Number.isFinite(progress) ? Math.min(Math.max(progress * 100, 0), 100) : undefined;
       if (/^(failed|error|expired|missing|reported missing)/.test(state)) return { state: 'failed', providerState: state, ...(percent === undefined ? {} : { percent }) };
       // Includes `download_finished: true` with `download_present: false` ("uploading": TorBox is still copying).
-      return percent === undefined ? { state: 'running', providerState: state } : { state: 'running', percent, providerState: state };
+      const fraction = typeof progress === 'number' && Number.isFinite(progress) && progress >= 0 && progress <= 1 ? progress : undefined;
+      const stage = stageOf(state, data['download_finished'] === true);
+      return {
+        state: 'running',
+        providerState: state,
+        ...(percent === undefined ? {} : { percent }),
+        ...(stage === undefined ? {} : { stage }),
+        ...(fraction === undefined ? {} : { progress: fraction }),
+      };
     },
 
     async files(ctx, id) {

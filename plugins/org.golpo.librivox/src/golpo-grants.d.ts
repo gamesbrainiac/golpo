@@ -1,6 +1,6 @@
 // What manifest.json grants this plugin. Keep it equal to the manifest: definePlugin checks the
 // declaration in src/index.ts against it, and the types of host.fetch depend on it.
 interface GolpoHostGrants {
-  apiVersion: '1.1';
+  apiVersion: '1.2';
   network: true;
 }

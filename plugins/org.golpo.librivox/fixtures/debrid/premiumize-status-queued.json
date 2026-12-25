@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://www.premiumize.me/api/transfer/list",
+        "headers": {
+          "authorization": "Bearer TEST-KEY"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "status": "success",
+            "transfers": [
+              {
+                "id": "TEST-TRANSFER-1",
+                "name": "beacon_test_librivox",
+                "message": "in queue",
+                "status": "queued",
+                "progress": 0,
+                "src": "magnet:?xt=urn:btih:1111111111222222222233333333334444444444",
+                "folder_id": null,
+                "file_id": null
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

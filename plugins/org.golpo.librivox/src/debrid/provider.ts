@@ -15,6 +15,16 @@ import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/h
 
 export type ProviderId = 'torbox' | 'premiumize';
 
+/**
+ * The label of each route's option in the manifest's `downloadRoute` setting, character for character. The host keeps a
+ * `preparing.provider` only when it equals such a label, so this is the one place the words live: the messages and the
+ * detail take them from here and test/manifest.test.ts checks them against manifest.json.
+ */
+export const PROVIDER_LABEL: Readonly<Record<ProviderId, string>> = { torbox: 'TorBox', premiumize: 'Premiumize' };
+
+/** How far a provider is with a transfer that is not ready (design D15): accepted, fetching, or copying to its storage. */
+export type PreparingStage = 'queued' | 'fetching' | 'finalising';
+
 /** The only way a provider reaches the network. Same arguments and answers as `host.fetch`. */
 export interface ProviderContext {
   fetch(url: string, options?: FetchOptions | null): Promise<FetchResponse<JsonValue>>;
@@ -33,13 +43,15 @@ export interface Torrent {
  * - `ready`: every file can be listed and linked now (TorBox `download_present: true`, Premiumize `finished` with a
  *   `folder_id`). TorBox with `download_finished: true` but `download_present: false` is `running`, not `ready`.
  * - `running`: not complete; `percent` is 0 to 100 when the provider says. A queued or copying transfer is `running`.
+ *   `stage` is the provider's state mapped by design D15 (absent for a state the table does not name) and `progress`
+ *   its own fraction 0..1 when it gives one; neither carries any provider text.
  * - `failed`: the provider reports an error or a dead transfer.
  * `providerState` is the provider's own state word, for the activity log only (DBR-604; the route filters it).
  * - `missing`: the id is unknown to the provider (the listener deleted it).
  */
 export type TransferStatus =
   | { readonly state: 'ready' }
-  | { readonly state: 'running'; readonly percent?: number; readonly providerState?: string }
+  | { readonly state: 'running'; readonly percent?: number; readonly providerState?: string; readonly stage?: PreparingStage; readonly progress?: number }
   | { readonly state: 'failed'; readonly percent?: number; readonly providerState?: string }
   | { readonly state: 'missing' };
 

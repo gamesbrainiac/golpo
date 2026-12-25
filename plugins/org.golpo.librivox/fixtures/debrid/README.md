@@ -36,6 +36,7 @@ format has no room for a flag inside a file, so this table is the mark.
 | `torbox-status-failed` | `myitem` with `download_state: failed` | **unverified** (the state text) |
 | `torbox-add-rate-limited` | 429 `RATE_LIMIT_EXCEEDED`, `Retry-After: 45` | probe (code and header named in the design) |
 | `torbox-status-running` | `myitem`: `downloading`, `progress` 0.4 | probe |
+| `torbox-status-stalled` | `myitem` 4207: `stalled (no seeds)`, `progress` 0, `download_finished: false` (the other "accepted, nothing moving" states `queued`, `metaDL`, `checkingResumeData` are this answer with another `download_state`, built in test/preparing-detail.test.ts) (DBR-703) | **unverified** (the state word was seen by the probe for 2 minutes; this answer is written from it) |
 | `torbox-status-copying` | `myitem`: `uploading (no peers)`, `download_finished: true`, `download_present: false` | probe |
 | `torbox-status-ready` | `myitem`: `completed`, `download_present: true`, `files[]` (ids, names, sizes) | probe |
 | `torbox-cache-hit-zip` | `checkcached` list entry whose `files[]` is ONE `<item>/<item>.zip`, `application/zip` (DBR-603) | live answer of 2026-12-24 for `pride_and_prejudice_librivox` (one zip, 317 torrent files), written with invented values |
@@ -52,6 +53,7 @@ format has no room for a flag inside a file, so this table is the mark.
 | `premiumize-add-quota` | `account_limit_reached` | code from the design; body **unverified** |
 | `premiumize-add-rate-limited` | `rate_limit_reached` | code from the design; body **unverified** |
 | `premiumize-status-running` | `transfer/list`: `running`, `message` | probe |
+| `premiumize-status-queued` | `transfer/list`: `queued`, `progress` 0, `message` "in queue" (DBR-703) | **unverified** (documented status word; the message text is invented) |
 | `premiumize-status-copying` | `running`, "File n of N uploaded" | probe |
 | `premiumize-status-finished` | `finished`, `folder_id`, `progress: null` | probe (DBR-406) |
 | `premiumize-status-error` | `status: error` transfer | **unverified** |
