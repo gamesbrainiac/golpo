@@ -23,9 +23,9 @@ const code = commands.join('\n');
 // Comment-free view of the file for the "never" checks (the header comments name the rules).
 const body = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
 
-test('parses as version 2.1 with the check job first, then the docs, mock-store, plugin-mock-store, sdk and plugins jobs', () => {
+test('parses as version 2.1 with the check job first, then the docs, flavour-parity, mock-store, plugin-mock-store, sdk and plugins jobs', () => {
   assert.equal(config.version, 2.1);
-  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs', 'mock-store', 'plugin-mock-store', 'sdk', 'plugins']);
+  assert.deepEqual(Object.keys(config.jobs), ['check', 'docs', 'flavour-parity', 'mock-store', 'plugin-mock-store', 'sdk', 'plugins']);
   assert.ok(job.resource_class, 'resource_class is set (one line to resize)');
 });
 
@@ -153,7 +153,7 @@ test('the reference-plugins workflow runs the sdk, plugins, mock-store and plugi
   assert.equal(wf.unless, undefined);
   const seen = Object.values(config.workflows).flatMap((w) => (w?.jobs ?? []).map((j) => (typeof j === 'string' ? j : Object.keys(j)[0])));
   assert.equal(new Set(seen).size, seen.length, 'each job is in exactly one workflow, so nothing runs twice per push');
-  assert.deepEqual(config.workflows.push.jobs, ['check', 'docs']);
+  assert.deepEqual(config.workflows.push.jobs, ['check', 'docs', 'flavour-parity']);
   assert.doesNotMatch(body, /\bandroid|emulator\b.*\bstart|avdmanager/i);
 });
 
@@ -197,4 +197,25 @@ test('the plugins job tests, validates and runs offline conformance for the firs
   assert.doesNotMatch(text, /--live/, 'live conformance is the plugin-mock-store job');
   assert.match(text, /tools\/bundle-plugins\.sh --check/);
   assert.ok(text.indexOf('npm --prefix') < text.indexOf('vitest'), 'install before test');
+});
+
+test('the flavour-parity job runs make flavour-parity as the non-root user in the push workflow, beside check, in CircleCI\'s container', () => {
+  const j = config.jobs['flavour-parity'];
+  assert.equal(j.docker[0].image, config.jobs.check.docker[0].image, 'same image as the check job');
+  assert.equal(j.resource_class, config.jobs.check.resource_class, 'same resource class as the check job');
+  assert.equal(j.machine, undefined);
+  assert.equal(j.macos, undefined);
+  assert.equal(j.environment?.GOLPO_IN_CONTAINER, '1');
+  assert.equal(j.steps.filter((s) => s.restore_cache || s.save_cache).length, 4, 'toolchain and dependency caches restored and saved');
+  const text = stepText(j);
+  assert.match(text, /sh tools\/ci\/install-toolchain\.sh/);
+  assert.match(text, /sh tools\/ci\/prepare\.sh/);
+  assert.match(text, /runuser -u golpo -- env HOME=\/home\/golpo make flavour-parity\b/);
+  assert.doesNotMatch(text, /podman|docker|setup_remote_docker|sudo|chromium|emulator|adb/i);
+  assert.doesNotMatch(text, /\bmake check\b/, 'the parity run is its own target, outside make check');
+  const run = j.steps.find((s) => s.run?.name === 'make flavour-parity');
+  assert.ok(run?.run.no_output_timeout, 'the parity step has a no_output_timeout');
+  assert.ok(config.workflows.push.jobs.includes('flavour-parity'), 'the push workflow runs it, so in parallel with check');
+  assert.equal(config.workflows.push.jobs.filter((x) => x === 'flavour-parity').length, 1);
+  assert.doesNotMatch(JSON.stringify(j), /context/);
 });

@@ -1,4 +1,4 @@
-# CircleCI: runs `make check` on native Linux amd64 on every push.
+# CircleCI: runs `make check` (and the separate `flavour-parity` job) on native Linux amd64 on every push.
 #
 # Owner decisions of 2026-12-23 (openspec/config.yaml, task bootstrap-foundation 7.14): the check
 # runs on CircleCI on every push, in CircleCI's own container. Podman is for local runs only
@@ -151,6 +151,78 @@ jobs:
           name: Offline package check and golpo-plugin docs
           command: |
             runuser -u golpo -- env HOME=/home/golpo sh -c 'cd packages/plugin_sdk && npm run check:package && npm pack --dry-run --offline 2>&1 | grep -E "docs-dist/index.html|docs-src/README.md" && node bin/golpo-plugin.js docs && node bin/golpo-plugin.js docs --sources'
+
+  # Flavour safety parity (add-open-distribution 1.19, OPN-109): `make flavour-parity` runs the safety set
+  # (sandbox and limits, capability-gated host API, consent for bundled plugins, spend confirmation) once
+  # with the store flavour's defines and once with the open flavour's and fails on any difference. It is its
+  # own job, outside `make check` (owner decision), so it runs in parallel with `check`. Same image,
+  # resource class, toolchain, dependency caches and non-root user as `check`; no browser, no emulator.
+  # Golden comparisons are skipped off macOS (app/test/support/golden_policy.dart) in both runs alike.
+  flavour-parity:
+    docker:
+      - image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    resource_class: large
+    working_directory: /work
+    environment:
+      GOLPO_IN_CONTAINER: "1"
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      FLUTTER_ROOT: /opt/flutter
+      PUB_CACHE: /home/golpo/.pub-cache
+      NPM_CONFIG_CACHE: /home/golpo/.npm
+      NPM_CONFIG_UPDATE_NOTIFIER: "false"
+      NPM_CONFIG_FUND: "false"
+      DART_SUPPRESS_ANALYTICS: "true"
+      FLUTTER_SUPPRESS_ANALYTICS: "true"
+      PATH: /opt/flutter/bin:/opt/flutter/bin/cache/dart-sdk/bin:/home/golpo/.pub-cache/bin:/opt/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    steps:
+      - run:
+          name: Install git for the checkout
+          command: |
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates git openssh-client
+      - checkout
+      - restore_cache:
+          keys:
+            - toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+      - run:
+          name: Install the pinned toolchain
+          command: sh tools/ci/install-toolchain.sh
+      - save_cache:
+          key: toolchain-v1-{{ arch }}-{{ checksum "tools/versions.env" }}-{{ checksum "tools/container/checksums.txt" }}
+          paths:
+            - /opt/flutter
+            - /opt/node
+      - restore_cache:
+          keys:
+            - deps-v1-{{ arch }}-{{ checksum "pubspec.lock" }}
+            - deps-v1-{{ arch }}-
+      - run:
+          name: Resolve dependencies
+          command: |
+            chown -R golpo:golpo /work /home/golpo /opt/flutter
+            runuser -u golpo -- env HOME=/home/golpo sh tools/ci/prepare.sh
+      - save_cache:
+          key: deps-v1-{{ arch }}-{{ checksum "pubspec.lock" }}
+          paths:
+            - /home/golpo/.pub-cache
+            - /home/golpo/.npm
+      - run:
+          name: make flavour-parity
+          # One line per test process (about 10 per flavour, one at a time); a full run is about 7 minutes on a Mac.
+          no_output_timeout: 30m
+          command: |
+            set -o pipefail
+            mkdir -p /tmp/golpo-ci && chown golpo:golpo /tmp/golpo-ci
+            runuser -u golpo -- env HOME=/home/golpo make flavour-parity ARGS="--json /tmp/golpo-ci/flavour-parity.json" 2>&1 | tee /tmp/golpo-ci/flavour-parity.log
+      - run:
+          name: Result line
+          when: always
+          command: |
+            grep -aE '^flavour safety parity: |^Time: ' /tmp/golpo-ci/flavour-parity.log || true
+      - store_artifacts:
+          path: /tmp/golpo-ci
+          destination: flavour-parity
 
   # Mock store service contract tests (REF-416): the store runs as plain Node from the same sources and seed
   # as the podman image (`make mock-store-node`; CI has no podman and builds no image), the health check
@@ -418,6 +490,7 @@ workflows:
     jobs:
       - check
       - docs
+      - flavour-parity
 
   # REF-602 (add-reference-plugins design D11): the reference-plugin stages as their own jobs, so they run in
   # parallel on small containers, report per stage and stay quick to read. No filters: path filtering needs the

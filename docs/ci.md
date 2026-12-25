@@ -11,11 +11,20 @@ Performance budgets get a 50% allowance on CI through the shared helper; screens
 
 | Workflow | Jobs | Purpose |
 | --- | --- | --- |
-| `push` | `check`, `docs` | the whole of `make check` (about 45 minutes); the browser-based docs checks |
+| `push` | `check`, `docs`, `flavour-parity` | the whole of `make check` (about 45 minutes); the browser-based docs checks; the store/open safety parity run |
 | `reference-plugins` | `sdk`, `plugins`, `mock-store`, `plugin-mock-store` | the reference-plugin stages of `add-reference-plugins` D11, in parallel on small containers |
 
 No job is in two workflows, so nothing runs twice per push. Path filtering is not used: it needs the setup-workflow
 and continuation orbs (the config uses no orbs) and could hide a break in the shared SDK.
+
+## `flavour-parity` job (add-open-distribution 1.19)
+
+`flavour-parity` (large, same image, toolchain and caches as `check`, runs as `golpo`): `tools/ci/prepare.sh`, then
+`make flavour-parity ARGS="--json /tmp/golpo-ci/flavour-parity.json"`, which runs the safety set once with the store
+defines and once with the open defines and fails on any difference (`tools/flavour-parity/`). It is its own target,
+outside `make check`, and its own job, in parallel with `check`; the lead also runs it at lead gates. One line per test
+process is printed, so the 30 minute `no_output_timeout` is generous (about 7 minutes on a Mac). The log and the JSON
+result are stored as artifacts. Golden comparisons are skipped off macOS the same way in both runs, so parity holds.
 
 ## `reference-plugins` jobs
 
