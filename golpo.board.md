@@ -2311,12 +2311,12 @@ Log:
 ### LIB-118 Adopt the theme mode persisted by bootstrap-foundation/4.8 into the settings store with a one-time import that keeps the user's choice
 status: doing
 agent: lib-118
-lease: 2026-12-25T15:52:03Z
+lease: 2026-12-25T16:28:58Z
 depends: LIB-106, FND-408
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T15:07:03Z
+updated: 2026-12-25T15:43:58Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.18. Model tier: sonnet.
 
@@ -2329,6 +2329,7 @@ Log:
 - 2026-12-25T14:18:53Z lib-118: heartbeat
 - 2026-12-25T15:06:41Z lib-118: heartbeat
 - 2026-12-25T15:07:03Z lib-118: heartbeat
+- 2026-12-25T15:43:58Z lib-118: heartbeat
 
 ### LIB-119 Exclude the audio and cover directories from iOS iCloud backup and Android auto backup in `app/ios/` and `app/android/`
 status: done
@@ -4157,25 +4158,28 @@ Log:
 - 2026-12-10T02:38:00Z ply-313: done
 
 ### PLY-314 Make the chapter list, speed picker, sleep timer sheet, bookmark sheet and mini player fit landscape (mini player beside the rail) and rotate without closing
-status: doing
+status: done
 agent: ply-314
-lease: 2026-12-25T16:00:37Z
 depends: PLY-313, PLY-304, PLY-305, PLY-306, PLY-407, PLY-504
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
-updated: 2026-12-25T15:15:37Z
+updated: 2026-12-25T15:46:02Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (sheets in landscape at 200% text, mini player beside the rail)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (sheets in landscape at 200% text, mini player beside the rail)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T14:18:49Z ply-314: claimed
 - 2026-12-25T14:18:52Z ply-314: heartbeat
 - 2026-12-25T15:15:37Z ply-314: heartbeat
+- 2026-12-25T15:46:01Z ply-314: checked acceptance item 1
+- 2026-12-25T15:46:02Z ply-314: checked acceptance item 2
+- 2026-12-25T15:46:02Z ply-314: player sheets and mini player fit landscape, rotate without closing; gate green
+- 2026-12-25T15:46:02Z ply-314: done
 
 ### PLY-401 Write `features/sleep-timer/*.feature` for every sleep-timer scenario (tag @sleep-timer) with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
