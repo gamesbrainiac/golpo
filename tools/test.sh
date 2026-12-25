@@ -227,6 +227,14 @@ else
   status=1
 fi
 
+# AltStore source schema pin and validator (OPN-303): in-process unit tests.
+if node --test "$REPO_ROOT/tools/release/test/schema-pin.test.mjs" "$REPO_ROOT/tools/release/test/schema-validate.test.mjs"; then
+  echo "AltStore source schema pin and validator (node --test): PASS"
+else
+  echo "AltStore source schema pin and validator (node --test): FAIL"
+  status=1
+fi
+
 # Performance budgets use the one shared CI-allowance helper (static check).
 if node --test "$REPO_ROOT/tools/guardrails/test/performance-budget-usage.test.mjs"; then
   echo "performance budget usage (node --test): PASS"

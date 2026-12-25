@@ -1,0 +1,5 @@
+{
+  "schemaSha256": "63386c578da81b1c3a1d3860b4802b5db11154eaede33c17f63de0a3f060b7a0",
+  "approvedBy": "pending-owner",
+  "note": "Set approvedBy to the owner who reviewed altstore-source.schema.json; any later schema change needs a new hash here, from node pin.mjs --print."
+}

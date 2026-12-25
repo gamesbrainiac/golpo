@@ -1,4 +1,9 @@
-import { Given } from '@cucumber/cucumber';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
+import { Given, Then, When } from '@cucumber/cucumber';
+import { repoRoot } from '../support/author-docs.js';
 
 // Steps of the @open-distribution-ios @tooling scenarios (task OPN-301). Every step here is a stub that
 // fails with "pending (OPN-312)": the implementing tasks of add-open-distribution (OPN-302 to OPN-311 and
@@ -26,12 +31,6 @@ stub("the source's permission list is read", "^the source's permission list is r
 stub("it names each privacy usage and entitlement the app declares, in plain language", "^it names each privacy usage and entitlement the app declares, in plain language$");
 stub("a generated source lacks any required field", "^a generated source lacks any required field$");
 stub("the release check fails and names the field", "^the release check fails and names the field$");
-stub("the generated source is validated", "^the generated source is validated$");
-stub("validation passes", "^validation passes$");
-stub("a field has the wrong type", "^a field has the wrong type$");
-stub("validation fails and the release is not published", "^validation fails and the release is not published$");
-stub("the pinned schema file changes", "^the pinned schema file changes$");
-stub("the change is flagged for owner review", "^the change is flagged for owner review$");
 stub("an entry's size differs from the asset size", "^an entry's size differs from the asset size$");
 stub("release 1.5.0 is added", "^release 1\\.5\\.0 is added$");
 stub("the entries for earlier non-withdrawn versions remain", "^the entries for earlier non-withdrawn versions remain$");
@@ -57,3 +56,70 @@ stub("a download is running and the app is backgrounded", "^a download is runnin
 stub("it continues or resumes without losing progress", "^it continues or resumes without losing progress$");
 stub("a reader follows the guide on a fresh device with AltStore", "^a reader follows the guide on a fresh device with AltStore$");
 stub("the steps lead to the app installed from the source", "^the steps lead to the app installed from the source$");
+
+// OPN-303: the pinned schema, its validator and the pin detector (tools/release/schema/).
+const SCHEMA_DIR = join(repoRoot, 'tools/release/schema');
+const BASE = 'https://github.com/gamesbrainiac/golpo-releases/releases/download';
+const exampleSource = () => ({
+  name: 'Example Source',
+  identifier: 'example.source',
+  apps: [{
+    name: 'Example',
+    bundleIdentifier: 'me.nafiulis.golpo.open',
+    developerName: 'Example Developer',
+    localizedDescription: 'Example description',
+    iconURL: 'https://example.com/icon.png',
+    tintColor: '#112233',
+    screenshotURLs: ['https://example.com/one.png'],
+    versions: [{
+      version: '1.4.0',
+      buildVersion: '1040099',
+      date: '2026-01-01T00:00:00Z',
+      size: 1234567,
+      downloadURL: `${BASE}/v1.4.0/golpo-open-1.4.0.ipa`,
+      minOSVersion: '16.1',
+      localizedDescription: 'Example notes',
+    }],
+    appPermissions: { entitlements: ['Example entitlement'], privacy: { NSExampleUsageDescription: 'Example reason' } },
+  }],
+});
+function validate(world, source) {
+  world.scratch = mkdtempSync(join(tmpdir(), 'golpo-source-'));
+  const file = join(world.scratch, 'source.json');
+  writeFileSync(file, JSON.stringify(source));
+  world.result = null;
+  world.createFixtureRepo();
+  world.run(process.execPath, [join(SCHEMA_DIR, 'validate.mjs'), file]);
+}
+
+When('the generated source is validated', function () {
+  validate(this, exampleSource());
+});
+Then('validation passes', function () {
+  this.assertExitCode(0);
+  this.assertOutputContains('source valid');
+});
+When('a field has the wrong type', function () {
+  const source = exampleSource();
+  source.apps[0].versions[0].size = '1234567';
+  validate(this, source);
+});
+Then('validation fails and the release is not published', function () {
+  // The release job runs this validator and stops on a non-zero exit, before anything is published.
+  this.assertFailed();
+  this.assertOutputContains('$.apps[0].versions[0].size: must be of type integer, got string');
+});
+When('the pinned schema file changes', function () {
+  this.createFixtureRepo();
+  const dir = join(this.repoDir, 'schema');
+  mkdirSync(dir);
+  copyFileSync(join(SCHEMA_DIR, 'altstore-source.schema.json'), join(dir, 'schema.json'));
+  copyFileSync(join(SCHEMA_DIR, 'altstore-source.schema.pin.json'), join(dir, 'pin.json'));
+  writeFileSync(join(dir, 'schema.json'), readFileSync(join(dir, 'schema.json'), 'utf8').replace('"16.1"', '"16.2"'));
+  this.run(process.execPath, [join(SCHEMA_DIR, 'pin.mjs'), '--schema', join(dir, 'schema.json'), '--pin', join(dir, 'pin.json')]);
+});
+Then('the change is flagged for owner review', function () {
+  this.assertFailed();
+  this.assertOutputContains('without an owner-approved marker');
+  assert.match(this.result.stderr, /owner reviews the change/);
+});
