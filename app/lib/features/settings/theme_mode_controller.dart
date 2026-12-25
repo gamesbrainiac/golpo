@@ -41,17 +41,15 @@ ThemeMode? _modeOf(String? name) {
 
 /// Shows the mode from the first-frame cache, then, once the library database
 /// is open, imports an old cached choice into the settings store (once, never
-/// over a value already there) and follows the store, so a restored backup
-/// changes the theme and the cache too.
+/// over a value already there) and takes the store's value as the truth; a
+/// restored backup calls [reloadFromStore].
 class ThemeModeNotifier extends Notifier<ThemeMode> {
-  StreamSubscription<String?>? _watch;
   ThemeMode? _cached;
   bool _chosen = false;
   int _writing = 0;
 
   @override
   ThemeMode build() {
-    ref.onDispose(() => unawaited(_watch?.cancel()));
     unawaited(_follow());
     return ref.read(initialThemeModeProvider);
   }
@@ -94,16 +92,24 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
       }
     }
     if (!ref.mounted) return;
-    _watch = settings
-        .watchString(themeModeSettingKey)
-        .listen(_onStored, onError: (Object _) {});
+    await _apply(settings);
   }
 
-  void _onStored(String? raw) {
-    final mode = _modeOf(raw);
+  /// Takes the mode now in the settings store (a restored backup may have
+  /// changed it), shows it and keeps the cache in step.
+  Future<void> reloadFromStore() async {
+    try {
+      await _apply(await ref.read(themeSettingsProvider.future));
+    } on Object {
+      // The shown mode stays.
+    }
+  }
+
+  Future<void> _apply(SettingsStore settings) async {
+    final mode = _modeOf(await settings.getString(themeModeSettingKey));
     if (mode == null || _writing > 0 || !ref.mounted) return;
     if (mode != state) state = mode;
-    unawaited(_writeCache(mode));
+    await _writeCache(mode);
   }
 
   /// Shows [mode] now and saves it to the settings store, then to the cache.

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/delete_book.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/settings/app_info.dart';
+import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
 import 'package:golpo/platform/storage/free_space_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -151,6 +152,13 @@ final class CoreBackupGateway implements BackupGateway {
       progress: progress,
       inflater: createIoZipInflater,
     );
-    return importer.import(const IoImportFileSystem(), path, mode: mode);
+    final result = await importer.import(
+      const IoImportFileSystem(),
+      path,
+      mode: mode,
+    );
+    // A restored theme mode shows at once (and reaches the first-frame cache).
+    await _ref.read(themeModeProvider.notifier).reloadFromStore();
+    return result;
   }
 }

@@ -1,7 +1,9 @@
 @Timeout(Duration(seconds: 30))
 library;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -88,12 +90,14 @@ void main() {
       expect(await _stored(), 'light');
     });
 
-    testWidgets('a store value changed elsewhere (restore) is followed', (
-      tester,
-    ) async {
+    testWidgets('a store value changed by a restore is taken', (tester) async {
       await pumpGolpoApp(tester);
       await DriftSettingsStore(testLibrary.db)
           .setString(themeModeSettingKey, 'dark');
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(MaterialApp)),
+      );
+      await container.read(themeModeProvider.notifier).reloadFromStore();
       await _settle(tester);
       expect(_shown(tester), ThemeMode.dark);
       expect(await themeStore().load(), ThemeMode.dark);
