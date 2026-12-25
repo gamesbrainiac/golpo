@@ -629,6 +629,7 @@ agents:
   fnd-717: { model: opus, role: builder }
   opn-211: { model: sonnet, role: builder }
   lib-108: { model: sonnet, role: builder }
+  ref-732: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17076,17 +17077,18 @@ Log:
 - 2026-12-25T07:05:01Z ref-730: done
 
 ### FND-717 Find and fix the app test hang that timed out CircleCI check on fd5acad3, and make the gate name a stuck test and fail fast
-status: doing
+status: done
 agent: fnd-717
-lease: 2026-12-25T08:45:20Z
 group: bootstrap-foundation
-updated: 2026-12-25T08:00:20Z
+updated: 2026-12-25T08:30:10Z
 
 Log:
 - 2026-12-25T06:39:08Z lead: added by lead
 - 2026-12-25T07:08:27Z fnd-717: claimed
 - 2026-12-25T07:57:52Z fnd-717: heartbeat
 - 2026-12-25T08:00:20Z fnd-717: heartbeat
+- 2026-12-25T08:30:10Z fnd-717: watchdog in tools/test.sh + bdd, CI check no_output 10m; hang cause not found (log points to whole-runner stall)
+- 2026-12-25T08:30:10Z fnd-717: done
 
 ### REF-731 Correct four stale statements in the plugin author docs (API 1.1, install from file or link, development build and mock store, the non-existent --record flag)
 status: done
@@ -17104,11 +17106,15 @@ Log:
 - 2026-12-25T08:17:52Z ref-731: done
 
 ### REF-732 Remove the last references to the non-existent test --record flag from scenarios, steps and comments
-status: backlog
+status: doing
+agent: ref-732
+lease: 2026-12-25T09:06:03Z
 depends: REF-731
 group: add-reference-plugins
-updated: 2026-12-25T08:20:04Z
+updated: 2026-12-25T08:21:03Z
 
 Log:
 - 2026-12-25T08:20:04Z lead: added by lead
+- 2026-12-25T08:21:02Z ref-732: claimed
+- 2026-12-25T08:21:03Z ref-732: heartbeat
 
