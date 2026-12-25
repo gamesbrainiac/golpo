@@ -17200,3 +17200,12 @@ Log:
 - 2026-12-25T10:21:03Z txt-132: claimed
 - 2026-12-25T10:21:06Z txt-132: heartbeat
 
+### SRD-343 Write docs/downloads-device-checklist.md with every device-only downloads check, including the notification and the Android 15 time limit
+status: backlog
+depends: SRD-327
+group: add-search-and-downloads
+updated: 2026-12-25T10:37:09Z
+
+Log:
+- 2026-12-25T10:37:09Z lead: added by lead
+
