@@ -1,0 +1,157 @@
+# Build flavours
+
+Golpo builds two flavours from one codebase and one set of sources: `store` and `open`. This page says what is true on
+`main` today. Where the plan (`openspec/changes/add-open-distribution/`) goes further, the text says **Planned, not
+built** so you can tell the two apart.
+
+## The two flavours
+
+| | `store` | `open` |
+|---|---|---|
+| Meant for | App Store and Play Store rules | installing plugins by link, repository, manifest link and file |
+| Store-safe mode (`GOLPO_STORE_SAFE`) | on (`true`) | off (`false`) |
+| Android application id | `me.nafiulis.golpo` | `me.nafiulis.golpo.open` |
+| Android launcher label | `Golpo` | `Golpo Open` |
+| About says | `Store edition` | `Open edition` |
+
+The ids and the label come from `tools/versions.env` (`APP_ID`, `APP_ID_OPEN`) and `app/android/app/build.gradle.kts`
+(`productFlavors`). The flavour is fixed when the app is compiled: no setting, plugin or server answer can change it.
+
+The iOS bundle id is the base id for both flavours today. **Planned, not built:** the open flavour's bundle id
+(`.open`), its Live Activity extension id and its Xcode configurations and scheme (task 1.5 of `add-open-distribution`).
+
+## Build defines
+
+`tools/lib/flavour.sh` is the one place that knows the flavours and the defines each passes. Every build script sources
+it, so a build cannot name a flavour without the agreeing defines.
+
+| Flavour | Defines passed |
+|---|---|
+| `store` | `--dart-define=GOLPO_FLAVOUR=store` `--dart-define=GOLPO_STORE_SAFE=true` |
+| `open` | `--dart-define=GOLPO_FLAVOUR=open` `--dart-define=GOLPO_STORE_SAFE=false` `--dart-define=GOLPO_RELEASES_REPO=<RELEASES_REPO from tools/versions.env>` |
+
+`app/lib/flavour/flavour.dart` reads them into compile-time constants and checks that they agree: `store` needs
+`GOLPO_STORE_SAFE=true` and no `GOLPO_RELEASES_REPO`; `open` needs `GOLPO_STORE_SAFE=false`; any other flavour name is
+refused. A build whose defines disagree **does not compile** (constant evaluation divides by zero in every build mode),
+and `main` repeats the check at run time with a readable message.
+
+One legacy case remains in the Dart code: an absent `GOLPO_FLAVOUR` is treated as `open`. No make target produces it;
+only a hand-typed `flutter build` without defines does, and on Android that also fails because `--flavor` is required.
+
+## Build commands
+
+Every build names its flavour. Android builds need the Android SDK; nothing here installs onto a device except the
+`install-android-*` targets.
+
+```sh
+make build-android-store
+make build-android-open
+```
+
+Each builds the debug APK of that flavour with `--flavor` and the defines above, checks the APK and prints its path:
+`app/build/app/outputs/flutter-apk/app-store-debug.apk` and `app/build/app/outputs/flutter-apk/app-open-debug.apk`.
+
+```sh
+make build-android-host
+```
+
+`build-android-host` is the host build check the task briefs use. It is the `store` flavour, not a third flavour.
+
+```sh
+make build-android-dev
+```
+
+`build-android-dev` is a development-only debug APK of the **open** flavour for the local mock store (see
+`make help` for its `DEV_*` settings). It needs the development CA from `tools/mock-store/pki/gen.sh`.
+
+Install and run need a device and are not part of any check:
+
+```text
+make install-android-store     # build, install and launch the store flavour on the one attached device
+make install-android-open      # the same for the open flavour; it installs beside the store one
+make run-android-store         # flutter run (hot reload)
+make run-android-open
+```
+
+The targets without a flavour (`build-android`, `build-ios`, `install-android`, `run-android`,
+`container-build-android`) and any unknown flavour (`build-android-beta`) fail at once with exit status 2 and the list
+of valid flavours (`store, open`), and build nothing:
+
+```sh
+make build-android
+```
+
+The container builds (podman) follow the same pattern: `make container-build-android-store` and
+`make container-build-android-open`.
+
+### iOS
+
+macOS with Xcode only. The build is an unsigned simulator debug build.
+
+```sh
+make build-ios-store
+```
+
+`build-ios-store` works. `make build-ios-open` exits with status 14 and builds nothing, because Flutter's `--flavor`
+needs an Xcode scheme per flavour and only the base `Runner` scheme exists. **Planned, not built:** the `open` and
+`store` schemes (task 1.5), after which both targets pass `--flavor`. Until then the store build runs through the
+`Runner` scheme, with the base bundle id.
+
+## What differs between the editions
+
+Built today:
+
+- Store-safe mode: on in `store`, off in `open`. In `store`, the plugin install paths by link, repository, manifest
+  link and file are not offered and their sources are not constructed (`app/lib/features/plugins/add/install_sources.dart`,
+  `packages/golpo_plugin_host/lib/src/policy.dart`). The `open` edition has them.
+- Application id and launcher label on Android (table above).
+- Settings, About names the edition ("Store edition" or "Open edition"), shows the version and build number, and in the
+  open edition adds "Plugins can be installed from links."
+- The Backup section of Settings says the two editions keep separate libraries and that a backup is how to move
+  between them. The store build's text names no download channel.
+
+What must never differ, and does not: the plugin sandbox and its limits, the permission and consent model, the
+capability-gated host API, the unverified-plugin warning and the confirmation before any credit spend.
+
+**Planned, not built** (tasks of `add-open-distribution`):
+
+- an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
+- About showing where the open edition was installed from and how it updates, and the in-app update check;
+- iOS bundle ids, schemes and the Live Activity extension id of the open edition (task 1.5);
+- the artefact guard that scans builds for open-only code and for the releases repository address, and the build matrix
+  that runs both flavours on every pull request;
+- release signing, the public releases repository, the unsigned IPA and the AltStore source. Today only debug builds
+  exist, and the release build type is signed with the debug key.
+
+## Separate data
+
+The two flavours have different application ids, so each has its own sandbox: its own library, settings, plugins,
+plugin secrets and downloads. Installing the open edition on a device that has the store edition starts with an empty
+library and empty settings, and neither edition reads the other's storage. Both can be installed at once.
+
+## Moving a library between editions: backup
+
+A library backup is the migration path. In the edition you leave: Settings, Backup, **Export library data**, and share
+or save the file. In the edition you go to: Settings, Backup, **Import library data**, and pick the file. Merge keeps
+what the second library already has; Replace removes it first and asks twice. Importing works across editions because
+the backup file does not depend on the flavour.
+
+A backup carries:
+
+- the library: books, files, chapters, folders, covers that exist on disk;
+- playback progress for each book;
+- bookmarks;
+- library and playback settings, and the companion-text links and manual chapter matches.
+
+A backup never carries:
+
+- audio files;
+- plugin API keys, sign-in tokens, content keys or any other plugin secret (they live in secure storage, outside the
+  library database, and settings whose key names a secret are dropped as a safety net). Plugins that need sign-in ask
+  you to sign in again after a restore;
+- download network settings (Wi-Fi only, and the per-plugin network choices);
+- acquisition history (the record of what the search and download feature fetched);
+- search settings and search history choices, which describe the device;
+- device-specific absolute paths.
+
+A backup made by a newer version of the app is refused with a message to update the app first.
