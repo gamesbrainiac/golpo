@@ -17205,18 +17205,19 @@ Log:
 - 2026-12-25T09:08:00Z ref-732: done
 
 ### TXT-132 Make companion-text wording match the app: Unlinked texts location, size-limit unit, Text switch with a missing file, stale comments
-status: doing
+status: done
 agent: txt-132
-lease: 2026-12-25T11:48:12Z
 depends: TXT-124
 group: add-companion-texts
-updated: 2026-12-25T11:03:12Z
+updated: 2026-12-25T11:35:28Z
 
 Log:
 - 2026-12-25T10:20:24Z lead: added by lead
 - 2026-12-25T10:21:03Z txt-132: claimed
 - 2026-12-25T10:21:06Z txt-132: heartbeat
 - 2026-12-25T11:03:12Z txt-132: heartbeat
+- 2026-12-25T11:35:28Z txt-132: wording fixed; gate green
+- 2026-12-25T11:35:28Z txt-132: done
 
 ### SRD-343 Write docs/downloads-device-checklist.md with every device-only downloads check, including the notification and the Android 15 time limit
 status: doing
