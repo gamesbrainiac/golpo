@@ -666,6 +666,13 @@ agents:
   txt-326: { model: sonnet, role: builder }
   fnd-715: { model: sonnet, role: builder }
   dbr-703: { model: sonnet, role: builder }
+  fnd-209: { model: sonnet, role: builder }
+  fnd-501: { model: sonnet, role: builder }
+  opn-304: { model: sonnet, role: builder }
+  opn-402: { model: sonnet, role: builder }
+  ref-735: { model: sonnet, role: builder }
+  txt-219: { model: sonnet, role: builder }
+  lib-319: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -989,17 +996,27 @@ Log:
 - 2026-12-09T18:13:46Z fnd-208: done
 
 ### FND-209 Document the BDD workflow in `docs/bdd.md`: tags (`@wip`, `@host`, `@owner-run`, layers), writing steps, traceability failures
-status: backlog
+status: done
+agent: fnd-209
 depends: FND-208, FND-210
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, bdd harness and traceability
+updated: 2026-12-25T22:14:22Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.9. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` runs every fenced command of the document
-- [ ] `make check` passes
+- [x] `make docs-check` runs every fenced command of the document
+- [x] `make check` passes
+
+Log:
+- 2026-12-25T22:14:02Z fnd-209: claimed
+- 2026-12-25T22:14:02Z fnd-209: checked acceptance item 1
+- 2026-12-25T22:14:02Z fnd-209: claimed
+- 2026-12-25T22:14:02Z fnd-209: checked acceptance item 2
+- 2026-12-25T22:14:03Z fnd-209: claimed
+- 2026-12-25T22:14:22Z fnd-209: done
 
 ### FND-210 Add `tools/docs-check/` that extracts and runs the fenced shell blocks of a document marked `<!-- docs-check -->` and expose it as `make docs-check`
 status: done
