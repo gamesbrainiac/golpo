@@ -3,14 +3,12 @@
 Feature: Background transfer and notifications screen
   Notifications announce completion and the need for attention; denied permission never stops downloads.
 
-  @wip
   Scenario: Completion notification
     Given a book finishes while the app is in the background
     When the finished notification is shown
     Then it reads "Dracula is ready"
     And tapping it opens the book
 
-  @wip
   Scenario: Attention notification
     Given an entry needs the user for sign-in, storage or verification
     When the attention notification is shown

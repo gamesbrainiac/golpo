@@ -58,8 +58,9 @@ abstract interface class DownloadNotifier {
   /// silently, when the type's switch is off or the permission is not
   /// granted. Completes with whether it was posted. Never throws.
   ///
-  /// [title] and [body] are plain text and must be titles and counts only
-  /// (they show on the lock screen).
+  /// [title], [body] and [lines] are plain text and must be titles and
+  /// counts only (they show on the lock screen). [groupKey], [groupSummary],
+  /// [silent] and [category] are as on [LocalNotification].
   Future<bool> post(
     DownloadNotificationType type, {
     required int id,
@@ -68,6 +69,11 @@ abstract interface class DownloadNotifier {
     List<LocalNotificationAction> actions = const [],
     bool ongoing = false,
     String? payload,
+    String? groupKey,
+    bool groupSummary = false,
+    bool silent = false,
+    List<String> lines = const [],
+    String? category,
   });
 
   /// Removes the notification with [id]; never throws.
@@ -144,6 +150,11 @@ final class LocalDownloadNotifier implements DownloadNotifier {
     List<LocalNotificationAction> actions = const [],
     bool ongoing = false,
     String? payload,
+    String? groupKey,
+    bool groupSummary = false,
+    bool silent = false,
+    List<String> lines = const [],
+    String? category,
   }) async {
     if (!await switches.isOn(type)) return false;
     final status = await _status();
@@ -163,6 +174,11 @@ final class LocalDownloadNotifier implements DownloadNotifier {
           actions: actions,
           ongoing: ongoing,
           payload: payload,
+          groupKey: groupKey,
+          groupSummary: groupSummary,
+          silent: silent,
+          lines: lines,
+          category: category,
         ),
       );
       return true;

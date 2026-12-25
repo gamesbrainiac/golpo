@@ -37,18 +37,18 @@ void main() {
       await theUserTapsOnTheNotification(tester, 'Play');
       await theBookStartsPlaying(tester);
       await theNotificationIsDismissed(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Attention action deep-links''', (tester) async {
       await anEntryNeedsSigninForThePlugin(tester, 'LibriVox');
       await theUserTapsOnTheNotification(tester, 'Sign in');
       await thePluginSigninScreenOpens(tester);
       await theEntriesResumeAfterSuccess(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Other fixes''', (tester) async {
       await anEntryStoppedForLowStorage(tester);
       await theUserTapsOnTheNotification(tester, 'Manage storage');
       await theStorageManagementScreenOpens(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Finished downloads are grouped''', (tester) async {
       await titlesFinishWithinAFewMinutes(tester, 5);
       await theNotificationsAreShown(tester);
@@ -57,13 +57,13 @@ void main() {
         '5 audiobooks are ready',
       );
       await theLaterNotificationsMakeNoSound(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Attention notifications are coalesced''', (tester) async {
       await entriesNeedTheSamePluginSignin(tester, 3);
       await theAttentionNotificationIsShown(tester);
       await oneNotificationCoversAllEntries(tester, 3);
       await itHasOneAction(tester, 'Sign in');
-    }, tags: ['wip']);
+    });
     testWidgets('''No private content on the lock screen''', (tester) async {
       await theDeviceIsLocked(tester);
       await anyDownloadNotificationOrLiveActivityIsShown(tester);
@@ -74,6 +74,6 @@ void main() {
       await theDeviceIsOffline(tester);
       await theUserTapsOnAFinishedNotification(tester, 'Play');
       await theDownloadedBookPlaysFromTheDevice(tester);
-    }, tags: ['wip']);
+    });
   });
 }

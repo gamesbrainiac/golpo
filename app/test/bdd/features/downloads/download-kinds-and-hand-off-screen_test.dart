@@ -17,6 +17,6 @@ void main() {
       await theDownloadsTabIsDisplayed(tester);
       await onlyTheDownloadsTabShowsTheTextEntry(tester);
       await noNotificationOrLiveActivityIsPosted(tester);
-    }, tags: ['wip']);
+    });
   });
 }

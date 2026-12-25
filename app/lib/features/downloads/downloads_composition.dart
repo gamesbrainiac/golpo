@@ -28,6 +28,7 @@ import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/downloads/android_progress_notification_providers.dart';
 import 'package:golpo/features/downloads/download_notifier.dart';
 import 'package:golpo/features/downloads/download_notifier_providers.dart';
+import 'package:golpo/features/downloads/download_outcome_notifications_providers.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
@@ -578,10 +579,11 @@ final downloadsAccountChangesProvider = Provider<Stream<PluginAccountChange>>(
 /// a sign-in whose `getAccount` read failed leaves). A sign-out or a lost
 /// session changes nothing here: downloads are never cancelled by it, and an
 /// entry whose next request is refused waits for sign-in as before.
-/// A plugin in [handledElsewhere] is skipped. Returns the subscription.
+/// A plugin in [handledElsewhere] is skipped. [resume] is the manager's
+/// `resumeAfterSignIn`. Returns the subscription.
 StreamSubscription<PluginAccountChange> resumeDownloadsOnSignIn(
   Stream<PluginAccountChange> changes,
-  DownloadManager manager, {
+  Future<int> Function(String pluginId) resume, {
   Set<String> handledElsewhere = const {},
 }) => changes.listen((change) {
   if (handledElsewhere.contains(change.pluginId)) return;
@@ -591,15 +593,11 @@ StreamSubscription<PluginAccountChange> resumeDownloadsOnSignIn(
     return;
   }
   unawaited(
-    manager
-        .resumeAfterSignIn(change.pluginId)
-        .then<void>(
-          (_) {},
-          onError: (Object e) => logDownloadsProblem(
-            'Downloads could not resume after sign-in',
-            e,
-          ),
-        ),
+    resume(change.pluginId).then<void>(
+      (_) {},
+      onError: (Object e) =>
+          logDownloadsProblem('Downloads could not resume after sign-in', e),
+    ),
   );
 });
 
@@ -638,7 +636,7 @@ final downloadsCompositionProvider = FutureProvider<DownloadsComposition>((
   );
   final signIns = resumeDownloadsOnSignIn(
     ref.read(downloadsAccountChangesProvider),
-    composition.manager,
+    composition.manager.resumeAfterSignIn,
     handledElsewhere: ref.read(downloadsTabSignInsProvider),
   );
   ref.onDispose(() {
@@ -689,6 +687,7 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
   ProviderSubscription<AsyncValue<DownloadsComposition>>? _sub;
   ProviderSubscription<AsyncValue<PendingDownloads>>? _pending;
   ProviderSubscription<Object?>? _progressNotification;
+  ProviderSubscription<Object?>? _outcomeNotifications;
 
   @override
   void initState() {
@@ -705,6 +704,11 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
       androidProgressNotificationProvider,
       (_, _) {},
     );
+    // The finished and attention notifications (task 3.29).
+    _outcomeNotifications = ref.listenManual(
+      downloadOutcomeNotificationsProvider,
+      (_, _) {},
+    );
   }
 
   @override
@@ -712,6 +716,7 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
     _sub?.close();
     _pending?.close();
     _progressNotification?.close();
+    _outcomeNotifications?.close();
     super.dispose();
   }
 

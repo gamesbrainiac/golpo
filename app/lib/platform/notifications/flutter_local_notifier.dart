@@ -38,6 +38,52 @@ fln.AndroidNotificationAction androidActionOf(LocalNotificationAction action) =>
       showsUserInterface: action.opensApp,
     );
 
+/// The iOS category of a notification with one "Play" button (a finished
+/// download). iOS needs buttons declared when the plugin starts, with fixed
+/// ids, so the button comes back as [iosPlayActionId] and the app reads the
+/// book from the notification's payload.
+const String iosPlayCategory = 'golpo.play';
+
+/// The id of the iOS "Play" button of [iosPlayCategory].
+const String iosPlayActionId = 'play';
+
+/// The Android details of [notification] on its channel.
+fln.AndroidNotificationDetails androidDetailsOf(
+  LocalNotification notification,
+) {
+  final channel = notification.channel;
+  final low = channel.importance == LocalNotificationImportance.low;
+  return fln.AndroidNotificationDetails(
+    channel.id,
+    channel.name,
+    channelDescription: channel.description,
+    icon: FlutterLocalNotifier.androidIcon,
+    importance: low ? fln.Importance.low : fln.Importance.defaultImportance,
+    priority: low ? fln.Priority.low : fln.Priority.defaultPriority,
+    ongoing: notification.ongoing,
+    onlyAlertOnce: true,
+    silent: notification.silent,
+    groupKey: notification.groupKey,
+    setAsGroupSummary: notification.groupSummary,
+    styleInformation: notification.lines.isEmpty
+        ? null
+        : fln.InboxStyleInformation(
+            notification.lines,
+            contentTitle: notification.title,
+          ),
+    actions: [for (final a in notification.actions) androidActionOf(a)],
+  );
+}
+
+/// The iOS details of [notification]: grouped by thread, never with sound
+/// while the app is open, with its declared buttons.
+fln.DarwinNotificationDetails darwinDetailsOf(LocalNotification notification) =>
+    fln.DarwinNotificationDetails(
+      presentSound: false,
+      threadIdentifier: notification.groupKey,
+      categoryIdentifier: notification.category,
+    );
+
 /// golpo_core's [LocalNotifier] on `flutter_local_notifications` (add-playback
 /// task 4.9). The only file that names the plugin's types.
 ///
@@ -112,12 +158,24 @@ final class FlutterLocalNotifier implements LocalNotifier {
         onDidReceiveNotificationResponse: _onResponse,
         onDidReceiveBackgroundNotificationResponse:
             notificationBackgroundResponse,
-        settings: const fln.InitializationSettings(
-          android: fln.AndroidInitializationSettings(androidIcon),
+        settings: fln.InitializationSettings(
+          android: const fln.AndroidInitializationSettings(androidIcon),
           iOS: fln.DarwinInitializationSettings(
             requestAlertPermission: false,
             requestSoundPermission: false,
             requestBadgePermission: false,
+            notificationCategories: [
+              fln.DarwinNotificationCategory(
+                iosPlayCategory,
+                actions: [
+                  fln.DarwinNotificationAction.plain(
+                    iosPlayActionId,
+                    'Play',
+                    options: {fln.DarwinNotificationActionOption.foreground},
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       )
@@ -198,30 +256,17 @@ final class FlutterLocalNotifier implements LocalNotifier {
   @override
   Future<void> show(LocalNotification notification) async {
     if (!_android && !_ios) return;
+    // iOS groups a thread by itself: a summary would be one more alert.
+    if (_ios && notification.groupSummary) return;
     await _init();
-    final channel = notification.channel;
     await _plugin.show(
       id: notification.id,
       title: notification.title,
       body: notification.body,
       payload: notification.payload,
       notificationDetails: fln.NotificationDetails(
-        android: fln.AndroidNotificationDetails(
-          channel.id,
-          channel.name,
-          channelDescription: channel.description,
-          icon: androidIcon,
-          importance: channel.importance == LocalNotificationImportance.low
-              ? fln.Importance.low
-              : fln.Importance.defaultImportance,
-          priority: channel.importance == LocalNotificationImportance.low
-              ? fln.Priority.low
-              : fln.Priority.defaultPriority,
-          ongoing: notification.ongoing,
-          onlyAlertOnce: true,
-          actions: [for (final a in notification.actions) androidActionOf(a)],
-        ),
-        iOS: const fln.DarwinNotificationDetails(presentSound: false),
+        android: androidDetailsOf(notification),
+        iOS: darwinDetailsOf(notification),
       ),
     );
   }

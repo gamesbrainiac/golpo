@@ -1,22 +1,26 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/platform/downloads/android_progress_notification.dart';
 
+import '../support/outcome_notification_harness.dart';
 import '../support/progress_notification_harness.dart';
 
 /// Usage: the user taps {'Cancel'} on the notification
 ///
 /// A button of the Android progress notification, as the native side
-/// delivers it (QueueNotificationTest covers the intent to command mapping).
-/// The finished and attention notifications' buttons are task SRD-329.
+/// delivers it (QueueNotificationTest covers the intent to command mapping),
+/// or a button of a finished or attention notification ("Play", "Sign in",
+/// "Manage storage"), as the plugin delivers it: the button's id and the
+/// notification's payload, routed by the real app.
 Future<void> theUserTapsOnTheNotification(
   WidgetTester tester,
   String param1,
 ) async {
   if (!progressNotificationWorldActive) {
-    throw UnimplementedError(
-      'Step not implemented: the user taps "$param1" '
-      'on a finished or attention notification (SRD-329)',
-    );
+    if (!outcomeWorldActive) {
+      throw StateError('No notification is shown to tap "$param1" on');
+    }
+    await tapOutcomeAction(tester, param1);
+    return;
   }
   final world = progressNotificationWorld;
   final command = switch (param1) {

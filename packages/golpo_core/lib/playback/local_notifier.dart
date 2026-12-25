@@ -73,7 +73,31 @@ final class LocalNotification {
     this.actions = const [],
     this.ongoing = false,
     this.payload,
+    this.groupKey,
+    this.groupSummary = false,
+    this.silent = false,
+    this.lines = const [],
+    this.category,
   });
+
+  /// Notifications with the same key are shown together (Android group, iOS
+  /// thread); null for none.
+  final String? groupKey;
+
+  /// Whether this is the summary of its [groupKey] group. Platforms that
+  /// group by themselves (iOS) do not show a summary at all.
+  final bool groupSummary;
+
+  /// Whether it is shown without sound or vibration (a later one of a burst).
+  final bool silent;
+
+  /// Plain lines of the expanded view (titles of a group), shown under the
+  /// title where the platform has such a view.
+  final List<String> lines;
+
+  /// Where buttons must be declared ahead (iOS), the id of the declared set
+  /// of buttons this notification shows; null for none there.
+  final String? category;
 
   /// The notification's id; showing the same id again updates it.
   final int id;

@@ -28,13 +28,13 @@ void main() {
       await theFinishedNotificationIsShown(tester);
       await itReads(tester, 'Dracula is ready');
       await tappingItOpensTheBook(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Attention notification''', (tester) async {
       await anEntryNeedsTheUserForSigninStorageOrVerification(tester);
       await theAttentionNotificationIsShown(tester);
       await oneNotificationStatesTheReason(tester);
       await tappingItsBodyOpensTheDownloadsTab(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Permission denied''', (tester) async {
       await notificationPermissionIsDenied(tester);
       await aDownloadRuns(tester);

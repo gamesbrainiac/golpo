@@ -37,6 +37,18 @@ abstract final class DownloadsPolicy {
   /// timer exists only while such an entry does.
   static const storageRecheckInterval = Duration(seconds: 15);
 
+  /// Finished titles closer together than this are one burst (task 3.29):
+  /// one group summary counts them and only the first makes a sound. A
+  /// finish after a longer quiet starts a new burst ("a few minutes").
+  static const finishedBurstWindow = Duration(minutes: 10);
+
+  /// A needs-attention notification of one plugin alerts at most once in
+  /// this time; entries that join it meanwhile update it silently.
+  static const attentionQuietWindow = Duration(minutes: 10);
+
+  /// Most titles a grouped notification lists; the rest are counted.
+  static const maxNotificationLines = 5;
+
   /// Bytes in a megabyte as the row shows sizes (decimal, as stores quote).
   static const bytesPerMegabyte = 1000000;
 }
