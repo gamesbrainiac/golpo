@@ -4,6 +4,7 @@ import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_search.dart';
+import 'package:golpo/features/library/recovery/library_open_problem.dart';
 import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
@@ -51,6 +52,19 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
   @override
   Widget build(BuildContext context) {
     final folderId = widget.folderId;
+    final problem = ref.watch(libraryOpenProblemProvider);
+    if (problem != null) {
+      return PlaceholderScreen(
+        title: 'Folder',
+        leading: IconButton(
+          key: libraryBackKey,
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => _back(context),
+        ),
+        children: [Expanded(child: LibraryOpenProblemView(outcome: problem))],
+      );
+    }
     final level = ref.watch(libraryLevelProvider(folderId));
     final data = level.value;
     final searchOpen = ref.watch(librarySearchOpenProvider(folderId));

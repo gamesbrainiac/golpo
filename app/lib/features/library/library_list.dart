@@ -98,8 +98,9 @@ class _LibraryLoadingState extends State<LibraryLoading> {
 
 /// The error state when the library cannot be opened or read, with a retry.
 ///
-/// Seam for task 1.8 (read-only recovery mode): that task replaces this view
-/// for the failures it can recover from.
+/// A database that cannot be opened for a reason the core names (newer
+/// schema, failed migration, corrupt file) shows the recovery screens instead
+/// (`recovery/library_open_problem.dart`); this is the error for the rest.
 class LibraryError extends ConsumerWidget {
   const LibraryError({super.key = libraryErrorKey, this.parentId});
 

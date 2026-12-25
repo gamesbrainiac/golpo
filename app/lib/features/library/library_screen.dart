@@ -8,6 +8,7 @@ import 'package:golpo/features/library/library_availability_providers.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_search.dart';
+import 'package:golpo/features/library/recovery/library_open_problem.dart';
 import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
@@ -59,6 +60,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final problem = ref.watch(libraryOpenProblemProvider);
+    if (problem != null) {
+      // A library that did not open: no add, search or sort controls.
+      return PlaceholderScreen(
+        title: 'Library',
+        children: [Expanded(child: LibraryOpenProblemView(outcome: problem))],
+      );
+    }
     final level = ref.watch(libraryLevelProvider(null));
     final searchOpen = ref.watch(librarySearchOpenProvider(null));
     final searching =

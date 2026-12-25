@@ -33,9 +33,9 @@ final storageResolverProvider = FutureProvider<StorageResolver>((ref) async {
 /// the order). A failure to open surfaces as an error state of this provider;
 /// the screens offer a retry that invalidates it.
 ///
-/// Seam for task 1.8: a database from a newer app version or one whose
-/// migration failed will open the library read-only instead of erroring; that
-/// recovery mode replaces the error state the Library screens show today.
+/// A database from a newer app version, one whose migration failed or an
+/// unreadable file fails with a `LibraryOpenException`; the Library screens
+/// then show the recovery screens (`recovery/library_open_problem.dart`).
 final libraryDatabaseProvider = FutureProvider<LibraryDatabase>((ref) async {
   await ref.watch(firstFrameProvider.future);
   final root = await ref.watch(storageRootProvider.future);
@@ -101,7 +101,7 @@ final libraryDatabaseOpenerProvider = Provider<LibraryDatabaseOpener>((ref) {
     }
     // Prepared by the migration runner on first use; a database that cannot
     // be opened (newer schema, failed migration, corrupt) fails every query
-    // with a LibraryOpenException. Task 1.8 shows the recovery screens.
+    // with a LibraryOpenException.
     final db = openLibraryDatabase(root.databasePath, features: features);
     try {
       // Opens the file and runs the schema setup now, so an unreadable

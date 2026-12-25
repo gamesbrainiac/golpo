@@ -63,6 +63,9 @@ Future<void> pumpGolpoApp(
   final initialMode = await loadThemeMode(store);
   await tester.pumpWidget(
     ProviderScope(
+      // Like `main`: a failed library open is not retried by itself (an
+      // exception such as `LibraryOpenException` would be).
+      retry: (_, _) => null,
       overrides: [
         themeModeStoreProvider.overrideWithValue(store),
         initialThemeModeProvider.overrideWithValue(initialMode),

@@ -17,10 +17,10 @@ void main() {
       await theOriginalDatabaseIsRestoredTheAppStartsInReadonlyRecoveryModeAndTheUserIsToldWhatHappened(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Newer database than app''', (tester) async {
       await theDatabaseIsFromANewerAppVersion(tester);
       await theAppDoesNotModifyItAndTellsTheUserToUpdate(tester);
-    }, tags: ['wip']);
+    });
   });
 }

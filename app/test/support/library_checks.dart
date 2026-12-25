@@ -1,7 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
+import 'package:golpo/features/library/import/import_widgets.dart';
+import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
+import 'package:golpo/features/library/widgets/library_search_field.dart';
+import 'package:golpo/features/library/widgets/library_sort_button.dart';
 
 import 'library_harness.dart';
 import 'shell_harness.dart';
@@ -52,4 +56,16 @@ Future<void> ensureLibraryWithFakeLauncher(WidgetTester tester) async {
     );
   }
   await tester.pumpAndSettle();
+}
+
+/// Expects none of the Library tab's controls that change the library: add,
+/// import, sort and search (which would need the database), the selection bar
+/// and the empty state's import action.
+void expectNoLibraryMutations() {
+  expect(find.byType(ImportAddButton), findsNothing);
+  expect(find.byType(LibrarySortButton), findsNothing);
+  expect(find.byType(LibrarySearchButton), findsNothing);
+  expect(find.byType(SelectionBar), findsNothing);
+  expect(find.byType(BookRow), findsNothing);
+  expect(find.text('Import audiobooks'), findsNothing);
 }
