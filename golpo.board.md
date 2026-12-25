@@ -659,6 +659,7 @@ agents:
   dbr-704: { model: sonnet, role: builder }
   opn-209: { model: sonnet, role: builder }
   ply-412: { model: haiku, role: builder }
+  dbr-705: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -14261,23 +14262,25 @@ Log:
 - 2026-12-25T17:36:35Z txt-325: done
 
 ### TXT-326 Turn every new @chapter-matching estimate step definition green and document the estimate, its limits and correction points in `docs/chapter-matching.md`
-status: doing
+status: done
 agent: txt-326
-lease: 2026-12-25T22:06:53Z
 depends: TXT-325
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-25T21:21:53Z
+updated: 2026-12-25T21:38:04Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.26. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @chapter-matching scenario green with no `@wip` tags left and the docs link check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @chapter-matching scenario green with no `@wip` tags left and the docs link check passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T21:21:53Z txt-326: claimed
+- 2026-12-25T21:38:04Z txt-326: checked acceptance item 1
+- 2026-12-25T21:38:04Z txt-326: checked acceptance item 2
+- 2026-12-25T21:38:04Z txt-326: done
 
 ### TXT-401 Write `features/plugin-gutenberg/*.feature` mirroring every plugin-gutenberg spec scenario (tagged `@plugin-gutenberg`) with failing step definitions, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -15165,20 +15168,19 @@ Log:
 - 2026-12-25T05:13:44Z opn-208: done
 
 ### OPN-209 Build the update banner, About row, Download action choosing the device ABI asset, and the Settings switch that turns checks off, with no requests when off
-status: doing
+status: done
 agent: opn-209
-lease: 2026-12-25T22:14:06Z
 depends: OPN-208, OPN-107
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-25T21:29:06Z
+updated: 2026-12-25T21:48:23Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/updates/update_ui_test.dart passes with goldens, semantics, 44 pt targets and a no-request assertion
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/updates/update_ui_test.dart passes with goldens, semantics, 44 pt targets and a no-request assertion
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T20:22:21Z opn-209: claimed
@@ -15190,6 +15192,10 @@ Log:
 - 2026-12-25T21:12:34Z opn-209: heartbeat
 - 2026-12-25T21:20:49Z opn-209: heartbeat
 - 2026-12-25T21:29:06Z opn-209: heartbeat
+- 2026-12-25T21:48:22Z opn-209: checked acceptance item 1
+- 2026-12-25T21:48:23Z opn-209: checked acceptance item 2
+- 2026-12-25T21:48:23Z opn-209: update banner, About rows, Download by ABI, Check for updates switch; gate 5 PASS, parity PASS
+- 2026-12-25T21:48:23Z opn-209: done
 
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
 status: backlog
@@ -17561,13 +17567,17 @@ Log:
 - 2026-12-25T21:34:57Z dbr-704: done
 
 ### DBR-705 Scenarios green, docs and the tablet checklist for the preparing state
-status: backlog
+status: doing
+agent: dbr-705
+lease: 2026-12-25T22:30:21Z
 depends: DBR-703,DBR-704
 group: add-librivox-debrid
-updated: 2026-12-25T17:54:47Z
+updated: 2026-12-25T21:45:21Z
 
 Log:
 - 2026-12-25T17:54:47Z lead: added by lead
+- 2026-12-25T21:37:11Z dbr-705: claimed
+- 2026-12-25T21:45:21Z dbr-705: heartbeat
 
 ### REF-734 License the plugin SDK and the plugin documentation MIT
 status: done
