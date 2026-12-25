@@ -17013,15 +17013,16 @@ Log:
 ### OPN-120 Reword the store edition's Backup section sentence to neutral wording that names no other edition
 status: doing
 agent: opn-120
-lease: 2026-12-25T07:07:15Z
+lease: 2026-12-25T07:38:25Z
 depends: OPN-115
 group: add-open-distribution
-updated: 2026-12-25T06:22:15Z
+updated: 2026-12-25T06:53:25Z
 
 Log:
 - 2026-12-25T05:27:48Z lead: added by lead
 - 2026-12-25T06:22:11Z opn-120: claimed
 - 2026-12-25T06:22:15Z opn-120: heartbeat
+- 2026-12-25T06:53:25Z opn-120: heartbeat
 
 ### PLY-315 Keep the play queue across restarts with a new schema version and migration; not part of backups
 status: doing
