@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/companion_text/unlinked/unlinked_texts_port.dart';
 import 'package:golpo/features/settings/unlinked_texts_screen.dart';
-import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'player_ui_harness.dart' show ensureScreenReader;
