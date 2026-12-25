@@ -37,7 +37,6 @@
 @Timeout(Duration(seconds: 90))
 library;
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -74,7 +73,6 @@ import '../test/support/external_link_launcher_override.dart';
 import '../test/support/fake_connectivity_source.dart';
 import '../test/support/import_harness.dart';
 import '../test/support/library_harness.dart';
-import '../test/support/player_harness.dart';
 import '../test/support/shell_harness.dart';
 
 /// The fixture's chapters, from `generate-chapters.sh`: the titles and where
