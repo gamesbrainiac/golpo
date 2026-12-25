@@ -145,6 +145,23 @@ class CorrectionPointStore {
           .watch()
           .asyncMap((_) => pointsFor(bookId, audioChapter));
 
+  /// How many points each audio chapter of [bookId] has now, by audio
+  /// chapter index (chapters without points are absent): emits the current
+  /// counts, then again whenever the rows change. Empty when the book has no
+  /// linked text. The clear actions name these numbers.
+  Stream<Map<int, int>> watchCounts(String bookId) =>
+      (_db.select(
+        _db.textCorrectionPoints,
+      )..where((t) => t.bookId.equals(bookId))).watch().asyncMap((rows) async {
+        if (!await _linked(bookId)) return const <int, int>{};
+        final counts = <int, int>{};
+        for (final row in rows) {
+          final index = audioChapterIndexOf(row.audioChapterId);
+          if (index != null) counts[index] = (counts[index] ?? 0) + 1;
+        }
+        return counts;
+      });
+
   /// Adds the point "at [audioMs] of audio chapter [audioChapter] the
   /// narrator is at counted word [word] of [chapter]" with contradiction
   /// replacement, in one transaction. [audioMs] is clamped to

@@ -224,6 +224,63 @@ Future<UnlinkChoice?> showUnlinkDialog(
   );
 }
 
+const companionClearDialogKey = ValueKey('companion-clear-corrections-dialog');
+const companionClearCancelKey = ValueKey('companion-clear-corrections-cancel');
+const companionClearConfirmKey = ValueKey(
+  'companion-clear-corrections-confirm',
+);
+
+/// The words of the "Clear corrections" confirmation.
+abstract final class ClearCorrectionsText {
+  static const title = 'Clear corrections?';
+  static const confirm = 'Clear corrections';
+  static const fallBack =
+      'The estimate goes back to a plain proportion of the chapter.';
+  static const unchanged =
+      'The link, the text and your listening position are not changed.';
+
+  /// "3 corrections" or "1 correction".
+  static String countOf(int count) =>
+      count == 1 ? '1 correction' : '$count corrections';
+
+  /// "This removes 3 corrections for this chapter." / "... the whole book."
+  static String removes(int count, {required bool wholeBook}) =>
+      'This removes ${countOf(count)} for '
+      '${wholeBook ? 'the whole book' : 'this chapter'}.';
+}
+
+/// Asks whether to remove [count] corrections of this chapter or, with
+/// [wholeBook], of the whole book. Cancel is focused first; null or false is
+/// Cancel (also a dismissed dialog). Shown from [context].
+Future<bool> showClearCorrectionsDialog(
+  BuildContext context, {
+  required int count,
+  required bool wholeBook,
+}) async {
+  final answer = await showDialog<bool>(
+    context: context,
+    builder: (_) => _ChoiceDialog<bool>(
+      dialogKey: companionClearDialogKey,
+      title: ClearCorrectionsText.title,
+      paragraphs: [
+        ClearCorrectionsText.removes(count, wholeBook: wholeBook),
+        ClearCorrectionsText.fallBack,
+        ClearCorrectionsText.unchanged,
+      ],
+      cancelKey: companionClearCancelKey,
+      choices: const [
+        _Choice(
+          key: companionClearConfirmKey,
+          label: ClearCorrectionsText.confirm,
+          value: true,
+          destructive: true,
+        ),
+      ],
+    ),
+  );
+  return answer ?? false;
+}
+
 class _Choice<T> {
   const _Choice({
     required this.key,

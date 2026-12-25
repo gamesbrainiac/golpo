@@ -87,6 +87,24 @@ final chapterMatchSummaryProvider = StreamProvider.autoDispose
       }
     });
 
+/// Whether the whole-book estimate switch of [bookId] is on (stored with the
+/// link, off by default). Never throws: false when it cannot be read.
+final wholeBookEstimateProvider = StreamProvider.autoDispose
+    .family<bool, String>((ref, bookId) async* {
+      final db = await ref.watch(libraryDatabaseProvider.future);
+      yield* WholeBookEstimateStore(db).watch(bookId);
+    });
+
+/// Turns the whole-book estimate of [bookId] on or off. Corrections are
+/// untouched; the reader follows the stored flag by itself.
+final setWholeBookEstimateProvider =
+    Provider<Future<void> Function(String bookId, {required bool on})>(
+      (ref) => (bookId, {required on}) async {
+        final db = await ref.read(libraryDatabaseProvider.future);
+        await WholeBookEstimateStore(db).set(bookId, on: on);
+      },
+    );
+
 /// Where Read goes: opens the player on the Text tab (tasks 2.15 and later).
 /// Null until the reader exists; the card then says so.
 final companionTextReadProvider =

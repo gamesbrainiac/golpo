@@ -17,6 +17,6 @@ void main() {
       await theCardShowsTheNochaptersMessageWithTheWholebookEstimateSwitchOffAndTheReaderShowsNoMarkerAndDoesNotAutoscroll(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

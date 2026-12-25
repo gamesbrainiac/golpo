@@ -155,6 +155,7 @@ class ReaderView extends StatefulWidget {
     this.onUserNavigated,
     this.onHearingThis,
     this.onListenFromHere,
+    this.onClearCorrections,
     this.paragraphOffer,
   });
 
@@ -188,6 +189,10 @@ class ReaderView extends StatefulWidget {
 
   /// "Listen from about here" on a tapped paragraph, with the tapped place.
   final ValueChanged<TextLocation>? onListenFromHere;
+
+  /// A clear action was chosen on the paragraph sheet.
+  final void Function(ParagraphChoice choice, TextLocation place)?
+  onClearCorrections;
 
   /// What the paragraph sheet offers for a tapped place; both actions are
   /// enabled when absent.
@@ -1106,6 +1111,8 @@ class _ReaderViewState extends State<ReaderView> {
         widget.onHearingThis?.call(here);
       case ParagraphChoice.listenFromHere:
         widget.onListenFromHere?.call(here);
+      case ParagraphChoice.clearChapter || ParagraphChoice.clearBook:
+        widget.onClearCorrections?.call(choice!, here);
       case null:
         break;
     }

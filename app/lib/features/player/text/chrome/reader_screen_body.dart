@@ -215,6 +215,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   // Auto-scroll and the margin marker (task 3.21).
   late final TextAutoScroll _autoScroll;
   ProviderSubscription<AutoScrollPlayback?>? _playbackSub;
+
+  /// Keeps the correction counts the clear actions name current.
+  ProviderSubscription<AsyncValue<Map<int, int>>>? _countsSub;
   bool _reducedMotion = false;
 
   /// Bumped to open the text again (after the missing file was fixed).
@@ -242,6 +245,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       watcher: ref.read(autoScrollEstimateWatcherProvider),
       now: ref.read(autoScrollClockProvider),
       reducedMotion: () => _reducedMotion,
+    );
+    _countsSub = ref.listenManual(
+      correctionCountsProvider(widget.bookId),
+      (_, _) {},
     );
     _playbackSub = ref.listenManual(
       autoScrollPlaybackProvider(widget.bookId),
@@ -282,6 +289,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     unawaited(_states?.cancel());
     _keep?.close();
     _playbackSub?.close();
+    _countsSub?.close();
     _autoScroll.dispose();
     _announce?.cancel();
     // The reader reported its last place when it was deactivated.
@@ -628,7 +636,92 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     } else {
       listen = const ParagraphActionState.enabled();
     }
-    return ParagraphOffer(hearingThis: hearing, listenFromHere: listen);
+    // Clear: the counts come from the stored points of this book.
+    final counts =
+        ref.read(correctionCountsProvider(widget.bookId)).value ??
+        const <int, int>{};
+    final inChapter = audio == null ? 0 : (counts[audio] ?? 0);
+    final inBook = counts.values.fold<int>(0, (a, b) => a + b);
+    final ParagraphActionState clearChapter = wholeBook
+        ? const ParagraphActionState.hidden()
+        : inChapter > 0
+        ? const ParagraphActionState.enabled()
+        : const ParagraphActionState.disabled(clearChapterNone);
+    final ParagraphActionState clearBook = inBook > 0
+        ? const ParagraphActionState.enabled()
+        : const ParagraphActionState.disabled(clearBookNone);
+    return ParagraphOffer(
+      hearingThis: hearing,
+      listenFromHere: listen,
+      clearChapter: clearChapter,
+      clearBook: clearBook,
+    );
+  }
+
+  bool _clearing = false;
+
+  /// "Clear corrections for this chapter / the whole book": asks first,
+  /// naming how many corrections go and for what, then removes them. Only
+  /// the stored points change: the estimate and the margin marker follow
+  /// from the store by themselves, and the link, the text, the follow mode
+  /// and the listening position are left as they are.
+  Future<void> _clearCorrections(
+    ParagraphChoice choice,
+    TextLocation place,
+  ) async {
+    if (_clearing) return;
+    _clearing = true;
+    try {
+      final announce = announcerFor(context);
+      final wholeBookScope = choice == ParagraphChoice.clearBook;
+      final playback = ref.read(autoScrollPlaybackProvider(widget.bookId));
+      final matches = ref.read(followMatchesProvider(widget.bookId)).value;
+      final bookIsOneChapter = playback?.origin == AudioChapterOrigin.wholeBook;
+      final audio = bookIsOneChapter
+          ? 0
+          : matches?.audioFor(place.chapterIndex);
+      final counts =
+          ref.read(correctionCountsProvider(widget.bookId)).value ??
+          const <int, int>{};
+      final count = wholeBookScope
+          ? counts.values.fold<int>(0, (a, b) => a + b)
+          : (audio == null ? 0 : (counts[audio] ?? 0));
+      if (count == 0) return;
+      final sure = await showClearCorrectionsDialog(
+        context,
+        count: count,
+        wholeBook: wholeBookScope,
+      );
+      if (!sure || !mounted) return;
+      final store = await ref.read(correctionPointStoreProvider.future);
+      var ok = true;
+      try {
+        if (wholeBookScope) {
+          await store.clearBook(widget.bookId);
+        } else {
+          await store.clearChapter(widget.bookId, audio!);
+        }
+      } on Object catch (e) {
+        ok = false;
+        logCompanionTextProblem('Clearing the corrections failed', e);
+      }
+      if (!mounted) return;
+      final text = !ok
+          ? clearFailed
+          : wholeBookScope
+          ? clearedBook
+          : clearedChapter;
+      announce(text);
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(text), duration: const Duration(seconds: 3)),
+        );
+    } on Object catch (e) {
+      logCompanionTextProblem('Clearing the corrections failed', e);
+    } finally {
+      _clearing = false;
+    }
   }
 
   bool _marking = false;
@@ -957,6 +1050,8 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
               paragraphOffer: _offerFor,
               onHearingThis: (place) => unawaited(_hearingThis(place)),
               onListenFromHere: (place) => unawaited(_listenFromHere(place)),
+              onClearCorrections: (choice, place) =>
+                  unawaited(_clearCorrections(choice, place)),
               missingFileAction: fixLabel,
               onFixMissingFile: () => unawaited(_fixMissing()),
               onUnlink: () =>

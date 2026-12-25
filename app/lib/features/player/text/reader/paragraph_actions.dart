@@ -13,6 +13,12 @@ const readerHearingThisKey = ValueKey('reader-action-hearing');
 /// Key of the "Listen from about here" action.
 const readerListenFromHereKey = ValueKey('reader-action-listen');
 
+/// Key of the "Clear corrections for this chapter" action.
+const readerClearChapterKey = ValueKey('reader-action-clear-chapter');
+
+/// Key of the "Clear corrections for the whole book" action.
+const readerClearBookKey = ValueKey('reader-action-clear-book');
+
 /// Key of the sheet's excerpt of the tapped paragraph.
 const paragraphExcerptKey = ValueKey('paragraph-excerpt');
 
@@ -25,6 +31,12 @@ const String hearingThisLabel = "I'm hearing this";
 
 /// The visible name of the second action.
 const String listenFromHereLabel = 'Listen from about here';
+
+/// The visible name of the clear action for the chapter of the paragraph.
+const String clearChapterLabel = 'Clear corrections for this chapter';
+
+/// The visible name of the clear action for the whole book.
+const String clearBookLabel = 'Clear corrections for the whole book';
 
 /// The sheet's title.
 const String paragraphSheetTitle = 'This paragraph';
@@ -74,6 +86,8 @@ final class ParagraphOffer {
   const ParagraphOffer({
     this.hearingThis = const ParagraphActionState.enabled(),
     this.listenFromHere = const ParagraphActionState.enabled(),
+    this.clearChapter = const ParagraphActionState.hidden(),
+    this.clearBook = const ParagraphActionState.hidden(),
   });
 
   /// "I'm hearing this".
@@ -81,6 +95,12 @@ final class ParagraphOffer {
 
   /// "Listen from about here".
   final ParagraphActionState listenFromHere;
+
+  /// "Clear corrections for this chapter".
+  final ParagraphActionState clearChapter;
+
+  /// "Clear corrections for the whole book".
+  final ParagraphActionState clearBook;
 }
 
 /// Answers what to offer for the tapped place.
@@ -93,6 +113,12 @@ enum ParagraphChoice {
 
   /// "Listen from about here".
   listenFromHere,
+
+  /// "Clear corrections for this chapter" (after its confirmation).
+  clearChapter,
+
+  /// "Clear corrections for the whole book" (after its confirmation).
+  clearBook,
 }
 
 /// [text] collapsed to one line and cut to [paragraphExcerptLength].
@@ -174,6 +200,24 @@ class ParagraphActionsSheet extends StatelessWidget {
               state: offer.listenFromHere,
               choice: ParagraphChoice.listenFromHere,
             ),
+            _tile(
+              context,
+              key: readerClearChapterKey,
+              name: 'clear-chapter',
+              icon: Icons.layers_clear,
+              label: clearChapterLabel,
+              state: offer.clearChapter,
+              choice: ParagraphChoice.clearChapter,
+            ),
+            _tile(
+              context,
+              key: readerClearBookKey,
+              name: 'clear-book',
+              icon: Icons.layers_clear,
+              label: clearBookLabel,
+              state: offer.clearBook,
+              choice: ParagraphChoice.clearBook,
+            ),
           ],
         ),
       ),
@@ -246,3 +290,18 @@ const String listenNoEstimate = 'No estimated time for this paragraph yet';
 
 /// Said after the audio moved.
 const String listenAnnouncement = 'Listening from about here';
+
+/// Why "Clear corrections for this chapter" is off: it has none.
+const String clearChapterNone = 'This chapter has no corrections';
+
+/// Why "Clear corrections for the whole book" is off: it has none.
+const String clearBookNone = 'This book has no corrections';
+
+/// Said and shown after the corrections of a chapter were cleared.
+const String clearedChapter = 'Corrections cleared for this chapter';
+
+/// Said and shown after the corrections of the book were cleared.
+const String clearedBook = 'Corrections cleared for the whole book';
+
+/// Said when the corrections could not be cleared.
+const String clearFailed = 'Could not clear the corrections';

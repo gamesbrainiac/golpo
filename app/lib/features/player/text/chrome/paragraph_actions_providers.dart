@@ -94,3 +94,14 @@ final chapterEstimateSourceProvider = FutureProvider<ChapterEstimateSource>(
   (ref) async =>
       ChapterEstimateSource(await ref.read(libraryDatabaseProvider.future)),
 );
+
+/// How many correction points each audio chapter of a book has, by audio
+/// chapter index; the clear actions name these counts and are off when they
+/// are zero. Watched by the reader so the sheet can answer at once.
+final correctionCountsProvider = StreamProvider.family<Map<int, int>, String>((
+  ref,
+  bookId,
+) async* {
+  final store = await ref.watch(correctionPointStoreProvider.future);
+  yield* store.watchCounts(bookId);
+});

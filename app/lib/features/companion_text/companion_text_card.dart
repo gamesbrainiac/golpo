@@ -42,6 +42,7 @@ const companionDismissKey = ValueKey('companion-dismiss');
 const companionProgressKey = ValueKey('companion-progress');
 const companionRetryKey = ValueKey('companion-retry');
 const companionCellularKey = ValueKey('companion-cellular');
+const companionWholeBookKey = ValueKey('companion-whole-book');
 
 const double _minTarget = 48;
 
@@ -313,6 +314,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       ]),
     CardLinked(:final text) => _column([
       _Summary(text),
+      if (text.noChapters) _wholeBookSwitch(),
       _actions([
         _Action(
           key: companionReadKey,
@@ -484,6 +486,34 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       ],
     ],
   );
+
+  /// The opt-in switch of a one-file audiobook without chapters.
+  Widget _wholeBookSwitch() {
+    final on =
+        ref.watch(wholeBookEstimateProvider(widget.bookId)).value ?? false;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: _minTarget),
+      child: SwitchListTile(
+        key: companionWholeBookKey,
+        contentPadding: EdgeInsets.zero,
+        title: const Text(CompanionCardText.wholeBookSwitch),
+        value: on,
+        onChanged: (value) {
+          unawaited(
+            ref
+                .read(setWholeBookEstimateProvider)(widget.bookId, on: value)
+                .catchError((Object _) {}),
+          );
+          announceToScreenReader(
+            context,
+            value
+                ? CompanionCardText.wholeBookOn
+                : CompanionCardText.wholeBookOff,
+          );
+        },
+      ),
+    );
+  }
 
   Widget _actions(List<Widget> actions) =>
       Wrap(spacing: 8, runSpacing: 4, children: actions);

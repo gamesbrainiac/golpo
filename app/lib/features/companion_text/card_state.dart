@@ -57,6 +57,14 @@ abstract final class CompanionCardText {
   /// The note when the audiobook is one file without chapters.
   static const noChapters = 'This audiobook has no chapters';
 
+  /// The label of the opt-in whole-book estimate switch.
+  static const wholeBookSwitch =
+      'Estimate position over the whole book (rough)';
+
+  /// Said after the switch changed.
+  static const wholeBookOn = 'Whole-book estimate on';
+  static const wholeBookOff = 'Whole-book estimate off';
+
   /// The notice when manual matches were dropped by a re-match.
   static const droppedOne = '1 manual match was dropped';
   static String droppedMany(int count) => '$count manual matches were dropped';
@@ -86,6 +94,7 @@ final class LinkedTextView {
     this.matchNotes = const [],
     this.matchToCheck = 0,
     this.matchNeedsReview = false,
+    this.noChapters = false,
   });
 
   /// The view of [link]; [pluginName] names its plugin source.
@@ -127,6 +136,10 @@ final class LinkedTextView {
   /// Some chapter is unmatched or to check: the review action is emphasised.
   final bool matchNeedsReview;
 
+  /// The audiobook is one file without chapters: the card offers the
+  /// whole-book estimate switch.
+  final bool noChapters;
+
   /// This view with [summary] (and its notes) in place of the match part.
   LinkedTextView withMatch(ChapterMatchSummary? summary) => summary == null
       ? this
@@ -139,6 +152,7 @@ final class LinkedTextView {
           matchNotes: summary.notes,
           matchToCheck: summary.toCheck,
           matchNeedsReview: summary.needsReview,
+          noChapters: summary.noChapters,
         );
 
   /// "Dracula, Project Gutenberg, 1.1 MB, 24 of 24 audio chapters matched".
@@ -162,6 +176,7 @@ final class ChapterMatchSummary {
     this.notes = const [],
     this.toCheck = 0,
     this.needsReview = false,
+    this.noChapters = false,
   });
 
   /// Builds the summary of [snapshot]; [droppedCount] manual matches were
@@ -173,6 +188,7 @@ final class ChapterMatchSummary {
     final summary = snapshot.summary;
     return ChapterMatchSummary(
       toCheck: summary.toCheck,
+      noChapters: snapshot.noChapters,
       needsReview: summary.toCheck > 0 || summary.matched < summary.total,
       line: summary.orderOnly
           ? '${summary.text}${CompanionCardText.matchedByOrder}'
@@ -198,6 +214,9 @@ final class ChapterMatchSummary {
 
   /// Some chapter is unmatched or to check.
   final bool needsReview;
+
+  /// The audiobook is one file without chapters.
+  final bool noChapters;
 }
 
 /// Why a link failed, as a class the card words in one plain sentence.

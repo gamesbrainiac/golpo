@@ -15,6 +15,6 @@ void main() {
       await allItsPointsAreRemovedAndTheEstimateFallsBackToPureProportion(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

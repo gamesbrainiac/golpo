@@ -42,6 +42,7 @@ class ReaderHost extends StatefulWidget {
     this.onUserNavigated,
     this.onHearingThis,
     this.onListenFromHere,
+    this.onClearCorrections,
     this.paragraphOffer,
     this.missingFileAction,
     this.onFixMissingFile,
@@ -63,6 +64,10 @@ class ReaderHost extends StatefulWidget {
   final ValueChanged<int>? onUserNavigated;
   final ValueChanged<TextLocation>? onHearingThis;
   final ValueChanged<TextLocation>? onListenFromHere;
+
+  /// A clear action was chosen on the paragraph sheet.
+  final void Function(ParagraphChoice choice, TextLocation place)?
+  onClearCorrections;
   final ParagraphOfferOf? paragraphOffer;
 
   /// The label of the fix for a missing file ("Download again" or "Add the
@@ -203,6 +208,7 @@ class _ReaderHostState extends State<ReaderHost> {
         onUserNavigated: widget.onUserNavigated,
         onHearingThis: widget.onHearingThis,
         onListenFromHere: widget.onListenFromHere,
+        onClearCorrections: widget.onClearCorrections,
         paragraphOffer: widget.paragraphOffer,
       );
     }
