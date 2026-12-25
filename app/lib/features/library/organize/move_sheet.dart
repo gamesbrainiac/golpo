@@ -77,16 +77,17 @@ Future<void> showMoveSheet(
   if (!context.mounted) return;
   final picked = await showImportModal<MoveTarget>(
     context,
-    builder: (context) => _MoveSheet(item: item, targets: targets),
+    builder: (context) =>
+        _MoveSheet(title: moveSheetTitle(item.title), targets: targets),
   );
   if (picked == null || !context.mounted) return;
   await moveItemInto(context, ref, item, picked.folder);
 }
 
 class _MoveSheet extends StatelessWidget {
-  const _MoveSheet({required this.item, required this.targets});
+  const _MoveSheet({required this.title, required this.targets});
 
-  final LibraryItem item;
+  final String title;
   final List<MoveTarget> targets;
 
   @override
@@ -104,10 +105,7 @@ class _MoveSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
             child: Semantics(
               header: true,
-              child: Text(
-                moveSheetTitle(item.title),
-                style: theme.textTheme.titleMedium,
-              ),
+              child: Text(title, style: theme.textTheme.titleMedium),
             ),
           ),
           Flexible(
@@ -176,4 +174,62 @@ class _TargetTile extends StatelessWidget {
   }
 
   void _pick(BuildContext context) => Navigator.of(context).pop(target);
+}
+
+/// The folder tree for moving all of [items] (siblings): a folder is blocked
+/// when it is one of the items or inside one, and "Current location" only
+/// when every item is there already.
+Future<List<MoveTarget>> loadBulkMoveTargets(
+  LibraryRepository repo,
+  List<LibraryItem> items,
+) async {
+  final ids = {for (final i in items) i.id};
+  final parents = {for (final i in items) i.parentId};
+  final sameParent = parents.length == 1 ? parents.single : null;
+  final allHere = parents.length == 1;
+  final targets = <MoveTarget>[
+    MoveTarget(
+      folder: null,
+      depth: 0,
+      blocked: allHere && sameParent == null ? currentLocationText : null,
+    ),
+  ];
+  Future<void> walk(String? parentId, int depth, bool underItem) async {
+    for (final child in await repo.listChildren(parentId)) {
+      if (child is! LibraryFolder) continue;
+      final isItem = ids.contains(child.id);
+      final blocked = isItem
+          ? targetIsItselfText
+          : underItem
+          ? targetInsideItselfText
+          : allHere && child.id == sameParent
+          ? currentLocationText
+          : null;
+      targets.add(MoveTarget(folder: child, depth: depth, blocked: blocked));
+      await walk(child.id, depth + 1, underItem || isItem);
+    }
+  }
+
+  await walk(null, 1, false);
+  return targets;
+}
+
+/// Opens the folder picker for several items; null when cancelled.
+Future<MoveTarget?> pickBulkMoveTarget(
+  BuildContext context,
+  WidgetRef ref,
+  List<LibraryItem> items,
+) async {
+  final repo = await ref.read(libraryRepositoryProvider.future);
+  final targets = await loadBulkMoveTargets(repo, items);
+  if (!context.mounted) return null;
+  return showImportModal<MoveTarget>(
+    context,
+    builder: (context) => _MoveSheet(
+      title: items.length == 1
+          ? moveSheetTitle(items.single.title)
+          : 'Move ${items.length} items to',
+      targets: targets,
+    ),
+  );
 }

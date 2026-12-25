@@ -14,6 +14,8 @@ import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/relocate_flow.dart';
+import 'package:golpo/features/library/selection/selection_bar.dart';
+import 'package:golpo/features/library/selection/selection_state.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
@@ -180,6 +182,15 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
         (ref.watch(libraryFilterProvider).value ?? defaultLibraryFilter) ==
             LibraryStatusFilter.all;
     final ids = [for (final i in items) i.id];
+    final selection = ref.watch(librarySelectionProvider(parentId));
+    // Items that moved or went are no longer selected.
+    if (selection.ids.any((id) => !ids.contains(id))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(librarySelectionProvider(parentId).notifier).retain(ids);
+        }
+      });
+    }
     final count = window < items.length ? window : items.length;
 
     bool nearEnd(ScrollMetrics m) => m.extentAfter < 600;
@@ -189,7 +200,7 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
       }
     }
 
-    return NotificationListener<Notification>(
+    final list = NotificationListener<Notification>(
       onNotification: (n) {
         final metrics = switch (n) {
           ScrollNotification() => n.metrics,
@@ -246,6 +257,23 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
             ),
           );
         },
+      ),
+    );
+    // System back leaves selection mode before it leaves the screen. The
+    // list keeps its slot (a key) when the bar appears, so it keeps its scroll
+    // position.
+    return PopScope(
+      canPop: !selection.active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        ref.read(librarySelectionProvider(parentId).notifier).exit();
+        announceSelection(context, selectionModeOffText);
+      },
+      child: Column(
+        children: [
+          if (selection.active) SelectionBar(parentId: parentId, items: items),
+          Expanded(key: const ValueKey('library-list-slot'), child: list),
+        ],
       ),
     );
   }
@@ -305,6 +333,35 @@ class LibraryRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pos = position;
+    // Selection belongs to the level's list; a search hit (no position) has
+    // none.
+    final selectable = pos != null;
+    final selectionNotifier = ref.read(
+      librarySelectionProvider(item.parentId).notifier,
+    );
+    final selection = selectable
+        ? ref.watch(librarySelectionProvider(item.parentId))
+        : const LibrarySelection();
+    final selecting = selection.active;
+    final isSelected = selection.contains(item.id);
+    void start() {
+      selectionNotifier.start(item.id);
+      announceSelection(
+        context,
+        '$selectionModeOnText, ${selectionCountText(1)}',
+      );
+    }
+
+    void toggle() {
+      selectionNotifier.toggle(item.id);
+      final count = selection.count + (isSelected ? -1 : 1);
+      announceSelection(
+        context,
+        '${isSelected ? 'Deselected' : 'Selected'} ${item.title}, '
+        '${selectionCountText(count)}',
+      );
+    }
+
     final organize = pos == null
         ? null
         : RowOrganize(
@@ -317,9 +374,20 @@ class LibraryRow extends ConsumerWidget {
                 : null,
             dragIndex: pos.handle ? pos.index : null,
           );
-    final customActions = organize == null
-        ? const <CustomSemanticsAction, VoidCallback>{}
-        : organizeSemanticsActions(item.title, organize);
+    final customActions = {
+      if (organize != null && !selecting)
+        ...organizeSemanticsActions(item.title, organize),
+      if (selectable)
+        CustomSemanticsAction(
+          label: selecting && isSelected ? deselectText : selectText,
+        ): selecting
+            ? toggle
+            : start,
+    };
+    final rowSelected = selecting ? isSelected : null;
+    final onSelect = selectable && !selecting ? start : null;
+    final onToggle = selecting ? toggle : null;
+    final onLongPress = selectable && !selecting ? start : null;
     switch (item) {
       case final LibraryFolder folder:
         final summary =
@@ -330,12 +398,19 @@ class LibraryRow extends ConsumerWidget {
           onEdit: () => unawaited(showEditItemScreen(context, folder)),
           onDelete: () => unawaited(confirmAndDelete(context, ref, folder)),
           organize: organize,
+          onSelect: onSelect,
+          selected: rowSelected,
+          onToggleSelected: onToggle,
           child: FolderRow(
             customActions: customActions,
+            selected: rowSelected,
+            onLongPress: onLongPress,
             title: folder.title,
             bookCount: summary.bookCount,
             playedFraction: summary.playedFraction,
-            onTap: () => context.push(libraryFolderLocation(folder.id)),
+            onTap:
+                onToggle ??
+                () => context.push(libraryFolderLocation(folder.id)),
           ),
         );
       case final LibraryBook book:
@@ -398,8 +473,13 @@ class LibraryRow extends ConsumerWidget {
               ? null
               : () => unawaited(locateMissingFiles(context, ref, book)),
           organize: organize,
+          onSelect: onSelect,
+          selected: rowSelected,
+          onToggleSelected: onToggle,
           child: BookRow(
             customActions: customActions,
+            selected: rowSelected,
+            onLongPress: onLongPress,
             title: book.title,
             author: book.author,
             sourceLabel: ref.watch(sourceLabelProvider(book.sourceId)),
@@ -410,7 +490,7 @@ class LibraryRow extends ConsumerWidget {
                 ref.watch(bookRowProvider(book)).value ??
                 const BookNotStarted(),
             availability: availability,
-            onTap: () => unawaited(openBook(context, ref, book)),
+            onTap: onToggle ?? () => unawaited(openBook(context, ref, book)),
           ),
         );
     }

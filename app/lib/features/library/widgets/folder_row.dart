@@ -13,6 +13,8 @@ class FolderRow extends StatelessWidget {
     required this.bookCount,
     required this.playedFraction,
     required this.onTap,
+    this.onLongPress,
+    this.selected,
     this.customActions = const {},
   });
 
@@ -24,6 +26,12 @@ class FolderRow extends StatelessWidget {
   /// Share of the folder's books that has been played, from 0 to 1.
   final double playedFraction;
   final VoidCallback onTap;
+
+  /// Called on a long press (starts selection mode); null in selection mode.
+  final VoidCallback? onLongPress;
+
+  /// Whether the row is selected, or null outside selection mode.
+  final bool? selected;
 
   /// Screen reader actions of the row (move and reorder).
   final Map<CustomSemanticsAction, VoidCallback> customActions;
@@ -38,12 +46,18 @@ class FolderRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '$title, folder, $books, $percent percent played',
+      label: [
+        '$title, folder, $books, $percent percent played',
+        if (selected != null) selected! ? 'selected' : 'not selected',
+      ].join(', '),
+      selected: selected,
       onTap: onTap,
+      onLongPress: onLongPress,
       customSemanticsActions: customActions,
       child: ExcludeSemantics(
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

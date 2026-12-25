@@ -40,6 +40,12 @@ const rowRemoveKey = ValueKey('row-action-remove');
 /// Key of the "Add to queue" entry of a book's actions menu.
 const rowAddToQueueKey = ValueKey('row-action-add-to-queue');
 
+/// Key of the "Select" entry of the actions menu (starts selection mode).
+const rowSelectKey = ValueKey('row-action-select');
+
+/// Key of the selection checkbox of a row in selection mode.
+const rowSelectCheckboxKey = ValueKey('row-select-checkbox');
+
 /// Key of the "Move to…" entry.
 const rowMoveToKey = ValueKey('row-action-move-to');
 
@@ -79,6 +85,9 @@ class RowWithActions extends StatelessWidget {
     this.onMarkUnfinished,
     this.onReset,
     this.organize,
+    this.onSelect,
+    this.selected,
+    this.onToggleSelected,
     required this.child,
   });
 
@@ -123,11 +132,44 @@ class RowWithActions extends StatelessWidget {
   /// and the drag handle. Hidden when null.
   final RowOrganize? organize;
 
+  /// Called when "Select" is chosen (starts selection mode); hidden when
+  /// null.
+  final VoidCallback? onSelect;
+
+  /// In selection mode: whether the row is selected. The menu gives way to a
+  /// checkbox before the row. Null outside selection mode.
+  final bool? selected;
+
+  /// Toggles the row in selection mode.
+  final VoidCallback? onToggleSelected;
+
   /// The row.
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
+    if (selected case final isSelected?) {
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // The row beside it is the one semantic node (it says selected or
+          // not and toggles), so the box is for the eye and the finger.
+          ExcludeSemantics(
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Checkbox(
+                key: rowSelectCheckboxKey,
+                value: isSelected,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                onChanged: (_) => onToggleSelected?.call(),
+              ),
+            ),
+          ),
+          Expanded(child: child),
+        ],
+      );
+    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -164,6 +206,13 @@ class RowWithActions extends StatelessWidget {
                 onTap: onAddToQueue!,
                 label: 'Add $title to queue',
                 text: 'Add to queue',
+              ),
+            if (onSelect != null)
+              _item(
+                key: rowSelectKey,
+                onTap: onSelect!,
+                label: 'Select $title',
+                text: 'Select',
               ),
             if (onEdit != null)
               _item(

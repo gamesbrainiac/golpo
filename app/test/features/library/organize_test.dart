@@ -7,6 +7,7 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/organize/organize_text.dart';
+import 'package:golpo/features/library/selection/selection_state.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -177,11 +178,13 @@ void main() {
         moveDownText,
         moveToTopText,
         moveToBottomText,
+        selectText,
       });
       expect(_customActions(tester, bookRowFinder('Dune')), {
         moveToText,
         moveDownText,
         moveToBottomText,
+        selectText,
       });
 
       _perform(tester, bookRowFinder('Emma'), moveUpText);
@@ -217,7 +220,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byKey(rowDragHandleKey), findsNothing);
-      expect(_customActions(tester, bookRowFinder('Emma')), {moveToText});
+      expect(_customActions(tester, bookRowFinder('Emma')), {
+        moveToText,
+        selectText,
+      });
       await _openMenu(tester, 'Emma');
       expect(find.text(reorderHintText), findsOneWidget);
       expect(find.byKey(rowMoveUpKey), findsNothing);

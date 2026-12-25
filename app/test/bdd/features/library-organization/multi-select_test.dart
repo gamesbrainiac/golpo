@@ -24,7 +24,7 @@ void main() {
       await theUserLongpressesTheRowOf(tester, 'Dune');
       await selectionModeIsActiveWithSelected(tester, 'Dune');
       await theSelectionCountIsShown(tester, 1);
-    }, tags: ['wip']);
+    });
     testWidgets('''Bulk mark finished''', (tester) async {
       await theLibraryHasTheBooksAndAtProgress(
         tester,
@@ -35,16 +35,16 @@ void main() {
       );
       await theUserSelectsTheRowsOfAnd(tester, 'Dune', 'Emma', 'Ulysses');
       await theUserChoosesForTheSelection(tester, 'Mark finished');
-      await theRowOfShowsTheText(tester, 'Dune', '100%');
-      await theRowOfShowsTheText(tester, 'Emma', '100%');
-      await theRowOfShowsTheText(tester, 'Ulysses', '100%');
-    }, tags: ['wip']);
+      await theRowOfShowsTheText(tester, 'Dune', 'Done');
+      await theRowOfShowsTheText(tester, 'Emma', 'Done');
+      await theRowOfShowsTheText(tester, 'Ulysses', 'Done');
+    });
     testWidgets('''Selection accessibility''', (tester) async {
       await theLibraryHasTheBook(tester, 'Dune');
       await selectionModeIsActiveWithSelected(tester, 'Dune');
       await aScreenReaderFocusesTheRowOf(tester, 'Dune');
       await theScreenReaderAnnouncesForTheRowOf(tester, 'selected', 'Dune');
       await theRowOfExposesASelectAction(tester, 'Dune');
-    }, tags: ['wip']);
+    });
   });
 }

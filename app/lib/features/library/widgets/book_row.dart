@@ -40,6 +40,8 @@ class BookRow extends StatelessWidget {
     required this.progress,
     this.availability,
     required this.onTap,
+    this.onLongPress,
+    this.selected,
     this.customActions = const {},
   });
 
@@ -52,6 +54,12 @@ class BookRow extends StatelessWidget {
   /// What is known about the book's files; null counts as available.
   final BookAvailability? availability;
   final VoidCallback onTap;
+
+  /// Called on a long press (starts selection mode); null in selection mode.
+  final VoidCallback? onLongPress;
+
+  /// Whether the row is selected, or null outside selection mode.
+  final bool? selected;
 
   /// Screen reader actions of the row (move and reorder).
   final Map<CustomSemanticsAction, VoidCallback> customActions;
@@ -74,12 +82,16 @@ class BookRow extends StatelessWidget {
         ?author,
         ?source,
         _statusSpoken(progress, state, availability?.accessRemoved ?? false),
+        if (selected != null) selected! ? 'selected' : 'not selected',
       ].join(', '),
+      selected: selected,
       onTap: onTap,
+      onLongPress: onLongPress,
       customSemanticsActions: customActions,
       child: ExcludeSemantics(
         child: InkWell(
           onTap: onTap,
+          onLongPress: onLongPress,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
