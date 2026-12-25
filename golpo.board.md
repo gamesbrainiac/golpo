@@ -17103,3 +17103,12 @@ Log:
 - 2026-12-25T08:17:52Z ref-731: plugin docs: 4 stale statements corrected, gate green
 - 2026-12-25T08:17:52Z ref-731: done
 
+### REF-732 Remove the last references to the non-existent test --record flag from scenarios, steps and comments
+status: backlog
+depends: REF-731
+group: add-reference-plugins
+updated: 2026-12-25T08:20:04Z
+
+Log:
+- 2026-12-25T08:20:04Z lead: added by lead
+
