@@ -7,6 +7,18 @@
       "version": "0.2.4",
       "file": "org.golpo.librivox.golpo",
       "placeholder": true
+    },
+    {
+      "id": "org.golpo.openlibrary",
+      "version": "0.1.0",
+      "file": "org.golpo.openlibrary.golpo",
+      "placeholder": true
+    },
+    {
+      "id": "org.golpo.gutenberg",
+      "version": "0.1.0",
+      "file": "org.golpo.gutenberg.golpo",
+      "placeholder": true
     }
   ]
 }
