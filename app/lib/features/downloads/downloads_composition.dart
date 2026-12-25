@@ -91,6 +91,11 @@ abstract interface class DownloadsPluginSide {
 
   /// The plugin's display name, or null (the tab shows the id).
   Future<String?> displayNameOf(String pluginId);
+
+  /// Gives the library book [bookId] the cover at [url] of [pluginId]
+  /// through the host's checked cover fetcher (the plugin's allowlist, HTTPS,
+  /// size and type limits). A cover never fails anything: no throw.
+  Future<void> fillCover(String bookId, String pluginId, Uri url);
 }
 
 /// The plugin side over a running [PluginHost].
@@ -161,6 +166,11 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
   @override
   Future<String?> displayNameOf(String pluginId) async =>
       (await _host.installed.byId(pluginId))?.manifest.name;
+
+  @override
+  Future<void> fillCover(String bookId, String pluginId, Uri url) async {
+    await _host.fillBookCover(bookId, pluginId, url);
+  }
 }
 
 /// The plugin side while plugins are unavailable: nothing can be fetched;
@@ -188,6 +198,9 @@ final class UnavailableDownloadsPluginSide implements DownloadsPluginSide {
 
   @override
   Future<DomainAllowlist?> allowlistOf(String pluginId) async => null;
+
+  @override
+  Future<void> fillCover(String bookId, String pluginId, Uri url) async {}
 
   @override
   Future<String?> displayNameOf(String pluginId) async => null;
@@ -320,6 +333,7 @@ final class DownloadsComposition {
           addCompletedDownload:
               options.interceptHandoff?.call(addToLibrary) ?? addToLibrary,
           onLibraryCommitted: onLibraryCommitted,
+          fillCover: plugins.fillCover,
         ),
       );
     // Companion texts (add-companion-texts 1.18, wired by 1.28).

@@ -105,6 +105,9 @@ class BookScenario {
 
   final connectivity = FakeConnectivity();
 
+  /// What the library holds (plugin item ids), read by the controller.
+  final library = FakeLibraryLookup();
+
   /// Every preview backend the screen created (the second, private player).
   final samples = <FakeAudioBackend>[];
 
@@ -148,7 +151,7 @@ class BookScenario {
           clock: clock,
           audit: audit,
         ),
-        library: FakeLibraryLookup(),
+        library: library,
         connectivity: connectivity,
         clock: clock,
       );

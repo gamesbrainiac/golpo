@@ -314,6 +314,18 @@ final class PluginHost implements EnrichmentPlugins {
     return p.resultCovers?.download(pluginId, url);
   }
 
+  /// Gives library book [bookId] the cover at [url] of plugin [pluginId] when
+  /// the book has none, through the same checked fetcher as
+  /// [downloadResultCover] (the plugin's allowlist, HTTPS, 2 MB, image
+  /// check, re-encode). False when nothing was set. Never throws.
+  Future<bool> fillBookCover(String bookId, String pluginId, Uri url) async {
+    final p = _parts;
+    final library = _library;
+    if (!_ready || p == null || _disposed || library == null) return false;
+    return await p.resultCovers?.fillCover(library, bookId, pluginId, url) ??
+        false;
+  }
+
   /// Ids of the installed plugins that declare `metadata` and are enabled and
   /// not suspended now, in display-name order; empty before the host runs.
   @override

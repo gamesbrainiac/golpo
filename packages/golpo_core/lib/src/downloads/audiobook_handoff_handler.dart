@@ -33,7 +33,8 @@ import 'dart:convert';
 import '../../library/import/completed_download.dart';
 import '../../library/import/import_models.dart';
 import '../search/library_duplicate.dart' show pluginBookSourceUrl;
-import 'download_book_source.dart' show downloadFileTitlesKey;
+import 'download_book_source.dart'
+    show downloadCoverUrlKey, downloadFileTitlesKey;
 import 'download_limits.dart';
 import 'download_manager.dart' show DownloadManager;
 import 'handoff_registry.dart';
@@ -47,6 +48,15 @@ typedef AddCompletedDownload = Future<CompletedDownloadResult> Function(
 /// Told the book id once the library committed the book, before the staged
 /// files are deleted.
 typedef LibraryCommitted = Future<void> Function(String bookId);
+
+/// Gives the committed book [bookId] the cover at [url] of plugin [pluginId],
+/// through the host's checked cover fetcher (allowlist, HTTPS, size and type
+/// limits). Fills a missing cover only; must not throw.
+typedef BookCoverFiller = Future<void> Function(
+  String bookId,
+  String pluginId,
+  Uri url,
+);
 
 /// Waits [duration] (a test passes an instant one).
 typedef HandoffDelay = Future<void> Function(Duration duration);
@@ -69,13 +79,16 @@ final class AudiobookHandoffHandler implements HandoffHandler {
     required AddCompletedDownload addCompletedDownload,
     HandoffDelay? delay,
     LibraryCommitted? onLibraryCommitted,
+    BookCoverFiller? fillCover,
   }) : _add = addCompletedDownload,
+       _fillCover = fillCover,
        _delay = delay ?? Future<void>.delayed,
        _committed = onLibraryCommitted;
 
   final AddCompletedDownload _add;
   final HandoffDelay _delay;
   final LibraryCommitted? _committed;
+  final BookCoverFiller? _fillCover;
   final Map<String, Future<void>> _running = {};
 
   @override
@@ -133,6 +146,23 @@ final class AudiobookHandoffHandler implements HandoffHandler {
     }
   }
 
+  /// The cover the entry's metadata names, after the book is in the library.
+  /// A cover never fails a hand-off: any problem is ignored.
+  Future<void> _cover(HandoffRequest request) async {
+    final fill = _fillCover;
+    final raw = request.entry.metadataJson;
+    if (fill == null || raw == null) return;
+    try {
+      final root = jsonDecode(raw);
+      final text = root is Map ? root[downloadCoverUrlKey] : null;
+      final url = text is String ? Uri.tryParse(text) : null;
+      if (url == null) return;
+      await fill(request.entry.bookId, request.entry.pluginId, url);
+    } on Object {
+      // No cover is not an error.
+    }
+  }
+
   Future<void> _run(HandoffRequest request) async {
     final download = build(request, onCommitted: _committed);
     var retry = 0;
@@ -141,6 +171,7 @@ final class AudiobookHandoffHandler implements HandoffHandler {
         final result = await _add(download);
         switch (result) {
           case CompletedDownloadAdded():
+            await _cover(request);
             return;
           case CompletedDownloadSkipped():
             throw const HandoffRefused(handoffDuplicateCode);

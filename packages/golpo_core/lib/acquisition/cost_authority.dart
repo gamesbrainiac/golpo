@@ -41,6 +41,7 @@ final class AcquisitionDetails {
     this.methods = const [],
     this.credits,
     this.hasPrice = false,
+    this.coverUrl,
   });
 
   /// Reads the facts from validated details: the declared methods and the
@@ -53,6 +54,7 @@ final class AcquisitionDetails {
           CreditAvailability(:final credits) => credits,
           _ => null,
         },
+        coverUrl: d.item.coverUrl,
       );
 
   /// The title as the validated details name it (plain text), shown on the
@@ -69,6 +71,10 @@ final class AcquisitionDetails {
   /// True when the plugin supplied a price or currency. The value itself is
   /// never kept.
   final bool hasPrice;
+
+  /// The plugin's cover address, when the details have one (the download
+  /// carries it to the hand-off).
+  final Uri? coverUrl;
 }
 
 /// The facts about the plugin account.

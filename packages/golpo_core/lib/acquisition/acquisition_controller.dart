@@ -610,6 +610,7 @@ final class AcquisitionController {
         title,
         bookTitle: header.title,
         authors: header.authors,
+        coverUrl: _loadedDetails?.coverUrl,
       );
     } finally {
       _startingDownload = false;
@@ -621,6 +622,57 @@ final class AcquisitionController {
           ? const AcquisitionEntitled()
           : AcquisitionDownload(outcome, pluginName: title.pluginName),
     );
+  }
+
+  /// The download this screen shows as added is gone (cancelled or removed
+  /// from anywhere): forgets it and offers Download again. Never spends:
+  /// the title stays the user's ([AcquisitionEntitled]). Does nothing in any
+  /// other state.
+  void downloadWithdrawn() {
+    final s = _state;
+    if (_disposed ||
+        s is! AcquisitionDownload ||
+        s.outcome is! DownloadStarted) {
+      return;
+    }
+    _downloads?.forget(title);
+    _emit(const AcquisitionEntitled());
+  }
+
+  /// The download finished and the book is in the library: the action is
+  /// "Play" ([PlayAction]) once the library confirms. A library that does not
+  /// know the book (removed since) counts as [downloadWithdrawn].
+  Future<void> downloadFinished() async {
+    final s = _state;
+    if (_disposed ||
+        s is! AcquisitionDownload ||
+        s.outcome is! DownloadStarted) {
+      return;
+    }
+    bool inLibrary;
+    try {
+      inLibrary = await _library.contains(title);
+    } on Object {
+      inLibrary = false;
+    }
+    final now = _state;
+    if (_disposed ||
+        now is! AcquisitionDownload ||
+        now.outcome is! DownloadStarted) {
+      return;
+    }
+    if (!inLibrary) {
+      downloadWithdrawn();
+      return;
+    }
+    _downloads?.forget(title);
+    _inLibrary = true;
+    _libraryKnown = true;
+    if (_loadedDetails != null) {
+      _emit(_compose());
+    } else {
+      await _run();
+    }
   }
 
   /// Cancel while "Preparing download" is shown: no further `getDownload`

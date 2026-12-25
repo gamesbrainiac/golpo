@@ -271,7 +271,13 @@ abstract interface class DownloadStarter {
     PluginTitle title, {
     required String bookTitle,
     List<String> authors = const [],
+    Uri? coverUrl,
   });
+
+  /// Forgets the last outcome of [title]: its entry is gone (cancelled or
+  /// removed) or finished, so the screen must not keep saying "Added to
+  /// downloads". Does nothing while a start of the title runs.
+  void forget(PluginTitle title);
 
   /// The last outcome for [title], or null when none was started (or the
   /// last start was cancelled while preparing). [DownloadPreparing] while a
@@ -333,19 +339,28 @@ final class AcquisitionEnqueuer implements DownloadStarter {
   }
 
   @override
+  void forget(PluginTitle title) {
+    final key = _key(title);
+    if (_running.containsKey(key)) return;
+    _status.remove(key);
+  }
+
+  @override
   Future<DownloadStartOutcome> start(
     PluginTitle title, {
     required String bookTitle,
     List<String> authors = const [],
+    Uri? coverUrl,
   }) {
     final key = _key(title);
     // A title that was started before is NOT answered from memory: its entry
     // may be gone (cancelled, removed), and "Added to downloads" must only
     // follow a stored entry. The manager merges a repeat into an open entry,
     // so asking again is safe (tablet run of 2026-12-23).
-    return _running[key] ??= _run(title, bookTitle, authors).whenComplete(() {
-      _running.remove(key);
-    });
+    return _running[key] ??= _run(title, bookTitle, authors, coverUrl)
+        .whenComplete(() {
+          _running.remove(key);
+        });
   }
 
   /// Starts the step again for every title whose last outcome was
@@ -365,8 +380,9 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     PluginTitle title,
     String bookTitle,
     List<String> authors,
+    Uri? coverUrl,
   ) async {
-    final outcome = await _attempt(title, bookTitle, authors);
+    final outcome = await _attempt(title, bookTitle, authors, coverUrl);
     final key = _key(title);
     if (outcome is DownloadPrepareCancelled) {
       // Forgotten, so the screen offers Download again.
@@ -399,6 +415,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     PluginTitle title,
     String bookTitle,
     List<String> authors,
+    Uri? coverUrl,
   ) async {
     final key = _key(title);
     final since = _clock.now();
@@ -415,7 +432,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
         }
         final delay = downloadPrepareWait(fetched);
         if (delay == null) {
-          return await _enqueue(title, bookTitle, authors, fetched);
+          return await _enqueue(title, bookTitle, authors, fetched, coverUrl);
         }
         final now = _clock.now();
         if (!now.isBefore(deadline)) return const DownloadPrepareTooLong();
@@ -444,6 +461,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     String bookTitle,
     List<String> authors,
     StartDescriptorResult fetched,
+    Uri? coverUrl,
   ) async {
     final DownloadDescriptor descriptor;
     switch (fetched) {
@@ -487,6 +505,10 @@ final class AcquisitionEnqueuer implements DownloadStarter {
           descriptor: descriptor,
           metadataJson: jsonEncode({
             'sourceUrl': pluginBookSourceUrl(title.pluginId, title.sourceId),
+            // The plugin's cover address (public, no secret): the hand-off
+            // asks the host's checked cover fetcher for it once the book is
+            // in the library. Never fetched here.
+            downloadCoverUrlKey: ?coverUrl?.toString(),
             // What the descriptor says about chapters and lengths, so a
             // book played while it downloads shows them; absent when the
             // plugin gave nothing usable.

@@ -15,6 +15,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/plugin_book_announcements.dart';
+import 'package:golpo/features/book_detail/plugin_book_download_state.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/book_detail/plugin_book_text.dart';
 import 'package:golpo/features/book_detail/plugin_sample_control.dart';
@@ -148,6 +149,10 @@ class _SessionViewState extends ConsumerState<_SessionView> {
   Timer? _backoff;
   bool _retryBlocked = false;
   bool _allChapters = false;
+
+  /// The queue showed an entry of this title since the screen said "Added to
+  /// downloads": an entry that is gone after that was cancelled or removed.
+  bool _sawEntry = false;
   final _announcements = PluginBookAnnouncementPolicy();
 
   /// Asked once: the sample control re-checks `sampleUrl` against it.
@@ -170,7 +175,34 @@ class _SessionViewState extends ConsumerState<_SessionView> {
         _watch(s);
       });
       _announce(s);
+      _followDownload(ref.read(pluginTitleDownloadProvider(widget.request)));
     });
+  }
+
+  /// Keeps the action area in step with the title's download, whoever
+  /// changed it: an entry gone after it was shown means Download again; a
+  /// finished one means the book is in the library ("Play").
+  void _followDownload(AsyncValue<TitleDownload> value) {
+    final s = _state;
+    if (!mounted ||
+        s is! AcquisitionDownload ||
+        s.outcome is! DownloadStarted ||
+        value is! AsyncData<TitleDownload>) {
+      _sawEntry = false;
+      return;
+    }
+    switch (value.value) {
+      case TitleDownloadOpen():
+        _sawEntry = true;
+      case TitleDownloadFinished():
+        _sawEntry = false;
+        unawaited(_controller.downloadFinished());
+      case TitleDownloadNone():
+        if (_sawEntry) {
+          _sawEntry = false;
+          _controller.downloadWithdrawn();
+        }
+    }
   }
 
   /// Says what the state adds, once, politely; never from `build`.
@@ -267,6 +299,16 @@ class _SessionViewState extends ConsumerState<_SessionView> {
   @override
   Widget build(BuildContext context) {
     final s = _state;
+    final download = ref.watch(pluginTitleDownloadProvider(widget.request));
+    ref.listen(
+      pluginTitleDownloadProvider(widget.request),
+      (_, next) => _followDownload(next),
+    );
+    if (s is AcquisitionDownload &&
+        s.outcome is DownloadStarted &&
+        download.value is TitleDownloadOpen) {
+      _sawEntry = true;
+    }
     // Reading order: the header, then [lead] (facts, balance, messages,
     // sample), the pinned [actions], then [tail] (description) and the
     // chapters.
@@ -325,7 +367,23 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           ),
         );
       case AcquisitionDownload():
-        lead.add(_Message(_attributed(s)));
+        final open = s.outcome is DownloadStarted ? download.value : null;
+        if (open is TitleDownloadOpen) {
+          lead.add(_Message(open.line));
+          final fraction = open.fraction;
+          if (fraction != null) {
+            lead.add(
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: ExcludeSemantics(
+                  child: LinearProgressIndicator(value: fraction),
+                ),
+              ),
+            );
+          }
+        } else {
+          lead.add(_Message(_attributed(s)));
+        }
         _downloadActions(s, actions);
       case AcquisitionCheckingCost() ||
           AcquisitionConfirming() ||

@@ -91,6 +91,10 @@ const downloadPlaybackKey = 'playback';
 /// chapter at hand-over.
 const downloadFileTitlesKey = 'fileTitles';
 
+/// The key in an entry's `metadataJson` of the plugin's cover address (a
+/// string), fetched after the hand-off through the host's checked fetcher.
+const downloadCoverUrlKey = 'coverUrl';
+
 /// The `playback` object for an entry's `metadataJson`: per file (by
 /// ordinal) a display name and a duration, and the chapters on the book's
 /// timeline. Entries may be null or missing (unknown).

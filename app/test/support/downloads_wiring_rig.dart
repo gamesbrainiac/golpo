@@ -171,6 +171,14 @@ final class ScriptedPluginSide implements DownloadsPluginSide {
 
   @override
   Future<String?> displayNameOf(String pluginId) async => 'Mock Store';
+
+  /// Every cover fill asked for: (book id, plugin id, address).
+  final List<(String, String, Uri)> coverFills = [];
+
+  @override
+  Future<void> fillCover(String bookId, String pluginId, Uri url) async {
+    coverFills.add((bookId, pluginId, url));
+  }
 }
 
 final class _TextPort implements TextDescriptorPort {
