@@ -78,6 +78,7 @@ final class LocalNotification {
     this.silent = false,
     this.lines = const [],
     this.category,
+    this.passive = false,
   });
 
   /// Notifications with the same key are shown together (Android group, iOS
@@ -98,6 +99,11 @@ final class LocalNotification {
   /// Where buttons must be declared ahead (iOS), the id of the declared set
   /// of buttons this notification shows; null for none there.
   final String? category;
+
+  /// Whether it is delivered quietly where the platform has delivery levels
+  /// (iOS passive: no banner, no screen wake, no badge), for what needs no
+  /// attention at once.
+  final bool passive;
 
   /// The notification's id; showing the same id again updates it.
   final int id;

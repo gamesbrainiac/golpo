@@ -757,25 +757,25 @@ holds for that part.
 
 #### Check 56. Scenario: iOS notified after the pause
 - Capability: sleep-timer
-- Status: Not built yet (`@wip @PLY-411`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone.
 - Set up: "Sleep timer" notifications on and allowed; Book playing; app in the background; a short timer.
 - Steps: Let the timer pause playback.
-- Expect: A notification "Sleep timer paused <book title>" is posted. The iOS notification is not built yet.
+- Expect: A notification "Sleep timer paused <book title>" is posted.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 #### Check 57. Scenario: Tapping the iOS notification
 - Capability: sleep-timer
-- Status: Not built yet (`@wip @PLY-411`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone.
 - Set up: The notification of check 56 shown.
 - Steps: Tap it.
-- Expect: The player opens, paused at the stopped position. Not built yet.
+- Expect: The player opens, paused at the stopped position.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 #### Check 58. Scenario: Type turned off
 - Capability: sleep-timer
-- Status: Not built yet (`@wip @PLY-411`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone.
 - Set up: Settings > Notifications > "Sleep timer" off. Start a 6 minute timer.
 - Steps: Watch the final 5 minutes and the moment it fires.
@@ -811,7 +811,7 @@ holds for that part.
 
 #### Check 62. Scenario: Permission denied
 - Capability: sleep-timer
-- Status: Not built yet (`@wip @PLY-411`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab or Android 13+, and iPhone.
 - Set up: Notification permission denied.
 - Steps: Start a timer and let it run.

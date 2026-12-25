@@ -80,6 +80,10 @@ fln.AndroidNotificationDetails androidDetailsOf(
 fln.DarwinNotificationDetails darwinDetailsOf(LocalNotification notification) =>
     fln.DarwinNotificationDetails(
       presentSound: false,
+      presentBadge: notification.passive ? false : null,
+      interruptionLevel: notification.passive
+          ? fln.InterruptionLevel.passive
+          : null,
       threadIdentifier: notification.groupKey,
       categoryIdentifier: notification.category,
     );

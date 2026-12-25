@@ -75,17 +75,17 @@ void main() {
       await aTimerIsRunningOnTheBook(tester, 'Dracula');
       await theTimerPausesPlaybackWhileTheAppIsInTheBackground(tester);
       await aNotificationIsPosted(tester, 'Sleep timer paused Dracula');
-    }, tags: ['wip']);
+    });
     testWidgets('''Tapping the iOS notification''', (tester) async {
       await theIosNotificationIsShown(tester);
       await theUserTapsTheNotification(tester);
       await thePlayerOpensPausedAtTheStoppedPosition(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Type turned off''', (tester) async {
       await theSleepTimerNotificationTypeIsOff(tester);
       await aTimerEntersItsFinalMinutesAndLaterFires(tester);
       await noNotificationIsShownOnEitherPlatformAndTheTimerStillWorks(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Actions are accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theCountdownNotificationIsShownWithMinutesLeft(tester, 4);

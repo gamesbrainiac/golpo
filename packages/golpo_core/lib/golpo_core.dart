@@ -122,6 +122,7 @@ export 'playback/skip_interval.dart';
 export 'playback/sleep_timer.dart';
 export 'playback/sleep_timer_countdown.dart';
 export 'playback/sleep_timer_notifications.dart';
+export 'playback/sleep_timer_paused_notice.dart';
 export 'playback/sleep_timer_window.dart';
 export 'playback/smart_rewind_policy.dart';
 export 'playback/store/drift_bookmark_store.dart';

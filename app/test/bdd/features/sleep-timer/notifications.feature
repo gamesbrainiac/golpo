@@ -29,7 +29,6 @@ Feature: Sleep timer notifications
     When the timer fires
     Then the countdown notification is removed
 
-  @wip
   Scenario: iOS notified after the pause
     Given the app runs on iOS
     And the sleep timer notification type is on
@@ -37,13 +36,11 @@ Feature: Sleep timer notifications
     When the timer pauses playback while the app is in the background
     Then a notification "Sleep timer paused Dracula" is posted
 
-  @wip
   Scenario: Tapping the iOS notification
     Given the iOS notification is shown
     When the user taps the notification
     Then the player opens paused at the stopped position
 
-  @wip
   Scenario: Type turned off
     Given the sleep timer notification type is off
     When a timer enters its final minutes and later fires

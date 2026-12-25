@@ -6,6 +6,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'notification_harness.dart';
 import 'player_harness.dart';
 import 'player_ui_harness.dart';
+import 'shell_harness.dart';
 import 'sleep_timer_harness.dart';
 
 /// The sleep timer countdown notification on screen now, if any.
@@ -74,13 +75,62 @@ PlaybackStatus enginePlaybackStatus(WidgetTester tester) =>
     appContainer(tester).read(playbackEngineProvider).requireValue.state.status;
 
 /// Turns the "Sleep timer" notification type on in the settings store.
-Future<void> turnSleepNotificationsOn(WidgetTester tester) async {
-  await ensureBookLoaded(tester);
+Future<void> turnSleepNotificationsOn(WidgetTester tester) =>
+    setSleepNotifications(tester, on: true);
+
+/// Sets the "Sleep timer" notification type switch in the settings store.
+/// Loads no book: a scenario may still name the one it plays.
+Future<void> setSleepNotifications(
+  WidgetTester tester, {
+  required bool on,
+}) async {
+  await ensureGolpoApp(tester);
   final store = await appContainer(tester)
       .read(playbackSettingsStoreProvider.future);
-  await store.setSleepTimerNotifications(on: true);
+  await store.setSleepTimerNotifications(on: on);
+}
+
+/// Lets the running timer fire and its expiry pause playback.
+Future<void> letTimerFire(WidgetTester tester) async {
+  final timer = await appSleepTimer(tester);
+  await passSleepTime(tester, timer.remaining + const Duration(seconds: 1));
+  expect(timer.state.status, SleepTimerStatus.expired);
+  stoppedPosition = appContainer(tester)
+      .read(playbackEngineProvider)
+      .requireValue
+      .state
+      .position;
+}
+
+/// Where the book stood when the timer last stopped it.
+Duration stoppedPosition = Duration.zero;
+
+/// The iOS "paused" notification on screen now, if any (the sleep timer
+/// notification id is shared with the Android countdown).
+LocalNotification? pausedNotification() => countdownNotification();
+
+/// Brings the iOS notification up the way a user's night does: iOS, the
+/// type on, "Dracula" playing with a timer, the app in the background, the
+/// timer fires.
+Future<void> iosPausedNotificationShown(WidgetTester tester) async {
+  testPlayer.platform = OutputPlatform.ios;
+  playerScenario.title = 'Dracula';
+  await setSleepNotifications(tester, on: true);
+  await startSleepTimer(tester, 15);
+  await sendAppToBackground(tester);
+  await letTimerFire(tester);
 }
 
 /// The playback engine of the running app.
 Future<PlaybackEngine> appEngine(WidgetTester tester) =>
     appContainer(tester).read(playbackEngineProvider.future);
+
+/// Brings the app back to the front the way iOS does for a tap on a
+/// notification: inactive, then resumed.
+Future<void> bringAppToFront(WidgetTester tester) async {
+  tester.binding
+    ..handleAppLifecycleStateChanged(AppLifecycleState.hidden)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+    ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+  await tester.pump();
+}

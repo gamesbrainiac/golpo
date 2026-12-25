@@ -17,7 +17,6 @@ Feature: Sleep timer notification setting
     When the user starts a sleep timer for the first time
     Then the permission prompt is shown once and not at app launch
 
-  @wip @PLY-411
   Scenario: Permission denied
     Given notification permission is denied
     When a timer runs

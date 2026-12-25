@@ -45,7 +45,7 @@ void main() {
       await notificationPermissionIsDenied(tester);
       await aTimerRuns(tester);
       await theTimerWorksAndNoNotificationIsShown(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Switch is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theNotificationSettingsAreOpen(tester);
