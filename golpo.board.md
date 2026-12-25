@@ -10995,26 +10995,29 @@ Log:
 - 2026-12-24T08:11:21Z ref-414: done
 
 ### REF-415 Add a release-build guardrail that fails when the release artefacts of either flavour contain the development CA, the Android debug network security config or the host-mapping code path
-status: doing
+status: done
 agent: ref-415
-lease: 2026-12-25T04:42:34Z
 depends: REF-414, OPN-103, OPN-104
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock store (`tools/mock-store/`)
-updated: 2026-12-25T03:57:34Z
+updated: 2026-12-25T04:25:56Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] make build-android-store && make build-android-open && tools/guardrails/no-dev-trust.sh passes for both and fails on a build with GOLPO_DEV_HOSTS set
-- [ ] `make check` passes
+- [x] make build-android-store && make build-android-open && tools/guardrails/no-dev-trust.sh passes for both and fails on a build with GOLPO_DEV_HOSTS set
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T02:48:36Z ref-415: claimed
 - 2026-12-25T02:48:37Z ref-415: heartbeat
 - 2026-12-25T03:26:20Z ref-415: heartbeat
 - 2026-12-25T03:57:34Z ref-415: heartbeat
+- 2026-12-25T04:25:56Z ref-415: checked acceptance item 1
+- 2026-12-25T04:25:56Z ref-415: checked acceptance item 2
+- 2026-12-25T04:25:56Z ref-415: no-dev-trust guardrail: store+open release APKs clean, build-android-dev APK refused, fixture test in make check; gate-3 green
+- 2026-12-25T04:25:56Z ref-415: done
 
 ### REF-416 Write `tools/mock-store/README.md` documenting endpoints, seed users, the scheme, fault switches and podman usage, plus a CI job that builds the image with podman and runs the service contract tests
 status: done
