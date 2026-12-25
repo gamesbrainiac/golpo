@@ -14992,24 +14992,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-303 Commit the pinned AltStore source JSON schema to `tools/release/schema/altstore-source.schema.json` with a schema-pin change detector
-status: doing
+status: done
 agent: opn-303
-lease: 2026-12-25T07:05:33Z
 depends: OPN-301
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-25T06:20:33Z
+updated: 2026-12-25T06:20:52Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/release && npm test -- schema-pin passes and fails when the schema file changes without an owner-approved marker
-- [ ] `make check` passes
+- [x] cd tools/release && npm test -- schema-pin passes and fails when the schema file changes without an owner-approved marker
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T06:06:16Z opn-303: Merged as f5fd663e; schema is project-written from the design, field names not yet verified against upstream AltStore; pin marker approvedBy is pending-owner
 - 2026-12-25T06:20:33Z opn-303: claimed
+- 2026-12-25T06:20:51Z opn-303: checked acceptance item 1
+- 2026-12-25T06:20:52Z opn-303: checked acceptance item 2
+- 2026-12-25T06:20:52Z opn-303: done
 
 ### OPN-304 Implement the source generator in `tools/release/altstore.mjs` that adds a version entry with size, date, URL, minimum iOS, notes, permission and entitlement descriptions, preserves history and removes a withdrawn version
 status: backlog
