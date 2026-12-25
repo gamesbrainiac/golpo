@@ -173,8 +173,9 @@ dependencies {
     // Cast discovery (PLY-708). Pinned exactly; 22.3.1 was published
     // 2026-04-07 (23.0.0, 2026-10-19, needs compileSdk 37, which Flutter's
     // default does not reach yet). Only CastChannel.kt and CastOptionsProvider (same file) use
-    // it, so the open flavour can scope this line to `storeImplementation`
-    // and ship a stub CastChannel (add-open-distribution task 2.11).
+    // it. Both flavours keep it, as an optional dependency (add-open-distribution task 2.11):
+    // CastAvailability asks Play services once before anything of the framework starts, and
+    // tools/android/check-play-services.sh checks the built APK needs nothing of them.
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     // Background downloads (SRD-316, design D13): WorkManager runs each file
     // as work in a dataSync foreground service. Pinned exactly; 2.11.2 needs

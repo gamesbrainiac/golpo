@@ -49,6 +49,10 @@ class TestPlayer {
   /// The Cast speakers the picker lists.
   late final FakeCastClient cast = FakeCastClient();
 
+  /// The Cast client that drives discovery while the picker is open; none
+  /// (the host's behaviour) unless a test sets one.
+  CastClient? castDiscovery;
+
   /// The system media volume behind the picker's volume control.
   final FakeSystemVolumePort volume = FakeSystemVolumePort();
 
@@ -89,6 +93,7 @@ List<Override> playerOverrides() {
     localNotifierProvider.overrideWithValue(player.notifier),
     outputRouteSourceProvider.overrideWithValue(player.routes),
     localOutputPortProvider.overrideWithValue(player.localOutputs),
+    castClientProvider.overrideWithValue(player.castDiscovery),
     remoteTransportProvider.overrideWithValue(FakeRemoteTransport(player.cast)),
     systemVolumePortProvider.overrideWithValue(player.volume),
     nearbyDevicesPermissionPortProvider.overrideWithValue(player.nearby),

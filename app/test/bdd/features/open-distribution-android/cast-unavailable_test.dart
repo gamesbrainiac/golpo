@@ -16,6 +16,6 @@ void main() {
         tester,
         'Play on',
       );
-    }, tags: ['wip']);
+    });
   });
 }

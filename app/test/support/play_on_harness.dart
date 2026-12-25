@@ -1,4 +1,6 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/platform/cast/channel_cast_client.dart';
 import 'package:golpo/features/audio_output/output_presentation.dart';
 import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
@@ -7,6 +9,7 @@ import 'package:golpo_core/playback/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_fixtures.dart';
+import 'player_harness.dart';
 import 'player_ui_harness.dart';
 
 /// The phone, as the platform reports it.
@@ -94,4 +97,40 @@ const longOutputName =
 void holdPhoneInLandscape(WidgetTester tester) {
   device.landscape = true;
   applyDevice(tester);
+}
+
+/// Makes Cast fail the way it does on a device without Google Play services:
+/// the real [ChannelCastClient] drives discovery and the platform answers
+/// `unavailable`. Returns the channel calls the platform received, in order.
+/// Call before the picker (or the player) opens.
+List<String> makeCastCannotBeInitialised() {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const channel = MethodChannel(ChannelCastClient.channelName);
+  final calls = <String>[];
+  messenger.setMockMethodCallHandler(channel, (call) async {
+    calls.add(call.method);
+    return call.method == 'startDiscovery' ? 'unavailable' : null;
+  });
+  final client = ChannelCastClient(channel);
+  testPlayer.castDiscovery = client;
+  addTearDown(() async {
+    messenger.setMockMethodCallHandler(channel, null);
+    await client.dispose();
+  });
+  return calls;
+}
+
+/// Expects the open picker to show no Cast row, no dialog, no snack bar and
+/// no thrown error.
+void expectNoCastEntriesOrErrors(WidgetTester tester) {
+  expect(
+    find.byIcon(outputKindIcon(OutputKind.cast)),
+    findsNothing,
+    reason: 'no Cast entry',
+  );
+  expect(find.text('Kitchen'), findsNothing);
+  expect(find.byType(AlertDialog), findsNothing);
+  expect(find.byType(SnackBar), findsNothing);
+  expect(tester.takeException(), isNull);
 }

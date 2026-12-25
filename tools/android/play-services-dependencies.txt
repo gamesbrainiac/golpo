@@ -1,0 +1,6 @@
+# Every Google Play services dependency of the Android app, with the one feature that needs it
+# (add-open-distribution, spec "No Google Play services requirement"). Each is OPTIONAL: nothing
+# starts it at launch and the app works without the services. tools/android/check-play-services.sh
+# fails when app/android/app/build.gradle.kts declares a Play services library that is not listed
+# here, or lists one that is not declared. Format: <maven coordinate without version> | <feature>
+com.google.android.gms:play-services-cast-framework | Cast: finding Cast speakers for the "Play on" picker (CastChannel.kt); without the services the picker shows no Cast entries

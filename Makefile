@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android check-play-services android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -98,7 +98,11 @@ android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle buil
 
 test-tools-android: ## Test the Android install and cold-start bench scripts against a fake adb
 	tools/android/test/install_android_test.sh
+	tools/android/test/play_services_test.sh
 	tools/bench/test/cold_start_test.sh
+
+check-play-services: build-android-open ## The open APK has no hard dependency on Google Play services (add-open-distribution 2.11)
+	tools/android/check-play-services.sh "$(APK_DEBUG_PATH_OPEN)"
 
 test-tools-bench: ## Test the cold-start bench script against a fake adb
 	tools/bench/test/cold_start_test.sh

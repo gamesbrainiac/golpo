@@ -55,6 +55,9 @@ final class ChannelCastClient implements CastClient {
   @override
   Future<void> startDiscovery() async {
     if (_state == CastDiscoveryState.scanning) return;
+    // Unavailable (no Google Play services, or no channel) does not change
+    // while the app runs: the picker opening again must not ask again.
+    if (_state == CastDiscoveryState.unavailable) return;
     try {
       final answer = await _channel.invokeMethod<String>('startDiscovery', {
         'appId': CastReceiverConfig.appId,
