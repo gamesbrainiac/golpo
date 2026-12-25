@@ -102,6 +102,14 @@ final correctionCountsProvider = StreamProvider.family<Map<int, int>, String>((
   ref,
   bookId,
 ) async* {
-  final store = await ref.watch(correctionPointStoreProvider.future);
+  // Without a library (the store cannot open, or the scope ended while it
+  // was loading) there is nothing to clear: no counts, never an error.
+  final CorrectionPointStore store;
+  try {
+    store = await ref.watch(correctionPointStoreProvider.future);
+  } on Object {
+    yield const <int, int>{};
+    return;
+  }
   yield* store.watchCounts(bookId);
 });
