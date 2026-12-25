@@ -1,3 +1,4 @@
+import 'package:golpo/shell/short_window_scroll.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Temporary screen body: a heading with the tab's title. Feature changes
@@ -43,15 +44,9 @@ class PlaceholderScreen extends StatelessWidget {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final column = _column(context);
-            final floor = MediaQuery.textScalerOf(context).scale(minHeight);
-            if (constraints.maxHeight >= floor) return column;
-            return SingleChildScrollView(
-              child: SizedBox(height: floor, child: column),
-            );
-          },
+        child: ShortWindowScroll(
+          minHeight: MediaQuery.textScalerOf(context).scale(minHeight),
+          child: _column(context),
         ),
       ),
     );
