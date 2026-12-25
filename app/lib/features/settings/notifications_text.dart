@@ -19,7 +19,8 @@ const sleepTimerNotificationsLabel = 'Sleep timer notifications';
 /// for Golpo (the prompt was answered with no and is not asked again).
 const notificationsBlockedHint =
     'Notifications are off for Golpo. You can allow them in the system '
-    'settings. The sleep timer and downloads work without them.';
+    'settings. Playback and its lock-screen controls, the sleep timer and '
+    'downloads work without them.';
 
 /// The title of the "Download progress" switch.
 const downloadProgressNotificationsTitle = 'Download progress';

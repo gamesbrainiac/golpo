@@ -13,13 +13,11 @@ Feature: Notification permission
     When a book plays in the background
     Then audio continues and no further prompts appear during playback
 
-  @wip @PLY-213
   Scenario: Lock-screen controls with permission denied
     Given the notification permission is denied
     When a book plays and the device is locked
     Then the lock-screen controls still show and work for play, pause, seek and skip
 
-  @wip @PLY-213
   Scenario: Denied on iOS
     Given iOS and notification permission was never granted
     When a book plays and the device is locked

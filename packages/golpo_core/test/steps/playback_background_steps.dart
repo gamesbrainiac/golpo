@@ -10,11 +10,14 @@
 /// notification permission steps (PLY-207) in
 /// `playback_notification_permission_steps.dart`; the restore steps (PLY-208)
 /// in `playback_restore_steps.dart`; the iOS lock-screen steps (PLY-212) in
-/// `playback_ios_lock_screen_steps.dart`.
+/// `playback_ios_lock_screen_steps.dart`; the lock-screen
+/// permission and accessibility steps (PLY-213) in
+/// `playback_media_accessibility_steps.dart`.
 library;
 
 import 'playback_audio_session_steps.dart';
 import 'playback_ios_lock_screen_steps.dart';
+import 'playback_media_accessibility_steps.dart';
 import 'playback_media_button_steps.dart';
 import 'playback_media_notification_steps.dart';
 import 'playback_media_session_steps.dart';
@@ -31,21 +34,8 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
   registerPlaybackNotificationPermissionSteps(registry);
   registerPlaybackRestoreSteps(registry);
   registerPlaybackIosLockScreenSteps(registry);
+  registerPlaybackMediaAccessibilitySteps(registry);
   for (final text in [
-    'a screen reader is on and the notification is shown',
-    'the actions are inspected',
-    'each has a spoken label that includes the interval for skip actions',
-    'a screen reader is on and the media notification is shown',
-    'the add bookmark and chapter actions are inspected',
-    'they read {string}, {string} and {string}',
-    'a screen reader is on',
-    'the media notification is focused',
-    'it reads the title, chapter, author and play state as one sentence',
-    'the notification permission is denied',
-    'a book plays and the device is locked',
-    'the lock-screen controls still show and work for play, pause, seek and skip',
-    'iOS and notification permission was never granted',
-    'the lock screen card works and no permission prompt is shown for it',
     'the iOS ring/silent switch is on silent',
     'audio is heard',
   ]) {

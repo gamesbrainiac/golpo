@@ -625,7 +625,7 @@ holds for that part.
 
 #### Check 42. Scenario: Lock-screen controls with permission denied
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-213`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Android 13+ phone and the Tab.
 - Set up: Permission denied; book playing; lock the device.
 - Steps: Use play, pause, seek and skip on the lock-screen controls.
@@ -634,7 +634,7 @@ holds for that part.
 
 #### Check 43. Scenario: Denied on iOS
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-213`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone.
 - Set up: Notification permission never granted (fresh install).
 - Steps: Play, lock the phone.
@@ -665,7 +665,7 @@ holds for that part.
 
 #### Check 46. Scenario: Notification actions are labelled
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-213`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab or Android 13+ with TalkBack on.
 - Set up: Book playing; skip intervals 15 and 30.
 - Steps: Swipe through the notification's actions.
@@ -674,7 +674,7 @@ holds for that part.
 
 #### Check 47. Scenario: Custom actions are labelled
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-213`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab or Android 13+ with TalkBack on.
 - Set up: As check 46.
 - Steps: Focus Add bookmark and the chapter actions.
@@ -683,7 +683,7 @@ holds for that part.
 
 #### Check 48. Scenario: Notification content is readable
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-213`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab or Android 13+ with TalkBack; iPhone with VoiceOver on the lock screen card.
 - Set up: Book playing.
 - Steps: Focus the notification.

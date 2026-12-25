@@ -18,4 +18,13 @@ abstract final class PlaybackLimits {
   /// two may read its length with different precision). Anything more means
   /// the files differ and the move is refused.
   static const relocationDurationTolerance = Duration(seconds: 1);
+
+  /// The longest title, chapter or author text (in UTF-16 units) published
+  /// to the platform media session. Android's notification truncates what
+  /// it draws; this only keeps a pathological value (a pasted paragraph)
+  /// from being sent through every state update. Cut text ends with "…".
+  static const mediaSessionTextLimit = 120;
+
+  /// The title shown when a book has none, or only a file name or a URL.
+  static const untitledBookTitle = 'Untitled book';
 }

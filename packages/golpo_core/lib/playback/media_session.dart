@@ -10,6 +10,7 @@
 library;
 
 import 'output/output_route.dart';
+import 'playback_limits.dart';
 import 'playback_state.dart';
 
 /// The platform whose media controls are published. The action sets differ
@@ -467,13 +468,104 @@ String skipForwardLabel(Duration interval) =>
 /// both joined by " · ". A book without chapters shows the author alone, a
 /// book without an author the chapter alone; with neither it is null.
 String? mediaSessionSubtitle(PlaybackState state) {
-  final author = state.book?.author?.trim();
+  final author = mediaSessionText(state.book?.author);
   final index = state.chapterIndex;
   final parts = [
     if (hasChapterNavigation(state) && index != null) 'Chapter ${index + 1}',
     if (author != null && author.isNotEmpty) author,
   ];
   return parts.isEmpty ? null : parts.join(' · ');
+}
+
+/// What the notification and lock screen show for a book title: the title
+/// as it is (Bengali and right-to-left text is passed through untouched,
+/// apart from the cut of an overlong value, see [mediaSessionText]), except
+/// that a missing title, or one that is only a file name, a path or a URL,
+/// reads [PlaybackLimits.untitledBookTitle]. A file name must never reach
+/// the screen reader or the lock screen.
+String mediaSessionTitle(String? title) {
+  final text = title?.trim() ?? '';
+  if (text.isEmpty || _looksLikeLocation(text)) {
+    return PlaybackLimits.untitledBookTitle;
+  }
+  return mediaSessionText(text) ?? PlaybackLimits.untitledBookTitle;
+}
+
+final RegExp _locationPattern = RegExp(
+  r'^([a-z][a-z0-9+.\-]*://\S*|[a-z]:[\\/]\S*|[/\\]\S*|\S+\.'
+  r'(mp3|m4a|m4b|aac|ogg|oga|opus|flac|wav|wma|aiff?|mp4|zip|epub))$',
+  caseSensitive: false,
+);
+
+/// A single token that is a URL, an absolute path, or has an audio or
+/// archive file extension. A title with spaces ("Part 1.5 of Dracula") is
+/// never taken for a location.
+bool _looksLikeLocation(String text) => _locationPattern.hasMatch(text);
+
+/// [text] trimmed, cut to [PlaybackLimits.mediaSessionTextLimit] with a
+/// trailing "…" when longer, and null when blank or null. The cut never
+/// splits a surrogate pair or a letter from its combining marks (a Bengali
+/// conjunct stays whole); nothing else in the text is changed.
+String? mediaSessionText(String? text) {
+  final value = text?.trim();
+  if (value == null || value.isEmpty) return null;
+  const limit = PlaybackLimits.mediaSessionTextLimit;
+  if (value.length <= limit) return value;
+  var cut = limit;
+  while (cut > 0 && _joinsPrevious(value, cut)) {
+    cut--;
+  }
+  return '${value.substring(0, cut).trimRight()}…';
+}
+
+/// Whether the unit at [i] cannot start a new character: a low surrogate,
+/// a combining mark, a Bengali sign or a joiner, or the previous unit is
+/// a virama or a joiner (which glue the next letter on).
+bool _joinsPrevious(String s, int i) {
+  final c = s.codeUnitAt(i);
+  final prev = s.codeUnitAt(i - 1);
+  return (c >= 0xDC00 && c <= 0xDFFF) ||
+      _isMark(c) ||
+      prev == 0x09CD ||
+      prev == 0x200D;
+}
+
+bool _isMark(int c) =>
+    (c >= 0x0300 && c <= 0x036F) ||
+    c == 0x200C ||
+    c == 0x200D ||
+    (c >= 0x0981 && c <= 0x0983) ||
+    c == 0x09BC ||
+    (c >= 0x09BE && c <= 0x09CD) ||
+    c == 0x09D7 ||
+    c == 0x09E2 ||
+    c == 0x09E3;
+
+/// The sentence a screen reader says for the media notification: the title,
+/// the chapter, the author and the play state, "Dracula, Chapter 3, by Bram
+/// Stoker, playing". Android composes its own reading from the title, the
+/// second line and the action labels (audio_service sets no content
+/// description), so this is the contract those lines are tested against and
+/// what a platform that takes one description should be given.
+String mediaSessionSpokenSummary(
+  MediaSessionItem item,
+  MediaSessionState state,
+) {
+  final chapter = item.chapterIndex;
+  final author = item.artist;
+  final status = switch (state.processing) {
+    MediaSessionProcessing.idle => null,
+    MediaSessionProcessing.loading => 'loading',
+    MediaSessionProcessing.error => 'stopped by an error',
+    MediaSessionProcessing.completed => 'finished',
+    _ => state.playing ? 'playing' : 'paused',
+  };
+  return [
+    item.title,
+    if (item.chapterCount > 1 && chapter != null) 'Chapter ${chapter + 1}',
+    if (author != null) 'by $author',
+    ?status,
+  ].join(', ');
 }
 
 /// Whether [state]'s book has chapters to move between.
@@ -621,9 +713,9 @@ MediaSessionItem? mediaSessionItem(
   final scoped = hasChapterNavigation(state);
   return MediaSessionItem(
     id: id,
-    title: book?.title ?? state.error?.bookTitle ?? '',
-    artist: book?.author,
-    album: state.chapterTitle,
+    title: mediaSessionTitle(book?.title ?? state.error?.bookTitle),
+    artist: mediaSessionText(book?.author),
+    album: mediaSessionText(state.chapterTitle),
     subtitle: mediaSessionSubtitle(state),
     output: output,
     artwork: artwork,
@@ -722,8 +814,8 @@ MediaSessionResumeItem? mediaSessionResumeItem(
   if (total > Duration.zero && state.position >= total) return null;
   return MediaSessionResumeItem(
     id: id,
-    title: book.title,
-    artist: book.author,
+    title: mediaSessionTitle(book.title),
+    artist: mediaSessionText(book.author),
     artwork: artwork,
     position: state.position,
     duration: total,
