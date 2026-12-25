@@ -1050,7 +1050,7 @@ depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-25T23:17:58Z
+updated: 2026-12-25T23:31:18Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.1. Model tier: sonnet.
 
@@ -1062,6 +1062,7 @@ Log:
 - 2026-12-25T22:18:54Z fnd-301: claimed
 - 2026-12-25T22:23:42Z fnd-301: heartbeat
 - 2026-12-25T23:17:58Z fnd-301: heartbeat
+- 2026-12-25T23:31:18Z fnd-301: features for all 10 dev-environment scenarios; gate green but for bundled_manifests (fixed on main by DBR-705)
 
 ### FND-302 Implement the toolchain doctor in `tools/doctor/` and call it from `make setup`
 status: backlog
