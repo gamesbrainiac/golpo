@@ -276,6 +276,14 @@ else
   status=1
 fi
 
+# Downloads device checklist names every owner-run downloads scenario (SRD-343): static check.
+if node --test "$REPO_ROOT/tools/guardrails/test/downloads-device-checklist.test.mjs"; then
+  echo "downloads device checklist (node --test): PASS"
+else
+  echo "downloads device checklist (node --test): FAIL"
+  status=1
+fi
+
 # Release-build guardrail, no development trust (REF-415): planted-marker fixtures, no build.
 if node --test "$REPO_ROOT/tools/guardrails/test/no-dev-trust.test.mjs"; then
   echo "no development trust in release artefacts (node --test): PASS"
