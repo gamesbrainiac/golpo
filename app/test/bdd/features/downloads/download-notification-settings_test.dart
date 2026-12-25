@@ -67,7 +67,7 @@ void main() {
       await theForegroundServiceStillKeepsTheTransferAliveWithAMinimalSystemrequiredNotification(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''iOS asks at first download''', (tester) async {
       await iosAndNotificationPermissionWasNeverRequested(tester);
       await theUserStartsTheFirstDownload(tester);

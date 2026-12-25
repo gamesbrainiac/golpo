@@ -128,6 +128,12 @@
             android:foregroundServiceType="dataSync"
             android:exported="false"
             tools:node="merge"/>
+        <!-- The Pause and Resume buttons of the queue-summary download
+             notification (SRD-327). Not exported: only Golpo's own immutable
+             PendingIntents reach it. -->
+        <receiver
+            android:name=".downloads.DownloadActionReceiver"
+            android:exported="false"/>
         <!-- WorkManager's diagnostics broadcast (DUMP-protected) is not needed. -->
         <receiver
             android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"

@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/book_detail/library_book_route.dart';
 import 'package:golpo/features/book_detail/plugin_book_providers.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
+import 'package:golpo/features/downloads/android_progress_notification_providers.dart';
 import 'package:golpo/features/downloads/download_notifier.dart';
 import 'package:golpo/features/downloads/download_notifier_providers.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
@@ -687,6 +688,7 @@ class DownloadsStarter extends ConsumerStatefulWidget {
 class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
   ProviderSubscription<AsyncValue<DownloadsComposition>>? _sub;
   ProviderSubscription<AsyncValue<PendingDownloads>>? _pending;
+  ProviderSubscription<Object?>? _progressNotification;
 
   @override
   void initState() {
@@ -698,12 +700,18 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
     });
     // Keeps checking the pending acquisitions from launch (task SRD-334).
     _pending = ref.listenManual(pendingDownloadsProvider, (_, _) {});
+    // The Android queue-summary notification (task 3.27; native engine only).
+    _progressNotification = ref.listenManual(
+      androidProgressNotificationProvider,
+      (_, _) {},
+    );
   }
 
   @override
   void dispose() {
     _sub?.close();
     _pending?.close();
+    _progressNotification?.close();
     super.dispose();
   }
 

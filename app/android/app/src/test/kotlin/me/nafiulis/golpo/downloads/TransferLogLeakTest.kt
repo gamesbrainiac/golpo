@@ -284,6 +284,9 @@ class TransferLogLeakTest {
         // The self-test's: field NAMES of a round trip, a status, lengths, a flag, a byte count.
         "differing.joinToString()", "it.status", "it.contentLength",
         "it.headers.all(\"transfer-encoding\").isNotEmpty()", "total",
+        // The queue notification's (SRD-327): a transfer id, a fixed command
+        // name, the router's fixed outcome text, an exception class name.
+        "transferId", "command.wire", "routed", "e.javaClass.simpleName",
     )
 
     /** `TransferLog.i(...)`, `note(...)`, `pass(...)`, `fail(...)` calls and the text of their arguments. */

@@ -8,6 +8,7 @@ import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import me.nafiulis.golpo.downloads.QueueNotifications
 
 /**
  * The activity audio_service binds to, plus the one platform call Golpo
@@ -36,11 +37,14 @@ class MainActivity : AudioServiceActivity() {
         incomingFiles = IncomingFilesChannel.register(flutterEngine.dartExecutor.binaryMessenger).also {
             it.accept(intent)
         }
+        // The download notification's Resume and Cancel buttons (SRD-327).
+        QueueNotifications.acceptLaunch(this, intent)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         incomingFiles?.accept(intent)
+        QueueNotifications.acceptLaunch(this, intent)
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

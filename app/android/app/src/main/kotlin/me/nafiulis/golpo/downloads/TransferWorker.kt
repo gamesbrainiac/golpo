@@ -1,11 +1,6 @@
 package me.nafiulis.golpo.downloads
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -17,7 +12,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import me.nafiulis.golpo.R
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArraySet
@@ -77,6 +71,57 @@ object TransferHub {
             if (!silenced.contains(id)) for (s in sinks) s(map)
         }
     }
+
+    // ---- The queue-summary notification (task 3.27) ----
+
+    private val queueSinks = CopyOnWriteArraySet<(Map<String, Any?>) -> Unit>()
+    private val progress = ConcurrentHashMap<String, RunningTransfer>()
+    private val keptActions = java.util.concurrent.CopyOnWriteArrayList<Map<String, Any?>>()
+
+    fun addQueueSink(sink: (Map<String, Any?>) -> Unit) {
+        queueSinks.add(sink)
+    }
+
+    fun removeQueueSink(sink: (Map<String, Any?>) -> Unit) {
+        queueSinks.remove(sink)
+    }
+
+    /** A Dart side listens to the queue events now. */
+    val queueAttached: Boolean get() = queueSinks.isNotEmpty()
+
+    /** Sends a queue event (`{type: queueAction|timeLimit, ...}`) to every listening Dart side. */
+    fun emitQueue(event: Map<String, Any?>) {
+        main.post { for (s in queueSinks) s(event) }
+    }
+
+    /** Keeps a queue action until the Dart side takes it. */
+    fun keepQueueAction(action: Map<String, Any?>) {
+        if (keptActions.size < MAX_KEPT_ACTIONS) keptActions.add(action)
+    }
+
+    /** The kept queue actions, oldest first; forgotten once taken. */
+    fun takeQueueActions(): List<Map<String, Any?>> {
+        val out = ArrayList(keptActions)
+        keptActions.removeAll(out.toSet())
+        return out
+    }
+
+    /** What the notification may read of a running transfer: title and bytes. */
+    fun noteProgress(transfer: RunningTransfer) {
+        progress[transfer.id] = transfer
+    }
+
+    fun forgetProgress(id: String) {
+        progress.remove(id)
+    }
+
+    /** The running transfers, ids in order (the fallback summary's source). */
+    fun runningTransfers(): List<RunningTransfer> =
+        progress.values.filter { running.contains(it.id) }.sortedBy { it.id }
+
+    fun runningIds(): List<String> = running.toList().sorted()
+
+    private const val MAX_KEPT_ACTIONS = 16
 
     fun eventMap(id: String, event: NativeEvent): Map<String, Any?> = when (event) {
         is NativeEvent.Progress -> mapOf(
@@ -180,6 +225,11 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
             return work(id)
         } catch (e: CancellationException) {
             TransferLog.i("$id: worker stopped (${stopReasonText()})")
+            // The request and part file stay (runStored keeps them on a
+            // cancellation); on the foreground time limit Dart is told too.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                QueueNotifications.stopHandler(applicationContext).onStopped(id, stopReason)
+            }
             throw e
         } catch (e: Throwable) {
             // Never a silent end: Dart hears an engine failure, not a
@@ -189,6 +239,8 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
             TransferHub.emit(id, event)
             TransferSpecStore(applicationContext).delete(id)
             return Result.success(failedData(event.kind, event.detail))
+        } finally {
+            TransferHub.forgetProgress(id)
         }
     }
 
@@ -204,7 +256,8 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
             staging,
             around = { spec, body ->
                 title = spec.title
-                promote(null)
+                TransferHub.noteProgress(RunningTransfer(id, spec.title, 0, spec.expectedBytes))
+                promote()
                 TransferHub.exclusive(id, body)
             },
         ) { spec ->
@@ -237,23 +290,33 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo =
-        DownloadNotifications.foregroundInfo(applicationContext, title, null)
+        QueueNotifications.foregroundInfo(applicationContext, title)
 
+    /**
+     * Notes the bytes for the summary and, at most once a
+     * [NOTIFICATION_INTERVAL_MS], refreshes the notification: the Dart
+     * side's summary when it sends one (it updates the notification itself,
+     * so nothing is done here), the engine's own otherwise.
+     */
     private fun progress(spec: TransferSpec, bytes: Long) {
+        val id = inputData.getString(KEY_ID) ?: return
+        TransferHub.noteProgress(RunningTransfer(id, spec.title, bytes, spec.expectedBytes))
         val now = System.currentTimeMillis()
         if (now - notifiedAt < NOTIFICATION_INTERVAL_MS) return
         notifiedAt = now
-        val percent = if (spec.expectedBytes > 0) (bytes * 100 / spec.expectedBytes).toInt().coerceIn(0, 100) else null
-        try {
-            setForegroundAsync(DownloadNotifications.foregroundInfo(applicationContext, title, percent))
-        } catch (e: IllegalStateException) {
-            // Not allowed in the background right now; the work goes on.
-        }
+        QueueNotifications.refreshFallback(applicationContext)
     }
 
-    private suspend fun promote(percent: Int?) {
+    private suspend fun promote() {
+        val id = inputData.getString(KEY_ID)
+        // After the Android 15 dataSync time limit no second foreground
+        // service may start until the app is opened: run as plain work.
+        if (!QueueNotifications.timeLimit(applicationContext).mayPromote()) {
+            TransferLog.i("$id: no foreground service: time limit used up until the app is opened")
+            return
+        }
         try {
-            setForeground(DownloadNotifications.foregroundInfo(applicationContext, title, percent))
+            setForeground(QueueNotifications.foregroundInfo(applicationContext, title))
             TransferLog.i("${inputData.getString(KEY_ID)}: foreground service started")
         } catch (e: CancellationException) {
             throw e
@@ -283,56 +346,5 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
         /** `<filesDir>/Downloads`: path_provider's support directory plus `downloadsDirectoryName`. */
         fun stagingDirectory(context: Context): StagingDirectory =
             StagingDirectory(File(context.filesDir, "Downloads"))
-    }
-}
-
-/**
- * The progress notification of the transfer workers: one notification id
- * shared by every worker (the queue-summary notification with Pause and
- * Cancel is task 3.27), in the "Download progress" channel (low importance,
- * silent, design D16). Title and percent only; no URL, host or size.
- */
-object DownloadNotifications {
-    const val CHANNEL_ID = "me.nafiulis.golpo.download_progress"
-    const val NOTIFICATION_ID = 3160
-
-    fun foregroundInfo(context: Context, title: String, percent: Int?): ForegroundInfo {
-        val notification = build(context, title, percent)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            ForegroundInfo(NOTIFICATION_ID, notification)
-        }
-    }
-
-    private fun build(context: Context, title: String, percent: Int?): Notification {
-        val manager = context.getSystemService(NotificationManager::class.java)
-        manager?.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Download progress", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shows the download in progress"
-                setSound(null, null)
-                setShowBadge(false)
-            },
-        )
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val open = launch?.let {
-            PendingIntent.getActivity(
-                context,
-                0,
-                it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-        }
-        val shown = title.ifEmpty { "Downloading" }
-        return Notification.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_golpo)
-            .setContentTitle(shown)
-            .setContentText(if (percent == null) "Downloading" else "$percent%")
-            .setProgress(100, percent ?: 0, percent == null)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setCategory(Notification.CATEGORY_PROGRESS)
-            .setContentIntent(open)
-            .build()
     }
 }

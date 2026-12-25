@@ -193,7 +193,7 @@ object TransferSelfTest {
 class SelfTestForegroundWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         try {
-            setForeground(DownloadNotifications.foregroundInfo(applicationContext, "Self-test", 0))
+            setForeground(QueueNotifications.foregroundInfo(applicationContext, "Self-test"))
             TransferLog.i("SELFTEST foreground: PASS")
         } catch (e: Exception) {
             TransferLog.i("SELFTEST foreground: FAIL ${TransferLog.describe(e)}")

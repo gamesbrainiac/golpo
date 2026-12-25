@@ -314,7 +314,7 @@ class _Controls extends ConsumerWidget {
     }
 
     Widget cancel() => control('cancel', DownloadsText.cancel, () async {
-      if (await _confirmCancel(context, title)) {
+      if (await confirmCancelDownload(context, title)) {
         await gone(() => controller.cancel(id));
       }
     });
@@ -397,7 +397,7 @@ class _Controls extends ConsumerWidget {
 
 /// Asks before a cancel deletes anything. Keeping the download is the
 /// default: it has the focus, and dismissing the dialog keeps it too.
-Future<bool> _confirmCancel(BuildContext context, String title) async {
+Future<bool> confirmCancelDownload(BuildContext context, String title) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(

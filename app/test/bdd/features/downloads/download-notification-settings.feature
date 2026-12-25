@@ -21,7 +21,6 @@ Feature: Download notification settings
     Then no progress notification or Live Activity is shown
     And finished and attention notifications still follow their switches
 
-  @wip
   Scenario: Android foreground requirement
     Given Android and the switch "Download progress" is off
     When a download runs in the background

@@ -44,29 +44,29 @@ void main() {
         '12 min left',
         '2 queued',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''One notification for many files''', (tester) async {
       await androidWithA12fileTitleAndTwoQueuedTitles(tester);
       await filesCompleteOneAfterAnother(tester);
       await aSingleNotificationIsUpdated(tester);
       await noneIsAdded(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Pause from the notification''', (tester) async {
       await theProgressNotificationIsShownAndTheAppIsInTheBackground(tester);
       await theUserTapsOnTheNotification(tester, 'Pause');
       await allActiveTransfersPause(tester);
       await theActionBecomes(tester, 'Resume');
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancel from the notification asks first''', (tester) async {
       await theProgressNotificationIsShown(tester);
       await theUserTapsOnTheNotification(tester, 'Cancel');
       await theAppOpensAConfirmationBeforeAnythingIsCancelled(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Queue empties''', (tester) async {
       await theLastTitleFinishes(tester);
       await noEntryRemainsActiveOrQueued(tester);
       await theProgressNotificationIsRemoved(tester);
       await theServiceStops(tester);
-    }, tags: ['wip']);
+    });
   });
 }

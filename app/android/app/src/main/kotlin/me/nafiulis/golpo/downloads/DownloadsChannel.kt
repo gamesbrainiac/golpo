@@ -39,9 +39,17 @@ import java.util.concurrent.TimeUnit
  *   reconciler resumes those from the part file).
  * - `acknowledge({id})`: stops the work if it runs (part file kept),
  *   forgets its request and prunes finished work.
+ * - `summary(map)`, `clearSummary()`: the queue-summary notification
+ *   ([QueueSummary.fromChannel], [QueueNotifications]; task 3.27).
+ * - `foregrounded()`: the app is in the foreground again (gives back the
+ *   foreground time after the Android 15 `dataSync` limit, [ForegroundTimeLimit]).
+ * - `takeQueueActions()`: the notification buttons tapped while no Dart
+ *   side listened, `[{action, entryId?, ids}]`, once.
  *
  * Event channel `me.nafiulis.golpo/downloads/events`: maps
  * `{id, type: progress|restarted|completed|failed, ...}` ([TransferHub]).
+ * Event channel `me.nafiulis.golpo/downloads/queue_events`: the queue
+ * events of the notification ([QueueEventsHandler]).
  */
 class DownloadsChannel private constructor(private val context: Context) :
     MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
@@ -68,6 +76,10 @@ class DownloadsChannel private constructor(private val context: Context) :
                     "cancel" -> stop(idOf(args), deletePart = true)
                     "recovered" -> recovered()
                     "acknowledge" -> acknowledge(idOf(args))
+                    "summary" -> summary(args)
+                    "clearSummary" -> QueueNotifications.clear(context)
+                    "foregrounded" -> QueueNotifications.foregrounded(context)
+                    "takeQueueActions" -> takeQueueActions()
                     else -> null
                 }
                 main.post { result.success(answer) }
@@ -118,20 +130,20 @@ class DownloadsChannel private constructor(private val context: Context) :
     }
 
     private fun stop(id: String, deletePart: Boolean): Any? {
-        TransferLog.i("$id: ${if (deletePart) "cancel" else "stop"} requested")
-        TransferHub.silence(id)
-        work.cancelUniqueWork(nameOf(id)).result.get()
-        waitStopped(id)
-        forgetStopped(TransferSpecStore(context), TransferWorker.stagingDirectory(context), id, deletePart)
+        stopTransfer(context, id, deletePart)
         return null
     }
 
-    private fun waitStopped(id: String) {
-        val deadline = System.currentTimeMillis() + STOP_WAIT_MS
-        while (TransferHub.isRunning(id) && System.currentTimeMillis() < deadline) {
-            Thread.sleep(STOP_POLL_MS)
-        }
+    private fun waitStopped(id: String) = waitTransferStopped(id)
+
+    /** The Dart side's `summary` (task 3.27): shown at once. */
+    private fun summary(args: Map<*, *>?): Any? {
+        val summary = QueueSummary.fromChannel(args) ?: throw InvalidTransferSpec("bad summary")
+        QueueNotifications.post(context, summary)
+        return null
     }
+
+    private fun takeQueueActions(): List<Map<String, Any?>> = TransferHub.takeQueueActions()
 
     private fun recovered(): List<Map<String, Any?>> {
         val out = ArrayList<Map<String, Any?>>()
@@ -181,9 +193,11 @@ class DownloadsChannel private constructor(private val context: Context) :
         const val EVENTS = "me.nafiulis.golpo/downloads/events"
         const val TAG = "golpo-transfer"
         private const val ID_TAG_PREFIX = "golpo-transfer-id:"
-        private val METHODS = setOf("start", "pause", "cancel", "recovered", "acknowledge")
-        private const val STOP_WAIT_MS = 10_000L
-        private const val STOP_POLL_MS = 20L
+        const val QUEUE_EVENTS = "me.nafiulis.golpo/downloads/queue_events"
+        private val METHODS = setOf(
+            "start", "pause", "cancel", "recovered", "acknowledge",
+            "summary", "clearSummary", "foregrounded", "takeQueueActions",
+        )
         private const val QUERY_TIMEOUT_S = 10L
 
         fun nameOf(id: String): String = "golpo-transfer:$id"
@@ -192,6 +206,53 @@ class DownloadsChannel private constructor(private val context: Context) :
             val channel = DownloadsChannel(context.applicationContext)
             MethodChannel(messenger, CHANNEL).setMethodCallHandler(channel)
             EventChannel(messenger, EVENTS).setStreamHandler(channel)
+            EventChannel(messenger, QUEUE_EVENTS).setStreamHandler(QueueEventsHandler())
         }
     }
+}
+
+/**
+ * The queue event channel (task 3.27): `{type: queueAction, action:
+ * pause|resume|confirmCancel, entryId?}` from the notification's buttons and
+ * `{type: timeLimit, id}` when Android ended the foreground time. Separate
+ * from the transfer events, whose single listener is the transfer engine.
+ */
+private class QueueEventsHandler : EventChannel.StreamHandler {
+    private var sink: ((Map<String, Any?>) -> Unit)? = null
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+        sink?.let(TransferHub::removeQueueSink)
+        val s: (Map<String, Any?>) -> Unit = { events.success(it) }
+        sink = s
+        TransferHub.addQueueSink(s)
+    }
+
+    override fun onCancel(arguments: Any?) {
+        sink?.let(TransferHub::removeQueueSink)
+        sink = null
+    }
+}
+
+private const val STOP_WAIT_MS = 10_000L
+private const val STOP_POLL_MS = 20L
+
+/** Waits (at most [STOP_WAIT_MS]) until no worker of [id] runs in this process. */
+internal fun waitTransferStopped(id: String) {
+    val deadline = System.currentTimeMillis() + STOP_WAIT_MS
+    while (TransferHub.isRunning(id) && System.currentTimeMillis() < deadline) {
+        Thread.sleep(STOP_POLL_MS)
+    }
+}
+
+/**
+ * Pause (part file kept) or cancel (part file deleted) of one transfer:
+ * the channel's `pause`/`cancel` and the notification's Pause without the
+ * app share it. Blocks; never call it on the main thread.
+ */
+internal fun stopTransfer(context: Context, id: String, deletePart: Boolean) {
+    TransferLog.i("$id: ${if (deletePart) "cancel" else "stop"} requested")
+    TransferHub.silence(id)
+    WorkManager.getInstance(context).cancelUniqueWork(DownloadsChannel.nameOf(id)).result.get()
+    waitTransferStopped(id)
+    forgetStopped(TransferSpecStore(context), TransferWorker.stagingDirectory(context), id, deletePart)
 }
