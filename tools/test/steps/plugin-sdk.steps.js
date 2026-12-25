@@ -286,10 +286,9 @@ When('the harness calls {string}', function (entry) {
   runHarness(this, entry);
 });
 
-When('the author records fixtures with {string}', function (command) {
-  // `golpo-plugin test` is not in the CLI yet; the SDK's record mode is what `test --record` will call, so the step runs
-  // the harness with record mode on (harness-call.mjs, the same API the command will use).
-  assert.equal(command, 'golpo-plugin test --record', `unexpected command ${command}`);
+When('the author records fixtures with the record option of MockHost in their own script', function () {
+  // There is no `golpo-plugin test` flag for this: record mode is the `record` option of MockHost, so the step runs
+  // the harness with record mode on (harness-call.mjs, the same SDK API an author's own script uses).
   assert.ok(this.sdk.live, 'no live endpoint was set up');
   runHarness(this, 'search', undefined, { record: { live: this.sdk.live } });
   this.assertExitCode(0);

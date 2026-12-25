@@ -142,7 +142,7 @@ The mock host SHALL serve `host.fetch` from recorded fixtures (method, URL, rele
 - **THEN** the test fails naming the request and no network connection is attempted
 
 #### Scenario: Recording redacts secrets
-- **WHEN** record mode captures a response with a `Set-Cookie` header and an `access_token` field
+- **WHEN** an author's own script records fixtures with the `record` option of `MockHost` and a live response has a `Set-Cookie` header and an `access_token` field
 - **THEN** the saved fixture contains redaction markers instead of the values
 
 ### Requirement: Mock host enforces permissions like the app

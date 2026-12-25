@@ -29,5 +29,5 @@ Feature: Mock host with recorded HTTP fixtures
       await host.fetch('https://example.org/login');
       """
     And a live endpoint answering with a "Set-Cookie" header and an "access_token" field
-    When the author records fixtures with "golpo-plugin test --record"
+    When the author records fixtures with the record option of MockHost in their own script
     Then the saved fixture contains redaction markers instead of "session-cookie-value" and "secret-access-token"

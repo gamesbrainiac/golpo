@@ -55,7 +55,7 @@ export interface HostApiMember {
   readonly grant: HostGrant;
 }
 
-/** The app's host API 1.0 member table, in the app's order (host_api.dart `hostApiMembers`). */
+/** The app's host API member table (1.0 members plus those added since, each with its `since`), in the app's order (host_api.dart `hostApiMembers`). */
 export const HOST_API_MEMBERS: readonly HostApiMember[] = [
   { name: 'apiVersion', kind: 'value', since: '1.0', grant: 'always' },
   { name: 'PluginError', kind: 'constructor', since: '1.0', grant: 'always' },

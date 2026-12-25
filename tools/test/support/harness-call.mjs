@@ -28,7 +28,7 @@ let liveServer;
 let record;
 if (options) {
   if (options.record) {
-    // The author's machine, not CI: this stands in for `golpo-plugin test --record`.
+    // The author's machine, not CI: this stands in for an author's own script using the `record` option of MockHost.
     const { live } = options.record;
     liveServer = createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', ...live.headers });
