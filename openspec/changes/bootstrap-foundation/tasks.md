@@ -55,7 +55,7 @@
 
 ## 5. Local quality gates
 
-- [ ] 5.1 Write `features/quality-gates/*.feature` for every quality-gates scenario with `@tooling` steps; mark CI-only scenarios `@wip` with their group 7 task ids and register `bootstrap-foundation:quality-gates` in `in-progress.txt` (verify: `make trace` reports quality-gates fully covered or deferred; model: sonnet; depends: 2.8)
+- [x] 5.1 Write `features/quality-gates/*.feature` for every quality-gates scenario with `@tooling` steps; mark CI-only scenarios `@wip` with their group 7 task ids and register `bootstrap-foundation:quality-gates` in `in-progress.txt` (verify: `make trace` reports quality-gates fully covered or deferred; model: sonnet; depends: 2.8)
 - [ ] 5.2 Add `lefthook.yml` pre-commit with format check and analyze of changed packages, installed by `make setup` (verify: "Unformatted file" scenario passes in a fixture repo; model: haiku; depends: 5.1)
 - [ ] 5.3 Add gitleaks configuration and the pre-commit secret scan with redacted output (verify: "Secret in staged content" scenario passes and the secret value is absent from output; model: sonnet; depends: 5.2)
 - [ ] 5.4 Add Conventional Commits validation on commit-msg (verify: "Bad commit message" scenario passes and a valid message is accepted; model: haiku; depends: 5.2)
