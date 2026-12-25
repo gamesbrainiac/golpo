@@ -609,6 +609,7 @@ agents:
   opn-401: { model: sonnet, role: builder }
   opn-107: { model: sonnet, role: builder }
   opn-109: { model: opus, role: builder }
+  lib-313: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2957,17 +2958,24 @@ Log:
 - 2026-12-10T03:50:54Z lib-312: done
 
 ### LIB-313 Implement multi-select mode with bulk move, bind, mark finished and delete, accessible announcements
-status: backlog
+status: doing
+agent: lib-313
+lease: 2026-12-25T01:57:44Z
 depends: LIB-305, LIB-306, LIB-310, LIB-312, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-25T01:12:44Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/library` passes (widget and semantics tests pass)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T01:12:20Z lib-313: claimed
+- 2026-12-25T01:12:44Z lib-313: heartbeat
 
 ### LIB-314 Build continue-listening card with a resume control that calls `BookLauncher` and fallback rules
 status: done
@@ -14468,12 +14476,12 @@ Acceptance:
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
 status: doing
 agent: opn-107
-lease: 2026-12-25T01:15:56Z
+lease: 2026-12-25T01:52:10Z
 depends: OPN-102, FND-410
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T00:30:56Z
+updated: 2026-12-25T01:07:10Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.7. Model tier: sonnet.
 
@@ -14484,6 +14492,7 @@ Acceptance:
 Log:
 - 2026-12-25T00:30:52Z opn-107: claimed
 - 2026-12-25T00:30:56Z opn-107: heartbeat
+- 2026-12-25T01:07:10Z opn-107: heartbeat
 
 ### OPN-108 Show the install source and update path in the open edition's About, with the Android installer package lookup and the iOS AltStore text
 status: backlog
@@ -14501,12 +14510,12 @@ Acceptance:
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
 status: doing
 agent: opn-109
-lease: 2026-12-25T01:15:57Z
+lease: 2026-12-25T02:02:48Z
 depends: OPN-102, PLG-608, PLG-406
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T00:30:57Z
+updated: 2026-12-25T01:17:48Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.9. Model tier: sonnet.
 
@@ -14516,6 +14525,7 @@ Acceptance:
 
 Log:
 - 2026-12-25T00:30:57Z opn-109: claimed
+- 2026-12-25T01:17:48Z opn-109: heartbeat
 
 ### OPN-110 Add a test restoring a library backup exported by the store flavour in the open flavour, asserting that secrets are absent and newer-version backups are refused
 status: backlog
@@ -14995,25 +15005,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-401 Write `features/release-pipeline/*.feature` mirroring every release-pipeline spec scenario, including the attestation scenarios, as `@tooling` scenarios (tagged `@release-pipeline`, `@wip 4.14`) against a fake releases API and fixture repository with failing steps, and register the capability in `in-progress.txt`
-status: doing
+status: done
 agent: opn-401
-lease: 2026-12-25T01:47:02Z
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-25T01:02:02Z
+updated: 2026-12-25T01:24:26Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` passes and `make bdd` lists every @release-pipeline scenario as deferred, none undefined
-- [ ] `make check` passes
+- [x] `make trace` passes and `make bdd` lists every @release-pipeline scenario as deferred, none undefined
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T00:30:52Z opn-401: claimed
 - 2026-12-25T00:30:56Z opn-401: heartbeat
 - 2026-12-25T01:02:02Z opn-401: heartbeat
+- 2026-12-25T01:24:25Z opn-401: checked acceptance item 1
+- 2026-12-25T01:24:25Z opn-401: checked acceptance item 2
+- 2026-12-25T01:24:25Z opn-401: release-pipeline features committed 26b70935, gate green
+- 2026-12-25T01:24:26Z opn-401: done
 
 ### OPN-402 Implement tag validation and the version consistency check (tag, `pubspec.yaml`, changelog heading, version code against the ledger, default-branch ancestry) as `tools/release/check-version.mjs`
 status: backlog
