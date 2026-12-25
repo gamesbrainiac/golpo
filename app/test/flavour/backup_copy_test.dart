@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/backup/backup_section.dart';
 import 'package:golpo/features/settings/backup/backup_text.dart';
 import 'package:golpo/flavour/flavour.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
 import 'package:material_ui/material_ui.dart';
 
 import '../support/backup_harness.dart';
@@ -49,12 +50,13 @@ Future<void> _pump(
   );
 }
 
+const bool _storeBuild = golpoStoreSafe || golpoFlavourDefine == 'store';
+
 void main() {
   const expected = {
     Flavour.store:
-        "The store edition keeps its own library, apart from the open edition's; "
-        'to move from one to the other, export a backup in one and import it in '
-        'the other.',
+        'To move your library to another installation of Golpo, export a '
+        'backup here and import it there.',
     Flavour.open:
         "The open edition keeps its own library, apart from the store edition's; "
         'to move from one to the other, export a backup in one and import it in '
@@ -62,7 +64,10 @@ void main() {
   };
 
   for (final flavour in Flavour.values) {
-    group('${flavour.name} flavour', () {
+    // A store build (store defines) answers the neutral text whatever the
+    // flavour, so the open sentence is only testable in a non-store build.
+    final skipOpen = flavour == Flavour.open && _storeBuild;
+    group('${flavour.name} flavour', skip: skipOpen, () {
       testWidgets('shows the sentence and reads it in order', (tester) async {
         final semantics = tester.ensureSemantics();
         await _pump(tester, flavour, size: const Size(360, 640));
@@ -102,12 +107,27 @@ void main() {
     });
   }
 
-  test('the sentence names no distribution channel', () {
-    for (final flavour in Flavour.values) {
-      final text = backupSeparateDataText(flavour).toLowerCase();
-      for (final word in ['github', 'altstore', 'release', 'http', 'apk']) {
-        expect(text, isNot(contains(word)));
-      }
+  test('the store text names no edition and no channel', () {
+    final text = backupSeparateDataText(Flavour.store).toLowerCase();
+    for (final word in [
+      'open',
+      'edition',
+      'store',
+      'github',
+      'altstore',
+      'release',
+      'http',
+      'apk',
+    ]) {
+      expect(text, isNot(contains(word)), reason: word);
+    }
+  });
+
+  test('the open text names no distribution channel', () {
+    if (_storeBuild) return;
+    final text = backupSeparateDataText(Flavour.open).toLowerCase();
+    for (final word in ['github', 'altstore', 'release', 'http', 'apk']) {
+      expect(text, isNot(contains(word)));
     }
   });
 }

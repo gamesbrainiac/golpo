@@ -2,6 +2,7 @@
 // (add-library task 1.13).
 
 import 'package:golpo/flavour/flavour.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
 
 /// The section heading.
 const backupHeading = 'Backup';
@@ -11,17 +12,30 @@ const backupExplanation =
     'A backup holds your library, your place in each book, your bookmarks and '
     'your settings. It does not hold audio files.';
 
-/// The sentence that the two editions keep separate data, and that a backup
-/// is how to move between them (add-open-distribution task 1.15). It names
-/// the edition of this build and the other one, and no download channel.
+/// Whether this build is a store build, at compile time (the plugin host's
+/// one reader of `GOLPO_STORE_SAFE`, plus the flavour define). True in every
+/// store build, so the open edition's sentence below is dead code there and
+/// the tree shaker drops it from the store binary.
+const bool _storeBuild = golpoStoreSafe || golpoFlavourDefine == 'store';
+
+/// The store edition's sentence (add-open-distribution task 1.20): how to
+/// move a library to another installation. It names no edition, channel,
+/// link or repository.
+const String backupMoveText =
+    'To move your library to another installation of Golpo, export a backup '
+    'here and import it there.';
+
+/// The sentence of the Backup section (tasks 1.15 and 1.20). The store
+/// edition gets [backupMoveText]; the open edition says that the two
+/// editions keep separate data and that a backup is how to move between
+/// them. [flavour] is injectable for tests; a store build always answers
+/// [backupMoveText], whatever it is given, which keeps the open sentence out
+/// of the store binary.
 String backupSeparateDataText(Flavour flavour) {
-  final (own, other) = switch (flavour) {
-    Flavour.store => ('store', 'open'),
-    Flavour.open => ('open', 'store'),
-  };
-  return 'The $own edition keeps its own library, apart from the '
-      "$other edition's; to move from one to the other, export a backup in "
-      'one and import it in the other.';
+  if (_storeBuild || flavour == Flavour.store) return backupMoveText;
+  return 'The open edition keeps its own library, apart from the store '
+      "edition's; to move from one to the other, export a backup in one and "
+      'import it in the other.';
 }
 
 /// The two actions. The export label is the spec's wording.
