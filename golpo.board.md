@@ -656,6 +656,9 @@ agents:
   ply-411: { model: sonnet, role: builder }
   dbr-702: { model: opus, role: builder }
   ref-734: { model: haiku, role: builder }
+  dbr-704: { model: sonnet, role: builder }
+  opn-209: { model: sonnet, role: builder }
+  ply-412: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -2691,12 +2694,14 @@ Log:
 - 2026-12-19T17:52:30Z lib-214: done
 
 ### LIB-215 Add offline and 3 GB import integration tests asserting UI stays responsive
-status: backlog
+status: doing
+agent: lib-215
+lease: 2026-12-25T21:20:06Z
 depends: LIB-208, LIB-211, LIB-214, LIB-216
 group: add-library
 priority: low
 tags: model:sonnet, library import
-updated: 2026-12-15T22:40:52Z
+updated: 2026-12-25T20:35:06Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 2.15. Model tier: sonnet.
 
@@ -2706,6 +2711,8 @@ Acceptance:
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: picked files are linked, not copied; the 3 GB responsiveness test should cover a linked import as well as a copied one (zip or share)
+- 2026-12-25T20:33:43Z lib-215: claimed
+- 2026-12-25T20:35:06Z lib-215: heartbeat
 
 ### LIB-216 Write `features/library-import/*.feature` for the requirements from "Read embedded metadata" to "Imports work offline" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -4464,17 +4471,25 @@ Log:
 - 2026-12-25T18:41:22Z ply-411: done
 
 ### PLY-412 Add accessibility labels for the countdown notification and its actions and the settings switch
-status: backlog
+status: doing
+agent: ply-412
+lease: 2026-12-25T21:14:34Z
 depends: PLY-410, PLY-411
 group: add-playback
 priority: low
 tags: model:haiku, sleep timer
+updated: 2026-12-25T20:29:34Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.12. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags sleep-timer` passes (sleep timer accessibility scenarios go green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T20:26:11Z ply-412: claimed
+- 2026-12-25T20:26:12Z ply-412: claimed
+- 2026-12-25T20:29:34Z ply-412: heartbeat
 
 ### PLY-413 Build the sleep timer settings (fade-out switch, shake-to-extend switch, auto-activate window and duration) with labels and 44 pt targets
 status: done
@@ -15138,17 +15153,26 @@ Log:
 - 2026-12-25T05:13:44Z opn-208: done
 
 ### OPN-209 Build the update banner, About row, Download action choosing the device ABI asset, and the Settings switch that turns checks off, with no requests when off
-status: backlog
+status: doing
+agent: opn-209
+lease: 2026-12-25T21:20:26Z
 depends: OPN-208, OPN-107
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-25T20:35:26Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/updates/update_ui_test.dart passes with goldens, semantics, 44 pt targets and a no-request assertion
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T20:22:21Z opn-209: claimed
+- 2026-12-25T20:30:35Z opn-209: heartbeat
+- 2026-12-25T20:33:34Z opn-209: heartbeat
+- 2026-12-25T20:35:26Z opn-209: heartbeat
 
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
 status: backlog
@@ -17477,10 +17501,10 @@ Log:
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
 status: doing
 agent: dbr-702
-lease: 2026-12-25T20:22:14Z
+lease: 2026-12-25T21:07:10Z
 depends: DBR-701
 group: add-librivox-debrid
-updated: 2026-12-25T19:37:14Z
+updated: 2026-12-25T20:22:10Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
@@ -17490,6 +17514,9 @@ Log:
 - 2026-12-25T19:04:25Z dbr-702: heartbeat
 - 2026-12-25T19:15:57Z dbr-702: heartbeat
 - 2026-12-25T19:37:14Z dbr-702: heartbeat
+- 2026-12-25T19:46:14Z dbr-702: heartbeat
+- 2026-12-25T19:59:53Z dbr-702: heartbeat
+- 2026-12-25T20:22:10Z dbr-702: heartbeat
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
 status: backlog
