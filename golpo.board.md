@@ -610,6 +610,7 @@ agents:
   opn-107: { model: sonnet, role: builder }
   opn-109: { model: opus, role: builder }
   lib-313: { model: sonnet, role: builder }
+  txt-323: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -13901,17 +13902,23 @@ Log:
 - 2026-12-23T18:35:14Z txt-322: done
 
 ### TXT-323 Build the Clear corrections actions for one chapter and the whole book with confirmation, and the no-chapters card message with the opt-in whole-book estimate switch
-status: backlog
+status: doing
+agent: txt-323
+lease: 2026-12-25T02:14:40Z
 depends: TXT-322, TXT-308
 group: add-companion-texts
 priority: low
 tags: model:haiku, chapter matching
+updated: 2026-12-25T01:29:40Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.23. Model tier: haiku.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/companion_text/clear_corrections_test.dart passes with semantics
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T01:29:40Z txt-323: claimed
 
 ### TXT-324 Accessibility pass for the estimate: "Audio is about here" label, custom paragraph actions, an "Estimated position" toggle semantics action with no automatic focus move, 44 pt targets, 200 percent text and font-size changes keeping the estimate
 status: backlog
@@ -14474,25 +14481,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
-status: doing
+status: done
 agent: opn-107
-lease: 2026-12-25T01:52:10Z
 depends: OPN-102, FND-410
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T01:07:10Z
+updated: 2026-12-25T01:30:23Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/about/flavour_about_test.dart passes for both flavours with goldens, semantics and 200% text scale
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/about/flavour_about_test.dart passes for both flavours with goldens, semantics and 200% text scale
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T00:30:52Z opn-107: claimed
 - 2026-12-25T00:30:56Z opn-107: heartbeat
 - 2026-12-25T01:07:10Z opn-107: heartbeat
+- 2026-12-25T01:30:22Z opn-107: checked acceptance item 1
+- 2026-12-25T01:30:22Z opn-107: checked acceptance item 2
+- 2026-12-25T01:30:23Z opn-107: About shows edition, version, build; open line only in open (e5ec279e)
+- 2026-12-25T01:30:23Z opn-107: done
 
 ### OPN-108 Show the install source and update path in the open edition's About, with the Android installer package lookup and the iOS AltStore text
 status: backlog
