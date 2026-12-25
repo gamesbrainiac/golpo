@@ -35,3 +35,4 @@ add-open-distribution:open-distribution-ios
 add-open-distribution:release-pipeline
 bootstrap-foundation:quality-gates
 bootstrap-foundation:dev-environment
+bootstrap-foundation:agent-workflow
