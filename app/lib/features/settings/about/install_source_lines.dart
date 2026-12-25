@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 /// the platform says) and how it updates (add-open-distribution task 1.8).
 ///
 /// Built only by the open edition's [AboutSection]. On Android it asks the
-/// installer lookup once; on iOS it asks nothing and shows the AltStore text
-/// and source address; elsewhere it shows nothing.
+/// installer lookup once; on iOS it asks nothing and shows the AltStore text,
+/// the refresh note and the source address; elsewhere it shows nothing.
 class OpenInstallSourceLines extends ConsumerWidget {
   const OpenInstallSourceLines({super.key, required this.platform});
 
@@ -37,6 +37,7 @@ class OpenInstallSourceLines extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _line(iosUpdatePathLine(), const ValueKey('about-update-path')),
+            _line(iosRefreshNoteLine(), const ValueKey('about-refresh-note')),
             if (address != null)
               _line(
                 altStoreSourceAddressLine(address),

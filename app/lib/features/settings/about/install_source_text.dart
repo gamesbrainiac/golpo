@@ -36,6 +36,14 @@ String iosUpdatePathLine() => !installSourceCompiledIn
     ? ''
     : 'Updates arrive through the AltStore source.';
 
+/// The refresh note on iOS: a sideloaded app signed with a personal Apple ID
+/// needs a refresh about every 7 days (open-distribution-ios, "Refresh
+/// constraint is stated and supported"). Empty in a store build.
+String iosRefreshNoteLine() => !installSourceCompiledIn
+    ? ''
+    : 'AltStore must refresh this app about every 7 days. '
+          'It works normally until the signature expires.';
+
 /// The AltStore source address of the releases repository [repo]
 /// (`owner/name`): `altstore/source.json` on its default branch, at the raw
 /// address (design D4). Null when there is no repository.

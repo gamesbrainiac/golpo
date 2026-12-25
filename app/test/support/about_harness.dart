@@ -1,5 +1,6 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/about/about_section.dart';
 import 'package:golpo/features/settings/app_info.dart';
@@ -21,13 +22,15 @@ Future<void> pumpAbout(
   required Flavour flavour,
   AppInfo appInfo = testAppInfo,
   Brightness brightness = Brightness.light,
+  TargetPlatform? platform,
+  List<Override> overrides = const [],
 }) async {
   addTearDown(() => aboutFlavour = Flavour.open);
   applyDevice(tester);
   tester.platformDispatcher.platformBrightnessTestValue = brightness;
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [appInfoProvider.overrideWithValue(appInfo)],
+      overrides: [appInfoProvider.overrideWithValue(appInfo), ...overrides],
       child: MaterialApp(
         theme: GolpoTheme.light(),
         darkTheme: GolpoTheme.dark(),
@@ -38,6 +41,7 @@ Future<void> pumpAbout(
               child: AboutSection(
                 key: const ValueKey('about'),
                 flavour: flavour,
+                platform: platform,
               ),
             ),
           ),
