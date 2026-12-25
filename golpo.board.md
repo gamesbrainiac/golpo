@@ -3945,12 +3945,12 @@ Log:
 ### PLY-311 Build the queue UI (add to queue from library row actions and the player, list, move up and down, clear with confirmation)
 status: doing
 agent: ply-311
-lease: 2026-12-25T00:30:18Z
+lease: 2026-12-25T01:04:25Z
 depends: PLY-302, PLY-110, LIB-303
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
-updated: 2026-12-24T23:45:18Z
+updated: 2026-12-25T00:19:25Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.11. Model tier: sonnet.
 
@@ -3961,6 +3961,7 @@ Acceptance:
 Log:
 - 2026-12-24T23:45:17Z ply-311: claimed
 - 2026-12-24T23:45:18Z ply-311: heartbeat
+- 2026-12-25T00:19:25Z ply-311: heartbeat
 
 ### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
 status: done
@@ -14794,24 +14795,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-301 Write `features/open-distribution-ios/*.feature` mirroring every open-distribution-ios spec scenario (tagged `@open-distribution-ios`, script scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 3.12`) with failing steps, and register the capability in `in-progress.txt`
-status: doing
+status: done
 agent: opn-301
-lease: 2026-12-25T00:30:17Z
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-24T23:45:17Z
+updated: 2026-12-25T00:29:06Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` passes and `make bdd` lists every @open-distribution-ios scenario as deferred, none undefined
-- [ ] `make check` passes
+- [x] `make trace` passes and `make bdd` lists every @open-distribution-ios scenario as deferred, none undefined
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T23:45:14Z opn-301: claimed
 - 2026-12-24T23:45:17Z opn-301: heartbeat
+- 2026-12-25T00:10:37Z opn-301: heartbeat
+- 2026-12-25T00:29:06Z opn-301: checked acceptance item 1
+- 2026-12-25T00:29:06Z opn-301: checked acceptance item 2
+- 2026-12-25T00:29:06Z opn-301: 27 failing ios features, trace green
+- 2026-12-25T00:29:06Z opn-301: done
 
 ### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
 status: backlog
