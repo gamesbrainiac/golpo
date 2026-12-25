@@ -9,6 +9,7 @@ source "$SCRIPT_DIR/lib/plugin-sdk.sh"
 # shellcheck disable=SC1091 # sourced via SCRIPT_DIR, resolved at runtime
 source "$SCRIPT_DIR/lib/mock-store.sh"
 cd "$REPO_ROOT"
+ensure_dart_packages
 
 dart_cmd analyze --fatal-infos
 
