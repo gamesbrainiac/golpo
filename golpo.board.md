@@ -648,6 +648,9 @@ agents:
   ref-417: { model: sonnet, role: builder }
   lib-118: { model: sonnet, role: builder }
   txt-324: { model: sonnet, role: builder }
+  ply-213: { model: sonnet, role: builder }
+  fnd-718: { model: sonnet, role: builder }
+  txt-325: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -2309,20 +2312,19 @@ Log:
 - 2026-12-09T21:54:11Z lib-117: done
 
 ### LIB-118 Adopt the theme mode persisted by bootstrap-foundation/4.8 into the settings store with a one-time import that keeps the user's choice
-status: doing
+status: done
 agent: lib-118
-lease: 2026-12-25T16:28:58Z
 depends: LIB-106, FND-408
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T15:43:58Z
+updated: 2026-12-25T16:02:26Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library/theme_adoption_test.dart` passes (choice kept after the first launch with the settings store)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library/theme_adoption_test.dart` passes (choice kept after the first launch with the settings store)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T14:18:52Z lib-118: claimed
@@ -2330,6 +2332,10 @@ Log:
 - 2026-12-25T15:06:41Z lib-118: heartbeat
 - 2026-12-25T15:07:03Z lib-118: heartbeat
 - 2026-12-25T15:43:58Z lib-118: heartbeat
+- 2026-12-25T16:02:24Z lib-118: checked acceptance item 1
+- 2026-12-25T16:02:25Z lib-118: checked acceptance item 2
+- 2026-12-25T16:02:25Z lib-118: theme mode adopted into settings store, one-time import, first-frame cache kept
+- 2026-12-25T16:02:26Z lib-118: done
 
 ### LIB-119 Exclude the audio and cover directories from iOS iCloud backup and Android auto backup in `app/ios/` and `app/android/`
 status: done
@@ -3853,17 +3859,23 @@ Log:
 - 2026-12-25T13:49:36Z ply-212: done
 
 ### PLY-213 Make the media controls behave with notification permission denied and add labelled custom actions and readable notification text
-status: backlog
+status: doing
+agent: ply-213
+lease: 2026-12-25T16:44:00Z
 depends: PLY-211, PLY-212, PLY-207
 group: add-playback
 priority: low
 tags: model:sonnet, background playback
+updated: 2026-12-25T15:59:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags playback-background` passes (denied-permission and accessibility scenarios in playback-background go green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T15:59:00Z ply-213: claimed
 
 ### PLY-301 Write `features/player-ui/*.feature` for every player-ui scenario (tag @player-ui) with failing widget steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -14173,17 +14185,24 @@ Log:
 - 2026-12-25T15:40:26Z txt-324: done
 
 ### TXT-325 Add an integration test with a fixture book of known word counts: playback, seek, speed change, pause, correction point, restart and backup restore, asserting the estimated paragraph and no audio drift
-status: backlog
+status: doing
+agent: txt-325
+lease: 2026-12-25T16:44:20Z
 depends: TXT-324, TXT-315
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-25T15:59:20Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.25. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test integration_test/estimate_test.dart passes on the Android emulator and iOS simulator
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T15:59:19Z txt-325: claimed
+- 2026-12-25T15:59:20Z txt-325: heartbeat
 
 ### TXT-326 Turn every new @chapter-matching estimate step definition green and document the estimate, its limits and correction points in `docs/chapter-matching.md`
 status: backlog
@@ -17362,10 +17381,14 @@ Log:
 - 2026-12-25T14:11:08Z lib-233: done
 
 ### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
-status: backlog
+status: doing
+agent: fnd-718
+lease: 2026-12-25T16:44:22Z
 group: bootstrap-foundation
-updated: 2026-12-25T15:50:01Z
+updated: 2026-12-25T15:59:22Z
 
 Log:
 - 2026-12-25T15:50:01Z lead: added by lead
+- 2026-12-25T15:59:05Z fnd-718: claimed
+- 2026-12-25T15:59:22Z fnd-718: heartbeat
 
