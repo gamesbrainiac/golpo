@@ -14529,12 +14529,12 @@ Acceptance:
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
 status: doing
 agent: opn-109
-lease: 2026-12-25T02:41:48Z
+lease: 2026-12-25T03:26:09Z
 depends: OPN-102, PLG-608, PLG-406
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T01:56:48Z
+updated: 2026-12-25T02:41:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.9. Model tier: sonnet.
 
@@ -14546,27 +14546,31 @@ Log:
 - 2026-12-25T00:30:57Z opn-109: claimed
 - 2026-12-25T01:17:48Z opn-109: heartbeat
 - 2026-12-25T01:56:48Z opn-109: heartbeat
+- 2026-12-25T02:41:09Z opn-109: heartbeat
 
 ### OPN-110 Add a test restoring a library backup exported by the store flavour in the open flavour, asserting that secrets are absent and newer-version backups are refused
-status: doing
+status: done
 agent: opn-110
-lease: 2026-12-25T03:04:48Z
 depends: OPN-102, LIB-111, LIB-112
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T02:19:48Z
+updated: 2026-12-25T02:41:25Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/flavour/backup_migration_test.dart
-- [ ] `make check` passes
+- [x] cd app && flutter test test/flavour/backup_migration_test.dart
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T01:35:23Z opn-110: claimed
 - 2026-12-25T01:56:46Z opn-110: heartbeat
 - 2026-12-25T02:19:48Z opn-110: heartbeat
+- 2026-12-25T02:41:24Z opn-110: checked acceptance item 1
+- 2026-12-25T02:41:24Z opn-110: checked acceptance item 2
+- 2026-12-25T02:41:24Z opn-110: backup_migration_test.dart added; gate green
+- 2026-12-25T02:41:25Z opn-110: done
 
 ### OPN-111 Implement the artefact guard in `tools/release/guard/` with the marker list, the releases-address scan and the open-code presence check
 status: backlog
