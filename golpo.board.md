@@ -17451,12 +17451,13 @@ Log:
 - 2026-12-25T17:54:37Z ref-733: done
 
 ### DBR-701 Design and spec: show a download that a debrid provider is still preparing in Downloads, with the provider name and its progress
-status: backlog
+status: done
 group: add-librivox-debrid
-updated: 2026-12-25T17:54:45Z
+updated: 2026-12-25T18:08:39Z
 
 Log:
 - 2026-12-25T17:54:45Z lead: added by lead
+- 2026-12-25T18:08:39Z lead: done
 
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
 status: backlog
