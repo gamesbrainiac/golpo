@@ -1,20 +1,28 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/settings/about/about_text.dart';
+import 'package:golpo/features/settings/about/install_source_lines.dart';
 import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/flavour/flavour.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The About section: the edition ("Store edition" or "Open edition"), the
 /// app version and build number, for the open edition what it adds, and the
-/// licences.
+/// licences. The open edition also shows where this copy was installed from
+/// and how it updates ([OpenInstallSourceLines]).
 ///
 /// [flavour] defaults to this build's compile-time flavour; tests pass the
 /// other one. The open edition line is built only for [Flavour.open], so the
 /// store tree holds no text about the open channel.
 class AboutSection extends ConsumerWidget {
-  const AboutSection({super.key, this.flavour = golpoFlavour});
+  const AboutSection({super.key, this.flavour = golpoFlavour, this.platform});
 
   final Flavour flavour;
+
+  /// The platform whose update path the open edition states; defaults to the
+  /// running one. Tests pass the other one.
+  final TargetPlatform? platform;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,6 +85,8 @@ class AboutSection extends ConsumerWidget {
               ),
             ),
           ),
+        if (flavour == Flavour.open)
+          OpenInstallSourceLines(platform: platform ?? defaultTargetPlatform),
         Semantics(
           button: true,
           label: 'Open-source licences',

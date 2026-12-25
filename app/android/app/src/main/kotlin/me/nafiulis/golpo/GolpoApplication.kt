@@ -84,6 +84,7 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         MethodChannel(messenger, NOTICES_CHANNEL).setMethodCallHandler(::onNotice)
         SystemVolumeChannel.register(messenger, this)
         FreeSpaceChannel.register(messenger, this)
+        InstallSourceChannel.register(messenger, this)
         OutputSwitcherChannel.register(messenger, this)
         CastChannel.register(messenger, this)
         DownloadsChannel.register(messenger, this)
