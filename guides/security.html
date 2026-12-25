@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security, privacy and sandbox | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html" aria-current="page">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="security-privacy-and-sandbox">Security, privacy and sandbox</h1>
+<p>This guide tells you how to handle user data, tokens and logs in a <a href="glossary.html#plugin">plugin</a>. It also tells you how to ask for the least permission and what the <a href="glossary.html#sandbox">sandbox</a> forbids.</p>
+<p>The host, not your code, enforces most of these rules. You still decide what your plugin keeps, logs and sends. Read this guide before you write an <code>account</code> plugin.</p>
+<p>For the exact limits and permission rules, see <a href="../reference/limits.html">limits.md</a>. For the host functions, see <a href="../reference/host-api.html">host-api.md</a>.</p>
+<h2 id="what-you-are-trusted-with">What you are trusted with</h2>
+<p>An installed plugin runs inside the sandbox. It can reach only what the host gives it through the <code>host</code> object. Three things need care:</p>
+<ul>
+<li>The tokens and cookies of the user's account at the store.</li>
+<li>The user's searches, library and listening progress, which your plugin may send to its service.</li>
+<li>The user's <a href="glossary.html#credit">credits</a>, which <code>acquire</code> may spend after the host shows its confirmation.</li>
+</ul>
+<p>Golpo has two <a href="glossary.html#trust-level">trust levels</a>, <code>first-party</code> and <code>unverified</code>. A plugin you publish is <code>unverified</code>. The sandbox and the permission rules are the same for both levels. The user sees a warning at install and at every sign-in for an <code>unverified</code> plugin. No setting or <a href="glossary.html#manifest">manifest</a> field hides it. See the limits reference, section &quot;Trust levels&quot;, for what the user reads.</p>
+<h2 id="ask-for-the-least-permission">Ask for the least permission</h2>
+<p>The manifest is a promise to the user. The host shows every request before install and refuses everything else. Ask only for what the plugin needs.</p>
+<ul>
+<li><strong><a href="glossary.html#capability">Capabilities</a>.</strong> Declare only the capabilities you implement. Each one adds a line the user reads, such as &quot;Sign in to your account and use credits with your confirmation&quot;.</li>
+<li><strong>Network.</strong> List each host the plugin calls, and no more. An exact entry such as <code>api.example.org</code> does not cover its subdomains. Use a wildcard such as <code>*.cdn.example.org</code> only when you cannot name the hosts. A wildcard covers exactly one label.</li>
+<li><strong>Download and sample hosts.</strong> The host checks the URL of every file in a download <a href="glossary.html#descriptor">descriptor</a> against the same list. If a CDN serves your files, list the CDN.</li>
+<li><strong>Secure storage.</strong> Set <code>permissions.secureStorage</code> to <code>true</code> only when you keep tokens or keys. An <code>account</code> plugin must set it.</li>
+<li><strong>Sign-in domains.</strong> List only the exact hosts where the user types a password. The user sees each one, and <code>host.auth.openSignIn</code> refuses any other host.</li>
+<li><strong>Settings.</strong> Declare a setting for a choice the user makes. Do not use an ordinary setting for a token: the host does not treat a <code>string</code> setting value as a secret. A key the user types, such as a provider API key, uses a <code>secret</code> setting (API 1.1 or later). The host keeps it in the platform keychain. The plugin reads it with <code>host.settings.secret(key)</code>. See &quot;Ask for a key with a secret setting&quot;.</li>
+</ul>
+<p>This manifest excerpt is the smallest that a search plugin needs. It has no secure storage and no sign-in:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;capabilities&quot;: [&quot;search&quot;],
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [&quot;api.example.org&quot;],
+    &quot;secureStorage&quot;: false
+  }
+}</code></pre>
+<p>An account plugin adds three things: the <code>account</code> capability, <code>permissions.secureStorage</code> set to <code>true</code> and <code>permissions.signIn</code> with the login host. Every sign-in host must also match an entry of <code>permissions.network</code>.</p>
+<p>When a later version adds a permission, the user is asked to consent again. The publishing guide, <code>guides/publishing.md</code>, explains the update rules.</p>
+<h2 id="handle-tokens-and-user-data">Handle tokens and user data</h2>
+<h3 id="keep-secrets-in-secure-storage">Keep secrets in secure storage</h3>
+<p><code>host.secureStorage</code> keeps strings in the platform keychain. It exists only with <code>permissions.secureStorage: true</code>. The keychain item is private to your plugin, and it does not sync to other devices. Keys use the characters <code>A-Z a-z 0-9 _ -</code> and have at most 64 characters. A value has at most 8 KiB. You may keep 32 entries.</p>
+<p>Use secure storage for access tokens, refresh tokens, API keys and anything else that grants access. Use <code>host.storage</code> for data that is not secret, such as an expiry time. <code>host.storage</code> is private to your plugin, but it is not a keychain. Do not put a token in <code>host.storage</code>, in a setting, in a module variable that you log, or in a result you return.</p>
+<p>This sample stores a session. The tokens go to secure storage. The expiry time goes to <code>host.storage</code>. The log entry holds no token:</p>
+<pre tabindex="0"><code class="language-ts">export interface Tokens {
+  accessToken: string;
+  refreshToken: string;
+  expiresInSeconds: number;
+}
+
+export async function saveSession(tokens: Tokens): Promise&lt;{ stored: boolean }&gt; {
+  await host.secureStorage.set(&#39;accessToken&#39;, tokens.accessToken);
+  await host.secureStorage.set(&#39;refreshToken&#39;, tokens.refreshToken);
+  const { expiresInSeconds } = tokens;
+  await host.storage.set(&#39;expiresAt&#39;, Date.now() + expiresInSeconds * 1000);
+  // Log the lifetime only. The host would redact a token here, but do not rely on that.
+  host.log.info(&#39;session stored&#39;, { expiresInSeconds });
+  return { stored: (await host.secureStorage.get(&#39;accessToken&#39;)) !== null };
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[{ &quot;accessToken&quot;: &quot;at-8f3k2j5h1g9d&quot;, &quot;refreshToken&quot;: &quot;rt-p0o9i8u7y6t5&quot;, &quot;expiresInSeconds&quot;: 3600 }]</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;stored&quot;: true }</code></pre>
+<p>Rotate tokens in the order that survives a crash. Store the new refresh token before you use the new access token. A store that rotates refresh tokens refuses the old one.</p>
+<p>Never put a token in a URL query, a header value you log or an error message. A URL is copied into logs and error reports.</p>
+<h3 id="ask-for-a-key-with-a-secret-setting">Ask for a key with a secret setting</h3>
+<p>Some plugins need a key that the user types, and not a sign-in. A service may hand out a personal API key that the user pastes once. Use a <code>secret</code> setting for that key. Do not use sign-in, <code>host.secureStorage</code> or an ordinary setting.</p>
+<ul>
+<li><strong>Use a <code>secret</code> setting</strong> when the user already holds the key and the service has no sign-in page. The plugin needs no <code>account</code> capability and no <code>permissions.secureStorage</code>.</li>
+<li><strong>Use sign-in</strong> when the user has a password or an OAuth account. Never ask a setting for a password.</li>
+<li><strong>Use secure storage</strong> for tokens that your plugin gets from the service at run time.</li>
+</ul>
+<p>A <code>secret</code> setting needs <code>apiVersion</code> <code>1.1</code> or later. Its <code>default</code> must be <code>&quot;&quot;</code>, and a value has at most 1024 characters. The user sees the key under &quot;Keys you can enter&quot; on the install and update screens. In the settings screen the row says only &quot;Set&quot; or &quot;Not set&quot;. The field is masked and never filled in again.</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;apiVersion&quot;: &quot;1.1&quot;,
+  &quot;settings&quot;: [
+    { &quot;key&quot;: &quot;providerApiKey&quot;, &quot;label&quot;: &quot;Provider API key&quot;, &quot;type&quot;: &quot;secret&quot;, &quot;default&quot;: &quot;&quot; }
+  ]
+}</code></pre>
+<p>The sample below runs against the full manifest in <code>examples/secret-key/manifest.json</code>.</p>
+<p>The plugin reads the key with <code>host.settings.secret(key)</code>. It resolves to <code>null</code> when the user has not set the key. <code>host.settings.get</code> gives <code>null</code> for a secret key, and <code>host.settings.all</code> leaves it out.</p>
+<pre tabindex="0"><code class="language-ts">export async function readKey(): Promise&lt;{ hasKey: boolean }&gt; {
+  const key = await host.settings.secret(&#39;providerApiKey&#39;);
+  if (key === null) {
+    throw host.PluginError(&#39;auth-required&#39;, &#39;No provider API key is set&#39;);
+  }
+  host.log.info(&#39;key found&#39;);
+  return { hasKey: key.length &gt; 0 };
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[]</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;code&quot;: &quot;auth-required&quot; }</code></pre>
+<p>The check above calls the plugin with no key set. The plugin tells the user to set one, and the log has no key in it.</p>
+<p>What the host does with a secret setting:</p>
+<ul>
+<li>It keeps the value in the device keychain. The value is never in the plugin's settings table, a library backup, the database or the exported plugin log.</li>
+<li>It registers the value for log redaction when it hands the value over, and again when the plugin starts.</li>
+<li>It deletes the value when the user removes the plugin. An update that drops the setting, or changes its type, deletes it too.</li>
+<li>The host redacts the key as typed. It also hides the percent-encoded, base64 and hex forms. A value shorter than 6 characters is not matched, so do not log a short key.</li>
+</ul>
+<p>Send the key only to the host that needs it. The allowed hosts in <code>permissions.network</code> stay the real boundary, because the plugin can change the value before it sends it.</p>
+<h4 id="a-key-in-a-file-address">A key in a file address</h4>
+<p>A service may put the key into the address of a file, as a <code>token</code> in the query. The host checks each <code>url</code> of a <a href="glossary.html#descriptor">descriptor</a> for a registered secret. It looks at the address as written, with one round of percent-decoding, and in the forms in the list above. When the address holds the key, the host narrows the allowed hosts of that file to the entries under the address's own registrable domain. A redirect to any other host is refused before any request, and the download fails with <code>unsafe-link</code>.</p>
+<p>State the limits plainly. The host does not recognise a key that has been percent-encoded twice, hashed or split into parts. In that case the file keeps the full list of allowed hosts. Put the key in the address only when the service leaves you no other way. Never add a host to <code>permissions.network</code> just to follow a redirect of a file that carries a key.</p>
+<h3 id="sign-out-and-clear-what-you-hold">Sign out and clear what you hold</h3>
+<p><code>signOut</code> must remove every key that grants access. A user who signs out expects the plugin to hold nothing that works. When the user removes the plugin, the host calls <code>signOut</code> first and then wipes all of your data, secure storage included.</p>
+<pre tabindex="0"><code class="language-ts">export async function forgetSession(): Promise&lt;void&gt; {
+  await host.secureStorage.remove(&#39;accessToken&#39;);
+  await host.secureStorage.remove(&#39;refreshToken&#39;);
+  await host.storage.remove(&#39;expiresAt&#39;);
+}</code></pre>
+<h3 id="sign-in-through-the-host">Sign in through the host</h3>
+<p>Never ask the user for a password in your own words, and never ask a settings field for one. A <code>secret</code> setting is for a key the user types, not for a password they sign in with. The <code>account</code> capability gives you <code>host.auth.openSignIn</code>, which opens a sheet that the host owns. See <code>guides/account.md</code> for the full flow. Four rules belong here:</p>
+<ul>
+<li>Send <code>host.auth.callbackUrl</code> to the store as the redirect address, as given. Do not build it yourself. It differs between the store and the open flavour of the app.</li>
+<li>Always send an OAuth <code>state</code> and a PKCE challenge. Check <code>state</code> before you use the code. On Android another app can register the same custom scheme.</li>
+<li>Ask <code>captureCookies</code> only for the cookie names you need. The host returns those cookies from your sign-in hosts and puts them in your cookie jar.</li>
+<li>You never see the page, what the user typed or any other cookie.</li>
+</ul>
+<p>Make the <code>state</code> and the PKCE verifier from <code>host.crypto.randomBytes</code>, and the PKCE challenge from <code>host.crypto.sha256</code>. Both come from the host and need no permission. Never use <code>Math.random</code> for a secret. The engine seeds it from the clock, so a value made from it is guessable. The <a href="glossary.html#host-api">host API</a> lists both functions and their limits in <a href="../reference/host-api.html">its reference</a>.</p>
+<h3 id="send-only-what-the-service-needs">Send only what the service needs</h3>
+<p>Your plugin sees the user's searches, the ids of their titles and, with <code>progress-sync</code>, their listening positions. Keep to what each capability needs.</p>
+<ul>
+<li>Send a request only to the service that the plugin is for. Do not forward user data to a host that has no part in the feature.</li>
+<li>Do not add identifiers, analytics or tracking calls. Every host you call is shown to the user, who reads each one as a place their data may go.</li>
+<li>Keep no more than you need. Your plugin storage has a 1 MiB quota, and the user can remove the plugin at any time.</li>
+<li>Say in your publishing text which service the plugin talks to and what it sends.</li>
+</ul>
+<h2 id="keep-secrets-out-of-logs-and-errors">Keep secrets out of logs and errors</h2>
+<p><code>host.log</code> writes to your plugin's own log, which the user can read and export. The host redacts secrets from that log. It is a safety net, not a licence to log tokens.</p>
+<h3 id="what-the-host-hides">What the host hides</h3>
+<p>The host replaces a secret with <code>[redacted]</code> before the entry is stored, again when it is written and whenever the log is read or exported. It hides secrets in two ways:</p>
+<ul>
+<li><strong>By value.</strong> The host remembers each value that your plugin reads or writes in secure storage. It also remembers each cookie in your jar, each <code>Authorization</code> credential and <code>Cookie</code> value that your plugin sends. It also remembers the callback URL of a sign-in, with its query and fragment values. It also remembers each captured cookie, the header values of a download descriptor and each <a href="glossary.html#content-key">content key</a>. It hides these where they occur in the message or the fields. It also hides their percent-encoded, JSON-escaped, base64 and base64url forms.</li>
+<li><strong>By pattern.</strong> The host hides <code>Authorization</code>, <code>Cookie</code> and <code>Set-Cookie</code> values, <code>name=value</code> pairs and fields whose name is sensitive. It also hides the user info of a URL, and <code>Bearer</code> tokens and JWTs in text. Sensitive names include <code>token</code>, <code>access_token</code>, <code>refresh_token</code>, <code>secret</code>, <code>password</code>, <code>api_key</code>, <code>session</code>, <code>signature</code> and <code>contentKey</code>, in any case.</li>
+</ul>
+<p>The same redaction applies to the message of an error that your plugin throws, so a token in an error message is hidden too. The host cuts that message to 200 characters.</p>
+<h3 id="what-the-host-cannot-hide">What the host cannot hide</h3>
+<p>The host cannot hide a secret that it has never seen and that no pattern matches. State the limits plainly:</p>
+<ul>
+<li>A token that arrives in a response body and that you have not yet stored is not known by value. A field named <code>access_token</code> or <code>refresh_token</code> is caught by name. A token under a name like <code>sid2</code> is not.</li>
+<li>A secret that you change before you log it, such as a hash, a reversed or re-encoded value, is not caught.</li>
+<li>A secret that you split over two log entries is not caught.</li>
+<li>A value shorter than 6 characters is not matched by value.</li>
+<li>The host remembers at most 128 secrets per plugin. A newer secret pushes out the oldest.</li>
+<li>A value that you keep in <code>host.storage</code> or in an ordinary setting is not registered, so only the pattern rules protect it. A <code>secret</code> setting is registered, as the next section says.</li>
+</ul>
+<p>So the rule stays simple: do not log a secret. Log what happened and how it ended, not what you sent or received.</p>
+<pre tabindex="0"><code class="language-ts">/** The part of a URL that is safe to log: no query and no fragment, which often carry tokens. */
+export function describeRequest(method: string, url: string): string {
+  const cut = url.search(/[?#]/);
+  return `${method} ${cut &lt; 0 ? url : url.slice(0, cut)}`;
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[&quot;GET&quot;, &quot;https://api.example.org/books?q=dracula&amp;api_key=sk-12345678#top&quot;]</code></pre>
+<pre tabindex="0"><code class="language-json">&quot;GET https://api.example.org/books&quot;</code></pre>
+<p>Follow these habits:</p>
+<ul>
+<li>Log the method, the path without its query, the status and the count of results.</li>
+<li>Log a flag such as <code>hasRefreshToken: true</code>, not the token. Do not log the first or last characters of a token.</li>
+<li>Never log a request or response object, a header map or a cookie list whole. Pick the fields you need.</li>
+<li>Never put a secret in the message of a <code>host.PluginError</code>. The message is for people. The <code>code</code> carries the meaning.</li>
+</ul>
+<p>This sample refreshes a session. It reads the token only to send it, logs the status and throws errors that name no secret:</p>
+<pre tabindex="0"><code class="language-ts">interface TokenReply {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}
+
+export async function refreshSession(): Promise&lt;void&gt; {
+  const refreshToken = await host.secureStorage.get(&#39;refreshToken&#39;);
+  if (refreshToken === null) {
+    throw host.PluginError(&#39;auth-required&#39;, &#39;Signed out&#39;);
+  }
+  const response = await host.fetch(&#39;https://login.example.org/token&#39;, {
+    method: &#39;POST&#39;,
+    headers: { &#39;Content-Type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+    body: `grant_type=refresh_token&amp;refresh_token=${encodeURIComponent(refreshToken)}`,
+    responseType: &#39;json&#39;,
+  });
+  if (response.status !== 200) {
+    host.log.warn(&#39;refresh refused&#39;, { status: response.status });
+    throw host.PluginError(&#39;auth-required&#39;, &#39;The store refused the refresh&#39;);
+  }
+  const reply = response.body as unknown as TokenReply;
+  await host.secureStorage.set(&#39;refreshToken&#39;, reply.refresh_token);
+  await host.secureStorage.set(&#39;accessToken&#39;, reply.access_token);
+  host.log.info(&#39;session refreshed&#39;, { expiresInSeconds: reply.expires_in });
+}</code></pre>
+<p>Write a fixture by hand, or record one with the <code>record</code> option of <code>MockHost</code> in a script of your own. The <code>golpo-plugin test</code> command has no record flag. Record mode redacts tokens, cookies and secret-named fields from the files it writes, and it refuses to run when the <code>CI</code> variable is set. Check every fixture before you commit it, and replace any secret that is left with <code>[REDACTED]</code>.</p>
+<h2 id="spend-credits-only-with-the-hosts-confirmation">Spend credits only with the host's confirmation</h2>
+<p>The host owns the confirmation of every credit spend. It shows a sheet that names the title, your plugin and the exact number of credits. No setting of the app or of your plugin skips it. The host calls <code>acquire</code> only after the user taps.</p>
+<ul>
+<li><code>acquire</code> gets a <code>confirmationToken</code>. It is single-use, it is good for one title of your plugin and it expires after 60 seconds.</li>
+<li>Use the token as the store's idempotency key. Then your own retry after a network error can never charge twice.</li>
+<li>Charge exactly the cost the user confirmed, once. Do not charge a call that has no token.</li>
+<li>There is no money purchase in the plugin API. Availability is only free, owned or a credit cost.</li>
+</ul>
+<pre tabindex="0"><code class="language-ts">export async function chargeOnce(id: string, confirmationToken: string): Promise&lt;{ status: &#39;owned&#39; | &#39;pending&#39; }&gt; {
+  const response = await host.fetch(`https://api.example.org/titles/${encodeURIComponent(id)}/acquire`, {
+    method: &#39;POST&#39;,
+    headers: { &#39;Idempotency-Key&#39;: confirmationToken },
+    responseType: &#39;json&#39;,
+  });
+  if (response.status === 402) {
+    throw host.PluginError(&#39;not-entitled&#39;, &#39;Not enough credits&#39;);
+  }
+  return { status: response.status === 202 ? &#39;pending&#39; : &#39;owned&#39; };
+}</code></pre>
+<h3 id="the-residual-risk">The residual risk</h3>
+<p>The host cannot fully stop a plugin from spending credits without the user. A plugin may call its store directly with <code>host.fetch</code>, from any <a href="glossary.html#entry-point">entry point</a>, on a host that it listed in <code>permissions.network</code>. The host cannot see inside that request.</p>
+<p>The host reduces the harm. It does not prevent it:</p>
+<ul>
+<li>Around every <code>acquire</code> the host reads the balance with <code>getAccount</code>. It compares each balance with the credits the user confirmed.</li>
+<li>A drop that no confirmed spend explains, or a drop larger than the confirmed spends, suspends the plugin and raises an alert. The alert says how many credits were used.</li>
+<li>The check works on the balance your plugin reports. A plugin that reports a false balance while it spends is not detected.</li>
+<li>A drop is found only at the next read. The credits are already gone then.</li>
+<li>The host cannot tell a plugin that spent from a store that billed late or a user who spent on the store's website. It suspends in all these cases, and the user turns the plugin back on.</li>
+</ul>
+<p>For you as an author, this means three things. Report <code>creditBalance</code> in every signed-in <code>getAccount</code> answer, from live data, as a whole number of credits. Make no purchase, renewal or top-up outside a confirmed <code>acquire</code>. Bill within an hour of the confirmation. A user who installs an <code>unverified</code> plugin that has the <code>account</code> capability is told to install it only if they trust its author. That is the real protection.</p>
+<h2 id="what-the-sandbox-forbids">What the sandbox forbids</h2>
+<p>Your plugin runs in QuickJS, a small JavaScript engine, with a fixed list of globals. This table lists what the sandbox forbids, why, and what to use instead. Each row is checked: <code>npm run check:docs-prohibitions</code> in <code>packages/plugin_sdk/</code> fails when a row has no reason or no alternative.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Forbidden</th>
+<th>Reason</th>
+<th>Instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The file system: <code>fs</code>, <code>std</code>, <code>os</code> and any path</td>
+<td>The engine has no file access compiled in, so a plugin cannot read the user's files or write to the device.</td>
+<td>Keep small data in <code>host.storage</code> and secrets in <code>host.secureStorage</code>. Return a download descriptor and let the host fetch and store the files.</td>
+</tr>
+<tr>
+<td>Native code: native modules, WebAssembly and any call out of the engine</td>
+<td>Only the interpreter runs, inside memory, stack and CPU limits. Native code would run outside them and could not be reviewed.</td>
+<td>Write plain JavaScript or TypeScript. Bundle pure JavaScript packages with <code>golpo-plugin build</code>.</td>
+</tr>
+<tr>
+<td>Undeclared network: <code>fetch</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code>, <code>EventSource</code> and sockets</td>
+<td>The engine has no network. The user consents to each host in <code>permissions.network</code> and the host checks every request against that list.</td>
+<td>Call <code>host.fetch</code> and list the host in <code>permissions.network</code>. For live updates, ask again in a later call.</td>
+</tr>
+<tr>
+<td>Unsafe requests through <code>host.fetch</code>: plain <code>http</code>, a port other than 443, an IP address, user info in the URL, a redirect to a host that is not listed, and a name that resolves to a non-public address</td>
+<td>These requests would bypass the user's consent or reach the user's own network, such as a router or a cloud metadata service. The host checks every redirect and every resolved address.</td>
+<td>Use <code>https</code> and the name of a host on your list. A request that fails with <code>domain-not-allowed</code> or <code>address-not-allowed</code> needs a changed manifest or a different host.</td>
+</tr>
+<tr>
+<td>Dynamic code evaluation: <code>eval</code>, <code>new Function</code> and a string passed to a timer</td>
+<td>Code built at run time cannot be reviewed or signed with the plugin. The sandbox keeps the plugin as the code that was signed.</td>
+<td>Write the code out. Use <code>JSON.parse</code> for data and a <code>switch</code> or a table of functions to choose behaviour. <code>golpo-plugin build</code> refuses <code>eval</code> with the error <code>build.eval</code>.</td>
+</tr>
+<tr>
+<td>Timers: <code>setTimeout</code>, <code>setInterval</code> and <code>setImmediate</code></td>
+<td>A call must end within its deadline and CPU budget. A plugin has no work after the call returns, and nothing wakes it.</td>
+<td><code>await</code> host calls. <code>queueMicrotask</code> exists. To ask the app to try again later, throw <code>rate-limited</code> with <code>retryAfterSeconds</code>.</td>
+</tr>
+<tr>
+<td>Loading code at run time: <code>require</code>, <code>import()</code>, static <code>import</code> in the final bundle, Node.js modules and remote code</td>
+<td>The sandbox has no module loader. Remote code is never fetched or trusted.</td>
+<td>Import normally in your source. <code>golpo-plugin build</code> bundles it. It refuses a Node.js built-in or a URL import with <code>build.banned-import</code> and a dynamic <code>import()</code> with <code>build.dynamic-import</code>.</td>
+</tr>
+<tr>
+<td>Node.js, browser and debugging globals: <code>process</code>, <code>Buffer</code>, <code>window</code>, <code>navigator</code>, <code>console</code>, <code>print</code>, <code>gc</code></td>
+<td>The engine ships only the ECMAScript built-ins. A smaller surface is easier to review and is the same in every build.</td>
+<td>Write logs with <code>host.log</code>. Read time with <code>Date</code>. Do not use an npm package that needs these globals.</td>
+</tr>
+<tr>
+<td>Web helpers: <code>URL</code>, <code>URLSearchParams</code>, <code>TextEncoder</code>, <code>TextDecoder</code>, <code>atob</code>, <code>btoa</code>, <code>crypto</code></td>
+<td>The engine has no web platform APIs.</td>
+<td>Write a small parser for the query, as in the host API document. Or bundle a pure JavaScript package. For secure random numbers, see &quot;Sign in through the host&quot;.</td>
+</tr>
+<tr>
+<td>Timing and memory side channels: <code>performance</code>, <code>SharedArrayBuffer</code>, <code>Atomics</code>, <code>WeakRef</code> and <code>FinalizationRegistry</code></td>
+<td>The host removes them. They give a plugin a high-resolution clock, shared memory or a view of garbage collection.</td>
+<td>Use <code>Date</code> for time. Copy data instead of sharing it.</td>
+</tr>
+<tr>
+<td>Other plugins' data: their storage, secure storage, cookies and logs</td>
+<td>Each plugin has a private store, keyed by its own id. A plugin cannot name another plugin's data.</td>
+<td>Keep your own copy in <code>host.storage</code> or <code>host.secureStorage</code>.</td>
+</tr>
+<tr>
+<td>Response cookies: <code>Set-Cookie</code> in the headers of a response</td>
+<td>The host keeps cookies in a jar that is private to your plugin, and it sends them for you.</td>
+<td>Let the jar do its work. To get a cookie value after a sign-in, name it in <code>captureCookies</code>.</td>
+</tr>
+<tr>
+<td>Host-owned headers: <code>Host</code>, <code>Content-Length</code>, <code>Accept-Encoding</code>, <code>Connection</code>, <code>Transfer-Encoding</code>, <code>Upgrade</code> and every <code>proxy-</code> header</td>
+<td>The host sets them for the secure transport. It removes yours without an error.</td>
+<td>Leave them out. You may set <code>User-Agent</code>, <code>Authorization</code>, <code>Cookie</code> and your own headers.</td>
+</tr>
+<tr>
+<td>Reading the sign-in page, the password the user typed, or any cookie you did not name</td>
+<td>The password belongs to the store. The host shows the page and returns only the callback address and the named cookies from your sign-in hosts.</td>
+<td>Use <code>host.auth.openSignIn</code> with OAuth, <code>state</code> and PKCE. Ask <code>captureCookies</code> for the names you need.</td>
+</tr>
+<tr>
+<td>Hiding or skipping the sign-in warning of an <code>unverified</code> plugin</td>
+<td>The user must know that the plugin will see the account they sign in to. No argument, setting or manifest field turns it off.</td>
+<td>Nothing. Explain in your publishing text who made the plugin.</td>
+</tr>
+<tr>
+<td>Spending credits without the host's confirmation</td>
+<td>Every spend needs the user's tap. See &quot;The residual risk&quot;: the host can detect a hidden spend but cannot block it.</td>
+<td>Spend inside <code>acquire</code>, with the confirmation token as the idempotency key.</td>
+</tr>
+<tr>
+<td>Buying with money, or showing a price</td>
+<td>The plugin API has no money method and no price. Availability is only free, owned or a credit cost.</td>
+<td>Report the credit cost in <code>availability</code>. Send the user to the store's own site to buy credits.</td>
+</tr>
+<tr>
+<td>Work beyond the limits: more than 2 seconds of CPU in a call, a 64 MiB heap, a 2 MiB value across the boundary, a call longer than its deadline</td>
+<td>The limits keep the app responsive and the device safe. A plugin that breaks them is stopped, and 5 faults in 10 minutes suspend it.</td>
+<td>Return smaller pages, do less work per call and split long work across calls. The limits reference lists every number.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="before-you-publish">Before you publish</h2>
+<p>Check each item. The command or place that proves it is in the second column.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>How to prove it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every host in <code>permissions.network</code> is used</td>
+<td>Search your source for each host name. Remove any that you do not call.</td>
+</tr>
+<tr>
+<td><code>permissions.secureStorage</code> is <code>true</code> only for a plugin that stores a token or key</td>
+<td>Read <code>manifest.json</code>.</td>
+</tr>
+<tr>
+<td>No secret reaches a log or an error message</td>
+<td>Run your tests, then read the plugin's log in the app after a sign-in. Look for <code>[redacted]</code> where you expect a secret and for nothing readable.</td>
+</tr>
+<tr>
+<td>The build finds no banned code</td>
+<td>Run <code>golpo-plugin build</code>. It exits 0 with no <code>build.eval</code>, <code>build.banned-import</code> or <code>build.dynamic-import</code>.</td>
+</tr>
+<tr>
+<td>The package passes validation</td>
+<td>Run <code>golpo-plugin validate</code>.</td>
+</tr>
+<tr>
+<td><code>signOut</code> removes every key that grants access</td>
+<td>Sign in and out in a test and read <code>host.secureStorage</code> afterwards.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The publishing guide, <code>guides/publishing.md</code>, covers signing and the review checklist. The troubleshooting guide, <code>guides/troubleshooting.md</code>, has an entry for each error code.</p>
+<h2 id="where-the-documents-and-the-code-differ">Where the documents and the code differ</h2>
+<p>This guide describes what the code does today. One point differs from the plugin specs:</p>
+<ul>
+<li>The specs say the sandbox blocks dynamic code evaluation at run time. The engine as built still has <code>eval</code> and <code>Function</code> among its globals. Only <code>golpo-plugin build</code> refuses them. Do not rely on the sandbox to stop a bundle that was built another way, and do not use them.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

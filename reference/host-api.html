@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host API reference | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../guides/account.html">Account guide</a></li>
+      <li><a href="../guides/combined.html">Combined capabilities guide</a></li>
+      <li><a href="../guides/getting-started.html">Getting started</a></li>
+      <li><a href="../guides/glossary.html">Glossary</a></li>
+      <li><a href="../guides/metadata.html">Metadata guide</a></li>
+      <li><a href="../guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="../guides/publishing.html">Publishing a plugin</a></li>
+      <li><a href="../guides/search.html">Search guide</a></li>
+      <li><a href="../guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="../guides/source.html">Source guide</a></li>
+      <li><a href="../guides/texts.html">Texts guide</a></li>
+      <li><a href="../guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="entry-points.html">Entry points reference</a></li>
+      <li><a href="errors.html">Error code reference</a></li>
+      <li><a href="host-api.html" aria-current="page">Host API reference</a></li>
+      <li><a href="limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="host-api-reference">Host API reference</h1>
+<blockquote>
+<p>This page is generated from <code>packages/plugin_sdk/types/host.d.ts</code> by <code>npm run docs:gen:host</code>. Do not edit it by hand: change the source and run the command again.</p>
+</blockquote>
+<p>The <code>host</code> object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of <code>host</code> in host API 1.1: its signature, what grants it, its limits and its errors.</p>
+<p>A member that your manifest does not grant is missing from <code>host</code> at run time, and using it is a compile error. The signatures below are the declarations you compile against. The limits come from <code>policy/limits.json</code>. For what the host does when a call fails, see the <a href="errors.html#run-time-error-codes">error code reference</a>.</p>
+<h2 id="members">Members</h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Granted by</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>host.apiVersion</code></td>
+<td>nothing (every plugin has it).</td>
+<td>The plugin's declared API version, for example <code>&quot;1.0&quot;</code>, even on an app that supports a newer minor.</td>
+</tr>
+<tr>
+<td><code>host.PluginError</code></td>
+<td>nothing (every plugin has it).</td>
+<td>The error constructor.</td>
+</tr>
+<tr>
+<td><code>host.log</code></td>
+<td>nothing (every plugin has it).</td>
+<td><code>host.log</code>: writes entries to the plugin's own log, at four levels.</td>
+</tr>
+<tr>
+<td><code>host.log.debug</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Writes a <code>debug</code> entry: detail for tracing a problem.</td>
+</tr>
+<tr>
+<td><code>host.log.info</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Writes an <code>info</code> entry: something that happened as expected.</td>
+</tr>
+<tr>
+<td><code>host.log.warn</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Writes a <code>warn</code> entry: something unexpected that the plugin handled.</td>
+</tr>
+<tr>
+<td><code>host.log.error</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Writes an <code>error</code> entry: something that failed.</td>
+</tr>
+<tr>
+<td><code>host.storage</code></td>
+<td>nothing (every plugin has it).</td>
+<td><code>host.storage</code>: the plugin's private key-value store (persists across restarts and updates, wiped on removal).</td>
+</tr>
+<tr>
+<td><code>host.storage.get</code></td>
+<td>nothing (every plugin has it).</td>
+<td>The stored value, or <code>null</code> when the key is absent.</td>
+</tr>
+<tr>
+<td><code>host.storage.set</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Stores a JSON value (nesting at most 32 levels, finite numbers).</td>
+</tr>
+<tr>
+<td><code>host.storage.remove</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Removes the key; an absent key is ignored.</td>
+</tr>
+<tr>
+<td><code>host.storage.keys</code></td>
+<td>nothing (every plugin has it).</td>
+<td>The stored keys in UTF-16 code unit order (at most 1000).</td>
+</tr>
+<tr>
+<td><code>host.settings</code></td>
+<td>nothing (every plugin has it).</td>
+<td><code>host.settings</code>: the user's value of each setting the manifest declares, or its declared default.</td>
+</tr>
+<tr>
+<td><code>host.settings.get</code></td>
+<td>nothing (every plugin has it).</td>
+<td>The effective value, or <code>null</code> for a key the manifest does not declare.</td>
+</tr>
+<tr>
+<td><code>host.settings.all</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Every declared setting, in declaration order.</td>
+</tr>
+<tr>
+<td><code>host.settings.secret</code></td>
+<td>nothing (every plugin has it).</td>
+<td>Since API 1.1.</td>
+</tr>
+<tr>
+<td><code>host.crypto</code></td>
+<td>nothing (every plugin has it).</td>
+<td><code>host.crypto</code>: secure random bytes and SHA-256, for every plugin, with no permission.</td>
+</tr>
+<tr>
+<td><code>host.crypto.randomBytes</code></td>
+<td>nothing (every plugin has it).</td>
+<td>The standard base64 text of <code>length</code> bytes from the platform's secure generator, made on the host side of the bridge: the plugin can neither seed nor read the generator.</td>
+</tr>
+<tr>
+<td><code>host.crypto.sha256</code></td>
+<td>nothing (every plugin has it).</td>
+<td>The standard base64 text of the 32-byte SHA-256 digest of <code>data</code>: a string, hashed as UTF-8 (a lone surrogate is refused), or <code>{ base64 }</code> with canonical standard base64 (padding required, no URL-safe alphabet).</td>
+</tr>
+<tr>
+<td><code>host.fetch</code></td>
+<td>a network domain in <code>permissions.network</code>.</td>
+<td><code>host.fetch(url, options?)</code>: one HTTPS request to a host on <code>permissions.network</code>.</td>
+</tr>
+<tr>
+<td><code>host.secureStorage</code></td>
+<td><code>permissions.secureStorage: true</code>.</td>
+<td><code>host.secureStorage</code>: a private store in the platform keychain, granted only with <code>permissions.secureStorage: true</code>.</td>
+</tr>
+<tr>
+<td><code>host.secureStorage.get</code></td>
+<td><code>permissions.secureStorage: true</code>.</td>
+<td>The stored string, or <code>null</code>.</td>
+</tr>
+<tr>
+<td><code>host.secureStorage.set</code></td>
+<td><code>permissions.secureStorage: true</code>.</td>
+<td>Stores a string.</td>
+</tr>
+<tr>
+<td><code>host.secureStorage.remove</code></td>
+<td><code>permissions.secureStorage: true</code>.</td>
+<td>Removes the key.</td>
+</tr>
+<tr>
+<td><code>host.auth</code></td>
+<td>the account capability (and <code>permissions.signIn</code>).</td>
+<td><code>host.auth</code>: exists only when the manifest declares the <code>account</code> capability (and so <code>permissions.signIn</code>).</td>
+</tr>
+<tr>
+<td><code>host.auth.openSignIn</code></td>
+<td>the account capability (and <code>permissions.signIn</code>).</td>
+<td>Opens the host-owned sign-in sheet.</td>
+</tr>
+<tr>
+<td><code>host.auth.callbackUrl</code></td>
+<td>the account capability (and <code>permissions.signIn</code>).</td>
+<td>The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="hostapiversion"><code>host.apiVersion</code></h2>
+<p>The plugin's declared API version, for example <code>&quot;1.0&quot;</code>, even on an app that supports a newer minor.</p>
+<p>Granted by: nothing (every plugin has it).</p>
+<p>Type: <code>string</code>.</p>
+<h2 id="hostpluginerror"><code>host.PluginError</code></h2>
+<p>The error constructor.</p>
+<p><code>host.PluginError(code, message?, options?)</code>: call it with or without <code>new</code> and throw the result. Only the reasons a plugin may use are accepted: <code>cancelled</code> for <code>auth-required</code> and <code>not-found</code> for <code>not-entitled</code>; any other reason is dropped by the host. A thrown value that is not a <code>PluginError</code>, and <code>plugin-fault</code>, are reported as a fault with reason <code>exception</code>. At run time a <code>code</code> that is not a string, a <code>message</code> that is neither a string nor <code>undefined</code>, or options that are not an object make the constructor throw a <code>TypeError</code>.</p>
+<p>Granted by: nothing (every plugin has it).</p>
+<pre tabindex="0"><code class="language-ts">new PluginError(code: &#39;auth-required&#39;, message?: string, options?: PluginErrorReasonOptions&lt;&#39;cancelled&#39;&gt; | null): PluginError&lt;&#39;auth-required&#39;&gt;
+new PluginError(code: &#39;not-entitled&#39;, message?: string, options?: PluginErrorReasonOptions&lt;&#39;not-found&#39;&gt; | null): PluginError&lt;&#39;not-entitled&#39;&gt;
+new PluginError(code: &#39;rate-limited&#39;, message?: string, options?: PluginErrorRetryOptions | null): PluginError&lt;&#39;rate-limited&#39;&gt;
+new PluginError(code: &#39;network&#39;, message?: string, options?: PluginErrorNoOptions | null): PluginError&lt;&#39;network&#39;&gt;
+new PluginError(code: &#39;plugin-fault&#39;, message?: string, options?: PluginErrorNoOptions | null): PluginError&lt;&#39;plugin-fault&#39;&gt;
+PluginError(code: &#39;auth-required&#39;, message?: string, options?: PluginErrorReasonOptions&lt;&#39;cancelled&#39;&gt; | null): PluginError&lt;&#39;auth-required&#39;&gt;
+PluginError(code: &#39;not-entitled&#39;, message?: string, options?: PluginErrorReasonOptions&lt;&#39;not-found&#39;&gt; | null): PluginError&lt;&#39;not-entitled&#39;&gt;
+PluginError(code: &#39;rate-limited&#39;, message?: string, options?: PluginErrorRetryOptions | null): PluginError&lt;&#39;rate-limited&#39;&gt;
+PluginError(code: &#39;network&#39;, message?: string, options?: PluginErrorNoOptions | null): PluginError&lt;&#39;network&#39;&gt;
+PluginError(code: &#39;plugin-fault&#39;, message?: string, options?: PluginErrorNoOptions | null): PluginError&lt;&#39;plugin-fault&#39;&gt;</code></pre>
+<p>An error made by <code>host.PluginError</code>, or one the host made when a host call failed (rethrow it unchanged; test <code>e.code</code>). Frozen. Its <code>message</code> is plain text of at most 200 characters (<code>maxPluginErrorMessageChars</code>) once the host reports it, with secrets replaced by <code>[redacted]</code>.</p>
+<p>The error has these members:</p>
+<ul>
+<li><code>readonly code: C</code>: The error code: test it to tell the kinds of failure apart.</li>
+<li><code>readonly message: string</code>: Plain text for the log and for people, not for code to parse.</li>
+<li><code>readonly reason?: PluginErrorReasons[C]</code>: Present only when a reason was given (by the plugin from its small vocabulary, or by the host).</li>
+<li><code>readonly retryAfterSeconds?: number</code>: Seconds to wait; the host honours it only for <code>rate-limited</code> (rounded up, at most 3600, <code>maxPluginRetryAfterSeconds</code>).</li>
+<li><code>readonly stack?: string</code>: Where the error was made, when the sandbox records it.</li>
+</ul>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxPluginErrorMessageChars</code>: 200 characters</li>
+<li><code>maxPluginRetryAfterSeconds</code>: 3600 seconds</li>
+</ul>
+<h2 id="hostlog"><code>host.log</code></h2>
+<p><code>host.log</code>: writes entries to the plugin's own log, at four levels. A method writes one entry and returns nothing (it does not wait). A non-string message is written as its JSON text, a missing one as an empty string; the message is cut to 2000 characters (<code>maxLogMessageChars</code>). Registered secrets are redacted.</p>
+<p>Granted by: nothing (every plugin has it).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxLogMessageChars</code>: 2000 characters</li>
+</ul>
+<h3 id="hostlogdebug"><code>host.log.debug</code></h3>
+<p>Writes a <code>debug</code> entry: detail for tracing a problem.</p>
+<pre tabindex="0"><code class="language-ts">debug(message?: JsonValue, fields?: LogFields): void</code></pre>
+<h3 id="hostloginfo"><code>host.log.info</code></h3>
+<p>Writes an <code>info</code> entry: something that happened as expected.</p>
+<pre tabindex="0"><code class="language-ts">info(message?: JsonValue, fields?: LogFields): void</code></pre>
+<h3 id="hostlogwarn"><code>host.log.warn</code></h3>
+<p>Writes a <code>warn</code> entry: something unexpected that the plugin handled.</p>
+<pre tabindex="0"><code class="language-ts">warn(message?: JsonValue, fields?: LogFields): void</code></pre>
+<h3 id="hostlogerror"><code>host.log.error</code></h3>
+<p>Writes an <code>error</code> entry: something that failed.</p>
+<pre tabindex="0"><code class="language-ts">error(message?: JsonValue, fields?: LogFields): void</code></pre>
+<h2 id="hoststorage"><code>host.storage</code></h2>
+<p><code>host.storage</code>: the plugin's private key-value store (persists across restarts and updates, wiped on removal). Keys are 1 to 256 UTF-16 units (<code>maxStorageKeyChars</code>) without NUL or lone surrogates; 1 MiB in total (<code>pluginStorageQuotaBytes</code>), 1000 entries (<code>maxStorageEntries</code>). Failures reject with <code>plugin-fault</code> reasons <code>invalid-argument</code>, <code>storage-quota</code> or <code>host-error</code>.</p>
+<p>Granted by: nothing (every plugin has it).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxStorageKeyChars</code>: 256 characters</li>
+<li><code>pluginStorageQuotaBytes</code>: 1048576 bytes</li>
+<li><code>maxStorageEntries</code>: 1000</li>
+</ul>
+<h3 id="hoststorageget"><code>host.storage.get</code></h3>
+<p>The stored value, or <code>null</code> when the key is absent.</p>
+<pre tabindex="0"><code class="language-ts">get(key: string): Promise&lt;JsonValue&gt;</code></pre>
+<h3 id="hoststorageset"><code>host.storage.set</code></h3>
+<p>Stores a JSON value (nesting at most 32 levels, finite numbers). Resolves to <code>null</code>.</p>
+<pre tabindex="0"><code class="language-ts">set(key: string, value: JsonValue): Promise&lt;null&gt;</code></pre>
+<h3 id="hoststorageremove"><code>host.storage.remove</code></h3>
+<p>Removes the key; an absent key is ignored. Resolves to <code>null</code>.</p>
+<pre tabindex="0"><code class="language-ts">remove(key: string): Promise&lt;null&gt;</code></pre>
+<h3 id="hoststoragekeys"><code>host.storage.keys</code></h3>
+<p>The stored keys in UTF-16 code unit order (at most 1000).</p>
+<pre tabindex="0"><code class="language-ts">keys(): Promise&lt;string[]&gt;</code></pre>
+<h2 id="hostsettings"><code>host.settings</code></h2>
+<p><code>host.settings</code>: the user's value of each setting the manifest declares, or its declared default.</p>
+<p>Granted by: nothing (every plugin has it).</p>
+<h3 id="hostsettingsget"><code>host.settings.get</code></h3>
+<p>The effective value, or <code>null</code> for a key the manifest does not declare.</p>
+<pre tabindex="0"><code class="language-ts">get(key: string): Promise&lt;SettingValue | null&gt;</code></pre>
+<h3 id="hostsettingsall"><code>host.settings.all</code></h3>
+<p>Every declared setting, in declaration order.</p>
+<pre tabindex="0"><code class="language-ts">all(): Promise&lt;{ readonly [key: string]: SettingValue; }&gt;</code></pre>
+<h3 id="hostsettingssecret"><code>host.settings.secret</code></h3>
+<p>Since API 1.1. The stored value of a setting of type <code>secret</code>, or <code>null</code> when the user has not set it. <code>get</code> of a secret key gives <code>null</code> and <code>all()</code> leaves it out; the host keeps the value out of the log. A key that is undeclared or not of type <code>secret</code> rejects with <code>plugin-fault</code> reason <code>invalid-argument</code>. A plugin that declares API 1.0 does not have it: using it is a compile error naming API 1.1.</p>
+<pre tabindex="0"><code class="language-ts">secret(key: string): Promise&lt;string | null&gt;</code></pre>
+<h2 id="hostcrypto"><code>host.crypto</code></h2>
+<p><code>host.crypto</code>: secure random bytes and SHA-256, for every plugin, with no permission. Use it for every secret or unguessable value (an OAuth <code>state</code>, a PKCE verifier); <code>Math.random</code> is not a secure generator. Bytes are standard base64 text with padding, as in <code>host.fetch</code>; OAuth and PKCE want base64url without padding, so replace <code>+</code> with <code>-</code>, <code>/</code> with <code>_</code> and drop the trailing <code>=</code>. Neither call writes to the plugin's log. A bad argument rejects with <code>plugin-fault</code> reason <code>invalid-argument</code>.</p>
+<p>Granted by: nothing (every plugin has it).</p>
+<h3 id="hostcryptorandombytes"><code>host.crypto.randomBytes</code></h3>
+<p>The standard base64 text of <code>length</code> bytes from the platform's secure generator, made on the host side of the bridge: the plugin can neither seed nor read the generator. <code>length</code> is an integer from 1 to 1024 (<code>maxCryptoRandomBytes</code>); 32 bytes make a 43-character PKCE verifier once in base64url.</p>
+<pre tabindex="0"><code class="language-ts">randomBytes(length: number): Promise&lt;string&gt;</code></pre>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxCryptoRandomBytes</code>: 1024 bytes</li>
+</ul>
+<h3 id="hostcryptosha256"><code>host.crypto.sha256</code></h3>
+<p>The standard base64 text of the 32-byte SHA-256 digest of <code>data</code>: a string, hashed as UTF-8 (a lone surrogate is refused), or <code>{ base64 }</code> with canonical standard base64 (padding required, no URL-safe alphabet). At most 64 KiB of input (<code>maxCryptoHashInputBytes</code>), refused from its length before hashing.</p>
+<pre tabindex="0"><code class="language-ts">sha256(data: CryptoData): Promise&lt;string&gt;</code></pre>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxCryptoHashInputBytes</code>: 65536 bytes</li>
+</ul>
+<h2 id="hostfetch"><code>host.fetch</code></h2>
+<p><code>host.fetch(url, options?)</code>: one HTTPS request to a host on <code>permissions.network</code>. Resolves for every HTTP answer; rejects with a <code>PluginError</code> of code <code>network</code> (reasons in <code>NetworkReason</code>: offline, <code>domain-not-allowed</code>, <code>insecure-scheme</code>, <code>timeout</code>, ...) or <code>plugin-fault</code> reason <code>invalid-request</code>. At most 6 requests run at once per plugin (<code>fetchMaxConcurrent</code>), 5 redirects are followed (<code>fetchMaxRedirects</code>), the call fails with <code>timeout</code> after 20 seconds (<code>fetchDeadlineMs</code>), and a body over 2 MiB (<code>maxPluginValueBytes</code>) is refused with <code>response-too-large</code>.</p>
+<p>Granted by: a network domain in <code>permissions.network</code>.</p>
+<pre tabindex="0"><code class="language-ts">fetch(url: string, options?: FetchOptions&lt;&#39;text&#39;&gt; | null): Promise&lt;FetchResponse&lt;string&gt;&gt;
+fetch(url: string, options: FetchOptions&lt;&#39;bytes&#39;&gt; &amp; { readonly responseType: &#39;bytes&#39;; }): Promise&lt;FetchResponse&lt;string&gt;&gt;
+fetch(url: string, options: FetchOptions): Promise&lt;FetchResponse&lt;JsonValue&gt;&gt;</code></pre>
+<p>The form <code>fetch(url: string, options: FetchOptions): Promise&lt;FetchResponse&lt;JsonValue&gt;&gt;</code>: <code>responseType: 'json'</code>, or options whose <code>responseType</code> is only known at run time: the body is a JSON value (a string for the other types).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>fetchMaxConcurrent</code>: 6</li>
+<li><code>fetchMaxRedirects</code>: 5</li>
+<li><code>fetchDeadlineMs</code>: 20000 milliseconds</li>
+<li><code>maxPluginValueBytes</code>: 2097152 bytes</li>
+</ul>
+<h2 id="hostsecurestorage"><code>host.secureStorage</code></h2>
+<p><code>host.secureStorage</code>: a private store in the platform keychain, granted only with <code>permissions.secureStorage: true</code>. Keys are 1 to 64 characters of <code>A-Z a-z 0-9 _ -</code> (<code>maxSecureStorageKeyChars</code>), values strings of at most 8 KiB of UTF-8 (<code>maxSecureStorageValueBytes</code>), at most 32 entries (<code>maxSecureStorageEntries</code>). Failures reject with <code>plugin-fault</code> reasons <code>invalid-argument</code>, <code>storage-quota</code>, <code>secure-storage-unavailable</code> or <code>host-error</code>, or <code>rate-limited</code> reason <code>secure-storage-locked</code> (retry after 60 seconds, <code>secureStorageLockedRetryAfterSeconds</code>).</p>
+<p>Granted by: <code>permissions.secureStorage: true</code>.</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxSecureStorageKeyChars</code>: 64 characters</li>
+<li><code>maxSecureStorageValueBytes</code>: 8192 bytes</li>
+<li><code>maxSecureStorageEntries</code>: 32</li>
+<li><code>secureStorageLockedRetryAfterSeconds</code>: 60 seconds</li>
+</ul>
+<h3 id="hostsecurestorageget"><code>host.secureStorage.get</code></h3>
+<p>The stored string, or <code>null</code>.</p>
+<pre tabindex="0"><code class="language-ts">get(key: string): Promise&lt;string | null&gt;</code></pre>
+<h3 id="hostsecurestorageset"><code>host.secureStorage.set</code></h3>
+<p>Stores a string. Resolves to <code>null</code>.</p>
+<pre tabindex="0"><code class="language-ts">set(key: string, value: string): Promise&lt;null&gt;</code></pre>
+<h3 id="hostsecurestorageremove"><code>host.secureStorage.remove</code></h3>
+<p>Removes the key. Resolves to <code>null</code>.</p>
+<pre tabindex="0"><code class="language-ts">remove(key: string): Promise&lt;null&gt;</code></pre>
+<h2 id="hostauth"><code>host.auth</code></h2>
+<p><code>host.auth</code>: exists only when the manifest declares the <code>account</code> capability (and so <code>permissions.signIn</code>). The host shows its own warning first for a plugin that is not first-party. <code>openSignIn</code> rejects with <code>auth-required</code> reason <code>cancelled</code> (the user closed the sheet) or <code>sign-in-unavailable</code>, <code>rate-limited</code> reason <code>sign-in-busy</code> (another sheet is open), or <code>plugin-fault</code> reasons <code>invalid-argument</code> and <code>sign-in-domain-not-allowed</code>. Always send an OAuth <code>state</code> and a PKCE challenge and check <code>state</code> before using the code.</p>
+<p>Granted by: the account capability (and <code>permissions.signIn</code>).</p>
+<h3 id="hostauthopensignin"><code>host.auth.openSignIn</code></h3>
+<p>Opens the host-owned sign-in sheet. Its deadline is paused while the user waits, for at most 15 minutes per call.</p>
+<pre tabindex="0"><code class="language-ts">openSignIn(options: SignInOptions): Promise&lt;SignInResult&gt;</code></pre>
+<h3 id="hostauthcallbackurl"><code>host.auth.callbackUrl</code></h3>
+<p>The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. <code>golpo-plugin://callback/&lt;plugin id&gt;</code> in the store flavour, <code>golpo-open-plugin://callback/&lt;plugin id&gt;</code> in the open flavour. A string, not a function.</p>
+<p>Type: <code>string</code>.</p>
+<h2 id="types">Types</h2>
+<p>These types appear in the signatures above.</p>
+<h3 id="jsonprimitive"><code>JsonPrimitive</code></h3>
+<p>A JSON primitive. Numbers must be finite; the host refuses <code>NaN</code> and infinities.</p>
+<pre tabindex="0"><code class="language-ts">type JsonPrimitive = string | number | boolean | null;</code></pre>
+<h3 id="jsonvalue"><code>JsonValue</code></h3>
+<p>A value that can cross the bridge: JSON. Nesting is at most 32 levels (<code>maxPluginValueDepth</code>), at most 5000 array items in one whole value (<code>maxPluginValueItems</code>) and 2 MiB of JSON text (<code>maxPluginValueBytes</code>); a larger value fails with <code>plugin-fault</code> reason <code>output-limit</code>. A property set to <code>undefined</code> is omitted; an <code>undefined</code> array element is refused.</p>
+<p>Declare your own object shapes with <code>type</code> aliases: an <code>interface</code> has no implicit index signature and is not assignable to a JSON object.</p>
+<pre tabindex="0"><code class="language-ts">type JsonValue = JsonPrimitive | readonly JsonValue[] | JsonObject;</code></pre>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxPluginValueDepth</code>: 32</li>
+<li><code>maxPluginValueItems</code>: 5000</li>
+<li><code>maxPluginValueBytes</code>: 2097152 bytes</li>
+</ul>
+<h3 id="jsonobject"><code>JsonObject</code></h3>
+<p>A JSON object.</p>
+<ul>
+<li><code>readonly [key: string]: JsonValue | undefined</code></li>
+</ul>
+<h3 id="pluginerrorcode"><code>PluginErrorCode</code></h3>
+<p>The five error codes. <code>auth-required</code>, <code>not-entitled</code>, <code>rate-limited</code> and <code>network</code> are not faults; <code>plugin-fault</code> means the plugin broke the contract or the sandbox limits and counts toward suspension.</p>
+<p>The values are <code>auth-required</code>, <code>not-entitled</code>, <code>rate-limited</code>, <code>network</code>, <code>plugin-fault</code>.</p>
+<h3 id="authrequiredreason"><code>AuthRequiredReason</code></h3>
+<p>Reasons of <code>auth-required</code>: <code>cancelled</code> the user closed the sign-in sheet (a plugin may use it), <code>sign-in-unavailable</code> no sheet could be shown (the host's).</p>
+<p>The values are <code>cancelled</code>, <code>sign-in-unavailable</code>.</p>
+<h3 id="notentitledreason"><code>NotEntitledReason</code></h3>
+<p>Reasons of <code>not-entitled</code>: <code>not-found</code> (a plugin may use it): the store no longer lists the title.</p>
+<p>The values are <code>not-found</code>.</p>
+<h3 id="ratelimitedreason"><code>RateLimitedReason</code></h3>
+<p>Reasons of <code>rate-limited</code>, all made by the host. A plugin gives none.</p>
+<p>The values are <code>secure-storage-locked</code>, <code>queue-full</code>, <code>queue-wait</code>, <code>back-off</code>, <code>sign-in-busy</code>.</p>
+<h3 id="networkreason"><code>NetworkReason</code></h3>
+<p>Reasons of <code>network</code>, all made by the host. A plugin gives none.</p>
+<p>The values are <code>offline</code>, <code>insecure-scheme</code>, <code>domain-not-allowed</code>, <code>address-not-allowed</code>, <code>response-too-large</code>, <code>too-many-redirects</code>, <code>dns-failed</code>, <code>connect-failed</code>, <code>tls-failed</code>, <code>timeout</code>, <code>protocol-error</code>, <code>aborted</code>, <code>invalid-json</code>.</p>
+<h3 id="pluginfaultreason"><code>PluginFaultReason</code></h3>
+<p>Reasons of <code>plugin-fault</code>, all made by the host. A plugin's own reason on a <code>plugin-fault</code> is dropped.</p>
+<p>The values are <code>invalid-request</code>, <code>invalid-argument</code>, <code>storage-quota</code>, <code>host-error</code>, <code>secure-storage-unavailable</code>, <code>host-call-limit</code>, <code>invalid-descriptor</code>, <code>unsupported-cipher</code>, <code>invalid-output</code>, <code>invalid-method</code>, <code>sign-in-domain-not-allowed</code>, <code>exception</code>, <code>cpu-limit</code>, <code>timeout</code>, <code>memory-limit</code>, <code>output-limit</code>, <code>missing-entry-point</code>, <code>runtime-error</code>.</p>
+<h3 id="pluginerrorreasons"><code>PluginErrorReasons</code></h3>
+<p>The reasons each code can carry on an error a plugin can see (what the host made, or what the plugin made).</p>
+<ul>
+<li><code>readonly 'auth-required': AuthRequiredReason</code></li>
+<li><code>readonly 'not-entitled': NotEntitledReason</code></li>
+<li><code>readonly 'rate-limited': RateLimitedReason</code></li>
+<li><code>readonly network: NetworkReason</code></li>
+<li><code>readonly 'plugin-fault': PluginFaultReason</code></li>
+</ul>
+<h3 id="pluginerrornooptions"><code>PluginErrorNoOptions</code></h3>
+<p>Options of the <code>PluginError</code> constructor for a code that carries no reason and no retry hint.</p>
+<ul>
+<li><code>readonly reason?: undefined</code></li>
+<li><code>readonly retryAfterSeconds?: undefined</code></li>
+</ul>
+<h3 id="pluginerrorreasonoptions"><code>PluginErrorReasonOptions</code></h3>
+<p>Options of a code whose plugin-made reason is <code>R</code>.</p>
+<p>Type parameters: <code>R extends string</code>.</p>
+<ul>
+<li><code>readonly reason?: R | undefined</code></li>
+<li><code>readonly retryAfterSeconds?: undefined</code></li>
+</ul>
+<h3 id="pluginerrorretryoptions"><code>PluginErrorRetryOptions</code></h3>
+<p>Options of <code>rate-limited</code>: a retry hint, no reason.</p>
+<ul>
+<li><code>readonly reason?: undefined</code></li>
+<li><code>readonly retryAfterSeconds?: number | undefined</code>: Seconds before the host calls the same entry point again. Negative and non-finite values are dropped.</li>
+</ul>
+<h3 id="fetchmethod"><code>FetchMethod</code></h3>
+<p>The methods the host allows. <code>CONNECT</code> and <code>TRACE</code> are refused. The host upper-cases the value first, so lower case is accepted.</p>
+<p>The values are <code>DELETE</code>, <code>GET</code>, <code>HEAD</code>, <code>OPTIONS</code>, <code>PATCH</code>, <code>POST</code>, <code>PUT</code>.</p>
+<h3 id="fetchresponsetype"><code>FetchResponseType</code></h3>
+<p>How <code>host.fetch</code> hands back the body.</p>
+<p>The values are <code>text</code>, <code>json</code>, <code>bytes</code>.</p>
+<h3 id="fetchbody"><code>FetchBody</code></h3>
+<p>A request body: text (sent as UTF-8) or binary data as standard base64.</p>
+<pre tabindex="0"><code class="language-ts">type FetchBody = string | {
+    readonly base64: string;
+};</code></pre>
+<h3 id="fetchoptions"><code>FetchOptions</code></h3>
+<p>Options of <code>host.fetch</code>. Only these four keys exist: any other key is refused with <code>plugin-fault</code> reason <code>invalid-request</code>.</p>
+<p>Type parameters: <code>R extends FetchResponseType = FetchResponseType</code>.</p>
+<ul>
+<li><code>readonly method?: FetchMethod | Lowercase&lt;FetchMethod&gt; | undefined</code>: Default <code>GET</code>.</li>
+<li><code>readonly headers?: { readonly [name: string]: string; } | undefined</code>: Request headers, string values only. Two names that differ only in case are refused (<code>duplicate header name</code>), as are more than 64 (<code>fetchMaxRequestHeaders</code>). The host removes without an error <code>accept-encoding</code>, <code>connection</code>, <code>content-length</code>, <code>expect</code>, <code>host</code>, <code>http2-settings</code>, <code>keep-alive</code>, <code>te</code>, <code>trailer</code>, <code>transfer-encoding</code>, <code>upgrade</code> and every <code>proxy-*</code> name. <code>Cookie</code> is sent, and dropped on a redirect to another host. <code>User-Agent</code> (matched without case): a value of 1 to 256 printable ASCII characters (<code>fetchMaxUserAgentChars</code>) is sent unchanged on every hop. Without one, or with an empty, longer or non-printable-ASCII value, the host sends <code>Golpo/&lt;app version&gt; (plugin &lt;plugin id&gt;)</code>: an unusable value is replaced, the call does not fail. The host never sends the system client's own <code>User-Agent</code>. It applies to this plugin's <code>host.fetch</code> requests only.</li>
+<li><code>readonly body?: FetchBody | undefined</code></li>
+<li><code>readonly responseType?: R | undefined</code>: Default <code>text</code>.</li>
+</ul>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>fetchMaxRequestHeaders</code>: 64</li>
+<li><code>fetchMaxUserAgentChars</code>: 256 characters</li>
+</ul>
+<h3 id="fetchresponse"><code>FetchResponse</code></h3>
+<p>The answer of <code>host.fetch</code>. A 3xx that was not followed, a 4xx and a 5xx are returned, not thrown.</p>
+<p>Type parameters: <code>Body</code>.</p>
+<ul>
+<li><code>readonly status: number</code>: The HTTP status.</li>
+<li><code>readonly headers: { readonly [name: string]: string; }</code>: Lower-case names; a repeated header is joined with <code>, </code>; <code>set-cookie</code> and <code>set-cookie2</code> are never included.</li>
+<li><code>readonly url: string</code>: The final URL after redirects, without the fragment.</li>
+<li><code>readonly body: Body</code>: By <code>responseType</code>: <code>text</code> the decoded text (ISO-8859-1, latin1 or US-ASCII <code>charset</code>, else UTF-8, no byte order mark); <code>json</code> the parsed value (<code>null</code> for an empty HEAD, 204, 205 or 304 body; invalid JSON rejects with <code>network</code> reason <code>invalid-json</code>); <code>bytes</code> standard base64 text.</li>
+</ul>
+<h3 id="settingvalue"><code>SettingValue</code></h3>
+<p>The effective value of a setting the manifest declares: a string (also an enum's option), a boolean or an integer.</p>
+<pre tabindex="0"><code class="language-ts">type SettingValue = string | number | boolean;</code></pre>
+<h3 id="cryptodata"><code>CryptoData</code></h3>
+<p>What <code>host.crypto.sha256</code> hashes: a string (as its UTF-8 bytes), or bytes as canonical standard base64 with padding.</p>
+<pre tabindex="0"><code class="language-ts">type CryptoData = string | {
+    readonly base64: string;
+};</code></pre>
+<h3 id="logfields"><code>LogFields</code></h3>
+<p>The structured part of a log entry: a JSON object of at most 4000 characters (<code>maxLogFieldsChars</code>) as JSON text; a larger or non-object <code>fields</code> is dropped.</p>
+<pre tabindex="0"><code class="language-ts">type LogFields = JsonObject;</code></pre>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxLogFieldsChars</code>: 4000 characters</li>
+</ul>
+<h3 id="signinoptions"><code>SignInOptions</code></h3>
+<p>The argument of <code>host.auth.openSignIn</code>. Any other key, or a second argument, is refused with <code>plugin-fault</code> reason <code>invalid-argument</code>.</p>
+<ul>
+<li><code>readonly url: string</code>: The sign-in start URL: at most 4096 characters, <code>https</code> on port 443 without user info, and its host must be exactly one of <code>permissions.signIn</code> (no subdomain). Otherwise the call rejects with <code>plugin-fault</code> reason <code>sign-in-domain-not-allowed</code> and no sheet opens.</li>
+<li><code>readonly captureCookies?: readonly string[] | null | undefined</code>: Cookie names to capture (at most 16 distinct RFC 6265 tokens of at most 256 characters). Absent, <code>null</code> or empty opens the platform's authentication session and <code>cookies</code> is empty; a list opens Golpo's isolated in-app web view and the named cookies are returned.</li>
+</ul>
+<h3 id="signincookie"><code>SignInCookie</code></h3>
+<p>A cookie captured by a sign-in sheet.</p>
+<ul>
+<li><code>readonly name: string</code></li>
+<li><code>readonly value: string</code></li>
+<li><code>readonly domain: string</code>: The <code>permissions.signIn</code> host the cookie is for.</li>
+</ul>
+<h3 id="signinresult"><code>SignInResult</code></h3>
+<p>What <code>host.auth.openSignIn</code> resolves to, only when the page navigated to <code>host.auth.callbackUrl</code>.</p>
+<ul>
+<li><code>readonly callbackUrl: string</code>: The callback URL with its query and fragment, as the page sent it.</li>
+<li><code>readonly cookies: readonly SignInCookie[]</code>: Only the cookies asked for, on <code>permissions.signIn</code> hosts, at most 64. Always empty without <code>captureCookies</code>.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

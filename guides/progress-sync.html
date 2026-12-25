@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress-sync guide | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html" aria-current="page">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="progress-sync-guide">Progress-sync guide</h1>
+<p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>progress-sync</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs two <a href="glossary.html#entry-point">entry points</a>: <code>pushProgress</code> and <code>pullProgress</code>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. It builds one small plugin, included from <code>examples/progress-sync/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<h2 id="when-to-use-progress-sync">When to use progress-sync</h2>
+<p>Use <code>progress-sync</code> when a service keeps the user's reading positions and your plugin can store and fetch them. The user then picks up a book on a second device where they stopped on the first.</p>
+<p>The host pushes positions to your plugin and pulls positions from it. The plugin only moves data between the host and the service. It does not decide which position is right. The host settles every conflict itself.</p>
+<p>The host sends your plugin only the books the user acquired through it. A book from another plugin or from the device never reaches you. The <code>bookId</code> of an entry is the id your plugin gave the book in <code>search</code>.</p>
+<p>A plugin that declares <code>progress-sync</code> must export both entry points. The types and the conformance suite refuse a plugin that leaves one out.</p>
+<h3 id="what-the-app-does-today">What the app does today</h3>
+<p>The host contains a sync service. It chooses what to push, calls <code>pullProgress</code> and <code>pushProgress</code>, applies the conflict rules below and defers work while the device is offline. The host package tests it.</p>
+<p>The app does not run that service yet. The library does not yet store the plugin's id of a book or the time a position last changed. The scenarios <code>Only the plugin's own books are pushed</code> and <code>Offline sync deferred</code> of the host API feature are still deferred to task PLG-414. The code also does not yet say when a sync is due. This guide describes the behaviour the service has, so your plugin is ready when the app wires it up.</p>
+<h2 id="entry-point-contract">Entry-point contract</h2>
+<p>Both entry points are exported async functions. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<h3 id="pushprogressentries"><code>pushProgress(entries)</code></h3>
+<p>The host sends one argument, a list of entries. It has 1 to 1000 entries. The host never calls the plugin with an empty list. It never repeats a <code>bookId</code> within one call. If more than 1000 books are waiting, the host sends them in several calls.</p>
+<p>Each entry has these fields:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bookId</code></td>
+<td>string</td>
+<td>An opaque id, the one <code>search</code> returned for the book.</td>
+</tr>
+<tr>
+<td><code>positionSeconds</code></td>
+<td>number</td>
+<td>Where the user stopped, from 0 to 31536000. It can have a fraction.</td>
+</tr>
+<tr>
+<td><code>finished</code></td>
+<td>boolean</td>
+<td>Whether the user finished the book.</td>
+</tr>
+<tr>
+<td><code>updatedAt</code></td>
+<td>string</td>
+<td>When the position last changed, as UTC text such as <code>2026-12-15T10:30:00.000Z</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>You return a push result:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accepted</code></td>
+<td>integer</td>
+<td>Required. From 0 up to the number of entries pushed. A larger number rejects the whole result as a plugin fault with the reason <code>invalid-output</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host marks a batch as synced only when <code>accepted</code> equals the number of entries it sent. A smaller number records nothing, because the result does not say which entries the service took. The host offers the whole batch again at the next sync. Count an entry as accepted when the service holds it, or already holds a newer one for the same book.</p>
+<h3 id="pullprogresssince"><code>pullProgress(since)</code></h3>
+<p>The host sends one argument, <code>since</code>. It is <code>null</code> when the host wants every entry, as on the first sync. Otherwise it is the UTC text of the time after which the host wants entries. Its year is from 1000 to 2999.</p>
+<p>You return a list of entries with the fields of the table above. The list can be empty. A result that is not a list rejects the whole result. These rules apply to each entry:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Rule</th>
+<th>A bad value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bookId</code></td>
+<td>A valid opaque id.</td>
+<td>The entry is dropped.</td>
+</tr>
+<tr>
+<td><code>positionSeconds</code></td>
+<td>A finite number from 0 to 31536000.</td>
+<td>The entry is dropped.</td>
+</tr>
+<tr>
+<td><code>finished</code></td>
+<td>A boolean. It is required.</td>
+<td>The entry is dropped.</td>
+</tr>
+<tr>
+<td><code>updatedAt</code></td>
+<td>RFC 3339 text with <code>Z</code> or an offset, at most 40 characters, year 1000 to 2999.</td>
+<td>The entry is dropped.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host also drops an entry whose <code>updatedAt</code> is more than one day ahead of its clock. A repeated <code>bookId</code> drops the later entry. The host keeps at most 1000 entries from one call. A drop is logged and is not a fault.</p>
+<p>Return the entries with the oldest <code>updatedAt</code> first. The host moves its <code>since</code> mark to the latest <code>updatedAt</code> among the entries it kept. If you return more than 1000 entries and the newest come first, the host keeps those and never asks for the older ones. A full list of 1000 entries makes the host call again with the new mark, up to 20 times in one sync.</p>
+<h2 id="conflicts-and-offline-behaviour">Conflicts and offline behaviour</h2>
+<h3 id="who-settles-a-conflict">Who settles a conflict</h3>
+<p>The host does. A sync first pulls and then pushes, so a newer remote position lands before the host offers local ones. For each pulled entry of a book the user owns through your plugin:</p>
+<ul>
+<li>The entry wins only if its <code>updatedAt</code> is strictly later than the local time of the position. A tie or an older entry leaves the local position alone.</li>
+<li>A book the user never played has no local time, so any remote entry wins.</li>
+<li>A winning entry replaces the position and the finished state together. The host never mixes the two.</li>
+<li>An entry for a book that is not the plugin's own is ignored.</li>
+</ul>
+<p>After a win the host stamps the local position with the remote <code>updatedAt</code>. This is why a plugin must store the <code>updatedAt</code> it receives and return it unchanged. A service that replaces it with its own clock makes the same position look new on every pull, and the position bounces between the devices.</p>
+<p>The host then pushes the books that changed since the last time both sides agreed. The service should keep the newer entry when it already holds one for a book. It must not fail the call for that.</p>
+<h3 id="offline-and-rate-limits">Offline and rate limits</h3>
+<p>The host checks the connection before it calls your plugin. When the device is offline it does not call the plugin. It keeps everything pending and marks the plugin as deferred. It tries again when connectivity returns. A call that fails with a <code>network</code> error has the same effect, so the sync is deferred and nothing is lost. The host code does this today. The app does not yet run it, as the section &quot;What the app does today&quot; says.</p>
+<p>After a <code>rate-limited</code> error the host does not call the plugin again until <code>retryAfterSeconds</code> has passed. Without a value it waits 60 seconds. Other errors leave the pending state alone, and the sync tries again later.</p>
+<p>There is no queue to write in your plugin. The host keeps what is pending. Your plugin only has to fail with the right code.</p>
+<h2 id="worked-example">Worked example</h2>
+<p>The example plugin keeps positions with a sample sync service at <code>sync.example.org</code>. It lives in <code>examples/progress-sync/</code> and has its own manifest, fixtures, conformance file and tests:</p>
+<pre tabindex="0"><code class="language-text">examples/progress-sync/
+  manifest.json
+  package.json
+  tsconfig.json
+  conformance.json
+  fixtures/service.json
+  src/index.ts
+  src/golpo-grants.d.ts
+  test/progress-sync.test.ts</code></pre>
+<p>The manifest declares the capability and the one network domain the plugin may reach:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;id&quot;: &quot;org.example.progresssync&quot;,
+  &quot;name&quot;: &quot;Example Progress Sync&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;author&quot;: {
+    &quot;name&quot;: &quot;Your Name&quot;
+  },
+  &quot;description&quot;: &quot;The worked example of the progress-sync guide: saves reading positions with a sample sync service.&quot;,
+  &quot;apiVersion&quot;: &quot;1.0&quot;,
+  &quot;capabilities&quot;: [
+    &quot;progress-sync&quot;
+  ],
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [
+      &quot;sync.example.org&quot;
+    ],
+    &quot;secureStorage&quot;: false
+  },
+  &quot;bundle&quot;: {
+    &quot;file&quot;: &quot;plugin.js&quot;,
+    &quot;sha256&quot;: &quot;8581104b0fbd089ee6fe36d934993c6879ac77fc2f9fcd851b46699910322dc7&quot;
+  }
+}</code></pre>
+<p>The sample service needs no sign-in, so the manifest asks for no secure storage. A service that needs a token belongs with the <code>account</code> capability, which owns the sign-in and the storage of the token. <code>src/golpo-grants.d.ts</code> repeats what the manifest grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other.</p>
+<p>Here is the whole plugin. The page runs it on the SDK harness. It calls <code>pullProgress</code> with <code>null</code>. The sample service's answer comes from <code>fixtures/service.json</code>, and the network is never used. The call and its result follow the code:</p>
+<pre tabindex="0"><code class="language-ts">// The worked example of the progress-sync guide: reading positions kept with a sample sync service. Each call makes one
+// request. The service has no sign-in: a service that needs one is the case of the `account` capability.
+import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import type { ProgressEntry, PushProgressResult } from &#39;@golpo/plugin-sdk&#39;;
+
+const BASE_URL = &#39;https://sync.example.org/v1/progress&#39;;
+
+// The JSON the sample service speaks. It counts time in seconds since 1970 and calls a book `book`.
+interface ServiceItem {
+  readonly book: string;
+  readonly seconds: number;
+  readonly done: boolean;
+  readonly at: number;
+}
+
+interface PullAnswer {
+  readonly items: readonly ServiceItem[];
+}
+
+interface PushAnswer {
+  readonly stored: number;
+}
+
+const MAX_POSITION_SECONDS = 31_536_000;
+
+function toServiceItem(entry: ProgressEntry): ServiceItem {
+  return { book: entry.bookId, seconds: entry.positionSeconds, done: entry.finished, at: Math.floor(Date.parse(entry.updatedAt) / 1000) };
+}
+
+// Returns undefined for an item the host would drop anyway. A time that does not parse must never reach
+// `toISOString`, which throws a RangeError, and an exception is a plugin fault.
+function toEntry(item: ServiceItem): ProgressEntry | undefined {
+  const updatedAt = new Date(item.at * 1000);
+  if (typeof item.book !== &#39;string&#39; || item.book === &#39;&#39; || Number.isNaN(updatedAt.getTime())) return undefined;
+  if (!Number.isFinite(item.seconds) || item.seconds &lt; 0 || item.seconds &gt; MAX_POSITION_SECONDS) return undefined;
+  return { bookId: item.book, positionSeconds: item.seconds, finished: item.done, updatedAt: updatedAt.toISOString() };
+}
+
+// A failure is one of the five error codes. The detail goes in the message.
+function fail(status: number, headers: { readonly [name: string]: string }, what: string): never {
+  if (status === 429 || status === 503) {
+    const seconds = Number(headers[&#39;retry-after&#39;]);
+    throw host.PluginError(&#39;rate-limited&#39;, `the sync service is busy (${what})`, { retryAfterSeconds: Number.isFinite(seconds) ? seconds : 60 });
+  }
+  throw host.PluginError(&#39;network&#39;, `the sync service answered ${what} with HTTP ${status}`);
+}
+
+export default definePlugin(
+  {
+    apiVersion: &#39;1.0&#39;,
+    capabilities: [&#39;progress-sync&#39;],
+    permissions: { network: [&#39;sync.example.org&#39;], secureStorage: false },
+  },
+  {
+    async pushProgress(entries): Promise&lt;PushProgressResult&gt; {
+      const response = await host.fetch(BASE_URL, {
+        method: &#39;PUT&#39;,
+        headers: { &#39;content-type&#39;: &#39;application/json&#39; },
+        body: JSON.stringify({ items: entries.map(toServiceItem) }),
+      });
+      if (response.status !== 200) fail(response.status, response.headers, &#39;the push&#39;);
+      const answer = JSON.parse(response.body) as PushAnswer;
+      // The service keeps the newer entry when it already has one. It still counts that entry as stored, so a
+      // batch the service has seen in full is accepted in full. The host offers a partly accepted batch again.
+      return { accepted: Math.max(0, Math.min(entries.length, Math.trunc(answer.stored))) };
+    },
+
+    async pullProgress(since): Promise&lt;ProgressEntry[]&gt; {
+      const response = await host.fetch(since === null ? BASE_URL : `${BASE_URL}?since=${encodeURIComponent(since)}`);
+      if (response.status !== 200) fail(response.status, response.headers, &#39;the pull&#39;);
+      const answer = JSON.parse(response.body) as PullAnswer;
+      return answer.items.flatMap((item) =&gt; toEntry(item) ?? []);
+    },
+  },
+);</code></pre>
+<pre tabindex="0"><code class="language-json">[null]</code></pre>
+<pre tabindex="0"><code class="language-json">[
+  {
+    &quot;bookId&quot;: &quot;dune&quot;,
+    &quot;positionSeconds&quot;: 600,
+    &quot;finished&quot;: false,
+    &quot;updatedAt&quot;: &quot;2025-12-17T19:33:20.000Z&quot;
+  },
+  {
+    &quot;bookId&quot;: &quot;emma&quot;,
+    &quot;positionSeconds&quot;: 40000,
+    &quot;finished&quot;: true,
+    &quot;updatedAt&quot;: &quot;2025-12-30T13:06:40.000Z&quot;
+  }
+]</code></pre>
+<p>The fixture holds a third item with a negative position. The plugin leaves it out. Read the plugin in four parts.</p>
+<p><strong>The mapping.</strong> The service counts time in seconds since 1970 and calls a book <code>book</code>. <code>toServiceItem</code> and <code>toEntry</code> convert both ways. <code>toEntry</code> returns nothing for an item the host would drop anyway. It checks the time before it calls <code>toISOString</code>, because that call throws a <code>RangeError</code> for a bad date, and an exception is a plugin fault.</p>
+<p><strong>The push.</strong> <code>pushProgress</code> sends all entries in one <code>PUT</code> request. The service answers with the number it stored. The plugin returns that number, capped at the number of entries, so the result is always valid. The comment in the code explains why a skipped older entry still counts as stored.</p>
+<p><strong>The pull.</strong> <code>pullProgress</code> asks for everything when <code>since</code> is <code>null</code>, and otherwise passes <code>since</code> in the query, encoded. The sample service returns the items oldest first.</p>
+<p><strong>The failures.</strong> <code>fail</code> turns an answer that is not HTTP 200 into one of the error codes. The next section explains the choices.</p>
+<h3 id="paging-a-large-pull">Paging a large pull</h3>
+<p>The sample service never has more than a few entries. A service with many entries needs a bound. This sample keeps the oldest 1000 entries after <code>since</code>, as the section on the entry-point contract asks:</p>
+<pre tabindex="0"><code class="language-ts">import type { ProgressEntry } from &#39;@golpo/plugin-sdk&#39;;
+
+const MAX_ENTRIES = 1000;
+
+export function oldestFirst(entries: readonly ProgressEntry[]): ProgressEntry[] {
+  const byTime = (a: ProgressEntry, b: ProgressEntry): number =&gt; Date.parse(a.updatedAt) - Date.parse(b.updatedAt);
+  return [...entries].sort(byTime).slice(0, MAX_ENTRIES);
+}</code></pre>
+<p>The host then calls <code>pullProgress</code> again with the latest time it saw, so the rest follows in the next call.</p>
+<h2 id="error-handling">Error handling</h2>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>A progress-sync plugin may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What went wrong</th>
+<th>Throw</th>
+<th>What the sync does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The service answers 429 or 503</td>
+<td><code>rate-limited</code></td>
+<td>Passes <code>retryAfterSeconds</code> from the <code>Retry-After</code> header. The host waits that long, or 60 seconds without a value, and calls nothing meanwhile.</td>
+</tr>
+<tr>
+<td>The service answers another status that is not 200, or an answer you cannot read</td>
+<td><code>network</code></td>
+<td>Puts the status in the message. The host defers the sync and keeps everything pending.</td>
+</tr>
+<tr>
+<td>The service needs a sign-in the user has not made</td>
+<td><code>auth-required</code></td>
+<td>The sync stops with a failure and keeps the pending state. Only a plugin with the <code>account</code> capability can offer a sign-in.</td>
+</tr>
+<tr>
+<td>The service does not know a book</td>
+<td>none</td>
+<td>Do not fail the call. Leave the book out of a pull. In a push, decide whether to count it as accepted.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A request that fails inside <code>host.fetch</code> rejects with a <code>network</code> error that the host made, with a reason such as <code>offline</code> or <code>timeout</code>. Let it pass through. Do not catch it and throw a new one, because the reason is useful to the host.</p>
+<p>An entry that the service does not know must not make the whole call fail. A call that always fails blocks the sync of every other book. If you never count such an entry as accepted, the host offers the same batch at every sync.</p>
+<p>Do not throw <code>plugin-fault</code> or any value that is not a <code>host.PluginError</code>. The host reports both as a fault with the reason <code>exception</code>. A plugin that makes 5 faults within 10 minutes is suspended.</p>
+<p>A reason you set on <code>rate-limited</code> or <code>network</code> is dropped. A retry hint on any code except <code>rate-limited</code> is ignored.</p>
+<p>The <a href="glossary.html#sandbox">sandbox</a> has no timers, and the host does not space your calls. A plugin cannot wait and try again. Send one request per call, as the example does, and let the host decide when to sync again.</p>
+<h2 id="testing-with-the-harness">Testing with the harness</h2>
+<p>The SDK runs your bundle in the same sandbox as the app, with the network replaced by recorded fixtures. Run these commands from the plugin folder:</p>
+<pre tabindex="0"><code class="language-sh">npm run validate
+npm run build
+npm test</code></pre>
+<p><code>npm test</code> runs <code>golpo-plugin test --conformance</code>. It builds the plugin, calls the entry points the way the host does, and judges the answers with the app's own rules. It needs no network. The checks for <code>progress-sync</code> are:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What it holds the plugin to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>progress-sync.entry-points</code></td>
+<td>Both entry points are exported.</td>
+</tr>
+<tr>
+<td><code>progress-sync.result-shape</code></td>
+<td>The push result has an <code>accepted</code> number that is not larger than the entries pushed. Each pulled list passes the app's validators. A rejection fails. Data the app would drop is a warning.</td>
+</tr>
+<tr>
+<td><code>progress-sync.error-taxonomy</code></td>
+<td>Failures are <code>host.PluginError</code> with one of the four codes you may throw. A scenario you list in <code>conformance.json</code> must give the code you expect.</td>
+</tr>
+<tr>
+<td><code>progress-sync.limits</code></td>
+<td>No CPU, time, memory or size limit is hit.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The suite makes three calls on its own. It pushes the entries named in <code>conformance.json</code>, pulls everything with <code>null</code>, and pulls with a <code>since</code> one day before the mock clock. The mock clock starts at 2026-01-01T00:00:00Z. The suite has no check for conflicts, the order of entries or offline behaviour, because the host decides those.</p>
+<p>The checks need sample data. <code>conformance.json</code> beside the manifest holds it: the entries to push and the failures to expect. Without the file the suite pushes one generic entry. The example's file is:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;format&quot;: 1,
+  &quot;progress&quot;: {
+    &quot;entries&quot;: [
+      { &quot;bookId&quot;: &quot;dune&quot;, &quot;positionSeconds&quot;: 1234.5, &quot;finished&quot;: false, &quot;updatedAt&quot;: &quot;2026-01-01T00:00:00.000Z&quot; },
+      { &quot;bookId&quot;: &quot;emma&quot;, &quot;positionSeconds&quot;: 40000, &quot;finished&quot;: true, &quot;updatedAt&quot;: &quot;2025-12-31T12:00:00.000Z&quot; }
+    ]
+  },
+  &quot;errors&quot;: [
+    { &quot;entry&quot;: &quot;pullProgress&quot;, &quot;args&quot;: [&quot;2025-01-01T00:00:00.000Z&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;rate-limited&quot;, &quot;retryAfterSeconds&quot;: 30 } },
+    {
+      &quot;entry&quot;: &quot;pushProgress&quot;,
+      &quot;args&quot;: [[{ &quot;bookId&quot;: &quot;broken&quot;, &quot;positionSeconds&quot;: 1, &quot;finished&quot;: false, &quot;updatedAt&quot;: &quot;2026-01-01T00:00:00.000Z&quot; }]],
+      &quot;expect&quot;: { &quot;code&quot;: &quot;network&quot; }
+    }
+  ]
+}</code></pre>
+<p>Each <code>host.fetch</code> request must have a fixture in <code>fixtures/</code>, or the call fails. The request body of a fixture must match, so the entries in <code>conformance.json</code> need an explicit <code>updatedAt</code>. The file <code>fixtures/service.json</code> answers every request of the conformance file. It includes a 429 with <code>Retry-After: 30</code> for a pull, and a 500 for the push of the book <code>broken</code>.</p>
+<p>The conformance suite judges only the calls that <code>conformance.json</code> and the fixtures reach. Write your own tests for the rest.</p>
+<p>The example has such tests in <code>test/progress-sync.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness and call both entry points with the fixtures. They check the mapping in both directions, the encoded <code>since</code>, the dropped item, the retry hint and the <code>offline</code> failure of <code>host.fetch</code>. Run them with <code>npx vitest run</code>. This repository runs them in <code>npm run test:docs -- guides/progress-sync</code>, together with the samples and the structure check of this page.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension. Use <code>network</code> with the detail in the message.</li>
+<li><strong>Passing a bad date to <code>toISOString</code>.</strong> It throws a <code>RangeError</code>, which is a fault. Check the time first and leave out the item.</li>
+<li><strong>Stamping your own time.</strong> Store and return the <code>updatedAt</code> the host gave you. A time from the service's clock makes old positions look new.</li>
+<li><strong>Returning the newest entries first.</strong> Past 1000 matches, the host keeps the first 1000 and moves on from their latest. Return the oldest first.</li>
+<li><strong>Claiming more than was pushed.</strong> An <code>accepted</code> larger than the number of entries rejects the result as a plugin fault with the reason <code>invalid-output</code>.</li>
+<li><strong>Counting only the entries the service changed.</strong> A batch counted as partly accepted records nothing, and the host offers it again. Count an entry the service already holds in a newer form.</li>
+<li><strong>Failing on an unknown book.</strong> One failing entry blocks the whole batch. Leave it out of a pull, and decide how to count it in a push.</li>
+<li><strong>Treating a 4xx or 5xx as success.</strong> <code>host.fetch</code> resolves for every HTTP answer. Check <code>response.status</code> before you read the body.</li>
+<li><strong>Waiting for a retry.</strong> The sandbox has no timers. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</li>
+<li><strong>Resolving conflicts in the plugin.</strong> The host compares <code>updatedAt</code> itself. The plugin passes data through and keeps the newer entry when the service already has one.</li>
+<li><strong>Forgetting the domain.</strong> A request needs the host in <code>permissions.network</code> and the grant in <code>src/golpo-grants.d.ts</code>. Without them <code>host.fetch</code> fails or does not exist.</li>
+<li><strong>Secrets in messages.</strong> The host hides the secrets it knows. Even so, never put a token or a cookie in an error message or a log.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

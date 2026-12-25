@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="troubleshooting">Troubleshooting</h1>
+<p>This guide helps you find out why a <a href="glossary.html#plugin">plugin</a> fails. It covers the SDK commands, the harness output, the plugin log and every error code. The codes are listed in <a href="../reference/errors.html">the error code reference</a>. Each entry here gives the cause and the fix. The reference gives the full behaviour of each code.</p>
+<h2 id="find-the-problem">Find the problem</h2>
+<p>Start with the symptom. Run the command in the second column first.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>First thing to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate</code> prints problems</td>
+<td>Fix each <code>manifest.</code> code it prints, then run <code>validate</code> again.</td>
+</tr>
+<tr>
+<td><code>build</code> fails</td>
+<td>Run <code>validate</code> first. A bad manifest stops the build.</td>
+</tr>
+<tr>
+<td><code>test --conformance</code> reports a FAIL</td>
+<td>Read the detail under the failed check, then fix the plugin.</td>
+</tr>
+<tr>
+<td><code>verify</code> rejects a package</td>
+<td>Read the <code>package.</code> or <code>manifest.</code> code it prints.</td>
+</tr>
+<tr>
+<td><code>verify</code> says the package is unsigned</td>
+<td>Run <code>sign</code> on the package, or give <code>--allow-unsigned</code> if that is intended.</td>
+</tr>
+<tr>
+<td>The app shows an error</td>
+<td>Find the code in the entries below.</td>
+</tr>
+<tr>
+<td>The plugin stopped working</td>
+<td>Check for <code>plugin-fault</code> entries. Five faults in 10 minutes suspend the plugin.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="debug-in-this-order">Debug in this order</h2>
+<p>Run each step in the plugin folder. Fix the first step that fails before you go on.</p>
+<ol>
+<li>Check the <a href="glossary.html#manifest">manifest</a> with <code>golpo-plugin validate</code>. It prints each problem on its own line.</li>
+<li>Build the bundle with <code>golpo-plugin build</code>. The build runs <code>validate</code> first.</li>
+<li>Test the plugin with <code>golpo-plugin test --conformance</code>. The suite uses your fixtures and no network.</li>
+<li>Make the package with <code>golpo-plugin pack</code>. Then check it with <code>golpo-plugin verify</code>.</li>
+<li>Install the package in the app. Read the message the app shows, and the plugin log.</li>
+</ol>
+<p>The security guide, <code>guides/security.md</code>, explains the <a href="glossary.html#sandbox">sandbox</a> limits behind many <code>plugin-fault</code> reasons.</p>
+<h2 id="read-the-harness-output">Read the harness output</h2>
+<p><code>golpo-plugin test --conformance</code> runs your plugin in the same engine and with the same limits as the app. It prints one line for each check, under the <a href="glossary.html#capability">capability</a> it belongs to. Each line starts with <code>PASS</code>, <code>FAIL</code> or <code>SKIP</code>. A failed check prints its detail lines below it, each starting with <code>-</code>. A warning starts with <code>warning:</code>. Warnings do not fail the run.</p>
+<pre tabindex="0"><code class="language-text">search
+  FAIL  search.result-shape  ...
+        - ...</code></pre>
+<p>The last line is the summary. It says <code>Conformant</code> or <code>Not conformant</code>, and counts the checks.</p>
+<ul>
+<li>Add <code>--json</code> to get the same report as JSON for a tool.</li>
+<li>Add <code>--fixtures &lt;dir&gt;</code> to use another folder of <code>host.fetch</code> answers.</li>
+<li>Exit code 0 means every check passed. Exit code 1 means a check failed. Exit code 2 means the suite could not run, for example because the manifest is invalid.</li>
+</ul>
+<p>The conformance report does not print plugin log entries. Read the log entries in the app, or use the log in your own tests.</p>
+<h2 id="read-hostlog">Read host.log</h2>
+<p>Your plugin writes to its log with <code>host.log.debug</code>, <code>host.log.info</code>, <code>host.log.warn</code> and <code>host.log.error</code>. Each call writes one entry at that level. A string message is kept as it is. Any other message is written as JSON text.</p>
+<ul>
+<li>A message is cut to 2000 characters. The <code>fields</code> object is dropped when it is larger than 4000 characters or is not an object.</li>
+<li>The host redacts registered secrets from every entry. It does this before it saves an entry, and again when it exports the log.</li>
+<li>Use <code>warn</code> for a problem your plugin handled, and <code>error</code> for a failure. Use <code>debug</code> for details while you trace a bug.</li>
+</ul>
+<p>The reference page for <code>host.log</code> lists the signatures and limits.</p>
+<h2 id="the-per-plugin-log-viewer">The per-plugin log viewer</h2>
+<p>Each plugin has a log screen in the app. Open the plugin, then open its log. Today this screen is a placeholder titled &quot;Activity log&quot;. It does not list the entries yet. Until it does, read the codes in the app message and in the entries below. The harness keeps log entries in memory for your tests, and the conformance report does not show them.</p>
+<h2 id="check-the-package-with-validate-and-verify">Check the package with validate and verify</h2>
+<p><code>golpo-plugin validate [path]</code> checks <code>manifest.json</code> only. It takes a plugin folder or a manifest file. It prints each problem as <code>&lt;code&gt;  &lt;field&gt;: &lt;detail&gt;</code>. It exits with 0 when the manifest is valid. It exits with 1 when it has problems, and with 2 on a usage error.</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin validate path/to/plugin</code></pre>
+<pre tabindex="0"><code class="language-text">manifest.missing-field  version: required field is missing
+manifest.invalid-field  id: must be reverse-DNS: lowercase letters, digits and hyphens in dot-separated segments, such as org.example.plugin [Bad Id]</code></pre>
+<p><code>golpo-plugin verify &lt;file.golpo | directory&gt;</code> runs the app's package checks. It checks the files, the hashes and the signature, in the app's order. It prints the codes the app would print. The API version checks of the app are not part of <code>verify</code>. It exits with 0 only when the app would accept the package and the package is signed.</p>
+<pre tabindex="0"><code class="language-text">package.bundle-missing  bundle.js: the bundle named by the manifest is not beside it (run golpo-plugin build)</code></pre>
+<p><code>verify</code> prints the key id of a signed package. It does not print a <a href="glossary.html#trust-level">trust level</a>. The app gives <code>first-party</code> only to keys in its own trust store.</p>
+<h2 id="troubleshooting-table">Troubleshooting table</h2>
+<p>Each code has one table row and one entry below. A run-time code comes from the host when a host call fails. A validation code comes from <code>validate</code>, <code>pack</code>, <code>verify</code> or the app's installer.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Kind</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>auth-required</code></td>
+<td>run-time</td>
+</tr>
+<tr>
+<td><code>not-entitled</code></td>
+<td>run-time</td>
+</tr>
+<tr>
+<td><code>rate-limited</code></td>
+<td>run-time</td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>run-time</td>
+</tr>
+<tr>
+<td><code>plugin-fault</code></td>
+<td>run-time</td>
+</tr>
+<tr>
+<td><code>manifest.malformed</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-encoding</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.duplicate-key</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.missing-field</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-field</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.unknown-capability</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-permission</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.inconsistent-permissions</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-setting</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.unexpected-entry</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.unsafe-path</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.too-large</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.unreadable</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.hash-mismatch</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.hash-missing</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.bad-signature</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.signature-unavailable</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.api-too-new</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.api-unsupported</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.bundle-other-host</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.bundle-path-invalid</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.bundle-missing</code></td>
+<td>validation</td>
+</tr>
+<tr>
+<td><code>package.unpacked-disabled</code></td>
+<td>validation</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="run-time-codes">Run-time codes</h3>
+<h3 id="auth-required"><code>auth-required</code></h3>
+<p>Cause: the account needs the user to sign in. The reason <code>cancelled</code> means the user closed the sign-in sheet. The reason <code>sign-in-unavailable</code> comes from the host, so your plugin cannot change it. This is not a fault.</p>
+<p>Fix: ask the user to sign in again. Check that the plugin declares the <code>account</code> capability, which <code>host.auth.openSignIn</code> needs.</p>
+<h3 id="not-entitled"><code>not-entitled</code></h3>
+<p>Cause: the user does not own the title, or the store no longer lists it. Set the reason <code>not-found</code> when the store no longer lists the title. This is not a fault.</p>
+<p>Fix: check that the store still lists the title. Throw this code only for those cases.</p>
+<h3 id="rate-limited"><code>rate-limited</code></h3>
+<p>Cause: the store is limiting requests. The host waits before it calls the same <a href="glossary.html#entry-point">entry point</a> again. This is not a fault.</p>
+<p>Fix: set <code>retryAfterSeconds</code> to the number of seconds the store asks you to wait. The host rounds it up and caps it at 3600. The host drops a negative or non-finite value.</p>
+<h3 id="network"><code>network</code></h3>
+<p>Cause: the plugin could not reach its service. Reasons such as <code>domain-not-allowed</code>, <code>insecure-scheme</code>, <code>dns-failed</code>, <code>tls-failed</code> and <code>timeout</code> come from the host. This is not a fault.</p>
+<p>Fix: check that the host of the URL is in <code>permissions.network</code> in the manifest. Check that the URL uses HTTPS and that the service is up. The reference lists every reason.</p>
+<h3 id="plugin-fault"><code>plugin-fault</code></h3>
+<p>Cause: the plugin broke the contract or a sandbox limit. The reason tells you which. For example, <code>invalid-output</code> means the host refused a result. <code>invalid-descriptor</code> means the host refused a download or text <a href="glossary.html#descriptor">descriptor</a>. <code>cpu-limit</code> and <code>memory-limit</code> mean the call used too much. <code>exception</code> means a thrown value that is not a <code>host.PluginError</code>.</p>
+<p>Fix: read the reason, then fix the code it points to. Five faults within 10 minutes suspend the plugin.</p>
+<h3 id="manifest-codes">Manifest codes</h3>
+<h3 id="manifestmalformed"><code>manifest.malformed</code></h3>
+<p>Cause: the JSON has a syntax error, or the top level is not one object.</p>
+<p>Fix: open <code>manifest.json</code> in an editor that checks JSON. Fix the syntax error that <code>validate</code> names.</p>
+<h3 id="manifestinvalid-encoding"><code>manifest.invalid-encoding</code></h3>
+<p>Cause: the file is not valid UTF-8 text, or it starts with a byte order mark.</p>
+<p>Fix: save <code>manifest.json</code> as UTF-8 without a byte order mark.</p>
+<h3 id="manifestduplicate-key"><code>manifest.duplicate-key</code></h3>
+<p>Cause: one object in the manifest has the same key twice. The app refuses this, because two readers could pick different values.</p>
+<p>Fix: remove the repeated key that <code>validate</code> names, and keep one value.</p>
+<h3 id="manifestmissing-field"><code>manifest.missing-field</code></h3>
+<p>Cause: a required field is missing. <code>validate</code> names the field.</p>
+<p>Fix: add the field. The reference for the manifest lists the required fields.</p>
+<h3 id="manifestinvalid-field"><code>manifest.invalid-field</code></h3>
+<p>Cause: a field is present, but its value is not valid. The value may have the wrong type, a bad format, or a value out of range.</p>
+<p>Fix: change the field to a valid value. The detail text says what is wrong.</p>
+<h3 id="manifestunknown-capability"><code>manifest.unknown-capability</code></h3>
+<p>Cause: the manifest declares a capability that <a href="glossary.html#host-api">host API</a> 1.1 does not have.</p>
+<p>Fix: use one of <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code> or <code>texts</code>. Check the spelling.</p>
+<h3 id="manifestinvalid-permission"><code>manifest.invalid-permission</code></h3>
+<p>Cause: a network entry is not allowed. <code>validate</code> names the entry and a problem, such as <code>ip-literal</code>, <code>public-suffix</code> or <code>single-label</code>. The reference lists every problem.</p>
+<p>Fix: declare a host name such as <code>books.example.org</code>, or a wildcard such as <code>*.example.org</code> that is not a public suffix. Do not use an IP address, a URL, a port or a path.</p>
+<h3 id="manifestinconsistent-permissions"><code>manifest.inconsistent-permissions</code></h3>
+<p>Cause: the permissions do not match the capabilities. For example, only a plugin with the <code>account</code> capability may declare sign-in hosts.</p>
+<p>Fix: add the missing capability or permission, or remove the one that does not belong.</p>
+<h3 id="manifestinvalid-setting"><code>manifest.invalid-setting</code></h3>
+<p>Cause: a setting in the manifest is not valid. It may have a bad key, or the manifest may declare more settings than are allowed.</p>
+<p>Fix: fix the setting that <code>validate</code> names, or remove it.</p>
+<h3 id="package-codes">Package codes</h3>
+<h3 id="packageunexpected-entry"><code>package.unexpected-entry</code></h3>
+<p>Cause: the package holds a file that a plugin package may not hold, or too many entries. A package holds only the manifest, the bundle, the icon and the signature.</p>
+<p>Fix: run <code>golpo-plugin pack</code> again. Do not add files to the archive by hand.</p>
+<h3 id="packageunsafe-path"><code>package.unsafe-path</code></h3>
+<p>Cause: a file path leaves the plugin folder, is absolute, or is a symbolic link.</p>
+<p>Fix: keep every file inside the plugin folder. Replace the symbolic link with the real file.</p>
+<h3 id="packagetoo-large"><code>package.too-large</code></h3>
+<p>Cause: the package, one of its files, or the files together are larger than the limits allow.</p>
+<p>Fix: make the bundle smaller by removing unused code. Shrink the icon. Build and pack again.</p>
+<h3 id="packageunreadable"><code>package.unreadable</code></h3>
+<p>Cause: the file or folder does not exist, is not a plugin package, is damaged, or cannot be read.</p>
+<p>Fix: check the path and the file permissions. Pack the plugin again if the package is damaged. Download it again if it came from somewhere else.</p>
+<h3 id="packagehash-mismatch"><code>package.hash-mismatch</code></h3>
+<p>Cause: the bundle or the icon does not match the SHA-256 hash in the manifest. The file changed after the hash was written.</p>
+<p>Fix: run <code>golpo-plugin build</code> to write the bundle hash again. For the icon, correct <code>icon.sha256</code>, or remove it. Then pack and sign the plugin again.</p>
+<h3 id="packagehash-missing"><code>package.hash-missing</code></h3>
+<p>Cause: the manifest does not give the SHA-256 hash of the bundle, or of the icon. The app cannot check the file without it.</p>
+<p>Fix: run <code>golpo-plugin build</code>. <code>golpo-plugin pack</code> fills in a missing icon hash.</p>
+<h3 id="packagebad-signature"><code>package.bad-signature</code></h3>
+<p>Cause: the signature is malformed, does not verify for the key in the manifest, or the key id is not well formed. The package may have changed after it was signed.</p>
+<p>Fix: sign the package again after your last change. Use <code>golpo-plugin pack --sign</code> or <code>golpo-plugin sign</code>. Check that <code>keyId</code> in the manifest is the id of that key.</p>
+<h3 id="packagesignature-unavailable"><code>package.signature-unavailable</code></h3>
+<p>Cause: the app could not check the signature right now. For example, it could not get the signing keys. The package is not wrong.</p>
+<p>Fix: try again later, when the device is online.</p>
+<h3 id="packageapi-too-new"><code>package.api-too-new</code></h3>
+<p>Cause: the manifest asks for a host API version that this host or tool does not support.</p>
+<p>Fix: update the SDK or the app. Or set <code>apiVersion</code> to a version the host supports.</p>
+<h3 id="packageapi-unsupported"><code>package.api-unsupported</code></h3>
+<p>Cause: the manifest asks for a host API major version that the host no longer supports.</p>
+<p>Fix: port the plugin to the current host API, and set <code>apiVersion</code> to the current version.</p>
+<h3 id="packagebundle-other-host"><code>package.bundle-other-host</code></h3>
+<p>Cause: the manifest points the bundle at a URL on another site. A plugin must ship its code in the package.</p>
+<p>Fix: set the bundle <code>file</code> to the name of a file in the package. Then run <code>golpo-plugin build</code>.</p>
+<h3 id="packagebundle-path-invalid"><code>package.bundle-path-invalid</code></h3>
+<p>Cause: the manifest names the bundle file in a way that is not allowed. The name may hold a folder, leave the package, or use an unsupported name.</p>
+<p>Fix: use a plain file name with no folder, such as <code>bundle.js</code>.</p>
+<h3 id="packagebundle-missing"><code>package.bundle-missing</code></h3>
+<p>Cause: the bundle file that the manifest names is not beside the manifest.</p>
+<p>Fix: run <code>golpo-plugin build</code>, then check that the manifest names the file the build wrote.</p>
+<h3 id="packageunpacked-disabled"><code>package.unpacked-disabled</code></h3>
+<p>Cause: the app was asked to install an unpacked plugin from a link. This version of the app does not allow it.</p>
+<p>Fix: install the plugin from a packed <code>.golpo</code> file, which <code>golpo-plugin pack</code> makes.</p>
+<h2 id="faq">FAQ</h2>
+<h3 id="why-does-validate-pass-but-the-app-rejects-my-plugin">Why does validate pass, but the app rejects my plugin?</h3>
+<p><code>validate</code> checks only <code>manifest.json</code>. The app also checks the bundle, the icon, the hashes and the signature. Run <code>golpo-plugin verify</code> on the package to see the app's checks.</p>
+<h3 id="why-is-my-plugin-shown-as-unverified">Why is my plugin shown as unverified?</h3>
+<p>Only a key in the app's trust store makes a plugin <code>first-party</code>, and you cannot add a key there. Your plugin is <code>unverified</code> either way. Sign it anyway, because the app pins the key. Then only you can update the plugin.</p>
+<h3 id="does-pack-warn-about-an-unsigned-plugin">Does <code>pack</code> warn about an unsigned plugin?</h3>
+<p>Yes. <code>pack</code> writes an unsigned package and prints a warning. Give <code>--allow-unsigned</code> when an unsigned package is what you want. The warning goes away.</p>
+<h3 id="why-does-sign-refuse-my-key-file">Why does <code>sign</code> refuse my key file?</h3>
+<p>The key file can be read or written by other users. <code>sign</code> prints the <code>chmod 600</code> command that fixes it. It never prints key material.</p>
+<h3 id="what-does-golpo-plugin-test-run">What does <code>golpo-plugin test</code> run?</h3>
+<p><code>golpo-plugin test</code> runs the conformance suite, the only suite there is. <code>golpo-plugin test --conformance</code> does the same.</p>
+<h3 id="why-does-the-conformance-suite-ask-for-a-fixture">Why does the conformance suite ask for a fixture?</h3>
+<p>The suite never uses the network. Each <code>host.fetch</code> request must have a fixture in the <code>fixtures/</code> folder. A request with no fixture rejects the call with <code>plugin-fault</code> and the reason <code>no-fixture</code>.</p>
+<h3 id="does-a-reason-that-my-plugin-sets-always-reach-the-app">Does a reason that my plugin sets always reach the app?</h3>
+<p>No. The host keeps only some reasons that a plugin sets. It drops the others. The reference lists which reasons a plugin may set for each code.</p>
+<h3 id="does-rate-limited-count-toward-suspension">Does <code>rate-limited</code> count toward suspension?</h3>
+<p>No. Only <code>plugin-fault</code> counts toward suspension. The host suspends a plugin after five faults in 10 minutes.</p>
+<h3 id="why-did-build-keep-my-signature-and-warn-me">Why did <code>build</code> keep my signature and warn me?</h3>
+<p>A signature file sat beside the manifest, and the bundle hash changed. The build keeps the file and warns that it is stale. Run <code>golpo-plugin sign</code> again.</p>
+<h3 id="where-can-i-read-more">Where can I read more?</h3>
+<p>The error code reference lists each code and the host behaviour. The security guide is at <code>guides/security.md</code>. The publishing guide is at <code>guides/publishing.md</code>.</p>
+</main>
+</div>
+</body>
+</html>

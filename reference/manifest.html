@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manifest reference | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../guides/account.html">Account guide</a></li>
+      <li><a href="../guides/combined.html">Combined capabilities guide</a></li>
+      <li><a href="../guides/getting-started.html">Getting started</a></li>
+      <li><a href="../guides/glossary.html">Glossary</a></li>
+      <li><a href="../guides/metadata.html">Metadata guide</a></li>
+      <li><a href="../guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="../guides/publishing.html">Publishing a plugin</a></li>
+      <li><a href="../guides/search.html">Search guide</a></li>
+      <li><a href="../guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="../guides/source.html">Source guide</a></li>
+      <li><a href="../guides/texts.html">Texts guide</a></li>
+      <li><a href="../guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="entry-points.html">Entry points reference</a></li>
+      <li><a href="errors.html">Error code reference</a></li>
+      <li><a href="host-api.html">Host API reference</a></li>
+      <li><a href="limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="manifest.html" aria-current="page">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="manifest-reference">Manifest reference</h1>
+<blockquote>
+<p>This page is generated from <code>packages/plugin_sdk/schema/manifest.schema.json</code> by <code>npm run docs:gen:manifest</code>. Do not edit it by hand: change the source and run the command again.</p>
+</blockquote>
+<p>The <code>manifest.json</code> of a plugin package. A JSON <code>null</code> counts as absent for every optional member. Members this version does not know are ignored. This page lists every member of the manifest, one table for each object. Limits come from <code>policy/limits.json</code>, the file that the app and this SDK share. <code>golpo-plugin validate</code> applies the same rules and reports each failure with an error code from the <a href="errors.html">error reference</a>.</p>
+<p>The schema is <code>schema/manifest.schema.json</code> in the SDK package. It is JSON Schema 2020-12. A shared test runs the manifest test vectors through it and through the validator, so the two cannot differ except in the rules listed under &quot;Rules the schema cannot check&quot;.</p>
+<h2 id="top-level-members">Top-level members</h2>
+<p>The members of <code>manifest.json</code> itself.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and rules</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>yes</td>
+<td>3 to 100 characters; matches <code>^(?!.*\.setting$)[a-z][a-z0-9]*(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$</code></td>
+<td>The reverse-DNS name that identifies the plugin, such as <code>org.example.catalog</code>. Use lowercase letters, digits and single hyphens in dot-separated segments. Use at least two segments. The last segment must not be <code>setting</code>, because secret-setting names in the keychain would overlap. Never change it between versions.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>yes</td>
+<td>at most 40 characters; matches <code>^(?=[\s\S]*\S)[^\u0000-\u001f\u007f-\u009f]+$</code></td>
+<td>The name the app shows for the plugin. It must not be blank and must not contain control characters.</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>string</td>
+<td>yes</td>
+<td>matches <code>^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$</code></td>
+<td>The version of the plugin, as a semantic version such as <code>1.2.0</code>. Each number must fit in a signed 64-bit integer, which the schema cannot check.</td>
+</tr>
+<tr>
+<td><code>author</code></td>
+<td>object</td>
+<td>yes</td>
+<td>none</td>
+<td>Who wrote the plugin.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>string</td>
+<td>yes</td>
+<td>at most 300 characters; matches <code>^[^\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f-\u009f]*$</code></td>
+<td>A short text that tells the user what the plugin does. It may be empty. Line breaks are allowed, other control characters are not.</td>
+</tr>
+<tr>
+<td><code>apiVersion</code></td>
+<td>string</td>
+<td>yes</td>
+<td>matches <code>^(0|[1-9]\d*)\.(0|[1-9]\d*)$</code></td>
+<td>The host API version the plugin targets, as <code>major.minor</code>, such as <code>1.0</code>. The host runs a plugin only when it has the same major version and at least the same minor version.</td>
+</tr>
+<tr>
+<td><code>capabilities</code></td>
+<td>array of string</td>
+<td>yes</td>
+<td>at least 1 item; items are unique; each item is one of <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code>, <code>texts</code></td>
+<td>What the plugin can do. Each capability needs the entry points that the host API lists for it. List each capability once. The <code>texts</code> capability needs <code>searchTexts</code> and <code>getTextDownload</code>: it finds ebooks and plain texts and describes one file to download, and the plugin never writes files.</td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td>object</td>
+<td>yes</td>
+<td>none</td>
+<td>What the plugin asks the user to allow.</td>
+</tr>
+<tr>
+<td><code>settings</code></td>
+<td>array of object</td>
+<td>no</td>
+<td>at most 30 items; <code>null</code> counts as absent</td>
+<td>The settings the user can change for this plugin. Keys must be unique. A missing list means no settings.</td>
+</tr>
+<tr>
+<td><code>bundle</code></td>
+<td>object</td>
+<td>yes</td>
+<td>none</td>
+<td>The plugin code, a single JavaScript file in the package.</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td>object</td>
+<td>no</td>
+<td><code>null</code> counts as absent</td>
+<td>The optional icon file in the package.</td>
+</tr>
+<tr>
+<td><code>keyId</code></td>
+<td>string</td>
+<td>no</td>
+<td><code>null</code> counts as absent</td>
+<td>The identifier of the key that signs the package. The package check, not the manifest check, verifies it.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="author"><code>author</code></h2>
+<p>The object <code>author</code> has these members.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and rules</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>author.name</code></td>
+<td>string</td>
+<td>yes</td>
+<td>at most 100 characters; matches <code>^(?=[\s\S]*\S)[^\u0000-\u001f\u007f-\u009f]+$</code></td>
+<td>The author's name. It must not be blank and must not contain control characters.</td>
+</tr>
+<tr>
+<td><code>author.url</code></td>
+<td>string</td>
+<td>no</td>
+<td><code>null</code> counts as absent</td>
+<td>A web page of the author. The host does not check its form.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="permissions"><code>permissions</code></h2>
+<p>The object <code>permissions</code> has these members.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and rules</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>permissions.network</code></td>
+<td>array of string</td>
+<td>yes</td>
+<td>at most 64 items</td>
+<td>The host names the plugin may reach. Each entry is an exact host or a single-level wildcard such as <code>*.example.org</code>. An empty list means no network access. The schema does not check the entry grammar.</td>
+</tr>
+<tr>
+<td><code>permissions.signIn</code></td>
+<td>array of string</td>
+<td>no</td>
+<td>at most 64 items; <code>null</code> counts as absent</td>
+<td>The hosts where the user may type the store's password. Each entry is one exact host that a network entry matches. Required, and not empty, with the <code>account</code> capability. Absent without it.</td>
+</tr>
+<tr>
+<td><code>permissions.secureStorage</code></td>
+<td>boolean</td>
+<td>yes</td>
+<td>none</td>
+<td>Whether the plugin may use <code>host.secureStorage</code>. It must be <code>true</code> with the <code>account</code> capability.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="settings"><code>settings[]</code></h2>
+<p>Each item of <code>settings</code> is an object with these members. The table names each field with its path.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and rules</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>settings[].key</code></td>
+<td>string</td>
+<td>yes</td>
+<td>at most 40 characters; matches <code>^[A-Za-z][A-Za-z0-9_]*$</code></td>
+<td>The name the plugin reads the setting by. Start with a letter, then use letters, digits and underscores.</td>
+</tr>
+<tr>
+<td><code>settings[].label</code></td>
+<td>string</td>
+<td>yes</td>
+<td>at most 40 characters; matches <code>^(?=[\s\S]*\S)[^\u0000-\u001f\u007f-\u009f]+$</code></td>
+<td>The text the app shows for the setting. It must not be blank and must not contain control characters.</td>
+</tr>
+<tr>
+<td><code>settings[].type</code></td>
+<td>string</td>
+<td>yes</td>
+<td>one of <code>string</code>, <code>boolean</code>, <code>enum</code>, <code>integer</code>, <code>secret</code></td>
+<td>The kind of value. A <code>secret</code> holds a key the user types, such as a provider API key; it needs <code>apiVersion</code> 1.1 or later and the default <code>&quot;&quot;</code>. A password the user signs in with uses sign-in, so there is no <code>password</code> type.</td>
+</tr>
+<tr>
+<td><code>settings[].default</code></td>
+<td>any value</td>
+<td>yes</td>
+<td>when <code>type</code> is <code>string</code>: at most 500 characters; when <code>type</code> is <code>secret</code>: must be <code>&quot;&quot;</code>; when <code>type</code> is <code>integer</code>: -9007199254740991 to 9007199254740991</td>
+<td>The value before the user changes it. Its form must match <code>type</code>. For <code>enum</code> it must be one of the option values, which the schema cannot check.</td>
+</tr>
+<tr>
+<td><code>settings[].options</code></td>
+<td>array of object</td>
+<td>when <code>type</code> is <code>enum</code></td>
+<td>when <code>type</code> is <code>enum</code>: 1 to 50 items; each item is described under its own heading</td>
+<td>The choices of an <code>enum</code> setting. Required, and not empty, for that type. The other types ignore it.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="settingsoptions"><code>settings[].options[]</code></h2>
+<p>Each item of <code>options</code> is an object with these members. The table names each field with its path.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and rules</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>settings[].options[].value</code></td>
+<td>string</td>
+<td>yes</td>
+<td>1 to 100 characters</td>
+<td>The text stored when the user picks the choice. Values must be unique within the setting.</td>
+</tr>
+<tr>
+<td><code>settings[].options[].label</code></td>
+<td>string</td>
+<td>yes</td>
+<td>at most 40 characters; matches <code>^(?=[\s\S]*\S)[^\u0000-\u001f\u007f-\u009f]+$</code></td>
+<td>The text the app shows for the choice. It must not be blank and must not contain control characters.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="bundle"><code>bundle</code></h2>
+<p>The object <code>bundle</code> has these members.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and rules</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bundle.file</code></td>
+<td>string</td>
+<td>yes</td>
+<td>none</td>
+<td>The path of the file inside the package.</td>
+</tr>
+<tr>
+<td><code>bundle.sha256</code></td>
+<td>string</td>
+<td>yes</td>
+<td>none</td>
+<td>The SHA-256 hash of the file, as lowercase hexadecimal. The package check compares it, the manifest check does not.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="icon"><code>icon</code></h2>
+<p>The object <code>icon</code> has these members.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Limits and rules</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>icon.file</code></td>
+<td>string</td>
+<td>yes</td>
+<td>none</td>
+<td>The path of the file inside the package.</td>
+</tr>
+<tr>
+<td><code>icon.sha256</code></td>
+<td>string</td>
+<td>yes</td>
+<td>none</td>
+<td>The SHA-256 hash of the file, as lowercase hexadecimal. The package check compares it, the manifest check does not.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="rules-across-members">Rules across members</h2>
+<p>These rules look at more than one member of the manifest.</p>
+<ul>
+<li>A plugin with the <code>account</code> capability must set <code>permissions.secureStorage</code> to <code>true</code>.</li>
+<li>A plugin with the <code>account</code> capability must list at least one sign-in host. A plugin without it must not declare <code>permissions.signIn</code>, not even an empty list.</li>
+</ul>
+<h2 id="rules-the-schema-cannot-check">Rules the schema cannot check</h2>
+<p>The validator enforces these rules, and a schema cannot express them. The shared test vectors cover each one.</p>
+<ul>
+<li>The grammar of a <code>permissions.network</code> entry: public suffixes, IP addresses, schemes, ports, escapes and duplicates after normalisation. See <a href="limits.html">Limits, permissions and trust levels</a>.</li>
+<li>That each <code>permissions.signIn</code> entry is one exact host, that a <code>permissions.network</code> entry matches it, and that no entry repeats.</li>
+<li>That setting keys are unique, that option values are unique within a setting, and that the default of an <code>enum</code> setting is one of its option values.</li>
+<li>That each number of <code>version</code> fits in a signed 64-bit integer.</li>
+<li>That an <code>integer</code> default is written without a fraction or exponent.</li>
+<li>The strict reading of the file: size, UTF-8 without a byte order mark, no duplicate keys and bounded depth.</li>
+<li>The hash of each file: the package check compares it, the manifest check does not.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

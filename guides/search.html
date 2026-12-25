@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search guide | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html" aria-current="page">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="search-guide">Search guide</h1>
+<p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>search</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs two <a href="glossary.html#entry-point">entry points</a>: <code>search</code> and <code>getDetails</code>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. It builds one small plugin, included from <code>examples/search/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/host-api.html">host-api.md</a>.</p>
+<h2 id="when-to-use-search">When to use search</h2>
+<p>Use <code>search</code> when your plugin lets the user find titles in a catalogue. The catalogue can be a store, a library or a public feed.</p>
+<p>The host calls <code>search</code> when the user types a query. It shows the items you return as a list. The host calls <code>getDetails</code> when the user opens one item, to show the description, the chapters and more.</p>
+<p><code>search</code> only lists titles. It gives no file. To let the host download a title, the plugin also needs the <code>source</code> capability, which has its own entry point.</p>
+<p>A plugin that declares <code>search</code> must export both entry points. The types and the conformance suite refuse a plugin that leaves one out.</p>
+<h2 id="entry-point-contract">Entry-point contract</h2>
+<p>Both entry points are exported async functions. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<h3 id="searchquery-page"><code>search(query, page)</code></h3>
+<p>The host sends these arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query.text</code></td>
+<td>string</td>
+<td>The words to search for. At most 256 characters. It can be empty, so handle that.</td>
+</tr>
+<tr>
+<td><code>query.author</code></td>
+<td>string, optional</td>
+<td>The author the user filled in. Left out when the user left it empty.</td>
+</tr>
+<tr>
+<td><code>query.narrator</code></td>
+<td>string, optional</td>
+<td>The narrator the user filled in. Left out when the user left it empty.</td>
+</tr>
+<tr>
+<td><code>page</code></td>
+<td>string or <code>null</code></td>
+<td><code>null</code> for the first page. Otherwise the <code>nextPage</code> you returned for the previous page.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Every query string is at most 256 characters, has no control characters or line breaks, and has no space at either end. A query that breaks this rule never reaches your plugin.</p>
+<p>You return a search page:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>items</code></td>
+<td>list of items</td>
+<td>Required. The host keeps the first 100 valid items. A missing or non-list <code>items</code> rejects the whole result.</td>
+</tr>
+<tr>
+<td><code>nextPage</code></td>
+<td>string, optional</td>
+<td>An opaque token of 1 to 512 characters. Leave it out on the last page. An invalid token is dropped and paging ends.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each item has these fields:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>Required. Opaque, 1 to 256 characters. The same title must always have the same id. A repeated id drops the later item.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>string</td>
+<td>Required. At most 300 characters.</td>
+</tr>
+<tr>
+<td><code>authors</code></td>
+<td>list of strings</td>
+<td>Required. At most 20 names of at most 200 characters.</td>
+</tr>
+<tr>
+<td><code>narrators</code></td>
+<td>list of strings</td>
+<td>Optional. The same rules as <code>authors</code>.</td>
+</tr>
+<tr>
+<td><code>durationSeconds</code></td>
+<td>integer</td>
+<td>Optional. From 0 to 31536000.</td>
+</tr>
+<tr>
+<td><code>coverUrl</code></td>
+<td>string</td>
+<td>Optional. HTTPS, printable ASCII, at most 2048 characters, no user name or password, default port.</td>
+</tr>
+<tr>
+<td><code>availability</code></td>
+<td>see below</td>
+<td>Required. What the title costs the user.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>availability</code> is <code>'free'</code>, <code>'owned'</code>, or <code>{ credits: n }</code> where <code>n</code> is a whole number from 1 to 1000. A <a href="glossary.html#credit">credit</a> is the unit that a title can cost. A price in money is not supported: an object with a <code>price</code> key drops the item.</p>
+<p>The host drops an item that has a bad required field. It logs one warning for the whole page, and it does not count as a fault. A bad optional field is dropped alone, and the item stays. The <code>null</code> value counts as a field that is left out.</p>
+<h3 id="getdetailsid"><code>getDetails(id)</code></h3>
+<p>The host sends the <code>id</code> of an item from one of your search pages. You return the item fields from the table above, with an <code>id</code> equal to the one you were asked for. A different <code>id</code> rejects the whole result with <code>id-mismatch</code>. The host counts a rejected result as a plugin fault.</p>
+<p>These optional fields come on top of the item fields. A bad value drops that field alone:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td>string</td>
+<td>At most 10000 characters.</td>
+</tr>
+<tr>
+<td><code>publisher</code></td>
+<td>string</td>
+<td>At most 200 characters.</td>
+</tr>
+<tr>
+<td><code>releaseDate</code></td>
+<td>string</td>
+<td><code>YYYY</code>, <code>YYYY-MM</code> or <code>YYYY-MM-DD</code>.</td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td>string</td>
+<td>A canonical BCP 47 tag, such as <code>en</code>. At most 35 characters.</td>
+</tr>
+<tr>
+<td><code>series</code></td>
+<td>object</td>
+<td><code>name</code> (required, at most 200 characters) and <code>position</code> (optional, from 0 to 100000).</td>
+</tr>
+<tr>
+<td><code>chapters</code></td>
+<td>list</td>
+<td>At most 1000 entries. Each has a <code>title</code> and an optional <code>durationSeconds</code>. One bad chapter drops the whole list.</td>
+</tr>
+<tr>
+<td><code>sampleUrl</code></td>
+<td>string</td>
+<td>An audio sample. HTTPS, and its host must match <code>permissions.network</code>.</td>
+</tr>
+<tr>
+<td><code>sizeBytes</code></td>
+<td>integer</td>
+<td>The total size of the download in bytes. Leave it out when you do not know it.</td>
+</tr>
+<tr>
+<td><code>acquireMethods</code></td>
+<td>list of strings</td>
+<td><code>free</code> or <code>credit</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>When the store no longer lists the id, throw <code>not-entitled</code> with the reason <code>not-found</code>. See the section on error handling.</p>
+<h2 id="worked-example">Worked example</h2>
+<p>The example plugin searches a sample store at <code>books.example.org</code>. It lives in <code>examples/search/</code> and has its own manifest, fixtures, conformance file and tests:</p>
+<pre tabindex="0"><code class="language-text">examples/search/
+  manifest.json
+  package.json
+  tsconfig.json
+  conformance.json
+  fixtures/store.json
+  src/index.ts
+  src/golpo-grants.d.ts
+  test/search.test.ts</code></pre>
+<p>The manifest declares the capability and the one network domain the plugin may reach:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;id&quot;: &quot;org.example.booksearch&quot;,
+  &quot;name&quot;: &quot;Example Book Search&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;author&quot;: {
+    &quot;name&quot;: &quot;Your Name&quot;
+  },
+  &quot;description&quot;: &quot;The worked example of the search guide: a small search plugin for a sample store.&quot;,
+  &quot;apiVersion&quot;: &quot;1.0&quot;,
+  &quot;capabilities&quot;: [
+    &quot;search&quot;
+  ],
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [
+      &quot;books.example.org&quot;
+    ],
+    &quot;secureStorage&quot;: false
+  },
+  &quot;bundle&quot;: {
+    &quot;file&quot;: &quot;plugin.js&quot;,
+    &quot;sha256&quot;: &quot;&quot;
+  }
+}</code></pre>
+<p><code>src/golpo-grants.d.ts</code> repeats what the manifest grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the whole plugin. The page runs it on the SDK harness. It calls <code>search</code> for the query <code>dune</code> on the first page. The sample store's answer comes from <code>fixtures/store.json</code>, and the network is never used. The call and its result follow the code:</p>
+<pre tabindex="0"><code class="language-ts">// The worked example of the search guide: a search plugin for a sample store. It makes one request per call.
+import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import type { BookDetails, BookItem, SearchPage } from &#39;@golpo/plugin-sdk&#39;;
+
+const BASE_URL = &#39;https://books.example.org&#39;;
+
+// The JSON the sample store answers with.
+interface StoreBook {
+  readonly id: string;
+  readonly title: string;
+  readonly authors: readonly string[];
+  readonly narrators?: readonly string[];
+  readonly seconds?: number;
+  readonly cover?: string;
+  readonly credits?: number;
+  readonly description?: string;
+  readonly language?: string;
+  readonly published?: string;
+}
+
+interface SearchAnswer {
+  readonly results: readonly StoreBook[];
+  readonly next?: number;
+}
+
+function toItem(book: StoreBook): BookItem {
+  return {
+    id: book.id,
+    title: book.title,
+    authors: [...book.authors],
+    narrators: book.narrators ?? null,
+    durationSeconds: book.seconds ?? null,
+    coverUrl: book.cover ?? null,
+    availability: book.credits === undefined ? &#39;free&#39; : { credits: book.credits },
+  };
+}
+
+// The plugin reads the body as text and parses it after the status check: an error page that is not JSON must not
+// turn into a `network` error with reason `invalid-json` before the plugin can look at the status.
+
+// The page token is the store&#39;s page number. The host sends back only tokens this plugin made.
+const TOKEN = /^[1-9][0-9]{0,3}$/;
+
+// A failure is one of the five error codes. The detail goes in the message.
+function fail(status: number, headers: { readonly [name: string]: string }, what: string): never {
+  if (status === 429 || status === 503) {
+    const seconds = Number(headers[&#39;retry-after&#39;]);
+    throw host.PluginError(&#39;rate-limited&#39;, `the store is busy (${what})`, { retryAfterSeconds: Number.isFinite(seconds) ? seconds : 60 });
+  }
+  throw host.PluginError(&#39;network&#39;, `the store answered ${what} with HTTP ${status}`);
+}
+
+export default definePlugin(
+  {
+    apiVersion: &#39;1.0&#39;,
+    capabilities: [&#39;search&#39;],
+    permissions: { network: [&#39;books.example.org&#39;], secureStorage: false },
+  },
+  {
+    async search(query, page): Promise&lt;SearchPage&gt; {
+      if (page !== null &amp;&amp; !TOKEN.test(page)) throw host.PluginError(&#39;network&#39;, &#39;unknown page token&#39;);
+      let url = `${BASE_URL}/search?q=${encodeURIComponent(query.text)}&amp;page=${page ?? &#39;1&#39;}`;
+      if (query.author !== undefined) url += `&amp;author=${encodeURIComponent(query.author)}`;
+      const response = await host.fetch(url);
+      if (response.status !== 200) fail(response.status, response.headers, &#39;search&#39;);
+      const answer = JSON.parse(response.body) as SearchAnswer;
+      const items = answer.results.map(toItem);
+      return answer.next === undefined ? { items } : { items, nextPage: String(answer.next) };
+    },
+
+    async getDetails(id): Promise&lt;BookDetails&gt; {
+      const response = await host.fetch(`${BASE_URL}/books/${encodeURIComponent(id)}`);
+      if (response.status === 404) throw host.PluginError(&#39;not-entitled&#39;, &#39;the store no longer lists this book&#39;, { reason: &#39;not-found&#39; });
+      if (response.status !== 200) fail(response.status, response.headers, &#39;details&#39;);
+      const book = JSON.parse(response.body) as StoreBook;
+      return { ...toItem(book), id, description: book.description ?? null, language: book.language ?? null, releaseDate: book.published ?? null };
+    },
+  },
+);</code></pre>
+<pre tabindex="0"><code class="language-json">[{ &quot;text&quot;: &quot;dune&quot; }, null]</code></pre>
+<pre tabindex="0"><code class="language-json">{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;dune&quot;,
+      &quot;title&quot;: &quot;Dune&quot;,
+      &quot;authors&quot;: [&quot;Frank Herbert&quot;],
+      &quot;narrators&quot;: [&quot;Scott Brick&quot;, &quot;Orlagh Cassidy&quot;],
+      &quot;durationSeconds&quot;: 78900,
+      &quot;coverUrl&quot;: &quot;https://covers.example.org/dune.jpg&quot;,
+      &quot;availability&quot;: &quot;free&quot;
+    },
+    {
+      &quot;id&quot;: &quot;dune-messiah&quot;,
+      &quot;title&quot;: &quot;Dune Messiah&quot;,
+      &quot;authors&quot;: [&quot;Frank Herbert&quot;],
+      &quot;narrators&quot;: null,
+      &quot;durationSeconds&quot;: 40000,
+      &quot;coverUrl&quot;: null,
+      &quot;availability&quot;: { &quot;credits&quot;: 2 }
+    }
+  ],
+  &quot;nextPage&quot;: &quot;2&quot;
+}</code></pre>
+<p>Read the plugin in four parts.</p>
+<p><strong>The mapping.</strong> <code>toItem</code> turns a store book into an item. The store gives no price, so a book is <code>free</code>. A book with <code>credits</code> has that availability. Fields the store does not give become <code>null</code>, which the host treats as left out.</p>
+<p><strong>Paging.</strong> The store numbers its pages, so the page number is the token. The store says <code>next</code> when another page exists, and the plugin returns it as <code>nextPage</code>. On the last page the plugin leaves <code>nextPage</code> out. The plugin checks a token before it uses it in a URL, and refuses one it did not make.</p>
+<p><strong>The request.</strong> <code>host.fetch</code> exists because the manifest lists a network domain. A request to any other domain fails. The plugin reads the body as text and parses it after it checks the status. The section on common mistakes says why.</p>
+<p><strong>The failures.</strong> <code>fail</code> turns a store answer that is not HTTP 200 into one of the five error codes. <code>getDetails</code> also turns a 404 into <code>not-found</code>. The next section explains the choices.</p>
+<h2 id="error-handling">Error handling</h2>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>A search plugin may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What went wrong</th>
+<th>Throw</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The store answers 429 or 503</td>
+<td><code>rate-limited</code></td>
+<td>Pass <code>retryAfterSeconds</code> from the <code>Retry-After</code> header. The host honours it, rounds it up and caps it at 3600.</td>
+</tr>
+<tr>
+<td>The store answers another status that is not 200, or an answer you cannot read</td>
+<td><code>network</code></td>
+<td>Put the status in the message. A 5xx is <code>network</code> too.</td>
+</tr>
+<tr>
+<td><code>getDetails</code> asks for an id the store does not list</td>
+<td><code>not-entitled</code> with reason <code>not-found</code></td>
+<td>Use the reason only here.</td>
+</tr>
+<tr>
+<td>A page token that your plugin did not make</td>
+<td><code>network</code></td>
+<td>Say in the message that the token is unknown.</td>
+</tr>
+<tr>
+<td>The store needs a sign-in the user has not made</td>
+<td><code>auth-required</code></td>
+<td>Only a plugin with the <code>account</code> capability can offer a sign-in.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A request that fails inside <code>host.fetch</code> rejects with a <code>network</code> error that the host made, with a reason such as <code>offline</code> or <code>timeout</code>. Let it pass through. Do not catch it and throw a new one, because the reason is useful to the host.</p>
+<p>Do not throw <code>plugin-fault</code> or any value that is not a <code>host.PluginError</code>. The host reports both as a fault with the reason <code>exception</code>. A plugin that makes 5 faults within 10 minutes is suspended.</p>
+<p>A reason you set on <code>rate-limited</code> or <code>network</code> is dropped. A retry hint on any code except <code>rate-limited</code> is ignored.</p>
+<h3 id="limiting-the-load-on-the-store">Limiting the load on the store</h3>
+<p>The <a href="glossary.html#sandbox">sandbox</a> has no timers and the host does not space your calls. A plugin cannot wait and try again. You limit the load on the store in three ways:</p>
+<ul>
+<li>Cap the requests of one call. The example makes one request per call. If you need more, count them and stop at a fixed number.</li>
+<li>Cache answers in <code>host.storage</code>, so a repeat of a query does not send a request.</li>
+<li>Honour 429 and 503. Throw <code>rate-limited</code> with the <code>Retry-After</code> seconds, and send no more requests in that call.</li>
+</ul>
+<p>This sample caches an answer for ten minutes. It keeps the cache small, because the storage quota is 1 MiB, and an entry over the quota is a fault:</p>
+<pre tabindex="0"><code class="language-ts">const TTL_MS = 10 * 60 * 1000;
+const MAX_ENTRY_CHARS = 64 * 1024;
+
+export async function cachedGet(url: string): Promise&lt;string&gt; {
+  const key = `cache:${url}`;
+  const stored = await host.storage.get(key);
+  const { at, body } = (stored ?? {}) as { at?: unknown; body?: unknown };
+  if (typeof at === &#39;number&#39; &amp;&amp; typeof body === &#39;string&#39; &amp;&amp; Date.now() - at &lt; TTL_MS) return body;
+  const response = await host.fetch(url);
+  if (response.status !== 200) throw host.PluginError(&#39;network&#39;, `the store answered HTTP ${response.status}`);
+  if (key.length &lt;= 256 &amp;&amp; response.body.length &lt;= MAX_ENTRY_CHARS) await host.storage.set(key, { at: Date.now(), body: response.body });
+  return response.body;
+}</code></pre>
+<p>A storage key is at most 256 characters, so the sample skips the cache for a long URL. A real plugin should also remove old entries.</p>
+<h2 id="testing-with-the-harness">Testing with the harness</h2>
+<p>The SDK runs your bundle in the same sandbox as the app, with the network replaced by recorded fixtures. You have two tools. Run them from the plugin folder:</p>
+<pre tabindex="0"><code class="language-sh">npm run validate
+npm run build
+npm test</code></pre>
+<p><code>npm test</code> runs <code>golpo-plugin test --conformance</code>. It builds the plugin, calls the entry points the way the host does, and judges the answers with the app's own rules. It needs no network. The checks for <code>search</code> are:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What it holds the plugin to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>search.entry-points</code></td>
+<td>Both entry points are exported.</td>
+</tr>
+<tr>
+<td><code>search.result-shape</code></td>
+<td>Each result passes the app's validators. A rejection fails. Data the app would drop is a warning.</td>
+</tr>
+<tr>
+<td><code>search.error-taxonomy</code></td>
+<td>Failures are <code>host.PluginError</code> with one of the four codes you may throw. A scenario you list in <code>conformance.json</code> must give the code you expect.</td>
+</tr>
+<tr>
+<td><code>search.limits</code></td>
+<td>No CPU, time, memory or size limit is hit.</td>
+</tr>
+<tr>
+<td><code>search.stable-ids</code></td>
+<td>The same query returns the same ids in the same order.</td>
+</tr>
+<tr>
+<td><code>search.paging</code></td>
+<td>A page token returns the next page, never the same page.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The checks need sample data. <code>conformance.json</code> beside the manifest holds it: the queries, how many pages to follow, the id for <code>getDetails</code>, and the failures to expect. Without the file the suite uses a generic query. The example's file is:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;format&quot;: 1,
+  &quot;search&quot;: {
+    &quot;queries&quot;: [{ &quot;text&quot;: &quot;dune&quot; }, { &quot;text&quot;: &quot;dune&quot;, &quot;author&quot;: &quot;Frank Herbert&quot; }],
+    &quot;pages&quot;: 3,
+    &quot;detailsId&quot;: &quot;dune&quot;
+  },
+  &quot;errors&quot;: [
+    { &quot;entry&quot;: &quot;search&quot;, &quot;args&quot;: [{ &quot;text&quot;: &quot;busy&quot; }, null], &quot;expect&quot;: { &quot;code&quot;: &quot;rate-limited&quot;, &quot;retryAfterSeconds&quot;: 30 } },
+    { &quot;entry&quot;: &quot;getDetails&quot;, &quot;args&quot;: [&quot;gone&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;not-entitled&quot;, &quot;reason&quot;: &quot;not-found&quot; } }
+  ]
+}</code></pre>
+<p>Each <code>host.fetch</code> request must have a fixture in <code>fixtures/</code>, or the call fails. The file <code>fixtures/store.json</code> of the example answers every request in the conformance file. It includes a 429 with <code>Retry-After: 30</code> for the query <code>busy</code>. It includes a 404 for the id <code>gone</code>.</p>
+<p>The conformance suite cannot check everything. It judges only the calls that <code>conformance.json</code> and the fixtures reach. It cannot check cancellation or secrets in logs. Write your own tests for the rest.</p>
+<p>The example has such tests in <code>test/search.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness, and call <code>search</code> and <code>getDetails</code> with the fixtures. They check the mapping, the paging, the author filter, the retry hint and the <code>not-found</code> error. Run them with <code>npx vitest run</code>. This repository runs them in <code>npm run test:docs -- guides/search</code>, together with the samples and the structure check of this page.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension. Use <code>network</code> with the detail in the message.</li>
+<li><strong>Setting a reason the host drops.</strong> A reason on <code>rate-limited</code> or <code>network</code> is lost. Only <code>cancelled</code> and <code>not-found</code> are kept.</li>
+<li><strong>Treating a 4xx or 5xx as success.</strong> <code>host.fetch</code> resolves for every HTTP answer. Check <code>response.status</code> before you read the body.</li>
+<li><strong>Asking for <code>responseType: 'json'</code> before you look at the status.</strong> An error page that is not JSON rejects with <code>network</code> and the reason <code>invalid-json</code>. You never see the status. Read text, check the status, then parse.</li>
+<li><strong>Waiting for a retry.</strong> The sandbox has no timers. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</li>
+<li><strong>Changing ids.</strong> The same title needs the same id on every call. <code>getDetails</code> must return the id it was asked for, or the host rejects the result.</li>
+<li><strong>A page token that never ends.</strong> Leave out <code>nextPage</code> on the last page. A token that returns the same page again fails <code>search.paging</code>.</li>
+<li><strong>A price in money.</strong> Use <code>credits</code> for a cost in credits. Any object with a <code>price</code> key drops the item.</li>
+<li><strong>Forgetting the domain.</strong> A request needs the host in <code>permissions.network</code> and the grant in <code>src/golpo-grants.d.ts</code>. Without them <code>host.fetch</code> fails or does not exist.</li>
+<li><strong>An unbounded cache.</strong> A write over the 1 MiB quota is a <code>plugin-fault</code> with the reason <code>storage-quota</code>. Limit the entries and their size.</li>
+<li><strong>Secrets in messages.</strong> The host hides the secrets it knows. Even so, never put a token or a cookie in an error message or a log.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

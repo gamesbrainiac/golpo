@@ -1,0 +1,1498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entry points reference | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../guides/account.html">Account guide</a></li>
+      <li><a href="../guides/combined.html">Combined capabilities guide</a></li>
+      <li><a href="../guides/getting-started.html">Getting started</a></li>
+      <li><a href="../guides/glossary.html">Glossary</a></li>
+      <li><a href="../guides/metadata.html">Metadata guide</a></li>
+      <li><a href="../guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="../guides/publishing.html">Publishing a plugin</a></li>
+      <li><a href="../guides/search.html">Search guide</a></li>
+      <li><a href="../guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="../guides/source.html">Source guide</a></li>
+      <li><a href="../guides/texts.html">Texts guide</a></li>
+      <li><a href="../guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="entry-points.html" aria-current="page">Entry points reference</a></li>
+      <li><a href="errors.html">Error code reference</a></li>
+      <li><a href="host-api.html">Host API reference</a></li>
+      <li><a href="limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="entry-points-reference">Entry points reference</h1>
+<blockquote>
+<p>This page is generated from <code>packages/plugin_sdk/types/entry-points.d.ts</code> by <code>npm run docs:gen:entry-points</code>. Do not edit it by hand: change the source and run the command again.</p>
+</blockquote>
+<p>An entry point is an exported async function that the host calls. This page lists every entry point of host API 1.1: the capability that requires it, its arguments and result, the errors it should throw, its deadline and its limits. It then lists the data shapes the arguments and results use, field by field.</p>
+<p>You export an entry point from <code>definePlugin</code>. The types require every entry point of a capability you declare, and refuse an entry point of a capability you did not declare. The signatures below are the declarations you compile against. The limits come from <code>policy/limits.json</code>.</p>
+<h2 id="entry-points">Entry points</h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Entry point</th>
+<th>Capability</th>
+<th>Summary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#search"><code>search</code></a></td>
+<td><code>search</code></td>
+<td>One page of results.</td>
+</tr>
+<tr>
+<td><a href="#getdetails"><code>getDetails</code></a></td>
+<td><code>search</code></td>
+<td>The details of one title.</td>
+</tr>
+<tr>
+<td><a href="#getdownload"><code>getDownload</code></a></td>
+<td><code>source</code></td>
+<td>The download descriptor the host checks before any transfer.</td>
+</tr>
+<tr>
+<td><a href="#signin"><code>signIn</code></a></td>
+<td><code>account</code></td>
+<td>Runs the sign-in.</td>
+</tr>
+<tr>
+<td><a href="#signout"><code>signOut</code></a></td>
+<td><code>account</code></td>
+<td>Ends the session.</td>
+</tr>
+<tr>
+<td><a href="#getaccount"><code>getAccount</code></a></td>
+<td><code>account</code></td>
+<td>The account summary.</td>
+</tr>
+<tr>
+<td><a href="#acquire"><code>acquire</code></a></td>
+<td><code>account</code></td>
+<td>Obtains the title for the cost the user confirmed.</td>
+</tr>
+<tr>
+<td><a href="#lookupmetadata"><code>lookupMetadata</code></a></td>
+<td><code>metadata</code></td>
+<td>Candidate records for a title.</td>
+</tr>
+<tr>
+<td><a href="#pushprogress"><code>pushProgress</code></a></td>
+<td><code>progress-sync</code></td>
+<td>Stores reading positions.</td>
+</tr>
+<tr>
+<td><a href="#pullprogress"><code>pullProgress</code></a></td>
+<td><code>progress-sync</code></td>
+<td>The entries updated after <code>since</code>, or all of them when <code>since</code> is <code>null</code>.</td>
+</tr>
+<tr>
+<td><a href="#searchtexts"><code>searchTexts</code></a></td>
+<td><code>texts</code></td>
+<td>One page of text results.</td>
+</tr>
+<tr>
+<td><a href="#gettextdownload"><code>getTextDownload</code></a></td>
+<td><code>texts</code></td>
+<td>The descriptor of one format of a text.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="capabilities">Capabilities</h2>
+<p>A plugin declares capabilities in its manifest. A capability requires the entry points listed for it. The host calls only the entry points of the capabilities the plugin declares and the user has not disabled.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Required entry points</th>
+<th>Optional entry points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>search</code></td>
+<td><a href="#search"><code>search</code></a>, <a href="#getdetails"><code>getDetails</code></a></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td><a href="#getdownload"><code>getDownload</code></a></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>account</code></td>
+<td><a href="#signin"><code>signIn</code></a>, <a href="#signout"><code>signOut</code></a>, <a href="#getaccount"><code>getAccount</code></a>, <a href="#acquire"><code>acquire</code></a></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td><a href="#lookupmetadata"><code>lookupMetadata</code></a></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>progress-sync</code></td>
+<td><a href="#pushprogress"><code>pushProgress</code></a>, <a href="#pullprogress"><code>pullProgress</code></a></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>texts</code></td>
+<td><a href="#searchtexts"><code>searchTexts</code></a>, <a href="#gettextdownload"><code>getTextDownload</code></a></td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Host API 1.1 adds no optional entry points beyond these.</p>
+<h2 id="errors">Errors</h2>
+<p>An entry point reports a failure with <code>throw host.PluginError(code, message)</code>. The codes are <code>auth-required</code>, <code>not-entitled</code>, <code>rate-limited</code>, <code>network</code>, <code>plugin-fault</code>. The sections below name the codes each entry point should give. See <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> for the constructor, the reasons and the retry options. The <a href="errors.html#run-time-error-codes">error code reference</a> says what the host does for each code.</p>
+<h2 id="entry-point-reference">Entry point reference</h2>
+<h3 id="search"><code>search</code></h3>
+<p>Required for the capability <code>search</code>.</p>
+<p>One page of results. Returns a search page; at most 100 valid items are kept (<code>maxSearchItems</code>).</p>
+<pre tabindex="0"><code class="language-ts">search(query: SearchQuery, page: PageToken): Promise&lt;SearchPage&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query</code></td>
+<td><a href="#searchquery"><code>SearchQuery</code></a></td>
+<td>What to look for.</td>
+</tr>
+<tr>
+<td><code>page</code></td>
+<td><a href="#pagetoken"><code>PageToken</code></a></td>
+<td><code>null</code> for the first page, else the <code>nextPage</code> of the previous page.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <a href="#searchpage"><code>SearchPage</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxSearchItems</code>: 100</li>
+</ul>
+<h3 id="getdetails"><code>getDetails</code></h3>
+<p>Required for the capability <code>search</code>.</p>
+<p>The details of one title. The <code>id</code> in the result must equal the requested <code>id</code>, or the whole result is rejected with <code>id-mismatch</code>.</p>
+<pre tabindex="0"><code class="language-ts">getDetails(id: ItemId): Promise&lt;BookDetails&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><a href="#itemid"><code>ItemId</code></a></td>
+<td>The id of an item of a search page.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <a href="#bookdetails"><code>BookDetails</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li><code>not-entitled</code> with reason <code>not-found</code> when the store no longer lists the id.</li>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<h3 id="getdownload"><code>getDownload</code></h3>
+<p>Required for the capability <code>source</code>.</p>
+<p>The download descriptor the host checks before any transfer. The host may itself fail the call with <code>plugin-fault</code> reasons <code>invalid-descriptor</code> or <code>unsupported-cipher</code>.</p>
+<pre tabindex="0"><code class="language-ts">getDownload(id: ItemId): Promise&lt;DownloadDescriptor&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><a href="#itemid"><code>ItemId</code></a></td>
+<td>The id of the title to download.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <a href="#downloaddescriptor"><code>DownloadDescriptor</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li><code>not-entitled</code> when the user does not own the title.</li>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 120 seconds (<code>pluginCallDeadlinesMs</code>).</p>
+<h3 id="signin"><code>signIn</code></h3>
+<p>Required for the capability <code>account</code>.</p>
+<p>Runs the sign-in. The usual body calls <code>host.auth.openSignIn</code> with an authorization URL whose redirect address is <code>host.auth.callbackUrl</code>, exchanges the returned <code>code</code> with <code>host.fetch</code>, and keeps the tokens in <code>host.secureStorage</code>. Returns nothing or an account summary; the host then reads the account with <code>getAccount</code>. The deadline is paused while the sheet waits (at most <code>pluginUserWaitCapMs</code> per call).</p>
+<pre tabindex="0"><code class="language-ts">signIn(): Promise&lt;AccountSummary | void&gt;</code></pre>
+<p>Arguments: none.</p>
+<p>Result: <code>AccountSummary | void</code> (<a href="#accountsummary"><code>AccountSummary</code></a>).</p>
+<p>Errors:</p>
+<ul>
+<li><code>auth-required</code> (reason <code>cancelled</code> when the user closes the sheet).</li>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 120 seconds (<code>pluginCallDeadlinesMs</code>).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>pluginUserWaitCapMs</code>: 900000 milliseconds</li>
+</ul>
+<h3 id="signout"><code>signOut</code></h3>
+<p>Required for the capability <code>account</code>.</p>
+<p>Ends the session. The result is ignored. The host wipes the plugin's secure storage afterwards, even when this fails or times out; <code>host.storage</code> and settings are kept.</p>
+<pre tabindex="0"><code class="language-ts">signOut(): Promise&lt;void&gt;</code></pre>
+<p>Arguments: none.</p>
+<p>Result: <code>void</code>.</p>
+<p>Errors:</p>
+<ul>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<h3 id="getaccount"><code>getAccount</code></h3>
+<p>Required for the capability <code>account</code>.</p>
+<p>The account summary. The host calls it after a sign-in, on a refresh and before and after every <code>acquire</code>, and compares each reported <code>creditBalance</code> with what the user confirmed.</p>
+<pre tabindex="0"><code class="language-ts">getAccount(): Promise&lt;AccountSummary&gt;</code></pre>
+<p>Arguments: none.</p>
+<p>Result: <a href="#accountsummary"><code>AccountSummary</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li><code>auth-required</code> when the session has expired.</li>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<h3 id="acquire"><code>acquire</code></h3>
+<p>Required for the capability <code>account</code>.</p>
+<p>Obtains the title for the cost the user confirmed. The host calls it only after the user confirms the title and the cost (the item's <code>availability</code> credits and the <code>credit</code> method of its details). Charge exactly that cost, once. <code>options.confirmationToken</code> is the idempotency key (see <code>AcquireOptions</code>). The host never cancels a running <code>acquire</code>.</p>
+<pre tabindex="0"><code class="language-ts">acquire(id: ItemId, method: AcquireRequestMethod, options: AcquireOptions): Promise&lt;AcquireResult&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><a href="#itemid"><code>ItemId</code></a></td>
+<td>The id of the title to obtain.</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td><a href="#acquirerequestmethod"><code>AcquireRequestMethod</code></a></td>
+<td>How to obtain it.</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td><a href="#acquireoptions"><code>AcquireOptions</code></a></td>
+<td>The confirmation token of the user's confirmation.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <a href="#acquireresult"><code>AcquireResult</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 120 seconds (<code>pluginCallDeadlinesMs</code>).</p>
+<h3 id="lookupmetadata"><code>lookupMetadata</code></h3>
+<p>Required for the capability <code>metadata</code>.</p>
+<p>Candidate records for a title. At most 10 candidates are kept (<code>maxMetadataCandidates</code>; the rest are cut), sorted by <code>confidence</code>.</p>
+<pre tabindex="0"><code class="language-ts">lookupMetadata(query: MetadataQuery): Promise&lt;readonly MetadataCandidate[]&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query</code></td>
+<td><a href="#metadataquery"><code>MetadataQuery</code></a></td>
+<td>The title, authors and identifiers to match.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <code>readonly MetadataCandidate[]</code> (<a href="#metadatacandidate"><code>MetadataCandidate</code></a>).</p>
+<p>Errors:</p>
+<ul>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxMetadataCandidates</code>: 10</li>
+</ul>
+<h3 id="pushprogress"><code>pushProgress</code></h3>
+<p>Required for the capability <code>progress-sync</code>.</p>
+<p>Stores reading positions. The host sends 1 to 1000 entries (<code>maxProgressEntries</code>; an empty list is never sent); the book ids are distinct within one call, and only books acquired through this plugin are sent. Returns how many were accepted.</p>
+<pre tabindex="0"><code class="language-ts">pushProgress(entries: readonly ProgressEntry[]): Promise&lt;PushProgressResult&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entries</code></td>
+<td><code>readonly ProgressEntry[]</code> (<a href="#progressentry"><code>ProgressEntry</code></a>)</td>
+<td>The reading positions to store.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <a href="#pushprogressresult"><code>PushProgressResult</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxProgressEntries</code>: 1000</li>
+</ul>
+<h3 id="pullprogress"><code>pullProgress</code></h3>
+<p>Required for the capability <code>progress-sync</code>.</p>
+<p>The entries updated after <code>since</code>, or all of them when <code>since</code> is <code>null</code>.</p>
+<pre tabindex="0"><code class="language-ts">pullProgress(since: string | null): Promise&lt;readonly ProgressEntry[]&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>since</code></td>
+<td><code>string | null</code></td>
+<td>RFC 3339 UTC text (year 1000 to 2999), or <code>null</code> for all entries.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <code>readonly ProgressEntry[]</code> (<a href="#progressentry"><code>ProgressEntry</code></a>).</p>
+<p>Errors:</p>
+<ul>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<h3 id="searchtexts"><code>searchTexts</code></h3>
+<p>Required for the capability <code>texts</code>.</p>
+<p>One page of text results. At most 100 items are kept (<code>maxTextSearchItems</code>); <code>nextPage</code> is an opaque token of 1 to 512 characters. After a <code>rate-limited</code> answer the host does not call it again for <code>retryAfterSeconds</code> (60 seconds without a value), and it reports <code>network</code> reason <code>offline</code> itself when the device is offline. The plugin never writes files. A bad <code>query</code> or <code>page</code> never reaches the plugin: the host answers <code>invalid-argument</code>. The host keeps no paging state and does not stop a plugin that returns the same <code>nextPage</code> forever.</p>
+<pre tabindex="0"><code class="language-ts">searchTexts(query: TextSearchQuery, page: PageToken): Promise&lt;TextSearchPage&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query</code></td>
+<td><a href="#textsearchquery"><code>TextSearchQuery</code></a></td>
+<td>What to look for.</td>
+</tr>
+<tr>
+<td><code>page</code></td>
+<td><a href="#pagetoken"><code>PageToken</code></a></td>
+<td><code>null</code> for the first page, else the <code>nextPage</code> of the previous page.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <a href="#textsearchpage"><code>TextSearchPage</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li><code>auth-required</code>, <code>not-entitled</code>, <code>rate-limited</code> or <code>network</code>.</li>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxTextSearchItems</code>: 100</li>
+</ul>
+<h3 id="gettextdownload"><code>getTextDownload</code></h3>
+<p>Required for the capability <code>texts</code>.</p>
+<p>The descriptor of one format of a text. Its <code>format</code> must equal the requested one. The descriptor has one <code>file</code> and no <code>contentKey</code>; the host enforces the allowlist, HTTPS and the 100 MiB size limit (<code>maxTextDownloadBytes</code>). It asks again, at most 3 times (<code>maxTextDescriptorRefreshAttempts</code>), when the descriptor is about to expire.</p>
+<pre tabindex="0"><code class="language-ts">getTextDownload(id: ItemId, format: TextFormat): Promise&lt;TextDownloadDescriptor&gt;</code></pre>
+<p>Arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><a href="#itemid"><code>ItemId</code></a></td>
+<td>The id of the text.</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><a href="#textformat"><code>TextFormat</code></a></td>
+<td>The format to download. A descriptor the host refuses (wrong <code>format</code>, a <code>contentKey</code>, a URL off the allowlist) fails the call with <code>plugin-fault</code> reason <code>invalid-descriptor</code>; the back-off and offline rules of <code>searchTexts</code> apply here too, kept apart.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Result: <a href="#textdownloaddescriptor"><code>TextDownloadDescriptor</code></a>.</p>
+<p>Errors:</p>
+<ul>
+<li><code>host.PluginError('not-entitled', message, { reason: 'not-found' })</code> when the text does not offer that format (the format-not-offered error).</li>
+<li>Any of the error codes of <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> may be thrown. Any other thrown value is a fault with reason <code>exception</code>.</li>
+</ul>
+<p>Deadline: 30 seconds (<code>pluginCallDeadlineMs</code>).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxTextDownloadBytes</code>: 104857600 bytes</li>
+<li><code>maxTextDescriptorRefreshAttempts</code>: 3</li>
+</ul>
+<h2 id="data-shapes">Data shapes</h2>
+<p>The host checks every result. An invalid required field rejects the whole result; an invalid optional field is dropped and logged. A field marked optional may be left out, <code>undefined</code> or <code>null</code>. The types in <code>host.d.ts</code> that these shapes use (for example the error codes) are on the <a href="host-api.html#types">host API page</a>.</p>
+<h3 id="searchquery"><code>SearchQuery</code></h3>
+<p>The query of <code>search</code>. Every string is at most 256 characters (<code>maxGatewayQueryChars</code>) and must be unchanged by display-text cleaning: no control, format or bidi characters, no line breaks, no leading or trailing spaces. The host sends only the keys the user filled in.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>The words to search for: the title, or whatever the user typed.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>author</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>The author the user filled in.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>narrator</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>The narrator the user filled in.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxGatewayQueryChars</code>: 256 characters</li>
+</ul>
+<h3 id="pagetoken"><code>PageToken</code></h3>
+<p>The page token: <code>null</code> for the first page, else the <code>nextPage</code> of the previous page (an opaque string of 1 to 512 characters, <code>pageTokenMaxLength</code>).</p>
+<pre tabindex="0"><code class="language-ts">type PageToken = string | null;</code></pre>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>pageTokenMaxLength</code>: 512</li>
+</ul>
+<h3 id="textsearchquery"><code>TextSearchQuery</code></h3>
+<p>The query of <code>searchTexts</code> (capability <code>texts</code>). <code>text</code> and <code>author</code> follow the rules of <code>SearchQuery</code> (at most 256 characters, no control characters); <code>language</code>, when the host sends it, is a canonical BCP 47 tag the plugin may use to restrict the results. A bad argument never reaches the plugin: the host answers <code>invalid-argument</code>.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>The words to search for.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>author</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>The author the user filled in.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>A canonical BCP 47 tag to restrict the results to.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="metadataquery"><code>MetadataQuery</code></h3>
+<p>The query of <code>lookupMetadata</code>. <code>title</code> is at most 300 characters; <code>authors</code> has at most 20 names of at most 200 characters; <code>isbn</code> is an ISBN-10 or ISBN-13 with the hyphens and spaces already removed (a final <code>X</code> is allowed); <code>asin</code> is exactly 10 letters or digits.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>The title to match.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>authors</code></td>
+<td><code>readonly string[]</code></td>
+<td>required</td>
+<td>The authors to match.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>isbn</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>An ISBN-10 or ISBN-13, digits only.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>asin</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>An ASIN: exactly 10 letters or digits.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="itemid"><code>ItemId</code></h3>
+<p>An item id: opaque, 1 to 256 characters.</p>
+<pre tabindex="0"><code class="language-ts">type ItemId = string;</code></pre>
+<h3 id="acquirerequestmethod"><code>AcquireRequestMethod</code></h3>
+<p>The only acquire method the host sends in API 1.0. Any other value is refused by the host before the plugin is called.</p>
+<p>The values are <code>credit</code>.</p>
+<h3 id="acquireoptions"><code>AcquireOptions</code></h3>
+<p>The third argument of <code>acquire</code>, always given. <code>confirmationToken</code> records one user confirmation for this plugin, this title and this cost: 22 base64url characters, single-use, good for 60 seconds. Use it as the store's idempotency key (for example an <code>Idempotency-Key</code> header) so that a repeat of the same call can never charge twice, and do not charge a call without it.</p>
+<pre tabindex="0"><code class="language-ts">type AcquireOptions = {
+    confirmationToken: string;
+};</code></pre>
+<h3 id="availability"><code>Availability</code></h3>
+<p>What a title costs the user: <code>owned</code>, <code>free</code>, or an exact number of credits (an integer from 1 to 1000). A price in money is not supported: an object with a <code>price</code> key drops the item.</p>
+<pre tabindex="0"><code class="language-ts">type Availability = &#39;owned&#39; | &#39;free&#39; | {
+    readonly credits: number;
+};</code></pre>
+<h3 id="bookitem"><code>BookItem</code></h3>
+<p>One title in a search result; also the base of details and metadata candidates.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>Opaque, 1 to 256 characters. A duplicate id in one result drops the later item.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>Display text, at most 300 code points (<code>titleMaxLength</code>).</td>
+<td><code>titleMaxLength</code>: 300</td>
+</tr>
+<tr>
+<td><code>authors</code></td>
+<td><code>readonly string[]</code></td>
+<td>required</td>
+<td>At most 20 names (<code>maxPeople</code>) of at most 200 code points (<code>personNameMaxLength</code>); names beyond 20 are cut.</td>
+<td><code>maxPeople</code>: 20; <code>personNameMaxLength</code>: 200</td>
+</tr>
+<tr>
+<td><code>narrators</code></td>
+<td><code>readonly string[]</code></td>
+<td>optional</td>
+<td>The names of the narrators, with the limits of <code>authors</code>.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>durationSeconds</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>An integer from 0 to 31536000 (<code>maxDurationSeconds</code>).</td>
+<td><code>maxDurationSeconds</code>: 31536000 seconds</td>
+</tr>
+<tr>
+<td><code>coverUrl</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>HTTPS, printable ASCII, at most 2048 characters, no user info, default port.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>availability</code></td>
+<td><a href="#availability"><code>Availability</code></a></td>
+<td>required</td>
+<td>What the title costs the user.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>titleMaxLength</code>: 300</li>
+<li><code>maxPeople</code>: 20</li>
+<li><code>personNameMaxLength</code>: 200</li>
+<li><code>maxDurationSeconds</code>: 31536000 seconds</li>
+</ul>
+<h3 id="searchpage"><code>SearchPage</code></h3>
+<p>What <code>search</code> resolves to. At most 100 valid items are kept.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>items</code></td>
+<td><code>readonly BookItem[]</code> (<a href="#bookitem"><code>BookItem</code></a>)</td>
+<td>required</td>
+<td>The titles of this page.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>nextPage</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>An opaque token of 1 to 512 characters (<code>pageTokenMaxLength</code>) for the next page; leave it out on the last page.</td>
+<td><code>pageTokenMaxLength</code>: 512</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>pageTokenMaxLength</code>: 512</li>
+</ul>
+<h3 id="series"><code>Series</code></h3>
+<p>The series of a title.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>Display text, at most 200 code points.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>position</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>A number from 0 to 100000.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="chapter"><code>Chapter</code></h3>
+<p>A chapter. A list with more than 1000 chapters, or with one bad chapter, is dropped as a whole.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>Display text, at most 300 code points.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>durationSeconds</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>An integer from 0 to 31536000.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="acquiremethod"><code>AcquireMethod</code></h3>
+<p>How a title can be obtained: <code>free</code>, or <code>credit</code> (the user confirms the cost the item's <code>availability</code> reports).</p>
+<p>The values are <code>free</code>, <code>credit</code>.</p>
+<h3 id="bookdetails"><code>BookDetails</code></h3>
+<p>What <code>getDetails</code> resolves to: the item, with an <code>id</code> equal to the requested id (else the whole result is rejected with <code>id-mismatch</code>), and these optional fields. An invalid optional field is dropped alone; the plugin is not faulted.</p>
+<p>Has every field of <a href="#bookitem"><code>BookItem</code></a>, and these:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>description</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>At most 10000 code points.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>publisher</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>At most 200 code points.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>releaseDate</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td><code>YYYY</code>, <code>YYYY-MM</code> or <code>YYYY-MM-DD</code>.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>A canonical BCP 47 tag of at most 35 characters.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>series</code></td>
+<td><a href="#series"><code>Series</code></a></td>
+<td>optional</td>
+<td>The series the title belongs to.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>chapters</code></td>
+<td><code>readonly Chapter[]</code> (<a href="#chapter"><code>Chapter</code></a>)</td>
+<td>optional</td>
+<td>The chapters, at most 1000 (<code>maxChapters</code>).</td>
+<td><code>maxChapters</code>: 1000</td>
+</tr>
+<tr>
+<td><code>sampleUrl</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>The address of an audio sample: <code>https</code>, at most 2048 characters, printable ASCII, no user info, default port, and a host that matches <code>permissions.network</code> (a host outside it drops the field).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sizeBytes</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>The total size of the download in bytes: an exact integer from 0 to 9007199254740991.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>acquireMethods</code></td>
+<td><code>readonly AcquireMethod[]</code> (<a href="#acquiremethod"><code>AcquireMethod</code></a>)</td>
+<td>optional</td>
+<td>At most 16 entries are read; <code>credit</code> shows the confirm-and-acquire flow.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxChapters</code>: 1000</li>
+</ul>
+<h3 id="metadatacandidate"><code>MetadataCandidate</code></h3>
+<p>One candidate of <code>lookupMetadata</code>: an item with the details fields and a confidence. At most 10 are kept, sorted by <code>confidence</code>.</p>
+<p>Has every field of <a href="#bookdetails"><code>BookDetails</code></a>, and these:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>confidence</code></td>
+<td><code>number</code></td>
+<td>required</td>
+<td>A number from 0 to 1.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="accountsummary"><code>AccountSummary</code></h3>
+<p>What <code>getAccount</code> resolves to (and <code>signIn</code> may). With <code>signedIn: false</code> the other fields are ignored. Report <code>creditBalance</code> in every signed-in answer, from live account data, as an integer number of credits: the host compares it with what the user confirmed and suspends the plugin on a drop it cannot explain.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>signedIn</code></td>
+<td><code>boolean</code></td>
+<td>required</td>
+<td>Whether the user has a session. With <code>false</code> the other fields are ignored.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>displayName</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>Display text, at most 200 code points.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>creditBalance</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>An integer, 0 or more.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>ownedCount</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>An integer, 0 or more.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="acquireresult"><code>AcquireResult</code></h3>
+<p>What <code>acquire</code> resolves to. The cost and the balance cannot be reported here.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td><code>'owned' | 'pending'</code></td>
+<td>required</td>
+<td><code>owned</code> when the title is now the user's, <code>pending</code> when the store has not finished yet.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="progressentry"><code>ProgressEntry</code></h3>
+<p>One reading position.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bookId</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>An opaque id, distinct within one call.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>positionSeconds</code></td>
+<td><code>number</code></td>
+<td>required</td>
+<td>A finite number from 0 to 31536000.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>finished</code></td>
+<td><code>boolean</code></td>
+<td>required</td>
+<td>Whether the user finished the book.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>updatedAt</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>RFC 3339 with <code>Z</code> or an offset, at most 40 characters, year 1000 to 2999, at most one day ahead of the host clock.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="pushprogressresult"><code>PushProgressResult</code></h3>
+<p>What <code>pushProgress</code> resolves to: an integer from 0 up to the number of entries pushed.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accepted</code></td>
+<td><code>number</code></td>
+<td>required</td>
+<td>How many of the pushed entries the store accepted.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="contentkeyscheme"><code>ContentKeyScheme</code></h3>
+<p>The content key schemes: <code>aes-128-ctr</code> (16-byte key, 16-byte IV), <code>aes-256-ctr</code> (32, 16), <code>aes-256-gcm</code> (32, 12, 16-byte tag). Case-sensitive.</p>
+<p>The values are <code>aes-128-ctr</code>, <code>aes-256-ctr</code>, <code>aes-256-gcm</code>.</p>
+<h3 id="contentkeybase"><code>ContentKeyBase</code></h3>
+<p>The fields every content key has. Key and IVs are standard base64 (RFC 4648, with padding) of exactly the scheme's length, and are registered as secrets.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scheme</code></td>
+<td><a href="#contentkeyscheme"><code>ContentKeyScheme</code></a></td>
+<td>required</td>
+<td>The cipher scheme.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>The key, standard base64 of the scheme's key length.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="contentkey"><code>ContentKey</code></h3>
+<p>How the files are encrypted. Either one IV for all files (<code>iv</code>), or every file carries its own <code>iv</code> and <code>perFile</code> is <code>true</code> (and <code>iv</code> is left out here). An unknown scheme fails with <code>unsupported-cipher</code>.</p>
+<pre tabindex="0"><code class="language-ts">type ContentKey = (ContentKeyBase &amp; {
+    iv: string;
+    perFile?: false | null | undefined;
+}) | (ContentKeyBase &amp; {
+    perFile: true;
+    iv?: null | undefined;
+});</code></pre>
+<h3 id="descriptorheaders"><code>DescriptorHeaders</code></h3>
+<p>Request headers the host sends for a file. At most 16; names are tokens of at most 64 characters, unique ignoring case, values visible ASCII of at most 4096 characters; host-owned and <code>proxy-*</code> names are refused.</p>
+<pre tabindex="0"><code class="language-ts">interface DescriptorHeaders {
+    readonly [name: string]: string;
+}</code></pre>
+<h3 id="downloadfile"><code>DownloadFile</code></h3>
+<p>One file of an audio download.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>HTTPS, on <code>permissions.network</code>; no two files share a URL.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sizeBytes</code></td>
+<td><code>number</code></td>
+<td>required</td>
+<td>An integer from 1 to 68719476736 (17 or more with <code>aes-256-gcm</code>); all files together stay within the maximum.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mimeType</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td><code>type/subtype</code>, lower case, at most 255 characters.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>Exactly 64 lower-case hex digits: the SHA-256 of the file as served.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td><a href="#descriptorheaders"><code>DescriptorHeaders</code></a></td>
+<td>optional</td>
+<td>Request headers the host sends for this file.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>iv</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>Base64 of the cipher's IV length; only when the content key has <code>perFile: true</code>.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="downloaddescriptor"><code>DownloadDescriptor</code></h3>
+<p>What <code>getDownload</code> resolves to. All or nothing: any problem (except <code>chapters</code>, which is dropped alone) rejects the descriptor with <code>plugin-fault</code> reason <code>invalid-descriptor</code>.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>files</code></td>
+<td><code>readonly DownloadFile[]</code> (<a href="#downloadfile"><code>DownloadFile</code></a>)</td>
+<td>required</td>
+<td>1 to 1000 files.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>chapters</code></td>
+<td><code>readonly Chapter[]</code> (<a href="#chapter"><code>Chapter</code></a>)</td>
+<td>optional</td>
+<td>The chapters of the download, at most 1000 (<code>maxChapters</code>).</td>
+<td><code>maxChapters</code>: 1000</td>
+</tr>
+<tr>
+<td><code>contentKey</code></td>
+<td><a href="#contentkey"><code>ContentKey</code></a></td>
+<td>optional</td>
+<td>How the files are encrypted; leave it out for plain files.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>expiresAt</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>RFC 3339: when the descriptor needs a refresh. Within 60 seconds of a transfer start the host calls <code>getDownload</code> again first.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxChapters</code>: 1000</li>
+</ul>
+<h3 id="textformat"><code>TextFormat</code></h3>
+<p>The text formats, always lower case: <code>epub</code> (an EPUB book), <code>mobi</code> (a Kindle file) and <code>txt</code> (plain text). Any other value is refused: in a <code>formats</code> entry the entry is removed, in a descriptor the whole descriptor is rejected.</p>
+<p>The values are <code>epub</code>, <code>mobi</code>, <code>txt</code>.</p>
+<h3 id="textformatoffer"><code>TextFormatOffer</code></h3>
+<p>One format a text is offered in. A repeated format is removed (the first entry stays); at most 16 entries (<code>maxTextFormatEntries</code>) are read, and an entry that is not valid is removed while the item is kept.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td><a href="#textformat"><code>TextFormat</code></a></td>
+<td>required</td>
+<td>The format on offer.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sizeBytes</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>The size of the file in bytes, a non-negative integer. A value that is not one is ignored (the size is unknown) and the entry is kept.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>Display text, at most 100 characters (<code>textFormatLabelMaxLength</code>), such as &quot;EPUB with images&quot;. An invalid label is dropped and the entry is kept.</td>
+<td><code>textFormatLabelMaxLength</code>: 100</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxTextFormatEntries</code>: 16</li>
+<li><code>textFormatLabelMaxLength</code>: 100</li>
+</ul>
+<h3 id="textitem"><code>TextItem</code></h3>
+<p>One text of <code>searchTexts</code>. It has no price or credit cost: <code>availability</code> and <code>price</code> must not be given (any non-null value drops the item). An item without a valid <code>id</code>, <code>title</code>, <code>authors</code> or <code>formats</code> is dropped; unknown fields are ignored.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>Opaque, 1 to 256 characters; it is passed back as the <code>id</code> of <code>getTextDownload</code>. The ids of one page are distinct.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>Display text, at most 300 code points (<code>titleMaxLength</code>).</td>
+<td><code>titleMaxLength</code>: 300</td>
+</tr>
+<tr>
+<td><code>authors</code></td>
+<td><code>readonly string[]</code></td>
+<td>required</td>
+<td>At most 20 names (<code>maxPeople</code>) of at most 200 code points (<code>personNameMaxLength</code>). The list may be empty.</td>
+<td><code>maxPeople</code>: 20; <code>personNameMaxLength</code>: 200</td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>A BCP 47 tag; the host keeps it in canonical case. A tag that is not valid is dropped and the item is kept.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>formats</code></td>
+<td><code>readonly TextFormatOffer[]</code> (<a href="#textformatoffer"><code>TextFormatOffer</code></a>)</td>
+<td>required</td>
+<td>The formats the text is offered in. At least one valid entry is needed, else the item is dropped.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>availability</code></td>
+<td><code>null | undefined</code></td>
+<td>optional</td>
+<td>Must not be given: a text has no availability. A non-null value drops the item (<code>unsupported-availability</code>).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>price</code></td>
+<td><code>null | undefined</code></td>
+<td>optional</td>
+<td>Must not be given: a text has no price. A non-null value drops the item (<code>unsupported-availability</code>).</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>titleMaxLength</code>: 300</li>
+<li><code>maxPeople</code>: 20</li>
+<li><code>personNameMaxLength</code>: 200</li>
+</ul>
+<h3 id="textsearchpage"><code>TextSearchPage</code></h3>
+<p>What <code>searchTexts</code> resolves to. At most 100 items are kept (<code>maxTextSearchItems</code>); the rest are cut and the result is not a fault.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>items</code></td>
+<td><code>readonly TextItem[]</code> (<a href="#textitem"><code>TextItem</code></a>)</td>
+<td>required</td>
+<td>The texts of this page, at most 100 (<code>maxTextSearchItems</code>).</td>
+<td><code>maxTextSearchItems</code>: 100</td>
+</tr>
+<tr>
+<td><code>nextPage</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>An opaque token of 1 to 512 characters (<code>pageTokenMaxLength</code>) for the next page; leave it out on the last page. The host keeps no paging state.</td>
+<td><code>pageTokenMaxLength</code>: 512</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxTextSearchItems</code>: 100</li>
+<li><code>pageTokenMaxLength</code>: 512</li>
+</ul>
+<h3 id="textdownloadfile"><code>TextDownloadFile</code></h3>
+<p>The one file of a text download.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td><code>string</code></td>
+<td>required</td>
+<td>HTTPS, on a host of <code>permissions.network</code>; the host refuses any other URL and rejects the descriptor.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sizeBytes</code></td>
+<td><code>number</code></td>
+<td>optional</td>
+<td>An integer from 1 to 104857600 (100 MiB, <code>maxTextDownloadBytes</code>) when given; another value rejects the descriptor.</td>
+<td><code>maxTextDownloadBytes</code>: 104857600 bytes</td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>Exactly 64 hex digits, kept in lower case: the SHA-256 of the file as served.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td><a href="#descriptorheaders"><code>DescriptorHeaders</code></a></td>
+<td>optional</td>
+<td>Request headers the host sends for the file, under the same rules as the headers of <code>getDownload</code>; a forbidden header rejects the descriptor (<code>forbidden-header</code>).</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxTextDownloadBytes</code>: 104857600 bytes</li>
+</ul>
+<h3 id="textdownloaddescriptor"><code>TextDownloadDescriptor</code></h3>
+<p>What <code>getTextDownload</code> resolves to. <code>format</code> must equal the requested format. A <code>contentKey</code> at any non-null value rejects the descriptor. Every problem rejects the whole descriptor: the call fails with <code>plugin-fault</code> reason <code>invalid-descriptor</code>, and the plugin never sees that code.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Description</th>
+<th>Limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file</code></td>
+<td><a href="#textdownloadfile"><code>TextDownloadFile</code></a></td>
+<td>required</td>
+<td>The file to download: exactly one. A <code>files</code> list is refused.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td><a href="#textformat"><code>TextFormat</code></a></td>
+<td>required</td>
+<td>The format of the file; it must equal the requested one (else the descriptor is rejected as <code>format-mismatch</code>).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>expiresAt</code></td>
+<td><code>string</code></td>
+<td>optional</td>
+<td>RFC 3339; a past date is accepted. Within 60 seconds of a transfer start the host calls <code>getTextDownload</code> again first.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>contentKey</code></td>
+<td><code>null | undefined</code></td>
+<td>optional</td>
+<td>Must not be given: a text download is never encrypted. Any non-null value rejects the descriptor (<code>content-key-not-allowed</code>); null counts as absent.</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+</body>
+</html>

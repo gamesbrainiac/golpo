@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error code reference | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../guides/account.html">Account guide</a></li>
+      <li><a href="../guides/combined.html">Combined capabilities guide</a></li>
+      <li><a href="../guides/getting-started.html">Getting started</a></li>
+      <li><a href="../guides/glossary.html">Glossary</a></li>
+      <li><a href="../guides/metadata.html">Metadata guide</a></li>
+      <li><a href="../guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="../guides/publishing.html">Publishing a plugin</a></li>
+      <li><a href="../guides/search.html">Search guide</a></li>
+      <li><a href="../guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="../guides/source.html">Source guide</a></li>
+      <li><a href="../guides/texts.html">Texts guide</a></li>
+      <li><a href="../guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="entry-points.html">Entry points reference</a></li>
+      <li><a href="errors.html" aria-current="page">Error code reference</a></li>
+      <li><a href="host-api.html">Host API reference</a></li>
+      <li><a href="limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="error-code-reference">Error code reference</h1>
+<blockquote>
+<p>This page is generated from <code>packages/plugin_sdk/types/host.d.ts</code> by <code>npm run docs:gen:errors</code>. Do not edit it by hand: change the source and run the command again.</p>
+</blockquote>
+<p>The run-time codes come from <code>types/host.d.ts</code> and section 5 of the host API document (<code>packages/golpo_plugin_host/doc/host-api-v1.md</code>). The validation codes come from <code>packages/plugin_sdk/src/manifest/</code>.</p>
+<p>This page lists every error code in host API 1.1, in two families. Run-time codes are the <code>code</code> of a <code>host.PluginError</code>: your plugin throws them and the host reports them when a host call fails. Validation codes are the codes that <code>golpo-plugin validate</code>, <code>pack</code> and <code>verify</code> and the app's installer report about a plugin package. Each code has its meaning, what the host does and how to fix it. The troubleshooting guide (<code>guides/troubleshooting.md</code>) has an entry for each code.</p>
+<h2 id="run-time-error-codes">Run-time error codes</h2>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. See <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> for the constructor and its members. The table shows what the host does for each code. The next sections show which reasons you may set and what each reason means.</p>
+<h3 id="codes-and-host-behaviour">Codes and host behaviour</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Host behaviour</th>
+<th>Reasons a plugin may set</th>
+<th>Retry hint (<code>retryAfterSeconds</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>auth-required</code></td>
+<td>The account is shown as needing sign-in. Not a fault</td>
+<td><code>cancelled</code></td>
+<td>Ignored.</td>
+</tr>
+<tr>
+<td><code>not-entitled</code></td>
+<td>The user does not own the title, or it is gone. Not a fault</td>
+<td><code>not-found</code></td>
+<td>Ignored.</td>
+</tr>
+<tr>
+<td><code>rate-limited</code></td>
+<td>The host waits before calling the same entry point of this plugin again (default 60 seconds, at most 3600), answering <code>rate-limited</code> reason <code>back-off</code> meanwhile. Other entry points and plugins are not affected. A success lifts it. Nothing else is spaced. Not a fault</td>
+<td>None. The host drops any reason you give.</td>
+<td>Honoured.</td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>The plugin could not reach its service. Not a fault</td>
+<td>None. The host drops any reason you give.</td>
+<td>Ignored.</td>
+</tr>
+<tr>
+<td><code>plugin-fault</code></td>
+<td>The plugin broke the contract or the sandbox limits. It counts toward suspension</td>
+<td>None. The host drops any reason you give.</td>
+<td>Ignored.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host counts <code>plugin-fault</code> toward suspension and no other code. It suspends a plugin after 5 faults within 10 minutes (<code>pluginFaultSuspendThreshold</code> and <code>pluginFaultWindowMs</code> in <code>policy/limits.json</code>).</p>
+<h3 id="reasons-a-plugin-may-set-and-reasons-only-the-host-sets">Reasons a plugin may set and reasons only the host sets</h3>
+<p>A <code>reason</code> tells apart the causes of one code. The host keeps a reason on an error that your plugin made only when it is in the second column below. It drops every other reason you give. The host also makes the reasons of the second column itself. The reasons in the third column come only from the host: you see them on an error from a host call, and you may rethrow that error.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>A plugin may set</th>
+<th>Only the host sets</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>auth-required</code></td>
+<td><code>cancelled</code></td>
+<td><code>sign-in-unavailable</code></td>
+</tr>
+<tr>
+<td><code>not-entitled</code></td>
+<td><code>not-found</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>rate-limited</code></td>
+<td>none</td>
+<td><code>secure-storage-locked</code>, <code>queue-full</code>, <code>queue-wait</code>, <code>back-off</code>, <code>sign-in-busy</code></td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>none</td>
+<td><code>offline</code>, <code>insecure-scheme</code>, <code>domain-not-allowed</code>, <code>address-not-allowed</code>, <code>response-too-large</code>, <code>too-many-redirects</code>, <code>dns-failed</code>, <code>connect-failed</code>, <code>tls-failed</code>, <code>timeout</code>, <code>protocol-error</code>, <code>aborted</code>, <code>invalid-json</code></td>
+</tr>
+<tr>
+<td><code>plugin-fault</code></td>
+<td>none</td>
+<td><code>invalid-request</code>, <code>invalid-argument</code>, <code>storage-quota</code>, <code>host-error</code>, <code>secure-storage-unavailable</code>, <code>host-call-limit</code>, <code>invalid-descriptor</code>, <code>unsupported-cipher</code>, <code>invalid-output</code>, <code>invalid-method</code>, <code>sign-in-domain-not-allowed</code>, <code>exception</code>, <code>cpu-limit</code>, <code>timeout</code>, <code>memory-limit</code>, <code>output-limit</code>, <code>missing-entry-point</code>, <code>runtime-error</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The doc comment of the constructor in <code>types/host.d.ts</code> says: <code>host.PluginError(code, message?, options?)</code>: call it with or without <code>new</code> and throw the result. Only the reasons a plugin may use are accepted: <code>cancelled</code> for <code>auth-required</code> and <code>not-found</code> for <code>not-entitled</code>; any other reason is dropped by the host. A thrown value that is not a <code>PluginError</code>, and <code>plugin-fault</code>, are reported as a fault with reason <code>exception</code>. At run time a <code>code</code> that is not a string, a <code>message</code> that is neither a string nor <code>undefined</code>, or options that are not an object make the constructor throw a <code>TypeError</code>.</p>
+<p>This page describes what the host does today. Some plugin specs ask a plugin to throw a reason that the second column does not allow, such as a reason on <code>rate-limited</code> or <code>network</code>. The host does not keep such a reason, so a caller sees the code without it. A thrown <code>plugin-fault</code> is not kept as it is: the host reports a fault with the reason <code>exception</code>. Rely on the code, and on the reasons of the second column.</p>
+<h3 id="the-retry-hint">The retry hint</h3>
+<p>Seconds before the host calls the same entry point again. Negative and non-finite values are dropped. Seconds to wait; the host honours it only for <code>rate-limited</code> (rounded up, at most 3600, <code>maxPluginRetryAfterSeconds</code>).</p>
+<p>Limits named above, from <code>policy/limits.json</code>:</p>
+<ul>
+<li><code>maxPluginRetryAfterSeconds</code>: 3600 seconds</li>
+</ul>
+<h3 id="reasons-of-each-code">Reasons of each code</h3>
+<p>Each table lists the reasons of one code. A reason can have the same name under two codes, such as <code>timeout</code>; the code decides what it means.</p>
+<h4 id="auth-required"><code>auth-required</code></h4>
+<p>The account is shown as needing sign-in. Not a fault.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Set by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cancelled</code></td>
+<td>Plugin or host</td>
+<td>The user closed the sign-in sheet, or the call ended while it was open</td>
+</tr>
+<tr>
+<td><code>sign-in-unavailable</code></td>
+<td>Host only</td>
+<td>No sign-in sheet could be shown</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 id="not-entitled"><code>not-entitled</code></h4>
+<p>The user does not own the title, or it is gone. Not a fault.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Set by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>not-found</code></td>
+<td>Plugin or host</td>
+<td>The store no longer lists the title</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 id="rate-limited"><code>rate-limited</code></h4>
+<p>The host waits before calling the same entry point of this plugin again (default 60 seconds, at most 3600), answering <code>rate-limited</code> reason <code>back-off</code> meanwhile. Other entry points and plugins are not affected. A success lifts it. Nothing else is spaced. Not a fault.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Set by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>secure-storage-locked</code></td>
+<td>Host only</td>
+<td>The keychain is locked. Retry after 60 seconds</td>
+</tr>
+<tr>
+<td><code>queue-full</code></td>
+<td>Host only</td>
+<td>With one call running, 4 more may wait (<code>pluginMaxQueuedCalls</code>). A further call fails. The retry hint is 1 second (<code>pluginQueueRetryAfterSeconds</code>)</td>
+</tr>
+<tr>
+<td><code>queue-wait</code></td>
+<td>Host only</td>
+<td>A call waited in the queue longer than 60 seconds (<code>pluginQueueWaitLimit</code>)</td>
+</tr>
+<tr>
+<td><code>back-off</code></td>
+<td>Host only</td>
+<td>The host has not called this entry point again yet, after an earlier <code>rate-limited</code> answer</td>
+</tr>
+<tr>
+<td><code>sign-in-busy</code></td>
+<td>Host only</td>
+<td>Another sign-in sheet is open. Retry after 1 second</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 id="network"><code>network</code></h4>
+<p>The plugin could not reach its service. Not a fault.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Set by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>offline</code></td>
+<td>Host only</td>
+<td>The device has no connection (no DNS lookup or connection is made)</td>
+</tr>
+<tr>
+<td><code>insecure-scheme</code></td>
+<td>Host only</td>
+<td>The URL is not HTTPS</td>
+</tr>
+<tr>
+<td><code>domain-not-allowed</code></td>
+<td>Host only</td>
+<td>The URL or a redirect is not on the allowlist</td>
+</tr>
+<tr>
+<td><code>address-not-allowed</code></td>
+<td>Host only</td>
+<td>The host name resolved to an address that is not allowed</td>
+</tr>
+<tr>
+<td><code>response-too-large</code></td>
+<td>Host only</td>
+<td>The body or the response head is over its limit</td>
+</tr>
+<tr>
+<td><code>too-many-redirects</code></td>
+<td>Host only</td>
+<td>More than 5 redirects</td>
+</tr>
+<tr>
+<td><code>dns-failed</code></td>
+<td>Host only</td>
+<td>The host name could not be resolved</td>
+</tr>
+<tr>
+<td><code>connect-failed</code></td>
+<td>Host only</td>
+<td>No vetted address accepted a connection</td>
+</tr>
+<tr>
+<td><code>tls-failed</code></td>
+<td>Host only</td>
+<td>The TLS handshake or certificate check failed</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>Host only</td>
+<td>A phase or the 20 second deadline expired</td>
+</tr>
+<tr>
+<td><code>protocol-error</code></td>
+<td>Host only</td>
+<td>The server sent an invalid response</td>
+</tr>
+<tr>
+<td><code>aborted</code></td>
+<td>Host only</td>
+<td>The request was cancelled</td>
+</tr>
+<tr>
+<td><code>invalid-json</code></td>
+<td>Host only</td>
+<td>A <code>responseType: &quot;json&quot;</code> body is not valid JSON</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h4 id="plugin-fault"><code>plugin-fault</code></h4>
+<p>The plugin broke the contract or the sandbox limits. It counts toward suspension.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Set by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>invalid-request</code></td>
+<td>Host only</td>
+<td>A <code>host.fetch</code> argument or header is not valid</td>
+</tr>
+<tr>
+<td><code>invalid-argument</code></td>
+<td>Host only</td>
+<td>A <code>host.storage</code>, <code>host.secureStorage</code> or <code>host.settings</code> argument is not valid</td>
+</tr>
+<tr>
+<td><code>storage-quota</code></td>
+<td>Host only</td>
+<td>A storage quota or entry limit would be exceeded</td>
+</tr>
+<tr>
+<td><code>host-error</code></td>
+<td>Host only</td>
+<td>A host store failed. The message is generic</td>
+</tr>
+<tr>
+<td><code>secure-storage-unavailable</code></td>
+<td>Host only</td>
+<td>No secure store on this device</td>
+</tr>
+<tr>
+<td><code>host-call-limit</code></td>
+<td>Host only</td>
+<td>The call has more than 64 host requests in flight (<code>maxHostCallsInFlight</code>)</td>
+</tr>
+<tr>
+<td><code>invalid-descriptor</code></td>
+<td>Host only</td>
+<td>A download or text descriptor was refused</td>
+</tr>
+<tr>
+<td><code>unsupported-cipher</code></td>
+<td>Host only</td>
+<td>A content key uses a scheme the host does not support</td>
+</tr>
+<tr>
+<td><code>invalid-output</code></td>
+<td>Host only</td>
+<td>An entry point result was refused</td>
+</tr>
+<tr>
+<td><code>invalid-method</code></td>
+<td>Host only</td>
+<td><code>acquire</code> was called with a method other than the confirmed one (the plugin is not called)</td>
+</tr>
+<tr>
+<td><code>sign-in-domain-not-allowed</code></td>
+<td>Host only</td>
+<td><code>host.auth.openSignIn</code> was given a URL that is not <code>https</code> on a <code>permissions.signIn</code> host (no sheet opens)</td>
+</tr>
+<tr>
+<td><code>exception</code></td>
+<td>Host only</td>
+<td>A thrown value that is not a valid <code>PluginError</code></td>
+</tr>
+<tr>
+<td><code>cpu-limit</code></td>
+<td>Host only</td>
+<td>The call used more than 2 seconds of CPU</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>Host only</td>
+<td>The call exceeded its wall-clock deadline</td>
+</tr>
+<tr>
+<td><code>memory-limit</code></td>
+<td>Host only</td>
+<td>The heap limit (64 MiB) was reached</td>
+</tr>
+<tr>
+<td><code>output-limit</code></td>
+<td>Host only</td>
+<td>A value crossing the bridge is over a limit in section 6.1 (size, depth or array items)</td>
+</tr>
+<tr>
+<td><code>missing-entry-point</code></td>
+<td>Host only</td>
+<td>The bundle does not export a declared entry point</td>
+</tr>
+<tr>
+<td><code>runtime-error</code></td>
+<td>Host only</td>
+<td>The plugin runtime failed</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h2 id="validation-error-codes">Validation error codes</h2>
+<p>These codes come from the package check that the SDK and the Golpo app share. <code>golpo-plugin validate</code> prints each problem as <code>&lt;code&gt;  &lt;field&gt;: &lt;detail&gt;</code>. The app shows the message in the last column of the tables. Every code means the plugin is not installed, except <code>package.signature-unavailable</code>, where the check could not run and you may try again.</p>
+<h3 id="codes-that-start-with-manifest">Codes that start with <code>manifest.</code></h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>How to fix it</th>
+<th>What the app tells the user</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>manifest.malformed</code></td>
+<td>The manifest is not a JSON object that the app can read: the JSON has a syntax error, or the top level is not an object.</td>
+<td>Open manifest.json in an editor that checks JSON. Fix the syntax error that <code>golpo-plugin validate</code> names, and make sure the file is one JSON object.</td>
+<td>The plugin manifest could not be read. The plugin file is damaged or not a Golpo plugin.</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-encoding</code></td>
+<td>The manifest bytes are not valid UTF-8 text.</td>
+<td>Save manifest.json as UTF-8 without a byte order mark. Do not edit it with a tool that writes another encoding.</td>
+<td>The plugin manifest is not valid text. The plugin file is damaged.</td>
+</tr>
+<tr>
+<td><code>manifest.duplicate-key</code></td>
+<td>The manifest has the same key twice in one object. The app refuses it because two readers could pick different values.</td>
+<td>Remove the repeated key from the object that the error names, and keep one value.</td>
+<td>The plugin manifest repeats an entry, so it is ambiguous and was rejected.</td>
+</tr>
+<tr>
+<td><code>manifest.missing-field</code></td>
+<td>A required manifest field is absent. The error names the field.</td>
+<td>Add the field that the error names. The manifest reference lists every field and says which are required.</td>
+<td>The plugin manifest is missing a required entry.</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-field</code></td>
+<td>A manifest field is present but its value is not valid: a wrong type, a bad format, a value out of range or an unsafe file name.</td>
+<td>Change the field that the error names to a valid value. The detail text says what is wrong, and the manifest reference gives the rule for the field.</td>
+<td>The plugin manifest has an entry that is not valid.</td>
+</tr>
+<tr>
+<td><code>manifest.unknown-capability</code></td>
+<td>The manifest declares a capability that this host API version does not have.</td>
+<td>Use one of the capabilities in the entry points reference: search, source, account, metadata, progress-sync or texts. Check the spelling.</td>
+<td>The plugin asks for an ability this version of Golpo does not offer.</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-permission</code></td>
+<td>A network permission entry is not allowed. The error names the entry and a problem from the table of network entry problems.</td>
+<td>Declare a plain host name such as <code>books.example.org</code>, or a wildcard such as <code>*.example.org</code> that is not on a public suffix. Do not use an IP address, a URL, a port or a path.</td>
+<td>The plugin asks for network access that Golpo does not allow.</td>
+</tr>
+<tr>
+<td><code>manifest.inconsistent-permissions</code></td>
+<td>The permissions do not match the capabilities. For example, only a plugin with the account capability may declare sign-in hosts.</td>
+<td>Make the permissions and the capabilities agree. Add the missing capability or permission, or remove the one that does not belong.</td>
+<td>The plugin's permissions do not match the abilities it declares.</td>
+</tr>
+<tr>
+<td><code>manifest.invalid-setting</code></td>
+<td>A setting that the manifest declares is not valid, for example it has a bad key, or the manifest declares more settings than are allowed.</td>
+<td>Fix the setting that the error names, or remove it. The manifest reference gives the rules for settings.</td>
+<td>The plugin declares a setting that is not valid.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="codes-that-start-with-package">Codes that start with <code>package.</code></h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>How to fix it</th>
+<th>What the app tells the user</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>package.unexpected-entry</code></td>
+<td>The package archive has a file that a plugin package may not have, or too many entries. A package holds only the manifest, the bundle, the icon and the signature.</td>
+<td>Build the package again with <code>golpo-plugin pack</code>. Do not add files to the archive by hand.</td>
+<td>The plugin package contains files it is not allowed to contain, so it was rejected.</td>
+</tr>
+<tr>
+<td><code>package.unsafe-path</code></td>
+<td>A file path in the package, or a file that you pack, is unsafe: it leaves the plugin folder, is absolute, or is a symbolic link.</td>
+<td>Keep every file inside the plugin folder. Replace a symbolic link with the real file, and use plain relative names.</td>
+<td>The plugin package contains an unsafe file path, so it was rejected.</td>
+</tr>
+<tr>
+<td><code>package.too-large</code></td>
+<td>The package, one of its files or the files together are larger than the package limits allow.</td>
+<td>Make the bundle smaller: remove unused code and dependencies, and shrink the icon. Run the build again and check the size.</td>
+<td>The plugin package is larger than Golpo allows.</td>
+</tr>
+<tr>
+<td><code>package.unreadable</code></td>
+<td>The tool or the app could not open or read the file or folder: it does not exist, is not a plugin package, is damaged, or cannot be read.</td>
+<td>Check the path and the file permissions. Run <code>golpo-plugin pack</code> again if the package is damaged, and download it again if it came from somewhere else.</td>
+<td>The plugin package could not be opened. The file is damaged or not a Golpo plugin.</td>
+</tr>
+<tr>
+<td><code>package.hash-mismatch</code></td>
+<td>The bundle or the icon does not match the SHA-256 hash that the manifest gives. The file changed after the hash was written.</td>
+<td>Run <code>golpo-plugin build</code> to build the bundle again and write its hash into the manifest. For the icon, correct <code>icon.sha256</code> or remove it, and <code>golpo-plugin pack</code> fills it in. Then pack and sign the plugin again.</td>
+<td>The plugin's code does not match what its manifest promises. It may have been tampered with and should not be trusted.</td>
+</tr>
+<tr>
+<td><code>package.hash-missing</code></td>
+<td>The manifest does not give the SHA-256 hash of the bundle or the icon, so the app cannot check the file.</td>
+<td>Run <code>golpo-plugin build</code>, which writes the bundle hash into the manifest. <code>golpo-plugin pack</code> fills a missing icon hash.</td>
+<td>The plugin does not say what its code should look like, so it cannot be checked and was rejected.</td>
+</tr>
+<tr>
+<td><code>package.bad-signature</code></td>
+<td>The package has a signature that is malformed or does not verify for the key in the manifest, or the key id is not well formed. The package may have been changed after it was signed.</td>
+<td>Sign the package again with your key after the last change to any file, with <code>golpo-plugin pack --sign</code> or <code>golpo-plugin sign</code>. Check that <code>keyId</code> in the manifest is the id of that key.</td>
+<td>This plugin could not be verified and should not be trusted. Its signature does not match, so it may have been changed after it was published.</td>
+</tr>
+<tr>
+<td><code>package.signature-unavailable</code></td>
+<td>The app could not check the signature right now, for example because it could not get the signing keys.</td>
+<td>Nothing is wrong with the package. Try again later, when the device is online.</td>
+<td>The plugin's signature could not be checked right now. Try again later.</td>
+</tr>
+<tr>
+<td><code>package.api-too-new</code></td>
+<td>The manifest asks for a host API version that is newer than this host or tool supports.</td>
+<td>Update the app or the SDK. Or set <code>apiVersion</code> in the manifest to a version that the host supports.</td>
+<td>This plugin needs a newer version of Golpo. Update the app to use it.</td>
+</tr>
+<tr>
+<td><code>package.api-unsupported</code></td>
+<td>The manifest asks for a host API major version that the host no longer supports.</td>
+<td>Port the plugin to the current host API and set <code>apiVersion</code> to the current version.</td>
+<td>This plugin was made for an older version of Golpo's plugin system and no longer works. Ask its author for an update.</td>
+</tr>
+<tr>
+<td><code>package.bundle-other-host</code></td>
+<td>The manifest points the bundle at a URL on another site. A plugin must ship its code inside the package.</td>
+<td>Set the bundle <code>file</code> to the name of a file in the package, and build the plugin with <code>golpo-plugin build</code>.</td>
+<td>The plugin points to code on another website, which Golpo does not allow.</td>
+</tr>
+<tr>
+<td><code>package.bundle-path-invalid</code></td>
+<td>The manifest names the bundle file in a way that is not allowed: a folder path, a path that leaves the package, or an unsupported name.</td>
+<td>Use a plain file name with no folder, such as <code>bundle.js</code>, for the bundle in the manifest.</td>
+<td>The plugin names its code file in a way Golpo does not allow.</td>
+</tr>
+<tr>
+<td><code>package.bundle-missing</code></td>
+<td>The bundle file that the manifest names is not in the package or the plugin folder.</td>
+<td>Run <code>golpo-plugin build</code> so that the bundle exists, and check that the manifest names the file that the build wrote.</td>
+<td>The plugin's code file could not be found.</td>
+</tr>
+<tr>
+<td><code>package.unpacked-disabled</code></td>
+<td>The app was asked to install an unpacked plugin from a link, which this version of the app does not allow.</td>
+<td>Install the plugin from a packed <code>.golpo</code> file that <code>golpo-plugin pack</code> made.</td>
+<td>Installing plugins from links isn't available in this version.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="problems-of-a-network-entry">Problems of a network entry</h3>
+<p><code>manifest.invalid-permission</code> names one of these problems for the entry that was refused.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What is wrong with the entry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>empty</code></td>
+<td>The entry is empty.</td>
+</tr>
+<tr>
+<td><code>not-host-name</code></td>
+<td>The entry must be a host name only, without scheme, port, path, query, userinfo, escapes or spaces.</td>
+</tr>
+<tr>
+<td><code>ip-literal</code></td>
+<td>The entry is an IP address; declare a host name.</td>
+</tr>
+<tr>
+<td><code>local-name</code></td>
+<td>The entry is a local or special-use name, not a public host.</td>
+</tr>
+<tr>
+<td><code>single-label</code></td>
+<td>The entry is a single-label name, not a public host.</td>
+</tr>
+<tr>
+<td><code>public-suffix</code></td>
+<td>The entry is a public suffix shared by many owners; declare a host under it.</td>
+</tr>
+<tr>
+<td><code>wildcard-on-public-suffix</code></td>
+<td>The entry is a wildcard on a public suffix, which would cover hosts of many owners.</td>
+</tr>
+<tr>
+<td><code>bad-wildcard</code></td>
+<td>The entry may use * only as a whole leading label, as in *.example.org.</td>
+</tr>
+<tr>
+<td><code>invalid-host-name</code></td>
+<td>The entry is not a valid host name.</td>
+</tr>
+<tr>
+<td><code>duplicate</code></td>
+<td>The entry is declared more than once.</td>
+</tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+</body>
+</html>

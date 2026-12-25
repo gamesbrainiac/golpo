@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writing style | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="README.html">Plugin author docs</a></li>
+      <li><a href="STYLE.html" aria-current="page">Writing style</a></li>
+      <li><a href="guides/account.html">Account guide</a></li>
+      <li><a href="guides/combined.html">Combined capabilities guide</a></li>
+      <li><a href="guides/getting-started.html">Getting started</a></li>
+      <li><a href="guides/glossary.html">Glossary</a></li>
+      <li><a href="guides/metadata.html">Metadata guide</a></li>
+      <li><a href="guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="guides/publishing.html">Publishing a plugin</a></li>
+      <li><a href="guides/search.html">Search guide</a></li>
+      <li><a href="guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="guides/source.html">Source guide</a></li>
+      <li><a href="guides/texts.html">Texts guide</a></li>
+      <li><a href="guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="reference/errors.html">Error code reference</a></li>
+      <li><a href="reference/host-api.html">Host API reference</a></li>
+      <li><a href="reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="writing-style">Writing style</h1>
+<p>These rules apply to every page in <code>docs/plugins/</code>.</p>
+<h2 id="sentences-and-paragraphs">Sentences and paragraphs</h2>
+<ul>
+<li>Keep sentences under 25 words. Split longer sentences.</li>
+<li>Use active voice. Write &quot;The host shows the confirmation&quot;, not &quot;The confirmation is shown by the host&quot;.</li>
+<li>Put one idea in each paragraph.</li>
+<li>Address the reader as &quot;you&quot;.</li>
+<li>Use plain words. Write &quot;use&quot;, not &quot;utilize&quot;.</li>
+</ul>
+<h2 id="terms">Terms</h2>
+<ul>
+<li>Use one term for each concept, and always the same one. The terms of art are: plugin, capability, manifest, descriptor, host API, sandbox, trust level, entry point, credit and content key.</li>
+<li>Do not swap in a synonym for a term of art.</li>
+<li>Write code names exactly as the code writes them, in backticks: <code>definePlugin</code>, <code>host.fetch</code>, <code>manifest.json</code>.</li>
+</ul>
+<h2 id="headings">Headings</h2>
+<ul>
+<li>Use sentence case.</li>
+<li>Start each page with one <code>#</code> heading.</li>
+<li>Use <code>##</code> for sections and <code>###</code> for subsections. Do not skip a level.</li>
+</ul>
+<h2 id="code-samples">Code samples</h2>
+<p>Every fenced block in a <code>ts</code> or <code>js</code> language (also written <code>typescript</code> or <code>javascript</code>) needs a mark after the language. A block with no mark fails the docs check. Other languages (<code>json</code>, <code>sh</code>, <code>text</code>, <code>md</code>) need no mark.</p>
+<ul>
+<li>
+<p><code>ts run</code> compiles the code against the SDK types and runs it on the SDK harness. The page states the call and the result.</p>
+</li>
+<li>
+<p><code>ts typecheck</code> compiles the code against the SDK types and does not run it.</p>
+</li>
+<li>
+<p><code>ts illustrative</code> is an excerpt for explanation. It is never compiled. Use it rarely. It must not contain plugin code: no <code>definePlugin</code>, no SDK import, no <code>host.</code> call and no <code>export</code>. Mark such code <code>typecheck</code> instead.</p>
+</li>
+<li>
+<p>Shell commands use the mark <code>sh run</code>. Put the output a command should print in a following <code>text output</code> block. The tutorial check runs these blocks.</p>
+<p><code>npm run test:tutorial</code> in <code>packages/plugin_sdk/</code> runs the <code>sh run</code> blocks of <code>guides/getting-started.md</code> in order, in a clean temporary folder, offline. Each line of a block is one command, and <code>cd &lt;directory&gt;</code> changes the folder for the next lines. The <code>text output</code> block must come directly after its <code>sh run</code> block and holds stdout and stderr together. A step with no <code>text output</code> block must print nothing. The check compares line by line after it shows the folder as <code>&lt;work&gt;</code> and removes white space at the end of each line. A line may hold <code>{{name}}</code> for a value that differs on each run, such as a key id; it matches any text at that place. A command with a non-zero exit code, or output that differs, fails the check and names the step.</p>
+</li>
+</ul>
+<p>Run <code>npm run test:docs</code> in <code>packages/plugin_sdk/</code> to check every sample. Name a page to check only that page, for example <code>npm run test:docs -- guides/search</code>. Add <code>--verbose</code> to list the samples that pass. A problem prints as <code>&lt;page&gt;:&lt;line&gt;: &lt;message&gt;</code>.</p>
+<h3 id="attributes">Attributes</h3>
+<p>Attributes follow the mark as <code>key=value</code>. Write a value that has spaces in double quotes. An unknown attribute is an error. A <code>ts illustrative</code> block takes none.</p>
+<ul>
+<li><code>capabilities=search,source</code> names the capabilities of the sample's manifest.</li>
+<li><code>network=books.example.org,*.example.net</code> names the hosts the manifest may reach. Without it <code>host.fetch</code> does not exist, as for a plugin with no network permission.</li>
+<li><code>secureStorage=true</code> grants <code>host.secureStorage</code>.</li>
+<li><code>manifest=../examples/search/manifest.json</code> takes all three from a manifest file instead. Do not combine it with the three above.</li>
+<li><code>preamble=_context.ts</code> puts the code of a hidden file before the sample. Use it when a fragment needs a declaration to compile. Lines in the page still match: an error is reported at the line of the sample.</li>
+<li><code>entry=search</code> (run only) names the entry point the page calls. It is required.</li>
+<li><code>fixtures=../fixtures/search</code> (run only) names a folder of <code>host.fetch</code> answers. Paths are relative to the page and stay inside the repository. The network is never used: a request with no fixture fails the sample.</li>
+</ul>
+<p>Each sample compiles as its own module, with strict settings and only the ES2022 library. The <code>@golpo/plugin-sdk</code> imports resolve to the SDK's types.</p>
+<h3 id="how-a-run-sample-states-its-call-and-result">How a run sample states its call and result</h3>
+<p>Put these blocks right after the sample, with nothing between them:</p>
+<ul>
+<li><code>json input</code> holds the arguments of the call as a JSON array. Leave it out for a call with no arguments.</li>
+<li><code>json output</code> holds the result the call must return.</li>
+<li><code>json error</code> holds <code>{ &quot;code&quot;: &quot;...&quot;, &quot;reason&quot;: &quot;...&quot; }</code> when the call must fail with that error. The reason is optional. A plugin that throws something other than a <code>host.PluginError</code> fails with code <code>plugin-fault</code> and reason <code>exception</code>.</li>
+</ul>
+<p>Write one of <code>json output</code> and <code>json error</code>. A run sample without either fails.</p>
+<p>This is a complete example. It shows the blocks in a <code>text</code> fence so that the check does not run them:</p>
+<pre tabindex="0"><code class="language-text">```ts run entry=add
+export function add(a: number, b: number): number {
+  return a + b;
+}
+```
+
+```json input
+[2, 3]
+```
+
+```json output
+5
+```</code></pre>
+<p>An included code file takes its mark from the directive. Write the mark and its attributes after the path:</p>
+<pre tabindex="0"><code class="language-text">&lt;!-- include: ../examples/search/src/index.ts typecheck --&gt;</code></pre>
+<p>The words after the path are the mark and attributes of the block the build makes. A problem in an included file is reported at the include line, followed by the file and line in square brackets.</p>
+<h2 id="including-code">Including code</h2>
+<p>Do not copy code into a page. Include the file instead, with a directive on its own line. The path is relative to the page:</p>
+<pre tabindex="0"><code class="language-md">&lt;!-- include: ../examples/search/src/index.ts --&gt;</code></pre>
+<p>The build puts an included code file into a fenced code block. It uses the file's extension as the language. An included Markdown file is inserted as Markdown. A Markdown file whose name starts with <code>_</code> is a fragment, not a page. A missing file, a path outside the repository and an include cycle fail the build.</p>
+<h2 id="links-and-images">Links and images</h2>
+<ul>
+<li>Link to another page with a relative path that ends in <code>.md</code>, such as <code>guides/search.md</code>.</li>
+<li>Do not link to other files in the repository. The built HTML contains only the docs pages.</li>
+<li>Give every image a text alternative. Put images in <code>docs/plugins/</code>.</li>
+</ul>
+<h2 id="plain-markdown">Plain Markdown</h2>
+<ul>
+<li>A page must read well on GitHub. Keep the text clear even without the built HTML.</li>
+<li>Do not write HTML tags. The build shows them as text.</li>
+<li>Do not use strikethrough. The build refuses it.</li>
+</ul>
+<h2 id="troubleshooting-entries">Troubleshooting entries</h2>
+<p><code>guides/troubleshooting.md</code> has one entry for each error code of <code>reference/errors.md</code>: the run-time codes and the validation codes. An entry is a heading of level <code>##</code> to <code>######</code> that contains the code in backticks, such as <code>### `manifest.missing-field` </code>. Give each entry the fix. A code in running text, in a table or in a code block is not an entry. An entry for a code that no longer exists is an error too.</p>
+<p>Run <code>npm run check:docs-troubleshooting</code> in <code>packages/plugin_sdk/</code> to check it. It names each missing code and each stale entry. While the guide does not exist the check passes with a notice. Add <code>--require</code> to make a missing guide an error.</p>
+<h2 id="checked-rules">Checked rules</h2>
+<p>Run <code>npm run lint:docs-style</code> in <code>packages/plugin_sdk/</code> to check the prose rules. The lint prints <code>&lt;page&gt;:&lt;line&gt;: &lt;rule&gt;: &lt;message&gt;</code> for each problem and exits 1. Add <code>-- --docs &lt;folder&gt;</code> to check another folder.</p>
+<ul>
+<li><code>sentence-length</code>: a prose sentence has more than 25 words. A code span counts as one word. Each list item is its own text. Code blocks, tables, headings and front matter are not checked.</li>
+<li><code>heading-case</code>: a heading is in sentence case. Only the first word, code spans and acronyms may start with a capital. So may these names: Golpo, LibriVox, Open Library, GitHub, Markdown, JSON, HTTPS, SDK, API, CLI, FAQ, PKCE and OAuth.</li>
+<li><code>heading-levels</code>: a page has one <code>#</code> heading, and no heading skips a level.</li>
+<li><code>glossary-first-use</code>: on each page under <code>guides/</code>, the first use of each term of art in prose is a link to the glossary, such as <code>glossary.md#host-api</code>. Uses in headings, code and tables do not count.</li>
+</ul>
+<p>The generated pages under <code>reference/</code> are not checked by <code>sentence-length</code>, <code>heading-case</code> or <code>heading-levels</code>. Their sentences do not pass the length rule, and the SDK generates them. Fix the generator or the types instead of editing the pages.</p>
+</main>
+</div>
+</body>
+</html>

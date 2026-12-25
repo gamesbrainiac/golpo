@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glossary | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html" aria-current="page">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="glossary">Glossary</h1>
+<p>This page defines the terms that the plugin docs use. Each term has one meaning. The first section lists the terms of art. The second section lists the other terms.</p>
+<h2 id="terms-of-art">Terms of art</h2>
+<h3 id="plugin">Plugin</h3>
+<p>A package that the app installs. A plugin has a manifest, a bundle, an optional icon and an optional signature. The app runs the plugin code in the sandbox.</p>
+<h3 id="capability">Capability</h3>
+<p>A named ability that a plugin declares in its manifest. The capabilities of host API 1.1 are <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code> and <code>texts</code>. The host calls only the entry points of the capabilities that you declare.</p>
+<h3 id="manifest">Manifest</h3>
+<p>The file <code>manifest.json</code>, one JSON object. It declares the plugin's id, name, version, author, host API version, capabilities, permissions, bundle and icon. <code>golpo-plugin validate</code> checks it.</p>
+<h3 id="descriptor">Descriptor</h3>
+<p>An object that a plugin returns to tell the host where a file is and how to get it. A download descriptor comes from <code>getDownload</code>. A text descriptor comes from <code>getTextDownload</code>. The host checks a descriptor before any transfer starts.</p>
+<h3 id="host-api">Host API</h3>
+<p>The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.1. A plugin declares the version it uses in <code>apiVersion</code>.</p>
+<p><strong>Host object.</strong> The object named <code>host</code> that a plugin uses to reach the network, storage, settings, the log and the sign-in sheet. Each member needs a grant from the manifest. A member that is not granted does not exist.</p>
+<h3 id="sandbox">Sandbox</h3>
+<p>The engine that runs plugin code, with limits on CPU time, memory and the size of values. A plugin reaches the outside world only through the host object. The limits are listed in the limits reference.</p>
+<h3 id="trust-level">Trust level</h3>
+<p>How the app classifies an installed package, based on its signature. Golpo has two trust levels: <code>first-party</code> and <code>unverified</code>. Only a package that a first-party key signed is <code>first-party</code>. Every other package is <code>unverified</code>.</p>
+<h3 id="entry-point">Entry point</h3>
+<p>An exported async function that the host calls. Each capability requires its own entry points. For example, <code>search</code> and <code>getDetails</code> belong to the <code>search</code> capability.</p>
+<h3 id="credit">Credit</h3>
+<p>The unit that a title can cost. A title that costs credits has a whole number of them, from 1 to 1000. Golpo does not support a price in money. The <code>acquire</code> entry point obtains a title for the cost that the user confirmed.</p>
+<h3 id="content-key">Content key</h3>
+<p>The key and the initialisation values that decrypt a downloaded file. A content key has a scheme, such as <code>aes-256-ctr</code>, and base64 values of the length that the scheme needs. The host registers the values as secrets.</p>
+<h2 id="other-terms">Other terms</h2>
+<p><strong>Bundle.</strong> The JavaScript file that holds the plugin code. The manifest names it in <code>bundle.file</code>, and <code>bundle.sha256</code> holds its hash. <code>golpo-plugin build</code> writes it.</p>
+<p><strong>Package.</strong> The form in which a plugin is installed. A packed package is a <code>.golpo</code> archive. An unpacked package is the same files, kept in a folder that a web server or a repository serves.</p>
+<p><strong>Icon.</strong> An optional <code>.png</code> or <code>.svg</code> file that the manifest names. <code>icon.sha256</code> holds its hash.</p>
+<p><strong>Signature.</strong> The <code>signature</code> file beside the manifest. <code>golpo-plugin sign</code> makes it from the manifest, and it names the key that signed the plugin.</p>
+<p><strong>Key id.</strong> The id of a signing key. It is <code>ed25519:</code> followed by the public key in base64url.</p>
+<p><strong>Permission.</strong> An entry in the manifest's <code>permissions</code> that grants a member of the host object. Examples are <code>permissions.network</code>, <code>permissions.secureStorage</code> and <code>permissions.signIn</code>.</p>
+<p><strong>Allowlist.</strong> The list of host names in <code>permissions.network</code>. The host refuses a request to any other host.</p>
+<p><strong>Public suffix.</strong> A domain such as <code>co.uk</code> that many owners share. A manifest cannot declare a public suffix as a network host.</p>
+<p><strong>Sign-in sheet.</strong> The page that <code>host.auth.openSignIn</code> shows, so that the user can sign in. It needs the <code>account</code> capability.</p>
+<p><strong>Secure storage.</strong> The device's secure store, which <code>host.secureStorage</code> uses for secrets. It needs <code>permissions.secureStorage</code>.</p>
+<p><strong>Confirmation token.</strong> The token in the third argument of <code>acquire</code>. It records one user confirmation for one title and one cost. It is valid once and for 60 seconds. Use it as the store's idempotency key.</p>
+<p><strong>Idempotency key.</strong> A value that makes a repeated request count only once at the store. The confirmation token serves as this key.</p>
+<p><strong>Run-time code.</strong> The <code>code</code> of a <code>host.PluginError</code>. The five codes are <code>auth-required</code>, <code>not-entitled</code>, <code>rate-limited</code>, <code>network</code> and <code>plugin-fault</code>.</p>
+<p><strong>Validation code.</strong> A code that <code>golpo-plugin validate</code>, <code>pack</code> and <code>verify</code> print, and that the app's installer uses. The codes start with <code>manifest.</code> or <code>package.</code>.</p>
+<p><strong>Reason.</strong> The part of a <code>PluginError</code> that tells apart the causes of one code. A plugin may set some reasons. The host sets the others.</p>
+<p><strong>Fault.</strong> A call that fails with <code>plugin-fault</code>. Five faults within 10 minutes suspend the plugin.</p>
+<p><strong>Retry hint.</strong> The <code>retryAfterSeconds</code> value of a <code>rate-limited</code> error. It tells the host how long to wait before it calls the same entry point again.</p>
+<p><strong>Harness.</strong> The part of the SDK that runs a plugin in the app's engine, with the app's limits and a mock host. <code>golpo-plugin test --conformance</code> uses it.</p>
+<p><strong>Conformance suite.</strong> The checks that <code>golpo-plugin test --conformance</code> runs. The suite checks that each entry point of a declared capability behaves the way the app requires.</p>
+<p><strong>Fixture.</strong> A recorded answer to a <code>host.fetch</code> request. The conformance suite never uses the network, so each request needs a fixture.</p>
+<p><strong>Troubleshooting entry.</strong> A section of the troubleshooting guide that gives the cause and the fix of one error code.</p>
+<h2 id="related-pages">Related pages</h2>
+<ul>
+<li>The <a href="../reference/errors.html">error code reference</a> lists each run-time and validation code.</li>
+<li>The <a href="../reference/host-api.html">host API reference</a> lists each member of the host object.</li>
+<li>The <a href="../reference/entry-points.html">entry point reference</a> lists each entry point and its data shapes.</li>
+<li>The <a href="../reference/limits.html">limits reference</a> lists the limits, the permission rules and the trust levels.</li>
+<li>The <a href="troubleshooting.html">troubleshooting guide</a> explains how to debug a plugin and lists each error code.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

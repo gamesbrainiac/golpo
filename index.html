@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plugin author docs | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="README.html" aria-current="page">Plugin author docs</a></li>
+      <li><a href="STYLE.html">Writing style</a></li>
+      <li><a href="guides/account.html">Account guide</a></li>
+      <li><a href="guides/combined.html">Combined capabilities guide</a></li>
+      <li><a href="guides/getting-started.html">Getting started</a></li>
+      <li><a href="guides/glossary.html">Glossary</a></li>
+      <li><a href="guides/metadata.html">Metadata guide</a></li>
+      <li><a href="guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="guides/publishing.html">Publishing a plugin</a></li>
+      <li><a href="guides/search.html">Search guide</a></li>
+      <li><a href="guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="guides/source.html">Source guide</a></li>
+      <li><a href="guides/texts.html">Texts guide</a></li>
+      <li><a href="guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="reference/errors.html">Error code reference</a></li>
+      <li><a href="reference/host-api.html">Host API reference</a></li>
+      <li><a href="reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="golpo-plugin-docs">Golpo plugin docs</h1>
+<p>These pages explain how to write, test, sign and publish a Golpo plugin with the plugin SDK in <code>packages/plugin_sdk/</code>.</p>
+<p>The pages are plain Markdown. Read them in the repository, or build them to static HTML with <code>npm run docs:build</code> in <code>packages/plugin_sdk/</code>.</p>
+<p>Every page targets host API 1.1. The <code>targets</code> field in each page's front matter names the API version the page documents.</p>
+<h2 id="pages">Pages</h2>
+<p>The list below is the plan. Each entry is plain text until its page is written, then it becomes a link.</p>
+<ul>
+<li>Getting started: <a href="guides/getting-started.html">guides/getting-started.md</a>, a first search plugin from an empty folder to an installed package</li>
+<li>Capability guides: <a href="guides/search.html">guides/search.md</a>, <a href="guides/source.html">guides/source.md</a>, <a href="guides/account.html">guides/account.md</a>, <a href="guides/metadata.html">guides/metadata.md</a>, <a href="guides/progress-sync.html">guides/progress-sync.md</a>, <a href="guides/texts.html">guides/texts.md</a></li>
+<li>Combined capabilities: <a href="guides/combined.html">guides/combined.md</a>, a store-style plugin that uses several capabilities together</li>
+<li>Security and sandbox: <a href="guides/security.html">guides/security.md</a></li>
+<li>Publishing: <a href="guides/publishing.html">guides/publishing.md</a></li>
+<li>Troubleshooting: <a href="guides/troubleshooting.html">guides/troubleshooting.md</a></li>
+<li>Skill for AI agents: the <code>golpo-plugin</code> skill, <code>packages/plugin_sdk/skills/golpo-plugin/SKILL.md</code>, a short path through these pages for an agent that writes a plugin. <code>golpo-plugin init</code> copies it into a new project's <code>.claude/skills/</code> and <code>.agents/skills/</code></li>
+<li>Glossary: <a href="guides/glossary.html">guides/glossary.md</a></li>
+<li>Reference (generated from the SDK types and schemas): <a href="reference/manifest.html">reference/manifest.md</a>, <a href="reference/host-api.html">reference/host-api.md</a>, <a href="reference/entry-points.html">reference/entry-points.md</a>, <a href="reference/errors.html">reference/errors.md</a>, <a href="reference/limits.html">reference/limits.md</a></li>
+</ul>
+<p>Complete example plugins live in <code>examples/</code>. Guides include their code from there instead of copying it.</p>
+<h2 id="conventions">Conventions</h2>
+<p>Read <a href="STYLE.html">STYLE.md</a> before you write a page. It sets the writing rules and how code samples are marked.</p>
+<h2 id="checking-the-samples">Checking the samples</h2>
+<p>Every <code>ts</code> or <code>js</code> code block in these pages has a mark: <code>run</code>, <code>typecheck</code> or <code>illustrative</code>. Run <code>npm run test:docs</code> in <code>packages/plugin_sdk/</code> to compile the samples against the SDK types and run the <code>run</code> samples on the harness. A block with no mark fails. STYLE.md lists the marks and their attributes.</p>
+</main>
+</div>
+</body>
+</html>

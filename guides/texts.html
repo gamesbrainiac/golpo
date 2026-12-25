@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texts guide | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html" aria-current="page">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="texts-guide">Texts guide</h1>
+<p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>texts</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs two <a href="glossary.html#entry-point">entry points</a>: <code>searchTexts</code> and <code>getTextDownload</code>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. Its worked example is the first-party Project Gutenberg plugin, which the guide includes from <code>plugins/org.golpo.gutenberg/</code> by path. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<h2 id="when-to-use-texts">When to use texts</h2>
+<p>Use <code>texts</code> when your plugin lets the user find an ebook or a plain text for an audiobook they own. The catalogue can be a public library of free books, a store or a feed.</p>
+<p>The host calls <code>searchTexts</code> when the user looks for a text to read along with a book. It shows the items you return as a list. When the user picks one format of one item, the host calls <code>getTextDownload</code>. You return a <a href="glossary.html#descriptor">descriptor</a>: one file address. The host downloads the file itself. The plugin never writes a file.</p>
+<p>A plugin that declares <code>texts</code> must export both entry points. The types and the conformance suite refuse a plugin that leaves one out.</p>
+<h3 id="companion-texts-only">Companion texts only</h3>
+<p>A text exists in Golpo only as a companion to an audiobook. Each audiobook has at most one linked text. The app never opens a text file on its own, and it never lists texts apart from their audiobook. So a <code>texts</code> plugin is not an ebook store and does not turn Golpo into a general ebook reader. A text item has no price and no availability: the host drops an item that has one.</p>
+<h3 id="no-drm">No DRM</h3>
+<p>Golpo does not support ebooks with DRM. The app rejects an EPUB or MOBI that is encrypted or protected. The message says &quot;This book is protected by DRM and cannot be used in Golpo&quot;. It never tries to remove or bypass DRM, and it never asks for or stores a key for a text. So a text descriptor cannot carry a <a href="glossary.html#content-key">content key</a>: the host rejects one. Offer only files without DRM. If a catalogue mixes protected and open files, leave the protected ones out of <code>formats</code>.</p>
+<h3 id="the-first-party-example-is-a-demonstration">The first-party example is a demonstration</h3>
+<p>The Project Gutenberg plugin shows how a texts plugin is built. It is not a finished service. Read this before you copy it:</p>
+<ul>
+<li>Its catalogue is a frozen, cut-down copy of the Project Gutenberg catalogue file. It was downloaded once, on 2026-12-16, and shipped inside the plugin. It is never refreshed, and nobody should download it again.</li>
+<li><code>searchTexts</code> searches that copy inside the <a href="glossary.html#sandbox">sandbox</a> and sends no request. So a title added to Project Gutenberg after that day is not found.</li>
+<li><code>getTextDownload</code> builds the address of one file on <code>www.gutenberg.org</code>. The host's download manager fetches that one file when the user chooses it.</li>
+<li>Its User-Agent contact address is a placeholder, and the plugin is not shipped for real use.</li>
+</ul>
+<p>A plugin for a live catalogue calls its service with <code>host.fetch</code> in <code>searchTexts</code> instead of searching a frozen copy. Everything else in this guide applies to both kinds.</p>
+<h3 id="what-the-app-does-today">What the app does today</h3>
+<p>The host package validates both entry points. It checks every query, page token and result, backs off after a <code>rate-limited</code> answer and asks again for a descriptor that is about to expire. The host package tests all of it. The app screens that find a text through plugins are not wired to this yet. A plugin of this kind is ready before the app shows it. This guide describes the behaviour the host has.</p>
+<h2 id="entry-point-contract">Entry-point contract</h2>
+<p>Both entry points are exported async functions. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<h3 id="the-manifest">The manifest</h3>
+<p>The manifest lists <code>texts</code> in <code>capabilities</code>. A plugin that only finds texts needs no other capability. Add <code>permissions.network</code> with the hosts of the files you hand out, because the host refuses a file address on any other host. The host also refuses an address that is not HTTPS.</p>
+<h3 id="searchtextsquery-page"><code>searchTexts(query, page)</code></h3>
+<p>The host sends these arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>query.text</code></td>
+<td>string</td>
+<td>The words to search for. At most 256 characters. It can be empty, so handle that.</td>
+</tr>
+<tr>
+<td><code>query.author</code></td>
+<td>string, optional</td>
+<td>The author the user filled in. Left out when the user left it empty.</td>
+</tr>
+<tr>
+<td><code>query.language</code></td>
+<td>string, optional</td>
+<td>A canonical BCP 47 tag, such as <code>en</code>. Use it to restrict the results. Left out when the host has none.</td>
+</tr>
+<tr>
+<td><code>page</code></td>
+<td>string or <code>null</code></td>
+<td><code>null</code> for the first page. Otherwise the <code>nextPage</code> you returned for the previous page.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Every query string has no control characters or line breaks and no space at either end. A bad query or page never reaches your plugin: the host answers <code>invalid-argument</code> itself.</p>
+<p>You return a text search page:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>items</code></td>
+<td>list of text items</td>
+<td>Required. The host keeps the first 100 valid items. A missing or non-list <code>items</code> rejects the whole result.</td>
+</tr>
+<tr>
+<td><code>nextPage</code></td>
+<td>string, optional</td>
+<td>An opaque token of 1 to 512 characters. Leave it out on the last page.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host keeps no paging state. It does not stop a plugin that returns the same <code>nextPage</code> for ever, so never do that.</p>
+<p>Each text item has these fields:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>Required. Opaque, 1 to 256 characters. The host passes it back to <code>getTextDownload</code>. The same text must always have the same id, and the ids of one page are distinct.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>string</td>
+<td>Required. At most 300 characters.</td>
+</tr>
+<tr>
+<td><code>authors</code></td>
+<td>list of strings</td>
+<td>Required. At most 20 names of at most 200 characters. The list may be empty.</td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td>string, optional</td>
+<td>A BCP 47 tag. A tag that is not valid is dropped and the item stays.</td>
+</tr>
+<tr>
+<td><code>formats</code></td>
+<td>list of offers</td>
+<td>Required. At least one valid entry, or the host drops the item.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>An item with <code>availability</code> or <code>price</code> set to anything but <code>null</code> is dropped. A text has neither.</p>
+<p>The host drops an item that has a bad required field. It logs one warning for the whole page, and it does not count as a fault. A bad optional field is dropped alone.</p>
+<h3 id="the-formats-of-a-text">The formats of a text</h3>
+<p>A text is offered in up to three file types. The host writes a format in lower case, always:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>What the file is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>epub</code></td>
+<td>An EPUB book.</td>
+</tr>
+<tr>
+<td><code>mobi</code></td>
+<td>A Kindle file.</td>
+</tr>
+<tr>
+<td><code>txt</code></td>
+<td>Plain text.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Any other value is refused. In a <code>formats</code> entry the host removes the entry. In a descriptor it rejects the whole descriptor. Each entry of <code>formats</code> has these fields:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td>Required. <code>epub</code>, <code>mobi</code> or <code>txt</code>. A repeated format is removed, and the first entry stays.</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>string, optional</td>
+<td>Text for the user, such as &quot;EPUB with images&quot;. At most 100 characters. A bad label is dropped and the entry stays.</td>
+</tr>
+<tr>
+<td><code>sizeBytes</code></td>
+<td>integer, optional</td>
+<td>The size of the file in bytes. A value that is not a whole number of at least 0 is ignored.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host reads at most 16 entries. Offer only the formats you can really serve for that text. The user picks one of them, and the host asks for exactly that one.</p>
+<h3 id="gettextdownloadid-format"><code>getTextDownload(id, format)</code></h3>
+<p>The host sends the <code>id</code> of an item from one of your search pages and one of its formats. You return a text descriptor:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file</code></td>
+<td>object</td>
+<td>Required. Exactly one file. A <code>files</code> list is refused.</td>
+</tr>
+<tr>
+<td><code>file.url</code></td>
+<td>string</td>
+<td>Required. HTTPS, on a host of <code>permissions.network</code>.</td>
+</tr>
+<tr>
+<td><code>file.sizeBytes</code></td>
+<td>integer, optional</td>
+<td>From 1 to 104857600 (100 MiB). Leave it out when you do not know it. Any other value rejects the descriptor.</td>
+</tr>
+<tr>
+<td><code>file.sha256</code></td>
+<td>string, optional</td>
+<td>The SHA-256 of the file as served: exactly 64 hex digits. Leave it out when the source gives none.</td>
+</tr>
+<tr>
+<td><code>file.headers</code></td>
+<td>object, optional</td>
+<td>Request headers the host sends for the file. At most 16. A header the host owns, and every <code>proxy-*</code> header, is refused.</td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>string</td>
+<td>Required. It must equal the format you were asked for, or the host rejects the descriptor.</td>
+</tr>
+<tr>
+<td><code>expiresAt</code></td>
+<td>string, optional</td>
+<td>RFC 3339. When it is within 60 seconds, the host calls <code>getTextDownload</code> again before it starts the transfer, at most 3 times.</td>
+</tr>
+<tr>
+<td><code>contentKey</code></td>
+<td><code>null</code></td>
+<td>Do not give one. A text download is never encrypted, and any other value rejects the descriptor.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>When the text lacks the format you were asked for, or the store no longer lists the id, throw <code>not-entitled</code> with the reason <code>not-found</code>. The next sections show how.</p>
+<h2 id="worked-example">Worked example</h2>
+<p>The worked example is the Project Gutenberg plugin. This guide includes its real files, so the page cannot differ from the plugin. The plugin lives in <code>plugins/org.golpo.gutenberg/</code> and has this layout:</p>
+<pre tabindex="0"><code class="language-text">plugins/org.golpo.gutenberg/
+  manifest.json
+  conformance.json
+  FILE-HOSTS.md
+  src/index.ts
+  src/search.ts
+  src/download.ts
+  src/contact.ts
+  src/golpo-grants.d.ts
+  src/catalogue/index.generated.ts
+  test/</code></pre>
+<p><code>src/catalogue/index.generated.ts</code> is the frozen catalogue. A script wrote it once from the Project Gutenberg catalogue file, and the script refuses to run again. This guide does not show it, because it is one 2 MB line of data. <code>FILE-HOSTS.md</code> records the one host that the file addresses use and the address patterns, which a person checked by hand.</p>
+<p>The manifest declares the capability, the one network host the files come from and two settings:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;id&quot;: &quot;org.golpo.gutenberg&quot;,
+  &quot;name&quot;: &quot;Project Gutenberg&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;author&quot;: {
+    &quot;name&quot;: &quot;Golpo&quot;
+  },
+  &quot;description&quot;: &quot;Demonstration plugin. Searches a frozen copy of the Project Gutenberg catalogue taken on 2026-12-16; it is never updated. Books are in the public domain in the United States.&quot;,
+  &quot;apiVersion&quot;: &quot;1.0&quot;,
+  &quot;capabilities&quot;: [
+    &quot;texts&quot;
+  ],
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [
+      &quot;www.gutenberg.org&quot;
+    ],
+    &quot;secureStorage&quot;: false
+  },
+  &quot;settings&quot;: [
+    {
+      &quot;key&quot;: &quot;epubImages&quot;,
+      &quot;label&quot;: &quot;EPUB without images&quot;,
+      &quot;type&quot;: &quot;boolean&quot;,
+      &quot;default&quot;: false
+    },
+    {
+      &quot;key&quot;: &quot;language&quot;,
+      &quot;label&quot;: &quot;Language&quot;,
+      &quot;type&quot;: &quot;enum&quot;,
+      &quot;default&quot;: &quot;any&quot;,
+      &quot;options&quot;: [
+        {
+          &quot;value&quot;: &quot;any&quot;,
+          &quot;label&quot;: &quot;Any&quot;
+        },
+        {
+          &quot;value&quot;: &quot;en&quot;,
+          &quot;label&quot;: &quot;English&quot;
+        },
+        {
+          &quot;value&quot;: &quot;fr&quot;,
+          &quot;label&quot;: &quot;French&quot;
+        },
+        {
+          &quot;value&quot;: &quot;de&quot;,
+          &quot;label&quot;: &quot;German&quot;
+        },
+        {
+          &quot;value&quot;: &quot;es&quot;,
+          &quot;label&quot;: &quot;Spanish&quot;
+        },
+        {
+          &quot;value&quot;: &quot;it&quot;,
+          &quot;label&quot;: &quot;Italian&quot;
+        },
+        {
+          &quot;value&quot;: &quot;nl&quot;,
+          &quot;label&quot;: &quot;Dutch&quot;
+        },
+        {
+          &quot;value&quot;: &quot;pt&quot;,
+          &quot;label&quot;: &quot;Portuguese&quot;
+        }
+      ]
+    }
+  ],
+  &quot;bundle&quot;: {
+    &quot;file&quot;: &quot;plugin.js&quot;,
+    &quot;sha256&quot;: &quot;cf6c6b6ac7e83daba53f6d7a92167753ae487a36492f7becdb45762fb031aaa0&quot;
+  },
+  &quot;icon&quot;: {
+    &quot;file&quot;: &quot;icon.svg&quot;,
+    &quot;sha256&quot;: &quot;20e9307d2cb7c01aa95b7ece9289bab715e23b47dbc9eeef9b20d9727e872213&quot;
+  }
+}</code></pre>
+<p><code>src/golpo-grants.d.ts</code> repeats what the manifest grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the plugin's entry file. It declares the capability again and exports the two entry points:</p>
+<pre tabindex="0"><code class="language-ts">// Project Gutenberg, a demonstration `texts` plugin (design D13). `searchTexts` searches the frozen index (4.8);
+// `getTextDownload` builds one file descriptor from the same index (4.9): no request, no storage.
+// Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
+import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import type { TextDownloadDescriptor, TextFormat, TextSearchPage } from &#39;@golpo/plugin-sdk/contracts&#39;;
+import type { ItemId, PageToken, TextSearchQuery } from &#39;@golpo/plugin-sdk/entry-points&#39;;
+import { CONTACT } from &#39;./contact&#39;;
+import { downloadFile } from &#39;./download&#39;;
+import { hasEbook, searchIndex } from &#39;./search&#39;;
+
+export default definePlugin(
+  {
+    apiVersion: &#39;1.0&#39;,
+    capabilities: [&#39;texts&#39;],
+    permissions: {
+      network: [&#39;www.gutenberg.org&#39;],
+      secureStorage: false,
+    },
+  },
+  {
+    // Searches the frozen index: no request, no storage (design D13).
+    async searchTexts(query: TextSearchQuery, page: PageToken): Promise&lt;TextSearchPage&gt; {
+      const settings = await host.settings.all();
+      const setting = settings.language;
+      return searchIndex({
+        text: query.text,
+        author: query.author,
+        language: query.language ?? (typeof setting === &#39;string&#39; ? setting : &#39;&#39;),
+        withoutImages: settings.epubImages === true,
+        page,
+      });
+    },
+
+    // One file descriptor, built from the index and the setting; the host&#39;s download manager fetches the file.
+    async getTextDownload(id: ItemId, format: TextFormat): Promise&lt;TextDownloadDescriptor&gt; {
+      const settings = await host.settings.all();
+      const file = hasEbook(id) ? downloadFile(id, format, settings.epubImages === true, CONTACT) : undefined;
+      if (file === undefined) {
+        throw host.PluginError(&#39;not-entitled&#39;, &#39;this ebook or format is not in the frozen Gutenberg catalogue&#39;, { reason: &#39;not-found&#39; });
+      }
+      return { file, format };
+    },
+  },
+);</code></pre>
+<p>Read the plugin in four parts.</p>
+<p><strong>The settings.</strong> The plugin reads the user's settings with <code>host.settings.all()</code>. The <code>language</code> setting restricts the search when the query has no language of its own. The <code>epubImages</code> setting chooses the EPUB without images. A setting only changes what the plugin asks for. It never changes the contract.</p>
+<p><strong>The search.</strong> <code>searchTexts</code> calls <code>searchIndex</code>, which searches the frozen catalogue. It returns 25 items a page, and the page token is the offset of the next page as a string. The last page has no <code>nextPage</code>. A token that is not a plain number counts as the first page, so a bad token never breaks the search. Here is the code:</p>
+<pre tabindex="0"><code class="language-ts">// Search over the frozen catalogue index (design D13, task 4.8). Pure: no request and no storage use.
+// The index is split into rows and folded search keys on the first search after a load and kept in module scope.
+import type { TextFormatOffer, TextItem, TextSearchPage } from &#39;@golpo/plugin-sdk/contracts&#39;;
+import { CATALOGUE } from &#39;./catalogue/index.generated&#39;;
+
+export const PAGE_SIZE = 25;
+const MAX_TOKENS = 8;
+
+interface Row {
+  readonly id: string;
+  readonly title: string;
+  readonly authors: readonly string[];
+  readonly language: string;
+  /** Folded title. */
+  readonly t: string;
+  /** Folded authors, joined by a space. */
+  readonly a: string;
+  /** Folded title and authors. */
+  readonly k: string;
+}
+
+let rows: Row[] | undefined;
+/** Every `k` joined by a line break, and where each row starts in it: lets the native `indexOf` do the scanning. */
+let big = &#39;&#39;;
+let starts: number[] = [];
+
+/** Unicode NFD without combining marks, lower case. */
+export function fold(text: string): string {
+  return text.normalize(&#39;NFD&#39;).replace(/\p{M}/gu, &#39;&#39;).toLowerCase();
+}
+
+function tokensOf(text: string): string[] {
+  return fold(text).split(/\s+/u).filter((t) =&gt; t !== &#39;&#39;).slice(0, MAX_TOKENS);
+}
+
+function load(): Row[] {
+  if (rows !== undefined) return rows;
+  const lines = CATALOGUE.split(&#39;\n&#39;);
+  const built: Row[] = [];
+  // Line 0 is the format header `golpo-gutenberg-index 1`.
+  for (let i = 1; i &lt; lines.length; i++) {
+    const [id, title, authors, language] = lines[i].split(&#39;\t&#39;);
+    if (id === undefined || title === undefined || language === undefined) continue;
+    const t = fold(title);
+    const a = fold(authors ?? &#39;&#39;);
+    built.push({ id, title, authors: authors ? authors.split(&#39; | &#39;) : [], language, t, a, k: `${t} ${a}` });
+  }
+  starts = new Array&lt;number&gt;(built.length);
+  let at = 0;
+  for (let i = 0; i &lt; built.length; i++) {
+    starts[i] = at;
+    at += built[i].k.length + 1;
+  }
+  big = built.map((r) =&gt; r.k).join(&#39;\n&#39;);
+  rows = built;
+  return built;
+}
+
+let known: Set&lt;string&gt; | undefined;
+
+/** Whether the frozen index lists this ebook id. */
+export function hasEbook(id: string): boolean {
+  known ??= new Set(load().map((r) =&gt; r.id));
+  return known.has(id);
+}
+
+function formatsOf(withoutImages: boolean): TextFormatOffer[] {
+  return [
+    { format: &#39;epub&#39;, label: withoutImages ? &#39;EPUB without images&#39; : &#39;EPUB with images&#39; },
+    { format: &#39;mobi&#39;, label: &#39;Kindle (MOBI)&#39; },
+    { format: &#39;txt&#39;, label: &#39;Plain text&#39; },
+  ];
+}
+
+function offsetOf(token: string | null): number {
+  if (token === null || !/^[0-9]{1,9}$/.test(token)) return 0;
+  return Number(token);
+}
+
+export interface SearchOptions {
+  readonly text: string;
+  readonly author?: string;
+  /** A BCP 47 tag from the query, else the language setting (`any` or empty means no restriction). */
+  readonly language: string;
+  readonly withoutImages: boolean;
+  readonly page: string | null;
+}
+
+export function searchIndex(o: SearchOptions): TextSearchPage {
+  const textTokens = tokensOf(o.text);
+  const authorTokens = tokensOf(o.author ?? &#39;&#39;);
+  if (textTokens.length === 0 &amp;&amp; authorTokens.length === 0) return { items: [] };
+  const lang = o.language.split(&#39;-&#39;)[0].toLowerCase();
+  const restrict = lang !== &#39;&#39; &amp;&amp; lang !== &#39;any&#39;;
+  const whole = textTokens.join(&#39; &#39;);
+  const prefixed: Row[] = [];
+  const others: Row[] = [];
+  const all = load();
+  // Scan with the longest text token (or author token) over the joined keys; verify the rest on the row.
+  const lead = [...textTokens, ...authorTokens].reduce((x, y) =&gt; (y.length &gt; x.length ? y : x));
+  let from = 0;
+  while (from &lt; all.length) {
+    const pos = big.indexOf(lead, starts[from]);
+    if (pos &lt; 0) break;
+    let lo = from;
+    let hi = all.length - 1;
+    while (lo &lt; hi) {
+      const mid = (lo + hi + 1) &gt;&gt; 1;
+      if (starts[mid] &lt;= pos) lo = mid;
+      else hi = mid - 1;
+    }
+    from = lo + 1;
+    const row = all[lo];
+    if (restrict &amp;&amp; row.language !== lang) continue;
+    let ok = true;
+    for (const t of textTokens) if (!row.k.includes(t)) { ok = false; break; }
+    if (!ok) continue;
+    for (const t of authorTokens) if (!row.a.includes(t)) { ok = false; break; }
+    if (!ok) continue;
+    (whole !== &#39;&#39; &amp;&amp; row.t.startsWith(whole) ? prefixed : others).push(row);
+  }
+  const start = offsetOf(o.page);
+  const total = prefixed.length + others.length;
+  const items: TextItem[] = [];
+  const offers = formatsOf(o.withoutImages);
+  for (let i = start; i &lt; Math.min(total, start + PAGE_SIZE); i++) {
+    const row = i &lt; prefixed.length ? prefixed[i] : others[i - prefixed.length];
+    items.push({ id: row.id, title: row.title, authors: row.authors, language: row.language, formats: offers });
+  }
+  const end = start + PAGE_SIZE;
+  return end &lt; total ? { items, nextPage: String(end) } : { items };
+}</code></pre>
+<p>Each item lists all three formats, with a label for the user. The label of the EPUB depends on the setting.</p>
+<p><strong>The download.</strong> <code>getTextDownload</code> checks that the id is in the catalogue, then builds the descriptor from the id, the format and the setting. The catalogue states no file size and no checksum, so the plugin leaves out <code>sizeBytes</code> and <code>sha256</code>. It sets only a <code>User-Agent</code> header, which names the plugin. Here is the code that builds the address of a file:</p>
+<pre tabindex="0"><code class="language-ts">// Gutenberg file URLs and the identifying User-Agent (design D13, task 4.9). Pure: no request, no storage.
+// The patterns were observed by hand and are recorded in FILE-HOSTS.md; every file is on www.gutenberg.org
+// (the /ebooks/ form redirects to /cache/epub/ on the same host).
+import type { TextDownloadFile, TextFormat } from &#39;@golpo/plugin-sdk/contracts&#39;;
+
+/** The plugin version in the User-Agent. Keep equal to `version` in manifest.json (a test checks it). */
+export const PLUGIN_VERSION = &#39;0.1.0&#39;;
+
+export function userAgent(contact: string): string {
+  return `Golpo/${PLUGIN_VERSION} (plugin org.golpo.gutenberg; +${contact})`;
+}
+
+/** The suffix of the file name for each offered format, or undefined for a format Gutenberg is not offered in. */
+function suffixOf(format: TextFormat, withoutImages: boolean): string | undefined {
+  switch (format) {
+    case &#39;epub&#39;:
+      return withoutImages ? &#39;epub.noimages&#39; : &#39;epub3.images&#39;;
+    case &#39;mobi&#39;:
+      return &#39;kindle.images&#39;;
+    case &#39;txt&#39;:
+      return &#39;txt.utf-8&#39;;
+    default:
+      return undefined;
+  }
+}
+
+/** One file: no size (the catalogue states none), no checksum, a User-Agent header. */
+export function downloadFile(id: string, format: TextFormat, withoutImages: boolean, contact: string): TextDownloadFile | undefined {
+  const suffix = suffixOf(format, withoutImages);
+  if (suffix === undefined || !/^[1-9][0-9]{0,8}$/.test(id)) return undefined;
+  return { url: `https://www.gutenberg.org/ebooks/${id}.${suffix}`, headers: { &#39;User-Agent&#39;: userAgent(contact) } };
+}</code></pre>
+<p><strong>The failure.</strong> An unknown id, or a format with no address, throws <code>not-entitled</code> with the reason <code>not-found</code>. The entry file shows it. The next section explains the choice.</p>
+<h3 id="a-smaller-sample-for-a-live-catalogue">A smaller sample for a live catalogue</h3>
+<p>Gutenberg's search never leaves the sandbox. A plugin for a live catalogue differs in how it finds items, not in what it returns. This sample keeps a short shelf in memory and shows the search page shape and the paging token. The page runs it on the SDK harness. It calls <code>searchTexts</code> for the words <code>the</code> on the first page. A page holds two items, so the answer has a <code>nextPage</code>:</p>
+<pre tabindex="0"><code class="language-ts">import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import type { TextItem } from &#39;@golpo/plugin-sdk/contracts&#39;;
+
+const PAGE_SIZE = 2;
+
+const SHELF: readonly TextItem[] = [
+  { id: &#39;time-machine&#39;, title: &#39;The Time Machine&#39;, authors: [&#39;H. G. Wells&#39;], language: &#39;en&#39;, formats: [{ format: &#39;epub&#39;, label: &#39;EPUB&#39; }, { format: &#39;txt&#39;, label: &#39;Plain text&#39; }] },
+  { id: &#39;war-of-the-worlds&#39;, title: &#39;The War of the Worlds&#39;, authors: [&#39;H. G. Wells&#39;], language: &#39;en&#39;, formats: [{ format: &#39;mobi&#39; }] },
+  { id: &#39;call-of-the-wild&#39;, title: &#39;The Call of the Wild&#39;, authors: [&#39;Jack London&#39;], language: &#39;en&#39;, formats: [{ format: &#39;epub&#39; }] },
+  { id: &#39;moby-dick&#39;, title: &#39;Moby Dick&#39;, authors: [&#39;Herman Melville&#39;], language: &#39;en&#39;, formats: [{ format: &#39;epub&#39; }] },
+];
+
+export default definePlugin(
+  { apiVersion: &#39;1.0&#39;, capabilities: [&#39;texts&#39;], permissions: { secureStorage: false } },
+  {
+    async searchTexts(query, page) {
+      const wanted = query.text.toLowerCase();
+      const hits = SHELF.filter((item) =&gt; item.title.toLowerCase().includes(wanted));
+      const start = page === null ? 0 : Number(page);
+      if (!Number.isInteger(start) || start &lt; 0) throw host.PluginError(&#39;network&#39;, &#39;unknown page token&#39;);
+      const items = hits.slice(start, start + PAGE_SIZE);
+      return start + PAGE_SIZE &lt; hits.length ? { items, nextPage: String(start + PAGE_SIZE) } : { items };
+    },
+    async getTextDownload() {
+      throw host.PluginError(&#39;not-entitled&#39;, &#39;this sample has no files&#39;, { reason: &#39;not-found&#39; });
+    },
+  },
+);</code></pre>
+<pre tabindex="0"><code class="language-json">[{ &quot;text&quot;: &quot;the&quot; }, null]</code></pre>
+<pre tabindex="0"><code class="language-json">{
+  &quot;items&quot;: [
+    {
+      &quot;id&quot;: &quot;time-machine&quot;,
+      &quot;title&quot;: &quot;The Time Machine&quot;,
+      &quot;authors&quot;: [&quot;H. G. Wells&quot;],
+      &quot;language&quot;: &quot;en&quot;,
+      &quot;formats&quot;: [
+        { &quot;format&quot;: &quot;epub&quot;, &quot;label&quot;: &quot;EPUB&quot; },
+        { &quot;format&quot;: &quot;txt&quot;, &quot;label&quot;: &quot;Plain text&quot; }
+      ]
+    },
+    {
+      &quot;id&quot;: &quot;war-of-the-worlds&quot;,
+      &quot;title&quot;: &quot;The War of the Worlds&quot;,
+      &quot;authors&quot;: [&quot;H. G. Wells&quot;],
+      &quot;language&quot;: &quot;en&quot;,
+      &quot;formats&quot;: [{ &quot;format&quot;: &quot;mobi&quot; }]
+    }
+  ],
+  &quot;nextPage&quot;: &quot;2&quot;
+}</code></pre>
+<p>The next sample is the other entry point. It offers a text in <code>epub</code> and <code>txt</code> only. The page runs it with the format <code>mobi</code>, which the text does not offer. The plugin throws the error that the next section describes:</p>
+<pre tabindex="0"><code class="language-ts">import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import type { TextFormat } from &#39;@golpo/plugin-sdk/contracts&#39;;
+
+const OFFERED: Readonly&lt;Record&lt;string, readonly TextFormat[]&gt;&gt; = { &#39;moby-dick&#39;: [&#39;epub&#39;, &#39;txt&#39;] };
+
+export default definePlugin(
+  { apiVersion: &#39;1.0&#39;, capabilities: [&#39;texts&#39;], permissions: { network: [&#39;texts.example.org&#39;], secureStorage: false } },
+  {
+    async searchTexts() {
+      return { items: [] };
+    },
+    async getTextDownload(id, format) {
+      if (!OFFERED[id]?.includes(format)) {
+        throw host.PluginError(&#39;not-entitled&#39;, `the text ${id} is not offered as ${format}`, { reason: &#39;not-found&#39; });
+      }
+      return { file: { url: `https://texts.example.org/${id}.${format}` }, format };
+    },
+  },
+);</code></pre>
+<pre tabindex="0"><code class="language-json">[&quot;moby-dick&quot;, &quot;mobi&quot;]</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;code&quot;: &quot;not-entitled&quot;, &quot;reason&quot;: &quot;not-found&quot; }</code></pre>
+<h2 id="error-handling">Error handling</h2>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>A texts plugin may set only the reason <code>not-found</code>, on <code>not-entitled</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
+<h3 id="a-format-that-is-not-offered">A format that is not offered</h3>
+<p>When the text does not offer the requested format, throw <code>not-entitled</code> with the reason <code>not-found</code>. This is the shared <code>not-found</code> wording: it also covers an id that the catalogue no longer lists. The Gutenberg plugin does exactly this. Never answer with another format. The host rejects a descriptor whose <code>format</code> differs from the one it asked for, and the user would get a file they did not choose. The conformance check <code>texts.format-request</code> tests this.</p>
+<h3 id="all-the-cases">All the cases</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What went wrong</th>
+<th>Throw</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The text does not offer the format, or the id is unknown</td>
+<td><code>not-entitled</code> with reason <code>not-found</code></td>
+<td>The only reason a texts plugin sets.</td>
+</tr>
+<tr>
+<td>The catalogue answers 429 or 503</td>
+<td><code>rate-limited</code></td>
+<td>Pass <code>retryAfterSeconds</code> from the <code>Retry-After</code> header. The host honours it, rounds it up and caps it at 3600.</td>
+</tr>
+<tr>
+<td>The catalogue answers another status that is not 200, or an answer you cannot read</td>
+<td><code>network</code></td>
+<td>Put the status in the message. A 5xx is <code>network</code> too.</td>
+</tr>
+<tr>
+<td>A page token that your plugin did not make</td>
+<td><code>network</code></td>
+<td>Say in the message that the token is unknown.</td>
+</tr>
+<tr>
+<td>The catalogue needs a sign-in the user has not made</td>
+<td><code>auth-required</code></td>
+<td>Only a plugin with the <code>account</code> capability can offer a sign-in.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>After a <code>rate-limited</code> answer, the host does not call that entry point again for <code>retryAfterSeconds</code>, or for 60 seconds without a value. Until then the host answers the user with <code>rate-limited</code> and the reason <code>back-off</code> itself. The two entry points back off separately. When the device is offline, the host answers <code>network</code> with the reason <code>offline</code> itself, and your plugin is not called.</p>
+<p>A request that fails inside <code>host.fetch</code> rejects with a <code>network</code> error that the host made, with a reason such as <code>timeout</code>. Let it pass through. Do not catch it and throw a new one, because the reason is useful to the host.</p>
+<h3 id="errors-the-host-makes-of-your-result">Errors the host makes of your result</h3>
+<p>The host checks every descriptor. If it refuses one, the call fails with <code>plugin-fault</code> and the reason <code>invalid-descriptor</code>. The plugin never sees that error, and it counts toward suspension. These mistakes cause it:</p>
+<ul>
+<li>The <code>format</code> of the descriptor differs from the one asked for (<code>format-mismatch</code>).</li>
+<li>The descriptor has a <code>contentKey</code> that is not <code>null</code> (<code>content-key-not-allowed</code>).</li>
+<li>The file address is not HTTPS, or its host is not in <code>permissions.network</code>.</li>
+<li>A header is one the host owns (<code>forbidden-header</code>), or <code>sizeBytes</code> is outside 1 to 104857600.</li>
+<li>The descriptor holds a <code>files</code> list in place of one <code>file</code>.</li>
+</ul>
+<p>A search page the host refuses fails with <code>plugin-fault</code> and the reason <code>invalid-output</code>. A plugin that makes 5 faults within 10 minutes is suspended. Do not throw <code>plugin-fault</code> or any value that is not a <code>host.PluginError</code>. The host reports both as a fault with the reason <code>exception</code>.</p>
+<h3 id="limits-that-apply">Limits that apply</h3>
+<ul>
+<li>A call has 30 seconds of wall-clock time and 2 seconds of CPU time. The Gutenberg plugin searches its own catalogue, so it keeps the search fast: it scans the index with the native string search.</li>
+<li>A search page keeps at most 100 items, and a token is at most 512 characters.</li>
+<li>A title has at most 300 characters. An item has at most 20 authors, and an entry of <code>formats</code> has a label of at most 100 characters.</li>
+<li>A text file is at most 100 MiB when you state its size. The host asks for a fresh descriptor at most 3 times.</li>
+<li>A plugin that downloads its catalogue or caches answers keeps <code>host.storage</code> under its 1 MiB quota. The Gutenberg plugin uses no storage.</li>
+</ul>
+<h2 id="testing-with-the-harness">Testing with the harness</h2>
+<p>The SDK runs your bundle in the same sandbox as the app, with the network replaced by recorded fixtures. You have two tools. Run them from the plugin folder:</p>
+<pre tabindex="0"><code class="language-sh">npm run validate
+npm run build
+npm test</code></pre>
+<p><code>npm test</code> runs the plugin's own tests. The Gutenberg plugin also runs the conformance suite in a test, with every network route dead. You can run it by hand with <code>golpo-plugin test --conformance</code>. It builds the plugin, calls the entry points the way the host does, and judges the answers with the app's own rules. It needs no network. The checks for <code>texts</code> are:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What it holds the plugin to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>texts.entry-points</code></td>
+<td>Both entry points are exported.</td>
+</tr>
+<tr>
+<td><code>texts.result-shape</code></td>
+<td>Each result passes the app's validators. A rejection fails. Data the app would drop is a warning.</td>
+</tr>
+<tr>
+<td><code>texts.error-taxonomy</code></td>
+<td>Failures are <code>host.PluginError</code> with one of the four codes you may throw. A scenario you list in <code>conformance.json</code> must give the code you expect.</td>
+</tr>
+<tr>
+<td><code>texts.limits</code></td>
+<td>No CPU, time, memory or size limit is hit.</td>
+</tr>
+<tr>
+<td><code>texts.paging</code></td>
+<td>A page token returns the next page, never the same page.</td>
+</tr>
+<tr>
+<td><code>texts.stable-ids</code></td>
+<td>The same query returns the same ids in the same order.</td>
+</tr>
+<tr>
+<td><code>texts.dropped-items</code></td>
+<td>The app drops no item or format entry.</td>
+</tr>
+<tr>
+<td><code>texts.format-request</code></td>
+<td>A format the text does not offer is <code>not-entitled</code> with the reason <code>not-found</code>.</td>
+</tr>
+<tr>
+<td><code>texts.fresh-descriptor</code></td>
+<td>A descriptor does not expire before a transfer can start.</td>
+</tr>
+<tr>
+<td><code>texts.rate-limit</code></td>
+<td>A 429 becomes <code>rate-limited</code> with the store's <code>retryAfterSeconds</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The checks need sample data. <code>conformance.json</code> beside the manifest holds it: the query, how many pages to follow, which texts and formats to download, and the failures to expect. Without the file the suite uses a generic query. The Gutenberg plugin's file is:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;format&quot;: 1,
+  &quot;texts&quot;: {
+    &quot;query&quot;: { &quot;text&quot;: &quot;the&quot; },
+    &quot;pages&quot;: 2,
+    &quot;downloads&quot;: [
+      { &quot;id&quot;: &quot;345&quot;, &quot;format&quot;: &quot;epub&quot; },
+      { &quot;id&quot;: &quot;345&quot;, &quot;format&quot;: &quot;mobi&quot; },
+      { &quot;id&quot;: &quot;345&quot;, &quot;format&quot;: &quot;txt&quot; }
+    ]
+  },
+  &quot;errors&quot;: [
+    { &quot;entry&quot;: &quot;getTextDownload&quot;, &quot;args&quot;: [&quot;999999999&quot;, &quot;epub&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;not-entitled&quot;, &quot;reason&quot;: &quot;not-found&quot; } }
+  ]
+}</code></pre>
+<p>The <code>errors</code> list asks for the id <code>999999999</code>, which is not in the catalogue, and expects <code>not-entitled</code> with the reason <code>not-found</code>. Two checks only run when you give them data. Add <code>&quot;notOffered&quot;: { &quot;id&quot;: &quot;...&quot;, &quot;format&quot;: &quot;...&quot; }</code> under <code>texts</code> to name a text and a format it lacks, so <code>texts.format-request</code> has something to test. Add an <code>errors</code> entry with a fixture that answers 429, so <code>texts.rate-limit</code> can test the mapping. Gutenberg offers every format of every text and makes no request, so its file has neither.</p>
+<p>Each <code>host.fetch</code> request must have a fixture in <code>fixtures/</code>, or the call fails. A plugin that searches a live catalogue records its answers there. The Gutenberg plugin sends no request, so it has no fixtures.</p>
+<p>The conformance suite cannot check everything. It judges only the calls that <code>conformance.json</code> and the fixtures reach. Write your own tests for the rest.</p>
+<p>The Gutenberg plugin has such tests in <code>test/</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness, and call <code>searchTexts</code> and <code>getTextDownload</code>. They check the search, the paging, the settings, the file addresses and the <code>not-found</code> error. Run them in that folder with <code>npm test</code>. This repository runs the samples and the structure check of this page in <code>npm run test:docs -- guides/texts</code>.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>Treating a text like an audiobook.</strong> A text item has no <code>availability</code> and no price. The host drops an item that has one. A <code>texts</code> plugin also needs no <code>account</code> capability just to list free books.</li>
+<li><strong>Offering a file with DRM.</strong> The app rejects a protected EPUB or MOBI after the download. Offer only files without DRM.</li>
+<li><strong>Giving a <code>contentKey</code>.</strong> A text download is never encrypted. Any value but <code>null</code> rejects the descriptor.</li>
+<li><strong>Returning another format.</strong> The <code>format</code> of the descriptor must equal the one asked for. If you have no file in that format, throw <code>not-entitled</code> with the reason <code>not-found</code>.</li>
+<li><strong>Offering a format you cannot serve.</strong> The user picks it, and the download fails. List only the formats you have a file for.</li>
+<li><strong>Using an upper-case format.</strong> The formats are <code>epub</code>, <code>mobi</code> and <code>txt</code>, in lower case. <code>EPUB</code> is refused.</li>
+<li><strong>Forgetting the file host.</strong> The host refuses a file address on a host that <code>permissions.network</code> does not list. It refuses an address that is not HTTPS too.</li>
+<li><strong>Changing ids.</strong> The same text needs the same id on every call, or the app loses the link between a stored text and its chapters.</li>
+<li><strong>A page token that never ends.</strong> Leave out <code>nextPage</code> on the last page. A token that returns the same page again fails <code>texts.paging</code>.</li>
+<li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension. Use <code>network</code> with the detail in the message.</li>
+<li><strong>Setting a reason the host drops.</strong> A reason on <code>rate-limited</code> or <code>network</code> is lost. Only <code>not-found</code> is kept for a texts plugin.</li>
+<li><strong>Waiting for a retry.</strong> The sandbox has no timers. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</li>
+<li><strong>Refreshing the frozen catalogue.</strong> The Gutenberg plugin is a demonstration with a catalogue that was downloaded once. Do not download it again, and do not copy that habit: a plugin that must stay current asks its own service at search time.</li>
+<li><strong>Secrets in messages.</strong> The host hides the secrets it knows. Even so, never put a token or a cookie in an error message or a log.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

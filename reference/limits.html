@@ -1,0 +1,1217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limits, permissions and trust levels | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../guides/account.html">Account guide</a></li>
+      <li><a href="../guides/combined.html">Combined capabilities guide</a></li>
+      <li><a href="../guides/getting-started.html">Getting started</a></li>
+      <li><a href="../guides/glossary.html">Glossary</a></li>
+      <li><a href="../guides/metadata.html">Metadata guide</a></li>
+      <li><a href="../guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="../guides/publishing.html">Publishing a plugin</a></li>
+      <li><a href="../guides/search.html">Search guide</a></li>
+      <li><a href="../guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="../guides/source.html">Source guide</a></li>
+      <li><a href="../guides/texts.html">Texts guide</a></li>
+      <li><a href="../guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="entry-points.html">Entry points reference</a></li>
+      <li><a href="errors.html">Error code reference</a></li>
+      <li><a href="host-api.html">Host API reference</a></li>
+      <li><a href="limits.html" aria-current="page">Limits, permissions and trust levels</a></li>
+      <li><a href="manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="limits-permissions-and-trust-levels">Limits, permissions and trust levels</h1>
+<blockquote>
+<p>This page is generated from <code>packages/plugin_sdk/policy/limits.json</code> by <code>npm run docs:gen:limits</code>. Do not edit it by hand: change the source and run the command again.</p>
+</blockquote>
+<p>This page lists what the host limits, what a manifest can ask for, and how Golpo trusts a plugin. The limits come from <code>policy/limits.json</code>. The permission rules come from the SDK types and the shared test vectors. The trust levels come from the package vectors and a short hand-written section on what the user sees.</p>
+<h2 id="limits">Limits</h2>
+<p>The host enforces 212 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
+<p>A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as <code>idMaxLength</code>, carries its group in the heading.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Limits</th>
+<th>What it bounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#sandbox-and-values">Sandbox and values</a></td>
+<td>15</td>
+<td>The size of one plugin runtime and of what crosses the sandbox boundary, in either direction.</td>
+</tr>
+<tr>
+<td><a href="#time-queueing-and-faults">Time, queueing and faults</a></td>
+<td>16</td>
+<td>How long a plugin may compute and wait, how many of its calls may queue, and when repeated faults suspend it.</td>
+</tr>
+<tr>
+<td><a href="#network-requests">Network requests</a></td>
+<td>16</td>
+<td>What one <code>host.fetch</code> may send, receive and wait for.</td>
+</tr>
+<tr>
+<td><a href="#cookies">Cookies</a></td>
+<td>14</td>
+<td>The per-plugin cookie jar, which <code>host.fetch</code> and the sign-in sheet fill.</td>
+</tr>
+<tr>
+<td><a href="#storage">Storage</a></td>
+<td>4</td>
+<td>The private key-value store <code>host.storage</code>.</td>
+</tr>
+<tr>
+<td><a href="#secure-storage">Secure storage</a></td>
+<td>4</td>
+<td>The private store in the platform keychain, <code>host.secureStorage</code>.</td>
+</tr>
+<tr>
+<td><a href="#crypto">Crypto</a></td>
+<td>2</td>
+<td>Secure random bytes and SHA-256, <code>host.crypto</code>.</td>
+</tr>
+<tr>
+<td><a href="#logs-redaction-and-plugin-errors">Logs, redaction and plugin errors</a></td>
+<td>30</td>
+<td>The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports.</td>
+</tr>
+<tr>
+<td><a href="#package-and-archive">Package and archive</a></td>
+<td>13</td>
+<td>The plugin archive (<code>.golpo</code>) and its unpacked form.</td>
+</tr>
+<tr>
+<td><a href="#manifest">Manifest</a></td>
+<td>17</td>
+<td>The size and shape of <code>manifest.json</code>, and the lengths of its fields.</td>
+</tr>
+<tr>
+<td><a href="#results-and-descriptors">Results and descriptors</a></td>
+<td>39</td>
+<td>The bounds the host applies to everything a plugin returns: search pages, details, progress, download descriptors and text descriptors.</td>
+</tr>
+<tr>
+<td><a href="#icon">Icon</a></td>
+<td>1</td>
+<td>The optional plugin icon.</td>
+</tr>
+<tr>
+<td><a href="#calls-the-app-makes-to-a-plugin">Calls the app makes to a plugin</a></td>
+<td>14</td>
+<td>The bounds on what the app sends to your entry points and how it backs off.</td>
+</tr>
+<tr>
+<td><a href="#spend-confirmation">Spend confirmation</a></td>
+<td>2</td>
+<td>The one-shot confirmation that authorises an <code>acquire</code> call that may spend credit.</td>
+</tr>
+<tr>
+<td><a href="#credit-ledger">Credit ledger</a></td>
+<td>2</td>
+<td>The balance monitoring around <code>acquire</code>.</td>
+</tr>
+<tr>
+<td><a href="#sign-in">Sign-in</a></td>
+<td>5</td>
+<td><code>host.auth.openSignIn</code> and its sheet.</td>
+</tr>
+<tr>
+<td><a href="#installer-trust-and-revocation">Installer, trust and revocation</a></td>
+<td>18</td>
+<td>The bounds the app applies while it installs, pins keys and checks revocation.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="sandbox-and-values">Sandbox and values</h3>
+<p>The size of one plugin runtime and of what crosses the sandbox boundary, in either direction.</p>
+<h4 id="maxpluginvaluebytes"><code>maxPluginValueBytes</code></h4>
+<p>Value: 2 MiB (2097152 bytes). Largest serialised value, as JSON, that crosses the sandbox boundary in either direction: an argument, a result or a host answer. A larger value is refused.</p>
+<h4 id="maxpluginvaluedepth"><code>maxPluginValueDepth</code></h4>
+<p>Value: 32. Deepest nesting of arrays and objects in such a value.</p>
+<h4 id="maxpluginvalueitems"><code>maxPluginValueItems</code></h4>
+<p>Value: 5000. Most array items in such a value, summed over the whole value. Object properties do not count: the byte limit bounds them.</p>
+<h4 id="pluginheaplimitbytes"><code>pluginHeapLimitBytes</code></h4>
+<p>Value: 64 MiB (67108864 bytes). Heap of one plugin runtime. A plugin that needs more is stopped.</p>
+<h4 id="pluginstacklimitbytes"><code>pluginStackLimitBytes</code></h4>
+<p>Value: 512 KiB (524288 bytes). JavaScript stack of one plugin runtime.</p>
+<h4 id="maxhostcallsinflight"><code>maxHostCallsInFlight</code></h4>
+<p>Value: 64. Most host requests one call may have outstanding: sent and not yet answered. Beyond it the promise is rejected with reason <code>host-call-limit</code>.</p>
+<h4 id="pluginmaxjobsperrun"><code>pluginMaxJobsPerRun</code></h4>
+<p>Value: 1048576. Most pending promise jobs the sandbox runs in one turn.</p>
+<h4 id="maxworkererrorchars"><code>maxWorkerErrorChars</code></h4>
+<p>Value: 8192 characters. Longest diagnostic text an error message from the sandbox may carry.</p>
+<h4 id="maxhostmemberchars"><code>maxHostMemberChars</code></h4>
+<p>Value: 64 characters. Longest name of a member of <code>host</code>.</p>
+<h4 id="maxhostmembers"><code>maxHostMembers</code></h4>
+<p>Value: 32. Most members of <code>host</code>, log members and async members together, that the sandbox can install.</p>
+<h4 id="maxasynchostmembers"><code>maxAsyncHostMembers</code></h4>
+<p>Value: 28. Most async host members one plugin may be granted: the member limit less the 4 log members that every plugin has.</p>
+<h4 id="maxentrypointnamechars"><code>maxEntryPointNameChars</code></h4>
+<p>Value: 64 characters. Longest entry point name in an error message from the sandbox.</p>
+<h4 id="maxpluginerrornamechars"><code>maxPluginErrorNameChars</code></h4>
+<p>Value: 256 characters. Longest error name the host accepts from a thrown plugin error.</p>
+<h4 id="maxpluginerrorcodechars"><code>maxPluginErrorCodeChars</code></h4>
+<p>Value: 64 characters. Longest error <code>code</code> or <code>reason</code> the host accepts from a plugin, or sends in a host error.</p>
+<h4 id="maxhosterrormessagechars"><code>maxHostErrorMessageChars</code></h4>
+<p>Value: 1000 characters. Longest message of a host error returned to the plugin. A longer message is cut.</p>
+<h3 id="time-queueing-and-faults">Time, queueing and faults</h3>
+<p>How long a plugin may compute and wait, how many of its calls may queue, and when repeated faults suspend it.</p>
+<h4 id="plugincpubudgetms"><code>pluginCpuBudgetMs</code></h4>
+<p>Value: 2 seconds (2000 ms). Interpreter time of one entry-point call. The same budget applies to the top-level code of the bundle at load.</p>
+<h4 id="pluginworkerexitgracems"><code>pluginWorkerExitGraceMs</code></h4>
+<p>Value: 2 seconds (2000 ms). How long a worker asked to dispose of its runtime may take to exit before it is killed.</p>
+<h4 id="plugincalldeadlinems"><code>pluginCallDeadlineMs</code></h4>
+<p>Value: 30 seconds (30000 ms). Wall-clock deadline of one entry-point call, host waits included. An entry point with its own deadline (see <a href="#plugincalldeadlinesms"><code>pluginCallDeadlinesMs</code></a>) uses that instead.</p>
+<h4 id="plugincalldeadlinesms"><code>pluginCallDeadlinesMs</code></h4>
+<p>Value: <code>acquire</code> 2 minutes (120000 ms), <code>getDownload</code> 2 minutes (120000 ms), <code>signIn</code> 2 minutes (120000 ms). Wall-clock deadlines of the entry points that differ from <a href="#plugincalldeadlinems"><code>pluginCallDeadlineMs</code></a>, by entry point name.</p>
+<h4 id="pluginloaddeadlinems"><code>pluginLoadDeadlineMs</code></h4>
+<p>Value: 10 seconds (10000 ms). Wall-clock deadline of loading a plugin: reading the bundle, running its top-level code and checking its entry points.</p>
+<h4 id="plugincancelgracems"><code>pluginCancelGraceMs</code></h4>
+<p>Value: 2 seconds (2000 ms). How long the worker may take to confirm a cancel before it is abandoned.</p>
+<h4 id="pluginabandonedworkerkilldelayms"><code>pluginAbandonedWorkerKillDelayMs</code></h4>
+<p>Value: 10 seconds (10000 ms). How long an abandoned worker may keep running before it is killed.</p>
+<h4 id="pluginmaxabandonedworkers"><code>pluginMaxAbandonedWorkers</code></h4>
+<p>Value: 2. Most abandoned workers of one plugin that may still be running when a new load starts. A load beyond it fails with <code>plugin-fault</code> reason <code>runtime-error</code>.</p>
+<h4 id="pluginmaxqueuedcalls"><code>pluginMaxQueuedCalls</code></h4>
+<p>Value: 4. Most calls of one plugin that may wait while another of its calls runs. The next call fails with <code>rate-limited</code>.</p>
+<h4 id="pluginqueueretryafterseconds"><code>pluginQueueRetryAfterSeconds</code></h4>
+<p>Value: 1 second. The <code>retryAfterSeconds</code> of a <code>rate-limited</code> refusal made by the queue.</p>
+<h4 id="pluginqueuewaitlimitms"><code>pluginQueueWaitLimitMs</code></h4>
+<p>Value: 1 minute (60000 ms). Longest a call may wait in its plugin's queue before it starts. It then fails with <code>rate-limited</code> reason <code>queue-wait</code>.</p>
+<h4 id="pluginuserwaitcapms"><code>pluginUserWaitCapMs</code></h4>
+<p>Value: 15 minutes (900000 ms). Longest a call's deadline may stay paused while host-owned sheets wait for the user, counted over all its sheets together. At the cap the sheets close and the call is cancelled.</p>
+<h4 id="pluginfaultsuspendthreshold"><code>pluginFaultSuspendThreshold</code></h4>
+<p>Value: 5. Faults within the fault window that suspend a plugin.</p>
+<h4 id="pluginfaultwindowms"><code>pluginFaultWindowMs</code></h4>
+<p>Value: 10 minutes (600000 ms). The sliding window faults are counted in.</p>
+<h4 id="pluginidleunloadafterms"><code>pluginIdleUnloadAfterMs</code></h4>
+<p>Value: 5 minutes (300000 ms). How long a loaded runtime may stay idle before it is unloaded. The next call reloads it: storage persists, in-memory globals do not.</p>
+<h4 id="pluginmaxloadedruntimes"><code>pluginMaxLoadedRuntimes</code></h4>
+<p>Value: 6. Most plugin runtimes loaded at once. A plugin that needs a slot evicts the least recently used idle runtime, or waits in its queue.</p>
+<h3 id="network-requests">Network requests</h3>
+<p>What one <code>host.fetch</code> may send, receive and wait for. The host applies these to every redirect hop too.</p>
+<h4 id="fetchmaxresponsebytes"><code>fetchMaxResponseBytes</code></h4>
+<p>Value: 10 MiB (10485760 bytes). Largest response body of one fetch, counted after decompression. A larger body fails with <code>network</code> reason <code>response-too-large</code>.</p>
+<h4 id="fetchmaxredirects"><code>fetchMaxRedirects</code></h4>
+<p>Value: 5. Most redirects one fetch follows. The next one fails with <code>network</code> reason <code>too-many-redirects</code>.</p>
+<h4 id="fetchdnstimeoutms"><code>fetchDnsTimeoutMs</code></h4>
+<p>Value: 10 seconds (10000 ms). Longest DNS lookup of one hop.</p>
+<h4 id="fetchconnecttimeoutms"><code>fetchConnectTimeoutMs</code></h4>
+<p>Value: 10 seconds (10000 ms). Longest TCP connect plus TLS handshake of one hop.</p>
+<h4 id="fetchresponseheadtimeoutms"><code>fetchResponseHeadTimeoutMs</code></h4>
+<p>Value: 10 seconds (10000 ms). Longest wait from sending a request until the whole response head has arrived.</p>
+<h4 id="fetchidletimeoutms"><code>fetchIdleTimeoutMs</code></h4>
+<p>Value: 10 seconds (10000 ms). Longest gap between two chunks of the body before the response is aborted with <code>network</code> reason <code>timeout</code>.</p>
+<h4 id="fetchdeadlinems"><code>fetchDeadlineMs</code></h4>
+<p>Value: 20 seconds (20000 ms). Overall deadline of one fetch: redirects, queueing behind the concurrency limit and the body included. Expiry fails with <code>network</code> reason <code>timeout</code>.</p>
+<h4 id="fetchmaxconcurrent"><code>fetchMaxConcurrent</code></h4>
+<p>Value: 6. Most fetches of one plugin in flight at once. Further requests wait for a free slot.</p>
+<h4 id="fetchmaxurllength"><code>fetchMaxUrlLength</code></h4>
+<p>Value: 8192 characters. Longest URL of a request or a redirect target.</p>
+<h4 id="fetchmaxrequestheaders"><code>fetchMaxRequestHeaders</code></h4>
+<p>Value: 64. Most request headers one request may carry.</p>
+<h4 id="fetchmaxrequestheaderbytes"><code>fetchMaxRequestHeaderBytes</code></h4>
+<p>Value: 32 KiB (32768 bytes). Largest total size of the request headers, names plus values.</p>
+<h4 id="fetchmaxresponseheaderbytes"><code>fetchMaxResponseHeaderBytes</code></h4>
+<p>Value: 64 KiB (65536 bytes). Largest response head accepted, names plus values of all headers. A larger head fails with <code>network</code> reason <code>response-too-large</code>.</p>
+<h4 id="fetchmaxgzipheaderbytes"><code>fetchMaxGzipHeaderBytes</code></h4>
+<p>Value: 16 KiB (16384 bytes). Largest gzip member header of a <code>Content-Encoding: gzip</code> body. A longer header fails with <code>network</code> reason <code>protocol-error</code>.</p>
+<h4 id="fetchmaxresolvedaddresses"><code>fetchMaxResolvedAddresses</code></h4>
+<p>Value: 16. Most addresses of one DNS answer that are tried when connecting. Every address is checked, and one that is not public fails the request.</p>
+<h4 id="fetchmaxuseragentchars"><code>fetchMaxUserAgentChars</code></h4>
+<p>Value: 256 characters. Longest <code>User-Agent</code> a plugin may set, in printable ASCII characters.</p>
+<h4 id="fetchgzipinputslicebytes"><code>fetchGzipInputSliceBytes</code></h4>
+<p>Value: 4 KiB (4096 bytes). Input fed to the gzip decoder at a time, so that the response size budget is checked after each slice.</p>
+<h3 id="cookies">Cookies</h3>
+<p>The per-plugin cookie jar, which <code>host.fetch</code> and the sign-in sheet fill. The jar follows RFC 6265bis where it sets a number.</p>
+<h4 id="cookiemaxnamevaluebytes"><code>cookieMaxNameValueBytes</code></h4>
+<p>Value: 4 KiB (4096 bytes). Largest <code>name=value</code> of one cookie. A longer <code>Set-Cookie</code> is ignored.</p>
+<h4 id="cookiemaxattributevaluebytes"><code>cookieMaxAttributeValueBytes</code></h4>
+<p>Value: 1 KiB (1024 bytes). Longest cookie attribute value. A longer attribute is ignored and the cookie is kept without it.</p>
+<h4 id="cookiemaxattributes"><code>cookieMaxAttributes</code></h4>
+<p>Value: 32. Most attributes of one <code>Set-Cookie</code> that are read. Later ones are ignored.</p>
+<h4 id="cookiemaxperresponse"><code>cookieMaxPerResponse</code></h4>
+<p>Value: 50. Most <code>Set-Cookie</code> headers of one response that are read.</p>
+<h4 id="cookiemaxperhost"><code>cookieMaxPerHost</code></h4>
+<p>Value: 50. Most cookies the jar of one plugin keeps for one host or <code>Domain</code>.</p>
+<h4 id="cookiemaxperplugin"><code>cookieMaxPerPlugin</code></h4>
+<p>Value: 200. Most cookies the jar of one plugin keeps.</p>
+<h4 id="cookiemaxbytesperplugin"><code>cookieMaxBytesPerPlugin</code></h4>
+<p>Value: 262144. Most bytes the jar of one plugin keeps: name, value, domain and path of every cookie plus the per-cookie overhead.</p>
+<h4 id="cookieentryoverheadbytes"><code>cookieEntryOverheadBytes</code></h4>
+<p>Value: 64 bytes. Bytes counted for each cookie on top of its text.</p>
+<h4 id="cookiemaxlifetimems"><code>cookieMaxLifetimeMs</code></h4>
+<p>Value: 400 days (34560000000 ms). Longest a cookie with <code>Expires</code> or <code>Max-Age</code> is kept. A later expiry is cut to it.</p>
+<h4 id="cookiesessionlifetimems"><code>cookieSessionLifetimeMs</code></h4>
+<p>Value: 30 days (2592000000 ms). How long a session cookie, one with no <code>Expires</code> and no <code>Max-Age</code>, is kept after it was set. Session cookies survive an app restart for this long.</p>
+<h4 id="cookiemaxheaderbytes"><code>cookieMaxHeaderBytes</code></h4>
+<p>Value: 16 KiB (16384 bytes). Most bytes of the <code>Cookie</code> header the jar adds to one request. Cookies beyond it are left out.</p>
+<h4 id="cookielastaccessgranularityms"><code>cookieLastAccessGranularityMs</code></h4>
+<p>Value: 1 hour (3600000 ms). A cookie's last-use time is written back at most this often.</p>
+<h4 id="cookiesetcookieslackbytes"><code>cookieSetCookieSlackBytes</code></h4>
+<p>Value: 16 KiB (16384 bytes). Bytes of attributes allowed beyond the name and value limit in one <code>Set-Cookie</code> header before it is ignored unparsed.</p>
+<h4 id="cookiemaxageclampseconds"><code>cookieMaxAgeClampSeconds</code></h4>
+<p>Value: 1099511627776 seconds. <code>Max-Age</code> and similar second counts are clamped to plus or minus this many seconds before date arithmetic.</p>
+<h3 id="storage">Storage</h3>
+<p>The private key-value store <code>host.storage</code>.</p>
+<h4 id="pluginstoragequotabytes"><code>pluginStorageQuotaBytes</code></h4>
+<p>Value: 1 MiB (1048576 bytes). Most bytes one plugin may keep. An entry counts its key, its value as compact JSON and the per-entry overhead. Replacing a value counts only the difference.</p>
+<h4 id="storageentryoverheadbytes"><code>storageEntryOverheadBytes</code></h4>
+<p>Value: 64 bytes. The fixed cost added to every entry, so that many tiny entries cannot dodge the quota.</p>
+<h4 id="maxstoragekeychars"><code>maxStorageKeyChars</code></h4>
+<p>Value: 256 characters. Longest key, in UTF-16 code units, which is what JavaScript's <code>key.length</code> counts.</p>
+<h4 id="maxstorageentries"><code>maxStorageEntries</code></h4>
+<p>Value: 1000. Most entries one plugin may store. This also bounds what <code>keys()</code> returns. A new key beyond it fails with <code>storage-quota</code>.</p>
+<h3 id="secure-storage">Secure storage</h3>
+<p>The private store in the platform keychain, <code>host.secureStorage</code>. It exists only with <code>permissions.secureStorage: true</code>.</p>
+<h4 id="maxsecurestorageentries"><code>maxSecureStorageEntries</code></h4>
+<p>Value: 32. Most entries one plugin may keep. Overwriting a key does not add an entry.</p>
+<h4 id="maxsecurestoragevaluebytes"><code>maxSecureStorageValueBytes</code></h4>
+<p>Value: 8 KiB (8192 bytes). Largest value, measured as the UTF-8 length of the string.</p>
+<h4 id="maxsecurestoragekeychars"><code>maxSecureStorageKeyChars</code></h4>
+<p>Value: 64 characters. Longest key.</p>
+<h4 id="securestoragelockedretryafterseconds"><code>secureStorageLockedRetryAfterSeconds</code></h4>
+<p>Value: 1 minute (60 seconds). The <code>retryAfterSeconds</code> of the <code>rate-limited</code> refusal a call gets while the device keeps the keychain locked, for example before the first unlock after a restart.</p>
+<h3 id="crypto">Crypto</h3>
+<p>Secure random bytes and SHA-256, <code>host.crypto</code>. Every plugin has it, with no permission.</p>
+<h4 id="maxcryptorandombytes"><code>maxCryptoRandomBytes</code></h4>
+<p>Value: 1 KiB (1024 bytes). Most bytes one <code>host.crypto.randomBytes</code> call returns. A length from 1 to it is accepted; any other length is refused with <code>invalid-argument</code>.</p>
+<h4 id="maxcryptohashinputbytes"><code>maxCryptoHashInputBytes</code></h4>
+<p>Value: 64 KiB (65536 bytes). Largest input of one <code>host.crypto.sha256</code> call: the UTF-8 bytes of a string, or the decoded bytes of <code>{ base64 }</code>. A larger input is refused with <code>invalid-argument</code> before it is hashed.</p>
+<h3 id="logs-redaction-and-plugin-errors">Logs, redaction and plugin errors</h3>
+<p>The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports. The redaction limits keep redaction fast and bounded: you meet them only with very large secrets.</p>
+<h4 id="maxlogmessagechars"><code>maxLogMessageChars</code></h4>
+<p>Value: 2000 characters. Longest log message delivered to the log. A longer message is cut and ends in an ellipsis.</p>
+<h4 id="maxlogfieldschars"><code>maxLogFieldsChars</code></h4>
+<p>Value: 4000 characters. Longest JSON text of the <code>fields</code> object of a log entry. A larger object is dropped from the entry.</p>
+<h4 id="maxlogentriespercall"><code>maxLogEntriesPerCall</code></h4>
+<p>Value: 200. Most log entries delivered per call and per bundle load. Further entries are dropped and counted, and one host notice reports the count.</p>
+<h4 id="maxlogentriesperplugin"><code>maxLogEntriesPerPlugin</code></h4>
+<p>Value: 1000. Most entries the log keeps per plugin. Older ones are evicted.</p>
+<h4 id="maxlogbytesperplugin"><code>maxLogBytesPerPlugin</code></h4>
+<p>Value: 524288. Most stored bytes of log entries per plugin: message plus fields JSON plus the per-row overhead. Older entries are evicted.</p>
+<h4 id="logrowoverheadbytes"><code>logRowOverheadBytes</code></h4>
+<p>Value: 64 bytes. The fixed cost added to the size of every stored log entry.</p>
+<h4 id="maxbufferedlogentries"><code>maxBufferedLogEntries</code></h4>
+<p>Value: 500. Most log entries held in memory while waiting for the next write. A flood beyond it drops the oldest and records a host notice with the count.</p>
+<h4 id="logflushbatchentries"><code>logFlushBatchEntries</code></h4>
+<p>Value: 100. How many buffered entries make the log write without waiting for the flush delay.</p>
+<h4 id="logflushdelayms"><code>logFlushDelayMs</code></h4>
+<p>Value: 250 ms. How long the log waits after the first buffered entry before it writes the buffer.</p>
+<h4 id="logquerydefaultlimit"><code>logQueryDefaultLimit</code></h4>
+<p>Value: 100. Default number of entries a log query returns.</p>
+<h4 id="maxpluginerrormessagechars"><code>maxPluginErrorMessageChars</code></h4>
+<p>Value: 200 characters. Longest message of an error a plugin reports. The host cuts it and never treats it as markup.</p>
+<h4 id="maxpluginretryafterseconds"><code>maxPluginRetryAfterSeconds</code></h4>
+<p>Value: 1 hour (3600 seconds). Largest <code>retryAfterSeconds</code> the host honours from a <code>rate-limited</code> error of a plugin. A larger value is clamped.</p>
+<h4 id="minredactedsecretchars"><code>minRedactedSecretChars</code></h4>
+<p>Value: 6 characters. Shortest registered secret that redaction matches by value. Shorter values would shred ordinary text; the pattern rules still apply to them.</p>
+<h4 id="maxredactedsecretchars"><code>maxRedactedSecretChars</code></h4>
+<p>Value: 4096 characters. Longest registered secret that redaction matches by value.</p>
+<h4 id="maxredactedsecretsperplugin"><code>maxRedactedSecretsPerPlugin</code></h4>
+<p>Value: 128. Most secrets registered per plugin for redaction. Adding another forgets the oldest.</p>
+<h4 id="maxredactionpasses"><code>maxRedactionPasses</code></h4>
+<p>Value: 4. Most rewrite passes redaction makes over one string before it replaces the whole string with the redaction marker.</p>
+<h4 id="maxredactiondepth"><code>maxRedactionDepth</code></h4>
+<p>Value: 64. Deepest nesting of a log entry's fields that redaction walks. Anything deeper is replaced by the redaction marker.</p>
+<h4 id="redactionworkperchar"><code>redactionWorkPerChar</code></h4>
+<p>Value: 400. Work units redaction may spend per UTF-16 code unit of a string, per pass, before it gives up and replaces the string with the redaction marker.</p>
+<h4 id="redactionnormalisednamechars"><code>redactionNormalisedNameChars</code></h4>
+<p>Value: 128 characters. Longest parameter or header name kept, from its end, when redaction normalises it for matching.</p>
+<h4 id="redactionparamnamescanchars"><code>redactionParamNameScanChars</code></h4>
+<p>Value: 128 characters. Most characters scanned backwards from <code>=</code> for a parameter name.</p>
+<h4 id="redactionuserinfoscanchars"><code>redactionUserinfoScanChars</code></h4>
+<p>Value: 1024 characters. Most characters scanned after <code>://</code> for the user info of a URL.</p>
+<h4 id="redactioncookienamemaxchars"><code>redactionCookieNameMaxChars</code></h4>
+<p>Value: 256 characters. Longest cookie name accepted when redaction reads a <code>Set-Cookie</code> line.</p>
+<h4 id="redactioncookieexpiresmaxchars"><code>redactionCookieExpiresMaxChars</code></h4>
+<p>Value: 40 characters. Longest <code>Expires</code> value accepted when redaction reads a <code>Set-Cookie</code> line.</p>
+<h4 id="redactioncookiemaxagemaxdigits"><code>redactionCookieMaxAgeMaxDigits</code></h4>
+<p>Value: 12 digits. Most digits of a <code>Max-Age</code> value accepted when redaction reads a <code>Set-Cookie</code> line.</p>
+<h4 id="redactioncookiedomainmaxchars"><code>redactionCookieDomainMaxChars</code></h4>
+<p>Value: 253 characters. Longest <code>Domain</code> value accepted when redaction reads a <code>Set-Cookie</code> line.</p>
+<h4 id="redactioncookiepathmaxchars"><code>redactionCookiePathMaxChars</code></h4>
+<p>Value: 1024 characters. Longest <code>Path</code> value accepted when redaction reads a <code>Set-Cookie</code> line.</p>
+<h4 id="redactionmaxjsonleaves"><code>redactionMaxJsonLeaves</code></h4>
+<p>Value: 32. Most string leaves of a JSON secret that are registered for redaction.</p>
+<h4 id="redactionmaxjsonleafdepth"><code>redactionMaxJsonLeafDepth</code></h4>
+<p>Value: 16. Deepest nesting walked when registering the string leaves of a JSON secret.</p>
+<h4 id="redactionjsonnamescanchars"><code>redactionJsonNameScanChars</code></h4>
+<p>Value: 64 characters. Most characters of a JSON key scanned when redaction looks for quoted names.</p>
+<h4 id="redactionjsonsecretfactor"><code>redactionJsonSecretFactor</code></h4>
+<p>Value: 16. A secret text longer than this many times the redacted-secret length limit is not parsed as JSON for its string leaves.</p>
+<h3 id="package-and-archive">Package and archive</h3>
+<p>The plugin archive (<code>.golpo</code>) and its unpacked form. <code>golpo-plugin pack</code> and <code>golpo-plugin validate</code> apply the same limits.</p>
+<h4 id="maxpackagebytes"><code>maxPackageBytes</code></h4>
+<p>Value: 5 MiB (5242880 bytes). Largest total uncompressed size of a package. It is also the budget of an unpacked package.</p>
+<h4 id="maxsignaturebytes"><code>maxSignatureBytes</code></h4>
+<p>Value: 16 KiB (16384 bytes). Largest detached <code>signature</code> file.</p>
+<h4 id="maxarchivebytes"><code>maxArchiveBytes</code></h4>
+<p>Value: 5184 KiB (5308416 bytes). Largest archive file, compressed: the package size plus 64 KiB for zip headers. A larger file is refused before it is parsed, and a package download stops as soon as it passes this size.</p>
+<h4 id="packagemaxredirects"><code>packageMaxRedirects</code></h4>
+<p>Value: 5. Most redirects a package download follows. Every hop must be HTTPS and reach a public address; the next redirect refuses the download.</p>
+<h4 id="releasedocumentmaxbytes"><code>releaseDocumentMaxBytes</code></h4>
+<p>Value: 256 KiB (262144 bytes). Largest release document the host reads when it looks up the latest release of a repository. A larger answer is not read.</p>
+<h4 id="updatecheckintervalseconds"><code>updateCheckIntervalSeconds</code></h4>
+<p>Value: 1 day (86400 seconds). Time between two scheduled update checks of one plugin installed from a link. A check the user starts by hand ignores it.</p>
+<h4 id="updatevalidatormaxchars"><code>updateValidatorMaxChars</code></h4>
+<p>Value: 256. Longest <code>ETag</code> or <code>Last-Modified</code> value kept to make the next update check conditional. A longer value is dropped.</p>
+<h4 id="maxarchiveentries"><code>maxArchiveEntries</code></h4>
+<p>Value: 16. Most entries an archive may list. A valid package has at most 4: manifest, bundle, icon and signature.</p>
+<h4 id="maxentrynamebytes"><code>maxEntryNameBytes</code></h4>
+<p>Value: 255 bytes. Longest archive entry name.</p>
+<h4 id="maxpackagefilenamelength"><code>maxPackageFileNameLength</code></h4>
+<p>Value: 100 characters. Longest bundle or icon file name a manifest may give for an archive.</p>
+<h4 id="archiveheadbytes"><code>archiveHeadBytes</code></h4>
+<p>Value: 512 bytes. Bytes of an entry read to detect its kind by magic bytes.</p>
+<h4 id="archivediagnosticnamebytes"><code>archiveDiagnosticNameBytes</code></h4>
+<p>Value: 32 bytes. Bytes of an entry name quoted in an unsafe-entry diagnostic.</p>
+<h4 id="archiveinflateinputslicebytes"><code>archiveInflateInputSliceBytes</code></h4>
+<p>Value: 16 KiB (16384 bytes). Input fed to the inflater at a time, so that the size budget is checked after each output chunk.</p>
+<h3 id="manifest">Manifest</h3>
+<p>The size and shape of <code>manifest.json</code>, and the lengths of its fields. Lengths count Unicode code points.</p>
+<h4 id="maxmanifestbytes"><code>maxManifestBytes</code></h4>
+<p>Value: 256 KiB (262144 bytes). Largest manifest file.</p>
+<h4 id="maxmanifestdepth"><code>maxManifestDepth</code></h4>
+<p>Value: 32. Deepest nesting of arrays and objects in the manifest. The top-level object is depth 1.</p>
+<h4 id="maxnetworkpatterns"><code>maxNetworkPatterns</code></h4>
+<p>Value: 64. Most entries in <code>permissions.network</code>.</p>
+<h4 id="maxsignindomains"><code>maxSignInDomains</code></h4>
+<p>Value: 64. Most entries in <code>permissions.signIn</code>.</p>
+<h4 id="idminlength"><code>idMinLength</code></h4>
+<p>Value: 3 characters. Shortest plugin <code>id</code>.</p>
+<h4 id="idmaxlength-manifest"><code>idMaxLength</code> (manifest)</h4>
+<p>Value: 100 characters. Longest plugin <code>id</code>.</p>
+<h4 id="namemaxlength"><code>nameMaxLength</code></h4>
+<p>Value: 40 characters. Longest plugin <code>name</code>.</p>
+<h4 id="descriptionmaxlength-manifest"><code>descriptionMaxLength</code> (manifest)</h4>
+<p>Value: 300 characters. Longest plugin <code>description</code>.</p>
+<h4 id="authornamemaxlength"><code>authorNameMaxLength</code></h4>
+<p>Value: 100 characters. Longest <code>author.name</code>.</p>
+<h4 id="settinglabelmaxlength"><code>settingLabelMaxLength</code></h4>
+<p>Value: 40 characters. Longest <code>label</code> of a setting.</p>
+<h4 id="settingkeymaxlength"><code>settingKeyMaxLength</code></h4>
+<p>Value: 40 characters. Longest <code>key</code> of a setting.</p>
+<h4 id="maxsettings"><code>maxSettings</code></h4>
+<p>Value: 30. Most settings a manifest may declare.</p>
+<h4 id="maxoptions"><code>maxOptions</code></h4>
+<p>Value: 50. Most options of an enum setting.</p>
+<h4 id="optionvaluemaxlength"><code>optionValueMaxLength</code></h4>
+<p>Value: 100 characters. Longest value of an enum option.</p>
+<h4 id="stringdefaultmaxlength"><code>stringDefaultMaxLength</code></h4>
+<p>Value: 500 characters. Longest default value of a string setting.</p>
+<h4 id="secretsettingmaxchars"><code>secretSettingMaxChars</code></h4>
+<p>Value: 1024 characters. Longest value a user may type into a <code>secret</code> setting (API 1.1 or later). The host trims it first.</p>
+<h4 id="maxsafeinteger-manifest"><code>maxSafeInteger</code> (manifest)</h4>
+<p>Value: 9007199254740991. Largest integer a manifest may hold. Integers must survive a round trip through JSON doubles (2^53 - 1).</p>
+<h3 id="results-and-descriptors">Results and descriptors</h3>
+<p>The bounds the host applies to everything a plugin returns: search pages, details, progress, download descriptors and text descriptors. An item beyond a count limit is dropped and reported as an issue; a string beyond a length limit is refused or cut as the entry point reference says. Lengths count Unicode code points after sanitising.</p>
+<h4 id="maxsafeinteger-contracts"><code>maxSafeInteger</code> (contracts)</h4>
+<p>Value: 9007199254740991. Largest integer in a result. Integers must survive a round trip through JSON doubles (2^53 - 1).</p>
+<h4 id="maxsearchitems"><code>maxSearchItems</code></h4>
+<p>Value: 100. Most items kept from one <code>search</code> page. Later items are dropped.</p>
+<h4 id="maxmetadatacandidates"><code>maxMetadataCandidates</code></h4>
+<p>Value: 10. Most candidates kept from <code>lookupMetadata</code>.</p>
+<h4 id="maxprogressentries"><code>maxProgressEntries</code></h4>
+<p>Value: 1000. Most entries kept from one <code>pullProgress</code> result.</p>
+<h4 id="maxchapters"><code>maxChapters</code></h4>
+<p>Value: 1000. Most chapters in one details result.</p>
+<h4 id="maxpeople"><code>maxPeople</code></h4>
+<p>Value: 20. Most authors, and most narrators, per item.</p>
+<h4 id="maxacquiremethods"><code>maxAcquireMethods</code></h4>
+<p>Value: 16. Most acquire methods read from a details result.</p>
+<h4 id="idmaxlength-contracts"><code>idMaxLength</code> (contracts)</h4>
+<p>Value: 256 characters. Longest id of an item or a book. Ids are opaque but must be usable as keys.</p>
+<h4 id="pagetokenmaxlength"><code>pageTokenMaxLength</code></h4>
+<p>Value: 512 characters. Longest page token.</p>
+<h4 id="titlemaxlength"><code>titleMaxLength</code></h4>
+<p>Value: 300 characters. Longest title.</p>
+<h4 id="personnamemaxlength"><code>personNameMaxLength</code></h4>
+<p>Value: 200 characters. Longest name of an author or a narrator.</p>
+<h4 id="descriptionmaxlength-contracts"><code>descriptionMaxLength</code> (contracts)</h4>
+<p>Value: 10000 characters. Longest description.</p>
+<h4 id="publishermaxlength"><code>publisherMaxLength</code></h4>
+<p>Value: 200 characters. Longest publisher name.</p>
+<h4 id="seriesnamemaxlength"><code>seriesNameMaxLength</code></h4>
+<p>Value: 200 characters. Longest series name.</p>
+<h4 id="chaptertitlemaxlength"><code>chapterTitleMaxLength</code></h4>
+<p>Value: 300 characters. Longest chapter title.</p>
+<h4 id="displaynamemaxlength"><code>displayNameMaxLength</code></h4>
+<p>Value: 200 characters. Longest display name in an account summary.</p>
+<h4 id="languagemaxlength"><code>languageMaxLength</code></h4>
+<p>Value: 35 characters. Longest language tag.</p>
+<h4 id="rawlengthfactor"><code>rawLengthFactor</code></h4>
+<p>Value: 8. Raw strings longer than this many UTF-16 units per allowed code point are refused without being scanned.</p>
+<h4 id="urlmaxlength"><code>urlMaxLength</code></h4>
+<p>Value: 2048 characters. Longest URL in a result.</p>
+<h4 id="maxdurationseconds"><code>maxDurationSeconds</code></h4>
+<p>Value: 365 days (31536000 seconds). Longest duration or position accepted: one year.</p>
+<h4 id="maxseriesposition"><code>maxSeriesPosition</code></h4>
+<p>Value: 100000. Largest series position. Positions are <code>0</code> up to this value.</p>
+<h4 id="maxcredits"><code>maxCredits</code></h4>
+<p>Value: 1000. Largest credit cost. A <code>{ credits: n }</code> availability is <code>1</code> up to this value.</p>
+<h4 id="minyear"><code>minYear</code></h4>
+<p>Value: 1000. Earliest year of a release date or timestamp.</p>
+<h4 id="maxyear"><code>maxYear</code></h4>
+<p>Value: 2999. Latest year of a release date or timestamp.</p>
+<h4 id="maxclockskewms"><code>maxClockSkewMs</code></h4>
+<p>Value: 1 day (86400000 ms). How far an <code>updatedAt</code> may be ahead of the host clock. A later one is refused, so a plugin cannot win every latest-wins conflict by lying.</p>
+<h4 id="maxreportedissues"><code>maxReportedIssues</code></h4>
+<p>Value: 100. Issues recorded per result. Further ones are only counted.</p>
+<h4 id="timestampmaxlength"><code>timestampMaxLength</code></h4>
+<p>Value: 40 characters. Longest timestamp text, such as <code>expiresAt</code> or <code>updatedAt</code>, that the host looks at.</p>
+<h4 id="maxbase64chars"><code>maxBase64Chars</code></h4>
+<p>Value: 64 characters. Longest base64 text of a content key, IV or tag that the host looks at. A 32-byte key needs 44 characters.</p>
+<h4 id="maxdownloadfiles"><code>maxDownloadFiles</code></h4>
+<p>Value: 1000. Most files in one download descriptor. More rejects the descriptor.</p>
+<h4 id="maxdownloadbytes"><code>maxDownloadBytes</code></h4>
+<p>Value: 64 GiB (68719476736 bytes). Largest <code>sizeBytes</code> of one file, and of all files of one descriptor together.</p>
+<h4 id="maxdownloadheaders"><code>maxDownloadHeaders</code></h4>
+<p>Value: 16. Most request headers one descriptor file may ask the host to send.</p>
+<h4 id="downloadheadernamemaxlength"><code>downloadHeaderNameMaxLength</code></h4>
+<p>Value: 64 characters. Longest request header name a descriptor file may carry, in ASCII characters.</p>
+<h4 id="downloadheadervaluemaxlength"><code>downloadHeaderValueMaxLength</code></h4>
+<p>Value: 4096 characters. Longest request header value a descriptor file may carry, in ASCII characters.</p>
+<h4 id="mimetypemaxlength"><code>mimeTypeMaxLength</code></h4>
+<p>Value: 255 characters. Longest <code>mimeType</code> of a descriptor file.</p>
+<h4 id="descriptorrefreshmarginms"><code>descriptorRefreshMarginMs</code></h4>
+<p>Value: 1 minute (60000 ms). A descriptor whose <code>expiresAt</code> is this close, or past, must be refreshed with <code>getDownload</code> before a transfer starts.</p>
+<h4 id="maxtextsearchitems"><code>maxTextSearchItems</code></h4>
+<p>Value: 100. Most items kept from one <code>searchTexts</code> page. Later ones are dropped.</p>
+<h4 id="maxtextformatentries"><code>maxTextFormatEntries</code></h4>
+<p>Value: 16. Most <code>formats</code> entries of one text item that are looked at. Later ones are reported as one truncation.</p>
+<h4 id="textformatlabelmaxlength"><code>textFormatLabelMaxLength</code></h4>
+<p>Value: 100 characters. Longest <code>label</code> of a text format entry.</p>
+<h4 id="maxtextdownloadbytes"><code>maxTextDownloadBytes</code></h4>
+<p>Value: 100 MiB (104857600 bytes). Largest <code>sizeBytes</code> of a text file.</p>
+<h3 id="icon">Icon</h3>
+<p>The optional plugin icon.</p>
+<h4 id="maxiconbytes"><code>maxIconBytes</code></h4>
+<p>Value: 256 KiB (262144 bytes). Largest icon file.</p>
+<h3 id="calls-the-app-makes-to-a-plugin">Calls the app makes to a plugin</h3>
+<p>The bounds on what the app sends to your entry points and how it backs off. They matter to you when you read your arguments or answer <code>rate-limited</code>.</p>
+<h4 id="maxgatewayquerychars"><code>maxGatewayQueryChars</code></h4>
+<p>Value: 256 characters. Longest search text, author or narrator the app passes to an entry point.</p>
+<h4 id="maxgatewaymetadatatitlechars"><code>maxGatewayMetadataTitleChars</code></h4>
+<p>Value: 300 characters. Longest title of a metadata lookup the app sends.</p>
+<h4 id="maxgatewaymetadatapersonchars"><code>maxGatewayMetadataPersonChars</code></h4>
+<p>Value: 200 characters. Longest author name of a metadata lookup the app sends.</p>
+<h4 id="gatewaydefaultbackoffms"><code>gatewayDefaultBackoffMs</code></h4>
+<p>Value: 1 minute (60000 ms). How long the app keeps an entry point shut after a <code>rate-limited</code> answer that gave no <code>retryAfterSeconds</code>.</p>
+<h4 id="maxattributednamechars"><code>maxAttributedNameChars</code></h4>
+<p>Value: 60 characters. Longest plugin name the app shows when it attributes an error message to the plugin.</p>
+<h4 id="progresssyncdefaultbackoffms"><code>progressSyncDefaultBackoffMs</code></h4>
+<p>Value: 1 minute (60000 ms). How long progress sync waits after a <code>rate-limited</code> answer to a pull or push that gave no <code>retryAfterSeconds</code>.</p>
+<h4 id="progresssyncmaxpullrounds"><code>progressSyncMaxPullRounds</code></h4>
+<p>Value: 20. Rounds of <code>pullProgress</code> when the plugin keeps returning full pages.</p>
+<h4 id="maxtextdescriptorrefreshattempts"><code>maxTextDescriptorRefreshAttempts</code></h4>
+<p>Value: 3. Most calls the app makes to <code>getTextDownload</code> to get a descriptor that does not need a refresh.</p>
+<h4 id="gatewayloggedissuepaths"><code>gatewayLoggedIssuePaths</code></h4>
+<p>Value: 5. How many issue paths one log entry about dropped items lists.</p>
+<h4 id="maxgatewayloggedwaits"><code>maxGatewayLoggedWaits</code></h4>
+<p>Value: 64. How many downloads the app remembers having logged a preparing wait for (a <code>rate-limited</code> answer of <code>getDownload</code> or <code>getTextDownload</code> is logged once per download).</p>
+<h4 id="accountminrefreshintervalms"><code>accountMinRefreshIntervalMs</code></h4>
+<p>Value: 1 minute (60000 ms). Shortest interval at which the app asks a plugin again for the account summary.</p>
+<h4 id="metadataautoapplyconfidencepercent"><code>metadataAutoApplyConfidencePercent</code></h4>
+<p>Value: 80. Confidence, in percent (80 means 0.8), at which the app applies the best <code>lookupMetadata</code> candidate to a freshly imported book on its own, filling only empty details.</p>
+<h4 id="enrichmentcovermaxbytes"><code>enrichmentCoverMaxBytes</code></h4>
+<p>Value: 5 MiB (5242880 bytes). Largest cover image the app downloads from a confident <code>lookupMetadata</code> candidate's <code>coverUrl</code>; a larger one is not used.</p>
+<h4 id="enrichmentcovertimeoutms"><code>enrichmentCoverTimeoutMs</code></h4>
+<p>Value: 15 seconds (15000 ms). Longest time the app spends downloading that cover; a slower download is abandoned and the book keeps no cover.</p>
+<h3 id="spend-confirmation">Spend confirmation</h3>
+<p>The one-shot confirmation that authorises an <code>acquire</code> call that may spend credit.</p>
+<h4 id="spendconfirmationlifetimems"><code>spendConfirmationLifetimeMs</code></h4>
+<p>Value: 1 minute (60000 ms). How long a confirmation stays redeemable after the user's tap. The app redeems it at once; the lifetime only bounds a confirmation kept by mistake.</p>
+<h4 id="spendconfirmationtokenbytes"><code>spendConfirmationTokenBytes</code></h4>
+<p>Value: 16 bytes. Random bytes in a confirmation token.</p>
+<h3 id="credit-ledger">Credit ledger</h3>
+<p>The balance monitoring around <code>acquire</code>. A drop in balance that no confirmed spend explains raises an alert and suspends the plugin.</p>
+<h4 id="creditlatebillingwindowms"><code>creditLateBillingWindowMs</code></h4>
+<p>Value: 1 hour (3600000 ms). How long a confirmed spend that the balance did not fully show right after its <code>acquire</code> may still explain a later drop, for a store that bills late.</p>
+<h4 id="maxcreditalertsperplugin"><code>maxCreditAlertsPerPlugin</code></h4>
+<p>Value: 20. Most credit alerts kept per plugin. The oldest go first.</p>
+<h3 id="sign-in">Sign-in</h3>
+<p><code>host.auth.openSignIn</code> and its sheet. How long a sheet may stay open is <a href="#pluginuserwaitcapms"><code>pluginUserWaitCapMs</code></a>.</p>
+<h4 id="signinmaxurlchars"><code>signInMaxUrlChars</code></h4>
+<p>Value: 4096 characters. Longest sign-in start URL a plugin may pass.</p>
+<h4 id="signinmaxcallbackurlchars"><code>signInMaxCallbackUrlChars</code></h4>
+<p>Value: 8192 characters. Longest callback URL, with its query and fragment, that the sheet hands back. A longer callback does not complete the sheet.</p>
+<h4 id="signinmaxcookienames"><code>signInMaxCookieNames</code></h4>
+<p>Value: 16. Most cookie names one <code>openSignIn</code> may ask to capture.</p>
+<h4 id="signinmaxcookienamechars"><code>signInMaxCookieNameChars</code></h4>
+<p>Value: 256 characters. Longest cookie name a plugin may ask to capture.</p>
+<h4 id="signinmaxcapturedcookies"><code>signInMaxCapturedCookies</code></h4>
+<p>Value: 64. Most cookies one sign-in returns: one per requested name and sign-in domain.</p>
+<h3 id="installer-trust-and-revocation">Installer, trust and revocation</h3>
+<p>The bounds the app applies while it installs, pins keys and checks revocation. They concern publishers and the app, not plugin code.</p>
+<h4 id="installconsenttimeoutms"><code>installConsentTimeoutMs</code></h4>
+<p>Value: 15 minutes (900000 ms). How long the installer waits for the consent screen to answer before it treats the install as cancelled.</p>
+<h4 id="maxinstalloriginchars"><code>maxInstallOriginChars</code></h4>
+<p>Value: 2048 characters. Longest install source origin that is stored or shown at consent.</p>
+<h4 id="maxinstallpathsegmentchars"><code>maxInstallPathSegmentChars</code></h4>
+<p>Value: 128 characters. Longest plugin id or version used as a directory name.</p>
+<h4 id="removesignoutgracems"><code>removeSignOutGraceMs</code></h4>
+<p>Value: 5 seconds (5000 ms). Extra time, on top of the call deadline, that removing a plugin waits for its remote sign-out.</p>
+<h4 id="maxbundledindexbytes"><code>maxBundledIndexBytes</code></h4>
+<p>Value: 64 KiB (65536 bytes). Largest index file of the bundled plugins that the app parses.</p>
+<h4 id="maxbundledplugins"><code>maxBundledPlugins</code></h4>
+<p>Value: 64. Most packages a bundled-plugin index may list.</p>
+<h4 id="maxfirstpartykeysbytes"><code>maxFirstPartyKeysBytes</code></h4>
+<p>Value: 4 KiB (4096 bytes). Largest first-party key file the app accepts.</p>
+<h4 id="maxfirstpartykeys"><code>maxFirstPartyKeys</code></h4>
+<p>Value: 4. Most keys the first-party key file may list.</p>
+<h4 id="maxrotationstatementbytes"><code>maxRotationStatementBytes</code></h4>
+<p>Value: 4 KiB (4096 bytes). Largest key-rotation statement file.</p>
+<h4 id="maxrotationchainlength"><code>maxRotationChainLength</code></h4>
+<p>Value: 8. Most key-rotation statements one package may chain.</p>
+<h4 id="maxrotationsequence"><code>maxRotationSequence</code></h4>
+<p>Value: 2147483647. Largest <code>sequence</code> of a rotation statement.</p>
+<h4 id="maxretiredkeys"><code>maxRetiredKeys</code></h4>
+<p>Value: 64. Most keys a pin remembers as retired. A pin with this many cannot rotate again.</p>
+<h4 id="maxrevocationlistbytes"><code>maxRevocationListBytes</code></h4>
+<p>Value: 256 KiB (262144 bytes). Largest revocation list file.</p>
+<h4 id="maxrevocationentries"><code>maxRevocationEntries</code></h4>
+<p>Value: 4096. Most entries of all kinds together in a revocation list.</p>
+<h4 id="maxrevokedversionsperplugin"><code>maxRevokedVersionsPerPlugin</code></h4>
+<p>Value: 64. Most versions one plugin entry of a revocation list may list.</p>
+<h4 id="maxrevocationreasonlength"><code>maxRevocationReasonLength</code></h4>
+<p>Value: 200 characters. Longest revocation <code>reason</code>.</p>
+<h4 id="maxrevocationsequence"><code>maxRevocationSequence</code></h4>
+<p>Value: 2147483647. Largest <code>sequence</code> of a revocation list.</p>
+<h4 id="maxrevocationlistdepth"><code>maxRevocationListDepth</code></h4>
+<p>Value: 5. Nesting of the revocation list format.</p>
+<h2 id="permissions">Permissions</h2>
+<p>A manifest asks for what the plugin needs. The app shows every request to the user before installing, and the host refuses everything else. This page lists the requests and the rules the host applies to them. The field-by-field manifest reference is not generated here: no manifest schema file exists yet, and <code>reference/manifest.md</code> is planned for it. Examples below come from the shared vectors that the app runs too.</p>
+<h3 id="capabilities">Capabilities</h3>
+<p>A manifest declares at least one capability: <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code>, <code>texts</code>. Each capability requires entry points, which <a href="entry-points.html#capabilities">the entry points reference</a> lists. A plugin that declares <code>account</code> must also set <code>permissions.secureStorage</code> to <code>true</code> and list its sign-in domains.</p>
+<h3 id="what-the-manifest-asks-for">What the manifest asks for</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Manifest field</th>
+<th>Type</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>permissions.network</code></td>
+<td><code>readonly string[]</code></td>
+<td>The manifest's <code>permissions.network</code>: a non-empty list grants <code>host.fetch</code>.</td>
+</tr>
+<tr>
+<td><code>permissions.secureStorage</code></td>
+<td><code>boolean</code></td>
+<td>The manifest's <code>permissions.secureStorage</code>: <code>true</code> grants <code>host.secureStorage</code>.</td>
+</tr>
+<tr>
+<td><code>permissions.signIn</code></td>
+<td><code>readonly string[]</code></td>
+<td>The manifest's <code>permissions.signIn</code>: required (non-empty) with <code>account</code>, absent without it.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A grant adds a member to <code>host</code>. Without the grant the member does not exist at run time, and using it is a compile error.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Grant</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>network</code></td>
+<td><code>permissions.network</code> lists at least one domain: grants <code>host.fetch</code>.</td>
+</tr>
+<tr>
+<td><code>secureStorage</code></td>
+<td><code>permissions.secureStorage</code> is <code>true</code>: grants <code>host.secureStorage</code>.</td>
+</tr>
+<tr>
+<td><code>account</code></td>
+<td>The <code>account</code> capability is declared: grants <code>host.auth</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Without a grant the compiler reports one of:</p>
+<ul>
+<li><code>host.fetch needs a network domain in permissions.network</code></li>
+<li><code>host.secureStorage needs permissions.secureStorage: true</code></li>
+<li><code>host.auth needs the account capability (and permissions.signIn)</code></li>
+</ul>
+<h3 id="what-the-user-reads">What the user reads</h3>
+<p>The user reads a plain-language line for each capability and permission before installing, and on the plugin's detail screen. You cannot change these lines. They are written in the app, not in your manifest.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Manifest</th>
+<th>The user reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>search</code></td>
+<td>&quot;Search its catalogue&quot;</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>&quot;Source: find and download audiobooks&quot;</td>
+</tr>
+<tr>
+<td><code>account</code></td>
+<td>&quot;Sign in to your account and use credits with your confirmation&quot;</td>
+</tr>
+<tr>
+<td><code>metadata</code></td>
+<td>&quot;Metadata: look up book details such as covers and descriptions&quot;</td>
+</tr>
+<tr>
+<td><code>progress-sync</code></td>
+<td>&quot;Progress sync: save your listening progress with its service&quot;</td>
+</tr>
+<tr>
+<td><code>texts</code></td>
+<td>&quot;Texts: find and download ebooks to read alongside audiobooks&quot;</td>
+</tr>
+<tr>
+<td><code>permissions.network</code> with entries</td>
+<td>&quot;Connects to these websites&quot;, then every entry, in manifest order. A wildcard entry also shows &quot;Any subdomain of&quot; and its domain.</td>
+</tr>
+<tr>
+<td><code>permissions.network</code> empty</td>
+<td>&quot;This plugin can't connect to any website.&quot;</td>
+</tr>
+<tr>
+<td><code>permissions.secureStorage</code> is <code>true</code></td>
+<td>&quot;Stores sign-in tokens securely on this device&quot;</td>
+</tr>
+<tr>
+<td><code>permissions.signIn</code></td>
+<td>&quot;Signs in at&quot; and each sign-in domain</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The user always sees every domain in full. Declare only the domains the plugin needs.</p>
+<h3 id="network-access">Network access</h3>
+<p><code>permissions.network</code> lists the hosts <code>host.fetch</code> may reach. An empty list means no network access. The list holds at most 64 entries (<a href="#maxnetworkpatterns"><code>maxNetworkPatterns</code></a>). An entry is a bare host name or one wildcard label followed by a host name.</p>
+<ul>
+<li>An exact entry, such as <code>librivox.org</code>, allows that host and not its subdomains.</li>
+<li>A wildcard entry, such as <code>*.archive.org</code>, allows hosts exactly one label below it, and not the host itself. List both to allow both.</li>
+<li>The host normalises each entry: it lowercases ASCII, removes one trailing dot and turns a Unicode label into its A-label. Two entries that are equal after normalising are duplicates.</li>
+<li>The host refuses an IP address, a local or reserved name, a public suffix and a wildcard on a public suffix.</li>
+</ul>
+<p>Entries the host accepts and refuses:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Result</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>librivox.org</code></td>
+<td>accepted as <code>librivox.org</code></td>
+<td>An exact host.</td>
+</tr>
+<tr>
+<td><code>*.archive.org</code></td>
+<td>accepted as <code>*.archive.org</code></td>
+<td>A single-level wildcard.</td>
+</tr>
+<tr>
+<td><code>LibriVox.ORG</code></td>
+<td>accepted as <code>librivox.org</code></td>
+<td>ASCII is lowercased.</td>
+</tr>
+<tr>
+<td><code>librivox.org.</code></td>
+<td>accepted as <code>librivox.org</code></td>
+<td>One trailing dot is removed.</td>
+</tr>
+<tr>
+<td><code>bücher.example</code></td>
+<td>accepted as <code>xn--bcher-kva.example</code></td>
+<td>A Unicode label becomes its A-label.</td>
+</tr>
+<tr>
+<td><code>user.github.io</code></td>
+<td>accepted as <code>user.github.io</code></td>
+<td>A name below a PRIVATE-section suffix (github.io) is a normal host.</td>
+</tr>
+<tr>
+<td><code>https://librivox.org</code></td>
+<td>refused: not a bare host name (a scheme, port, path, user info or other text)</td>
+<td>A scheme.</td>
+</tr>
+<tr>
+<td><code>librivox.org:443</code></td>
+<td>refused: not a bare host name (a scheme, port, path, user info or other text)</td>
+<td>A port.</td>
+</tr>
+<tr>
+<td><code>librivox.org/api</code></td>
+<td>refused: not a bare host name (a scheme, port, path, user info or other text)</td>
+<td>A path.</td>
+</tr>
+<tr>
+<td><code>user@librivox.org</code></td>
+<td>refused: not a bare host name (a scheme, port, path, user info or other text)</td>
+<td>Userinfo.</td>
+</tr>
+<tr>
+<td><code>192.168.1.10</code></td>
+<td>refused: an IP address, in any notation</td>
+<td>An IPv4 literal.</td>
+</tr>
+<tr>
+<td><code>[::1]</code></td>
+<td>refused: an IP address, in any notation</td>
+<td>A bracketed IPv6 literal.</td>
+</tr>
+<tr>
+<td><code>localhost</code></td>
+<td>refused: a local or reserved name such as <code>localhost</code> or <code>.local</code></td>
+<td>localhost.</td>
+</tr>
+<tr>
+<td><code>printer.local</code></td>
+<td>refused: a local or reserved name such as <code>localhost</code> or <code>.local</code></td>
+<td>An mDNS name.</td>
+</tr>
+<tr>
+<td><code>myhost</code></td>
+<td>refused: a single label, such as a top-level domain</td>
+<td>A single label.</td>
+</tr>
+<tr>
+<td><code>co.uk</code></td>
+<td>refused: a public suffix</td>
+<td>co.uk is a public suffix.</td>
+</tr>
+<tr>
+<td><code>*.com</code></td>
+<td>refused: a wildcard on a public suffix</td>
+<td>A wildcard on a top-level domain.</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td>refused: a wildcard that is not one leading <code>*.</code> label</td>
+<td>A bare star.</td>
+</tr>
+<tr>
+<td><code>a.*.example.org</code></td>
+<td>refused: a wildcard that is not one leading <code>*.</code> label</td>
+<td>A wildcard in the middle.</td>
+</tr>
+<tr>
+<td><code>exa_mple.org</code></td>
+<td>refused: not a valid host name</td>
+<td>An underscore.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>How an allowlist matches a host:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Allowlist</th>
+<th>Host</th>
+<th>Result</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>example.org</code></td>
+<td>allowed</td>
+<td>An exact host matches itself.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>EXAMPLE.ORG</code></td>
+<td>allowed</td>
+<td>Case does not matter.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>a.cdn.example.org</code></td>
+<td>allowed</td>
+<td>A wildcard matches one more label.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>www.example.org</code></td>
+<td>refused</td>
+<td>An exact entry does not cover subdomains.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>cdn.example.org</code></td>
+<td>refused</td>
+<td>A wildcard does not cover its apex.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>a.b.cdn.example.org</code></td>
+<td>refused</td>
+<td>A wildcard covers exactly one label.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>example.org.evil.com</code></td>
+<td>refused</td>
+<td>The allowed name inside an attacker domain.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>example.org:443</code></td>
+<td>refused</td>
+<td>A port in the host.</td>
+</tr>
+<tr>
+<td><code>example.org</code>, <code>*.cdn.example.org</code>, <code>bücher.example</code></td>
+<td><code>127.0.0.1</code></td>
+<td>refused</td>
+<td>IPv4 literal.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host checks every redirect hop against the allowlist again, and every hop must use <code>https</code> on port 443 and carry no user info. A redirect target of these kinds:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Result</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>https://tracker.example/</code></td>
+<td>refused: <code>network</code> reason <code>domain-not-allowed</code></td>
+<td>Spec &quot;Redirect off the allowlist is blocked&quot;.</td>
+</tr>
+<tr>
+<td><code>http://cdn.example.org/ok</code></td>
+<td>refused: <code>network</code> reason <code>domain-not-allowed</code></td>
+<td>Every hop must be https.</td>
+</tr>
+<tr>
+<td><code>https://127.0.0.1/</code></td>
+<td>refused: <code>network</code> reason <code>domain-not-allowed</code></td>
+<td>IP literals never match.</td>
+</tr>
+<tr>
+<td><code>https://cdn.example.org@evil.test/</code></td>
+<td>refused: <code>network</code> reason <code>domain-not-allowed</code></td>
+<td>The host is evil.test.</td>
+</tr>
+<tr>
+<td><code>https://cdn.example.org:8443/ok</code></td>
+<td>refused: <code>network</code> reason <code>domain-not-allowed</code></td>
+<td>Only port 443.</td>
+</tr>
+<tr>
+<td><code>https://cdn.example.org/ok</code></td>
+<td>followed</td>
+<td>Allowed; reaches only cdn.example.org.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host also checks the addresses a name resolves to. It refuses the request when any address is not public:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Addresses</th>
+<th>Result</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>127.0.0.1</code></td>
+<td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
+<td>RFC 1122 loopback.</td>
+</tr>
+<tr>
+<td><code>10.0.0.5</code></td>
+<td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
+<td>Spec &quot;DNS rebinding to a private address is blocked&quot;.</td>
+</tr>
+<tr>
+<td><code>192.168.1.1</code></td>
+<td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
+<td>RFC 1918.</td>
+</tr>
+<tr>
+<td><code>169.254.169.254</code></td>
+<td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
+<td>Link-local metadata service.</td>
+</tr>
+<tr>
+<td><code>fc00::1</code></td>
+<td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
+<td>RFC 4193.</td>
+</tr>
+<tr>
+<td><code>::ffff:127.0.0.1</code></td>
+<td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
+<td>Spec &quot;Embedded private address is blocked&quot;.</td>
+</tr>
+<tr>
+<td><code>93.184.215.14</code>, <code>10.0.0.5</code></td>
+<td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
+<td>Every address of an answer is vetted.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="secure-storage-permission">Secure storage permission</h3>
+<p><code>host.secureStorage</code>: a private store in the platform keychain, granted only with <code>permissions.secureStorage: true</code>. Keys are 1 to 64 characters of <code>A-Z a-z 0-9 _ -</code> (<a href="#maxsecurestoragekeychars"><code>maxSecureStorageKeyChars</code></a>), values strings of at most 8 KiB of UTF-8 (<a href="#maxsecurestoragevaluebytes"><code>maxSecureStorageValueBytes</code></a>), at most 32 entries (<a href="#maxsecurestorageentries"><code>maxSecureStorageEntries</code></a>). Failures reject with <code>plugin-fault</code> reasons <code>invalid-argument</code>, <code>storage-quota</code>, <code>secure-storage-unavailable</code> or <code>host-error</code>, or <code>rate-limited</code> reason <code>secure-storage-locked</code> (retry after 60 seconds, <a href="#securestoragelockedretryafterseconds"><code>secureStorageLockedRetryAfterSeconds</code></a>).</p>
+<h3 id="sign-in-domains">Sign-in domains</h3>
+<p><code>permissions.signIn</code> lists the exact hosts a sign-in page may use. It is required, and not empty, with the <code>account</code> capability, and refused without it. It holds at most 64 entries (<a href="#maxsignindomains"><code>maxSignInDomains</code></a>). Each entry follows the network entry rules, except that a wildcard is refused. The network allowlist must match each sign-in host.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>account, network *.mockstore.test and sign-in login.mockstore.test (spec: Account plugin with sign-in domains).</td>
+<td>accepted</td>
+</tr>
+<tr>
+<td>A sign-in host covered by an exact network entry.</td>
+<td>accepted</td>
+</tr>
+<tr>
+<td>account without permissions.signIn (spec: Account plugin without sign-in domains).</td>
+<td>refused: <code>manifest.inconsistent-permissions</code> at <code>permissions.signIn</code></td>
+</tr>
+<tr>
+<td>signIn declared without account (spec: Sign-in domains without account).</td>
+<td>refused: <code>manifest.inconsistent-permissions</code> at <code>permissions.signIn</code></td>
+</tr>
+<tr>
+<td>A sign-in host no network entry matches (spec: Sign-in domain outside the network permissions).</td>
+<td>refused: <code>manifest.invalid-permission</code> at <code>permissions.signIn[0]</code></td>
+</tr>
+<tr>
+<td>A wildcard network entry does not cover its apex.</td>
+<td>refused: <code>manifest.invalid-permission</code> at <code>permissions.signIn[0]</code></td>
+</tr>
+<tr>
+<td>A wildcard network entry covers one label only.</td>
+<td>refused: <code>manifest.invalid-permission</code> at <code>permissions.signIn[0]</code></td>
+</tr>
+<tr>
+<td>A sign-in entry must be an exact host, never a wildcard.</td>
+<td>refused: <code>manifest.invalid-permission</code> at <code>permissions.signIn[0]</code></td>
+</tr>
+<tr>
+<td>65 sign-in hosts; the error names the list.</td>
+<td>refused: <code>manifest.invalid-permission</code> at <code>permissions.signIn</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code>host.auth</code>: exists only when the manifest declares the <code>account</code> capability (and so <code>permissions.signIn</code>). The host shows its own warning first for a plugin that is not first-party. <code>openSignIn</code> rejects with <code>auth-required</code> reason <code>cancelled</code> (the user closed the sheet) or <code>sign-in-unavailable</code>, <code>rate-limited</code> reason <code>sign-in-busy</code> (another sheet is open), or <code>plugin-fault</code> reasons <code>invalid-argument</code> and <code>sign-in-domain-not-allowed</code>. Always send an OAuth <code>state</code> and a PKCE challenge and check <code>state</code> before using the code.</p>
+<p>The sign-in start URL: at most 4096 characters, <code>https</code> on port 443 without user info, and its host must be exactly one of <code>permissions.signIn</code> (no subdomain). Otherwise the call rejects with <code>plugin-fault</code> reason <code>sign-in-domain-not-allowed</code> and no sheet opens.</p>
+<p>The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. <code>golpo-plugin://callback/&lt;plugin id&gt;</code> in the store flavour, <code>golpo-open-plugin://callback/&lt;plugin id&gt;</code> in the open flavour. A string, not a function.</p>
+<h3 id="rules-between-fields">Rules between fields</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An empty list (spec: Empty capability list rejected).</td>
+<td>refused: <code>manifest.missing-field</code> at <code>capabilities</code></td>
+</tr>
+<tr>
+<td>filesystem is not a capability.</td>
+<td>refused: <code>manifest.unknown-capability</code> at <code>capabilities[0]</code></td>
+</tr>
+<tr>
+<td>permissions.network is required (an empty list means no access).</td>
+<td>refused: <code>manifest.missing-field</code> at <code>permissions.network</code></td>
+</tr>
+<tr>
+<td>permissions.secureStorage is required.</td>
+<td>refused: <code>manifest.missing-field</code> at <code>permissions.secureStorage</code></td>
+</tr>
+<tr>
+<td>account with secureStorage false (spec: Account plugin without secure storage is rejected).</td>
+<td>refused: <code>manifest.inconsistent-permissions</code> at <code>permissions.secureStorage</code></td>
+</tr>
+<tr>
+<td>secureStorage true without the account capability is allowed.</td>
+<td>accepted</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="settings">Settings</h3>
+<p>A manifest may declare settings that the user edits in the app. The settings reference is part of the manifest reference. These limits bound them:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#maxsettings"><code>maxSettings</code></a></td>
+<td>30</td>
+</tr>
+<tr>
+<td><a href="#settingkeymaxlength"><code>settingKeyMaxLength</code></a></td>
+<td>40 characters</td>
+</tr>
+<tr>
+<td><a href="#settinglabelmaxlength"><code>settingLabelMaxLength</code></a></td>
+<td>40 characters</td>
+</tr>
+<tr>
+<td><a href="#maxoptions"><code>maxOptions</code></a></td>
+<td>50</td>
+</tr>
+<tr>
+<td><a href="#optionvaluemaxlength"><code>optionValueMaxLength</code></a></td>
+<td>100 characters</td>
+</tr>
+<tr>
+<td><a href="#stringdefaultmaxlength"><code>stringDefaultMaxLength</code></a></td>
+<td>500 characters</td>
+</tr>
+<tr>
+<td><a href="#secretsettingmaxchars"><code>secretSettingMaxChars</code></a></td>
+<td>1024 characters</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="what-this-page-does-not-generate">What this page does not generate</h3>
+<p>This page lists the permissions and the rules that the types, the shared vectors and <code>limits.json</code> state. It does not list every manifest field. The <a href="manifest.html">manifest reference</a> owns the full field list, with each type and rule.</p>
+<h2 id="trust-levels">Trust levels</h2>
+<p>Golpo v1 has exactly two trust levels: <code>first-party</code> and <code>unverified</code>. The app decides when it installs a package, from its signature. A signature is a detached <code>signature</code> file, made with <code>golpo-plugin sign</code>. A package is <code>first-party</code> only when a key in the app's trust store signed it. The trust store holds the first-party keys that ship inside the app. Every other package is <code>unverified</code>: unsigned, or signed by any other key.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>How the package is signed</th>
+<th>Trust level</th>
+<th>Cases in the shared package vectors</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Signed by a key in the app's first-party key file.</td>
+<td><code>first-party</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>Signed by a key that is not first-party and that the app already pins.</td>
+<td><code>unverified</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>Signed by a key that is not first-party and that the app has not seen.</td>
+<td><code>unverified</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>Not signed.</td>
+<td><code>unverified</code></td>
+<td>15</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A third party cannot obtain <code>first-party</code>: the keys are fixed in the app, and the private key stays with Golpo. A plugin you publish is <code>unverified</code>, signed or not. Sign it anyway: the app pins the key, so only you can update the plugin.</p>
+<h3 id="what-each-level-means-to-the-user-and-to-your-plugin">What each level means to the user and to your plugin</h3>
+<p>Golpo shows the trust level wherever it names a plugin.</p>
+<ul>
+<li><strong>Plugin list and detail screen.</strong> A first-party plugin carries the badge &quot;Golpo&quot; and the text &quot;Made and signed by Golpo.&quot; Every other plugin carries the badge &quot;Unverified&quot; and the text &quot;Golpo can't confirm who made this plugin. Only use it if you trust its author.&quot; A screen reader says &quot;first-party plugin&quot; or &quot;unverified plugin&quot;.</li>
+<li><strong>Install.</strong> The consent screen shows the badge, the signer's key fingerprint and every permission. For an unverified plugin it also shows a danger-coloured warning, &quot;Unverified plugin — Golpo cannot confirm who made this&quot;. The Install button stays disabled until the user ticks &quot;I understand the risk&quot;. For an unverified plugin with the <code>account</code> capability the screen adds &quot;This plugin will ask for your store password and can use your credits. Only install it if you trust its author.&quot; A manifest-link install of an unsigned plugin gets the same warning, in every build flavour.</li>
+<li><strong>Sign-in.</strong> The host shows a sign-in warning before every sign-in sheet of an unverified plugin: its own sheet titled &quot;Unverified plugin&quot;. It says that Golpo has not verified the plugin and that the plugin will see the account the user signs in to. The user must choose &quot;Continue to sign in&quot;, which can be tapped only after 600 milliseconds. There is no &quot;do not show again&quot;. First-party plugins are never warned.</li>
+</ul>
+<p>What this means for your plugin:</p>
+<ul>
+<li>The warnings belong to the host. No argument, setting or manifest field suppresses them, and your code cannot detect them. If the user cancels, <code>openSignIn</code> rejects with <code>auth-required</code> reason <code>cancelled</code>, as when the user closes the sheet.</li>
+<li>The sandbox, the limits and the permission rules are the same for both levels. A first-party plugin gets no extra permission.</li>
+<li>An unverified plugin that is signed has its key pinned. A later update must be signed by the pinned key or by a valid rotation of it. An unsigned package never replaces a signed plugin.</li>
+<li>In the store flavour of the app, only the plugins bundled with the app can be installed. An unverified plugin can be installed only in the open flavour.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

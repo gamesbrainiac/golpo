@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account guide | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html" aria-current="page">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="account-guide">Account guide</h1>
+<p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>account</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs four <a href="glossary.html#entry-point">entry points</a>: <code>signIn</code>, <code>signOut</code>, <code>getAccount</code> and <code>acquire</code>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. It builds one small plugin, included from <code>examples/account/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first. Read <a href="security.html">security.md</a> too, because an account plugin holds the user's tokens and spends their <a href="glossary.html#credit">credits</a>.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a>, <a href="../reference/host-api.html">host-api.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<h2 id="when-to-use-account">When to use account</h2>
+<p>Use <code>account</code> when a store keeps an account for the user. Your plugin must be able to sign in to it, read its balance and obtain a title for credits. A plugin that only lists free titles does not need it.</p>
+<p>Four things belong to the plugin. It makes the sign-in request to the store. It keeps the tokens. It reads the account. It sends the purchase request. Three things belong to the host. It shows the sign-in sheet. It shows the spending confirmation. It watches the credit balance.</p>
+<p>The capability gives you two members of the host object that other plugins do not have: <code>host.auth</code> and, with <code>permissions.secureStorage</code>, <code>host.secureStorage</code>. The <code>account</code> capability usually comes with <code>search</code> and <code>source</code>, because a title must be found and downloaded as well as bought.</p>
+<p>A plugin that declares <code>account</code> must export all four entry points. The types and the conformance suite refuse a plugin that leaves one out.</p>
+<h3 id="what-the-app-does-today">What the app does today</h3>
+<p>The host package contains the sign-in service, the unverified-plugin warning, the credit ledger and the spending confirmation. The app uses them. The Plugins screens install and remove plugins, and sign in and out. A book's screen shows the spending confirmation before <code>acquire</code> is called. Settings lists every acquisition.</p>
+<p>The app's repository describes the confirmation, the pending state and the audit record in <code>docs/acquisition.md</code>. An Android emulator can reach a store on your own machine. Build the development build with <code>make build-android-dev</code>. Then run the repository's mock store, as the mock store README in <code>tools/mock-store/README.md</code> describes. A physical device cannot yet. Test <code>acquire</code> with the harness and the conformance suite first.</p>
+<h2 id="entry-point-contract">Entry-point contract</h2>
+<p>Each entry point is an exported async function. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. <code>signIn</code> and <code>acquire</code> have 120 seconds. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<h3 id="what-the-manifest-needs">What the manifest needs</h3>
+<p>The manifest of an account plugin declares four things:</p>
+<ul>
+<li>The capability <code>account</code>.</li>
+<li><code>permissions.signIn</code>: a list of the exact hosts where the user types the password. It must not be empty, and it must be absent without the capability. A wildcard is refused.</li>
+<li><code>permissions.network</code>: it must cover every <code>permissions.signIn</code> host, and the host of the store's API.</li>
+<li><code>permissions.secureStorage: true</code>, so that the plugin can keep tokens.</li>
+</ul>
+<p>The manifest of the example is:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;id&quot;: &quot;org.example.account&quot;,
+  &quot;name&quot;: &quot;Example Account&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;author&quot;: {
+    &quot;name&quot;: &quot;Your Name&quot;
+  },
+  &quot;description&quot;: &quot;The worked example of the account guide: signs in to a sample shop, reads the credits and spends one credit.&quot;,
+  &quot;apiVersion&quot;: &quot;1.0&quot;,
+  &quot;capabilities&quot;: [
+    &quot;account&quot;
+  ],
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [
+      &quot;shop.example.org&quot;
+    ],
+    &quot;signIn&quot;: [
+      &quot;shop.example.org&quot;
+    ],
+    &quot;secureStorage&quot;: true
+  },
+  &quot;bundle&quot;: {
+    &quot;file&quot;: &quot;plugin.js&quot;,
+    &quot;sha256&quot;: &quot;1e12ba481dbb7a519cb23b3e1ec30a21b125f9bc675f3f7355d85f655eec3bf4&quot;
+  }
+}</code></pre>
+<p><code>src/golpo-grants.d.ts</code> repeats the grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Without the grants, <code>host.auth</code> and <code>host.secureStorage</code> are not there.</p>
+<h3 id="signin"><code>signIn()</code></h3>
+<p>The host calls <code>signIn</code> with no arguments when the user chooses to sign in. You return nothing, or an account summary. The host then reads the account with <code>getAccount</code>, so most plugins return nothing.</p>
+<p>The usual body has five steps:</p>
+<ol>
+<li>Make a <code>state</code> value and a PKCE verifier with <code>host.crypto</code>.</li>
+<li>Open the host's sign-in sheet on the store's page with <code>host.auth.openSignIn</code>.</li>
+<li>Check that the answer carries your <code>state</code>.</li>
+<li>Exchange the <code>code</code> for tokens with <code>host.fetch</code>.</li>
+<li>Keep the tokens in <code>host.secureStorage</code>.</li>
+</ol>
+<h4 id="the-sign-in-sheet">The sign-in sheet</h4>
+<p><code>host.auth.openSignIn({ url, captureCookies })</code> opens a sheet that the host owns. Your plugin never sees the page, the password or any other cookie. The call resolves only when the page goes to your callback address.</p>
+<p>The <code>url</code> must use <code>https</code> on port 443, have no user name and have at most 4096 characters. Its host must be exactly one entry of <code>permissions.signIn</code>. A subdomain does not match. Any other <code>url</code> rejects with <code>plugin-fault</code>, and no sheet opens.</p>
+<p>Without <code>captureCookies</code> the sheet is the platform's own sign-in session. Golpo never sees the page. With a list of cookie names the sheet is Golpo's isolated web view, and the answer carries those cookies from your sign-in hosts. Most OAuth stores need no cookie.</p>
+<p>The call waits for the user. Its deadline is paused while the sheet is open, for at most 15 minutes. Only one sheet is open in the whole app. A second request is refused at once.</p>
+<h4 id="the-callback-address">The callback address</h4>
+<p>Send <code>host.auth.callbackUrl</code> to the store as the OAuth redirect address, exactly as given. It is a string, not a function. It differs by app flavour and by plugin id:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Flavour of the app</th>
+<th><code>host.auth.callbackUrl</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Store</td>
+<td><code>golpo-plugin://callback/&lt;plugin id&gt;</code></td>
+</tr>
+<tr>
+<td>Open</td>
+<td><code>golpo-open-plugin://callback/&lt;plugin id&gt;</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For the example plugin the store flavour gives <code>golpo-plugin://callback/org.example.account</code>. Register that address with the store as the redirect address. A store that takes one address needs the address of the flavour you ship to. A store that takes several needs both.</p>
+<p>Do not build the address yourself. Read it at run time. The sheet completes only when the page goes to exactly this address, with an optional query or fragment. Another plugin's address, or the other flavour's address, does not complete it.</p>
+<p>This sample reads the address on the SDK harness, which acts as the store flavour:</p>
+<pre tabindex="0"><code class="language-ts">export async function redirectAddress(): Promise&lt;string&gt; {
+  return host.auth.callbackUrl;
+}</code></pre>
+<pre tabindex="0"><code class="language-json">&quot;golpo-plugin://callback/org.example.account&quot;</code></pre>
+<h4 id="state-and-pkce">State and PKCE</h4>
+<p>The answer to the sheet arrives through the system on a custom scheme. On Android another app can register the same scheme and be offered the redirect. Two values protect you, and you make both with <code>host.crypto</code>:</p>
+<ul>
+<li><code>state</code>: a random value that you send and then compare with the one in the answer. A mismatch is a failure, not a retry.</li>
+<li>The PKCE verifier and its challenge. The challenge is the SHA-256 of the verifier, sent with <code>code_challenge_method=S256</code>. You send the verifier only in the code exchange.</li>
+</ul>
+<p><code>host.crypto.randomBytes</code> and <code>host.crypto.sha256</code> return standard base64. OAuth wants base64url without padding, so replace <code>+</code> with <code>-</code> and <code>/</code> with <code>_</code>, and drop the <code>=</code>. Never use <code>Math.random</code> for these values. The <a href="glossary.html#sandbox">sandbox</a> seeds it from the clock, so its values are guessable.</p>
+<p>This sample makes the three values and reports their lengths:</p>
+<pre tabindex="0"><code class="language-ts">const base64url = (b64: string): string =&gt; b64.replace(/\+/g, &#39;-&#39;).replace(/\//g, &#39;_&#39;).replace(/=+$/, &#39;&#39;);
+
+export async function makeSignInValues(): Promise&lt;{ state: number; verifier: number; challenge: number }&gt; {
+  const state = base64url(await host.crypto.randomBytes(16));
+  const verifier = base64url(await host.crypto.randomBytes(32));
+  const challenge = base64url(await host.crypto.sha256(verifier));
+  return { state: state.length, verifier: verifier.length, challenge: challenge.length };
+}</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;state&quot;: 22, &quot;verifier&quot;: 43, &quot;challenge&quot;: 43 }</code></pre>
+<h4 id="the-warning-for-unverified-plugins">The warning for unverified plugins</h4>
+<p>A plugin that you publish has the <code>unverified</code> <a href="glossary.html#trust-level">trust level</a>. The host shows its own warning before every sign-in sheet of such a plugin. It says that Golpo has not verified the plugin, and that the plugin will see the account the user signs in to. The user also sees a warning when they install the plugin. See <a href="security.html">security.md</a> and <a href="../reference/limits.html">limits.md</a> for the wording.</p>
+<p>You cannot hide, skip or detect the warning. No argument, setting or manifest field turns it off. If the user cancels it, your call ends as if they had closed the sheet.</p>
+<h3 id="tokens-in-secure-storage">Tokens in secure storage</h3>
+<p>Keep every token in <code>host.secureStorage</code>. Keys use the characters <code>A-Z a-z 0-9 _ -</code> and have at most 64 characters. A value has at most 8 KiB, and you may keep 32 entries. The example keeps three values:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>access_token</code></td>
+<td>The bearer token for requests.</td>
+</tr>
+<tr>
+<td><code>refresh_token</code></td>
+<td>The long-lived token that gets a new access token.</td>
+</tr>
+<tr>
+<td><code>access_expires_at</code></td>
+<td>When the access token ends, as milliseconds since 1970 in a string.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Never put a token in <code>host.storage</code>, a setting, a log, an error message or a result. See <a href="security.html">security.md</a> for the rules and for what the host hides.</p>
+<p>Write the refresh token first and the access token second. A crash between the two then leaves a good refresh token and an old access token. The next call finds the old one stale and refreshes. The other order can leave a new access token and a spent refresh token.</p>
+<h3 id="refresh-and-rotation">Refresh and rotation</h3>
+<p>An access token is short-lived. A store usually also rotates the refresh token: each refresh spends the old one and returns a new one. Your plugin must handle both.</p>
+<p>Route every authenticated request through one function. The example calls it <code>authorisedFetch</code>. It follows these rules:</p>
+<ol>
+<li>With no refresh token in storage, it fails with <code>auth-required</code> and sends no request.</li>
+<li>It refreshes before the request when the access token has less than 30 seconds left.</li>
+<li>It sends the request. On a 401 it refreshes once and sends the same request again once. A second 401 is <code>auth-required</code>.</li>
+<li>It keeps one refresh in flight. A call that needs a refresh while one runs waits for that one, so a burst sends one refresh request.</li>
+<li>It stores the rotated refresh token before it uses the new access token.</li>
+</ol>
+<p>A refresh that the store rejects with 400 or 401 means the session is over. Remove the tokens and fail with <code>auth-required</code>. A refresh that fails in transport, for example offline, tells you nothing about the session. Remove nothing and let the <code>network</code> error from the host pass through. The next call tries again.</p>
+<p>The sandbox has no timers, so there is no background refresh. The token is refreshed by the call that needs it.</p>
+<h3 id="signout"><code>signOut()</code></h3>
+<p>The host calls <code>signOut</code> with no arguments when the user signs out. You return nothing, and the host ignores the result. Remove every token you hold. If the store has a revoke endpoint, call it.</p>
+<p>After <code>signOut</code> returns, fails or times out, the host wipes your secure storage. It does this even when your call failed, so a plugin cannot keep tokens the user asked to remove. The wipe leaves <code>host.storage</code> and the settings alone. Keep the plugin correct without the wipe: the example removes its own keys.</p>
+<h3 id="getaccount"><code>getAccount()</code></h3>
+<p>The host calls <code>getAccount</code> with no arguments after a sign-in, when it refreshes the account, and before and after every <code>acquire</code>. You return a summary:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>signedIn</code></td>
+<td>boolean</td>
+<td>Required. A missing or non-boolean value rejects the whole result. With <code>false</code> the host ignores the other fields.</td>
+</tr>
+<tr>
+<td><code>displayName</code></td>
+<td>string</td>
+<td>Optional. At most 200 code points. A bad value is dropped.</td>
+</tr>
+<tr>
+<td><code>creditBalance</code></td>
+<td>integer</td>
+<td>Optional. 0 or more. A bad value is dropped.</td>
+</tr>
+<tr>
+<td><code>ownedCount</code></td>
+<td>integer</td>
+<td>Optional. 0 or more. A bad value is dropped.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With no session, return <code>{ signedIn: false }</code> without a request and without an error. A session that the store no longer accepts is the <code>auth-required</code> error of the token manager.</p>
+<p><code>creditBalance</code> is the number of credits the user can still spend. <code>ownedCount</code> is how many titles the account already holds. The host shows both. The first one matters most, as the next section explains.</p>
+<p>Report <code>creditBalance</code> in every signed-in answer, from the store's live data, as a whole number of credits. Always use the same unit and the same source. Do not report a cached or rounded value.</p>
+<h3 id="acquireid-method-options"><code>acquire(id, method, options)</code></h3>
+<p>The host calls <code>acquire</code> only after the user has confirmed the title and its cost. It sends three arguments:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>The id of the title, as <code>search</code> returned it.</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td>string</td>
+<td>Always <code>credit</code>. The host refuses any other value before it calls you.</td>
+</tr>
+<tr>
+<td><code>options.confirmationToken</code></td>
+<td>string</td>
+<td>The host's record of the user's confirmation. See below.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>You return <code>{ status }</code>: <code>owned</code> when the title is now the user's, or <code>pending</code> when the store has not finished. The result cannot carry the cost or the balance.</p>
+<h4 id="the-confirmation-rule">The confirmation rule</h4>
+<p>The host shows the confirmation sheet for every spend. It names the title, your plugin and the exact number of credits. No setting of the app or of your plugin skips the sheet. The host calls <code>acquire</code> only after the user taps.</p>
+<p>Money purchases are unsupported: there is no purchase with money anywhere in the plugin API. A title is free, owned or available for credits, and there is no price. A store that sells only for money cannot be used with <code>acquire</code>.</p>
+<p>The cost is the one your plugin reported. A title can be confirmed only when its details show the <code>credit</code> method and a credit cost from 1 to 1000. Charge exactly that cost, once, for that title.</p>
+<p>The confirmation token has these rules:</p>
+<ul>
+<li>It has 22 base64url characters.</li>
+<li>It is single-use. The host never calls <code>acquire</code> again with the same token, whether the call worked or failed.</li>
+<li>It expires 60 seconds after the user's tap, and it is good for one title of one plugin.</li>
+<li>A retry that the user starts after a failure goes through a new confirmation and carries a new token.</li>
+</ul>
+<p>Use the token as the store's idempotency key, for example in an <code>Idempotency-Key</code> header. Then a repeat of the same request, such as the one resend after a 401, can never charge twice. Do not charge a call that has no usable token.</p>
+<h4 id="what-the-host-checks-about-the-balance">What the host checks about the balance</h4>
+<p>Around every <code>acquire</code> the host reads the account twice. It calls <code>getAccount</code>, calls <code>acquire</code>, and calls <code>getAccount</code> again, even when <code>acquire</code> failed. It compares each balance with the credits the user confirmed.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What the host sees</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A drop that confirmed spends explain</td>
+<td>Nothing.</td>
+</tr>
+<tr>
+<td>A higher balance</td>
+<td>It becomes the new baseline. The host never suspends for it.</td>
+</tr>
+<tr>
+<td>A drop with no confirmed spend, or a larger drop than confirmed</td>
+<td>The host suspends the plugin and raises an alert that says how many credits were used.</td>
+</tr>
+<tr>
+<td>No balance, or <code>signedIn: false</code></td>
+<td>The host compares nothing.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A suspended plugin gets no calls until the user turns it back on. If the first read fails, the host does not call <code>acquire</code>. If a store bills late, it must show the charge within one hour of the confirmation.</p>
+<p>Make no other spend. Do not buy, renew or top up through <code>host.fetch</code> from any entry point. The host cannot see inside such a request, and the drop looks the same as a plugin that charges without asking. <a href="security.html">security.md</a> explains this residual risk.</p>
+<h2 id="worked-example">Worked example</h2>
+<p>The example plugin signs in to a sample shop at <code>shop.example.org</code>. It lives in <code>examples/account/</code> and has its own manifest, fixtures, conformance file and tests:</p>
+<pre tabindex="0"><code class="language-text">examples/account/
+  manifest.json
+  package.json
+  tsconfig.json
+  conformance.json
+  fixtures/service.json
+  src/index.ts
+  src/golpo-grants.d.ts
+  test/account.test.ts</code></pre>
+<p>Here is the whole plugin. The page runs it on the SDK harness. It calls <code>getAccount</code> with an empty secure storage, so no user is signed in. The call and its result follow the code:</p>
+<pre tabindex="0"><code class="language-ts">// The worked example of the account guide: sign in to a sample shop, read the credits and spend one credit.
+// Tokens live only in secure storage. Every request after sign-in goes through `authorisedFetch`, which refreshes the
+// access token when it is old, and sends a request again once at most.
+import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import type { AccountSummary, AcquireResult } from &#39;@golpo/plugin-sdk&#39;;
+
+const ORIGIN = &#39;https://shop.example.org&#39;;
+const CLIENT_ID = &#39;org.example.account&#39;;
+const KEYS = { access: &#39;access_token&#39;, refresh: &#39;refresh_token&#39;, expiresAt: &#39;access_expires_at&#39; } as const;
+// Refresh when the access token has less than this left, so a request never starts on a dying token.
+const SKEW_MS = 30_000;
+// The store&#39;s idempotency key format. The host&#39;s confirmation token is 22 base64url characters.
+const KEY_FORMAT = /^[A-Za-z0-9._~-]{16,128}$/;
+
+type FetchInit = NonNullable&lt;Parameters&lt;typeof host.fetch&gt;[1]&gt;;
+type FetchResult = Awaited&lt;ReturnType&lt;typeof host.fetch&gt;&gt;;
+interface TokenAnswer {
+  access_token?: unknown;
+  refresh_token?: unknown;
+  expires_in?: unknown;
+}
+
+// The sandbox has no btoa, URL or URLSearchParams, so these helpers do the small jobs by hand.
+const base64url = (b64: string): string =&gt; b64.replace(/\+/g, &#39;-&#39;).replace(/\//g, &#39;_&#39;).replace(/=+$/, &#39;&#39;);
+const form = (params: Record&lt;string, string&gt;): string =&gt;
+  Object.keys(params)
+    .map((k) =&gt; `${encodeURIComponent(k)}=${encodeURIComponent(params[k] as string)}`)
+    .join(&#39;&amp;&#39;);
+
+function queryParam(url: string, name: string): string | null {
+  const q = url.indexOf(&#39;?&#39;);
+  if (q &lt; 0) return null;
+  for (const pair of url.slice(q + 1).split(&#39;#&#39;)[0]?.split(&#39;&amp;&#39;) ?? []) {
+    const eq = pair.indexOf(&#39;=&#39;);
+    if (eq &gt; 0 &amp;&amp; pair.slice(0, eq) === name) return decodeURIComponent(pair.slice(eq + 1));
+  }
+  return null;
+}
+
+// A failure is one of the five error codes. The detail goes in the message, and never a token.
+const authRequired = (detail: string): Error =&gt; new host.PluginError(&#39;auth-required&#39;, detail);
+
+function throwOnFault(answer: FetchResult, what: string): void {
+  if (answer.status === 429) {
+    const after = Number(answer.headers[&#39;retry-after&#39;]);
+    throw new host.PluginError(&#39;rate-limited&#39;, `The shop is rate limiting ${what}`, { retryAfterSeconds: Number.isFinite(after) &amp;&amp; after &gt;= 0 ? Math.ceil(after) : undefined });
+  }
+  if (answer.status &gt;= 500) throw new host.PluginError(&#39;network&#39;, `The shop failed to answer ${what} (status ${answer.status})`);
+}
+
+async function wipe(): Promise&lt;void&gt; {
+  for (const key of Object.values(KEYS)) await host.secureStorage.remove(key);
+}
+
+async function store(access: string, refresh: string, expiresIn: unknown): Promise&lt;void&gt; {
+  const lifetime = typeof expiresIn === &#39;number&#39; &amp;&amp; expiresIn &gt; 0 ? expiresIn : 900;
+  // The refresh token goes first. A store that rotates it has spent the old one, so it must never be lost.
+  await host.secureStorage.set(KEYS.refresh, refresh);
+  await host.secureStorage.set(KEYS.access, access);
+  await host.secureStorage.set(KEYS.expiresAt, String(Date.now() + lifetime * 1000));
+}
+
+async function runSignIn(): Promise&lt;void&gt; {
+  const state = base64url(await host.crypto.randomBytes(16));
+  const verifier = base64url(await host.crypto.randomBytes(32));
+  const challenge = base64url(await host.crypto.sha256(verifier));
+  const redirectUri = host.auth.callbackUrl;
+  const query = form({ response_type: &#39;code&#39;, client_id: CLIENT_ID, redirect_uri: redirectUri, state, code_challenge: challenge, code_challenge_method: &#39;S256&#39; });
+
+  // The host shows the sheet. The plugin never sees the password. The call rejects with `cancelled` when the user closes it.
+  const sheet = await host.auth.openSignIn({ url: `${ORIGIN}/oauth/authorize?${query}` });
+
+  if (queryParam(sheet.callbackUrl, &#39;state&#39;) !== state) throw authRequired(&#39;Sign-in failed: the answer did not match this sign-in&#39;);
+  const denied = queryParam(sheet.callbackUrl, &#39;error&#39;);
+  if (denied === &#39;access_denied&#39;) throw new host.PluginError(&#39;auth-required&#39;, &#39;Sign-in was cancelled&#39;, { reason: &#39;cancelled&#39; });
+  const code = queryParam(sheet.callbackUrl, &#39;code&#39;);
+  if (denied !== null || code === null || code === &#39;&#39;) throw authRequired(&#39;Sign-in failed: the shop sent no code&#39;);
+
+  const answer = await host.fetch(`${ORIGIN}/oauth/token`, {
+    method: &#39;POST&#39;,
+    headers: { &#39;content-type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+    body: form({ grant_type: &#39;authorization_code&#39;, code, code_verifier: verifier, redirect_uri: redirectUri, client_id: CLIENT_ID }),
+    responseType: &#39;json&#39;,
+  });
+  const body = answer.body as TokenAnswer | null;
+  if (answer.status !== 200 || typeof body?.access_token !== &#39;string&#39; || typeof body.refresh_token !== &#39;string&#39;) {
+    throw authRequired(`Sign-in failed: the shop rejected the code (status ${answer.status})`);
+  }
+  await store(body.access_token, body.refresh_token, body.expires_in);
+}
+
+// One refresh at a time: callers that need one while it runs share its promise.
+let inflight: Promise&lt;string&gt; | null = null;
+
+async function refreshOnce(stale: string | null): Promise&lt;string&gt; {
+  const refresh = await host.secureStorage.get(KEYS.refresh);
+  if (refresh === null || refresh === &#39;&#39;) throw authRequired(&#39;Signed out: sign in again&#39;);
+  // A call that ran just before this one may have refreshed already. Use its token and send nothing.
+  const current = await host.secureStorage.get(KEYS.access);
+  if (current !== null &amp;&amp; current !== stale &amp;&amp; !isExpired(await host.secureStorage.get(KEYS.expiresAt))) return current;
+
+  // A failure of the transport rejects here as the host made it. The tokens stay as they are.
+  const answer = await host.fetch(`${ORIGIN}/oauth/token`, {
+    method: &#39;POST&#39;,
+    headers: { &#39;content-type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+    body: form({ grant_type: &#39;refresh_token&#39;, refresh_token: refresh, client_id: CLIENT_ID }),
+    responseType: &#39;json&#39;,
+  });
+  if (answer.status === 400 || answer.status === 401) {
+    await wipe();
+    throw authRequired(&#39;The shop no longer accepts this sign-in: sign in again&#39;);
+  }
+  throwOnFault(answer, &#39;the token refresh&#39;);
+  const body = answer.body as TokenAnswer | null;
+  if (answer.status !== 200 || typeof body?.access_token !== &#39;string&#39; || typeof body.refresh_token !== &#39;string&#39;) {
+    await wipe();
+    throw authRequired(`The shop sent no usable tokens (status ${answer.status}): sign in again`);
+  }
+  await store(body.access_token, body.refresh_token, body.expires_in);
+  return body.access_token;
+}
+
+function refresh(stale: string | null): Promise&lt;string&gt; {
+  if (inflight !== null) return inflight;
+  const run = refreshOnce(stale).finally(() =&gt; {
+    inflight = null;
+  });
+  inflight = run;
+  return run;
+}
+
+function isExpired(expiresAt: string | null): boolean {
+  return expiresAt === null || !/^[0-9]{1,16}$/.test(expiresAt) || Number(expiresAt) - SKEW_MS &lt;= Date.now();
+}
+
+const send = (url: string, init: FetchInit, access: string): Promise&lt;FetchResult&gt; =&gt;
+  host.fetch(url, { ...init, headers: { ...(init.headers ?? {}), authorization: `Bearer ${access}` } });
+
+// Every authenticated request goes through here. It sends the same request again once, after a refresh, when the shop answers 401.
+async function authorisedFetch(url: string, init: FetchInit = {}): Promise&lt;FetchResult&gt; {
+  const [token, refreshToken, expiresAt] = await Promise.all([host.secureStorage.get(KEYS.access), host.secureStorage.get(KEYS.refresh), host.secureStorage.get(KEYS.expiresAt)]);
+  if (refreshToken === null || refreshToken === &#39;&#39;) throw authRequired(&#39;Signed out: sign in again&#39;);
+  let access = token !== null &amp;&amp; token !== &#39;&#39; &amp;&amp; !isExpired(expiresAt) ? token : await refresh(token);
+
+  const first = await send(url, init, access);
+  if (first.status !== 401) return first;
+  access = await refresh(access);
+  const second = await send(url, init, access);
+  if (second.status === 401) throw authRequired(&#39;The shop did not accept the refreshed sign-in: sign in again&#39;);
+  return second;
+}
+
+const isCount = (v: unknown): v is number =&gt; typeof v === &#39;number&#39; &amp;&amp; Number.isInteger(v) &amp;&amp; v &gt;= 0;
+
+export default definePlugin(
+  {
+    apiVersion: &#39;1.0&#39;,
+    capabilities: [&#39;account&#39;],
+    permissions: { network: [&#39;shop.example.org&#39;], signIn: [&#39;shop.example.org&#39;], secureStorage: true },
+  },
+  {
+    async signIn(): Promise&lt;void&gt; {
+      await runSignIn();
+    },
+
+    // The host wipes secure storage after this call. Removing the keys here as well keeps the plugin correct without it.
+    async signOut(): Promise&lt;void&gt; {
+      await wipe();
+    },
+
+    async getAccount(): Promise&lt;AccountSummary&gt; {
+      const refreshToken = await host.secureStorage.get(KEYS.refresh);
+      if (refreshToken === null || refreshToken === &#39;&#39;) return { signedIn: false };
+
+      const answer = await authorisedFetch(`${ORIGIN}/v1/account`, { responseType: &#39;json&#39; });
+      throwOnFault(answer, &#39;the account request&#39;);
+      const body = answer.body as { name?: unknown; credits?: unknown; owned?: unknown } | null;
+      if (answer.status !== 200 || body === null || !isCount(body.credits)) {
+        throw new host.PluginError(&#39;network&#39;, `The shop sent an unusable answer to the account request (status ${answer.status})`);
+      }
+      const summary: AccountSummary = { signedIn: true, creditBalance: body.credits };
+      if (typeof body.name === &#39;string&#39;) summary.displayName = body.name;
+      if (isCount(body.owned)) summary.ownedCount = body.owned;
+      return summary;
+    },
+
+    async acquire(id, method, options): Promise&lt;AcquireResult&gt; {
+      const token: unknown = options?.confirmationToken;
+      // No usable confirmation, no charge, and no request.
+      if (method !== &#39;credit&#39; || typeof token !== &#39;string&#39; || !KEY_FORMAT.test(token)) {
+        throw new host.PluginError(&#39;not-entitled&#39;, &#39;No usable spend confirmation was given: nothing was charged&#39;);
+      }
+      const refreshToken = await host.secureStorage.get(KEYS.refresh);
+      if (refreshToken === null || refreshToken === &#39;&#39;) throw authRequired(&#39;Signed out: sign in again&#39;);
+
+      // One purchase request per call. The token is the idempotency key, so a repeat of this call never charges twice.
+      const answer = await authorisedFetch(`${ORIGIN}/v1/purchases`, {
+        method: &#39;POST&#39;,
+        headers: { &#39;content-type&#39;: &#39;application/json&#39;, &#39;idempotency-key&#39;: token },
+        body: JSON.stringify({ titleId: id, method: &#39;credit&#39; }),
+        responseType: &#39;json&#39;,
+      });
+      const error = (answer.body as { error?: unknown } | null)?.error;
+      if (answer.status === 200 || answer.status === 201 || (answer.status === 409 &amp;&amp; error === &#39;already-owned&#39;)) return { status: &#39;owned&#39; };
+      if (answer.status === 202) return { status: &#39;pending&#39; };
+      if (answer.status === 402) throw new host.PluginError(&#39;not-entitled&#39;, &#39;The account does not have enough credits: nothing was charged&#39;);
+      if (answer.status === 404) throw new host.PluginError(&#39;not-entitled&#39;, &#39;The shop has no such title for sale&#39;, { reason: &#39;not-found&#39; });
+      // After a 5xx the outcome is unknown. Do not send the request again: the user&#39;s retry carries a new confirmation.
+      throwOnFault(answer, &#39;the purchase request&#39;);
+      throw new host.PluginError(&#39;network&#39;, `The shop sent an unusable answer to the purchase request (status ${answer.status})`);
+    },
+  },
+);</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;signedIn&quot;: false }</code></pre>
+<p>Read the plugin in six parts.</p>
+<p><strong>The helpers.</strong> The sandbox has no <code>btoa</code>, <code>URL</code> or <code>URLSearchParams</code>. <code>base64url</code>, <code>form</code> and <code>queryParam</code> do those small jobs by hand.</p>
+<p><strong>The sign-in.</strong> <code>runSignIn</code> makes <code>state</code> and the PKCE values, opens the sheet and checks <code>state</code> first. It tells a refusal at the store apart: <code>access_denied</code> becomes <code>auth-required</code> with the reason <code>cancelled</code>. Every other failure is <code>auth-required</code> with the detail in the message. The message holds no code, verifier or token.</p>
+<p><strong>The storage.</strong> <code>store</code> writes the refresh token, the access token and the expiry, in that order.</p>
+<p><strong>The token manager.</strong> <code>refreshOnce</code>, <code>refresh</code> and <code>authorisedFetch</code> are the rules of the section &quot;Refresh and rotation&quot;. <code>refresh</code> shares one promise between callers, and clears it when the refresh settles, whether it worked or not.</p>
+<p><strong>The account.</strong> <code>getAccount</code> returns early when no refresh token is stored. Otherwise it sends one request and maps the answer to the summary. It leaves out a field that is not valid, instead of failing.</p>
+<p><strong>The purchase.</strong> <code>acquire</code> checks the method and the token before any request. It sends one purchase request with the token as <code>idempotency-key</code>. After a 5xx it does not send the request again, because the outcome is unknown. The next section explains why.</p>
+<p>The full reference is the mock-store plugin in <code>plugins/org.golpo.mockstore/src/</code>. It adds a check of the library before a retry: a title the account already owns resolves as <code>owned</code> without a purchase request. Read <code>signin.ts</code>, <code>tokens.ts</code>, <code>account.ts</code> and <code>acquire.ts</code>.</p>
+<h3 id="refreshing-an-expired-token">Refreshing an expired token</h3>
+<p>The tests of the example run the refresh with an expired token. They seed secure storage with a token whose expiry has passed, call <code>getAccount</code> and read the host calls. They show these facts:</p>
+<ul>
+<li>The plugin sends one refresh request, then one account request, and no other.</li>
+<li>The first <code>secureStorage.set</code> writes the rotated refresh token. It comes before the first request that carries the new access token.</li>
+<li>A 401 with a token that looked good gives a refresh and one new request. A second 401 is <code>auth-required</code>.</li>
+<li>A refresh that the store rejects removes the tokens. A refresh that fails offline keeps them.</li>
+</ul>
+<h2 id="error-handling">Error handling</h2>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>An account plugin may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What went wrong</th>
+<th>Throw</th>
+<th>What the host does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The user closed the sheet or refused at the store</td>
+<td><code>auth-required</code> with the reason <code>cancelled</code></td>
+<td>The sign-in ends. This is not a fault.</td>
+</tr>
+<tr>
+<td>Signed out, an expired session, a rejected refresh or code</td>
+<td><code>auth-required</code></td>
+<td>The call fails. The user must sign in again, so say so in the message.</td>
+</tr>
+<tr>
+<td>Not enough credits</td>
+<td><code>not-entitled</code>, detail in the message</td>
+<td>The acquire fails. Nothing is charged.</td>
+</tr>
+<tr>
+<td>The title is not for sale</td>
+<td><code>not-entitled</code> with the reason <code>not-found</code></td>
+<td>The acquire fails.</td>
+</tr>
+<tr>
+<td>No usable confirmation token, or a method other than <code>credit</code></td>
+<td><code>not-entitled</code></td>
+<td>The acquire fails with no request sent.</td>
+</tr>
+<tr>
+<td>The store answers 429</td>
+<td><code>rate-limited</code> with <code>retryAfterSeconds</code> from <code>Retry-After</code></td>
+<td>The host does not call the entry point again until that time has passed.</td>
+</tr>
+<tr>
+<td>A 5xx, a transport failure or an answer you cannot read</td>
+<td><code>network</code></td>
+<td>The call fails. After <code>acquire</code> the outcome is unknown, and the host reads the balance again.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Some errors are the host's, and your code cannot set them. <code>host.auth.openSignIn</code> rejects with <code>auth-required</code> reason <code>sign-in-unavailable</code> when no sheet can be shown. It rejects with <code>rate-limited</code> reason <code>sign-in-busy</code> when another sheet is open. A <code>url</code> off your <code>permissions.signIn</code> list rejects with <code>plugin-fault</code>, and that counts toward suspension. Let these errors pass through. <code>host.secureStorage</code> rejects with <code>rate-limited</code> reason <code>secure-storage-locked</code> while the keychain is locked.</p>
+<p>A request that fails inside <code>host.fetch</code> rejects with a <code>network</code> error that the host made, with a reason such as <code>offline</code> or <code>timeout</code>. Let it pass through. Do not catch it and throw a new one.</p>
+<p>After a failed or timed-out <code>acquire</code> the store may still have charged. The host reads the balance again and explains a drop by the confirmation. Your plugin must not send a second purchase request in the same call. The user's retry is a new confirmation with a new token. Before that retry's request, check whether the title is already owned.</p>
+<p>Do not put a token, a code, a verifier or a confirmation token in a message. Do not throw <code>plugin-fault</code> or a value that is not a <code>host.PluginError</code>. The host reports both as a fault with the reason <code>exception</code>. A plugin that makes 5 faults within 10 minutes is suspended.</p>
+<h2 id="testing-with-the-harness">Testing with the harness</h2>
+<p>The SDK runs your bundle in the same sandbox as the app, with the network replaced by recorded fixtures. Run these commands from the plugin folder:</p>
+<pre tabindex="0"><code class="language-sh">npm run validate
+npm run build
+npm test</code></pre>
+<p><code>npm test</code> runs <code>golpo-plugin test --conformance</code>. It builds the plugin, calls the entry points the way the host does, and judges the answers with the app's own rules. It needs no network. The checks for <code>account</code> are:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What it holds the plugin to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>account.entry-points</code></td>
+<td>All four entry points are exported.</td>
+</tr>
+<tr>
+<td><code>account.result-shape</code></td>
+<td>Each answer passes the app's validators. A rejection fails. A dropped field is a warning.</td>
+</tr>
+<tr>
+<td><code>account.error-taxonomy</code></td>
+<td>Failures are <code>host.PluginError</code> with one of the four codes you may throw.</td>
+</tr>
+<tr>
+<td><code>account.limits</code></td>
+<td>No CPU, time, memory or size limit is hit.</td>
+</tr>
+<tr>
+<td><code>account.sign-in</code></td>
+<td><code>signIn</code> opens the sheet on a <code>permissions.signIn</code> host and leaves the account signed in.</td>
+</tr>
+<tr>
+<td><code>account.sign-out</code></td>
+<td>After <code>signOut</code> and the wipe of secure storage that the app does, <code>getAccount</code> reports signed out.</td>
+</tr>
+<tr>
+<td><code>account.acquire-idempotency</code></td>
+<td>A repeat of <code>acquire</code> with the same token sends the same charging request.</td>
+</tr>
+<tr>
+<td><code>account.acquire-requires-token</code></td>
+<td>A call with an empty token sends no charging request.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A warning on <code>account.result-shape</code> says that <code>getAccount</code> reported no <code>creditBalance</code>. The host cannot check a spend without it.</p>
+<p>The suite answers <code>openSignIn</code> itself, with the callback address and a query that <code>conformance.json</code> names. The query cannot carry your random <code>state</code>, so a plugin that checks <code>state</code> cannot finish a suite sign-in. The example sets <code>account.signIn</code> to <code>false</code> in <code>conformance.json</code>. The check then reports that <code>signIn</code> was not exercised. Test the sign-in in your own tests, as the example does. The file also seeds secure storage with tokens, so <code>getAccount</code> and <code>acquire</code> run signed in:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;format&quot;: 1,
+  &quot;secureStorage&quot;: {
+    &quot;access_token&quot;: &quot;seed-access&quot;,
+    &quot;refresh_token&quot;: &quot;seed-refresh&quot;,
+    &quot;access_expires_at&quot;: &quot;4102444800000&quot;
+  },
+  &quot;account&quot;: { &quot;signIn&quot;: false, &quot;acquire&quot;: { &quot;id&quot;: &quot;dune&quot; } }
+}</code></pre>
+<p>Each <code>host.fetch</code> request needs a fixture in <code>fixtures/</code>, or the call fails. A fixture pins the headers it names. The example's fixtures pin <code>authorization</code> and <code>idempotency-key</code>, so they prove that the plugin sends the token. Replace a secret in a recorded fixture with <code>[REDACTED]</code> to match any value. Check each fixture before you commit it.</p>
+<p>A <code>host.fetch</code> call with <code>responseType: 'json'</code> rejects with <code>network</code> reason <code>invalid-json</code> for an empty body. Give every fixture of such a request a JSON body, as a real store does.</p>
+<p>The conformance suite judges only the calls that <code>conformance.json</code> and the fixtures reach. The example has its own tests in <code>test/account.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK. <code>MockHost</code> gives you a mock clock, a fake secure storage that you can seed and read, and an <code>openSignIn</code> option that plays the sheet. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Run them with <code>npx vitest run</code>. This repository runs them in <code>npm run test:docs -- guides/account</code>, together with the samples and the structure check of this page.</p>
+<p>A test cannot show the real sheet, the warning or the confirmation. Those belong to the host, and the app does not show them yet.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>Checking no <code>state</code>.</strong> Another app can be offered the redirect on Android. Compare <code>state</code> before you use the code, and never retry on a mismatch.</li>
+<li><strong>Making secrets with <code>Math.random</code>.</strong> The sandbox seeds it from the clock. Use <code>host.crypto.randomBytes</code>.</li>
+<li><strong>Building the redirect address by hand.</strong> The address differs by flavour. Send <code>host.auth.callbackUrl</code> as given.</li>
+<li><strong>Leaving a sign-in host out of <code>permissions.network</code>.</strong> The manifest is refused. Every <code>permissions.signIn</code> host must be matched by a network entry.</li>
+<li><strong>A <code>url</code> on a subdomain.</strong> The host of the <code>url</code> must be exactly one entry of <code>permissions.signIn</code>.</li>
+<li><strong>Keeping tokens outside secure storage.</strong> A token in <code>host.storage</code>, a setting or a log can leak. Use <code>host.secureStorage</code>.</li>
+<li><strong>Storing the access token before the refresh token.</strong> A crash can leave a spent refresh token. Store the rotated refresh token first.</li>
+<li><strong>Refreshing in parallel.</strong> Two refreshes spend the same refresh token twice, and the second fails. Share one promise.</li>
+<li><strong>Removing the tokens after a transport failure.</strong> An offline refresh says nothing about the session. Keep the tokens and let the <code>network</code> error pass.</li>
+<li><strong>Sending the purchase request twice.</strong> A resend after an unknown outcome can charge twice. Send one request per call and key it with the token.</li>
+<li><strong>Charging without a token.</strong> Do not trust that the host always sends one. Refuse the call with <code>not-entitled</code> and send nothing.</li>
+<li><strong>Reporting a rounded or cached balance.</strong> A balance that differs from the store's live one can look like a hidden spend. Report the live whole number.</li>
+<li><strong>Charging outside <code>acquire</code>.</strong> The host cannot see such a request. It will find the drop later and suspend the plugin.</li>
+<li><strong>Throwing <code>plugin-fault</code>.</strong> Use <code>not-entitled</code> for &quot;not enough credits&quot;, with the detail in the message.</li>
+<li><strong>Asking for JSON from an answer with no body.</strong> <code>responseType: 'json'</code> rejects an empty answer with <code>network</code> reason <code>invalid-json</code>. Check the status first when the store may answer with no body.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

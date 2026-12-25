@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Publishing a plugin | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html" aria-current="page">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="publishing-a-plugin">Publishing a plugin</h1>
+<p>This guide takes a finished <a href="glossary.html#plugin">plugin</a> to your listeners. It covers the package, the signing key, versions, API version compatibility, updates and where to host the package. It ends with a review checklist you can run before each release.</p>
+<p>There is no plugin registry in v1. You publish from your own repository or web address, and listeners paste that address into Golpo. Every command here is <code>golpo-plugin</code>, the CLI of the plugin SDK. The CLI is not on your <code>PATH</code> until the SDK is installed. Use the <code>scripts</code> that <code>golpo-plugin init</code> wrote into <code>package.json</code>, or call the CLI by its path.</p>
+<h2 id="the-package">The package</h2>
+<p>A package is a <code>.golpo</code> archive. It holds <code>manifest.json</code>, the bundle, the icon when you have one, and <code>signature</code> when you signed it. It holds nothing else. <code>golpo-plugin pack</code> refuses an archive that the app would refuse, and it writes nothing when a check fails. See <a href="../reference/limits.html">limits</a> for the size limits of a package.</p>
+<p>Build the bundle first. Then pack:</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin validate
+golpo-plugin build
+golpo-plugin pack</code></pre>
+<p><code>validate</code> applies the app's <a href="glossary.html#manifest">manifest</a> rules and exits 0 when the manifest is valid. <code>build</code> writes the bundle and its <code>bundle.sha256</code> into the manifest. <code>pack</code> writes <code>&lt;id&gt;-&lt;version&gt;.golpo</code> in the plugin folder. Use <code>--out &lt;file&gt;</code> to choose another name.</p>
+<p>A package without a signature still packs. The command prints a warning that the app installs it as unverified. Pass <code>--allow-unsigned</code> when that is what you want.</p>
+<p>Check a package the way the app does:</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin verify org.example.books-0.1.0.golpo</code></pre>
+<p><code>verify</code> exits 0 when the app would accept the package and it is signed. It exits 1 for an unsigned package unless you add <code>--allow-unsigned</code>. The codes it prints are listed in the <a href="../reference/errors.html">error reference</a>.</p>
+<h2 id="signing-keys">Signing keys</h2>
+<p>You sign with an Ed25519 key. Create one once for each plugin author, not for each plugin:</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin keygen --out publisher.key</code></pre>
+<p><code>keygen</code> writes the private key to <code>publisher.key</code>, readable only by you, and the key id to <code>publisher.key.pub</code>. The key id looks like <code>ed25519:</code> followed by the public key. <code>keygen</code> never overwrites a file.</p>
+<p>Keep the private key safe:</p>
+<ul>
+<li>Keep it out of version control. The <code>.gitignore</code> that <code>init</code> wrote ignores <code>*.key</code>.</li>
+<li>Back it up somewhere private. If you lose it, you cannot sign an update that the app accepts (see <a href="#updating-a-plugin">updating a plugin</a>).</li>
+<li>In CI, store the contents of the key file in a secret named <code>GOLPO_PLUGIN_KEY</code>. No command takes key material as an option, so a key never lands in shell history or a process list.</li>
+<li>On macOS and Linux, a key file that other users can read is refused.</li>
+</ul>
+<p>Sign the unpacked plugin folder, or sign a package:</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin sign --key publisher.key
+golpo-plugin pack --sign --key publisher.key</code></pre>
+<p><code>sign</code> adds <code>keyId</code> to <code>manifest.json</code> when it has none, and writes <code>signature</code> beside it. <code>pack --sign</code> does both steps and packs. A signature covers the manifest, and the manifest holds the bundle hash. After you change any file, build, then sign again. A package whose signature does not verify is never packed, and <code>pack</code> names <code>package.bad-signature</code>.</p>
+<h3 id="what-a-signature-gives-you">What a signature gives you</h3>
+<p>A signature tells the app who published each update. It does not make your plugin first-party. Golpo gives the first-party <a href="glossary.html#trust-level">trust level</a> only to keys in its own keyring, which the Golpo owner holds. A plugin you sign with your own key is unverified, and so is an unsigned plugin. See <a href="../reference/limits.html">limits, permissions and trust levels</a> for what the user sees at install and at sign-in for each trust level.</p>
+<p>Your key still matters. The app pins the key of the first version that a user installs. Later updates must carry the same key. An unsigned package never replaces a signed plugin.</p>
+<h2 id="versions">Versions</h2>
+<p>The <code>version</code> in <code>manifest.json</code> is a semantic version, such as <code>1.4.2</code>. <code>golpo-plugin validate</code> rejects anything else with <code>manifest.invalid-field</code> on <code>version</code>. The <code>version</code> in <code>package.json</code> is separate and the app ignores it.</p>
+<p>The app compares versions by semantic version precedence when it updates:</p>
+<ul>
+<li>A version must be strictly higher than the installed one. A lower version is refused as a downgrade.</li>
+<li>The same version is refused, even when the content changed. Give every changed package a new version.</li>
+<li>Build metadata after <code>+</code> does not count: <code>1.2.0+2</code> does not update <code>1.2.0+1</code>.</li>
+<li>A pre-release such as <code>1.3.0-beta.1</code> ranks below <code>1.3.0</code>.</li>
+</ul>
+<p>Raise the major number when you remove a <a href="glossary.html#capability">capability</a> or change what the plugin does in a way that listeners will notice. Raise the minor number for a new feature. Raise the patch number for a fix.</p>
+<h2 id="api-version-compatibility">API version compatibility</h2>
+<p><code>apiVersion</code> in <code>manifest.json</code> names the <a href="glossary.html#host-api">host API</a> that your plugin targets, as <code>major.minor</code>. This SDK targets <code>1.1</code>. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.</p>
+<p>The app handles an incompatible plugin in two ways:</p>
+<ul>
+<li>A newer API than the app supports is refused at install with <code>package.api-too-new</code>. The user sees &quot;This plugin needs a newer version of Golpo. Update the app to use it.&quot;</li>
+<li>An installed plugin that an app update no longer supports stays installed, disabled, with the status &quot;Needs update&quot;. Its data is kept until the user updates or removes it.</li>
+</ul>
+<p>A major number below the host's is <code>package.api-unsupported</code>. Both codes are in the <a href="../reference/errors.html">error reference</a>.</p>
+<p><code>golpo-plugin validate</code> prints a warning, and still exits 0, when <code>apiVersion</code> is a newer minor than the SDK targets: &quot;types for API version 1.9 are unavailable&quot;. <code>pack</code> and <code>verify</code> do not check <code>apiVersion</code> against the host. The conformance suite does. <code>golpo-plugin test --conformance</code> stops with exit code 2 and the message &quot;plugin declares API 2.0, which is newer; host supports API 1.1&quot;. It does so when the plugin declares a newer API. Run it before every release.</p>
+<p>The <a href="glossary.html#entry-point">entry points</a> and host members of each API minor are in the <a href="../reference/host-api.html">host API reference</a> and the <a href="../reference/entry-points.html">entry point reference</a>.</p>
+<h2 id="updating-a-plugin">Updating a plugin</h2>
+<p>An update is a package with the same <code>id</code> and a higher <code>version</code>, signed by the same key. The app treats every install of an <code>id</code> that is already installed as an update, whatever the source. It never treats it as a new install that inherits data.</p>
+<p>The app refuses an update in these cases and keeps the installed version running:</p>
+<ul>
+<li>The package is signed by a different key, with no valid rotation. The user sees &quot;This update is from a different publisher&quot;.</li>
+<li>The package is unsigned and the installed plugin is signed. The user sees &quot;This update is not signed by the plugin's publisher&quot; for an update found by a check. The user sees &quot;This plugin is already installed from a different publisher&quot; for a package opened by hand.</li>
+<li>The version is not higher, as described in <a href="#versions">versions</a>.</li>
+</ul>
+<p>The SDK has no command that makes a key rotation statement. Treat a lost or replaced key as a break: listeners must remove the plugin and install the new one, which wipes its data. Plan your key custody to avoid it.</p>
+<p>An update of an unsigned plugin cannot confirm that the author is the same. The app shows the full consent screen again, with the warning &quot;Golpo cannot confirm this update is from the same author&quot;.</p>
+<h3 id="permission-changes-and-consent">Permission changes and consent</h3>
+<p>Before an update applies, the app compares the new manifest with the installed one. If the update adds anything below, the user is asked to consent again before the update applies:</p>
+<ul>
+<li>a capability,</li>
+<li>a network domain, including a wildcard that reaches hosts the old list did not,</li>
+<li>a sign-in domain,</li>
+<li>secure storage.</li>
+</ul>
+<p>The user sees a screen that shows only the added and removed permissions, such as &quot;New: can contact analytics.example.com&quot;. The old version keeps running until the user approves. If the user declines, nothing changes.</p>
+<p>Adding the domain <code>cdn.example.org</code> to <code>permissions.network</code> is the usual case. The change to the manifest looks like this:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [&quot;books.example.org&quot;, &quot;cdn.example.org&quot;]
+  }
+}</code></pre>
+<p>The app asks for consent again for that update. It also asks when the trust level drops from first-party to unverified. Removals alone never need consent. A change of <code>apiVersion</code>, of settings or of the description does not need it either.</p>
+<p>An update that adds no permission applies after a single tap on Update. Data is kept by every applied update: storage, secure storage, cookies, settings, logs and the sign-in state. Only removing the plugin wipes it.</p>
+<p>Ask for fewer permissions than you think you need. Every added permission is a prompt that some listeners will decline.</p>
+<h2 id="distributing-without-a-registry">Distributing without a registry</h2>
+<p>You choose where the package lives. In every case the app checks the package itself: the hash, the signature and the manifest rules. Trust never comes from the address.</p>
+<p>The open edition of the app has the install screens for links, QR codes, files and repository addresses. Settings, then Plugins, then Add plugin offers &quot;Install from link&quot;, &quot;Scan a QR code&quot; and &quot;Choose a package file&quot;. Test the flows below on a build of the open edition.</p>
+<h3 id="from-a-github-repository">From a GitHub repository</h3>
+<p>Attach the signed <code>.golpo</code> package to a release of your repository. The release must not be marked as a pre-release.</p>
+<ol>
+<li>Raise <code>version</code> in <code>manifest.json</code>, then build, sign and pack.</li>
+<li>Run <code>golpo-plugin verify</code> on the package.</li>
+<li>Create a release for the new version and attach the <code>.golpo</code> file to it.</li>
+</ol>
+<p>Listeners paste the repository address, <code>https://github.com/&lt;owner&gt;/&lt;repo&gt;</code>, into Add plugin. The app finds the latest release that is not a pre-release and downloads its <code>.golpo</code> asset. If the release has several <code>.golpo</code> assets, the app lists them by file name and the user picks one. A release with no <code>.golpo</code> asset gives the message &quot;No Golpo plugin was found in this repository's latest release&quot;.</p>
+<p>The app remembers the address as the plugin's source. It tells the user at install that it will contact that address to look for updates. Listeners receive later releases as updates: the app checks the address at most once a day, and when the user chooses Check for updates. The screens show &quot;Update available&quot;. An update never installs without a tap, and it follows the rules in <a href="#updating-a-plugin">updating a plugin</a>.</p>
+<h3 id="from-a-link">From a link</h3>
+<p>You can host the <code>.golpo</code> file at any HTTPS address. Listeners paste that address, or scan a QR code that holds it. The app follows up to 5 redirects, requires HTTPS at every step and refuses private and loopback addresses. A link to a package that moves is fine, as long as every hop uses HTTPS.</p>
+<p>A plugin that a user opened from a file has no update source. Updates must be installed by hand.</p>
+<h3 id="store-builds">Store builds</h3>
+<p>Store builds of Golpo contain only the bundled plugins. They install no plugin from a link, a repository, a QR code or a file, and they make no request to look for plugins. Your plugin reaches listeners only in the open flavour of the app. Tell your listeners which build to use.</p>
+<h2 id="publishing-as-two-plain-files">Publishing as two plain files</h2>
+<p>You can skip the <code>.golpo</code> archive. Publish <code>manifest.json</code> and the bundle as two plain files in the same web directory, or attach both to one release. The app fetches the bundle from beside the manifest.</p>
+<p>The app side is not built yet. Installing from a link to a <code>manifest.json</code>, or from a <code>manifest.json</code> file, is planned behaviour. Test it on your own device build before you rely on it.</p>
+<p><code>pack --unpacked</code> writes the two files for you. Run <code>build</code> first. The command needs an output folder that does not exist or is empty, and its parent folder must exist. It fills in <code>bundle.sha256</code> when the manifest has none, checks the files as the app would, and writes nothing when a check fails. The folder <code>unpacked</code> receives the files:</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin pack --unpacked --allow-unsigned --out unpacked</code></pre>
+<pre tabindex="0"><code class="language-text">wrote unpacked package &lt;work&gt;/unpacked: {{bytes}} bytes
+files: manifest.json ({{bytes}} bytes), plugin.js ({{bytes}} bytes)
+bundle sha256: {{hash}}
+unsigned: no signature in the package</code></pre>
+<p>The manifest in that folder names the bundle and holds its hash:</p>
+<pre tabindex="0"><code class="language-sh">grep &#39;&quot;sha256&quot;&#39; unpacked/manifest.json</code></pre>
+<pre tabindex="0"><code class="language-text">    &quot;sha256&quot;: &quot;{{hash}}&quot;</code></pre>
+<p>The bundle name must be a plain file name that ends in <code>.js</code> and sits beside the manifest. A name such as <code>../plugin.js</code> or a full address is refused with <code>package.bundle-path-invalid</code>, or with <code>package.bundle-other-host</code> for another host. Check the folder the way the app would:</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin verify --allow-unsigned unpacked</code></pre>
+<pre tabindex="0"><code class="language-text">&lt;work&gt;/unpacked: valid (org.example.books 0.1.0)
+  unsigned: the package has no signature; accepted because of --allow-unsigned (the app installs it as unverified)
+  bundle: plugin.js, {{bytes}} bytes, sha256 {{hash}}</code></pre>
+<p>Commit the two files to a directory that your host serves, or attach them to a release. Commit them when the link should stay the same. Attach them to a release when each version needs its own link.</p>
+<p>Listeners paste the HTTPS address of <code>manifest.json</code>, such as <code>https://example.org/books/manifest.json</code>. A repository address looks for a <code>.golpo</code> asset, so it does not apply here. The same redirect and address rules as for a package link apply. The app takes the bundle from the manifest's own directory and refuses any other place.</p>
+<p>A plugin with no signature installs as unverified, and the consent screen says so. Sign it to tell the app who published each update. <code>pack --unpacked --sign</code> also writes a <code>signature</code> file, and the app checks it when the file sits beside the manifest:</p>
+<pre tabindex="0"><code class="language-sh">golpo-plugin pack --unpacked --sign --key publisher.key --out signed</code></pre>
+<pre tabindex="0"><code class="language-text">wrote unpacked package &lt;work&gt;/signed: {{bytes}} bytes
+files: manifest.json ({{bytes}} bytes), plugin.js ({{bytes}} bytes), signature ({{bytes}} bytes)
+bundle sha256: {{hash}}
+signed by key id: ed25519:{{key}}</code></pre>
+<p>Publish <code>signature</code> beside the manifest too. A signature that does not verify fails the install. Your own key still gives the unverified <a href="glossary.html#trust-level">trust level</a>, as for a package.</p>
+<p>Store builds of Golpo do not offer this install path. They install only the bundled plugins, so listeners need the open flavour of the app.</p>
+<h2 id="review-checklist">Review checklist</h2>
+<p>Run each proof before you publish a version. An item passes when its proof does what it says.</p>
+<ul>
+<li>The manifest follows the app's rules. Proof: <code>golpo-plugin validate</code> exits 0 and prints <code>valid</code>.</li>
+<li>The bundle matches the manifest. Proof: <code>golpo-plugin build</code> prints <code>already up to date</code> for the manifest, and <code>git status --short</code> shows no change to <code>plugin.js</code> or <code>manifest.json</code>.</li>
+<li>The plugin passes the capability checks, offline, and its <code>apiVersion</code> is one the host supports. Proof: <code>golpo-plugin test --conformance</code> ends with <code>Conformant:</code> and exits 0.</li>
+<li>The version is new and valid. Proof: <code>git tag --list v1.4.2</code> prints nothing, where <code>v1.4.2</code> is the new version, and <code>golpo-plugin validate</code> exits 0.</li>
+<li>You know every permission the update adds. Proof: <code>git diff v1.4.1 -- manifest.json</code> shows each added capability, network domain, sign-in domain and <code>secureStorage</code> change, where <code>v1.4.1</code> is the last release.</li>
+<li>The package is signed, and the app would accept it. Proof: <code>golpo-plugin verify org.example.books-1.4.2.golpo</code> exits 0 and prints <code>signed by key id:</code>.</li>
+<li>The key is the one of your earlier releases. Proof: <code>git show v1.4.1:manifest.json</code> has the same <code>keyId</code> as <code>grep keyId manifest.json</code>.</li>
+<li>The private key is not in the repository. Proof: <code>git ls-files '*.key'</code> prints nothing.</li>
+<li>The file on the release is the file you verified. Proof: <code>shasum -a 256 org.example.books-1.4.2.golpo</code> prints the same digest for your file and for the downloaded asset.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

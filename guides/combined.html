@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combined capabilities guide | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html" aria-current="page">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="combined-capabilities-guide">Combined capabilities guide</h1>
+<p>This guide shows you how to write a store-style <a href="glossary.html#plugin">plugin</a>: one plugin that declares the <code>search</code>, <code>account</code> and <code>source</code> <a href="glossary.html#capability">capabilities</a> together. The three capability guides explain each part alone. This guide follows one title from the search result to the downloaded file, and shows how the parts share a sign-in.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. Its worked example is the mock store plugin, which the guide includes from <code>plugins/org.golpo.mockstore/</code> by path. Read <a href="search.html">search.md</a>, <a href="account.html">account.md</a> and <a href="source.html">source.md</a> first. They hold the field tables that this guide does not repeat. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<h2 id="when-to-use-all-three">When to use all three</h2>
+<p>A store sells or lends audiobooks to a signed-in user. The user finds a title, gets it with <a href="glossary.html#credit">credits</a> and downloads the files. One capability covers each step:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Capability</th>
+<th><a href="glossary.html#entry-point">Entry points</a></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Find a title and see what it costs this user</td>
+<td><code>search</code></td>
+<td><code>search</code>, <code>getDetails</code></td>
+</tr>
+<tr>
+<td>Sign in, read the balance, obtain a title</td>
+<td><code>account</code></td>
+<td><code>signIn</code>, <code>signOut</code>, <code>getAccount</code>, <code>acquire</code></td>
+</tr>
+<tr>
+<td>Hand the host the files of an owned title</td>
+<td><code>source</code></td>
+<td><code>getDownload</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Declare all three when your store has an account. A plugin with <code>search</code> and <code>source</code> only cannot offer a title that the user must obtain first. A plugin with <code>account</code> alone has nothing to obtain. The host calls the <a href="glossary.html#entry-point">entry points</a> one at a time in one shared <a href="glossary.html#sandbox">sandbox</a>. So the three capabilities share one set of tokens in <code>host.secureStorage</code>.</p>
+<h3 id="the-mock-store-plugin-is-a-test-plugin">The mock store plugin is a test plugin</h3>
+<p>The mock store plugin talks to the repository's test store in <code>tools/mock-store/</code>. It is not a release plugin, and release builds never include it. The host name <code>mock-store.golpo.test</code> resolves only on development machines and in CI. This guide uses the plugin because every request it makes has a recorded answer. You can follow the whole flow with no store and no network.</p>
+<h3 id="what-the-app-does-today">What the app does today</h3>
+<p>The host package validates all seven entry points, shows the sign-in sheet and the spending confirmation, and watches the balance. The app screens are not wired to a plugin yet. This guide describes the behaviour the host has. The sections on <a href="account.html">account.md</a> and <a href="source.html">source.md</a> say which parts the app does not use yet.</p>
+<h2 id="the-manifest-of-a-store-style-plugin">The manifest of a store-style plugin</h2>
+<p>The <a href="glossary.html#manifest">manifest</a> of the mock store plugin is:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;id&quot;: &quot;org.golpo.mockstore&quot;,
+  &quot;name&quot;: &quot;Mock Store&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;author&quot;: {
+    &quot;name&quot;: &quot;Golpo&quot;
+  },
+  &quot;description&quot;: &quot;Reference plugin for the repository&#39;s test store. Works only against mock-store.golpo.test; development builds only.&quot;,
+  &quot;apiVersion&quot;: &quot;1.0&quot;,
+  &quot;capabilities&quot;: [
+    &quot;account&quot;,
+    &quot;search&quot;,
+    &quot;source&quot;
+  ],
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [
+      &quot;mock-store.golpo.test&quot;
+    ],
+    &quot;signIn&quot;: [
+      &quot;mock-store.golpo.test&quot;
+    ],
+    &quot;secureStorage&quot;: true
+  },
+  &quot;settings&quot;: [
+    {
+      &quot;key&quot;: &quot;marketplace&quot;,
+      &quot;label&quot;: &quot;Marketplace&quot;,
+      &quot;type&quot;: &quot;enum&quot;,
+      &quot;default&quot;: &quot;us&quot;,
+      &quot;options&quot;: [
+        { &quot;value&quot;: &quot;us&quot;, &quot;label&quot;: &quot;United States&quot; },
+        { &quot;value&quot;: &quot;uk&quot;, &quot;label&quot;: &quot;United Kingdom&quot; },
+        { &quot;value&quot;: &quot;de&quot;, &quot;label&quot;: &quot;Germany&quot; }
+      ]
+    },
+    {
+      &quot;key&quot;: &quot;quality&quot;,
+      &quot;label&quot;: &quot;Audio quality&quot;,
+      &quot;type&quot;: &quot;enum&quot;,
+      &quot;default&quot;: &quot;high&quot;,
+      &quot;options&quot;: [
+        { &quot;value&quot;: &quot;standard&quot;, &quot;label&quot;: &quot;Standard&quot; },
+        { &quot;value&quot;: &quot;high&quot;, &quot;label&quot;: &quot;High&quot; }
+      ]
+    }
+  ],
+  &quot;bundle&quot;: {
+    &quot;file&quot;: &quot;plugin.js&quot;,
+    &quot;sha256&quot;: &quot;&quot;
+  }
+}</code></pre>
+<p>Four fields carry the combination:</p>
+<ul>
+<li><code>capabilities</code> lists <code>account</code>, <code>search</code> and <code>source</code>. The plugin must export every entry point of every capability it lists.</li>
+<li><code>permissions.network</code> lists the host of the store's API and its files. The host refuses a request, and a file address, on any other host. Add a host for a separate content server.</li>
+<li><code>permissions.signIn</code> lists the exact hosts where the user types the password. It must be present with <code>account</code> and absent without it. The host refuses a wildcard. Every sign-in host must also be in <code>permissions.network</code>.</li>
+<li><code>permissions.secureStorage</code> is <code>true</code>, so the plugin can keep tokens.</li>
+</ul>
+<p>The <code>settings</code> of the mock store plugin change only what the plugin asks for. They pick the marketplace of the catalogue and the audio quality of the licence. The plugin reads both on each call. A change applies to the next call. It has no setting for the spending confirmation, because the host always shows that sheet.</p>
+<p><code>src/golpo-grants.d.ts</code> repeats the grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the entry file. It declares the three capabilities again and exports the seven entry points:</p>
+<pre tabindex="0"><code class="language-ts">// The mock store plugin (org.golpo.mockstore): a reference plugin for the repository&#39;s test store, which
+// lives in tools/mock-store/. signIn (src/signin.ts), getAccount (src/account.ts), search (src/search.ts), getDetails (src/details.ts), acquire (src/acquire.ts) and getDownload (src/download.ts) and signOut (src/signout.ts) are implemented; the other entry points reject with a plugin fault until
+// its implementing task lands (REF-503 records the fixtures, REF-504 to REF-513 implement the entry points).
+// Keep this file, manifest.json and src/golpo-grants.d.ts in step: definePlugin checks the declaration below
+// against the manifest, and the grants file decides which host members the types offer.
+import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import { getAccount } from &#39;./account.js&#39;;
+import { acquire } from &#39;./acquire.js&#39;;
+import { getDownload } from &#39;./download.js&#39;;
+import { getDetails } from &#39;./details.js&#39;;
+import { search } from &#39;./search.js&#39;;
+import { runSignIn } from &#39;./signin.js&#39;;
+import { signOut } from &#39;./signout.js&#39;;
+import type { AccountSummary } from &#39;@golpo/plugin-sdk&#39;;
+
+export default definePlugin(
+  {
+    apiVersion: &#39;1.0&#39;,
+    capabilities: [&#39;account&#39;, &#39;search&#39;, &#39;source&#39;],
+    permissions: {
+      network: [&#39;mock-store.golpo.test&#39;],
+      secureStorage: true,
+      signIn: [&#39;mock-store.golpo.test&#39;],
+    },
+  },
+  {
+    search,
+
+    getDetails,
+
+    getDownload,
+
+    async signIn(): Promise&lt;AccountSummary | void&gt; {
+      await runSignIn();
+    },
+
+    signOut,
+
+    getAccount,
+
+    acquire,
+  },
+);</code></pre>
+<h2 id="the-flow-end-to-end">The flow end to end</h2>
+<p>Read the plugin in the order a user meets it. Each part below names its source file and shows it.</p>
+<h3 id="sign-in-through-the-host">Sign in through the host</h3>
+<p><code>signIn</code> runs the authorization code flow with PKCE. The plugin draws a <code>state</code> value and a verifier with <code>host.crypto</code>. It opens the host's sign-in sheet with <code>host.auth.openSignIn</code> on the store's page. The sheet is a web view that the host owns, so the plugin never sees the password. When the store redirects to the callback address, the host closes the sheet and hands the plugin the final address. The plugin checks <code>state</code>, takes the <code>code</code> and exchanges it for tokens with <code>host.fetch</code>. <a href="account.html">account.md</a> explains each step. This is the whole file:</p>
+<pre tabindex="0"><code class="language-ts">// Sign-in of the mock store plugin: the authorization code flow with PKCE (RFC 7636) through host.auth.openSignIn.
+// The plugin never sees the username or password; tokens go only to host.secureStorage and never to a log.
+// Error policy (owner decision of 2026-12-15): a plugin sets only reason `cancelled` on auth-required, so a failed
+// exchange is an auth-required error with the detail in its message; no message holds the code, verifier, state
+// or a token. Exception (status.ts): a 429 of the exchange is rate-limited with the Retry-After hint and a 5xx is
+// network, because the store refused nothing; every other failed exchange is auth-required.
+import { CLIENT_ID, STORAGE_KEYS, STORE_ORIGIN } from &#39;./keys.js&#39;;
+import { throwOnFault } from &#39;./status.js&#39;;
+
+/** Standard base64 (what host.crypto returns) to base64url without padding. The sandbox has no btoa or atob. */
+export function base64url(b64: string): string {
+  return b64.replace(/\+/g, &#39;-&#39;).replace(/\//g, &#39;_&#39;).replace(/=+$/, &#39;&#39;);
+}
+
+function query(params: Record&lt;string, string&gt;): string {
+  return Object.keys(params)
+    .map((k) =&gt; encodeURIComponent(k) + &#39;=&#39; + encodeURIComponent(params[k] as string))
+    .join(&#39;&amp;&#39;);
+}
+
+/** One query parameter of a URL, or null. The sandbox has no URL or URLSearchParams. */
+export function queryParam(url: string, name: string): string | null {
+  const q = url.indexOf(&#39;?&#39;);
+  if (q &lt; 0) return null;
+  const end = url.indexOf(&#39;#&#39;, q);
+  const pairs = url.slice(q + 1, end &lt; 0 ? url.length : end).split(&#39;&amp;&#39;);
+  for (const pair of pairs) {
+    const eq = pair.indexOf(&#39;=&#39;);
+    let key: string;
+    try {
+      key = decodeURIComponent((eq &lt; 0 ? pair : pair.slice(0, eq)).replace(/\+/g, &#39; &#39;));
+    } catch {
+      continue;
+    }
+    if (key !== name) continue;
+    if (eq &lt; 0) return &#39;&#39;;
+    try {
+      return decodeURIComponent(pair.slice(eq + 1).replace(/\+/g, &#39; &#39;));
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function interrupted(detail: string): Error {
+  return new host.PluginError(&#39;auth-required&#39;, &#39;Sign-in failed: &#39; + detail);
+}
+
+/** The OAuth error code of a failed token answer, only if it is a short plain token (never echoes other text). */
+function oauthError(body: unknown): string {
+  const e = typeof body === &#39;object&#39; &amp;&amp; body !== null ? (body as { error?: unknown }).error : undefined;
+  return typeof e === &#39;string&#39; &amp;&amp; /^[A-Za-z0-9_.-]{1,40}$/.test(e) ? e : &#39;unknown error&#39;;
+}
+
+/** Runs the whole sign-in; resolves when the tokens are in secure storage. */
+export async function runSignIn(): Promise&lt;void&gt; {
+  const state = base64url(await host.crypto.randomBytes(16));
+  // 32 random bytes give a 43-character verifier, as RFC 7636 asks.
+  const verifier = base64url(await host.crypto.randomBytes(32));
+  const challenge = base64url(await host.crypto.sha256(verifier));
+  const redirectUri = host.auth.callbackUrl;
+
+  const sheet = await host.auth.openSignIn({
+    url:
+      STORE_ORIGIN +
+      &#39;/oauth/authorize?&#39; +
+      query({
+        response_type: &#39;code&#39;,
+        client_id: CLIENT_ID,
+        redirect_uri: redirectUri,
+        state,
+        code_challenge: challenge,
+        code_challenge_method: &#39;S256&#39;,
+      }),
+  });
+
+  // A mismatch is a failure, not a retry: another app may have been offered the redirect.
+  if (queryParam(sheet.callbackUrl, &#39;state&#39;) !== state) throw interrupted(&#39;the answer did not match this sign-in&#39;);
+  const denied = queryParam(sheet.callbackUrl, &#39;error&#39;);
+  if (denied === &#39;access_denied&#39;) throw new host.PluginError(&#39;auth-required&#39;, &#39;Sign-in was cancelled&#39;, { reason: &#39;cancelled&#39; });
+  if (denied !== null) throw interrupted(&#39;the store refused the sign-in (&#39; + oauthError({ error: denied }) + &#39;)&#39;);
+  const code = queryParam(sheet.callbackUrl, &#39;code&#39;);
+  if (code === null || code === &#39;&#39;) throw interrupted(&#39;the store sent no code&#39;);
+
+  const answer = await host.fetch(STORE_ORIGIN + &#39;/oauth/token&#39;, {
+    method: &#39;POST&#39;,
+    headers: { &#39;content-type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+    body: query({
+      grant_type: &#39;authorization_code&#39;,
+      code,
+      code_verifier: verifier,
+      redirect_uri: redirectUri,
+      client_id: CLIENT_ID,
+    }),
+    responseType: &#39;json&#39;,
+  });
+  throwOnFault(answer, &#39;the code exchange&#39;); // 429 is rate-limited, 5xx is network: not a refusal of this sign-in
+  const body = answer.body as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown } | null;
+  if (answer.status !== 200 || body === null || typeof body !== &#39;object&#39;) {
+    throw interrupted(&#39;the store rejected the code exchange (&#39; + oauthError(body) + &#39;, status &#39; + answer.status + &#39;)&#39;);
+  }
+  const { access_token: access, refresh_token: refresh, expires_in: expiresIn } = body;
+  if (typeof access !== &#39;string&#39; || access === &#39;&#39; || typeof refresh !== &#39;string&#39; || refresh === &#39;&#39;) {
+    throw interrupted(&#39;the store answered without tokens&#39;);
+  }
+  const lifetime = typeof expiresIn === &#39;number&#39; &amp;&amp; expiresIn &gt; 0 ? expiresIn : 900;
+
+  // Refresh token first: it is the long-lived one. A failed write leaves nothing behind.
+  try {
+    await host.secureStorage.set(STORAGE_KEYS.refreshToken, refresh);
+    await host.secureStorage.set(STORAGE_KEYS.accessToken, access);
+    await host.secureStorage.set(STORAGE_KEYS.accessExpiresAt, String(Date.now() + lifetime * 1000));
+  } catch (error) {
+    for (const key of Object.values(STORAGE_KEYS)) {
+      try {
+        await host.secureStorage.remove(key);
+      } catch {
+        // best effort
+      }
+    }
+    throw error;
+  }
+}</code></pre>
+<p>The sheet cannot run without the host. So the walkthrough below starts at the callback address, which is the value that <code>openSignIn</code> returns. It runs the code exchange against the recorded answer and then reads the account. The sample calls <code>finishSignIn</code> with the callback address of a finished sign-in. It returns the account that the store sends for the new session:</p>
+<pre tabindex="0"><code class="language-ts">const STORE = &#39;https://mock-store.golpo.test&#39;;
+
+const form = (fields: Record&lt;string, string&gt;): string =&gt;
+  Object.entries(fields)
+    .map(([key, value]) =&gt; `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join(&#39;&amp;&#39;);
+
+export async function finishSignIn(callbackUrl: string): Promise&lt;unknown&gt; {
+  const code = /[?&amp;]code=([^&amp;]+)/.exec(callbackUrl)?.[1];
+  if (code === undefined) throw host.PluginError(&#39;auth-required&#39;, &#39;The store sent no code&#39;);
+  const exchange = await host.fetch(`${STORE}/oauth/token`, {
+    method: &#39;POST&#39;,
+    headers: { &#39;content-type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+    body: form({
+      grant_type: &#39;authorization_code&#39;,
+      code,
+      code_verifier: &#39;a-verifier-the-sample-made-up&#39;,
+      redirect_uri: &#39;golpo-plugin://callback/org.golpo.mockstore&#39;,
+      client_id: &#39;org.golpo.mockstore&#39;,
+    }),
+    responseType: &#39;json&#39;,
+  });
+  const tokens = exchange.body as { access_token: string; refresh_token: string };
+  await host.secureStorage.set(&#39;refresh_token&#39;, tokens.refresh_token);
+  await host.secureStorage.set(&#39;access_token&#39;, tokens.access_token);
+  const account = await host.fetch(`${STORE}/v1/account`, {
+    headers: { authorization: `Bearer ${tokens.access_token}` },
+    responseType: &#39;json&#39;,
+  });
+  return account.body;
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[&quot;golpo-plugin://callback/org.golpo.mockstore?code=code-signin&amp;state=any&quot;]</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;displayName&quot;: &quot;Reader Seed&quot;, &quot;credits&quot;: 3, &quot;ownedCount&quot;: 0 }</code></pre>
+<h3 id="tokens-and-refresh-across-entry-points">Tokens and refresh across entry points</h3>
+<p>All three capabilities use the one token manager in <code>src/tokens.ts</code>. Every authenticated request of every entry point goes through its <code>authorisedFetch</code>. The manager reads the tokens from secure storage, refreshes an access token that is about to end, and resends a request once after a 401. It keeps one refresh in flight, so <code>search</code> and <code>getDetails</code> that run together send one refresh request. It stores the rotated refresh token before it uses the new access token. A refresh that the store rejects ends the session: the manager removes the tokens and the next call fails with <code>auth-required</code>. Here is the file:</p>
+<pre tabindex="0"><code class="language-ts">// Token manager of the mock store plugin: every authenticated request of every entry point goes through
+// `authorisedFetch`. It reads the access token from secure storage, refreshes when the token is expired or about to
+// expire or when the store answers 401, retries the request exactly once after a refresh, and otherwise rejects with
+// auth-required.
+//
+// Single flight: one refresh promise per runtime (`inflight`). Callers that need a refresh while one runs await that
+// same promise, so one burst sends one refresh request. The promise is cleared when it settles, success or failure.
+//
+// Rotation safety: the store rotates the refresh token on every refresh, so the old one is spent the moment the
+// answer is sent. The new one is written to secure storage BEFORE the new access token is returned to any caller.
+// Write order: refresh_token, access_token, access_expires_at (the same as sign-in). A crash after the first write
+// leaves the new refresh token with an old access token that the next call finds stale (expired, or 401) and
+// replaces by one refresh with the new refresh token; a crash after the second leaves a good pair with an old expiry,
+// which costs one redundant refresh. No order leaves only a spent refresh token.
+//
+// Failure policy (owner decision of 2026-12-15: a plugin never throws plugin-fault and sets only reasons cancelled
+// and not-found): a refresh the store rejects (400 or 401, e.g. invalid_grant) wipes the three keys and rejects with
+// auth-required and no reason. A transport failure during refresh wipes nothing and propagates as the host made it.
+// No token appears in a log or in any error message.
+import { CLIENT_ID, STORAGE_KEYS, STORE_ORIGIN } from &#39;./keys.js&#39;;
+import { throwOnFault } from &#39;./status.js&#39;;
+
+/** Refresh when the access token has less than this left (milliseconds), so a request never starts on a dying token. */
+export const EXPIRY_SKEW_MS = 30_000;
+
+/** What `host.fetch` takes (method, headers, body, responseType, ...). */
+type FetchInit = NonNullable&lt;Parameters&lt;typeof host.fetch&gt;[1]&gt;;
+type FetchResult = Awaited&lt;ReturnType&lt;typeof host.fetch&gt;&gt;;
+
+let inflight: Promise&lt;string&gt; | null = null;
+
+/**
+ * Session generation. Sign-out bumps it (`endSession`); a refresh remembers the value it started under and writes its
+ * rotated pair only while the value is unchanged, so a refresh that was in flight when the user signed out can never
+ * put tokens back after the wipe.
+ */
+let generation = 0;
+
+/** Marks every refresh now in flight as stale: it will not persist anything. Call before the revoke and the wipe. */
+export function endSession(): void {
+  generation += 1;
+}
+
+/** Resolves once the refresh in flight (if any) has settled, whatever its outcome. */
+export async function settleRefresh(): Promise&lt;void&gt; {
+  if (inflight !== null) await inflight.then(() =&gt; undefined, () =&gt; undefined);
+}
+
+function authRequired(detail: string): Error {
+  return new host.PluginError(&#39;auth-required&#39;, detail);
+}
+
+function form(params: Record&lt;string, string&gt;): string {
+  return Object.keys(params)
+    .map((k) =&gt; encodeURIComponent(k) + &#39;=&#39; + encodeURIComponent(params[k] as string))
+    .join(&#39;&amp;&#39;);
+}
+
+export async function wipe(): Promise&lt;void&gt; {
+  for (const key of Object.values(STORAGE_KEYS)) {
+    try {
+      await host.secureStorage.remove(key);
+    } catch {
+      // best effort: the caller is already failing
+    }
+  }
+}
+
+/** True when the stored expiry (epoch ms string) is missing, unreadable or within the skew of now. */
+function expired(expiresAt: string | null): boolean {
+  if (expiresAt === null || !/^[0-9]{1,16}$/.test(expiresAt)) return true;
+  return Number(expiresAt) - EXPIRY_SKEW_MS &lt;= Date.now();
+}
+
+/** One refresh round trip; persists the rotated pair; returns the new access token. */
+async function refreshOnce(stale: string | null): Promise&lt;string&gt; {
+  const started = generation;
+  const refresh = await host.secureStorage.get(STORAGE_KEYS.refreshToken);
+  if (refresh === null || refresh === &#39;&#39;) throw authRequired(&#39;Signed out: sign in again&#39;);
+  // Another call may have refreshed between this caller&#39;s read and now: use that pair, send nothing.
+  const current = await host.secureStorage.get(STORAGE_KEYS.accessToken);
+  if (current !== null &amp;&amp; current !== &#39;&#39; &amp;&amp; current !== stale &amp;&amp; !expired(await host.secureStorage.get(STORAGE_KEYS.accessExpiresAt))) {
+    return current;
+  }
+
+  // A transport failure rejects here as the host made it; the tokens stay as they are.
+  const answer = await host.fetch(STORE_ORIGIN + &#39;/oauth/token&#39;, {
+    method: &#39;POST&#39;,
+    headers: { &#39;content-type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+    body: form({ grant_type: &#39;refresh_token&#39;, refresh_token: refresh, client_id: CLIENT_ID }),
+    responseType: &#39;json&#39;,
+  });
+  if (answer.status === 400 || answer.status === 401) {
+    await wipe();
+    throw authRequired(&#39;The store no longer accepts this sign-in: sign in again&#39;);
+  }
+  const body = answer.body as { access_token?: unknown; refresh_token?: unknown; expires_in?: unknown } | null;
+  throwOnFault(answer, &#39;the token refresh&#39;); // 429 and 5xx: the tokens stay as they are
+  const access = body !== null &amp;&amp; typeof body === &#39;object&#39; ? body.access_token : undefined;
+  const rotated = body !== null &amp;&amp; typeof body === &#39;object&#39; ? body.refresh_token : undefined;
+  if (answer.status !== 200 || typeof access !== &#39;string&#39; || access === &#39;&#39; || typeof rotated !== &#39;string&#39; || rotated === &#39;&#39;) {
+    // The store may have spent the old refresh token while sending nothing usable: nothing can be recovered.
+    await wipe();
+    throw authRequired(&#39;The store sent no usable tokens (status &#39; + answer.status + &#39;): sign in again&#39;);
+  }
+  const lifetime = typeof body?.expires_in === &#39;number&#39; &amp;&amp; body.expires_in &gt; 0 ? body.expires_in : 900;
+
+  // Sign-out ran while the request was in flight: it wins, nothing is written (the store family is revoked by it).
+  if (generation !== started) throw authRequired(&#39;Signed out: sign in again&#39;);
+  try {
+    await host.secureStorage.set(STORAGE_KEYS.refreshToken, rotated); // first: the old one is spent
+    await host.secureStorage.set(STORAGE_KEYS.accessToken, access);
+    await host.secureStorage.set(STORAGE_KEYS.accessExpiresAt, String(Date.now() + lifetime * 1000));
+    if (generation !== started) {
+      // Sign-out began during the writes: undo them (signOut also wipes again once this refresh has settled).
+      await wipe();
+      throw authRequired(&#39;Signed out: sign in again&#39;);
+    }
+  } catch (error) {
+    await wipe();
+    throw error;
+  }
+  return access;
+}
+
+/** The single in-flight refresh: callers during a refresh share its promise. `stale` is the access token the caller found bad. */
+function refresh(stale: string | null): Promise&lt;string&gt; {
+  if (inflight !== null) return inflight;
+  const run = (async () =&gt; {
+    try {
+      return await refreshOnce(stale);
+    } finally {
+      inflight = null; // cleared on success and on failure
+    }
+  })();
+  inflight = run;
+  return run;
+}
+
+function send(url: string, init: FetchInit, access: string): Promise&lt;FetchResult&gt; {
+  return host.fetch(url, { ...init, headers: { ...(init.headers ?? {}), authorization: &#39;Bearer &#39; + access } });
+}
+
+/**
+ * An authenticated request to the store. Resolves with the store&#39;s answer (any status except an unrecoverable 401);
+ * rejects with auth-required when signed out (no request is sent), when the refresh is rejected (tokens wiped), or
+ * when the retry after a successful refresh is still answered 401. The caller maps other statuses.
+ */
+export async function authorisedFetch(url: string, init: FetchInit = {}): Promise&lt;FetchResult&gt; {
+  const [token, refreshToken, expiresAt] = await Promise.all([
+    host.secureStorage.get(STORAGE_KEYS.accessToken),
+    host.secureStorage.get(STORAGE_KEYS.refreshToken),
+    host.secureStorage.get(STORAGE_KEYS.accessExpiresAt),
+  ]);
+  if (refreshToken === null || refreshToken === &#39;&#39;) throw authRequired(&#39;Signed out: sign in again&#39;);
+  let access = token !== null &amp;&amp; token !== &#39;&#39; &amp;&amp; !expired(expiresAt) ? token : await refresh(token);
+
+  const first = await send(url, init, access);
+  if (first.status !== 401) return first;
+
+  access = await refresh(access);
+  const second = await send(url, init, access); // the one retry
+  if (second.status === 401) throw authRequired(&#39;The store did not accept the refreshed sign-in: sign in again&#39;);
+  return second;
+}</code></pre>
+<p>The entry points <code>search</code>, <code>getAccount</code>, <code>acquire</code> and <code>getDownload</code> share the manager. A session that expires in one of them is repaired for all. The sample below shows one repair. It starts with an access token that the store no longer accepts. The first request gets a 401. The sample refreshes, stores the rotated refresh token and sends the same request again. It returns the account and the refresh token it now holds:</p>
+<pre tabindex="0"><code class="language-ts">const STORE = &#39;https://mock-store.golpo.test&#39;;
+
+export async function readAccountAfterExpiry(): Promise&lt;unknown&gt; {
+  await host.secureStorage.set(&#39;refresh_token&#39;, &#39;refresh-refresh-ok&#39;);
+  await host.secureStorage.set(&#39;access_token&#39;, &#39;access-refresh-ok&#39;);
+
+  let access = (await host.secureStorage.get(&#39;access_token&#39;)) ?? &#39;&#39;;
+  let answer = await host.fetch(`${STORE}/v1/account`, { headers: { authorization: `Bearer ${access}` }, responseType: &#39;json&#39; });
+  if (answer.status === 401) {
+    const refresh = (await host.secureStorage.get(&#39;refresh_token&#39;)) ?? &#39;&#39;;
+    const renewed = await host.fetch(`${STORE}/oauth/token`, {
+      method: &#39;POST&#39;,
+      headers: { &#39;content-type&#39;: &#39;application/x-www-form-urlencoded&#39; },
+      body: `grant_type=refresh_token&amp;refresh_token=${encodeURIComponent(refresh)}&amp;client_id=org.golpo.mockstore`,
+      responseType: &#39;json&#39;,
+    });
+    const tokens = renewed.body as { access_token: string; refresh_token: string };
+    await host.secureStorage.set(&#39;refresh_token&#39;, tokens.refresh_token);
+    await host.secureStorage.set(&#39;access_token&#39;, tokens.access_token);
+    access = tokens.access_token;
+    answer = await host.fetch(`${STORE}/v1/account`, { headers: { authorization: `Bearer ${access}` }, responseType: &#39;json&#39; });
+  }
+  return { account: answer.body, refreshToken: await host.secureStorage.get(&#39;refresh_token&#39;) };
+}</code></pre>
+<pre tabindex="0"><code class="language-json">{
+  &quot;account&quot;: { &quot;displayName&quot;: &quot;Reader Seed&quot;, &quot;credits&quot;: 3, &quot;ownedCount&quot;: 0 },
+  &quot;refreshToken&quot;: &quot;refresh-refresh-ok-2&quot;
+}</code></pre>
+<h3 id="search-with-availability">Search with availability</h3>
+<p><code>search</code> reads the store's public catalogue, so a signed-out user can search. The plugin adds what this account sees. A title in the account's library is <code>'owned'</code>. A title that the store sells for a credit is <code>{ credits: 1 }</code>. A title that is neither is not available to this user, so the plugin leaves it out. <code>getDetails</code> applies the same rule. It also reports <code>acquireMethods</code>. That list holds <code>credit</code> only when the title can be obtained and the balance is at least one credit. Here is the search:</p>
+<pre tabindex="0"><code class="language-ts">// search of the mock store plugin: the catalogue of the configured marketplace, with the availability this account
+// sees, and never a price (the store has no price field; a title is acquired with one credit when it is
+// credit-eligible).
+//
+// The catalogue is public: GET /v1/titles is sent as a plain request, without a token, signed in or not. Availability:
+//  - signed out (no refresh token in secure storage): nothing is owned, so a credit-eligible title is { credits: 1 };
+//  - signed in: a title in the account&#39;s library is &#39;owned&#39;, a credit-eligible one is { credits: 1 }, and a title
+//    that is neither is not available to this account and is omitted. The library is read through authorisedFetch.
+// Either way a title that is not credit-eligible and not owned is omitted.
+//
+// Paging: the store&#39;s own opaque nextPage token (at most 512 characters) is passed through as nextPage and sent back
+// as pageToken. A token the store rejects (400) is network with no reason, as every status this entry point does not
+// handle (see status.ts); there is no other plugin error for it.
+import { availabilityOf, ownedIds, query, signedIn } from &#39;./availability.js&#39;;
+import { STORE_ORIGIN } from &#39;./keys.js&#39;;
+import { marketplace } from &#39;./settings.js&#39;;
+import { throwOnFault, unusable } from &#39;./status.js&#39;;
+import type { BookItem, PageToken, SearchPage, SearchQuery } from &#39;@golpo/plugin-sdk&#39;;
+
+interface StoreTitle {
+  id?: unknown;
+  title?: unknown;
+  authors?: unknown;
+  narrators?: unknown;
+  durationSeconds?: unknown;
+  creditEligible?: unknown;
+  coverPath?: unknown;
+}
+
+const isStrings = (v: unknown): v is string[] =&gt; Array.isArray(v) &amp;&amp; v.every((x) =&gt; typeof x === &#39;string&#39;);
+
+export async function search(q: SearchQuery, page: PageToken): Promise&lt;SearchPage&gt; {
+  const words = [q.text, q.author].filter((w): w is string =&gt; typeof w === &#39;string&#39; &amp;&amp; w !== &#39;&#39;).join(&#39; &#39;);
+  const answer = await host.fetch(
+    STORE_ORIGIN +
+      &#39;/v1/titles?&#39; +
+      query({ marketplace: await marketplace(), q: words === &#39;&#39; ? undefined : words, pageToken: page === null ? undefined : page }),
+    { method: &#39;GET&#39;, responseType: &#39;json&#39; },
+  );
+  throwOnFault(answer, &#39;the catalogue request&#39;);
+  const body = answer.body as { items?: unknown; nextPage?: unknown } | null;
+  if (answer.status !== 200 || body === null || typeof body !== &#39;object&#39; || !Array.isArray(body.items)) throw unusable(answer, &#39;the catalogue request&#39;);
+
+  const owned = (await signedIn()) ? await ownedIds() : new Set&lt;string&gt;();
+
+  const items: BookItem[] = [];
+  for (const raw of body.items as StoreTitle[]) {
+    if (raw === null || typeof raw !== &#39;object&#39; || typeof raw.id !== &#39;string&#39; || typeof raw.title !== &#39;string&#39; || !isStrings(raw.authors)) continue;
+    const availability = availabilityOf(owned.has(raw.id), raw.creditEligible);
+    if (availability === undefined) continue;
+    const item: BookItem = { id: raw.id, title: raw.title, authors: raw.authors, availability };
+    if (isStrings(raw.narrators)) item.narrators = raw.narrators;
+    if (typeof raw.durationSeconds === &#39;number&#39; &amp;&amp; Number.isInteger(raw.durationSeconds) &amp;&amp; raw.durationSeconds &gt;= 0) item.durationSeconds = raw.durationSeconds;
+    if (typeof raw.coverPath === &#39;string&#39; &amp;&amp; raw.coverPath.startsWith(&#39;/&#39;)) item.coverUrl = STORE_ORIGIN + raw.coverPath;
+    items.push(item);
+  }
+  const result: SearchPage = { items };
+  if (typeof body.nextPage === &#39;string&#39; &amp;&amp; body.nextPage !== &#39;&#39;) result.nextPage = body.nextPage;
+  return result;
+}</code></pre>
+<p>The sample searches for <code>dracula</code> with no account. It maps the store's answer to the item shape and sets the availability from the store's <code>creditEligible</code> flag. The store has no price, and the sample reports none:</p>
+<pre tabindex="0"><code class="language-ts">import type { SearchPage, SearchQuery } from &#39;@golpo/plugin-sdk&#39;;
+
+interface StoreTitle {
+  id: string;
+  title: string;
+  authors: string[];
+  creditEligible: boolean;
+}
+
+export async function search(query: SearchQuery): Promise&lt;SearchPage&gt; {
+  const answer = await host.fetch(`https://mock-store.golpo.test/v1/titles?marketplace=us&amp;q=${encodeURIComponent(query.text)}`, {
+    responseType: &#39;json&#39;,
+  });
+  const titles = (answer.body as unknown as { items: StoreTitle[] }).items;
+  return {
+    items: titles
+      .filter((t) =&gt; t.creditEligible)
+      .map((t) =&gt; ({ id: t.id, title: t.title, authors: t.authors, availability: { credits: 1 } })),
+  };
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[{ &quot;text&quot;: &quot;dracula&quot; }, null]</code></pre>
+<pre tabindex="0"><code class="language-json">{
+  &quot;items&quot;: [
+    { &quot;id&quot;: &quot;dracula&quot;, &quot;title&quot;: &quot;Dracula&quot;, &quot;authors&quot;: [&quot;Bram Stoker&quot;], &quot;availability&quot;: { &quot;credits&quot;: 1 } }
+  ]
+}</code></pre>
+<h3 id="what-the-host-will-not-accept">What the host will not accept</h3>
+<p>The store decides what a title costs. The host decides what a plugin may say about it. These rules protect the user from a charge they did not see:</p>
+<ul>
+<li><strong>No money prices.</strong> <code>availability</code> is <code>'free'</code>, <code>'owned'</code> or <code>{ credits: n }</code> with <code>n</code> from 1 to 1000. An item with a <code>price</code> key is dropped. Golpo supports no purchase with money anywhere in the plugin API.</li>
+<li><strong>No purchase links.</strong> A plugin cannot send the user to a store page to pay. A <code>coverUrl</code>, a <code>sampleUrl</code> and a file address are the only addresses of a result, and the host checks each against <code>permissions.network</code>.</li>
+<li><strong>No ownership from search results.</strong> <code>'owned'</code> must come from the store's record of the account, as the plugin reads it from the library. Never mark a title <code>'owned'</code> because the search answer says so, because it was <code>free</code> before or because the plugin cached it. The host trusts the claim, and a wrong claim sends the user to a download that fails.</li>
+<li><strong>No other spend.</strong> Do not buy, renew or top up through <code>host.fetch</code> in any entry point. The host cannot see inside such a request. <a href="security.html">security.md</a> explains this risk.</li>
+</ul>
+<h3 id="acquire-with-the-hosts-confirmation">Acquire with the host's confirmation</h3>
+<p>The user taps a title that costs credits. The host reads the details, shows its own confirmation sheet with the title, the plugin name and the exact credits, and waits for a tap. No setting skips the sheet. Only then does it call <code>acquire(id, 'credit', { confirmationToken })</code>. The token is single-use, expires after 60 seconds and belongs to one title of one plugin.</p>
+<p>The plugin uses the token as the store's idempotency key. A resend of the same request, such as the one after a 401, then cannot charge twice. Before the request, the plugin asks the store whether the account already owns the title. So a retry after a lost answer finds the title owned and charges nothing. Around the call the host reads the balance twice and suspends a plugin whose balance drops without a confirmed spend. This is the file:</p>
+<pre tabindex="0"><code class="language-ts">// acquire of the mock store plugin: spends exactly one credit per confirmed call, never more. The only entry point
+// that calls the purchase endpoint (POST /v1/purchases).
+//
+// The host&#39;s confirmation token (third argument, `confirmationToken`) is the store&#39;s Idempotency-Key on every request
+// of the purchase, so a repeat with the same token is replayed by the store and never charges twice. That includes
+// the token manager&#39;s one resend after a 401 (tokens.ts), which sends the identical request with the same key.
+//
+// Order of one call:
+//   1. Method and token checks, with no request: a method other than credit, or a token that is missing, empty, not
+//      a string or not a valid idempotency key (16 to 128 of A-Za-z0-9._~-), rejects with not-entitled.
+//   2. Signed out (no refresh token): auth-required, with no request.
+//   3. Ownership check, GET /v1/library/&lt;id&gt;, for every token this runtime has not sent yet: a title already owned
+//      (bought on another device, or by an earlier call whose answer was lost) resolves owned with no purchase
+//      request. This is the check before a retry: the host&#39;s retry after a failure always carries a new token. A
+//      repeat of a token already sent skips the check and resends the identical purchase, which the store replays
+//      (so a repeated call sends the same charging request, as the SDK&#39;s conformance check expects).
+//   4. One purchase request. Attempt policy: one purchase request per call (plus the token manager&#39;s resend after a
+//      401, same key). When the outcome is unknown (a transport failure or timeout after the request left, or a
+//      5xx), the call rejects with network and does not resend: the host reads the balance after every acquire
+//      (a charge is then an explained drop), and the user&#39;s retry is a new confirmation that goes through step 3,
+//      which finds the title owned when the lost request had succeeded.
+//
+// Error mapping (owner decision of 2026-12-15: host API reasons are not extended; a plugin sets only cancelled and
+// not-found and never throws plugin-fault; the detail is in the message only):
+//   no or invalid confirmation token (spec &quot;missing-confirmation&quot;)  not-entitled, no reason
+//   method other than credit                                         not-entitled, no reason
+//   402 insufficient-credits                                         not-entitled, no reason
+//   422 not-credit-eligible                                          not-entitled, no reason
+//   404 title-not-found or title-not-available                       not-entitled, reason not-found
+//   409 already-owned                                                resolves owned (nothing is charged)
+//   429                                                              rate-limited with retryAfterSeconds
+//   5xx, a transport failure, any other answer                       network (as the host made it for transport)
+// No message and no log entry carries the confirmation token or any other token; this file writes no log at all.
+import { STORAGE_KEYS, STORE_ORIGIN } from &#39;./keys.js&#39;;
+import { marketplace } from &#39;./settings.js&#39;;
+import { throwOnFault, unusable } from &#39;./status.js&#39;;
+import { authorisedFetch } from &#39;./tokens.js&#39;;
+import type { AcquireResult } from &#39;@golpo/plugin-sdk&#39;;
+
+/** The store&#39;s Idempotency-Key format (tools/mock-store README, Purchases). The host&#39;s token is 22 base64url characters. */
+const IDEMPOTENCY_KEY = /^[A-Za-z0-9._~-]{16,128}$/;
+/** The marketplace the store assumes when the purchase names none: the body stays {titleId, method} for it. */
+const STORE_DEFAULT_MARKETPLACE = &#39;us&#39;;
+/** Tokens this runtime has sent a purchase with (memory only, never storage), so a repeat skips the check. Bounded. */
+const MAX_SENT_TOKENS = 32;
+const sentTokens: string[] = [];
+
+const notEntitled = (detail: string): Error =&gt; new host.PluginError(&#39;not-entitled&#39;, detail);
+const notFound = (): Error =&gt; new host.PluginError(&#39;not-entitled&#39;, &#39;The store has no such title for sale&#39;, { reason: &#39;not-found&#39; });
+const OWNED: AcquireResult = { status: &#39;owned&#39; };
+
+function tokenOf(options: unknown): string | undefined {
+  if (options === null || typeof options !== &#39;object&#39;) return undefined;
+  const token = (options as { confirmationToken?: unknown }).confirmationToken;
+  return typeof token === &#39;string&#39; &amp;&amp; IDEMPOTENCY_KEY.test(token) ? token : undefined;
+}
+
+function remember(token: string): void {
+  if (sentTokens.includes(token)) return;
+  sentTokens.push(token);
+  if (sentTokens.length &gt; MAX_SENT_TOKENS) sentTokens.shift();
+}
+
+/** True when the account owns the title, false when not; rejects for an unknown title and for store failures. */
+async function owns(id: string): Promise&lt;boolean&gt; {
+  const answer = await authorisedFetch(STORE_ORIGIN + &#39;/v1/library/&#39; + encodeURIComponent(id), { method: &#39;GET&#39;, responseType: &#39;json&#39; });
+  if (answer.status === 200) return true;
+  if (answer.status === 403) return false;
+  if (answer.status === 404) throw notFound();
+  throwOnFault(answer, &#39;the ownership check&#39;);
+  throw unusable(answer, &#39;the ownership check&#39;);
+}
+
+export async function acquire(id: string, method: string, options?: unknown): Promise&lt;AcquireResult&gt; {
+  if (method !== &#39;credit&#39;) throw notEntitled(&#39;Only credit acquisition is supported&#39;);
+  const token = tokenOf(options);
+  if (token === undefined) throw notEntitled(&#39;No usable spend confirmation was given: nothing was charged&#39;);
+
+  const refresh = await host.secureStorage.get(STORAGE_KEYS.refreshToken);
+  if (refresh === null || refresh === &#39;&#39;) throw new host.PluginError(&#39;auth-required&#39;, &#39;Signed out: sign in again&#39;);
+
+  if (!sentTokens.includes(token) &amp;&amp; (await owns(id))) return OWNED;
+
+  const market = await marketplace();
+  const body: Record&lt;string, string&gt; = { titleId: id, method: &#39;credit&#39; };
+  if (market !== STORE_DEFAULT_MARKETPLACE) body.marketplace = market;
+  remember(token); // before the request: once it may have left, a repeat must resend it unchanged
+  const answer = await authorisedFetch(STORE_ORIGIN + &#39;/v1/purchases&#39;, {
+    method: &#39;POST&#39;,
+    headers: { &#39;content-type&#39;: &#39;application/json&#39;, &#39;idempotency-key&#39;: token },
+    body: JSON.stringify(body),
+    responseType: &#39;json&#39;,
+  });
+
+  const error = (answer.body as { error?: unknown } | null)?.error;
+  if (answer.status === 200 || answer.status === 201) return OWNED;
+  if (answer.status === 409 &amp;&amp; error === &#39;already-owned&#39;) return OWNED;
+  if (answer.status === 402) throw notEntitled(&#39;The account does not have enough credits: nothing was charged&#39;);
+  if (answer.status === 422) throw notEntitled(&#39;This title cannot be acquired with a credit&#39;);
+  if (answer.status === 404) throw notFound();
+  if (answer.status &gt;= 500) {
+    throw new host.PluginError(&#39;network&#39;, &#39;The store failed to answer the purchase request (status &#39; + answer.status + &#39;): the outcome is unknown, a retry checks the library first&#39;);
+  }
+  throwOnFault(answer, &#39;the purchase request&#39;);
+  throw unusable(answer, &#39;the purchase request&#39;);
+}</code></pre>
+<p>The sample runs the purchase against the recorded answers. It checks ownership, sends one purchase with the token as the idempotency key and returns <code>owned</code>:</p>
+<pre tabindex="0"><code class="language-ts">export async function acquire(id: string, method: string, options: { confirmationToken: string }): Promise&lt;{ status: string }&gt; {
+  if (method !== &#39;credit&#39;) throw host.PluginError(&#39;not-entitled&#39;, &#39;Only credits are supported&#39;);
+  await host.secureStorage.set(&#39;access_token&#39;, &#39;access-buy&#39;);
+  const headers = { authorization: &#39;Bearer access-buy&#39; };
+
+  const owned = await host.fetch(`https://mock-store.golpo.test/v1/library/${encodeURIComponent(id)}`, { headers, responseType: &#39;json&#39; });
+  if (owned.status === 200) return { status: &#39;owned&#39; };
+
+  const purchase = await host.fetch(&#39;https://mock-store.golpo.test/v1/purchases&#39;, {
+    method: &#39;POST&#39;,
+    headers: { ...headers, &#39;content-type&#39;: &#39;application/json&#39;, &#39;idempotency-key&#39;: options.confirmationToken },
+    body: JSON.stringify({ titleId: id, method: &#39;credit&#39; }),
+    responseType: &#39;json&#39;,
+  });
+  return { status: purchase.status === 201 ? &#39;owned&#39; : &#39;pending&#39; };
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[&quot;moby-dick&quot;, &quot;credit&quot;, { &quot;confirmationToken&quot;: &quot;T1AAAAAAAAAAAAAAAAAAAA&quot; }]</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;status&quot;: &quot;owned&quot; }</code></pre>
+<h3 id="download-descriptors">Download descriptors</h3>
+<p>After the title is owned, the host calls <code>getDownload(id)</code>. The plugin asks the store for a current licence and maps it to a <a href="glossary.html#descriptor">descriptor</a>. The plugin never downloads or decrypts a file. These rules from <a href="source.html">source.md</a> apply to a store:</p>
+<ul>
+<li>Every file address is HTTPS and on a host of <code>permissions.network</code>. The licence of the mock store gives paths on the store's own host, and the plugin makes them absolute.</li>
+<li>Every file has <code>sizeBytes</code>. A file with no size makes the plugin throw <code>not-entitled</code>, because the host rejects the descriptor.</li>
+<li><code>sha256</code> is the digest of the file as the store sends it, in lower-case hex. For an encrypted file that means the encrypted bytes.</li>
+<li>A <a href="glossary.html#content-key">content key</a> names the scheme, the key and the IVs. <a href="source.html">source.md</a> lists the schemes and explains which one to choose. The mock store uses <code>aes-256-ctr</code> with one IV for each file, and the plugin copies the key into the descriptor and nowhere else.</li>
+<li><code>expiresAt</code> is when the first signed address stops working. The host asks for a fresh descriptor when it is within 60 seconds. So every call asks the store again and caches nothing. Only the signed addresses change between calls. The key and IVs belong to the purchase.</li>
+</ul>
+<p>The plugin keeps the key out of logs and error messages. Here is the file:</p>
+<pre tabindex="0"><code class="language-ts">// getDownload of the mock store plugin: maps the store&#39;s licence of an owned title to the host&#39;s download
+// descriptor. The plugin never downloads or decrypts file bytes: it only reads the licence (and the public title
+// for chapter titles) and hands the host URLs, digests, the key and the IVs.
+//
+// Freshness: EVERY call asks the store for a current licence (GET /v1/titles/&lt;id&gt;/licence?quality=&lt;q&gt;). Nothing of a
+// licence (URLs, key, IVs, expiry) is cached in host.storage, secure storage or module state, so a call after
+// `expiresAt` returns new signed URLs (the key and IVs stay the same: they belong to the purchase), and the host,
+// which asks again when `expiresAt` is within 60 seconds, always gets URLs that work.
+//
+// Logging: this module writes no log at all. The key, the IVs, tokens and the signed query strings of the file URLs
+// are never put in an error message either; messages name fields and statuses only.
+//
+// Error mapping (owner decision of 2026-12-15: a plugin sets only the reasons cancelled and not-found and never
+// throws plugin-fault):
+//   signed out                                          auth-required (no request)
+//   licence 403 not-entitled                            not-entitled, no reason (the host offers acquisition)
+//   licence 404 (unknown title)                         not-entitled, reason not-found
+//   a file whose size the licence does not give         not-entitled, no reason (the host requires sizeBytes)
+//   429                                                 rate-limited with retryAfterSeconds
+//   5xx, other statuses, unreadable or incomplete licence  network, no reason
+import { query, signedIn } from &#39;./availability.js&#39;;
+import { STORE_ORIGIN } from &#39;./keys.js&#39;;
+import { marketplace, quality } from &#39;./settings.js&#39;;
+import { throwOnFault, unusable } from &#39;./status.js&#39;;
+import { authorisedFetch } from &#39;./tokens.js&#39;;
+import type { Chapter, DownloadDescriptor } from &#39;@golpo/plugin-sdk&#39;;
+
+const ALPHABET = &#39;ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/&#39;;
+const MAX_FILE_BYTES = 68719476736;
+
+/** True when `value` is canonical standard base64 (with padding) of exactly `bytes` bytes. */
+function isBase64Of(value: unknown, bytes: number): value is string {
+  if (typeof value !== &#39;string&#39; || value.length !== Math.ceil(bytes / 3) * 4 || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) return false;
+  const pad = (3 - (bytes % 3)) % 3;
+  if (!value.endsWith(&#39;=&#39;.repeat(pad)) || (pad &lt; 2 &amp;&amp; value.endsWith(&#39;==&#39;))) return false;
+  if (pad === 0) return true;
+  const last = ALPHABET.indexOf(value[value.length - pad - 1]!);
+  return last &gt;= 0 &amp;&amp; last % (pad === 1 ? 4 : 16) === 0; // the unused bits of the last character are zero
+}
+
+interface LicenceFile {
+  chapterIndex?: unknown;
+  url?: unknown;
+  mimeType?: unknown;
+  sizeBytes?: unknown;
+  sha256?: unknown;
+  iv?: unknown;
+}
+
+const incomplete = (what: string): Error =&gt; new host.PluginError(&#39;network&#39;, &#39;The licence from the store is unusable: &#39; + what);
+
+/** An absolute https URL on the store&#39;s host from the licence&#39;s address (a path from the root, or already absolute). */
+function fileUrl(raw: unknown): string {
+  if (typeof raw !== &#39;string&#39; || raw === &#39;&#39;) throw incomplete(&#39;a file has no address&#39;);
+  const url = raw.startsWith(&#39;/&#39;) &amp;&amp; !raw.startsWith(&#39;//&#39;) ? STORE_ORIGIN + raw : raw;
+  if (!url.startsWith(STORE_ORIGIN + &#39;/&#39;)) throw incomplete(&#39;a file address is not on the store&#39;);
+  return url;
+}
+
+function mapFiles(raw: unknown): { files: NonNullable&lt;DownloadDescriptor[&#39;files&#39;]&gt;; sizeMissing: boolean } {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length &gt; 1000) throw incomplete(&#39;no files&#39;);
+  const items = raw as LicenceFile[];
+  if (items.some((f) =&gt; f === null || typeof f !== &#39;object&#39;)) throw incomplete(&#39;a file entry is not an object&#39;);
+  const ordered = items.every((f) =&gt; typeof f.chapterIndex === &#39;number&#39;) ? [...items].sort((a, b) =&gt; (a.chapterIndex as number) - (b.chapterIndex as number)) : items;
+  let sizeMissing = false;
+  const files = ordered.map((f) =&gt; {
+    const size = f.sizeBytes;
+    if (typeof size !== &#39;number&#39; || !Number.isInteger(size) || size &lt; 1 || size &gt; MAX_FILE_BYTES) sizeMissing = true;
+    if (typeof f.mimeType !== &#39;string&#39; || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(f.mimeType)) throw incomplete(&#39;a file has no usable type&#39;);
+    if (!isBase64Of(f.iv, 16)) throw incomplete(&#39;a file has no usable IV&#39;);
+    const file: NonNullable&lt;DownloadDescriptor[&#39;files&#39;]&gt;[number] = { url: fileUrl(f.url), sizeBytes: sizeMissing ? 0 : (size as number), mimeType: f.mimeType, iv: f.iv };
+    if (f.sha256 !== undefined &amp;&amp; f.sha256 !== null) {
+      if (typeof f.sha256 !== &#39;string&#39; || !/^[0-9a-fA-F]{64}$/.test(f.sha256)) throw incomplete(&#39;a file digest is malformed&#39;);
+      file.sha256 = f.sha256.toLowerCase();
+    }
+    return file;
+  });
+  if (new Set(files.map((f) =&gt; f.url)).size !== files.length) throw incomplete(&#39;two files share an address&#39;);
+  return { files, sizeMissing };
+}
+
+/** Chapter titles and durations from the public title, matched to the files by position; generic titles otherwise. */
+async function chaptersFor(id: string, count: number): Promise&lt;Chapter[]&gt; {
+  const answer = await host.fetch(STORE_ORIGIN + &#39;/v1/titles/&#39; + encodeURIComponent(id) + &#39;?&#39; + query({ marketplace: await marketplace() }), {
+    method: &#39;GET&#39;,
+    responseType: &#39;json&#39;,
+  });
+  const generic = (): Chapter[] =&gt; Array.from({ length: count }, (_, i) =&gt; ({ title: &#39;Chapter &#39; + (i + 1) }));
+  if (answer.status === 404) return generic(); // owned but not on sale in this marketplace: the files are still the book
+  throwOnFault(answer, &#39;the title request&#39;);
+  const list = (answer.body as { chapters?: unknown } | null)?.chapters;
+  if (answer.status !== 200 || !Array.isArray(list) || list.length !== count) return generic();
+  return list.map((c, i): Chapter =&gt; {
+    const item = c as { title?: unknown; durationSeconds?: unknown } | null;
+    const title = typeof item?.title === &#39;string&#39; &amp;&amp; item.title !== &#39;&#39; ? item.title : &#39;Chapter &#39; + (i + 1);
+    const seconds = item?.durationSeconds;
+    return typeof seconds === &#39;number&#39; &amp;&amp; Number.isInteger(seconds) &amp;&amp; seconds &gt;= 0 ? { title, durationSeconds: seconds } : { title };
+  });
+}
+
+export async function getDownload(id: string): Promise&lt;DownloadDescriptor&gt; {
+  if (!(await signedIn())) throw new host.PluginError(&#39;auth-required&#39;, &#39;Signed out: sign in again&#39;);
+
+  const answer = await authorisedFetch(STORE_ORIGIN + &#39;/v1/titles/&#39; + encodeURIComponent(id) + &#39;/licence?&#39; + query({ quality: await quality() }), {
+    method: &#39;GET&#39;,
+    responseType: &#39;json&#39;,
+  });
+  if (answer.status === 403) throw new host.PluginError(&#39;not-entitled&#39;, &#39;The account does not own this title&#39;);
+  if (answer.status === 404) throw new host.PluginError(&#39;not-entitled&#39;, &#39;The store has no such title&#39;, { reason: &#39;not-found&#39; });
+  throwOnFault(answer, &#39;the licence request&#39;);
+  const licence = answer.body as { scheme?: unknown; key?: unknown; perFile?: unknown; expiresAt?: unknown; files?: unknown } | null;
+  if (answer.status !== 200 || licence === null || typeof licence !== &#39;object&#39;) throw unusable(answer, &#39;the licence request&#39;);
+
+  if (licence.scheme !== &#39;aes-256-ctr&#39; || licence.perFile !== true) throw incomplete(&#39;an unsupported scheme&#39;);
+  if (!isBase64Of(licence.key, 32)) throw incomplete(&#39;no usable key&#39;);
+  if (typeof licence.expiresAt !== &#39;string&#39; || Number.isNaN(Date.parse(licence.expiresAt))) throw incomplete(&#39;no usable expiry&#39;);
+  const { files, sizeMissing } = mapFiles(licence.files);
+  if (sizeMissing) throw new host.PluginError(&#39;not-entitled&#39;, &#39;The store gave no size for a file of this title, so it cannot be downloaded&#39;);
+
+  return {
+    files,
+    chapters: await chaptersFor(id, files.length),
+    contentKey: { scheme: &#39;aes-256-ctr&#39;, key: licence.key, perFile: true },
+    expiresAt: licence.expiresAt,
+  };
+}</code></pre>
+<p>The sample reads a recorded licence and states what the descriptor holds. It shows the count of files, the first file's size and digest, the scheme and the expiry:</p>
+<pre tabindex="0"><code class="language-ts">interface LicenceFile {
+  url: string;
+  sizeBytes: number;
+  sha256: string;
+}
+
+export async function describeDownload(id: string): Promise&lt;unknown&gt; {
+  const answer = await host.fetch(`https://mock-store.golpo.test/v1/titles/${encodeURIComponent(id)}/licence?quality=high`, {
+    headers: { authorization: &#39;Bearer access-download&#39; },
+    responseType: &#39;json&#39;,
+  });
+  const licence = answer.body as unknown as { scheme: string; expiresAt: string; files: LicenceFile[] };
+  const first = licence.files[0];
+  return {
+    files: licence.files.length,
+    firstSizeBytes: first?.sizeBytes,
+    firstSha256: first?.sha256,
+    firstOnStore: first?.url.startsWith(&#39;/v1/downloads/&#39;),
+    scheme: licence.scheme,
+    expiresAt: licence.expiresAt,
+  };
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[&quot;dracula&quot;]</code></pre>
+<pre tabindex="0"><code class="language-json">{
+  &quot;files&quot;: 4,
+  &quot;firstSizeBytes&quot;: 95957,
+  &quot;firstSha256&quot;: &quot;14ab2b344927cbc375fae08b8e72d5e6b2c0b15e05c11c3fe2f5a0070810d5d7&quot;,
+  &quot;firstOnStore&quot;: true,
+  &quot;scheme&quot;: &quot;aes-256-ctr&quot;,
+  &quot;expiresAt&quot;: &quot;2026-01-01T00:10:00.000Z&quot;
+}</code></pre>
+<h2 id="error-handling">Error handling</h2>
+<p>Every entry point reports a failure with <code>throw host.PluginError(code, message, options)</code>. A plugin of this kind may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. The plugin maps the store's answers the same way in all seven entry points, in one place, <code>src/status.ts</code>:</p>
+<pre tabindex="0"><code class="language-ts">// The status mapping every entry point of the mock store plugin shares (owner decision of 2026-12-15: a plugin never
+// throws plugin-fault and sets only the reasons cancelled and not-found): 429 is rate-limited with retryAfterSeconds
+// from Retry-After; 5xx, any other status that the caller does not handle itself and an answer that cannot be read
+// are network with no reason, the detail in the message only.
+type FetchResult = Awaited&lt;ReturnType&lt;typeof host.fetch&gt;&gt;;
+
+/** The host honours at most this many seconds (`maxPluginRetryAfterSeconds` in policy/limits.json); a larger hint is clamped. */
+export const MAX_RETRY_AFTER_SECONDS = 3600;
+
+/**
+ * Retry-After as whole seconds, or undefined. Only a plain non-negative number of seconds counts (an HTTP date, an
+ * empty or garbled value, a negative or non-finite number is no hint); fractions round up; the result is at most
+ * MAX_RETRY_AFTER_SECONDS. The one place that parses it: every 429 of every entry point and of the token manager.
+ */
+export function retryAfterSeconds(headers: Record&lt;string, string&gt;): number | undefined {
+  const raw = headers[&#39;retry-after&#39;];
+  if (typeof raw !== &#39;string&#39; || !/^\s*[0-9]+(\.[0-9]+)?\s*$/.test(raw)) return undefined;
+  return Math.min(Math.ceil(Number(raw)), MAX_RETRY_AFTER_SECONDS);
+}
+
+/**
+ * Throws for 429 and 5xx. `what` completes &quot;The store ... &quot; in the message (for example &quot;the account request&quot;).
+ * Returns for every other status: the caller handles those (and uses `unusable` for the rest).
+ */
+export function throwOnFault(answer: FetchResult, what: string): void {
+  if (answer.status === 429) {
+    throw new host.PluginError(&#39;rate-limited&#39;, &#39;The store is rate limiting &#39; + what, { retryAfterSeconds: retryAfterSeconds(answer.headers) });
+  }
+  if (answer.status &gt;= 500) throw new host.PluginError(&#39;network&#39;, &#39;The store failed to answer &#39; + what + &#39; (status &#39; + answer.status + &#39;)&#39;);
+}
+
+/** A network error for an answer that is not what the entry point needs (wrong status or body). */
+export function unusable(answer: FetchResult, what: string): Error {
+  return new host.PluginError(&#39;network&#39;, &#39;The store sent an unusable answer to &#39; + what + &#39; (status &#39; + answer.status + &#39;)&#39;);
+}</code></pre>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What went wrong</th>
+<th>Throw</th>
+<th>Where it happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No refresh token in storage, a rejected refresh, or a rejected code</td>
+<td><code>auth-required</code></td>
+<td>Every entry point that needs the account. The user signs in again.</td>
+</tr>
+<tr>
+<td>The user closed the sign-in sheet</td>
+<td><code>auth-required</code> with the reason <code>cancelled</code></td>
+<td><code>signIn</code></td>
+</tr>
+<tr>
+<td>The account does not own the title</td>
+<td><code>not-entitled</code>, no reason</td>
+<td><code>getDownload</code>. The host then offers to obtain the title.</td>
+</tr>
+<tr>
+<td>The store does not know the title</td>
+<td><code>not-entitled</code> with the reason <code>not-found</code></td>
+<td><code>getDetails</code>, <code>acquire</code>, <code>getDownload</code></td>
+</tr>
+<tr>
+<td>Not enough credits, or a title that no credit can obtain</td>
+<td><code>not-entitled</code>, detail in the message</td>
+<td><code>acquire</code>. Nothing is charged.</td>
+</tr>
+<tr>
+<td>The store answers 429</td>
+<td><code>rate-limited</code> with <code>retryAfterSeconds</code> from <code>Retry-After</code></td>
+<td>Every entry point</td>
+</tr>
+<tr>
+<td>A 5xx, an answer you cannot read, or a transport failure</td>
+<td><code>network</code></td>
+<td>Every entry point. After <code>acquire</code> the outcome is unknown, and the host reads the balance again.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The sample below calls <code>getDownload</code> for a title that the account does not own. The store answers 403, and the plugin turns it into <code>not-entitled</code> with no reason, so that the host offers the acquisition:</p>
+<pre tabindex="0"><code class="language-ts">export async function getDownload(id: string): Promise&lt;never&gt; {
+  const answer = await host.fetch(`https://mock-store.golpo.test/v1/titles/${encodeURIComponent(id)}/licence?quality=high`, {
+    headers: { authorization: &#39;Bearer access-not-owned&#39; },
+    responseType: &#39;json&#39;,
+  });
+  if (answer.status === 403) throw host.PluginError(&#39;not-entitled&#39;, &#39;The account does not own this title&#39;);
+  throw host.PluginError(&#39;network&#39;, `The store answered ${answer.status}`);
+}</code></pre>
+<pre tabindex="0"><code class="language-json">[&quot;moby-dick&quot;]</code></pre>
+<pre tabindex="0"><code class="language-json">{ &quot;code&quot;: &quot;not-entitled&quot; }</code></pre>
+<p>Do not catch a <code>network</code> error that <code>host.fetch</code> makes, such as <code>offline</code> or <code>timeout</code>. Let it pass, because its reason helps the host. Never put a token, a key, a code, a confirmation token or a signed query string in a message or a log.</p>
+<h2 id="testing-with-the-harness">Testing with the harness</h2>
+<p>A store-style plugin has more states than a single-capability plugin: signed out, signed in, expired, rate limited, not owned. Test them all with recorded fixtures, and never with the live store. The SDK runs your bundle in the same sandbox as the app, with the network replaced by the fixtures. Run these from the plugin folder:</p>
+<pre tabindex="0"><code class="language-sh">npm run validate
+npm run build
+npm test</code></pre>
+<p><code>npm test</code> runs the plugin's own tests. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness and call the entry points. <code>MockHost</code> has a mock clock, a fake secure storage that a test can seed, and an <code>openSignIn</code> option that plays the sheet. The mock store plugin has one test file for each entry point, plus tests for refresh and the error mapping, in <code>test/</code>.</p>
+<p>The conformance suite adds the checks of the host: run <code>golpo-plugin test --conformance</code>. It builds the plugin and calls its entry points the way the host does. For a plugin with all three capabilities it runs the checks of each guide: <a href="search.html">search.md</a>, <a href="account.html">account.md</a> and <a href="source.html">source.md</a> list them. A <code>conformance.json</code> beside the manifest names the query, the id to download, the failures to expect and tokens to seed in secure storage. The suite needs no network. Each <code>host.fetch</code> request needs a fixture in <code>fixtures/</code>, or the call fails.</p>
+<h3 id="the-recorded-fixtures">The recorded fixtures</h3>
+<p>The folder <code>plugins/org.golpo.mockstore/fixtures/</code> holds the recorded answers of the mock store, one file for each topic. A fixture pins the headers it names. The recorded ones pin <code>authorization</code> and <code>idempotency-key</code>, so a test proves that the plugin sends the token. Every access token, refresh token and code in them is replaced by a placeholder such as <code>access-download</code>. A script re-records the files from a service that runs on your machine. No fixture holds a real secret.</p>
+<h3 id="run-the-walkthrough-with-no-network">Run the walkthrough with no network</h3>
+<p>Every <code>ts run</code> sample on this page runs on the SDK harness with these fixtures. The harness never uses the network: a request with no fixture fails the sample. Run only this page from <code>packages/plugin_sdk/</code>:</p>
+<pre tabindex="0"><code class="language-sh">npm run test:docs -- guides/combined</code></pre>
+<p>It compiles every sample against the SDK types, runs the <code>run</code> samples and compares each result with the page. It needs no running mock store and no network access. The tests of the plugin itself run with <code>npm test</code> in <code>plugins/org.golpo.mockstore/</code>.</p>
+<h2 id="from-development-to-release">From development to release</h2>
+<p>A plugin built against a test store is not ready for the real one. These things change:</p>
+<ul>
+<li><strong>The host names.</strong> Replace <code>mock-store.golpo.test</code> in <code>permissions.network</code>, in <code>permissions.signIn</code> and in the code. A release plugin lists the real hosts and nothing else.</li>
+<li><strong>The client id and the redirect.</strong> Register your plugin with the real store. Use the store's client id. The callback address comes from <code>host.auth.callbackUrl</code>, so the plugin must not write it by hand.</li>
+<li><strong>The fixtures.</strong> Record new fixtures from the real store with a test account. Replace every secret with <code>[REDACTED]</code> before you commit a file. Keep the tests that use them.</li>
+<li><strong>The key.</strong> The mock store plugin is signed with a development key, and the app shows it as unverified. Sign a release with your own publisher key. <a href="publishing.html">publishing.md</a> explains the package, the key and the checklist.</li>
+<li><strong>The scheme.</strong> Use what the real store offers. <a href="source.html">source.md</a> says which content key schemes the host supports and what limits each has.</li>
+<li><strong>The audit.</strong> Read <a href="security.html">security.md</a> once more: a plugin that holds tokens and spends credits is the kind a review looks at first.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>Treating the capabilities as separate plugins.</strong> The three share one token store. Keep one token manager, and send every authenticated request through it.</li>
+<li><strong>Caching a licence or a signed address.</strong> The host asks again after <code>expiresAt</code>. A cached answer makes it loop on a link that no longer works.</li>
+<li><strong>Reporting <code>'owned'</code> from a search answer.</strong> Read the library. A wrong claim sends the user to a download that fails.</li>
+<li><strong>Showing a price.</strong> Only credits exist. Do not put money, a currency or a purchase link into any field.</li>
+<li><strong>Charging without the token.</strong> Never call the purchase endpoint when the confirmation token is missing or invalid. Use the token as the idempotency key.</li>
+<li><strong>Charging twice.</strong> Send one purchase request for each call. After a failure the user retries with a new confirmation, so check the library first.</li>
+<li><strong>Forgetting the sign-in host in <code>permissions.network</code>.</strong> The manifest is refused when a <code>permissions.signIn</code> host is not also a network host.</li>
+<li><strong>Logging a secret.</strong> A token, a key, an IV, a code or a signed query string never goes into a log or a message.</li>
+<li><strong>Refreshing in parallel.</strong> Two refreshes with one rotating token spend it twice and end the session. Keep one refresh in flight.</li>
+<li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension.</li>
+<li><strong>Testing only against the live store.</strong> Tests that need a network are slow, break by themselves and cannot test a failure. Record fixtures.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>

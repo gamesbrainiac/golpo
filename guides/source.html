@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Source guide | Golpo plugin docs</title>
+<style>
+:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+.skip-link:focus { top: 1rem; }
+.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
+nav ul { list-style: none; margin: 0; padding: 0; }
+nav li { margin: 0 0 0.4rem; }
+nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
+main { min-width: 0; max-width: 45rem; }
+h1 { font-size: 1.9rem; line-height: 1.25; }
+h2 { font-size: 1.4rem; margin-top: 2rem; }
+h3 { font-size: 1.15rem; }
+p, li { overflow-wrap: anywhere; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
+pre code { font-size: 0.85rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; }
+th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
+blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+img { max-width: 100%; height: auto; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
+@media (max-width: 40rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  main { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header>
+<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+</header>
+<div class="layout">
+<nav aria-label="Documentation pages">
+  <ul>
+      <li><a href="../README.html">Plugin author docs</a></li>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+      <li><a href="getting-started.html">Getting started</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="source.html" aria-current="page">Source guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../reference/entry-points.html">Entry points reference</a></li>
+      <li><a href="../reference/errors.html">Error code reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
+      <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+  </ul>
+</nav>
+<main id="content">
+<h1 id="source-guide">Source guide</h1>
+<p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>source</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs one <a href="glossary.html#entry-point">entry point</a>: <code>getDownload</code>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1, and marks the parts that need 1.1. It builds one small plugin, included from <code>examples/source/</code>, and explains each part. The example follows two first-party plugins. <code>plugins/org.golpo.librivox/</code> serves free files with no protection. <code>plugins/org.golpo.mockstore/</code> serves protected files. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<h2 id="when-to-use-source">When to use source</h2>
+<p>Use <code>source</code> when your plugin can hand the host the files of an audiobook. The title can be free or owned by the user. The host downloads the files itself. Your plugin only says where they are and how to read them.</p>
+<p>The host calls <code>getDownload</code> with the id of one title. You return a <a href="glossary.html#descriptor">descriptor</a>: the list of files, and for protected files the <a href="glossary.html#content-key">content key</a>. The host checks the whole descriptor before it starts any transfer. A problem rejects it, so a transfer never starts from a half-checked answer.</p>
+<p><code>source</code> gives files and nothing else. To list titles for the user to find, use the <code>search</code> capability, described in <a href="search.html">search.md</a>. A plugin usually declares both, as the LibriVox plugin does. To sign in or to obtain a title, use <code>account</code>. The <code>source</code> capability never charges anything. Golpo supports no purchase with money, and Golpo does no circumvention of copy protection.</p>
+<p>Your plugin never downloads or decrypts a file. Do not fetch the audio bytes in <code>getDownload</code>. The host transfers each file, checks it and decrypts it with its own code.</p>
+<p>What is built so far: the host side. The host API document and the host tests state how the host checks a descriptor, refreshes it and decrypts with a content key. The app's download manager, which consumes descriptors, comes after the first milestone. This guide describes the host as those documents state it. Behaviour that the app does not exercise yet is marked &quot;not exercised in the app yet&quot;.</p>
+<h2 id="entry-point-contract">Entry-point contract</h2>
+<p><code>getDownload</code> is an exported async function. The host calls one entry point at a time for your plugin. A call has 120 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<h3 id="getdownloadid"><code>getDownload(id)</code></h3>
+<p>The host sends the <code>id</code> of a title, as a search result or the details gave it. You return one descriptor. When the user does not own the title, throw <code>not-entitled</code>. The host may itself fail the call with a <code>plugin-fault</code>. The reason is <code>invalid-descriptor</code> for a bad descriptor and <code>unsupported-cipher</code> for an unknown content key scheme. You never throw <code>plugin-fault</code>.</p>
+<p>The descriptor is all or nothing. One bad file rejects every file. The only exception is <code>chapters</code>, which the host drops alone.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>files</code></td>
+<td>list of files</td>
+<td>Required. From 1 to 1000 entries.</td>
+</tr>
+<tr>
+<td><code>chapters</code></td>
+<td>list of chapters</td>
+<td>Optional. The same rules as in the details. A bad list is dropped and the descriptor stays.</td>
+</tr>
+<tr>
+<td><code>contentKey</code></td>
+<td>object</td>
+<td>Optional. Leave it out for plain files. See below.</td>
+</tr>
+<tr>
+<td><code>expiresAt</code></td>
+<td>string</td>
+<td>Optional. A time in RFC 3339 form. A wrong type or a date that does not parse rejects the descriptor. A date in the past is accepted.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each file is an object:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>url</code></td>
+<td>string</td>
+<td>Required. HTTPS, on the manifest's <code>permissions.network</code> list. No two files share a URL.</td>
+</tr>
+<tr>
+<td><code>sizeBytes</code></td>
+<td>integer</td>
+<td>Required. From 1 to 68719476736. With a content key the least size is 1 plus the cipher's tag: 17 for <code>aes-256-gcm</code>. All files together stay within the maximum.</td>
+</tr>
+<tr>
+<td><code>mimeType</code></td>
+<td>string</td>
+<td>Required. <code>type/subtype</code> in lower case, at most 255 characters.</td>
+</tr>
+<tr>
+<td><code>sha256</code></td>
+<td>string</td>
+<td>Optional. Exactly 64 lower-case hex digits. See the section on checksums.</td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td>object of strings</td>
+<td>Optional. At most 16 headers. A name is a token of at most 64 characters, unique when case is ignored. A value is visible ASCII of at most 4096 characters.</td>
+</tr>
+<tr>
+<td><code>iv</code></td>
+<td>string</td>
+<td>Optional. Standard base64 of the cipher's IV length. Allowed only when the content key has <code>perFile: true</code>.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Put a header that the store needs, such as a signed token, in <code>headers</code>. The host refuses the names it owns and every name that starts with <code>proxy-</code>. It logs the issue <code>forbidden-header</code> and rejects the descriptor.</p>
+<p>A missing <code>sizeBytes</code> is the most common surprise. The host needs the size of every file to plan a transfer. A size that is missing, zero or not an integer rejects the descriptor. Never invent a size.</p>
+<h3 id="urls-and-hosts">URLs and hosts</h3>
+<p>Every file URL must use HTTPS and name a host of your manifest's <code>permissions.network</code> list. An entry is an exact host name or a wildcard such as <code>*.example.org</code>. A wildcard covers exactly one more label. <code>*.example.org</code> covers <code>cdn.example.org</code> but not <code>a.cdn.example.org</code>, and it does not cover <code>example.org</code> itself. List a host with and without the wildcard when you need both.</p>
+<p>A URL on another host rejects the descriptor with the issue <code>url-not-allowed</code>. The host also follows redirects, at most 5. It checks each hop against the same list, so a redirect must stay on declared hosts. A file link that redirects to a mirror needs the mirror in the manifest. The LibriVox manifest lists <code>archive.org</code>, <code>*.archive.org</code>, <code>*.us.archive.org</code> and <code>*.ca.archive.org</code> for this reason. The host drops <code>Authorization</code>, <code>Proxy-Authorization</code> and <code>Cookie</code> when a redirect leaves the host.</p>
+<h3 id="content-keys">Content keys</h3>
+<p>A content key tells the host how to decrypt the files. Set it only when the store encrypts them. The host decrypts with its own code. These schemes exist, and the names are case-sensitive:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th><code>scheme</code></th>
+<th>Key length</th>
+<th>IV length</th>
+<th>Tag</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aes-128-ctr</code></td>
+<td>16 bytes</td>
+<td>16 bytes</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>aes-256-ctr</code></td>
+<td>32 bytes</td>
+<td>16 bytes</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>aes-256-gcm</code></td>
+<td>32 bytes</td>
+<td>12 bytes</td>
+<td>16 bytes</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Use <code>aes-256-ctr</code> for protected files. It is the recommended scheme. Use <code>aes-256-gcm</code> only for small files. The host refuses any <code>aes-256-gcm</code> file over 512 MiB (536870912 bytes), and it checks each file on its own. The host decrypts GCM slowly on the device, at roughly a megabyte per second or less, so a 300 MB file can take several minutes. The 512 MiB limit does not apply to CTR files.</p>
+<p>The content key is an object:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scheme</code></td>
+<td>string</td>
+<td>Required. One of the three schemes above.</td>
+</tr>
+<tr>
+<td><code>key</code></td>
+<td>string</td>
+<td>Required. Standard base64 with <code>+</code>, <code>/</code> and <code>=</code> padding, in its canonical form, of exactly the key length.</td>
+</tr>
+<tr>
+<td><code>iv</code></td>
+<td>string</td>
+<td>Required unless <code>perFile</code> is <code>true</code>. Standard base64 of exactly the IV length. Every file then uses this one IV.</td>
+</tr>
+<tr>
+<td><code>perFile</code></td>
+<td>boolean</td>
+<td>Optional. When <code>true</code>, each file carries its own <code>iv</code>, and <code>contentKey.iv</code> must be absent.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The IV rule runs in two directions. With <code>perFile: true</code> every file must have an <code>iv</code> and the content key must have none. Without it the content key must have an <code>iv</code> and no file may have one. Either mistake rejects the descriptor.</p>
+<p>Use one IV for each file when you can. A counter mode such as CTR must never use the same key and IV for two different files. Two files with the same IV leak the difference between their plain texts. The example uses <code>perFile: true</code>.</p>
+<p>A scheme that is missing, is not a string or is not in the table fails the call with <code>plugin-fault</code> and the reason <code>unsupported-cipher</code>. Any other problem with the key, such as a wrong length, fails it with <code>invalid-descriptor</code>. The key and the IVs are registered as secrets in the host, so they never appear in the log. Do not log them yourself and do not put them in an error message.</p>
+<h3 id="expiry-and-renewal">Expiry and renewal</h3>
+<p><code>expiresAt</code> is the time when the descriptor needs a refresh. Store links are often signed and valid for a short time. Set <code>expiresAt</code> to the time when the first of them stops working.</p>
+<p>When <code>expiresAt</code> is within 60 seconds of the start of a transfer, the host asks the plugin for a fresh descriptor. It calls <code>getDownload</code> again with the same id, and uses the new answer. Leave <code>expiresAt</code> out when your links never expire. The host then keeps the descriptor.</p>
+<p>So every call must return links that work now. Do not cache a descriptor, a licence or a signed link between calls, in <code>host.storage</code> or in a variable. A cached answer after <code>expiresAt</code> makes the host loop on a stale link. The key and IVs of a purchase can stay the same across calls. Only the signed addresses change.</p>
+<p>The host does not wait or retry for you. The <a href="glossary.html#sandbox">sandbox</a> has no timers, and the host does not space calls. Not exercised in the app yet: the app's download manager does not read <code>expiresAt</code> until it lands after the first milestone. The host API document and the host tests state this behaviour.</p>
+<h3 id="keys-the-user-types">Keys the user types</h3>
+<p>A source plugin may need a key that the user owns, such as an API key of a download service. Declare it as a <code>secret</code> setting and read it with <code>host.settings.secret(key)</code>. This needs <code>apiVersion</code> 1.1 or later. <a href="security.html">security.md</a> says when to use a <code>secret</code> setting and what the host keeps out of logs and backups.</p>
+<p>A service may want the key in the address of a file, as a <code>token</code> in the query. The host then narrows the allowed hosts of that one file:</p>
+<ul>
+<li>The host looks for each registered secret in the file URL. It reads the URL as written, with one round of percent-decoding, and in the encoded forms that log redaction hides.</li>
+<li>When the URL holds a secret, the file may go only to hosts under the URL's own registrable domain. A redirect to another host is refused before any request, and the download fails with <code>unsafe-link</code>.</li>
+<li>The host does not recognise a key that is percent-encoded twice, hashed or split. Such a URL keeps the full list.</li>
+<li>The host keeps these URLs in memory, and on Android in an encrypted request store that it deletes when the transfer ends. It never writes them to a log, a backup or the downloads tables.</li>
+</ul>
+<p>List every download host in <code>permissions.network</code>, because the host refuses a file on any other host. A wildcard still covers exactly one label. The LibriVox plugin lists the five European TorBox regions, such as <code>*.weur.tb-cdn.st</code>, and no other <code>tb-cdn</code> domain.</p>
+<h3 id="waiting-for-the-source">Waiting for the source</h3>
+<p>Some sources must prepare the files first. A download service may need minutes to fetch a title. The sandbox has no timers, so do not wait inside <code>getDownload</code>. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</p>
+<p>The app shows &quot;Preparing download&quot; and calls <code>getDownload</code> again by itself:</p>
+<ul>
+<li>The wait before each call is <code>retryAfterSeconds</code>, held between 10 and 120 seconds.</li>
+<li>The app stops after 30 minutes. It then shows &quot;This is taking longer than usual&quot; with &quot;Try again&quot; and &quot;Plugin settings&quot;.</li>
+<li>The app keeps nothing across a restart. Store the id of the prepared item in <code>host.storage</code> so that a new tap continues where the last one stopped. That id is not a secret.</li>
+<li>The user can cancel while the app shows &quot;Preparing download&quot;.</li>
+</ul>
+<p>A plugin without the <code>account</code> capability cannot send the user to a sign-in page. When <code>getDownload</code> throws <code>auth-required</code> or <code>not-entitled</code>, the host offers &quot;Plugin settings&quot; and, for <code>not-entitled</code>, &quot;Try again&quot;. &quot;Plugin settings&quot; opens the plugin's own screen, where the user can change a setting or a key.</p>
+<h3 id="a-refreshed-link-on-another-domain">A refreshed link on another domain</h3>
+<p>When the host asks for a fresh descriptor, it requires the same files in the same order with the same sizes. Suppose a refreshed link for a file moves to a different registrable domain. The host then discards that file's partial bytes and starts it again from byte 0. It never joins one file from two servers. Files that are already complete stay.</p>
+<p>One gap remains. Change the route and then restart the app, and a partial file may resume from bytes of the earlier source. The host stores no links. The size check at the end still applies.</p>
+<h2 id="checksums">Checksums</h2>
+<p><code>sha256</code> is the SHA-256 of the file as the server sends it, in lower-case hex. For a protected file that means the encrypted bytes. The host uses it to check the file it downloaded.</p>
+<p>Debrid routes of the LibriVox plugin also send no <code>sha256</code>. The host checks the size of each file and nothing else, so a provider that serves other bytes of the same length is not detected. The plugin takes every size from the archive's own data, never from the provider. Pass the digest on when your source gives a SHA-256. Convert upper-case hex to lower case first, because the host rejects other forms. Omit <code>sha256</code> when the source offers none, or a different hash. The host then checks the size and no digest. The LibriVox plugin does this: the Internet Archive lists MD5 and SHA-1 only, so it sets no <code>sha256</code>. Never compute a digest of a file you did not read, and never set a made-up value. A wrong digest makes a good download fail.</p>
+<h2 id="worked-example">Worked example</h2>
+<p>The example plugin serves a sample store at <code>shop.example.org</code>. The store gives each owned title a licence: the files, a key and an expiry. The files live on <code>cdn.example.org</code>. The example lives in <code>examples/source/</code> and has its own manifest, fixtures, conformance file and tests:</p>
+<pre tabindex="0"><code class="language-text">examples/source/
+  manifest.json
+  package.json
+  tsconfig.json
+  conformance.json
+  fixtures/store.json
+  src/index.ts
+  src/golpo-grants.d.ts
+  test/source.test.ts</code></pre>
+<p>The example is one file against a fictional store with fixtures only. The first-party plugins do more. LibriVox pairs the recording's sections with archive files from two sources and has no key. The mock store plugin also reads a quality setting, signs requests with a token and builds chapter titles from the public title. Read <code>plugins/org.golpo.librivox/src/download.ts</code> and <code>plugins/org.golpo.mockstore/src/download.ts</code> after this guide.</p>
+<p>The manifest declares the capability and the two network hosts the plugin may reach:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;id&quot;: &quot;org.example.booksource&quot;,
+  &quot;name&quot;: &quot;Example Book Source&quot;,
+  &quot;version&quot;: &quot;0.1.0&quot;,
+  &quot;author&quot;: {
+    &quot;name&quot;: &quot;Your Name&quot;
+  },
+  &quot;description&quot;: &quot;The worked example of the source guide: a small source plugin for a sample store with protected files.&quot;,
+  &quot;apiVersion&quot;: &quot;1.0&quot;,
+  &quot;capabilities&quot;: [
+    &quot;source&quot;
+  ],
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [
+      &quot;shop.example.org&quot;,
+      &quot;cdn.example.org&quot;
+    ],
+    &quot;secureStorage&quot;: false
+  },
+  &quot;bundle&quot;: {
+    &quot;file&quot;: &quot;plugin.js&quot;,
+    &quot;sha256&quot;: &quot;&quot;
+  }
+}</code></pre>
+<p><code>src/golpo-grants.d.ts</code> repeats what the manifest grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the whole plugin. The page runs it on the SDK harness. It calls <code>getDownload</code> for the title <code>dracula</code>. The store's licence comes from <code>fixtures/store.json</code>, and the network is never used. The call and its result follow the code:</p>
+<pre tabindex="0"><code class="language-ts">// The worked example of the source guide: a source plugin for a sample store whose files are encrypted. It maps the
+// store&#39;s licence of an owned title to the host&#39;s download descriptor. It never downloads or decrypts a file.
+import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import type { Chapter, DownloadDescriptor, DownloadFile } from &#39;@golpo/plugin-sdk&#39;;
+
+const SHOP = &#39;https://shop.example.org&#39;;
+const CDN = &#39;https://cdn.example.org/&#39;;
+const MAX_FILES = 1000;
+const MAX_FILE_BYTES = 68_719_476_736;
+
+// Canonical standard base64 of 32 bytes (the key) and of 16 bytes (an IV): 43 or 22 characters, then padding.
+const KEY_TEXT = /^[A-Za-z0-9+/]{43}=$/;
+const IV_TEXT = /^[A-Za-z0-9+/]{22}==$/;
+
+/** The shape of the store&#39;s licence. Its field names are the store&#39;s own, not the host&#39;s. */
+interface Licence {
+  scheme?: unknown;
+  key?: unknown;
+  expires?: unknown;
+  files?: unknown;
+}
+
+interface LicenceFile {
+  url?: unknown;
+  type?: unknown;
+  bytes?: unknown;
+  digest?: unknown;
+  iv?: unknown;
+  title?: unknown;
+  seconds?: unknown;
+}
+
+/** A licence the plugin cannot use. It is a `network` failure: the host retries it later. The message names fields only. */
+const unusable = (what: string): Error =&gt; host.PluginError(&#39;network&#39;, `the licence from the store is unusable: ${what}`);
+
+function mapFile(entry: LicenceFile): DownloadFile {
+  // The host needs a size from 1 byte. A file without one makes the whole title undownloadable, so it is not-entitled.
+  const size = entry.bytes;
+  if (typeof size !== &#39;number&#39; || !Number.isInteger(size) || size &lt; 1 || size &gt; MAX_FILE_BYTES) {
+    throw host.PluginError(&#39;not-entitled&#39;, &#39;the store gave no size for a file of this title, so it cannot be downloaded&#39;);
+  }
+  if (typeof entry.url !== &#39;string&#39; || !entry.url.startsWith(CDN)) throw unusable(&#39;a file address is not on the file host&#39;);
+  if (typeof entry.type !== &#39;string&#39; || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/.test(entry.type)) throw unusable(&#39;a file has no usable type&#39;);
+  if (typeof entry.iv !== &#39;string&#39; || !IV_TEXT.test(entry.iv)) throw unusable(&#39;a file has no usable IV&#39;);
+  const file: DownloadFile = { url: entry.url, sizeBytes: size, mimeType: entry.type, iv: entry.iv };
+  // The digest is optional. Pass it on only when the store gives one, in the form the host reads.
+  if (entry.digest !== undefined &amp;&amp; entry.digest !== null) {
+    if (typeof entry.digest !== &#39;string&#39; || !/^[0-9a-fA-F]{64}$/.test(entry.digest)) throw unusable(&#39;a file digest is malformed&#39;);
+    file.sha256 = entry.digest.toLowerCase();
+  }
+  return file;
+}
+
+function chaptersOf(entries: readonly LicenceFile[]): Chapter[] | undefined {
+  const chapters: Chapter[] = [];
+  for (const entry of entries) {
+    if (typeof entry.title !== &#39;string&#39; || entry.title === &#39;&#39;) return undefined;
+    const seconds = entry.seconds;
+    chapters.push(typeof seconds === &#39;number&#39; &amp;&amp; Number.isInteger(seconds) &amp;&amp; seconds &gt;= 0 ? { title: entry.title, durationSeconds: seconds } : { title: entry.title });
+  }
+  return chapters;
+}
+
+export default definePlugin(
+  {
+    apiVersion: &#39;1.0&#39;,
+    capabilities: [&#39;source&#39;],
+    permissions: { network: [&#39;shop.example.org&#39;, &#39;cdn.example.org&#39;], secureStorage: false },
+  },
+  {
+    async getDownload(id): Promise&lt;DownloadDescriptor&gt; {
+      if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw host.PluginError(&#39;not-entitled&#39;, &#39;the store has no such title&#39;, { reason: &#39;not-found&#39; });
+
+      // Every call asks the store for a current licence. Nothing of it is cached: the signed addresses expire, and a
+      // call after `expiresAt` must return new ones.
+      const answer = await host.fetch(`${SHOP}/api/titles/${encodeURIComponent(id)}/licence`, { responseType: &#39;text&#39; });
+      if (answer.status === 403) throw host.PluginError(&#39;not-entitled&#39;, &#39;the account does not own this title&#39;);
+      if (answer.status === 404) throw host.PluginError(&#39;not-entitled&#39;, &#39;the store has no such title&#39;, { reason: &#39;not-found&#39; });
+      if (answer.status === 429) {
+        const seconds = Number(answer.headers[&#39;retry-after&#39;]);
+        throw host.PluginError(&#39;rate-limited&#39;, &#39;the store is busy&#39;, { retryAfterSeconds: Number.isFinite(seconds) ? seconds : 60 });
+      }
+      if (answer.status !== 200) throw host.PluginError(&#39;network&#39;, `the store answered HTTP ${answer.status} to the licence request`);
+
+      let licence: Licence;
+      try {
+        licence = JSON.parse(answer.body) as Licence;
+      } catch {
+        throw unusable(&#39;the answer is not JSON&#39;);
+      }
+      if (typeof licence !== &#39;object&#39; || licence === null) throw unusable(&#39;the answer is not an object&#39;);
+
+      // The content key. The scheme decides the lengths: aes-256-ctr has a 32-byte key and a 16-byte IV for each file.
+      if (licence.scheme !== &#39;aes-256-ctr&#39;) throw unusable(&#39;an unsupported scheme&#39;);
+      if (typeof licence.key !== &#39;string&#39; || !KEY_TEXT.test(licence.key)) throw unusable(&#39;no usable key&#39;);
+      if (typeof licence.expires !== &#39;string&#39; || Number.isNaN(Date.parse(licence.expires))) throw unusable(&#39;no usable expiry&#39;);
+      if (!Array.isArray(licence.files) || licence.files.length === 0 || licence.files.length &gt; MAX_FILES) throw unusable(&#39;no files&#39;);
+      const entries = licence.files as LicenceFile[];
+      if (entries.some((entry) =&gt; typeof entry !== &#39;object&#39; || entry === null)) throw unusable(&#39;a file entry is not an object&#39;);
+
+      const files = entries.map(mapFile);
+      if (new Set(files.map((file) =&gt; file.url)).size !== files.length) throw unusable(&#39;two files share an address&#39;);
+
+      const chapters = chaptersOf(entries);
+      return {
+        files,
+        // Chapters are optional, and the host drops a bad list without failing the descriptor. Leave them out when unsure.
+        ...(chapters === undefined ? {} : { chapters }),
+        contentKey: { scheme: &#39;aes-256-ctr&#39;, key: licence.key, perFile: true },
+        expiresAt: new Date(licence.expires).toISOString(),
+      };
+    },
+  },
+);</code></pre>
+<pre tabindex="0"><code class="language-json">[&quot;dracula&quot;]</code></pre>
+<pre tabindex="0"><code class="language-json">{
+  &quot;files&quot;: [
+    {
+      &quot;url&quot;: &quot;https://cdn.example.org/f/dracula/1.bin?sig=abc0&amp;exp=4070908800&quot;,
+      &quot;sizeBytes&quot;: 1048576,
+      &quot;mimeType&quot;: &quot;audio/mpeg&quot;,
+      &quot;iv&quot;: &quot;TYU3YgYet1ZZXVlgqhuVqQ==&quot;,
+      &quot;sha256&quot;: &quot;3debbd98a7e698ba6fcb03dd81923e9deaefa5c7ee6a5ad207aefc6899ec2a33&quot;
+    },
+    {
+      &quot;url&quot;: &quot;https://cdn.example.org/f/dracula/2.bin?sig=abc1&amp;exp=4070908800&quot;,
+      &quot;sizeBytes&quot;: 2097152,
+      &quot;mimeType&quot;: &quot;audio/mpeg&quot;,
+      &quot;iv&quot;: &quot;9oaNCMAM4CK2vkKrt4gMzQ==&quot;,
+      &quot;sha256&quot;: &quot;42c4223c63444461059d243e2d949fcb7701bafcdabb4ca86542ba78b5069eb2&quot;
+    },
+    {
+      &quot;url&quot;: &quot;https://cdn.example.org/f/dracula/3.bin?sig=abc2&amp;exp=4070908800&quot;,
+      &quot;sizeBytes&quot;: 524288,
+      &quot;mimeType&quot;: &quot;audio/mpeg&quot;,
+      &quot;iv&quot;: &quot;kstuxktBMJlALd4CWt2coQ==&quot;
+    }
+  ],
+  &quot;chapters&quot;: [
+    { &quot;title&quot;: &quot;Chapter 1&quot;, &quot;durationSeconds&quot;: 900 },
+    { &quot;title&quot;: &quot;Chapter 2&quot;, &quot;durationSeconds&quot;: 1800 },
+    { &quot;title&quot;: &quot;Chapter 3&quot;, &quot;durationSeconds&quot;: 450 }
+  ],
+  &quot;contentKey&quot;: {
+    &quot;scheme&quot;: &quot;aes-256-ctr&quot;,
+    &quot;key&quot;: &quot;0KDs/Rd5a3GJSeGO/ByrAInIy7fi7+6lZ85m/xm2Dhs=&quot;,
+    &quot;perFile&quot;: true
+  },
+  &quot;expiresAt&quot;: &quot;2099-01-01T00:00:00.000Z&quot;
+}</code></pre>
+<p>The key in the fixture is a random test value. A real key never appears in a page or a repository. Read the plugin in six parts.</p>
+<p><strong>The id.</strong> The plugin rejects an id with odd characters before it sends a request. An id that the store cannot know is a title that does not exist: <code>not-entitled</code> with the reason <code>not-found</code>. The id is also encoded in the address.</p>
+<p><strong>The licence.</strong> One request asks the store for the licence of the title. The store names its fields its own way, such as <code>bytes</code> and <code>digest</code>. <code>mapFile</code> turns each store file into a descriptor file. It keeps the order of the store and passes the size, the type, the address and the IV through.</p>
+<p><strong>The content key.</strong> The licence names the scheme <code>aes-256-ctr</code> and gives one key. The plugin checks that the key is canonical base64 of 32 bytes, and that each IV is canonical base64 of 16 bytes. It sets <code>perFile: true</code> and puts the IV on each file. It copies the key into the descriptor and nowhere else: not into the log, not into a message and not into storage. The host rejects a wrong key too, but a check in the plugin gives a clearer failure.</p>
+<p><strong>The checksum.</strong> <code>mapFile</code> passes <code>sha256</code> on for the files that have a digest and leaves the field out for the others. The third file in the fixture has none, so its entry has no <code>sha256</code> key.</p>
+<p><strong>The expiry.</strong> The plugin passes the store's expiry as <code>expiresAt</code>, written as a canonical RFC 3339 time. It caches nothing, so a call after the expiry reads a new licence with new signed addresses.</p>
+<p><strong>The chapters.</strong> The plugin builds one chapter for each file from the store's titles and durations. When any title is missing, it leaves out <code>chapters</code>. The host would only drop a bad list, but there is no reason to send one.</p>
+<h2 id="error-handling">Error handling</h2>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>A source plugin may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What went wrong</th>
+<th>Throw</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The user does not own the title</td>
+<td><code>not-entitled</code></td>
+<td>Set no reason. With an <code>account</code> plugin the host then offers to obtain the title.</td>
+</tr>
+<tr>
+<td>The store does not know the title</td>
+<td><code>not-entitled</code> with the reason <code>not-found</code></td>
+<td>The example does this for a 404 and for an id it cannot send.</td>
+</tr>
+<tr>
+<td>A file has no usable size, or the title has no complete set of files</td>
+<td><code>not-entitled</code></td>
+<td>Set no reason. The LibriVox plugin does this for a recording with a file of unknown size, and for an incomplete recording. Say what is missing in the message.</td>
+</tr>
+<tr>
+<td>The session of the user has ended</td>
+<td><code>auth-required</code></td>
+<td>Only a plugin with the <code>account</code> capability can offer a sign-in.</td>
+</tr>
+<tr>
+<td>The store answers 429</td>
+<td><code>rate-limited</code></td>
+<td>Pass <code>retryAfterSeconds</code> from the <code>Retry-After</code> header. The host honours it and caps it at 3600. The example uses 60 when the header is missing.</td>
+</tr>
+<tr>
+<td>The store answers 5xx, another status that is not 200, or a licence you cannot read</td>
+<td><code>network</code></td>
+<td>Put the status or the field name in the message. Never put a key, a token or a signed query string in it.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>LibriVox uses <code>not-entitled</code> for a recording that cannot be downloaded in full, and not <code>network</code>, because the state lasts. The host does not retry a lasting state as it retries a transient failure. A failure of <code>host.fetch</code> itself rejects with a <code>network</code> error that the host made, with a reason such as <code>offline</code> or <code>timeout</code>. Let it pass through.</p>
+<p>Do not throw <code>plugin-fault</code> or a value that is not a <code>host.PluginError</code>. The host reports both as a fault with the reason <code>exception</code>. A plugin that makes 5 faults within 10 minutes is suspended.</p>
+<p>The host can still fail your call. If your descriptor breaks a rule, the host fails the call with <code>plugin-fault</code> and the reason <code>invalid-descriptor</code>. If the scheme is unknown, the reason is <code>unsupported-cipher</code>. These two are your bugs to fix. The log of the plugin names the field. Look in <a href="troubleshooting.html">troubleshooting.md</a> for both reasons.</p>
+<h2 id="testing-with-the-harness">Testing with the harness</h2>
+<p>The SDK runs your bundle in the same sandbox as the app, with the network replaced by recorded fixtures. You have two tools. Run them from the plugin folder:</p>
+<pre tabindex="0"><code class="language-sh">npm run validate
+npm run build
+npm test</code></pre>
+<p><code>npm test</code> runs <code>golpo-plugin test --conformance</code>. It builds the plugin, calls the entry point the way the host does, and judges the answers with the app's own rules. It needs no network. The checks for <code>source</code> are:</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>What it holds the plugin to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source.entry-points</code></td>
+<td><code>getDownload</code> is exported.</td>
+</tr>
+<tr>
+<td><code>source.result-shape</code></td>
+<td>The descriptor passes the app's validators for files, headers, sizes, digests, the content key and <code>expiresAt</code>. A rejection fails. Data the app would drop is a warning.</td>
+</tr>
+<tr>
+<td><code>source.error-taxonomy</code></td>
+<td>Failures are <code>host.PluginError</code> with one of the four codes you may throw. A scenario you list in <code>conformance.json</code> must give the code you expect.</td>
+</tr>
+<tr>
+<td><code>source.limits</code></td>
+<td>No CPU, time, memory or size limit is hit.</td>
+</tr>
+<tr>
+<td><code>source.fresh-descriptor</code></td>
+<td><code>expiresAt</code> is not within 60 seconds of the clock of the harness. Such a descriptor is a warning, because the app would ask again before every transfer.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The checks need sample data. <code>conformance.json</code> beside the manifest holds it: the id to download and the failures to expect. Without the file the suite uses the id <code>conformance-book</code>. The example's file is:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;format&quot;: 1,
+  &quot;source&quot;: { &quot;id&quot;: &quot;dracula&quot; },
+  &quot;errors&quot;: [
+    { &quot;entry&quot;: &quot;getDownload&quot;, &quot;args&quot;: [&quot;forbidden&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;not-entitled&quot; } },
+    { &quot;entry&quot;: &quot;getDownload&quot;, &quot;args&quot;: [&quot;missing&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;not-entitled&quot;, &quot;reason&quot;: &quot;not-found&quot; } },
+    { &quot;entry&quot;: &quot;getDownload&quot;, &quot;args&quot;: [&quot;nosize&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;not-entitled&quot; } },
+    { &quot;entry&quot;: &quot;getDownload&quot;, &quot;args&quot;: [&quot;busy&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;rate-limited&quot;, &quot;retryAfterSeconds&quot;: 30 } },
+    { &quot;entry&quot;: &quot;getDownload&quot;, &quot;args&quot;: [&quot;broken&quot;], &quot;expect&quot;: { &quot;code&quot;: &quot;network&quot; } }
+  ]
+}</code></pre>
+<p>It downloads the title <code>dracula</code>. It then expects five failures: a title the account does not own, an unknown title, a file with no size, a 429 and a 500. Each <code>host.fetch</code> request must have a fixture in <code>fixtures/</code>, or the call fails. The fixtures also include a key of the wrong length, which only the tests use.</p>
+<p>The conformance suite cannot check everything. It does not run a download. It cannot see whether a SHA-256 is right, whether the key opens the file or whether a link works when the host uses it. It cannot check that you cache nothing or that you never log the key. Write your own tests for the rest.</p>
+<p>The example has such tests in <code>test/source.test.ts</code>. They use <code>bundlePlugin</code>, <code>MockHost</code> and <code>MockClock</code> from the SDK, load the bundle in the harness, and call <code>getDownload</code> with the fixtures. The content key tests check the scheme, the 32-byte key, the 16-byte IV of each file and that no key reaches the log. Other tests check the checksum rule, that every call asks the store again, and each error. Run them with <code>npx vitest run</code>. This repository runs them in <code>npm run test:docs -- guides/source</code>, together with the samples and the structure check of this page.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<ul>
+<li><strong>Leaving out <code>sizeBytes</code>.</strong> The host rejects the descriptor. If the source does not know the size, say <code>not-entitled</code> with the detail in the message, as LibriVox does. Never invent a size.</li>
+<li><strong>A file URL on another host.</strong> The host rejects it with <code>url-not-allowed</code>. Check every file host and every redirect target against <code>permissions.network</code>.</li>
+<li><strong>Expecting a wildcard to cover two labels.</strong> <code>*.example.org</code> covers <code>cdn.example.org</code>. It does not cover <code>a.cdn.example.org</code> or <code>example.org</code>.</li>
+<li><strong>Forgetting a redirect host.</strong> The first link may be on a declared host while the file lives on a mirror. Declare the mirror.</li>
+<li><strong>A made-up or upper-case <code>sha256</code>.</strong> The host wants 64 lower-case hex digits and checks the file against them. Omit the field when you have no real digest.</li>
+<li><strong>Hashing the wrong bytes.</strong> The digest covers the file as served. For a protected file those are the encrypted bytes.</li>
+<li><strong>A key or IV of the wrong length.</strong> The lengths are 16 or 32 bytes for the key and 12 or 16 for the IV. The text must be canonical base64 with padding.</li>
+<li><strong>Mixing the IV forms.</strong> With <code>perFile: true</code> each file has an <code>iv</code> and the content key has none. Without it the content key has the <code>iv</code> and no file has one.</li>
+<li><strong>Sharing one IV between files in CTR mode.</strong> Use <code>perFile: true</code> and a new IV for each file.</li>
+<li><strong>Logging or returning the key.</strong> Do not write it to the log, a message or <code>host.storage</code>. The host registers the key as a secret and hides it in the log, but you must not rely on that.</li>
+<li><strong>Caching a descriptor.</strong> The links expire. Ask the store on every call, so a call after <code>expiresAt</code> gets new ones.</li>
+<li><strong>A far-past <code>expiresAt</code>.</strong> A date in the past is accepted, but the host then asks again before every transfer. Use the real expiry of the first link.</li>
+<li><strong>Setting a forbidden header.</strong> The names the host owns and every <code>proxy-*</code> name are refused. Put a signed token in the URL or in a header with another name.</li>
+<li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension. Use <code>network</code> or <code>not-entitled</code> with the detail in the message.</li>
+<li><strong>Sending a partial descriptor.</strong> One missing file means the book is incomplete. Fail the whole call. Do not return the files you have.</li>
+<li><strong>Treating a 4xx or 5xx as success.</strong> <code>host.fetch</code> resolves for every HTTP answer. Check <code>response.status</code> before you read the body.</li>
+<li><strong>Waiting for a retry.</strong> The sandbox has no timers. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</li>
+<li><strong>Putting a key in a log, a message or <code>host.storage</code>.</strong> Read it with <code>host.settings.secret</code> when you need it, and do not copy it anywhere.</li>
+<li><strong>Waiting inside <code>getDownload</code> for a slow source.</strong> Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and let the app ask again.</li>
+<li><strong>Forgetting the domain.</strong> A request needs the host in <code>permissions.network</code> and the grant in <code>src/golpo-grants.d.ts</code>. Without them <code>host.fetch</code> fails or does not exist.</li>
+</ul>
+</main>
+</div>
+</body>
+</html>
