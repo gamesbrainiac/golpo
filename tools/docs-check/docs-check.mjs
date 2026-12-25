@@ -8,7 +8,16 @@
 //
 // Blocks: fences of three or more backticks or tildes (indented or nested in a longer fence are
 // handled as CommonMark does) whose language is sh, bash, shell or zsh. Other languages are not run.
-// There is no syntax to expect a failing exit code or to skip a block: the design defines none.
+//
+// Fence notes: words after the language on the opening fence line (a fence opened as three backticks
+// followed by `sh expect-exit=2`). At most one note per block; they apply to shell blocks only.
+//   expect-exit=N  N is a decimal 0 to 255, no sign, no leading zeros. The block is run as usual and
+//                  passes only if it exits with exactly N; any other code (including 0) fails. A timeout
+//                  still fails. The refusals still apply.
+//   no-check       The block is never run and never scanned for refusals. It is listed as
+//                  `SKIP <doc> block <n> line <l> (no-check)` and counted in the summary.
+// An unknown word, both notes together, a repeated note or a malformed number make the whole document
+// fail before anything runs, so a typo cannot silently turn a check off.
 //
 // Each block runs as `bash -eu -o pipefail -c <block>` from the root, with a minimal environment
 // (see buildEnv) and a per-block timeout (default 600 s). Before ANY block of a document runs, every
@@ -57,7 +66,24 @@ export function buildEnv(source = process.env) {
   return env;
 }
 
-/** Parses a document: { marked, blocks: [{ index, line, lang, script }] } (index counts run blocks). */
+/**
+ * Parses the words after the language of a fence: { note, error }. note is null, { kind: 'no-check' }
+ * or { kind: 'expect-exit', code }; error is a message when the words are not a valid note.
+ */
+export function parseNotes(words) {
+  if (words.length === 0) return { note: null };
+  if (words.length > 1) return { note: null, error: `only one fence note is allowed, found: ${words.join(' ')}` };
+  const w = words[0];
+  if (w === 'no-check') return { note: { kind: 'no-check' } };
+  if (w.startsWith('expect-exit=')) {
+    const n = w.slice('expect-exit='.length);
+    if (/^(0|[1-9]\d{0,2})$/.test(n) && Number(n) <= 255) return { note: { kind: 'expect-exit', code: Number(n) } };
+    return { note: null, error: `bad number in ${w} (a decimal 0 to 255 is needed)` };
+  }
+  return { note: null, error: `unknown fence note ${w} (known: expect-exit=N, no-check)` };
+}
+
+/** Parses a document: { marked, blocks: [{ index, line, lang, script, note, error }] } (index counts shell blocks). */
 export function parseDocument(text) {
   const lines = text.split(/\r?\n/);
   let marked = false;
@@ -66,9 +92,9 @@ export function parseDocument(text) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!open) {
-      const m = /^( *)(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/.exec(line);
+      const m = /^( *)(`{3,}|~{3,})\s*([^\s`]*)([^`]*)$/.exec(line);
       if (m) {
-        open = { indent: m[1].length, ch: m[2][0], len: m[2].length, lang: m[3].toLowerCase(), line: i + 1, body: [] };
+        open = { indent: m[1].length, ch: m[2][0], len: m[2].length, lang: m[3].toLowerCase(), words: m[4].trim().split(/\s+/).filter(Boolean), line: i + 1, body: [] };
       } else if (line.trim() === MARKER) {
         marked = true;
       }
@@ -77,7 +103,8 @@ export function parseDocument(text) {
     const close = new RegExp(`^ *\\${open.ch}{${open.len},}\\s*$`).exec(line);
     if (close) {
       if (SHELL_LANGS.has(open.lang)) {
-        blocks.push({ index: blocks.length + 1, line: open.line, lang: open.lang, script: open.body.join('\n') + '\n' });
+        const { note, error } = parseNotes(open.words);
+        blocks.push({ index: blocks.length + 1, line: open.line, lang: open.lang, script: open.body.join('\n') + '\n', note, error });
       }
       open = null;
     } else {
@@ -92,6 +119,7 @@ export function parseDocument(text) {
 export function findRefusals(blocks) {
   const out = [];
   for (const b of blocks) {
+    if (b.note?.kind === 'no-check') continue;
     b.script.split('\n').forEach((l, n) => {
       if (/^\s*#/.test(l)) return;
       // Quotes are dropped before matching, so `rm -rf "$HOME"` is seen as `rm -rf $HOME`.
@@ -137,25 +165,43 @@ export async function checkDocument(path, { root, timeoutS = DEFAULT_TIMEOUT_S, 
     log(`SKIP ${name} (no ${MARKER} marker)`);
     return { status: 'skipped', blocks: 0, messages: [] };
   }
+  const bad = blocks.filter((b) => b.error);
+  if (bad.length) {
+    const messages = bad.map((b) => `INVALID ${name} block ${b.index} line ${b.line}: ${b.error}`);
+    messages.forEach((m) => log(m));
+    log(`INVALID ${name}: nothing was run`);
+    return { status: 'failed', blocks: blocks.length, skipped: 0, messages };
+  }
   const refusals = findRefusals(blocks);
   if (refusals.length) {
     const messages = refusals.map((r) => `REFUSED ${name} block ${r.block} line ${r.line}: ${r.why}: ${r.text}`);
     messages.forEach((m) => log(m));
     log(`REFUSED ${name}: nothing was run`);
-    return { status: 'refused', blocks: blocks.length, messages };
+    return { status: 'refused', blocks: blocks.length, skipped: 0, messages };
   }
+  let skipped = 0;
   for (const b of blocks) {
+    if (b.note?.kind === 'no-check') {
+      skipped++;
+      log(`SKIP ${name} block ${b.index} line ${b.line} (no-check)`);
+      continue;
+    }
+    const expected = b.note?.kind === 'expect-exit' ? b.note.code : 0;
     const r = await runBlock(b.script, { cwd: root, env, timeoutMs: timeoutS * 1000 });
-    if (r.timedOut || r.code !== 0) {
-      const why = r.timedOut ? `timed out after ${timeoutS} s` : `exit ${r.code ?? r.signal}`;
+    if (r.timedOut || r.code !== expected) {
+      const why = r.timedOut
+        ? `timed out after ${timeoutS} s`
+        : b.note
+          ? `expected exit ${expected}, got ${r.code ?? r.signal}`
+          : `exit ${r.code ?? r.signal}`;
       const m = `FAIL ${name} block ${b.index} line ${b.line}: ${why}`;
       log(m);
       log(r.out.trimEnd());
-      return { status: 'failed', blocks: blocks.length, messages: [m] };
+      return { status: 'failed', blocks: blocks.length, skipped, messages: [m] };
     }
-    log(`PASS ${name} block ${b.index} line ${b.line}`);
+    log(b.note ? `PASS ${name} block ${b.index} line ${b.line} (expect-exit=${expected}, got ${expected})` : `PASS ${name} block ${b.index} line ${b.line}`);
   }
-  return { status: 'passed', blocks: blocks.length, messages: [] };
+  return { status: 'passed', blocks: blocks.length, skipped, messages: [] };
 }
 
 function discover(root) {
@@ -187,12 +233,14 @@ export async function main(argv) {
   const targets = files.length ? files : discover(root);
   let bad = 0;
   let ran = 0;
+  let skippedBlocks = 0;
   for (const t of targets) {
     const r = await checkDocument(t, { root, timeoutS, log: (m) => console.log(m) });
     if (r.status === 'failed' || r.status === 'refused') bad++;
     if (r.status === 'passed') ran++;
+    skippedBlocks += r.skipped ?? 0;
   }
-  console.log(`docs-check: ${bad ? 'FAIL' : 'PASS'} (${ran} documents run, ${bad} bad)`);
+  console.log(`docs-check: ${bad ? 'FAIL' : 'PASS'} (${ran} documents run, ${bad} bad, ${skippedBlocks} blocks skipped)`);
   return bad ? 1 : 0;
 }
 

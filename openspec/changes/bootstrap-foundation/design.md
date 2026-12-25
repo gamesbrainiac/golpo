@@ -60,6 +60,14 @@ The orchestrator is the lead Claude Code session. Loop: `make board-sync` → `b
 Thresholds 0.7 / 0.3 with the middle band reported as unsettled. Input is passed through gitleaks rules first; a hit aborts. Exit codes: 0 answered, 3 unsettled, 4 unavailable, 5 refused. Every request payload is written to `.jev/log/` (git-ignored) for audit. Live-API probing during development of the helper needs the owner's go-ahead and a budget.
 Alternative: let each agent reason over raw logs. Rejected: that is the largest avoidable token cost in agent loops.
 
+### D12. Documentation check and its fence notes
+`tools/docs-check/docs-check.mjs` (`make docs-check`, not part of `make check`) runs every fenced `sh`, `bash`, `shell` or `zsh` block of a document that carries `<!-- docs-check -->` on a line of its own, each as `bash -eu -o pipefail -c` from the repo root with a minimal environment and a timeout. Before any block of a document runs, every block is scanned for refused commands (sudo, adb, container engines, device or container make targets, git push, recursive removes of `/`, `~`, `$HOME`, `*`, network installers, system or global package installs); one hit refuses the whole document.
+Fence notes, owner decision of 2026-12-25: the words after the language on the opening fence line.
+- `sh expect-exit=N` (N a decimal 0 to 255, no sign, no leading zero): the block must exit with exactly N. Any other code, including 0, fails, naming document, block, line, expected and actual code; a timeout still fails. Refusals still apply to the block.
+- `sh no-check`: the block is shown but never run and never scanned. The output lists `SKIP <doc> block <n> line <l> (no-check)` and the summary line counts the skipped blocks, so a skipped block stays visible.
+- An unknown word, two notes on one fence, a repeated note or a malformed number fails the whole document before anything runs (a typo must not silently turn a check off). Notes on blocks of a language that is not run are ignored.
+Use `expect-exit` for a command shown failing on purpose (for example `make build-android` without a flavour, exit 2) and `no-check` for blocks that need a device, an emulator, a container engine or minutes of build time.
+
 ## Risks / Trade-offs
 
 - [Flutter in a rootless podman container is slow on macOS because of the VM file sharing] → `make check` is first-class on the host with the pinned toolchain; the CircleCI native Linux run is the CI truth and the container is the local fallback.

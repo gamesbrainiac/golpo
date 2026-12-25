@@ -1,3 +1,4 @@
+<!-- docs-check -->
 # Build flavours
 
 Golpo builds two flavours from one codebase and one set of sources: `store` and `open`. This page says what is true on
@@ -43,7 +44,7 @@ only a hand-typed `flutter build` without defines does, and on Android that also
 Every build names its flavour. Android builds need the Android SDK; nothing here installs onto a device except the
 `install-android-*` targets.
 
-```sh
+```sh no-check
 make build-android-store
 make build-android-open
 ```
@@ -51,13 +52,13 @@ make build-android-open
 Each builds the debug APK of that flavour with `--flavor` and the defines above, checks the APK and prints its path:
 `app/build/app/outputs/flutter-apk/app-store-debug.apk` and `app/build/app/outputs/flutter-apk/app-open-debug.apk`.
 
-```sh
+```sh no-check
 make build-android-host
 ```
 
 `build-android-host` is the host build check the task briefs use. It is the `store` flavour, not a third flavour.
 
-```sh
+```sh no-check
 make build-android-dev
 ```
 
@@ -77,7 +78,7 @@ The targets without a flavour (`build-android`, `build-ios`, `install-android`, 
 `container-build-android`) and any unknown flavour (`build-android-beta`) fail at once with exit status 2 and the list
 of valid flavours (`store, open`), and build nothing:
 
-```sh
+```sh expect-exit=2
 make build-android
 ```
 
@@ -88,7 +89,7 @@ The container builds (podman) follow the same pattern: `make container-build-and
 
 macOS with Xcode only. The build is an unsigned simulator debug build.
 
-```sh
+```sh no-check
 make build-ios-store
 ```
 
