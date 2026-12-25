@@ -623,6 +623,8 @@ agents:
   opn-119: { model: sonnet, role: builder }
   ply-315: { model: sonnet, role: builder }
   ref-730: { model: sonnet, role: builder }
+  opn-120: { model: sonnet, role: builder }
+  fnd-211: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17009,32 +17011,49 @@ Log:
 - 2026-12-25T05:27:48Z lead: added by lead
 
 ### OPN-120 Reword the store edition's Backup section sentence to neutral wording that names no other edition
-status: backlog
+status: doing
+agent: opn-120
+lease: 2026-12-25T07:07:15Z
 depends: OPN-115
 group: add-open-distribution
-updated: 2026-12-25T05:27:48Z
+updated: 2026-12-25T06:22:15Z
 
 Log:
 - 2026-12-25T05:27:48Z lead: added by lead
+- 2026-12-25T06:22:11Z opn-120: claimed
+- 2026-12-25T06:22:15Z opn-120: heartbeat
 
 ### PLY-315 Keep the play queue across restarts with a new schema version and migration; not part of backups
 status: doing
 agent: ply-315
-lease: 2026-12-25T06:35:56Z
+lease: 2026-12-25T07:15:39Z
 depends: PLY-311
 group: add-playback
-updated: 2026-12-25T05:50:56Z
+updated: 2026-12-25T06:30:39Z
 
 Log:
 - 2026-12-25T05:27:49Z lead: added by lead
 - 2026-12-25T05:50:52Z ply-315: claimed
 - 2026-12-25T05:50:56Z ply-315: heartbeat
+- 2026-12-25T06:30:39Z ply-315: heartbeat
 
 ### REF-730 Add a skill for agents writing a Golpo plugin, shipped in the SDK package and mirrored into the repository skills folders
-status: backlog
+status: doing
+agent: ref-730
+lease: 2026-12-25T07:21:53Z
 group: add-reference-plugins
-updated: 2026-12-25T05:53:57Z
+updated: 2026-12-25T06:36:53Z
 
 Log:
 - 2026-12-25T05:53:57Z lead: added by lead
+- 2026-12-25T06:32:48Z ref-730: claimed
+- 2026-12-25T06:36:53Z ref-730: heartbeat
+
+### FND-717 Find and fix the app test hang that timed out CircleCI check on fd5acad3, and make the gate name a stuck test and fail fast
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-25T06:39:08Z
+
+Log:
+- 2026-12-25T06:39:08Z lead: added by lead
 
