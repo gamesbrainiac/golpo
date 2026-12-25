@@ -230,6 +230,14 @@ else
   status=1
 fi
 
+# Flavour safety parity comparison rules (OPN-109): unit tests only; `make flavour-parity` runs the suites.
+if node --test "$REPO_ROOT/tools/flavour-parity/test/compare.test.mjs"; then
+  echo "flavour parity comparison (node --test): PASS"
+else
+  echo "flavour parity comparison (node --test): FAIL"
+  status=1
+fi
+
 # Dev container definition (FND-303): static checks, no podman needed.
 if sh "$REPO_ROOT/tools/container/test/containerfile_test.sh"; then
   echo "dev container definition: PASS"

@@ -85,11 +85,11 @@ In the open edition, About SHALL show where the app was installed from, when the
 - **THEN** About omits the installer line and still shows the update path
 
 ### Requirement: Safety behaviour is identical in both flavours
-The flavours SHALL NOT differ in the plugin sandbox and its limits, the permission and consent model, the capability-gated host API, the mandatory unverified-plugin warning (which cannot be switched off in either flavour), or the host-owned confirmation shown before any credit spend.
+The flavours SHALL NOT differ in the plugin sandbox and its limits, the capability-gated host API, consent for the plugins both can install (the bundled ones), or the host-owned confirmation before any credit spend. The store flavour SHALL lack the file, link, QR, repository and manifest-link install routes, so the unverified warning they lead to exists, mandatory, only in the open flavour. Parity SHALL be tested by running the safety tests with each flavour's defines through routes both share.
 
 #### Scenario: Unverified warning in the open edition
 - **WHEN** an unsigned plugin is installed in the open build
-- **THEN** the full unverified warning and risk tick are required, as in every flavour
+- **THEN** the full unverified warning and risk tick are required
 
 #### Scenario: Spending confirmation in both flavours
 - **WHEN** a plugin requests a credit spend in either flavour
@@ -97,7 +97,7 @@ The flavours SHALL NOT differ in the plugin sandbox and its limits, the permissi
 
 #### Scenario: Parity test
 - **WHEN** the safety scenarios run against both flavours
-- **THEN** each produces the same observable result in both
+- **THEN** each produces the same observable result in both, and the store build has none of the open-only install routes
 
 ### Requirement: Data is not shared between flavours
 Each flavour SHALL keep its own library, settings, plugins, plugin secrets and downloads in its own sandbox. Neither flavour SHALL read or write the other's data, and the app SHALL say so where backup and restore are explained.

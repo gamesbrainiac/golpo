@@ -112,6 +112,13 @@ plugin-fixtures: ## Regenerate the TEST ONLY plugin package fixtures and hostile
 bdd: ## Run all BDD suites (domain, widget, tooling) and write build/bdd/results.json
 	node tools/bdd/run.mjs
 
+# Flavour safety parity (add-open-distribution 1.9, OPN-109): the sandbox, host API, bundled-plugin consent and
+# spend-confirmation tests once with the store defines and once with the open defines; fails on any difference.
+# About 7 minutes; not part of make check (owner decision): the lead gate runs it.
+.PHONY: flavour-parity
+flavour-parity: ## Run the safety test set against the store and the open flavour and fail if the results differ
+	node tools/flavour-parity/parity.mjs $(ARGS)
+
 trace: ## Check spec scenarios have feature scenarios
 	node tools/trace/trace.mjs
 
