@@ -637,6 +637,7 @@ agents:
   txt-132: { model: sonnet, role: builder }
   ply-209: { model: sonnet, role: builder }
   srd-343: { model: sonnet, role: builder }
+  srd-329: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -3717,25 +3718,29 @@ Log:
 - 2026-12-10T03:02:52Z ply-208: done
 
 ### PLY-209 Document the background architecture and the manual device checklist in `docs/playback-device-checklist.md`
-status: doing
+status: done
 agent: ply-209
-lease: 2026-12-25T11:17:31Z
 depends: PLY-208
 group: add-playback
 priority: low
 tags: model:haiku, background playback
-updated: 2026-12-25T10:32:31Z
+updated: 2026-12-25T11:29:11Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.9. Model tier: haiku.
 
 Acceptance:
-- [ ] `make check` passes (file exists and each spec scenario that needs a device is listed)
-- [ ] `make check` passes
+- [x] `make check` passes (file exists and each spec scenario that needs a device is listed)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T10:23:24Z ply-209: claimed
 - 2026-12-25T10:23:49Z ply-209: heartbeat
 - 2026-12-25T10:32:31Z ply-209: heartbeat
+- 2026-12-25T10:57:18Z ply-209: heartbeat
+- 2026-12-25T11:29:09Z ply-209: checked acceptance item 1
+- 2026-12-25T11:29:10Z ply-209: checked acceptance item 2
+- 2026-12-25T11:29:10Z ply-209: device checklist: architecture, 139 numbered checks, staleness test in make check
+- 2026-12-25T11:29:11Z ply-209: done
 
 ### PLY-210 Add Gherkin scenarios to `features/playback-background/` for the Android media notification, iOS lock-screen controls, tap-to-open, configured intervals and permission-denied behaviour, with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -9642,17 +9647,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
-status: backlog
+status: doing
+agent: srd-329
+lease: 2026-12-25T11:43:38Z
 depends: SRD-326, SRD-320, SRD-321, SRD-318
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-25T10:58:38Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.29. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/notification_actions_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T10:58:34Z srd-329: claimed
+- 2026-12-25T10:58:38Z srd-329: heartbeat
 
 ### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
 status: backlog
@@ -17195,26 +17207,28 @@ Log:
 ### TXT-132 Make companion-text wording match the app: Unlinked texts location, size-limit unit, Text switch with a missing file, stale comments
 status: doing
 agent: txt-132
-lease: 2026-12-25T11:06:06Z
+lease: 2026-12-25T11:48:12Z
 depends: TXT-124
 group: add-companion-texts
-updated: 2026-12-25T10:21:06Z
+updated: 2026-12-25T11:03:12Z
 
 Log:
 - 2026-12-25T10:20:24Z lead: added by lead
 - 2026-12-25T10:21:03Z txt-132: claimed
 - 2026-12-25T10:21:06Z txt-132: heartbeat
+- 2026-12-25T11:03:12Z txt-132: heartbeat
 
 ### SRD-343 Write docs/downloads-device-checklist.md with every device-only downloads check, including the notification and the Android 15 time limit
 status: doing
 agent: srd-343
-lease: 2026-12-25T11:23:23Z
+lease: 2026-12-25T11:57:48Z
 depends: SRD-327
 group: add-search-and-downloads
-updated: 2026-12-25T10:38:23Z
+updated: 2026-12-25T11:12:48Z
 
 Log:
 - 2026-12-25T10:37:09Z lead: added by lead
 - 2026-12-25T10:37:42Z srd-343: claimed
 - 2026-12-25T10:38:23Z srd-343: heartbeat
+- 2026-12-25T11:12:48Z srd-343: heartbeat
 
