@@ -963,26 +963,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-210 Add `tools/docs-check/` that extracts and runs the fenced shell blocks of a document marked `<!-- docs-check -->` and expose it as `make docs-check`
-status: doing
+status: done
 agent: fnd-210
-lease: 2026-12-25T05:11:44Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, bdd harness and traceability
-updated: 2026-12-25T05:27:50Z
+updated: 2026-12-25T07:22:18Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.10. Model tier: haiku.
 
 Acceptance:
 - [x] `npm --prefix tools test -- docs-check` passes for a passing, failing and unmarked fixture document
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T04:26:27Z fnd-210: claimed
 - 2026-12-25T04:26:44Z fnd-210: heartbeat
 - 2026-12-25T05:27:50Z fnd-210: checked acceptance item 1
 - 2026-12-25T05:27:50Z fnd-210: Lead reviewed the code, closed two refusal gaps (quoted/braced HOME, full-path commands), set HOME to the fixture folder in tests, ran the unit tests (24 pass) on the owner's word; merged as 1876ef4c
+- 2026-12-25T07:22:06Z fnd-210: checked acceptance item 2
+- 2026-12-25T07:22:18Z fnd-210: done
 
 ### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
 status: backlog
