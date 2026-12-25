@@ -4067,17 +4067,24 @@ Log:
 - 2026-12-10T03:10:37Z ply-308: done
 
 ### PLY-309 Verify theming in light and dark and offline use with contrast checks
-status: backlog
+status: doing
+agent: ply-309
+lease: 2026-12-25T18:26:22Z
 depends: PLY-308, PLY-313, PLY-314
 group: add-playback
 priority: low
 tags: model:haiku, player ui
+updated: 2026-12-25T17:41:22Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.9. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags player-ui` passes (theme and offline scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T17:38:35Z ply-309: claimed
+- 2026-12-25T17:41:22Z ply-309: heartbeat
 
 ### PLY-310 Build the playback settings screen (skip intervals, smart rewind and step table, auto-play next, mixing with other audio, Android-only boost) in `app/lib/features/player/` with labels and 44 pt targets
 status: done
@@ -4430,12 +4437,12 @@ Log:
 ### PLY-411 Implement the iOS notification posted when the timer has paused playback, with tap to open the player, and the type-off and permission-denied behaviour
 status: doing
 agent: ply-411
-lease: 2026-12-25T18:13:19Z
+lease: 2026-12-25T18:24:00Z
 depends: PLY-409, PLY-407
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-25T17:28:19Z
+updated: 2026-12-25T17:39:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.11. Model tier: sonnet.
 
@@ -4445,6 +4452,7 @@ Acceptance:
 
 Log:
 - 2026-12-25T17:28:19Z ply-411: claimed
+- 2026-12-25T17:39:00Z ply-411: heartbeat
 
 ### PLY-412 Add accessibility labels for the countdown notification and its actions and the settings switch
 status: backlog
@@ -17427,15 +17435,60 @@ Log:
 - 2026-12-25T17:33:36Z srd-344: heartbeat
 
 ### REF-733 LibriVox: do not offer unfinished recordings for download, or say plainly why they fail
-status: doing
+status: done
 agent: ref-733
-lease: 2026-12-25T18:15:04Z
 group: add-reference-plugins
-updated: 2026-12-25T17:30:04Z
+updated: 2026-12-25T17:54:37Z
 
 Log:
 - 2026-12-25T16:47:46Z lead: added by lead
 - 2026-12-25T17:00:01Z ref-733: claimed
 - 2026-12-25T17:00:04Z ref-733: heartbeat
 - 2026-12-25T17:30:04Z ref-733: heartbeat
+- 2026-12-25T17:54:37Z ref-733: unfinished recordings left out of search, refused plainly
+- 2026-12-25T17:54:37Z ref-733: done
+
+### DBR-701 Design and spec: show a download that a debrid provider is still preparing in Downloads, with the provider name and its progress
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-25T17:54:45Z
+
+Log:
+- 2026-12-25T17:54:45Z lead: added by lead
+
+### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
+status: backlog
+depends: DBR-701
+group: add-librivox-debrid
+updated: 2026-12-25T17:54:46Z
+
+Log:
+- 2026-12-25T17:54:46Z lead: added by lead
+
+### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
+status: backlog
+depends: DBR-702
+group: add-librivox-debrid
+updated: 2026-12-25T17:54:46Z
+
+Log:
+- 2026-12-25T17:54:46Z lead: added by lead
+
+### DBR-704 Core and app: a preparing download appears in Downloads and on the book screen with provider and progress, survives leaving the screen and a restart, and can be cancelled
+status: backlog
+depends: DBR-702
+group: add-librivox-debrid
+updated: 2026-12-25T17:54:46Z
+
+Log:
+- 2026-12-25T17:54:46Z lead: added by lead
+
+### DBR-705 Scenarios green, docs and the tablet checklist for the preparing state
+status: backlog
+depends: DBR-703,DBR-704
+group: add-librivox-debrid
+updated: 2026-12-25T17:54:47Z
+
+Log:
+- 2026-12-25T17:54:47Z lead: added by lead
 
