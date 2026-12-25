@@ -67,6 +67,7 @@ List<String> _traversal(WidgetTester tester) => [
 
 const _readingOrder = [
   'Close player',
+  'Queue',
   'Dune',
   'Frank Herbert',
   'Chapter 1 of 2, Opening',
@@ -94,6 +95,7 @@ void main() {
       await ensurePlayerOpen(tester);
       final controls = <(Key, String)>[
         (playerCloseKey, 'Close player'),
+        (playerQueueKey, 'Queue'),
         (playerChapterButtonKey, 'Chapter 1 of 2, Opening'),
         (playerPreviousChapterKey, 'Previous chapter'),
         (playerSkipBackKey, 'Skip back 15 seconds'),
