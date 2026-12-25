@@ -22,19 +22,19 @@ void main() {
       await theUserOpensAbout(tester);
       await aboutShowsTheVersionAndTheBuildNumber(tester, 'Store edition');
       await aboutMentionsNoOpenDistributionChannel(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''About in the open edition''', (tester) async {
       await theOpenFlavourIsRunning(tester);
       await theUserOpensAbout(tester);
       await aboutShowsTheVersionAndTheBuildNumber(tester, 'Open edition');
       await aboutSaysPluginsCanBeInstalledFromLinks(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''About at large text''', (tester) async {
       await theOpenFlavourIsRunning(tester);
       await theSystemTextSizeIsPercent(tester, 200);
       await theUserOpensAbout(tester);
       await theAboutTextReflowsWithoutTruncation(tester);
       await everyAboutActionIsAtLeastPointsTall(tester, 44);
-    }, tags: ['wip']);
+    });
   });
 }
