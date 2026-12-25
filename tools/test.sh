@@ -356,6 +356,14 @@ else
   status=1
 fi
 
+# Toolchain doctor (FND-302): fake binaries on a temporary PATH, no real toolchain needed.
+if bash "$REPO_ROOT/tools/doctor/test/doctor_test.sh"; then
+  echo "toolchain doctor: PASS"
+else
+  echo "toolchain doctor: FAIL"
+  status=1
+fi
+
 # make build-ios-<flavour> (FND-308, OPN-103): fake flutter, uname and Xcode tools on PATH, no Xcode needed.
 if bash "$REPO_ROOT/tools/ios/test/build_ios_test.sh"; then
   echo "ios build script: PASS"

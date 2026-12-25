@@ -6,7 +6,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/toolchain.sh"
 cd "$REPO_ROOT"
 
-# Toolchain doctor (later task) runs here, before dependencies are resolved.
+# Toolchain doctor: read-only; a wrong or missing required tool stops setup here, before anything is resolved.
+bash "$SCRIPT_DIR/doctor/doctor.sh"
 echo "Using $(toolchain_label)"
 flutter_cmd pub get
 

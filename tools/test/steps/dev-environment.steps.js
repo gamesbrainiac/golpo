@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 // Steps of the dev-environment scenarios (FND-304). They run the real `make container-check`
@@ -226,4 +226,39 @@ Then('no {string} command is executed', function (command) {
   this.run('sh', ['tools/guardrails/no-docker.sh']);
   this.assertFailed();
   this.assertOutputContains('docker command');
+});
+
+// "Version mismatch" (FND-302): the real `make setup` against this repository, with only fake tools on
+// PATH (no fvm, a Flutter whose SDK folder says it is another version). The doctor is the first thing
+// setup runs and it fails the run, so nothing is fetched or installed. Fast proof of the doctor's
+// other cases: tools/doctor/test/doctor_test.sh.
+const pinnedFlutter = () => /"flutter"\s*:\s*"([^"]+)"/.exec(readFileSync(join(repo, '.fvmrc'), 'utf8'))[1];
+const pinnedNode = () => /^NODE_VERSION=(.+)$/m.exec(readFileSync(join(repo, 'tools/versions.env'), 'utf8'))[1].trim();
+
+When('"make setup" runs with a Flutter version different from the pinned one', function () {
+  const dir = mkdtempSync(join(tmpdir(), 'golpo-doctor-'));
+  this.doctorDir = dir;
+  this.wrongFlutter = '3.0.0';
+  mkdirSync(join(dir, 'bin'), { recursive: true });
+  mkdirSync(join(dir, 'flutter/bin/cache'), { recursive: true });
+  writeFileSync(join(dir, 'flutter/bin/flutter'), '#!/bin/sh\nexit 97\n', { mode: 0o755 });
+  writeFileSync(join(dir, 'flutter/bin/cache/flutter.version.json'), `{"frameworkVersion": "${this.wrongFlutter}", "dartSdkVersion": "2.19.0"}\n`);
+  symlinkSync(join(dir, 'flutter/bin/flutter'), join(dir, 'bin/flutter'));
+  writeFileSync(join(dir, 'bin/node'), `#!/bin/sh\necho v${pinnedNode()}\n`, { mode: 0o755 });
+  const r = spawnSync('make', ['setup'], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: { PATH: `${join(dir, 'bin')}:/usr/bin:/bin`, HOME: join(dir, 'home'), GOLPO_DOCTOR_TIMEOUT: '5' },
+  });
+  rmSync(dir, { recursive: true, force: true });
+  this.result = { code: r.status ?? -1, stdout: r.stdout ?? '', stderr: r.stderr ?? '' };
+});
+
+Then('it exits non-zero and prints the pinned version, the found version and how to switch', function () {
+  assert.notEqual(this.result.code, 0, 'make setup must fail on a Flutter version mismatch');
+  const out = this.result.stdout + this.result.stderr;
+  assert.match(out, new RegExp(`found ${this.wrongFlutter.replaceAll('.', '\\.')}, expected ${pinnedFlutter().replaceAll('.', '\\.')}`));
+  assert.match(out, /pinned in \.fvmrc/);
+  assert.match(out, /Fix: /);
+  assert.doesNotMatch(out, /Using flutter|Resolving dependencies/, 'setup went on past the doctor');
 });
