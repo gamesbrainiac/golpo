@@ -292,6 +292,14 @@ else
   status=1
 fi
 
+# Playback device checklist (add-playback 2.9): every @owner-run playback scenario has a check in docs/playback-device-checklist.md.
+if node --test "$REPO_ROOT/tools/guardrails/test/playback-device-checklist.test.mjs"; then
+  echo "playback device checklist (node --test): PASS"
+else
+  echo "playback device checklist (node --test): FAIL"
+  status=1
+fi
+
 # Dev container definition (FND-303): static checks, no podman needed.
 if sh "$REPO_ROOT/tools/container/test/containerfile_test.sh"; then
   echo "dev container definition: PASS"
