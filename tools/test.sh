@@ -222,6 +222,14 @@ else
   status=1
 fi
 
+# Release-build guardrail, no development trust (REF-415): planted-marker fixtures, no build.
+if node --test "$REPO_ROOT/tools/guardrails/test/no-dev-trust.test.mjs"; then
+  echo "no development trust in release artefacts (node --test): PASS"
+else
+  echo "no development trust in release artefacts (node --test): FAIL"
+  status=1
+fi
+
 # Dev container definition (FND-303): static checks, no podman needed.
 if sh "$REPO_ROOT/tools/container/test/containerfile_test.sh"; then
   echo "dev container definition: PASS"

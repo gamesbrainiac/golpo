@@ -326,3 +326,15 @@ target, script or CI job starts setting it. The development code contains the
 marker string `golpo-dev-hosts-enabled-d9-4f2c81` (`devHostsMarker`). The release
 guardrail checks that a release artefact does not contain it.
 
+The release guardrail is `tools/guardrails/no-dev-trust.sh` (task 4.15).
+`make guard-dev-trust` builds the release APK of both flavours and fails if
+either contains the marker, a development host name, the channel keys of the
+development path, the development CA (its subject name; with
+`tools/mock-store/pki/ca.pem` at hand also its DER bytes, base64 body and
+SHA-256 fingerprint), a debug network security configuration (`debug-overrides`,
+`golpo_dev_ca`, cleartext, any `networkSecurityConfig` in the manifest) or a
+debug kernel. `tools/guardrails/no-dev-trust.sh ARTEFACT...` scans other
+artefacts, such as an IPA or a `.app` (it also flags App Transport Security
+relaxations in an `Info.plist`). Its fixture test, run by `make check`, plants
+each marker and checks that the guardrail fails and names the file.
+

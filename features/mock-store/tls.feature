@@ -23,7 +23,6 @@ Feature: TLS and reachable development address
     When a development build opens the mock store's sign-in page on the emulator or simulator
     Then the page loads over TLS without a certificate warning
 
-  @wip @REF-415
   Scenario: Release build cannot reach it
     Given the mock store is running with its seed data
     When a release build's plugin fetches the mock store host name in the same environment

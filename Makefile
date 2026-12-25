@@ -128,6 +128,21 @@ bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gut
 	tools/bundle-plugins.sh $(PLUGINS)
 # --- TXT-412: Project Gutenberg release gate (end) ---
 
+# --- REF-415: release-build guardrail, no development trust (start) ---
+# add-reference-plugins design D9: builds the RELEASE APK of both flavours (no development define)
+# and fails if either holds the development CA, a development host name, the dev-hosts code path or
+# a debug network security config. The canary also builds the development APK of
+# `make build-android-dev` (the one sanctioned build with the development define) and requires the
+# guardrail to refuse it for the dev-hosts code path. Scan other artefacts (an IPA, a .app) with
+# tools/guardrails/no-dev-trust.sh ARTEFACT... The fixture self-test runs in make check.
+.PHONY: guard-dev-trust guard-dev-trust-canary
+guard-dev-trust: ## Build the store and open release APKs and fail if either holds development trust (minutes)
+	tools/guardrails/no-dev-trust.sh --build-android
+
+guard-dev-trust-canary: ## guard-dev-trust, plus the build-android-dev APK, which the guardrail must refuse (needs tools/mock-store/pki/ca.pem)
+	tools/guardrails/no-dev-trust.sh --build-android --canary
+# --- REF-415: release-build guardrail, no development trust (end) ---
+
 # --- mock store containers (REF-403, podman only) BEGIN ---
 .PHONY: mock-store-dns mock-store-dns-stop mock-store-emulator-up mock-store-emulator-down mock-store-node mock-store-node-stop mock-store-conformance mock-store-plugin mock-store-up mock-store-kube mock-store-down
 
