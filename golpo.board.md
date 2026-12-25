@@ -17416,11 +17416,10 @@ Log:
 - 2026-12-25T14:11:08Z lib-233: done
 
 ### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
-status: doing
+status: done
 agent: fnd-718
-lease: 2026-12-25T19:32:48Z
 group: bootstrap-foundation
-updated: 2026-12-25T18:47:48Z
+updated: 2026-12-25T19:38:42Z
 
 Log:
 - 2026-12-25T15:50:01Z lead: added by lead
@@ -17431,6 +17430,9 @@ Log:
 - 2026-12-25T17:58:18Z fnd-718: heartbeat
 - 2026-12-25T18:10:04Z fnd-718: heartbeat
 - 2026-12-25T18:47:48Z fnd-718: heartbeat
+- 2026-12-25T19:37:55Z fnd-718: heartbeat
+- 2026-12-25T19:38:42Z fnd-718: scaffold scrolls in short windows via ShortWindowScroll; gate green
+- 2026-12-25T19:38:42Z fnd-718: done
 
 ### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
 status: done
@@ -17475,10 +17477,10 @@ Log:
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
 status: doing
 agent: dbr-702
-lease: 2026-12-25T20:00:57Z
+lease: 2026-12-25T20:22:14Z
 depends: DBR-701
 group: add-librivox-debrid
-updated: 2026-12-25T19:15:57Z
+updated: 2026-12-25T19:37:14Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
@@ -17487,6 +17489,7 @@ Log:
 - 2026-12-25T19:00:43Z dbr-702: heartbeat
 - 2026-12-25T19:04:25Z dbr-702: heartbeat
 - 2026-12-25T19:15:57Z dbr-702: heartbeat
+- 2026-12-25T19:37:14Z dbr-702: heartbeat
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
 status: backlog
