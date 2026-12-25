@@ -2232,26 +2232,29 @@ Log:
 - 2026-12-25T10:21:59Z lib-114: done
 
 ### LIB-115 Document the schema, migration authoring and backup format in `docs/library-persistence.md`
-status: doing
+status: done
 agent: lib-115
-lease: 2026-12-25T13:30:30Z
 depends: LIB-112
 group: add-library
 priority: low
 tags: model:haiku, library persistence
-updated: 2026-12-25T12:45:30Z
+updated: 2026-12-25T13:14:52Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.15. Model tier: haiku.
 
 Acceptance:
-- [ ] `make check` passes (docs link check passes in `make check`)
-- [ ] `make check` passes
+- [x] `make check` passes (docs link check passes in `make check`)
+- [x] `make check` passes
 
 Log:
 - 2026-12-15T22:40:52Z lib-plan: Changed by owner decision 2026-12-15: document schema v2 (linked parts, linked_grants, m0002_linked_files) and the backup's linked-part fields (design L4)
 - 2026-12-25T12:08:13Z lib-115: claimed
 - 2026-12-25T12:08:32Z lib-115: heartbeat
 - 2026-12-25T12:45:30Z lib-115: heartbeat
+- 2026-12-25T13:14:51Z lib-115: checked acceptance item 1
+- 2026-12-25T13:14:51Z lib-115: checked acceptance item 2
+- 2026-12-25T13:14:52Z lib-115: docs/library-persistence.md written; gate green
+- 2026-12-25T13:14:52Z lib-115: done
 
 ### LIB-116 Write `features/library-persistence/*.feature` for the requirements from "Recover from missing files" to "Library scales to large collections" (tagged @library-persistence, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
