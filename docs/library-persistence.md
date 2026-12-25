@@ -425,9 +425,7 @@ than 65,535 entries use zip64.
 - **Linked parts in a backup** (spec, "Linked books are exported by reference"): the spec says each part's
   content hash; the code writes the book's `contentHash` and each part's size, not a hash per part.
 - **Manifest `schemaVersion`** is written and read but never used.
-- **`Books/` and `Covers/` excluded from platform backup** (decision 16, spec "Audio excluded from platform
-  backup"): not built yet. `app/android/app/src/main/res/xml/backup_rules.xml` excludes only the secure
-  storage files, and the scenario is still `@wip @LIB-119`.
+- **`Books/` and `Covers/` excluded from platform backup** (decision 16): built in LIB-119, and the same rule also leaves out `Texts/`, `Downloads/` and `PendingDelete/` (see [platform-config.md](platform-config.md), "Device backups"). Not observable without a device.
 - **Tests per migration use the v1 fixture**: the README asks for a fixture of version N-1; the tests build
   version N-1 from the one v1 fixture. `db/README.md` also lists only the fixture route.
 - **Settings in a backup** include `library.watchedFolderTreeUri`, a device-specific document tree address

@@ -4,18 +4,31 @@
      else is still backed up and transferred. Plugin secure storage
      (flutter_secure_storage, PLG-307) is excluded from both cloud backup and
      device-to-device transfer. Keep in sync with backup_rules.xml; see
-     docs/platform-config.md. -->
+     docs/platform-config.md. Audio, covers, companion texts, downloads and
+     delete markers (files/ domain, task LIB-119) are excluded from both: a
+     transferred database would point at them either way, the same as after a
+     library backup export, which never carries audio. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
         <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
         <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml"/>
         <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:FlutterSecureStorage.xml"/>
+        <exclude domain="file" path="Books"/>
+        <exclude domain="file" path="Covers"/>
+        <exclude domain="file" path="Texts"/>
+        <exclude domain="file" path="Downloads"/>
+        <exclude domain="file" path="PendingDelete"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="FlutterSecureStorage.xml"/>
         <exclude domain="sharedpref" path="FlutterSecureKeyStorage.xml"/>
         <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml"/>
         <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:FlutterSecureStorage.xml"/>
+        <exclude domain="file" path="Books"/>
+        <exclude domain="file" path="Covers"/>
+        <exclude domain="file" path="Texts"/>
+        <exclude domain="file" path="Downloads"/>
+        <exclude domain="file" path="PendingDelete"/>
     </device-transfer>
 </data-extraction-rules>

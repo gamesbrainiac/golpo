@@ -13,6 +13,6 @@ void main() {
     testWidgets('''Audio excluded from platform backup''', (tester) async {
       await thePlatformMakesAnAutomaticCloudBackupOfTheApp(tester);
       await theAudioAndCoverStorageDirectoriesAreExcludedFromIt(tester);
-    }, tags: ['wip']);
+    });
   });
 }

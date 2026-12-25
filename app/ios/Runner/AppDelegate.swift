@@ -43,6 +43,9 @@ import WebKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoFreeSpace") {
       FreeSpace.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoBackupExclusion") {
+      BackupExclusion.register(messenger: registrar.messenger())
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoDownloads") {
       DownloadsChannel.register(messenger: registrar.messenger())
     }
@@ -221,5 +224,59 @@ enum FreeSpace {
     } catch {
       return FlutterError(code: "other", message: error.localizedDescription, details: nil)
     }
+  }
+}
+
+/// Keeps the audio, cover, text and download directories out of iCloud and
+/// device backups (add-library design decision 16, task 1.19). Channel
+/// `me.nafiulis.golpo/backup_exclusion`:
+///
+/// - `exclude` (`paths`: absolute directory paths): for each path inside the
+///   app's own container, creates the directory when it is missing and sets
+///   `isExcludedFromBackup` on it; answers the number of directories flagged.
+///   A path outside the container is the error `outside`; a failure is the
+///   error `other`. Idempotent: the app calls it at every start, because the
+///   flag is lost when a directory is deleted and recreated.
+///
+/// iOS has no Info.plist key for this: the flag is a per-URL resource value.
+/// Written without a device or Xcode to hand: not yet run on iOS.
+enum BackupExclusion {
+  static func register(messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(
+      name: "me.nafiulis.golpo/backup_exclusion", binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "exclude" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let args = call.arguments as? [String: Any]
+      guard let paths = args?["paths"] as? [String] else {
+        result(FlutterError(code: "other", message: "paths missing", details: nil))
+        return
+      }
+      result(exclude(paths))
+    }
+  }
+
+  static func exclude(_ paths: [String]) -> Any {
+    let home = URL(fileURLWithPath: NSHomeDirectory()).resolvingSymlinksInPath().path
+    var done = 0
+    for path in paths {
+      var url = URL(fileURLWithPath: path)
+      let resolved = url.resolvingSymlinksInPath().path
+      if !(resolved == home || resolved.hasPrefix(home + "/")) {
+        return FlutterError(code: "outside", message: "Not inside the app's storage", details: nil)
+      }
+      do {
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
+        done += 1
+      } catch {
+        return FlutterError(code: "other", message: error.localizedDescription, details: nil)
+      }
+    }
+    return NSNumber(value: done)
   }
 }

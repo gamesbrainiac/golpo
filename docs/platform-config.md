@@ -62,9 +62,33 @@ No manifest change and no permission. The activity stays `singleTop`, which is w
 |---|---|---|---|
 | iOS | Keychain, generic passwords, service `me.nafiulis.golpo.secure-storage` | `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`, `kSecAttrSynchronizable` false | Readable by background plugin work after the first unlock; never synced to iCloud Keychain; never restored to another device |
 | Android | `shared_prefs/FlutterSecureStorage.xml` (AES-GCM values), `FlutterSecureKeyStorage.xml` (the AES key wrapped by a non-exportable Android Keystore RSA key), `FlutterSecureStorageConfiguration*.xml` | `resetOnError: false`, default file names, no biometrics | The package default would delete every stored item after one error |
-| Android manifest | `<application android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules">` | Both files exclude the four files above (Auto Backup on Android 11 and lower; cloud backup and device-to-device transfer on 12 and higher). Only excludes are listed, so all other app data is backed up as before (audio and covers are task LIB-119) | Values never leave the device; a restored wrapped key could not be unwrapped on new hardware anyway |
+| Android manifest | `<application android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules">` | Both files exclude the four files above (Auto Backup on Android 11 and lower; cloud backup and device-to-device transfer on 12 and higher). Only excludes are listed, so all other app data is backed up (the database, settings and plugin bundles; see "Device backups" below) | Values never leave the device; a restored wrapped key could not be unwrapped on new hardware anyway |
 
 Asserted by `app/test/platform/config_assertions_test.dart` (backup rules) and `app/test/platform/secure_storage/flutter_secure_key_value_store_test.dart` (options). Not observable without a device: that the keychain items really carry the accessibility class and are absent after restoring a backup to another device, that `adb shell bmgr backupnow` and a device-to-device transfer leave the `FlutterSecureStorage*.xml` files out, and how the keychain behaves before the first unlock after a restart (expected: `rate-limited` reason `secure-storage-locked`).
+
+## Device backups: what is left out (LIB-119)
+
+Design decision 16 of `add-library`: audio and covers are not carried by the platforms' own backups. Auto Backup has a 25 MB quota and one big library would fail the whole backup with the small important data in it. The same rule covers the other large or re-obtainable directories. All are under the storage root (`path_provider` application support: Android `files/`, iOS `Library/Application Support/`). The names come from `backupExcludedDirectories` (`app/lib/platform/storage/backup_exclusion.dart`), built from `ImportLayout`, `TextIngestLayout`, `downloadsDirectoryName` and `LibraryDeleter`.
+
+| Directory | Holds | Android domain | iOS directory | Left out? |
+|---|---|---|---|---|
+| `Books/` | copied audio | `file` | Application Support | yes |
+| `Covers/` | cover images | `file` | Application Support | yes |
+| `Texts/` | companion text originals and chapter cache | `file` | Application Support | yes |
+| `Downloads/` | partial (`.part`) and staged files of both engines | `file` | Application Support | yes |
+| `PendingDelete/` | markers of books whose files are still to be removed | `file` | Application Support | yes |
+| `golpo_library.sqlite` (and `-wal`, `-shm`) | the library database, settings, positions, plugin install records | `file` | Application Support | no (about 5 MB for 5,000 books) |
+| `plugins/` | installed plugin bundles (the install rows are in the database, which would disagree with a restore that lacked the files) | `file` | Application Support | no (small) |
+| `media/` | default artwork, redrawn when missing | `file` | Application Support | no (tiny) |
+| `GolpoTransfer/journal.json` (iOS), `golpo-transfer-requests/` (Android) | download engine state | `no_backup` on Android | Application Support | no (small; Android never backs it up) |
+| `golpo-share/` | share-sheet temp files | `cache` | `tmp` | never backed up by the platform |
+| watched folder | the user's own files | iOS: `Documents`; Android: a folder the user picked | | not touched (the user's files) |
+
+- **Android.** `backup_rules.xml` (Auto Backup, 11 and lower) and both sections (`cloud-backup`, `device-transfer`) of `data_extraction_rules.xml` carry the same `<exclude domain="file" path="...">` lines, beside the secure-storage ones. Both flavours use these files (no flavour has its own `res/xml`). Device-to-device transfer leaves the audio out too: the design is silent, the database would point at missing files either way, and the library's own backup export never carries audio.
+- **iOS.** There is no Info.plist key. `AppStorageRoot.resolve()` calls the channel `me.nafiulis.golpo/backup_exclusion` (`exclude`, Swift `BackupExclusion` in `AppDelegate.swift`) at every start; it creates each directory when missing and sets `isExcludedFromBackup`. The flag is lost when a directory is deleted and recreated, so it is applied at every launch, not only once. No code deletes these top-level directories today.
+- **Not covered.** iOS excludes only the directories that exist at start or are created by the call; the zip and text staging directories (`.golpo-zip-staging`, `.golpo-text-staging`) are transient and not flagged, on Android they are inside no excluded path either. Moving data is out of scope.
+
+Asserted by `app/test/platform/backup_exclusion_test.dart` (both XML files, every section, the names against the Dart constants, and the iOS channel with a fake). Not observable without a device: that `bmgr` really leaves the paths out and that `isExcludedFromBackup` is set on the real directories (owner checks: `adb shell bmgr backupnow me.nafiulis.golpo` and `adb shell dumpsys backup` for Android; for iOS, check the Settings > iCloud > Manage Storage backup size, or read the resource value in a debug build).
 
 iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens.
 
