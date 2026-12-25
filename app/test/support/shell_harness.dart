@@ -47,7 +47,8 @@ const testAppInfo = AppInfo(version: '1.2.3', buildNumber: '45');
 /// Pumps the real app root, starting at [location], and waits for it to settle.
 /// The app version is [appInfo] (the fixed [testAppInfo] by default). The
 /// in-memory test library is under the app; [database] replaces the override
-/// of the database provider, [connectivity] replaces the quiet Wi-Fi source
+/// of the database provider, [connectivity] replaces the quiet Wi-Fi source,
+/// [externalLinks] the launcher that opens nothing
 /// (airplane mode, say), [storagePath] puts the storage root in a real
 /// directory and [overrides] come after the library's.
 Future<void> pumpGolpoApp(
@@ -59,6 +60,7 @@ Future<void> pumpGolpoApp(
   String? storagePath,
   bool settle = true,
   Override? connectivity,
+  Override? externalLinks,
 }) async {
   recordedLibraryOffset = null;
   systemPops = [];
@@ -88,7 +90,7 @@ Future<void> pumpGolpoApp(
             (deviceOffline
                 ? offlineConnectivityOverride()
                 : quietConnectivityOverride()),
-        quietExternalLinkLauncherOverride(),
+        externalLinks ?? quietExternalLinkLauncherOverride(),
         ...libraryOverrides(database: database, storagePath: storagePath),
         ...overrides,
       ],
