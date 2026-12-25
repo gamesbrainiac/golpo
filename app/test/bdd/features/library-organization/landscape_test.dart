@@ -26,13 +26,13 @@ void main() {
       await theDeviceIsRotatedTo(tester, 'landscape');
       await theListUsesColumnsBesideTheNavigationRail(tester);
       await theSelectionAndScrollPositionAreKept(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Dialogs in landscape''', (tester) async {
       await theDeviceIsRotatedTo(tester, 'landscape');
       await theSystemTextScaleIs(tester, 200);
       await theDuplicateDialogOpens(tester);
       await theDialogContentScrolls(tester);
       await theDialogButtonsStayReachable(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1091 # sourced via SCRIPT_DIR, resolved at runtime
 source "$SCRIPT_DIR/lib/toolchain.sh"
 cd "$REPO_ROOT"
+ensure_dart_packages
 
 case "${1:-}" in
   "")

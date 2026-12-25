@@ -660,6 +660,19 @@ agents:
   opn-209: { model: sonnet, role: builder }
   ply-412: { model: haiku, role: builder }
   dbr-705: { model: sonnet, role: builder }
+  lib-215: { model: sonnet, role: builder }
+  ply-309: { model: sonnet, role: builder }
+  srd-301: { model: sonnet, role: builder }
+  txt-326: { model: sonnet, role: builder }
+  fnd-715: { model: sonnet, role: builder }
+  dbr-703: { model: sonnet, role: builder }
+  fnd-209: { model: sonnet, role: builder }
+  fnd-501: { model: sonnet, role: builder }
+  opn-304: { model: sonnet, role: builder }
+  opn-402: { model: sonnet, role: builder }
+  ref-735: { model: sonnet, role: builder }
+  txt-219: { model: sonnet, role: builder }
+  lib-319: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -983,17 +996,27 @@ Log:
 - 2026-12-09T18:13:46Z fnd-208: done
 
 ### FND-209 Document the BDD workflow in `docs/bdd.md`: tags (`@wip`, `@host`, `@owner-run`, layers), writing steps, traceability failures
-status: backlog
+status: done
+agent: fnd-209
 depends: FND-208, FND-210
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, bdd harness and traceability
+updated: 2026-12-25T22:14:22Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.9. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` runs every fenced command of the document
-- [ ] `make check` passes
+- [x] `make docs-check` runs every fenced command of the document
+- [x] `make check` passes
+
+Log:
+- 2026-12-25T22:14:02Z fnd-209: claimed
+- 2026-12-25T22:14:02Z fnd-209: checked acceptance item 1
+- 2026-12-25T22:14:02Z fnd-209: claimed
+- 2026-12-25T22:14:02Z fnd-209: checked acceptance item 2
+- 2026-12-25T22:14:03Z fnd-209: claimed
+- 2026-12-25T22:14:22Z fnd-209: done
 
 ### FND-210 Add `tools/docs-check/` that extracts and runs the fenced shell blocks of a document marked `<!-- docs-check -->` and expose it as `make docs-check`
 status: done
@@ -1019,17 +1042,24 @@ Log:
 - 2026-12-25T07:22:18Z fnd-210: done
 
 ### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
-status: backlog
+status: doing
+agent: fnd-301
+lease: 2026-12-25T23:08:42Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-25T22:23:42Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports dev-environment fully covered or deferred
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T22:18:54Z fnd-301: claimed
+- 2026-12-25T22:23:42Z fnd-301: heartbeat
 
 ### FND-302 Implement the toolchain doctor in `tools/doctor/` and call it from `make setup`
 status: backlog
@@ -15335,17 +15365,24 @@ Log:
 - 2026-12-25T06:20:52Z opn-303: done
 
 ### OPN-304 Implement the source generator in `tools/release/altstore.mjs` that adds a version entry with size, date, URL, minimum iOS, notes, permission and entitlement descriptions, preserves history and removes a withdrawn version
-status: backlog
+status: doing
+agent: opn-304
+lease: 2026-12-25T23:01:58Z
 depends: OPN-303
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-25T22:16:58Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- altstore passes for first release, new release, withdrawal and a missing required field
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T22:16:36Z opn-304: claimed
+- 2026-12-25T22:16:58Z opn-304: heartbeat
 
 ### OPN-305 Add source validation and consistency checks (schema validation, size equals asset size, URL resolves to an asset, IPA hash listed in `SHA256SUMS`) as `make release-check-source`
 status: backlog

@@ -1,0 +1,35 @@
+{
+  "id": "org.example.prepared",
+  "name": "Example Prepared Source",
+  "version": "0.1.0",
+  "author": {
+    "name": "Your Name"
+  },
+  "description": "The sample manifest of the source guide: a source plugin that sends a download to a service that prepares the files first.",
+  "apiVersion": "1.2",
+  "capabilities": [
+    "source"
+  ],
+  "permissions": {
+    "network": [
+      "api.example.org"
+    ],
+    "secureStorage": false
+  },
+  "settings": [
+    {
+      "key": "route",
+      "label": "Download from",
+      "type": "enum",
+      "default": "direct",
+      "options": [
+        { "value": "direct", "label": "Example Library" },
+        { "value": "service", "label": "Example Service" }
+      ]
+    }
+  ],
+  "bundle": {
+    "file": "plugin.js",
+    "sha256": ""
+  }
+}

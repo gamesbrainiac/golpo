@@ -40,3 +40,13 @@ flutter_cmd() {
 dart_cmd() {
   _toolchain_run dart "$@"
 }
+
+# Fetches the Dart packages when this checkout has no package settings yet.
+# Without them Dart searches the parent directories, so a fresh worktree inside
+# another checkout is silently analysed and tested against THAT checkout's code.
+ensure_dart_packages() {
+  if [[ ! -f "$REPO_ROOT/.dart_tool/package_config.json" ]]; then
+    echo "fetching Dart packages (this checkout has no .dart_tool/package_config.json)"
+    flutter_cmd pub get
+  fi
+}

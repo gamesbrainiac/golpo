@@ -9,6 +9,7 @@ source "$SCRIPT_DIR/lib/plugin-sdk.sh"
 # shellcheck disable=SC1091 # sourced via SCRIPT_DIR, resolved at runtime
 source "$SCRIPT_DIR/lib/mock-store.sh"
 cd "$REPO_ROOT"
+ensure_dart_packages
 
 status=0
 
@@ -397,6 +398,14 @@ if node --test "$REPO_ROOT/tools/docs-check/test/docs-check.test.mjs"; then
   echo "docs-check (node --test): PASS"
 else
   echo "docs-check (node --test): FAIL"
+  status=1
+fi
+
+# Short gate for documentation-only changes (make check-docs): it must refuse every other change.
+if node --test "$REPO_ROOT/tools/check-docs/test/check-docs.test.mjs"; then
+  echo "check-docs (node --test): PASS"
+else
+  echo "check-docs (node --test): FAIL"
   status=1
 fi
 

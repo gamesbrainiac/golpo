@@ -1,7 +1,7 @@
 // Static test of .circleci/config.yml (task FND-714). No network, no CircleCI account: it parses the
 // file and checks the owner decisions of 2026-12-23 (CircleCI runs `make check` on every push in
 // CircleCI's own container; podman is for local runs only). When the `circleci` CLI is installed it
-// also runs `circleci config validate`; otherwise that test is skipped. `yaml` comes from
+// and GOLPO_CIRCLECI_VALIDATE=1, also runs `circleci config validate`; otherwise that test is skipped. `yaml` comes from
 // tools/node_modules (a dependency of an existing package).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -70,7 +70,13 @@ test('no podman, no docker command, no contexts, no secrets, no registry login',
   assert.doesNotMatch(body, /\bauth\s*:|registry login/i);
 });
 
-test('circleci config validate (only when the CLI is installed)', (t) => {
+// The CLI sends the file to CircleCI's service, so its answer depends on the network and the account,
+// not on this repository: it runs only when asked for, for example after editing the config.
+test('circleci config validate (only with GOLPO_CIRCLECI_VALIDATE=1 and the CLI installed)', (t) => {
+  if (process.env.GOLPO_CIRCLECI_VALIDATE !== '1') {
+    t.skip('asks the CircleCI service: set GOLPO_CIRCLECI_VALIDATE=1 to run it');
+    return;
+  }
   // CircleCI's own containers put a different program named `circleci` (the job agent) on PATH,
   // which has no `config` command: probe for the command itself, not just the name.
   const probe = spawnSync('circleci', ['config', 'validate', '--help'], { encoding: 'utf8' });

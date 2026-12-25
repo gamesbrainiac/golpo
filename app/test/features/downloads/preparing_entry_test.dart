@@ -208,6 +208,21 @@ void main() {
       expect(find.text('Waiting less than a minute'), findsOneWidget);
       expect(find.text('Waiting 12 min'), findsOneWidget);
     });
+
+    testWidgets('the time waited keeps counting while offline, with no poll', (
+      tester,
+    ) async {
+      final s = downloadsScenario;
+      await _open(tester, [
+        _item(s, title: 'Offline', waited: const Duration(seconds: 50)),
+      ], offline: true);
+      expect(find.text('Waiting less than a minute'), findsOneWidget);
+      // Nothing about the entry changes: only the clock moves.
+      s.clock.advance(const Duration(minutes: 3));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Waiting 3 min'), findsOneWidget);
+      expect(find.text('Waiting less than a minute'), findsNothing);
+    });
   });
 
   group('Cancel', () {

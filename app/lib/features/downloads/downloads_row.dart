@@ -58,12 +58,29 @@ class DownloadRowTile extends ConsumerWidget {
     final offline =
         entry.state == DownloadEntryState.preparing &&
         (ref.watch(preparingOfflineProvider).value ?? false);
+    // The time waited keeps counting between two changes of the queue.
+    final waited = entry.state == DownloadEntryState.preparing
+        ? ref
+                  .watch(
+                    preparingWaitedProvider((
+                      clock: ref.watch(downloadsClockProvider),
+                      since: entry.enqueuedAt,
+                    )),
+                  )
+                  .value ??
+              item.waited
+        : item.waited;
     final sourceName = DownloadsText.clip(item.sourceName ?? entry.pluginId);
     // A text names its format and size (or that the size is unknown).
     final source = item.isText
         ? '$sourceName, ${DownloadsText.textDetail(item.textFormatLabel, item.totalBytes)}'
         : sourceName;
-    final info = _Info(row: row, title: title, offline: offline);
+    final info = _Info(
+      row: row,
+      title: title,
+      offline: offline,
+      waited: waited,
+    );
     return Padding(
       key: downloadRowKey(entry.id),
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -136,13 +153,21 @@ class DownloadRowTile extends ConsumerWidget {
 
 /// The words and the spoken sentence of a row.
 class _Info {
-  _Info({required this.row, required this.title, this.offline = false});
+  _Info({
+    required this.row,
+    required this.title,
+    required this.waited,
+    this.offline = false,
+  });
 
   final DownloadListRow row;
   final String title;
 
   /// The device has no network (a preparing download says so).
   final bool offline;
+
+  /// How long a preparing download has waited, now.
+  final Duration waited;
 
   String get _pluginName =>
       DownloadsText.clip(item.sourceName ?? item.entry.pluginId);
@@ -190,7 +215,7 @@ class _Info {
       return preparingSpoken(
         pluginName: _pluginName,
         detail: item.preparingDetail,
-        waited: item.waited,
+        waited: waited,
         offline: offline,
       );
     }
@@ -240,7 +265,7 @@ class _Info {
           id: item.id,
           pluginName: _pluginName,
           detail: item.preparingDetail,
-          waited: item.waited,
+          waited: waited,
           offline: offline,
         ),
       if (state == DownloadEntryState.needsAttention)

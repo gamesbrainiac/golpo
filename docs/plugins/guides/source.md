@@ -115,12 +115,36 @@ List every download host in `permissions.network`, because the host refuses a fi
 
 Some sources must prepare the files first. A download service may need minutes to fetch a title. The sandbox has no timers, so do not wait inside `getDownload`. Throw `rate-limited` with `retryAfterSeconds` and return.
 
-The app shows "Preparing download" and calls `getDownload` again by itself:
+The app shows "Preparing download" in the Downloads tab and on the book screen, and calls `getDownload` again by itself:
 
 - The wait before each call is `retryAfterSeconds`, held between 10 and 120 seconds.
-- The app stops after 30 minutes. It then shows "This is taking longer than usual" with "Try again" and "Plugin settings".
-- The app keeps nothing across a restart. Store the id of the prepared item in `host.storage` so that a new tap continues where the last one stopped. That id is not a secret.
-- The user can cancel while the app shows "Preparing download".
+- The app stops after 30 minutes. It then shows "This is taking longer than usual" with "Try again", "Plugin settings" and "Remove".
+- The app keeps the waiting download across a restart and asks again once when it opens. The plugin must not start a second transfer then. Store the id of the prepared item in `host.storage`, so that the next call only reads its status. That id is not a secret.
+- The user can cancel while the app shows "Preparing download". The app then makes no more calls and removes its entry. It does not delete anything at the source.
+- The app polls only while it runs. When the process is gone, the source keeps preparing and the app catches up when it opens.
+
+### Telling the user where the files are
+
+Since API 1.2 a `rate-limited` error of `getDownload` may carry a `preparing` detail. The app then shows lines such as "Sent to Example Service. Preparing: 42%" under "Preparing download". The detail is optional. Without it the app shows "{plugin} is preparing this download."
+
+```ts typecheck manifest=../examples/preparing/manifest.json
+export async function getDownload(): Promise<never> {
+  throw host.PluginError('rate-limited', 'The service is still fetching the files', {
+    retryAfterSeconds: 30,
+    preparing: { provider: 'Example Service', progress: 0.42, stage: 'fetching' },
+  });
+}
+```
+
+Every member is optional and advisory. The host keeps a member only when it passes its rule. A member that fails is dropped without an error, a fault or a strike, and the rest of the detail stays.
+
+| Member | The host keeps it when | Why |
+| --- | --- | --- |
+| `provider` | After trimming it has at most 40 characters of one line, with no control, bidi or zero-width character. The secret redaction leaves it unchanged. It equals, character for character, the `label` of an option of one of your own `enum` settings. | The listener has already seen that label in Plugin settings. A plugin cannot show free text such as a phone number as host text. |
+| `progress` | It is a finite number from 0 to 1. | The app shows `floor(progress × 100)` percent, never above 99 while it is preparing. NaN, negative values and values above 1 mean unknown. The host does not clamp them. |
+| `stage` | It is `queued`, `fetching` or `finalising`. | The three words choose a fixed sentence when there is no progress, such as "Waiting in its queue." or "Almost ready." |
+
+The host honours the detail only on a `getDownload` answer of `rate-limited` that also has `retryAfterSeconds`. It ignores it on every other code and entry point, and drops it for a plugin that declares an API version before 1.2. The detail never reaches a notification or a log, and the app shows it only inside its own sentences, as plain text. The plugin's message is never shown. Never put a key or a link in it.
 
 A plugin without the `account` capability cannot send the user to a sign-in page. When `getDownload` throws `auth-required` or `not-entitled`, the host offers "Plugin settings" and, for `not-entitled`, "Try again". "Plugin settings" opens the plugin's own screen, where the user can change a setting or a key.
 

@@ -42,6 +42,7 @@ Then read only the files and line ranges the answer names. The index does not se
 - A feature description line must not start with Given/When/Then/And/But (it would parse as a step).
 
 ## Finishing
+- Documentation-only change (README.md and Markdown under `docs/`, nothing else): `make check-docs` exit 0 replaces `make check`. It refuses any other change.
 - Verify: the task's own verify command, `make check` exit 0, `bash tools/bdd/sync-features.sh --check` exit 0, and for app changes `cd app && fvm flutter test` twice and `make build-android-host`. `git status --short` shows only intended files.
 - Commit your work FIRST, then `git merge main` and re-verify. Never squash, amend, rebase or `git reset` after merging main: a squash made after a merge has reverted other tasks' work when cherry-picked. If the merge needed fixes, add them as a second commit and name both hashes in your report.
 - Before reporting, run `git show --stat <your commit>` and confirm it lists only files you meant to change, with no deletions of other tasks' files and no `golpo.board.md`.
