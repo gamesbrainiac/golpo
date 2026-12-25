@@ -2318,25 +2318,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### LIB-119 Exclude the audio and cover directories from iOS iCloud backup and Android auto backup in `app/ios/` and `app/android/`
-status: doing
+status: done
 agent: lib-119
-lease: 2026-12-25T14:36:09Z
 depends: LIB-103
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T13:51:09Z
+updated: 2026-12-25T14:13:13Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.19. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/backup_exclusion_test.dart` passes (plist and manifest or extraction-rules assertions)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/backup_exclusion_test.dart` passes (plist and manifest or extraction-rules assertions)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T13:16:27Z lib-119: claimed
 - 2026-12-25T13:16:32Z lib-119: heartbeat
 - 2026-12-25T13:51:09Z lib-119: heartbeat
+- 2026-12-25T14:13:12Z lib-119: checked acceptance item 1
+- 2026-12-25T14:13:12Z lib-119: checked acceptance item 2
+- 2026-12-25T14:13:13Z lib-119: device-backup exclusions done, gate green
+- 2026-12-25T14:13:13Z lib-119: done
 
 ### LIB-201 Write `features/library-import/*.feature` for the requirements from "Import audio files with the system file picker" to "Import zip archives" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -17296,16 +17299,17 @@ Log:
 - 2026-12-25T11:39:50Z srd-343: done
 
 ### LIB-233 Keep the watched-folder address out of backups, run the export free-space check, and test that each schema version has its snapshot
-status: doing
+status: done
 agent: lib-233
-lease: 2026-12-25T14:35:43Z
 depends: LIB-115
 group: add-library
-updated: 2026-12-25T13:50:43Z
+updated: 2026-12-25T14:11:08Z
 
 Log:
 - 2026-12-25T13:15:26Z lead: added by lead
 - 2026-12-25T13:16:14Z lib-233: claimed
 - 2026-12-25T13:16:33Z lib-233: heartbeat
 - 2026-12-25T13:50:43Z lib-233: heartbeat
+- 2026-12-25T14:11:08Z lib-233: backup exclusions, export free-space probe, schema snapshot test, docs
+- 2026-12-25T14:11:08Z lib-233: done
 
