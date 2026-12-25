@@ -7,7 +7,7 @@ targets: "1.1"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `metadata` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs one [entry point](glossary.md#entry-point): `lookupMetadata`.
 
-The guide targets [host API](glossary.md#host-api) 1.0. It builds one small plugin, included from `examples/metadata/`, and explains each part. The example follows the first-party Open Library plugin in `plugins/org.golpo.openlibrary/`. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.1. It builds one small plugin, included from `examples/metadata/`, and explains each part. The example follows the first-party Open Library plugin in `plugins/org.golpo.openlibrary/`. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [host-api.md](../reference/host-api.md).
 

@@ -15,7 +15,7 @@ A package that the app installs. A plugin has a manifest, a bundle, an optional 
 
 ### Capability
 
-A named ability that a plugin declares in its manifest. The capabilities of host API 1.0 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
+A named ability that a plugin declares in its manifest. The capabilities of host API 1.1 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
 
 ### Manifest
 
@@ -27,7 +27,7 @@ An object that a plugin returns to tell the host where a file is and how to get 
 
 ### Host API
 
-The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.0. A plugin declares the version it uses in `apiVersion`.
+The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.1. A plugin declares the version it uses in `apiVersion`.
 
 **Host object.** The object named `host` that a plugin uses to reach the network, storage, settings, the log and the sign-in sheet. Each member needs a grant from the manifest. A member that is not granted does not exist.
 

@@ -143,7 +143,7 @@ vectors `tools/plugin-fixtures/vectors/contracts.json`.
 
 ## Types for plugin authors (`types/`)
 
-`types/host.d.ts` describes host API 1.0 exactly as `packages/golpo_plugin_host/doc/host-api-v1.md`
+`types/host.d.ts` describes host API 1.1 (1.0 plus `host.settings.secret`) as `packages/golpo_plugin_host/doc/host-api-v1.md`
 does: `host.apiVersion`, `fetch` (options, answer, the `User-Agent` rule), `storage`, `secureStorage`,
 `auth` (`openSignIn`, `callbackUrl`), `settings`, `log` and `PluginError` (closed unions of codes and
 reasons, `retryAfterSeconds`). `types/contracts.d.ts` has the shapes a plugin returns (search page, item,
@@ -199,9 +199,10 @@ call goes.
   declared is a compile error whose message names the capability (`RequiresCapability<"account">`).
 - `apiVersion` picks the members of that API minor. The registry is `ApiMinorsUpTo` (host.d.ts: which minors a minor
   includes), `HostMembersSince` (host.d.ts) and `OptionalEntryPointsSince` (entry-points.d.ts). A later minor adds one
-  line to each; a plugin declaring an earlier minor then gets `NotInApiMinor<"member", "1.1", "1.0">` on use. API 1.0
-  is the only minor, so the type tests (`test-types/*/define-*minor*`) prove the mechanism with a TEST ONLY pretend
-  1.1, added by module augmentation; nothing of it is in the shipped types.
+  line to each; a plugin declaring an earlier minor then gets `NotInApiMinor<"member", "1.1", "1.0">` on use. 1.1 is
+  the latest minor and added only `host.settings.secret` (not an entry point); the type tests
+  (`test-types/*/define-*minor*`) may prove the mechanism with a TEST ONLY pretend minor, added by module
+  augmentation; nothing of it is in the shipped types.
 - A global cannot depend on a function call, so the project states the grants once in a `.d.ts`
   (`interface GolpoHostGrants { apiVersion: '1.0'; network: true; secureStorage: true; account: true }`) and
   `definePlugin` checks the statement against the declaration, naming what to add when they differ. It also checks

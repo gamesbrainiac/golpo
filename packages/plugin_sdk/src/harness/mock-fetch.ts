@@ -44,8 +44,8 @@
 //
 // ## Record mode
 //
-// Enabled only by passing `record` (the CLI passes it for `--record` or
-// `GOLPO_RECORD=1`; see recordModeRequested) and refused when `CI` is set unless
+// Enabled only by passing the `record` option (to `MockHost`; `golpo-plugin test` has no
+// record flag, and `recordModeRequested` only reads `GOLPO_RECORD=1` for a script that wants it) and refused when `CI` is set unless
 // the caller allows it (the scheduled re-recording job of design D5 does; set
 // `GOLPO_RECORD_ALLOW_CI=1`). Every request goes through the same checks, then to
 // the real server (redirects followed by this module hop by hop under the
@@ -228,7 +228,7 @@ export interface MockFetchOptions {
   readonly resultLimitBytes?: number | null;
 }
 
-/** Whether record mode was asked for: the `--record` flag or `GOLPO_RECORD=1` (or `true`). */
+/** Whether record mode was asked for: `flag` (a script's own switch) or `GOLPO_RECORD=1` (or `true`). `golpo-plugin test` has no record flag. */
 export function recordModeRequested(flag: boolean, env: Readonly<Record<string, string | undefined>> = process.env): boolean {
   const value = (env['GOLPO_RECORD'] ?? '').toLowerCase();
   return flag || value === '1' || value === 'true';
@@ -570,7 +570,7 @@ export class MockFetch {
         for (const r of reasons) lines.push(`      does not match: ${r}`);
       }
     }
-    lines.push('  Record it with `golpo-plugin test --record` (GOLPO_RECORD=1), then commit the new fixture.');
+    lines.push('  Write a fixture for it by hand, or record one with the `record` option of MockHost in your own script, then check it for secrets and commit it.');
     return { request, diagnostic: this.diagnosticRedactor(hop).scrub(lines.join('\n')) };
   }
 

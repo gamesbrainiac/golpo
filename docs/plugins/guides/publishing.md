@@ -80,7 +80,7 @@ Raise the major number when you remove a [capability](glossary.md#capability) or
 
 ## API version compatibility
 
-`apiVersion` in `manifest.json` names the [host API](glossary.md#host-api) that your plugin targets, as `major.minor`. This SDK targets `1.0`. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.
+`apiVersion` in `manifest.json` names the [host API](glossary.md#host-api) that your plugin targets, as `major.minor`. This SDK targets `1.1`. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.
 
 The app handles an incompatible plugin in two ways:
 
@@ -89,7 +89,7 @@ The app handles an incompatible plugin in two ways:
 
 A major number below the host's is `package.api-unsupported`. Both codes are in the [error reference](../reference/errors.md).
 
-`golpo-plugin validate` prints a warning, and still exits 0, when `apiVersion` is a newer minor than the SDK targets: "types for API version 1.9 are unavailable". `pack` and `verify` do not check `apiVersion` against the host. The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 and the message "plugin declares API 2.0, which is newer; host supports API 1.0". It does so when the plugin declares a newer API. Run it before every release.
+`golpo-plugin validate` prints a warning, and still exits 0, when `apiVersion` is a newer minor than the SDK targets: "types for API version 1.9 are unavailable". `pack` and `verify` do not check `apiVersion` against the host. The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 and the message "plugin declares API 2.0, which is newer; host supports API 1.1". It does so when the plugin declares a newer API. Run it before every release.
 
 The [entry points](glossary.md#entry-point) and host members of each API minor are in the [host API reference](../reference/host-api.md) and the [entry point reference](../reference/entry-points.md).
 
@@ -138,7 +138,7 @@ Ask for fewer permissions than you think you need. Every added permission is a p
 
 You choose where the package lives. In every case the app checks the package itself: the hash, the signature and the manifest rules. Trust never comes from the address.
 
-The install screens for links, QR codes, file sharing and repository addresses belong to the app's plugin management feature. The update rules above are already built. Treat the link and repository flows below as the behaviour the app is built to, and test them on your own device build.
+The open edition of the app has the install screens for links, QR codes, files and repository addresses. Settings, then Plugins, then Add plugin offers "Install from link", "Scan a QR code" and "Choose a package file". Test the flows below on a build of the open edition.
 
 ### From a GitHub repository
 

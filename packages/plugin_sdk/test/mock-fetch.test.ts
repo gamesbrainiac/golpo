@@ -341,10 +341,12 @@ describe('unmatched requests', () => {
     }
     expect(text).toContain('No recorded fixture matches GET https://example.org/api?q=2&access_token=[REDACTED]');
     expect(text).toContain('Closest fixtures');
+    expect(text).toContain('record` option of MockHost');
+    expect(text).not.toContain('--record');
     expect(text).toContain('GET https://example.org/api?q=1 (inline.json)');
     expect(text).toMatch(/query parameters .* are not/);
     expect(text).toContain('method POST is not GET');
-    expect(text).toContain('--record');
+    expect(text).toContain('Write a fixture for it by hand');
     expect(text).not.toContain('top-secret-token-value');
     expect(m.requests).toHaveLength(1); // looked up, never sent anywhere
   });

@@ -218,9 +218,15 @@ npx golpo-plugin verify org.example.books-0.1.0.golpo
 
 ## 10. Install it in the app
 
-This step is not available yet. The app's Plugins screens do not install from a file or a link in this version, and they say that plugins are not available. There is no screen to show.
+This step needs an Android device or emulator and a build of the open edition of the app. Golpo has two editions. The store edition installs only the plugins bundled in it, so it cannot install yours. The open edition installs a plugin from a file, a link or a QR code. The steps below describe a build from the Golpo repository.
 
-When the plugin management feature of the app ships, you will install the package you made in step 8. You can do it in one of the ways in [publishing](publishing.md#distributing-without-a-registry): open the `.golpo` file, or paste the address of a release or a link. The app checks the hash, the signature and the manifest rules again, then asks the user to confirm the permissions your manifest declares. Until then you can test the plugin with the commands above.
+1. Build and install the open edition: `make install-android-open`. To test against the repository's mock store, build the development build with `make build-android-dev` instead. The mock store README in `tools/mock-store/README.md` says how to run the store and reach it from an emulator.
+2. In the app, open Settings, then Plugins, then Add plugin.
+3. Use one of three controls. "Install from link" takes the address of a `.golpo` package, or of a repository whose latest release holds one. "Scan a QR code" shows only when the device can scan. "Choose a package file" picks the `.golpo` file you made in step 8. The ways to host a package are in [publishing](publishing.md#distributing-without-a-registry).
+
+The app checks the hash, the signature and the manifest rules again. Then it asks the user to confirm the permissions your manifest declares. You signed the package with a test key, so the app shows the plugin as unverified. The confirmation names the risk, and the user must tick "I understand the risk" before the plugin installs. This is correct for a plugin you sign yourself.
+
+This guide does not cover iOS.
 
 ## Next steps
 

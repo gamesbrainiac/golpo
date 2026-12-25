@@ -7,7 +7,7 @@ targets: "1.1"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `search` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `search` and `getDetails`.
 
-The guide targets [host API](glossary.md#host-api) 1.0. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.1. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [host-api.md](../reference/host-api.md).
 

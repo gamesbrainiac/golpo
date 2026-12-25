@@ -7,7 +7,7 @@ targets: "1.1"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `account` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs four [entry points](glossary.md#entry-point): `signIn`, `signOut`, `getAccount` and `acquire`.
 
-The guide targets [host API](glossary.md#host-api) 1.0. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
+The guide targets [host API](glossary.md#host-api) 1.1. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md), [host-api.md](../reference/host-api.md) and [limits.md](../reference/limits.md).
 
@@ -25,7 +25,7 @@ A plugin that declares `account` must export all four entry points. The types an
 
 The host package contains the sign-in service, the unverified-plugin warning, the credit ledger and the spending confirmation. The app uses them. The Plugins screens install and remove plugins, and sign in and out. A book's screen shows the spending confirmation before `acquire` is called. Settings lists every acquisition.
 
-The app's repository describes the confirmation, the pending state and the audit record in `docs/acquisition.md`. A development build cannot yet reach a store on your own machine. Test `acquire` with the harness and the conformance suite.
+The app's repository describes the confirmation, the pending state and the audit record in `docs/acquisition.md`. An Android emulator can reach a store on your own machine. Build the development build with `make build-android-dev`. Then run the repository's mock store, as the mock store README in `tools/mock-store/README.md` describes. A physical device cannot yet. Test `acquire` with the harness and the conformance suite first.
 
 ## Entry-point contract
 

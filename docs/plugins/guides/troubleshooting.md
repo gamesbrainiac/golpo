@@ -187,7 +187,7 @@ Fix: change the field to a valid value. The detail text says what is wrong.
 
 ### `manifest.unknown-capability`
 
-Cause: the manifest declares a capability that [host API](glossary.md#host-api) 1.0 does not have.
+Cause: the manifest declares a capability that [host API](glossary.md#host-api) 1.1 does not have.
 
 Fix: use one of `search`, `source`, `account`, `metadata`, `progress-sync` or `texts`. Check the spelling.
 

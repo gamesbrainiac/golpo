@@ -259,7 +259,7 @@ export async function refreshSession(): Promise<void> {
 }
 ```
 
-When you record fixtures with the SDK, it redacts tokens, cookies and secret-named fields from the recorded files. Check a fixture before you commit it.
+Write a fixture by hand, or record one with the `record` option of `MockHost` in a script of your own. The `golpo-plugin test` command has no record flag. Record mode redacts tokens, cookies and secret-named fields from the files it writes, and it refuses to run when the `CI` variable is set. Check every fixture before you commit it, and replace any secret that is left with `[REDACTED]`.
 
 ## Spend credits only with the host's confirmation
 

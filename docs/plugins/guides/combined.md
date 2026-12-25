@@ -7,7 +7,7 @@ targets: "1.1"
 
 This guide shows you how to write a store-style [plugin](glossary.md#plugin): one plugin that declares the `search`, `account` and `source` [capabilities](glossary.md#capability) together. The three capability guides explain each part alone. This guide follows one title from the search result to the downloaded file, and shows how the parts share a sign-in.
 
-The guide targets [host API](glossary.md#host-api) 1.0. Its worked example is the mock store plugin, which the guide includes from `plugins/org.golpo.mockstore/` by path. Read [search.md](search.md), [account.md](account.md) and [source.md](source.md) first. They hold the field tables that this guide does not repeat. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
+The guide targets [host API](glossary.md#host-api) 1.1. Its worked example is the mock store plugin, which the guide includes from `plugins/org.golpo.mockstore/` by path. Read [search.md](search.md), [account.md](account.md) and [source.md](source.md) first. They hold the field tables that this guide does not repeat. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
 ## When to use all three
 

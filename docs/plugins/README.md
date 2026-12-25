@@ -9,7 +9,7 @@ These pages explain how to write, test, sign and publish a Golpo plugin with the
 
 The pages are plain Markdown. Read them in the repository, or build them to static HTML with `npm run docs:build` in `packages/plugin_sdk/`.
 
-Every page targets host API 1.0. The `targets` field in each page's front matter names the API version the page documents.
+Every page targets host API 1.1. The `targets` field in each page's front matter names the API version the page documents.
 
 ## Pages
 
