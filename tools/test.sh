@@ -292,6 +292,14 @@ else
   status=1
 fi
 
+# Test-removal and skip-marker detector (FND-508): fixture git repositories, no network. Not part of `make check` itself.
+if node --test "$REPO_ROOT/tools/guardrails/test/test-removal.test.mjs"; then
+  echo "test-removal detector (node --test): PASS"
+else
+  echo "test-removal detector (node --test): FAIL"
+  status=1
+fi
+
 # Downloads device checklist names every owner-run downloads scenario (SRD-343): static check.
 if node --test "$REPO_ROOT/tools/guardrails/test/downloads-device-checklist.test.mjs"; then
   echo "downloads device checklist (node --test): PASS"

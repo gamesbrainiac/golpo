@@ -1,4 +1,7 @@
-import { Given } from '@cucumber/cucumber';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { Given, Then, When } from '@cucumber/cucumber';
 
 // Steps of the @quality-gates @tooling scenarios (task FND-501). Every step here is a stub that fails with
 // "pending (<task id>)": the implementing task named in the scenario's @wip tag (FND-502 to FND-508 for the
@@ -45,8 +48,44 @@ stub('a commit that belongs to no merged pull request is pushed to main', 'FND-7
 stub('the main pipeline opens an issue naming the commit', 'FND-712');
 stub('a pull request authored by an agent changes a coverage threshold', 'FND-707');
 stub('the guardrail check fails until the owner account applies the `guardrail-ack` label', 'FND-707');
-stub('a pull request deletes a test file or adds a skip marker without the `@wip` convention', 'FND-508');
-stub('the pipeline fails and lists the affected tests', 'FND-508');
+
+// "Skipped or deleted tests" (FND-508): tools/guardrails/test-removal.mjs against a fixture repository whose
+// `main` holds tests and whose branch deletes a test file, skips a test and adds a new @wip scenario.
+const detector = join(dirname(fileURLToPath(import.meta.url)), '../../guardrails/test-removal.mjs');
+const gitIn = (world, ...args) =>
+  world.run('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args]);
+const dartFile = (skip) =>
+  `void main() {\n  test('adds', () {});\n  test('subtracts', () {}${skip ? ", skip: 'later'" : ''});\n}\n`;
+
+When('a pull request deletes a test file or adds a skip marker without the `@wip` convention', function () {
+  this.createFixtureRepo();
+  gitIn(this, 'checkout', '-q', '-b', 'main');
+  this.writeFile('packages/core/test/math_test.dart', dartFile(false));
+  this.writeFile('packages/core/test/old_test.dart', "void main() {\n  test('old behaviour', () {});\n}\n");
+  this.writeFile('features/x/f.feature', 'Feature: F\n\n  Scenario: Existing\n    Given a\n');
+  gitIn(this, 'add', '-A');
+  gitIn(this, 'commit', '-q', '-m', 'base');
+  gitIn(this, 'checkout', '-q', '-b', 'change');
+  this.writeFile('packages/core/test/math_test.dart', dartFile(true));
+  this.writeFile(
+    'features/x/f.feature',
+    'Feature: F\n\n  Scenario: Existing\n    Given a\n\n  @wip @FND-1\n  Scenario: Brand new\n    Given b\n',
+  );
+  gitIn(this, 'rm', '-q', 'packages/core/test/old_test.dart');
+  gitIn(this, 'add', '-A');
+  gitIn(this, 'commit', '-q', '-m', 'change');
+  this.run('node', [detector, '--base', 'main']);
+});
+
+Then('the pipeline fails and lists the affected tests', function () {
+  this.assertExitCode(1);
+  const lines = this.result.stdout.trim().split('\n');
+  assert.deepEqual(lines, [
+    'packages/core/test/old_test.dart:2: deleted test file: old behaviour',
+    "packages/core/test/math_test.dart:3: added skip marker skip:: subtracts",
+    'test-removal: 2 finding(s)',
+  ]);
+});
 stub('a pull request changes 1200 non-generated lines without the override label', 'FND-706');
 stub('the pipeline fails with the line count and the limit', 'FND-706');
 stub('a pull request changes one Dart file and caches are warm', 'FND-709');
