@@ -309,10 +309,10 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
                       height: scrubberTouchHeight,
                       width: width,
                       child: CustomPaint(
-                        painter: _BarPainter(
+                        painter: ScrubberBarPainter(
                           fraction: fraction,
                           active: palette.accent,
-                          track: palette.outline,
+                          track: progressTrackColor(palette, palette.ground),
                           enlarged: _dragging,
                           ring: ring,
                           ringColor: palette.text,
@@ -369,8 +369,14 @@ class _PlayerScrubberState extends State<PlayerScrubber> {
   }
 }
 
-class _BarPainter extends CustomPainter {
-  _BarPainter({
+/// The unfilled part of a progress bar drawn on [base]: the muted tone mixed
+/// towards [base], which keeps 3:1 against it in both themes (the palette's
+/// outline tone is a hairline colour, about 1.2:1 on the ground).
+Color progressTrackColor(GolpoPalette palette, Color base) =>
+    Color.lerp(base, palette.muted, 0.75)!;
+
+class ScrubberBarPainter extends CustomPainter {
+  ScrubberBarPainter({
     required this.fraction,
     required this.active,
     required this.track,
@@ -418,7 +424,7 @@ class _BarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarPainter old) =>
+  bool shouldRepaint(ScrubberBarPainter old) =>
       old.fraction != fraction ||
       old.active != active ||
       old.track != track ||

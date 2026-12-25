@@ -18,11 +18,11 @@ void main() {
       await theLightThemeIsActive(tester);
       await thePlayerIsOpened(tester);
       await textAndControlsMeetAContrastRatioOfAtLeastTo(tester, 4.5, 1);
-    }, tags: ['wip']);
+    });
     testWidgets('''Airplane mode''', (tester) async {
       await theDeviceIsOffline(tester);
       await aStoredBookIsPlayed(tester);
       await playbackAndAllPlayerControlsWork(tester);
-    }, tags: ['wip']);
+    });
   });
 }

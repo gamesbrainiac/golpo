@@ -12,6 +12,7 @@ import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/playback_error_text.dart';
 import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -110,7 +111,7 @@ class MiniPlayer extends ConsumerWidget {
                   value: progress,
                   minHeight: 2,
                   color: palette.accent,
-                  backgroundColor: palette.ground,
+                  backgroundColor: progressTrackColor(palette, palette.raised),
                 ),
               ),
               Padding(

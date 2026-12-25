@@ -50,3 +50,13 @@ Override quietConnectivityOverride() =>
         clock: FakeClock(),
       )..start(),
     );
+
+/// The device in airplane mode: the app's real connectivity over a source
+/// that reports no transport and never changes.
+Override offlineConnectivityOverride() =>
+    platformConnectivityProvider.overrideWith(
+      (ref) => PlatformConnectivity(
+        source: FakeConnectivitySource(const [ConnectivityResult.none]),
+        clock: FakeClock(),
+      )..start(),
+    );

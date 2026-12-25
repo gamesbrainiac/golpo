@@ -1377,6 +1377,8 @@ class _IconTap extends StatelessWidget {
   Widget build(BuildContext context) {
     // The label is the icon's semantic label and the tooltip is for sighted
     // long-press and hover only, so there is one label and not two.
+    final palette =
+        Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark;
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
@@ -1385,11 +1387,13 @@ class _IconTap extends StatelessWidget {
         icon: Icon(icon, semanticLabel: label),
         iconSize: compact ? 28 : 32,
         // The default tap target padding would make the button 48 points.
-        style: compact
-            ? IconButton.styleFrom(
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              )
-            : null,
+        // A disabled button is dimmed to the muted tone, which keeps 3:1 on
+        // the ground in both themes (the theme's own 38 percent ink does not
+        // in the light one).
+        style: IconButton.styleFrom(
+          disabledForegroundColor: palette.muted,
+          tapTargetSize: compact ? MaterialTapTargetSize.shrinkWrap : null,
+        ),
         onPressed: onPressed,
         constraints: const BoxConstraints(
           minWidth: GolpoSizes.minTapTarget,

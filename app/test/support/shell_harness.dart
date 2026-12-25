@@ -17,6 +17,18 @@ import 'external_link_launcher_override.dart';
 import 'fake_connectivity_source.dart';
 import 'library_harness.dart';
 
+/// Whether the scenario put the device in airplane mode: the app then starts
+/// on a connectivity source that reports no transport. Reset after each test.
+bool get deviceOffline => _deviceOffline;
+bool _deviceOffline = false;
+
+/// Puts the device in airplane mode for the rest of the test (before the app
+/// is pumped).
+void goOffline() {
+  _deviceOffline = true;
+  addTearDown(() => _deviceOffline = false);
+}
+
 /// Whether the current test has pumped the app. Steps that need the running
 /// app call [ensureGolpoApp], so a scenario may seed the library first.
 bool golpoAppPumped = false;
@@ -35,7 +47,8 @@ const testAppInfo = AppInfo(version: '1.2.3', buildNumber: '45');
 /// Pumps the real app root, starting at [location], and waits for it to settle.
 /// The app version is [appInfo] (the fixed [testAppInfo] by default). The
 /// in-memory test library is under the app; [database] replaces the override
-/// of the database provider, [storagePath] puts the storage root in a real
+/// of the database provider, [connectivity] replaces the quiet Wi-Fi source
+/// (airplane mode, say), [storagePath] puts the storage root in a real
 /// directory and [overrides] come after the library's.
 Future<void> pumpGolpoApp(
   WidgetTester tester, {
@@ -45,6 +58,7 @@ Future<void> pumpGolpoApp(
   Override? database,
   String? storagePath,
   bool settle = true,
+  Override? connectivity,
 }) async {
   recordedLibraryOffset = null;
   systemPops = [];
@@ -70,7 +84,10 @@ Future<void> pumpGolpoApp(
         themeModeStoreProvider.overrideWithValue(store),
         initialThemeModeProvider.overrideWithValue(initialMode),
         appInfoProvider.overrideWithValue(appInfo),
-        quietConnectivityOverride(),
+        connectivity ??
+            (deviceOffline
+                ? offlineConnectivityOverride()
+                : quietConnectivityOverride()),
         quietExternalLinkLauncherOverride(),
         ...libraryOverrides(database: database, storagePath: storagePath),
         ...overrides,

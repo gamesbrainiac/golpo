@@ -2,6 +2,7 @@
 // (task 2.15) and their BDD steps: the real app, the real player and tab
 // store on the in-memory library, with the card port and the reader's opening
 // replaced by fakes a test controls.
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
@@ -135,11 +136,18 @@ CompanionCardState _cardStateOfLink() {
 
 /// Pumps the app with the fakes under it and the player's book loaded, then
 /// opens the full-screen player.
-Future<void> openPlayerWithText(WidgetTester tester) async {
+Future<void> openPlayerWithText(
+  WidgetTester tester, {
+  Override? connectivity,
+}) async {
   final s = playerTextScenario;
   s.port.emit(s.linked ? _cardStateOfLink() : const CardUnlinked());
   if (!golpoAppPumped) {
-    await pumpGolpoApp(tester, overrides: playerTextOverrides().cast());
+    await pumpGolpoApp(
+      tester,
+      overrides: playerTextOverrides().cast(),
+      connectivity: connectivity,
+    );
   }
   await ensurePlayerOpen(tester);
   await settleText(tester);
