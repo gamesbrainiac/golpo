@@ -49,14 +49,18 @@ class OpenInstallSourceLines extends ConsumerWidget {
     }
   }
 
-  Widget _line(String text, Key key) => Semantics(
-    container: true,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 48),
-      child: Align(
-        alignment: AlignmentDirectional.centerStart,
-        child: Text(text, key: key),
-      ),
-    ),
-  );
+  /// An empty text (a store binary asked for the open edition's words by a
+  /// test) builds nothing.
+  Widget _line(String text, Key key) => text.isEmpty
+      ? const SizedBox.shrink()
+      : Semantics(
+          container: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(text, key: key),
+            ),
+          ),
+        );
 }
