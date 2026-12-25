@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -121,6 +121,9 @@ flavour-parity: ## Run the safety test set against the store and the open flavou
 
 trace: ## Check spec scenarios have feature scenarios
 	node tools/trace/trace.mjs
+
+docs-check: ## Run the fenced shell blocks of every document marked <!-- docs-check --> (not part of make check); ARGS="docs/x.md"
+	node tools/docs-check/docs-check.mjs $(ARGS)
 
 check: ## Run every local gate (format, analyze, test, bdd, trace)
 	tools/check.sh

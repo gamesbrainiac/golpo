@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tools = join(dirname(fileURLToPath(import.meta.url)), '..');
-const suites = { 'trace-parse': 'trace/test', trace: 'trace/test' };
+const suites = { 'trace-parse': 'trace/test', trace: 'trace/test', 'docs-check': 'docs-check/test' };
 
 function unitFiles(dir) {
   return readdirSync(join(tools, dir))

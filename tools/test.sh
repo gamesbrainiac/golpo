@@ -320,4 +320,12 @@ else
   status=1
 fi
 
+# Documentation checker (FND-210): fixture documents, no network.
+if node --test "$REPO_ROOT/tools/docs-check/test/docs-check.test.mjs"; then
+  echo "docs-check (node --test): PASS"
+else
+  echo "docs-check (node --test): FAIL"
+  status=1
+fi
+
 exit "$status"
