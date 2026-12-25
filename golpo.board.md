@@ -6,7 +6,7 @@ lease: 45m
 columns:
   - { id: backlog, kind: backlog }
   - { id: ready, kind: ready }
-  - { id: doing, kind: active, wip: 4 }
+  - { id: doing, kind: active, wip: 6 }
   - { id: review, kind: review }
   - { id: done, kind: done }
   - { id: cancelled, kind: cancelled }
@@ -651,6 +651,8 @@ agents:
   ply-213: { model: sonnet, role: builder }
   fnd-718: { model: sonnet, role: builder }
   txt-325: { model: sonnet, role: builder }
+  ref-733: { model: sonnet, role: builder }
+  srd-344: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -14191,12 +14193,12 @@ Log:
 ### TXT-325 Add an integration test with a fixture book of known word counts: playback, seek, speed change, pause, correction point, restart and backup restore, asserting the estimated paragraph and no audio drift
 status: doing
 agent: txt-325
-lease: 2026-12-25T17:21:52Z
+lease: 2026-12-25T17:53:54Z
 depends: TXT-324, TXT-315
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-25T16:36:52Z
+updated: 2026-12-25T17:08:54Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.25. Model tier: sonnet.
 
@@ -14208,6 +14210,7 @@ Log:
 - 2026-12-25T15:59:19Z txt-325: claimed
 - 2026-12-25T15:59:20Z txt-325: heartbeat
 - 2026-12-25T16:36:52Z txt-325: heartbeat
+- 2026-12-25T17:08:54Z txt-325: heartbeat
 
 ### TXT-326 Turn every new @chapter-matching estimate step definition green and document the estimate, its limits and correction points in `docs/chapter-matching.md`
 status: backlog
@@ -17388,30 +17391,39 @@ Log:
 ### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
 status: doing
 agent: fnd-718
-lease: 2026-12-25T17:33:15Z
+lease: 2026-12-25T18:11:30Z
 group: bootstrap-foundation
-updated: 2026-12-25T16:48:15Z
+updated: 2026-12-25T17:26:30Z
 
 Log:
 - 2026-12-25T15:50:01Z lead: added by lead
 - 2026-12-25T15:59:05Z fnd-718: claimed
 - 2026-12-25T15:59:22Z fnd-718: heartbeat
 - 2026-12-25T16:48:15Z fnd-718: heartbeat
+- 2026-12-25T17:26:30Z fnd-718: heartbeat
 
 ### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
-status: backlog
+status: doing
+agent: srd-344
+lease: 2026-12-25T17:45:05Z
 depends: SRD-341
 group: add-search-and-downloads
-updated: 2026-12-25T16:47:45Z
+updated: 2026-12-25T17:00:05Z
 
 Log:
 - 2026-12-25T16:47:45Z lead: added by lead
+- 2026-12-25T17:00:05Z srd-344: claimed
+- 2026-12-25T17:00:05Z srd-344: heartbeat
 
 ### REF-733 LibriVox: do not offer unfinished recordings for download, or say plainly why they fail
-status: backlog
+status: doing
+agent: ref-733
+lease: 2026-12-25T17:45:04Z
 group: add-reference-plugins
-updated: 2026-12-25T16:47:46Z
+updated: 2026-12-25T17:00:04Z
 
 Log:
 - 2026-12-25T16:47:46Z lead: added by lead
+- 2026-12-25T17:00:01Z ref-733: claimed
+- 2026-12-25T17:00:04Z ref-733: heartbeat
 
