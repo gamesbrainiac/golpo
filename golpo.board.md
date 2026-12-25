@@ -621,6 +621,7 @@ agents:
   opn-118: { model: opus, role: builder }
   opn-303: { model: sonnet, role: builder }
   opn-119: { model: sonnet, role: builder }
+  ply-315: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17003,11 +17004,23 @@ Log:
 - 2026-12-25T05:27:48Z lead: added by lead
 
 ### PLY-315 Keep the play queue across restarts with a new schema version and migration; not part of backups
-status: backlog
+status: doing
+agent: ply-315
+lease: 2026-12-25T06:35:56Z
 depends: PLY-311
 group: add-playback
-updated: 2026-12-25T05:27:49Z
+updated: 2026-12-25T05:50:56Z
 
 Log:
 - 2026-12-25T05:27:49Z lead: added by lead
+- 2026-12-25T05:50:52Z ply-315: claimed
+- 2026-12-25T05:50:56Z ply-315: heartbeat
+
+### REF-730 Add a skill for agents writing a Golpo plugin, shipped in the SDK package and mirrored into the repository skills folders
+status: backlog
+group: add-reference-plugins
+updated: 2026-12-25T05:53:57Z
+
+Log:
+- 2026-12-25T05:53:57Z lead: added by lead
 
