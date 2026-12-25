@@ -2055,12 +2055,12 @@ Log:
 ### LIB-108 Add read-only recovery mode and newer-version message UI in `app/lib/features/library/`
 status: doing
 agent: lib-108
-lease: 2026-12-25T09:21:58Z
+lease: 2026-12-25T09:32:29Z
 depends: LIB-107
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T08:36:58Z
+updated: 2026-12-25T08:47:29Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.8. Model tier: sonnet.
 
@@ -2073,6 +2073,7 @@ Log:
 - 2026-12-25T07:23:37Z lib-108: heartbeat
 - 2026-12-25T08:06:03Z lib-108: heartbeat
 - 2026-12-25T08:36:58Z lib-108: heartbeat
+- 2026-12-25T08:47:29Z lib-108: heartbeat
 
 ### LIB-109 Implement missing-file detection in a background isolate, with partial status for multi-file books
 status: done
@@ -14922,12 +14923,12 @@ Acceptance:
 ### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
 status: doing
 agent: opn-211
-lease: 2026-12-25T09:21:56Z
+lease: 2026-12-25T09:32:29Z
 depends: OPN-201, PLY-708
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-25T08:36:56Z
+updated: 2026-12-25T08:47:29Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.11. Model tier: sonnet.
 
@@ -14940,6 +14941,7 @@ Log:
 - 2026-12-25T07:23:36Z opn-211: heartbeat
 - 2026-12-25T08:06:21Z opn-211: heartbeat
 - 2026-12-25T08:36:56Z opn-211: heartbeat
+- 2026-12-25T08:47:29Z opn-211: heartbeat
 
 ### OPN-212 Write `docs/installing-open.md` Android section: download, checksum and fingerprint verification, unknown sources and how to revoke it, side-by-side, third-party updater asset pattern
 status: backlog
