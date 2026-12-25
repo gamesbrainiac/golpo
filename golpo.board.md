@@ -4076,18 +4076,19 @@ depends: PLY-308, PLY-313, PLY-314
 group: add-playback
 priority: low
 tags: model:haiku, player ui
-updated: 2026-12-25T18:38:00Z
+updated: 2026-12-25T19:04:43Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.9. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (theme and offline scenarios green)
+- [x] `cd app && flutter test --tags player-ui` passes (theme and offline scenarios green)
 - [ ] `make check` passes
 
 Log:
 - 2026-12-25T17:38:35Z ply-309: claimed
 - 2026-12-25T17:41:22Z ply-309: heartbeat
 - 2026-12-25T18:38:00Z ply-309: heartbeat
+- 2026-12-25T19:04:43Z ply-309: checked acceptance item 1
 
 ### PLY-310 Build the playback settings screen (skip intervals, smart rewind and step table, auto-play next, mixing with other audio, Android-only boost) in `app/lib/features/player/` with labels and 44 pt targets
 status: done
@@ -17473,16 +17474,17 @@ Log:
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
 status: doing
 agent: dbr-702
-lease: 2026-12-25T19:45:43Z
+lease: 2026-12-25T19:49:25Z
 depends: DBR-701
 group: add-librivox-debrid
-updated: 2026-12-25T19:00:43Z
+updated: 2026-12-25T19:04:25Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
 - 2026-12-25T18:10:38Z dbr-702: claimed
 - 2026-12-25T18:34:04Z dbr-702: heartbeat
 - 2026-12-25T19:00:43Z dbr-702: heartbeat
+- 2026-12-25T19:04:25Z dbr-702: heartbeat
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
 status: backlog
