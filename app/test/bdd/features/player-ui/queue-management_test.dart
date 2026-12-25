@@ -18,15 +18,15 @@ void main() {
     testWidgets('''Add to queue''', (tester) async {
       await theUserChoosesOnALibraryRow(tester, 'Add to queue');
       await theBookAppearsAtTheEndOfTheQueue(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Reorder without drag''', (tester) async {
       await aScreenReaderIsOnAndTheQueueHoldsThreeBooks(tester);
       await theUserOpensTheItemActions(tester);
       await andAreAvailable(tester, 'Move up', 'Move down');
-    }, tags: ['wip']);
+    });
     testWidgets('''Clear the queue''', (tester) async {
       await theUserTapsClearAndConfirms(tester);
       await theQueueIsEmpty(tester);
-    }, tags: ['wip']);
+    });
   });
 }

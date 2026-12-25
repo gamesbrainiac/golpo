@@ -37,6 +37,9 @@ const rowLocateKey = ValueKey('row-action-locate');
 /// book (it deletes through the same confirmation as Delete).
 const rowRemoveKey = ValueKey('row-action-remove');
 
+/// Key of the "Add to queue" entry of a book's actions menu.
+const rowAddToQueueKey = ValueKey('row-action-add-to-queue');
+
 /// Key of the "Move to…" entry.
 const rowMoveToKey = ValueKey('row-action-move-to');
 
@@ -68,6 +71,7 @@ class RowWithActions extends StatelessWidget {
     required this.onDelete,
     this.onDetails,
     this.onEdit,
+    this.onAddToQueue,
     this.onLocate,
     this.onReview,
     this.onFind,
@@ -90,6 +94,9 @@ class RowWithActions extends StatelessWidget {
 
   /// Called when "Edit details" is chosen; the entry is hidden when null.
   final VoidCallback? onEdit;
+
+  /// Called when "Add to queue" is chosen; hidden when null (folders).
+  final VoidCallback? onAddToQueue;
 
   /// Called when "Find the file" is chosen. Set only for a book with missing
   /// files; it then replaces Delete with "Remove from library" (the same
@@ -150,6 +157,13 @@ class RowWithActions extends StatelessWidget {
                 onTap: onDetails!,
                 label: 'Details of $title',
                 text: 'Details',
+              ),
+            if (onAddToQueue != null)
+              _item(
+                key: rowAddToQueueKey,
+                onTap: onAddToQueue!,
+                label: 'Add $title to queue',
+                text: 'Add to queue',
               ),
             if (onEdit != null)
               _item(

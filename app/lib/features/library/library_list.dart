@@ -17,6 +17,7 @@ import 'package:golpo/features/library/relocate_flow.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/folder_row.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
+import 'package:golpo/features/player/queue_providers.dart';
 import 'package:golpo/features/plugins/enrichment/candidate_sheet.dart';
 import 'package:golpo/features/plugins/enrichment/details_lookup_port.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -370,6 +371,9 @@ class LibraryRow extends ConsumerWidget {
                 )
               : null,
           onReset: () => unawaited(confirmAndResetProgress(context, ref, book)),
+          onAddToQueue: () => unawaited(
+            addToQueue(context, ref, bookId: book.id, title: book.title),
+          ),
           onEdit: () => unawaited(showEditItemScreen(context, book)),
           onReview: details.review
               ? () => unawaited(

@@ -66,6 +66,9 @@ class PlayerScenario {
   /// The semantics node a screen reader focused on the settings screen.
   SemanticsNode? focusedNode;
 
+  /// The ids of the books a queue scenario queued, in order.
+  List<String> queueIds = const [];
+
   /// The held scrubber drag (finger down, not released), if any.
   TestGesture? scrubDrag;
 

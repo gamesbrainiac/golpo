@@ -19,6 +19,7 @@ import 'package:golpo/features/player/playback_settings_controller.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
+import 'package:golpo/features/player/queue_sheet.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_sheet.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
@@ -51,6 +52,7 @@ const playerSpeedKey = ValueKey('player-speed');
 const playerSleepTimerKey = ValueKey('player-sleep-timer');
 const playerBookmarksKey = ValueKey('player-bookmarks');
 const playerOutputKey = ValueKey('player-output');
+const playerQueueKey = ValueKey('player-queue');
 const playerErrorKey = ValueKey('player-error');
 const playerErrorMessageKey = ValueKey('player-error-message');
 const playerRetryKey = ValueKey('player-retry');
@@ -120,6 +122,7 @@ class FullScreenPlayer extends ConsumerWidget {
     this.onOpenSleepTimer,
     this.onOpenBookmarks,
     this.onOpenOutput,
+    this.onOpenQueue,
   });
 
   /// Opens the chapter list; the default shows the chapter list sheet.
@@ -136,6 +139,9 @@ class FullScreenPlayer extends ConsumerWidget {
 
   /// Opens the "Play on" output picker.
   final VoidCallback? onOpenOutput;
+
+  /// Opens the queue sheet (where "Add this book to the queue" is).
+  final VoidCallback? onOpenQueue;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -187,6 +193,16 @@ class FullScreenPlayer extends ConsumerWidget {
                   },
                 ),
               ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.md),
+              child: _IconTap(
+                buttonKey: playerQueueKey,
+                icon: Icons.queue_music,
+                label: 'Queue',
+                onPressed:
+                    onOpenQueue ?? () => unawaited(showQueueSheet(context)),
+              ),
+            ),
           ],
         ),
       );
