@@ -11,6 +11,7 @@ import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/selection/bulk_actions.dart';
 import 'package:golpo/features/library/selection/selection_bar.dart';
+import 'package:golpo/features/library/widgets/library_sort_button.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -100,13 +101,14 @@ void main() {
       expect(testLauncher.opened, isEmpty);
     });
 
-    testWidgets('the header Select button and the row menu start it', (
+    testWidgets('the Select entry of the sort menu and the row menu start it', (
       tester,
     ) async {
       _listen(tester);
       await _seed3();
       await _pump(tester);
-      await _tap(tester, find.byKey(librarySelectButtonKey));
+      await _tap(tester, find.byKey(librarySortButtonKey));
+      await _tap(tester, find.byKey(librarySelectEntryKey));
       expect(selectionModeShows, isTrue);
       expect(find.text('0 selected'), findsOneWidget);
       expect(_spoken, contains('Selection mode on, 0 selected'));
@@ -236,7 +238,8 @@ void main() {
       final b = await testLibrary.addFolder('B');
       await testLibrary.addFolder('A', parentId: b.id);
       await _pump(tester);
-      await _tap(tester, find.byKey(librarySelectButtonKey));
+      await _tap(tester, find.byKey(librarySortButtonKey));
+      await _tap(tester, find.byKey(librarySelectEntryKey));
       await _tap(tester, folderRowFinder('A'));
       await _tap(tester, find.byKey(selectionMoveKey));
       await _tap(tester, find.byKey(moveTargetKey(b.id)));

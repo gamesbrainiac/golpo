@@ -11,9 +11,6 @@ const selectionBarKey = ValueKey('selection-bar');
 /// Key of the count in the bar.
 const selectionCountKey = ValueKey('selection-count');
 
-/// Key of the header button that starts selection mode.
-const librarySelectButtonKey = ValueKey('library-select-button');
-
 /// Keys of the bar's buttons.
 const selectionDoneKey = ValueKey('selection-done');
 const selectionSelectAllKey = ValueKey('selection-select-all');
@@ -23,39 +20,6 @@ const selectionMarkFinishedKey = ValueKey('selection-mark-finished');
 const selectionDeleteKey = ValueKey('selection-delete');
 
 const _target = Size(48, 48);
-
-/// The Library header's explicit way into selection mode (the alternatives
-/// are a long press, the row menu's Select and the rows' screen reader
-/// action).
-class LibrarySelectButton extends ConsumerWidget {
-  const LibrarySelectButton({super.key, this.parentId});
-
-  final String? parentId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final active = ref.watch(librarySelectionProvider(parentId)).active;
-    return IconButton(
-      key: librarySelectButtonKey,
-      tooltip: active ? selectionDoneTooltip : selectItemsTooltip,
-      constraints: BoxConstraints.tight(_target),
-      icon: Icon(active ? Icons.close : Icons.checklist),
-      onPressed: () {
-        final notifier = ref.read(librarySelectionProvider(parentId).notifier);
-        if (active) {
-          notifier.exit();
-          announceSelection(context, selectionModeOffText);
-        } else {
-          notifier.start();
-          announceSelection(
-            context,
-            '$selectionModeOnText, ${selectionCountText(0)}',
-          );
-        }
-      },
-    );
-  }
-}
 
 /// The count and the bulk actions of selection mode, above the list.
 class SelectionBar extends ConsumerWidget {

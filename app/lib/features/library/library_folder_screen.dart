@@ -4,7 +4,6 @@ import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_data.dart';
 import 'package:golpo/features/library/library_list.dart';
 import 'package:golpo/features/library/library_search.dart';
-import 'package:golpo/features/library/selection/selection_bar.dart';
 import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
@@ -75,8 +74,7 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   LibrarySearchButton(parentId: folderId),
-                  LibrarySelectButton(parentId: folderId),
-                  const LibrarySortButton(),
+                  LibrarySortButton(parentId: folderId),
                   ImportAddButton(parentId: folderId, focusNode: _addFocus),
                 ],
               ),

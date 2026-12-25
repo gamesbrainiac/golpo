@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/library/selection/selection_state.dart';
 import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,11 @@ const librarySortButtonKey = ValueKey('library-sort-button');
 
 /// Minimum size of a tap target.
 const _target = 44.0;
+
+/// Key of the "Select items" entry of the menu (starts selection mode).
+const librarySelectEntryKey = ValueKey('library-select-entry');
+
+const _selectChoice = 'select-items';
 
 /// What each sort is called in the menu and in the announced label.
 String librarySortLabel(LibrarySort sort) => switch (sort) {
@@ -27,7 +33,10 @@ String librarySortLabel(LibrarySort sort) => switch (sort) {
 /// the icon is tinted while a filter is active and the filter group's
 /// checked entry announces the filter.
 class LibrarySortButton extends ConsumerStatefulWidget {
-  const LibrarySortButton({super.key});
+  const LibrarySortButton({super.key, this.parentId});
+
+  /// The level the "Select items" entry starts selection mode on.
+  final String? parentId;
 
   @override
   ConsumerState<LibrarySortButton> createState() => _LibrarySortButtonState();
@@ -72,6 +81,12 @@ class _LibrarySortButtonState extends ConsumerState<LibrarySortButton> {
           ref.read(librarySortProvider.notifier).choose(choice);
         } else if (choice is LibraryStatusFilter) {
           ref.read(libraryFilterProvider.notifier).choose(choice);
+        } else if (choice == _selectChoice) {
+          ref.read(librarySelectionProvider(widget.parentId).notifier).start();
+          announceSelection(
+            context,
+            '$selectionModeOnText, ${selectionCountText(0)}',
+          );
         }
       },
       itemBuilder: (_) => [
@@ -90,6 +105,13 @@ class _LibrarySortButtonState extends ConsumerState<LibrarySortButton> {
             height: _target,
             child: Text(libraryFilterLabel(option)),
           ),
+        const PopupMenuDivider(),
+        const PopupMenuItem<Object>(
+          key: librarySelectEntryKey,
+          value: _selectChoice,
+          height: _target,
+          child: Text(selectItemsTooltip),
+        ),
       ],
     );
   }
