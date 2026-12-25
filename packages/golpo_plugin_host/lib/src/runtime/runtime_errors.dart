@@ -4,6 +4,8 @@ library;
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../policy.dart';
+
 import 'runtime_state.dart';
 
 /// The `reason` of a `plugin-fault`. [wireName] is the stable string the
@@ -124,6 +126,29 @@ enum PluginErrorOrigin {
   }
 }
 
+/// Longest `preparing.provider` the shim records (UTF-8 bytes, so also
+/// UTF-16 code units): `PREPARING_PROVIDER_CAP` of native/golpo_qjs.c.
+// not-a-limit: the shape bound of the shim's record; the host's limit is maxPreparingProviderChars.
+const preparingRecordProviderCap = 160;
+
+/// Longest `preparing.stage` the shim records: `THROWN_FIELD_CAP`, the cap
+/// of a code or reason.
+const preparingRecordStageCap = maxPluginErrorCodeChars;
+
+/// The `preparing` object of a shim record (or of a worker message) reduced
+/// to what the shim may carry: `provider` and `stage` strings within their
+/// caps and a finite `progress`; every other key or type is left out. Still
+/// untrusted: this bounds the shape, the gateway applies the rules.
+Map<String, Object?> preparingFromRecord(Map<String, Object?> record) => {
+  if (record['provider'] case final String p
+      when p.length <= preparingRecordProviderCap)
+    'provider': p,
+  if (record['progress'] case final num n when n.isFinite) 'progress': n,
+  if (record['stage'] case final String s
+      when s.length <= preparingRecordStageCap)
+    'stage': s,
+};
+
 /// The value a plugin threw, or rejected its entry point's promise with,
 /// read by the shim without running plugin code. Every field is
 /// plugin-controlled text, bounded by the shim (name 128 bytes, message 4096
@@ -136,6 +161,7 @@ final class PluginThrown {
     this.reason,
     this.retryAfterSeconds,
     this.origin,
+    this.preparing,
   });
 
   /// The Error's `name` ('' for a thrown non-Error value; "PluginError" for
@@ -156,6 +182,14 @@ final class PluginThrown {
   /// Who created the thrown `host.PluginError`, or null when the thrown
   /// value is not one (the shim's class brand decides, not its shape).
   final PluginErrorOrigin? origin;
+
+  /// The `preparing` option of a plugin-made `host.PluginError` (host API
+  /// 1.2, add-librivox-debrid design D15), from the shim's record: at most
+  /// the keys `provider` and `stage` (strings) and `progress` (a finite
+  /// number). Untrusted plugin output: only the gateway's
+  /// `keepPreparingDetail` may turn it into something shown. Null when the
+  /// plugin gave no such option. Never logged, never in [toString].
+  final Map<String, Object?>? preparing;
 
   /// Whether the thrown value is a genuine `host.PluginError`.
   bool get isPluginError => origin != null;
@@ -247,10 +281,16 @@ final class PluginReportedRateLimit extends PluginReportedError {
     super.reason,
     super.entryPoint,
     this.retryAfterSeconds,
+    this.preparing,
   });
 
   /// A whole number of seconds in 0..`maxPluginRetryAfterSeconds`, or null.
   final int? retryAfterSeconds;
+
+  /// The raw, unvalidated `preparing` option of the error
+  /// ([PluginThrown.preparing]); the gateway validates it for `getDownload`
+  /// only. Never logged.
+  final Map<String, Object?>? preparing;
 
   @override
   String get code => 'rate-limited';

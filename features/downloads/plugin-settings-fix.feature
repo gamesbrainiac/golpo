@@ -23,7 +23,6 @@ Feature: Fixes for a plugin without an account
     Then the book screen shows "LibriVox could not be reached. Try again."
     And the book screen offers "Try again" and "Plugin settings"
 
-  @wip @DBR-702
   Scenario: Recording not available from the plugin
     Given the "LibriVox" book screen is open
     And getDownload of "LibriVox" rejects with "not-entitled" and reason "not-found"

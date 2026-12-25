@@ -628,6 +628,7 @@ PluginThrown _thrownOf(SandboxResult r) {
   String? reason;
   num? retry;
   PluginErrorOrigin? origin;
+  Map<String, Object?>? preparing;
   final json = r.json;
   if (json != null) {
     final d = jsonDecode(json);
@@ -639,6 +640,9 @@ PluginThrown _thrownOf(SandboxResult r) {
         if (d['code'] case final String s) code = s;
         if (d['reason'] case final String s) reason = s;
         if (d['retryAfterSeconds'] case final num n) retry = n;
+        if (d['preparing'] case final Map<String, Object?> p) {
+          preparing = preparingFromRecord(p);
+        }
       }
     }
   }
@@ -649,6 +653,7 @@ PluginThrown _thrownOf(SandboxResult r) {
     reason: reason,
     retryAfterSeconds: retry,
     origin: origin,
+    preparing: preparing,
   );
 }
 

@@ -69,7 +69,7 @@ export const LIMIT_KEYS = {
   storage: ['pluginStorageQuotaBytes', 'storageEntryOverheadBytes', 'maxStorageKeyChars', 'maxStorageEntries'],
   secureStorage: ['maxSecureStorageEntries', 'maxSecureStorageValueBytes', 'maxSecureStorageKeyChars', 'secureStorageLockedRetryAfterSeconds'],
   crypto: ['maxCryptoRandomBytes', 'maxCryptoHashInputBytes'],
-  logs: ['maxLogMessageChars', 'maxLogFieldsChars', 'maxLogEntriesPerCall', 'maxLogEntriesPerPlugin', 'maxPluginErrorMessageChars', 'maxPluginRetryAfterSeconds'],
+  logs: ['maxLogMessageChars', 'maxLogFieldsChars', 'maxLogEntriesPerCall', 'maxLogEntriesPerPlugin', 'maxPluginErrorMessageChars', 'maxPluginRetryAfterSeconds', 'maxPreparingProviderChars'],
   signIn: ['signInMaxUrlChars'],
   contracts: [
     'maxSafeInteger',

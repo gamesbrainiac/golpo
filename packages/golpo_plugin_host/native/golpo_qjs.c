@@ -183,6 +183,15 @@ typedef struct plugin_error_rec {
   JSValue stack;
   bool has_retry;
   double retry;
+  /* The `preparing` option (host API 1.2, add-librivox-debrid design D15):
+   * `provider` and `stage` strings (JS_UNDEFINED when absent or refused)
+   * and a finite `progress`. Copied from own DATA properties at
+   * construction, like every other field; the host validates them. */
+  JSValue prep_provider;
+  JSValue prep_stage;
+  bool has_prep;
+  bool has_prep_progress;
+  double prep_progress;
   /* Created by the host (a rejected host call or a shim refusal), never by
    * plugin code. */
   bool from_host;
@@ -1373,6 +1382,11 @@ static int own_data(JSContext *ctx, JSValueConst obj, const char *name,
  * record; a longer one is left out (it cannot be a valid value). */
 #define THROWN_FIELD_CAP 64
 
+/* Longest `preparing.provider` (UTF-8 bytes) carried in the record: four
+ * bytes for each of the host's 40 characters (maxPreparingProviderChars);
+ * a longer one is left out (the host would drop it anyway). */
+#define PREPARING_PROVIDER_CAP 160
+
 /* Serialises `rec` (consumed) into out->json under
  * GOLPO_QJS_MAX_THROWN_DETAIL_BYTES; false when it does not fit or is
  * refused. */
@@ -1398,10 +1412,10 @@ static bool thrown_record_json(golpo_qjs_sandbox *sb, JSValue rec,
   return true;
 }
 
-/* Adds the string `v` to `rec` as `name` when it is at most
- * THROWN_FIELD_CAP bytes of UTF-8. */
-static void thrown_text(JSContext *ctx, JSValueConst rec, const char *name,
-                        JSValueConst v) {
+/* Adds the string `v` to `rec` as `name` when it is at most `cap` bytes of
+ * UTF-8. */
+static void thrown_text_cap(JSContext *ctx, JSValueConst rec,
+                            const char *name, JSValueConst v, size_t cap) {
   if (!JS_IsString(v)) return;
   size_t len = 0;
   const char *c = JS_ToCStringLen(ctx, &len, v);
@@ -1410,9 +1424,44 @@ static void thrown_text(JSContext *ctx, JSValueConst rec, const char *name,
     return;
   }
   JS_FreeCString(ctx, c);
-  if (len > THROWN_FIELD_CAP) return;
+  if (len > cap) return;
   if (JS_DefinePropertyValueStr(ctx, rec, name, JS_DupValue(ctx, v),
                                 JS_PROP_C_W_E) < 0) {
+    clear_exception(ctx);
+  }
+}
+
+/* thrown_text_cap with THROWN_FIELD_CAP. */
+static void thrown_text(JSContext *ctx, JSValueConst rec, const char *name,
+                        JSValueConst v) {
+  thrown_text_cap(ctx, rec, name, v, THROWN_FIELD_CAP);
+}
+
+/* Adds `preparing` (an object with the recorded `provider`, `stage` and
+ * `progress`, each only when present) to `rec`. */
+static void thrown_preparing(golpo_qjs_sandbox *sb, JSValueConst rec,
+                             const plugin_error_rec *pe) {
+  JSContext *ctx = sb->ctx;
+  JSValue prep = JS_NewObjectProto(ctx, sb->object_proto);
+  if (JS_IsException(prep)) {
+    clear_exception(ctx);
+    return;
+  }
+  if (JS_IsString(pe->prep_provider)) {
+    thrown_text_cap(ctx, prep, "provider", pe->prep_provider,
+                    PREPARING_PROVIDER_CAP);
+  }
+  if (JS_IsString(pe->prep_stage)) {
+    thrown_text_cap(ctx, prep, "stage", pe->prep_stage, THROWN_FIELD_CAP);
+  }
+  if (pe->has_prep_progress && isfinite(pe->prep_progress) &&
+      JS_DefinePropertyValueStr(ctx, prep, "progress",
+                                JS_NewFloat64(ctx, pe->prep_progress),
+                                JS_PROP_C_W_E) < 0) {
+    clear_exception(ctx);
+  }
+  if (JS_DefinePropertyValueStr(ctx, rec, "preparing", prep, JS_PROP_C_W_E) <
+      0) {
     clear_exception(ctx);
   }
 }
@@ -1431,7 +1480,10 @@ static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
   plugin_error_rec *pe = plugin_error_of(sb, exc);
   if (pe == NULL) return;
   const char *origin = pe->from_host ? "host" : "plugin";
-  for (int round = 0; round < 2; round++) {
+  /* Round 0: every field; round 1: without `preparing` (so a detail that
+   * does not fit can never cost the code or the retry time); round 2: the
+   * origin alone. */
+  for (int round = 0; round < 3; round++) {
     JSValue rec = JS_NewObjectProto(ctx, sb->object_proto);
     if (JS_IsException(rec)) {
       clear_exception(ctx);
@@ -1445,9 +1497,9 @@ static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
       JS_FreeValue(ctx, rec);
       return;
     }
-    /* Second round: the origin alone (a field was refused, for example a
+    /* Last round: the origin alone (a field was refused, for example a
      * string with a lone surrogate). */
-    if (round == 0) {
+    if (round < 2) {
       thrown_text(ctx, rec, "code", pe->code);
       thrown_text(ctx, rec, "reason", pe->reason);
       if (pe->has_retry && isfinite(pe->retry) &&
@@ -1457,6 +1509,7 @@ static void thrown_details(golpo_qjs_sandbox *sb, JSValueConst exc,
         clear_exception(ctx);
       }
     }
+    if (round == 0 && pe->has_prep) thrown_preparing(sb, rec, pe);
     if (thrown_record_json(sb, rec, out)) return;
   }
 }
@@ -2649,6 +2702,8 @@ static void plugin_error_finalizer(JSRuntime *rt, JSValueConst val) {
   JS_FreeValueRT(rt, rec->message);
   JS_FreeValueRT(rt, rec->reason);
   JS_FreeValueRT(rt, rec->stack);
+  JS_FreeValueRT(rt, rec->prep_provider);
+  JS_FreeValueRT(rt, rec->prep_stage);
   js_free_rt(rt, rec);
 }
 
@@ -2663,11 +2718,82 @@ static int define_fixed(JSContext *ctx, JSValueConst obj, const char *name,
   return JS_DefinePropertyValueStr(ctx, obj, name, v, 0);
 }
 
+/* The `preparing` option of a plugin-made PluginError (host API 1.2). */
+typedef struct prep_opts {
+  bool present;
+  JSValue provider; /* a string or JS_UNDEFINED; owned */
+  JSValue stage;    /* a string or JS_UNDEFINED; owned */
+  bool has_progress;
+  double progress;
+} prep_opts;
+
+/* `v` (borrowed) when it is a string of at most `cap` UTF-8 bytes, as a new
+ * reference; JS_UNDEFINED otherwise. */
+static JSValue capped_string(JSContext *ctx, JSValueConst v, size_t cap) {
+  if (!JS_IsString(v)) return JS_UNDEFINED;
+  size_t len = 0;
+  const char *c = JS_ToCStringLen(ctx, &len, v);
+  if (c == NULL) {
+    clear_exception(ctx);
+    return JS_UNDEFINED;
+  }
+  JS_FreeCString(ctx, c);
+  return len > cap ? JS_UNDEFINED : JS_DupValue(ctx, v);
+}
+
+/* Reads `options.preparing` into `out` (zeroed by the caller). Only own DATA
+ * properties of a non-proxy plain object are read, so no plugin code runs;
+ * a member of the wrong type, a string that is too long and a progress that
+ * is not finite are left out, and a `preparing` that is not an object is
+ * ignored: the detail is advisory, so nothing here throws (design D15). */
+static void read_preparing(JSContext *ctx, JSValueConst options,
+                           prep_opts *out) {
+  out->provider = JS_UNDEFINED;
+  out->stage = JS_UNDEFINED;
+  JSValue p = JS_UNDEFINED;
+  if (own_data(ctx, options, "preparing", &p) != 1) return;
+  if (!JS_IsObject(p) || JS_IsProxy(p) || JS_IsFunction(ctx, p)) {
+    JS_FreeValue(ctx, p);
+    return;
+  }
+  out->present = true;
+  JSValue v = JS_UNDEFINED;
+  if (own_data(ctx, p, "provider", &v) == 1) {
+    out->provider = capped_string(ctx, v, PREPARING_PROVIDER_CAP);
+    JS_FreeValue(ctx, v);
+  }
+  v = JS_UNDEFINED;
+  if (own_data(ctx, p, "stage", &v) == 1) {
+    out->stage = capped_string(ctx, v, THROWN_FIELD_CAP);
+    JS_FreeValue(ctx, v);
+  }
+  v = JS_UNDEFINED;
+  if (own_data(ctx, p, "progress", &v) == 1) {
+    double d = 0;
+    if (JS_IsNumber(v) && JS_ToFloat64(ctx, &d, v) == 0 && isfinite(d)) {
+      out->has_progress = true;
+      out->progress = d;
+    }
+    JS_FreeValue(ctx, v);
+  }
+  JS_FreeValue(ctx, p);
+}
+
+static void prep_free(JSContext *ctx, prep_opts *prep) {
+  if (prep == NULL) return;
+  JS_FreeValue(ctx, prep->provider);
+  JS_FreeValue(ctx, prep->stage);
+  prep->provider = JS_UNDEFINED;
+  prep->stage = JS_UNDEFINED;
+}
+
 /* Creates a PluginError. `code`, `message` and `reason` are strings or
- * JS_UNDEFINED and are consumed. Returns the new object or JS_EXCEPTION. */
+ * JS_UNDEFINED and are consumed; so are the values of `prep` (NULL for a
+ * host-made error). Returns the new object or JS_EXCEPTION. */
 static JSValue plugin_error_new(golpo_qjs_sandbox *sb, JSValue code,
                                 JSValue message, JSValue reason,
-                                bool has_retry, double retry, bool from_host) {
+                                bool has_retry, double retry, bool from_host,
+                                prep_opts *prep) {
   JSContext *ctx = sb->ctx;
   JSValue stack = JS_UNDEFINED;
   /* The stack of an engine Error made here: the plugin's call site. The
@@ -2713,6 +2839,17 @@ static JSValue plugin_error_new(golpo_qjs_sandbox *sb, JSValue code,
   rec->has_retry = has_retry;
   rec->retry = retry;
   rec->from_host = from_host;
+  rec->prep_provider = JS_UNDEFINED;
+  rec->prep_stage = JS_UNDEFINED;
+  if (prep != NULL && prep->present) {
+    rec->has_prep = true;
+    rec->prep_provider = prep->provider;
+    rec->prep_stage = prep->stage;
+    rec->has_prep_progress = prep->has_progress;
+    rec->prep_progress = prep->progress;
+    prep->provider = JS_UNDEFINED;
+    prep->stage = JS_UNDEFINED;
+  }
   JS_SetOpaque(obj, rec);
   if (JS_FreezeObject(ctx, obj) != 1) {
     JS_FreeValue(ctx, obj); /* the finalizer frees the record */
@@ -2728,6 +2865,7 @@ fail:
   JS_FreeValue(ctx, message);
   JS_FreeValue(ctx, reason);
   JS_FreeValue(ctx, stack);
+  prep_free(ctx, prep);
   if (!JS_HasException(ctx)) JS_ThrowInternalError(ctx, "out of memory");
   return JS_EXCEPTION;
 }
@@ -2757,6 +2895,10 @@ static JSValue plugin_error_ctor(JSContext *ctx, JSValueConst new_target,
   JSValue reason = JS_UNDEFINED;
   bool has_retry = false;
   double retry = 0;
+  prep_opts prep;
+  memset(&prep, 0, sizeof prep);
+  prep.provider = JS_UNDEFINED;
+  prep.stage = JS_UNDEFINED;
   if (!JS_IsUndefined(options) && !JS_IsNull(options)) {
     if (!JS_IsObject(options) || JS_IsProxy(options) ||
         JS_IsFunction(ctx, options)) {
@@ -2787,14 +2929,16 @@ static JSValue plugin_error_ctor(JSContext *ctx, JSValueConst new_target,
             ctx, "PluginError: retryAfterSeconds must be a number");
       }
     }
+    read_preparing(ctx, options, &prep);
     if (sb->fault != GOLPO_QJS_OK) {
       JS_FreeValue(ctx, reason);
+      prep_free(ctx, &prep);
       return host_fault(ctx);
     }
   }
   return plugin_error_new(sb, JS_DupValue(ctx, code),
                           JS_DupValue(ctx, message), reason, has_retry, retry,
-                          false);
+                          false, &prep);
 }
 
 /* A host-created PluginError with code "plugin-fault", `reason` and
@@ -2811,7 +2955,7 @@ static JSValue host_refusal_error(golpo_qjs_sandbox *sb, const char *reason,
     JS_FreeValue(ctx, m);
     return JS_EXCEPTION;
   }
-  return plugin_error_new(sb, code, m, r, false, 0, true);
+  return plugin_error_new(sb, code, m, r, false, 0, true, NULL);
 }
 
 /* A promise rejected with a host-created PluginError (code "plugin-fault",
@@ -3348,7 +3492,8 @@ static JSValue host_error_value(golpo_qjs_sandbox *sb, JSValue info) {
     JS_FreeValue(ctx, reason);
     return JS_EXCEPTION;
   }
-  return plugin_error_new(sb, code, message, reason, has_retry, retry, true);
+  return plugin_error_new(sb, code, message, reason, has_retry, retry, true,
+                          NULL);
 }
 
 GOLPO_QJS_EXPORT int32_t golpo_qjs_host_settle(golpo_qjs_sandbox *sb,

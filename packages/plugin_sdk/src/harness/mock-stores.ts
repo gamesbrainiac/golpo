@@ -298,7 +298,7 @@ export interface SettingDeclaration {
   readonly key: string;
   readonly type: 'string' | 'boolean' | 'integer' | 'enum' | 'secret';
   readonly default: unknown;
-  readonly options?: readonly { readonly value: string }[];
+  readonly options?: readonly { readonly value: string; readonly label?: string }[];
 }
 
 /**

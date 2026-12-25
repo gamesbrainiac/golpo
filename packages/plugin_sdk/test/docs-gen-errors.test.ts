@@ -104,7 +104,7 @@ describe('the error code reference generator', () => {
   it('writes front matter, a notice naming the sources, and the two families in order', () => {
     const { docs } = repo();
     const text = generateErrorsPage(layoutFor(docs));
-    expect(text.startsWith('---\ntitle: Error code reference\ntargets: "1.1"\n---\n\n# Error code reference\n')).toBe(true);
+    expect(text.startsWith('---\ntitle: Error code reference\ntargets: "1.2"\n---\n\n# Error code reference\n')).toBe(true);
     expect(text).toContain('by `npm run docs:gen:errors`');
     const at = (heading: string): number => text.indexOf(`\n${heading}\n`);
     expect(at('## Run-time error codes')).toBeGreaterThan(0);

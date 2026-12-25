@@ -25,6 +25,7 @@ export 'src/gateway/gateway_result.dart';
 export 'src/gateway/gateway_search_port.dart';
 export 'src/gateway/library_account_cache.dart';
 export 'src/gateway/plugin_gateway.dart';
+export 'src/gateway/preparing_detail_rules.dart';
 export 'src/gateway/progress_sync.dart';
 export 'src/gateway/spend_confirmation.dart';
 export 'src/install/archive_reader.dart';

@@ -88,6 +88,11 @@ export class MockLog {
     this.redactor.note(value);
   }
 
+  /** `text` with every registered secret replaced, as the app's redaction of plugin text. */
+  redactText(text: string): string {
+    return this.redactor.scrub(text);
+  }
+
   /** Registers the parts of a credential header (`Authorization`, `Cookie`) as secrets. */
   addSecretHeader(name: string, value: string): void {
     this.redactor.noteHeader(name, value);

@@ -465,6 +465,10 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           actions.add(switch (fix) {
             PluginSettingsFix.tryAgain => _tryAgainSpec,
             PluginSettingsFix.pluginSettings => _settingsSpec,
+            PluginSettingsFix.download => _ActionSpec(
+              label: PluginSettingsFixStrings.download,
+              onPressed: () => unawaited(_startDownloadAgain()),
+            ),
           });
         }
       default:

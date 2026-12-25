@@ -15,6 +15,6 @@ Feature: SDK works offline and tracks API versions
   Scenario: Newer API minor warns
     Given a plugin project declaring the capabilities "search"
     And the manifest sets "apiVersion" to "1.9"
-    And the SDK targets host API minor "1.1"
+    And the SDK targets host API minor "1.2"
     When the author runs "golpo-plugin validate"
     Then the output warns that types for API version "1.9" are unavailable

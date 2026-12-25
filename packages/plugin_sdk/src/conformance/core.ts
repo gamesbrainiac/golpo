@@ -14,6 +14,7 @@ import {
 } from '../contracts/index.js';
 import { type HarnessEngine, PluginFault, type PluginThrown } from '../harness/engine.js';
 import type { HostCallRecord, MockHost } from '../harness/mock-host.js';
+import type { PreparingDetail } from '../harness/preparing.js';
 import type { Capability } from '../manifest/parse.js';
 import { getLimits } from '../policy/limits.js';
 import type { CheckResult, CheckStatus } from './types.js';
@@ -57,6 +58,13 @@ export type Outcome =
       readonly retryAfterGiven?: number;
       readonly origin: 'plugin' | 'host';
       readonly message: string;
+      /**
+       * What the app keeps of the plugin's `preparing` detail (API 1.2): set only on a `getDownload` answer of code
+       * `rate-limited` with a retry time, and only when something passed the app's rules.
+       */
+      readonly preparing?: PreparingDetail;
+      /** Why members of the plugin's `preparing` detail were dropped (empty or absent when nothing was). */
+      readonly preparingDropped?: readonly string[];
     }
   | {
       readonly kind: 'fault';
@@ -102,6 +110,25 @@ export function retryFields(given: number, honoured: boolean): { retryAfterSecon
   const max = getLimits().logs.maxPluginRetryAfterSeconds;
   if (!honoured || !Number.isFinite(given) || given < 0) return { retryAfterGiven: given };
   return { retryAfterSeconds: given >= max ? max : Math.ceil(given), retryAfterGiven: given };
+}
+
+/**
+ * The outcome with what the app keeps of the thrown `preparing` detail: only `getDownload`, only a plugin-made
+ * `rate-limited` error that the app keeps a retry time of. Anywhere else the app ignores the detail, and so does the
+ * report, except for a note that it was ignored.
+ */
+function withPreparing(outcome: Outcome, entry: string, thrown: PluginThrown | undefined, host: MockHost): Outcome {
+  const raw = thrown?.preparing;
+  if (raw === undefined || outcome.kind !== 'error') return outcome;
+  if (entry !== 'getDownload' || outcome.code !== 'rate-limited' || outcome.origin !== 'plugin' || outcome.retryAfterSeconds === undefined) {
+    return { ...outcome, preparingDropped: ['preparing is ignored: the app reads it only on a getDownload rate-limited answer with retryAfterSeconds'] };
+  }
+  const verdict = host.judgePreparing(raw);
+  return {
+    ...outcome,
+    ...(verdict.kept === undefined ? {} : { preparing: verdict.kept }),
+    ...(verdict.dropped.length === 0 ? {} : { preparingDropped: verdict.dropped }),
+  };
 }
 
 function classify(fault: PluginFault): Outcome {
@@ -165,7 +192,7 @@ async function callOnce(
     outcome = { kind: 'ok', value: await engine.call(entry, args) };
   } catch (e) {
     if (!(e instanceof PluginFault)) throw e;
-    outcome = classify(e);
+    outcome = withPreparing(classify(e), entry, e.thrown, host);
   }
   return { ...base, outcome, hostCalls: host.calls.slice(before) };
 }
@@ -261,6 +288,15 @@ export function judgeErrors(records: readonly CallRecord[], f: Findings): void {
         } else if (o.retryAfterGiven > cap) {
           f.warnings.push(`${at(r)}: retryAfterSeconds ${String(o.retryAfterGiven)} is over the cap: the app waits ${cap} s at most`);
         }
+      }
+      for (const why of o.preparingDropped ?? []) f.warnings.push(`${at(r)}: ${why}`);
+      if (o.preparing !== undefined) {
+        const kept = [
+          o.preparing.provider === undefined ? undefined : `provider "${o.preparing.provider}"`,
+          o.preparing.progress === undefined ? undefined : `progress ${o.preparing.progress}`,
+          o.preparing.stage === undefined ? undefined : `stage ${o.preparing.stage}`,
+        ].filter((x) => x !== undefined);
+        f.notes.push(`${at(r)}: the app shows the preparing detail ${kept.join(', ')}`);
       }
       if (o.retryAfterGiven !== undefined && o.code !== 'rate-limited') {
         f.warnings.push(`${at(r)}: retryAfterSeconds is only honoured on rate-limited errors; the app ignores it on ${o.code}`);

@@ -114,6 +114,7 @@ const Map<String, Map<String, Object>> policyTable = {
     'logQueryDefaultLimit': logQueryDefaultLimit,
     'maxPluginErrorMessageChars': maxPluginErrorMessageChars,
     'maxPluginRetryAfterSeconds': maxPluginRetryAfterSeconds,
+    'maxPreparingProviderChars': maxPreparingProviderChars,
     'minRedactedSecretChars': minRedactedSecretChars,
     'maxRedactedSecretChars': maxRedactedSecretChars,
     'maxRedactedSecretsPerPlugin': maxRedactedSecretsPerPlugin,

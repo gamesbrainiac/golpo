@@ -542,6 +542,7 @@ final class ErrorReply extends WorkerMessage {
                   'reason': thrown.reason,
                   'retryAfterSeconds': thrown.retryAfterSeconds,
                   'origin': thrown.origin?.wireName,
+                  'preparing': thrown.preparing,
                 },
         },
       PluginDamaged(error: final e) => {
@@ -571,6 +572,10 @@ PluginThrown? _thrownFromWire(Object? wire) {
   final reason = wire['reason'];
   final retry = wire['retryAfterSeconds'];
   final originName = wire['origin'];
+  final preparingWire = wire['preparing'];
+  final preparing = preparingWire is Map<String, Object?>
+      ? preparingFromRecord(preparingWire)
+      : null;
   final origin = PluginErrorOrigin.fromWireName(
     originName is String ? originName : null,
   );
@@ -594,6 +599,7 @@ PluginThrown? _thrownFromWire(Object? wire) {
     reason: reason,
     retryAfterSeconds: retry,
     origin: origin,
+    preparing: preparing,
   );
 }
 

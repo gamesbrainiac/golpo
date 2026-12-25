@@ -108,6 +108,8 @@ PluginRuntimeException normalizePluginFailure(
       reason: reason,
       entryPoint: entryPoint,
       retryAfterSeconds: retryAfterSecondsOf(thrown.retryAfterSeconds),
+      // Raw and unvalidated: the gateway applies design D15's rules.
+      preparing: origin == PluginErrorOrigin.plugin ? thrown.preparing : null,
     ),
     _ => PluginNetworkError(
       message: message,

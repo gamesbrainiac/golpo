@@ -11,6 +11,8 @@ final class GatewayPlugin {
     required this.allowlist,
     this.enabled = true,
     this.disabledReason,
+    this.apiVersion = const ApiVersion(1, 0),
+    this.enumOptionLabels = const {},
   });
 
   /// The facts of a verified [manifest]. [enabled] is the user's switch.
@@ -24,6 +26,12 @@ final class GatewayPlugin {
     allowlist: DomainAllowlist.fromManifest(manifest),
     enabled: enabled,
     disabledReason: disabledReason,
+    apiVersion: manifest.apiVersion,
+    enumOptionLabels: Set.unmodifiable({
+      for (final field in manifest.settings)
+        if (field.type == SettingType.enumeration)
+          for (final option in field.options) option.label,
+    }),
   );
 
   final String pluginId;
@@ -43,6 +51,15 @@ final class GatewayPlugin {
   /// `reason`: null for the user's own switch, otherwise `needs-update` or
   /// `damaged` (revocation adds its own).
   final String? disabledReason;
+
+  /// The manifest's declared `apiVersion`. Members of a later minor are
+  /// dropped from what the plugin returns (host API 1.2: the `preparing`
+  /// detail). The default, 1.0, keeps nothing of a later minor.
+  final ApiVersion apiVersion;
+
+  /// Every `label` of an option of the manifest's `enum` settings, exactly
+  /// as written: the only words a `preparing.provider` may be (design D15).
+  final Set<String> enumOptionLabels;
 }
 
 /// Where the gateway looks plugins up on every call (so an update or a

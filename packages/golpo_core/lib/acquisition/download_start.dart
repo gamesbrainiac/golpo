@@ -52,6 +52,7 @@ import '../src/plugins/contracts/download_descriptor.dart';
 import '../src/search/cancel_token.dart';
 import '../src/search/library_duplicate.dart' show pluginBookSourceUrl;
 import 'acquisition_ports.dart';
+import 'preparing_detail.dart';
 
 /// The words of the download step.
 abstract final class DownloadStartStrings {
@@ -117,7 +118,11 @@ final class DownloadDescriptorRejected extends DownloadStartOutcome {
 /// [nextCallAt]. Not final: [DownloadStarter.statusOf] reports it while
 /// [DownloadStarter.start] has not completed. Nothing is queued yet.
 final class DownloadPreparing extends DownloadStartOutcome {
-  const DownloadPreparing({required this.since, required this.nextCallAt});
+  const DownloadPreparing({
+    required this.since,
+    required this.nextCallAt,
+    this.preparing,
+  });
 
   /// When the first `getDownload` call of this start was made.
   final DateTime since;
@@ -125,6 +130,11 @@ final class DownloadPreparing extends DownloadStartOutcome {
   /// When the next call is due (or, for the last wait, when the step gives
   /// up with [DownloadPrepareTooLong]).
   final DateTime nextCallAt;
+
+  /// What the host kept of the last answer's `preparing` detail (host API
+  /// 1.2, design D15): already validated by the gateway, null when the
+  /// answer had none or nothing passed. Only for fixed host sentences.
+  final PreparingDetail? preparing;
 }
 
 /// The source was still preparing [DownloadLimits.downloadPrepareCap] after
@@ -185,6 +195,7 @@ final class StartDescriptorFailed extends StartDescriptorResult {
     this.reason,
     this.retryAfterSeconds,
     this.pluginHasAccount = true,
+    this.preparing,
   });
 
   final String code;
@@ -197,6 +208,12 @@ final class StartDescriptorFailed extends StartDescriptorResult {
 
   /// The plugin's retry time of a `rate-limited` failure, when it gave one.
   final int? retryAfterSeconds;
+
+  /// The validated `preparing` detail of a `getDownload` failure with code
+  /// `rate-limited` and a [retryAfterSeconds] (host API 1.2, design D15).
+  /// The gateway sets it only there and only with what passed its rules;
+  /// null for every other failure and for plugins below API 1.2.
+  final PreparingDetail? preparing;
 }
 
 /// The wait before the next `getDownload` call of a preparing download, or
@@ -441,7 +458,13 @@ final class AcquisitionEnqueuer implements DownloadStarter {
         final last = !next.isBefore(deadline);
         if (last) next = deadline;
         wait ??= _waits[key] = _PrepareWait();
-        _status[key] = DownloadPreparing(since: since, nextCallAt: next);
+        _status[key] = DownloadPreparing(
+          since: since,
+          nextCallAt: next,
+          preparing: fetched is StartDescriptorFailed
+              ? fetched.preparing
+              : null,
+        );
         _changed(title);
         if (!await wait.sleep(_clock, next.difference(now))) {
           return const DownloadPrepareCancelled();
@@ -473,6 +496,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
         final settings = PluginSettingsFailure.of(
           code,
           pluginHasAccount: pluginHasAccount,
+          reason: reason,
         );
         if (settings != null) {
           return DownloadNeedsPluginSettings(settings, reason: reason);

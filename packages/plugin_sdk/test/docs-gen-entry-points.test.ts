@@ -79,7 +79,7 @@ describe('the entry-point reference generator', () => {
   it('writes front matter, a notice, the overview, the capability table and a section per entry point', () => {
     const { docs } = repo();
     const text = generateEntryPointsPage(layoutFor(docs));
-    expect(text.startsWith('---\ntitle: Entry points reference\ntargets: "1.1"\n---\n\n# Entry points reference\n')).toBe(true);
+    expect(text.startsWith('---\ntitle: Entry points reference\ntargets: "1.2"\n---\n\n# Entry points reference\n')).toBe(true);
     expect(text).toContain('generated from `packages/plugin_sdk/types/entry-points.d.ts` by `npm run docs:gen:entry-points`');
     for (const name of ENTRY_POINTS) expect(text, name).toContain(`\n### \`${name}\`\n`);
     expect(text).toContain('| [`search`](#search) | `search` | One page of results. |');

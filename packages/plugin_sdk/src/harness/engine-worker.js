@@ -51,6 +51,7 @@ export const LOG_MEMBERS = Object.freeze(['log.debug', 'log.info', 'log.warn', '
  * @property {string} [reason]
  * @property {number} [retryAfterSeconds]
  * @property {'plugin' | 'host'} [origin]
+ * @property {{ provider?: string, progress?: number, stage?: string }} [preparing] the raw `preparing` option (API 1.2)
  */
 
 /**
@@ -113,6 +114,15 @@ function thrownOf(r) {
   if (typeof d.code === 'string') t.code = d.code;
   if (typeof d.reason === 'string') t.reason = d.reason;
   if (typeof d.retryAfterSeconds === 'number') t.retryAfterSeconds = d.retryAfterSeconds;
+  const p = d.preparing;
+  if (typeof p === 'object' && p !== null && !Array.isArray(p)) {
+    /** @type {{ provider?: string, progress?: number, stage?: string }} */
+    const prep = {};
+    if (typeof p.provider === 'string') prep.provider = p.provider;
+    if (typeof p.progress === 'number' && Number.isFinite(p.progress)) prep.progress = p.progress;
+    if (typeof p.stage === 'string') prep.stage = p.stage;
+    t.preparing = prep;
+  }
   return t;
 }
 

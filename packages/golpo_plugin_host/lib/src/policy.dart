@@ -495,6 +495,12 @@ const int maxPluginErrorMessageChars = 200;
 /// plugin cannot shut one of its entry points out for days by mistake.
 const int maxPluginRetryAfterSeconds = 3600;
 
+/// Longest `preparing.provider` the host keeps from a still-preparing
+/// `getDownload` answer (host API 1.2), in UTF-16 code units after trimming
+/// (add-librivox-debrid design D15). A longer one is dropped, never cut: the
+/// label must also equal one of the plugin's own manifest option labels.
+const int maxPreparingProviderChars = 40;
+
 /// Shortest registered secret, in UTF-16 code units after trimming, that log
 /// redaction matches by value (plugin-sandbox spec, "Secret redaction in
 /// logs"; the spec names no length, so 6 is our choice). Shorter values

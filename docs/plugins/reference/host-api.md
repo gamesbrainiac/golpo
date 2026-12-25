@@ -1,13 +1,13 @@
 ---
 title: Host API reference
-targets: "1.1"
+targets: "1.2"
 ---
 
 # Host API reference
 
 > This page is generated from `packages/plugin_sdk/types/host.d.ts` by `npm run docs:gen:host`. Do not edit it by hand: change the source and run the command again.
 
-The `host` object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of `host` in host API 1.1: its signature, what grants it, its limits and its errors.
+The `host` object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of `host` in host API 1.2: its signature, what grants it, its limits and its errors.
 
 A member that your manifest does not grant is missing from `host` at run time, and using it is a compile error. The signatures below are the declarations you compile against. The limits come from `policy/limits.json`. For what the host does when a call fails, see the [error code reference](errors.md#run-time-error-codes).
 
@@ -62,14 +62,14 @@ Granted by: nothing (every plugin has it).
 ```ts illustrative
 new PluginError(code: 'auth-required', message?: string, options?: PluginErrorReasonOptions<'cancelled'> | null): PluginError<'auth-required'>
 new PluginError(code: 'not-entitled', message?: string, options?: PluginErrorReasonOptions<'not-found'> | null): PluginError<'not-entitled'>
-new PluginError(code: 'rate-limited', message?: string, options?: PluginErrorRetryOptions | null): PluginError<'rate-limited'>
 new PluginError(code: 'network', message?: string, options?: PluginErrorNoOptions | null): PluginError<'network'>
 new PluginError(code: 'plugin-fault', message?: string, options?: PluginErrorNoOptions | null): PluginError<'plugin-fault'>
+new PluginError(code: 'rate-limited', message?: string, options?: PluginErrorRetryOptions<keyof ApiMinorsUpTo> | null | undefined): PluginError<'rate-limited'>
 PluginError(code: 'auth-required', message?: string, options?: PluginErrorReasonOptions<'cancelled'> | null): PluginError<'auth-required'>
 PluginError(code: 'not-entitled', message?: string, options?: PluginErrorReasonOptions<'not-found'> | null): PluginError<'not-entitled'>
-PluginError(code: 'rate-limited', message?: string, options?: PluginErrorRetryOptions | null): PluginError<'rate-limited'>
 PluginError(code: 'network', message?: string, options?: PluginErrorNoOptions | null): PluginError<'network'>
 PluginError(code: 'plugin-fault', message?: string, options?: PluginErrorNoOptions | null): PluginError<'plugin-fault'>
+PluginError(code: 'rate-limited', message?: string, options?: PluginErrorRetryOptions<keyof ApiMinorsUpTo> | null | undefined): PluginError<'rate-limited'>
 ```
 
 An error made by `host.PluginError`, or one the host made when a host call failed (rethrow it unchanged; test `e.code`). Frozen. Its `message` is plain text of at most 200 characters (`maxPluginErrorMessageChars`) once the host reports it, with secrets replaced by `[redacted]`.
@@ -407,12 +407,27 @@ Type parameters: `R extends string`.
 - `readonly reason?: R | undefined`
 - `readonly retryAfterSeconds?: undefined`
 
+### `PreparingDetail`
+
+Since API 1.2. What a still-preparing `getDownload` answer may say about the preparation: where the files are being prepared and how far that is. Every member is optional and advisory: the host keeps a member only when it passes its rule and drops it otherwise (never an error), ignores unknown members, and shows what it kept only inside its own fixed sentences ("Sent to TorBox. Preparing: 42%"), never in a notification or a log.
+
+- `readonly provider?: string | undefined`: Where the files are being prepared. Kept only when, after trimming, it is at most 40 characters (`maxPreparingProviderChars`) of one line with no control, bidi or zero-width character, contains no secret, and equals, character for character, the `label` of an option of one of this plugin's own `enum` settings.
+- `readonly progress?: number | undefined`: The provider's own fraction done, from 0 to 1. Any other value (NaN, negative, above 1) means unknown.
+- `readonly stage?: 'queued' | 'fetching' | 'finalising' | undefined`: How far the provider is: accepted and waiting, fetching the files, or copying them to its storage.
+
+Limits named above, from `policy/limits.json`:
+
+- `maxPreparingProviderChars`: 40 characters
+
 ### `PluginErrorRetryOptions`
 
-Options of `rate-limited`: a retry hint, no reason.
+Options of `rate-limited`: a retry hint, no reason, and (since API 1.2) a preparing detail.
+
+Type parameters: `V extends string = ApiVersion`.
 
 - `readonly reason?: undefined`
 - `readonly retryAfterSeconds?: number | undefined`: Seconds before the host calls the same entry point again. Negative and non-finite values are dropped.
+- `readonly preparing?: '1.2' extends Minors<V> ? PreparingDetail | undefined : NotInApiMinor<'preparing', '1.2', V>`: Since API 1.2. The detail of a still-preparing download: honoured only on a `getDownload` answer that also has `retryAfterSeconds`, ignored on every other entry point and code, and dropped for a plugin that declares an earlier API.
 
 ### `FetchMethod`
 
@@ -514,3 +529,27 @@ What `host.auth.openSignIn` resolves to, only when the page navigated to `host.a
 
 - `readonly callbackUrl: string`: The callback URL with its query and fragment, as the page sent it.
 - `readonly cookies: readonly SignInCookie[]`: Only the cookies asked for, on `permissions.signIn` hosts, at most 64. Always empty without `captureCookies`.
+
+### `ApiMinorsUpTo`
+
+For each API minor the SDK knows, the minors whose members it includes (itself and the earlier ones).
+
+- `readonly '1.0': '1.0'`
+- `readonly '1.1': '1.0' | '1.1'`
+- `readonly '1.2': '1.0' | '1.1' | '1.2'`
+
+### `ApiVersion`
+
+A declared API minor the SDK has types for.
+
+```ts illustrative
+type ApiVersion = keyof ApiMinorsUpTo;
+```
+
+### `NotInApiMinor`
+
+The type of a member that exists only in a later API minor than the plugin declared: using it is a compile error naming the member and the minor.
+
+Type parameters: `Member extends string`, `Since extends string`, `Declared extends string`.
+
+- `` readonly notInDeclaredApiMinor: `${Member} was added in API ${Since}; this plugin declares API ${Declared}` ``

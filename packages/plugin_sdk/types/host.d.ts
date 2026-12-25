@@ -153,11 +153,36 @@ export interface PluginErrorReasonOptions<R extends string> {
   readonly retryAfterSeconds?: undefined;
 }
 
-/** Options of `rate-limited`: a retry hint, no reason. */
-export interface PluginErrorRetryOptions {
+/**
+ * Since API 1.2. What a still-preparing `getDownload` answer may say about the preparation: where the files are
+ * being prepared and how far that is. Every member is optional and advisory: the host keeps a member only when it
+ * passes its rule and drops it otherwise (never an error), ignores unknown members, and shows what it kept only
+ * inside its own fixed sentences ("Sent to TorBox. Preparing: 42%"), never in a notification or a log.
+ */
+export interface PreparingDetail {
+  /**
+   * Where the files are being prepared. Kept only when, after trimming, it is at most 40 characters
+   * (`maxPreparingProviderChars`) of one line with no control, bidi or zero-width character, contains no secret,
+   * and equals, character for character, the `label` of an option of one of this plugin's own `enum` settings.
+   */
+  readonly provider?: string | undefined;
+  /** The provider's own fraction done, from 0 to 1. Any other value (NaN, negative, above 1) means unknown. */
+  readonly progress?: number | undefined;
+  /** How far the provider is: accepted and waiting, fetching the files, or copying them to its storage. */
+  readonly stage?: 'queued' | 'fetching' | 'finalising' | undefined;
+}
+
+/** Options of `rate-limited`: a retry hint, no reason, and (since API 1.2) a preparing detail. */
+export interface PluginErrorRetryOptions<V extends string = ApiVersion> {
   readonly reason?: undefined;
   /** Seconds before the host calls the same entry point again. Negative and non-finite values are dropped. */
   readonly retryAfterSeconds?: number | undefined;
+  /**
+   * Since API 1.2. The detail of a still-preparing download: honoured only on a `getDownload` answer that also
+   * has `retryAfterSeconds`, ignored on every other entry point and code, and dropped for a plugin that declares
+   * an earlier API.
+   */
+  readonly preparing?: '1.2' extends Minors<V> ? PreparingDetail | undefined : NotInApiMinor<'preparing', '1.2', V>;
 }
 
 /**
@@ -168,7 +193,9 @@ export interface PluginErrorRetryOptions {
  * a `code` that is not a string, a `message` that is neither a string nor `undefined`, or options
  * that are not an object make the constructor throw a `TypeError`.
  */
-export interface PluginErrorConstructor {
+// `rate-limited` is the last overload of each kind so that a wrong `preparing` option is reported against it, with
+// the error naming the API minor that added it.
+export interface PluginErrorConstructor<V extends string = ApiVersion> {
   new (
     code: 'auth-required',
     message?: string,
@@ -180,11 +207,6 @@ export interface PluginErrorConstructor {
     options?: PluginErrorReasonOptions<'not-found'> | null,
   ): PluginError<'not-entitled'>;
   new (
-    code: 'rate-limited',
-    message?: string,
-    options?: PluginErrorRetryOptions | null,
-  ): PluginError<'rate-limited'>;
-  new (
     code: 'network',
     message?: string,
     options?: PluginErrorNoOptions | null,
@@ -194,6 +216,11 @@ export interface PluginErrorConstructor {
     message?: string,
     options?: PluginErrorNoOptions | null,
   ): PluginError<'plugin-fault'>;
+  new (
+    code: 'rate-limited',
+    message?: string,
+    options?: PluginErrorRetryOptions<V> | null,
+  ): PluginError<'rate-limited'>;
   (
     code: 'auth-required',
     message?: string,
@@ -205,11 +232,6 @@ export interface PluginErrorConstructor {
     options?: PluginErrorReasonOptions<'not-found'> | null,
   ): PluginError<'not-entitled'>;
   (
-    code: 'rate-limited',
-    message?: string,
-    options?: PluginErrorRetryOptions | null,
-  ): PluginError<'rate-limited'>;
-  (
     code: 'network',
     message?: string,
     options?: PluginErrorNoOptions | null,
@@ -219,6 +241,11 @@ export interface PluginErrorConstructor {
     message?: string,
     options?: PluginErrorNoOptions | null,
   ): PluginError<'plugin-fault'>;
+  (
+    code: 'rate-limited',
+    message?: string,
+    options?: PluginErrorRetryOptions<V> | null,
+  ): PluginError<'rate-limited'>;
   readonly prototype: PluginError;
 }
 
@@ -488,7 +515,7 @@ export interface HostBase<V extends string = ApiVersion> {
   /** The plugin's declared API version, for example `"1.0"`, even on an app that supports a newer minor. */
   readonly apiVersion: string;
   /** The error constructor. */
-  readonly PluginError: PluginErrorConstructor;
+  readonly PluginError: PluginErrorConstructor<V>;
   readonly log: HostLog;
   readonly storage: HostStorage;
   readonly settings: HostSettings<V>;
@@ -501,7 +528,8 @@ export interface HostBase<V extends string = ApiVersion> {
 // A minor adds only optional members, and a plugin sees only the members of the minor it declared. The
 // two interfaces below are the registry the SDK gates on. API 1.1 added only `host.settings.secret`, a member
 // of a member: `HostSettings<V>` types it from `ApiMinorsUpTo` directly, so `HostMembersSince` has nothing for
-// 1.1. A later minor's author adds one line to each interface (module augmentation does the same in the
+// 1.1. API 1.2 added only the `preparing` option of a `rate-limited` error, typed the same way by
+// `PluginErrorRetryOptions<V>`. A later minor's author adds one line to each interface (module augmentation does the same in the
 // type tests, with a clearly marked pretend minor):
 //
 //     interface ApiMinorsUpTo { '1.1': '1.0' | '1.1' }          // the minors 1.1 includes
@@ -514,6 +542,7 @@ export interface HostBase<V extends string = ApiVersion> {
 export interface ApiMinorsUpTo {
   readonly '1.0': '1.0';
   readonly '1.1': '1.0' | '1.1';
+  readonly '1.2': '1.0' | '1.1' | '1.2';
 }
 
 /** A declared API minor the SDK has types for. */

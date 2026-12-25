@@ -280,7 +280,7 @@
     },
     {
       "name": "api-newer-minor",
-      "description": "Signed manifest declaring apiVersion 1.2 (host API 1.1)",
+      "description": "Signed manifest declaring apiVersion 1.3 (host API 1.2)",
       "files": [
         "manifest.json",
         "plugin.js",
@@ -291,7 +291,7 @@
     },
     {
       "name": "api-newer-major",
-      "description": "Signed manifest declaring apiVersion 2.0 (host API 1.1)",
+      "description": "Signed manifest declaring apiVersion 2.0 (host API 1.2)",
       "files": [
         "manifest.json",
         "plugin.js",
@@ -302,7 +302,7 @@
     },
     {
       "name": "api-retired-major",
-      "description": "Signed manifest declaring apiVersion 0.9 (host API 1.1)",
+      "description": "Signed manifest declaring apiVersion 0.9 (host API 1.2)",
       "files": [
         "manifest.json",
         "plugin.js",

@@ -35,13 +35,15 @@ const REQUIRED_VALID = [
   'define-texts', 'define-texts-gutenberg', 'define-texts-combined', 'define-all', 'define-pretend-minor',
   // API 1.1 `host.settings.secret` (task 1.6 of add-librivox-debrid).
   'settings-secret',
+  // API 1.2 `preparing` option of a rate-limited error (task 7.2 of add-librivox-debrid).
+  'preparing-detail',
 ];
 const REQUIRED_WRONG = [
   'no-grants', 'network', 'account', 'secure-storage', 'all-grants',
   // definePlugin: undeclared capability and missing entry points, the declaration against the project's grants,
   // shapes of arguments and results, and use of a member of a later API minor.
   'define-gating', 'define-declaration', 'define-shapes', 'define-later-minor', 'define-texts',
-  'settings-secret',
+  'settings-secret', 'preparing-detail', 'preparing-detail-shape',
 ];
 
 const baseOptions = {

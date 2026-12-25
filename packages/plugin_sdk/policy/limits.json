@@ -103,6 +103,7 @@
       "logQueryDefaultLimit": 100,
       "maxPluginErrorMessageChars": 200,
       "maxPluginRetryAfterSeconds": 3600,
+      "maxPreparingProviderChars": 40,
       "minRedactedSecretChars": 6,
       "maxRedactedSecretChars": 4096,
       "maxRedactedSecretsPerPlugin": 128,

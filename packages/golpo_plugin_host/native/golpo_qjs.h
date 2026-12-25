@@ -270,7 +270,12 @@ typedef struct golpo_qjs_result {
    * thrown `host.PluginError` (see "PluginError" below), a JSON object
    * with `origin` ("plugin", or "host" for an error the host created) and,
    * when present, `code` and `reason` (strings of at most 64 bytes; longer
-   * ones are left out) and `retryAfterSeconds` (a finite number), read from
+   * ones are left out) and `retryAfterSeconds` (a finite number), and
+   * (host API 1.2) `preparing` when the plugin gave that option: an object
+   * with `provider` (a string of at most 160 bytes), `stage` (a string of
+   * at most 64 bytes) and `progress` (a finite number), each only when
+   * present and of that type (a detail that would not fit is left out
+   * before any other field), read from
    * the instance's record and never from its properties; NULL for every
    * other thrown value, including Errors with their own `code`. For a
    * PluginError, error_name is "PluginError" and error_message and
@@ -473,6 +478,11 @@ void golpo_qjs_result_free(golpo_qjs_result *result);
  * `options` undefined, null or a non-proxy object whose own DATA
  * properties `reason` (a string) and `retryAfterSeconds` (a number) are
  * read (accessors are never called); anything else throws a TypeError.
+ * The own data property `preparing` (host API 1.2) is read the same way
+ * when it is a non-proxy object: its own data `provider` and `stage`
+ * (strings) and `progress` (a finite number) are recorded; a `preparing`
+ * or member of any other type is ignored, never a TypeError (the detail is
+ * advisory and the host validates it). It is not shown as a property.
  * The instance belongs to a class only the shim creates, inherits from a
  * frozen PluginError.prototype (name "PluginError") whose prototype is the
  * intrinsic Error.prototype, shows its fields as read-only own properties

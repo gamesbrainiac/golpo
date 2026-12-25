@@ -18,7 +18,7 @@ const _duplicate = 'manifest.duplicate-key';
 const _tooLarge = 'package.too-large';
 
 /// The host API version the vectors assume.
-const hostApiVersion = '1.1';
+const hostApiVersion = '1.2';
 
 /// The limits the vectors assume (the Dart host's constants; a test asserts
 /// the equality).

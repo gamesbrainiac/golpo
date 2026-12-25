@@ -33,6 +33,7 @@
 import { formatApiVersion, HOST_API, checkApiCompatibility, parseApiVersion } from '../manifest/versions.js';
 import { JsonFloat, type JsonValue } from '../manifest/strict-json.js';
 import type { PluginManifest } from '../manifest/parse.js';
+import { judgePreparingDetail, type PreparingVerdict } from './preparing.js';
 import { getLimits, type Limits } from '../policy/limits.js';
 import { type Clock, MockClock } from './clock.js';
 import { HarnessEngine, type HarnessEngineOptions, HostCallRejection } from './engine.js';
@@ -146,8 +147,8 @@ export interface MockHostOptions {
   /** The plugin's manifest: a validated PluginManifest, or the manifest's JSON. */
   readonly manifest: PluginManifest | ManifestJson;
   /**
-   * The API the mock host supports (default: the SDK's `HOST_API`, 1.1). Pass `'1.0'` to test what a plugin that
-   * declares 1.1 meets on an app that supports only 1.0: no host at all (`IncompatibleApiError`).
+   * The API the mock host supports (default: the SDK's `HOST_API`, 1.2). Pass `'1.1'` to test what a plugin that
+   * declares 1.2 meets on an app that supports only 1.1: no host at all (`IncompatibleApiError`).
    */
   readonly hostApi?: string;
   /** The clock (default: a new MockClock at 2026-01-01T00:00:00Z; pass `systemClock` for real time). */
@@ -220,6 +221,8 @@ export class MockHost {
   readonly log: MockLog;
   /** Every host call, in order. */
   readonly calls: HostCallRecord[] = [];
+  /** Every option label of the manifest's `enum` settings: the words a `preparing.provider` may be (API 1.2). */
+  readonly enumOptionLabels: ReadonlySet<string>;
   private readonly asyncMembers: readonly string[];
   private readonly values: Readonly<Record<string, string>>;
   private readonly openSignIn: ((args: readonly unknown[]) => unknown) | undefined;
@@ -277,9 +280,24 @@ export class MockHost {
     const declared: SettingDeclaration[] = parsed
       ? m.settings.map((s) => ({ key: s.key, type: s.type, default: jsonValue(s.default), options: s.options }))
       : [...(m.settings ?? [])];
+    this.enumOptionLabels = new Set(
+      declared.filter((s) => s.type === 'enum').flatMap((s) => (s.options ?? []).flatMap((o) => (o.label === undefined ? [] : [o.label]))),
+    );
     // A secret value the test sets is registered with log redaction, as the app does before it hands one over.
     this.settings = new FakeSettings(declared, options.settings ?? {}, (v) => this.log.addSecret(v));
     this.crypto = new FakeCrypto({ limits, ...(options.randomBytes === undefined ? {} : { randomBytes: options.randomBytes }) });
+  }
+
+  /**
+   * What the app keeps of a `preparing` detail this plugin gave on a still-preparing `getDownload` answer (API 1.2,
+   * the app's rules in preparing.ts), and why the rest was dropped. Secrets registered with this host's log count.
+   */
+  judgePreparing(raw: unknown): PreparingVerdict {
+    return judgePreparingDetail(raw, {
+      apiVersion: this.apiVersion,
+      enumOptionLabels: this.enumOptionLabels,
+      redact: (text) => this.log.redactText(text),
+    });
   }
 
   /** The engine options that install this host: members, values, API version, handlers and clock. */

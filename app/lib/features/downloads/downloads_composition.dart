@@ -151,6 +151,8 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
         retryAfterSeconds: error.retryAfterSeconds,
         // A plugin without an account is fixed in its settings.
         pluginHasAccount: await _hasAccount(_host, title.pluginId),
+        // The validated provider and progress of a preparing answer (D15).
+        preparing: error.preparing,
       ),
     };
   }

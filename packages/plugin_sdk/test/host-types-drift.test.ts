@@ -335,8 +335,9 @@ suite('host.d.ts against host-api-v1.md', () => {
     expect(sorted(declaredType('contracts.d.ts', 'TextSearchPage').getProperties().map((p) => p.name))).toEqual(['items', 'nextPage']);
   });
 
-  it('keeps the API minor registry to the minors the document describes (1.1 adds only host.settings.secret)', () => {
-    expect(sorted(literals(declaredType('host.d.ts', 'ApiVersion')))).toEqual(['1.0', '1.1']);
+  it('keeps the API minor registry to the minors the document describes (1.1 adds only host.settings.secret, 1.2 only the preparing option)', () => {
+    expect(sorted(literals(declaredType('host.d.ts', 'ApiVersion')))).toEqual(['1.0', '1.1', '1.2']);
+    expect(declaredType('host.d.ts', 'PluginErrorRetryOptions').getProperties().map((p) => p.name)).toContain('preparing');
     for (const name of ['HostMembersSince', 'OptionalEntryPointsSince']) {
       const file = name === 'HostMembersSince' ? 'host.d.ts' : 'entry-points.d.ts';
       const type = declaredType(file, name);

@@ -3,6 +3,8 @@
 /// Expected failures are never thrown.
 library;
 
+import 'package:golpo_core/golpo_core.dart' show PreparingDetail;
+
 import '../runtime/runtime_errors.dart';
 
 /// Why a gateway call produced no value.
@@ -82,6 +84,7 @@ final class GatewayError {
     this.message,
     this.pluginSuspended = false,
     this.suspensionReason,
+    this.preparing,
   });
 
   final GatewayErrorCode code;
@@ -116,6 +119,26 @@ final class GatewayError {
 
   /// Why, when [pluginSuspended].
   final SuspensionReason? suspensionReason;
+
+  /// What the host kept of the plugin's `preparing` detail (host API 1.2,
+  /// add-librivox-debrid design D15; `keepPreparingDetail`). Set only on a
+  /// `getDownload` failure with code [GatewayErrorCode.rateLimited] and a
+  /// [retryAfterSeconds] from a plugin declaring API 1.2 or later; null
+  /// otherwise, and when nothing passed. Never in [toString] or a log.
+  final PreparingDetail? preparing;
+
+  /// This error with [preparing] set to [detail].
+  GatewayError withPreparing(PreparingDetail? detail) => GatewayError(
+    code: code,
+    pluginId: pluginId,
+    entryPoint: entryPoint,
+    reason: reason,
+    retryAfterSeconds: retryAfterSeconds,
+    message: message,
+    pluginSuspended: pluginSuspended,
+    suspensionReason: suspensionReason,
+    preparing: detail,
+  );
 
   @override
   String toString() =>

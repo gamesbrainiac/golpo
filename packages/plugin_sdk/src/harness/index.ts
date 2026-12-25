@@ -29,6 +29,8 @@ export type { GrantFacts, HostApiMember, HostCallRecord, HostGrant, HostMemberKi
 export { FakeCrypto, secureRandomBytes } from './mock-crypto.js';
 export type { RandomBytesSource } from './mock-crypto.js';
 export { MockLog } from './mock-log.js';
+export { isSafePreparingProvider, judgePreparingDetail, PREPARING_STAGES, preparingAllowed } from './preparing.js';
+export type { PreparingDetail, PreparingRules, PreparingVerdict } from './preparing.js';
 export type { LogLevel, MockLogEntry } from './mock-log.js';
 export { FakeSecureStorage, FakeSettings, FakeStorage } from './mock-stores.js';
 export type { SecureStoreState, SettingDeclaration } from './mock-stores.js';

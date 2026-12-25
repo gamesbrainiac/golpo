@@ -17,9 +17,9 @@ Status markers used below:
 
 ## 1. Overview and versioning
 
-The host supports API 1.0 and 1.1. This page is written for 1.0, and
-the parts added in 1.1 are marked "Added in API 1.1". The host
-constant is `hostSupportedApi` (major 1, minor 1) in
+The host supports API 1.0, 1.1 and 1.2. This page is written for 1.0,
+and the parts added later are marked "Added in API 1.1" or "Added in
+API 1.2". The host constant is `hostSupportedApi` (major 1, minor 2) in
 `packages/golpo_core/lib/src/plugins/api_compatibility.dart`.
 
 ### Declaring the version
@@ -38,12 +38,12 @@ parser accepts only this pattern (`ApiVersion.tryParse` in
 The host calls `checkApiCompatibility` with the declared version
 (`api_compatibility.dart`):
 
-| Declared version compared with the host (1.1) | Result |
+| Declared version compared with the host (1.2) | Result |
 | --- | --- |
-| Major 1, minor 0 or 1 (`1.0`, `1.1`) | Compatible |
+| Major 1, minor 0 to 2 (`1.0`, `1.1`, `1.2`) | Compatible |
 | Major less than 1 | `package.api-unsupported` (a retired major; the plugin must be updated) |
 | Major greater than 1 | `package.api-too-new` (the app must be updated) |
-| Major 1, minor greater than 1 | `package.api-too-new` (the app must be updated) |
+| Major 1, minor greater than 2 | `package.api-too-new` (the app must be updated) |
 
 The plugin then runs with the version it declared. `host.apiVersion`
 is that declared version as a string, so a plugin declaring `"1.0"`
@@ -59,7 +59,9 @@ These rules come from the spec ("Host API surface and versioning"):
   Each member has a `since` version in the host table
   (`packages/golpo_plugin_host/lib/src/services/host_api.dart`). In
   1.0 every member has `since` 1.0. `host.settings.secret` has
-  `since` 1.1.
+  `since` 1.1. API 1.2 adds no member: it adds the `preparing` option
+  of a `rate-limited` error (5.1), which the host drops from a plugin
+  that declares an earlier minor.
 - Installation and launch refuse a plugin whose version is not
   compatible, before any member is granted.
 
@@ -1484,6 +1486,40 @@ throw new host.PluginError(code, message, options);
     `rate-limited`. It is rounded up to whole seconds and limited to
     3600 (`maxPluginRetryAfterSeconds`). Negative or non-finite values
     are dropped.
+  - `preparing`: added in API 1.2, see below.
+
+#### Added in API 1.2: the `preparing` option
+
+A plugin that declares `apiVersion` `1.2` or later may say how far a
+still-preparing download is, on a `getDownload` answer of code
+`rate-limited` that has a `retryAfterSeconds` (the "Preparing
+download" wait):
+
+```js
+throw host.PluginError('rate-limited', 'Preparing at TorBox', {
+  retryAfterSeconds: 30,
+  preparing: { provider: 'TorBox', progress: 0.42, stage: 'fetching' },
+});
+```
+
+Every member is optional and untrusted. The host keeps each one only
+when it passes its rule and drops it otherwise, with no error, no fault
+and no suspension strike (`keepPreparingDetail` in
+`lib/src/gateway/preparing_detail_rules.dart`):
+
+- `provider`: trimmed, then kept only when it is at most 40 UTF-16
+  units (`maxPreparingProviderChars`), one line with no control, bidi
+  or zero-width character, unchanged by secret redaction, and equal,
+  character for character, to the `label` of an option of one of the
+  plugin's own `enum` settings in its manifest.
+- `progress`: kept only when a finite number from 0 to 1.
+- `stage`: kept only when `queued`, `fetching` or `finalising`.
+
+Unknown members are ignored. The detail is ignored on every other
+code and entry point (`getTextDownload` included), without
+`retryAfterSeconds`, and from a plugin that declares 1.0 or 1.1. What
+the host keeps only fills its own fixed sentences ("Sent to TorBox.
+Preparing: 42%"); it never reaches a notification or a log.
 
 A thrown value that is not a `PluginError` is reported as
 `plugin-fault` with reason `exception`. So is a `PluginError` with an
@@ -1671,6 +1707,7 @@ transport for larger bodies does not exist yet. The code comment in
 | Log bytes kept per plugin | 512 | KiB | `maxLogBytesPerPlugin` (`policy.dart`) |
 | `PluginError` message | 200 | UTF-16 units | `maxPluginErrorMessageChars` (`policy.dart`) |
 | `retryAfterSeconds` honoured | 3600 | seconds | `maxPluginRetryAfterSeconds` (`policy.dart`) |
+| `preparing.provider` kept | 40 | UTF-16 units | `maxPreparingProviderChars` (`policy.dart`) |
 | Spend confirmation lifetime | 60 | seconds | `spendConfirmationLifetime` (`policy.dart`) |
 
 ### 6.5 Gateway arguments

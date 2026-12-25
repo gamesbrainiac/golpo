@@ -80,6 +80,7 @@ import 'credit_ledger.dart';
 import 'gateway_arguments.dart';
 import 'gateway_plugins.dart';
 import 'gateway_result.dart';
+import 'preparing_detail_rules.dart';
 import 'progress_sync.dart' show SyncConnectivity;
 import 'spend_confirmation.dart';
 
@@ -991,8 +992,9 @@ final class PluginGateway {
         scheduler,
         secrets: secrets,
       );
+      // Logged without the preparing detail: it never reaches a log.
       _logPrepareFailure(pluginId, entryPoint, logSubject, e, error);
-      return GatewayFailure(error);
+      return GatewayFailure(_withPreparing(plugin, entryPoint, e, error));
     } on ArgumentError {
       // The loaded version no longer declares the entry point (the plugin
       // was updated after the directory was read).
@@ -1045,6 +1047,33 @@ final class PluginGateway {
           reason: reason.wireName,
         );
     }
+  }
+
+  /// [error] with the kept `preparing` detail of [e] (design D15): only for
+  /// `getDownload`, only for the plugin's own `rate-limited` answer with a
+  /// retry time, and only what [keepPreparingDetail] keeps. Every other
+  /// failure, entry point (`getTextDownload` included) and plugin below API
+  /// 1.2 gets none.
+  GatewayError _withPreparing(
+    GatewayPlugin plugin,
+    String entryPoint,
+    PluginRuntimeException e,
+    GatewayError error,
+  ) {
+    if (entryPoint != 'getDownload' ||
+        e is! PluginReportedRateLimit ||
+        e.origin != PluginErrorOrigin.plugin ||
+        error.code != GatewayErrorCode.rateLimited ||
+        error.retryAfterSeconds == null) {
+      return error;
+    }
+    final redactor = SecretRedactor(secrets ?? InMemorySecretRegistry());
+    final detail = keepPreparingDetail(
+      e.preparing,
+      plugin: plugin,
+      redact: (text) => redactor.redactText(plugin.pluginId, text),
+    );
+    return detail == null ? error : error.withPreparing(detail);
   }
 
   GatewayFailure<T> _fail<T>(

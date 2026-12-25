@@ -2187,7 +2187,7 @@ Future<List<_Unpacked>> _unpackedPackages(_Keys k) async {
 
   // -- API version ------------------------------------------------------
   for (final (name, version, code) in [
-    ('api-newer-minor', '1.2', PackageErrorCode.packageApiTooNew),
+    ('api-newer-minor', '1.3', PackageErrorCode.packageApiTooNew),
     ('api-newer-major', '2.0', PackageErrorCode.packageApiTooNew),
     ('api-retired-major', '0.9', PackageErrorCode.packageApiUnsupported),
   ]) {

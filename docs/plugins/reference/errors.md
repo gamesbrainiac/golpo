@@ -1,6 +1,6 @@
 ---
 title: Error code reference
-targets: "1.1"
+targets: "1.2"
 ---
 
 # Error code reference
@@ -9,7 +9,7 @@ targets: "1.1"
 
 The run-time codes come from `types/host.d.ts` and section 5 of the host API document (`packages/golpo_plugin_host/doc/host-api-v1.md`). The validation codes come from `packages/plugin_sdk/src/manifest/`.
 
-This page lists every error code in host API 1.1, in two families. Run-time codes are the `code` of a `host.PluginError`: your plugin throws them and the host reports them when a host call fails. Validation codes are the codes that `golpo-plugin validate`, `pack` and `verify` and the app's installer report about a plugin package. Each code has its meaning, what the host does and how to fix it. The troubleshooting guide (`guides/troubleshooting.md`) has an entry for each code.
+This page lists every error code in host API 1.2, in two families. Run-time codes are the `code` of a `host.PluginError`: your plugin throws them and the host reports them when a host call fails. Validation codes are the codes that `golpo-plugin validate`, `pack` and `verify` and the app's installer report about a plugin package. Each code has its meaning, what the host does and how to fix it. The troubleshooting guide (`guides/troubleshooting.md`) has an entry for each code.
 
 ## Run-time error codes
 

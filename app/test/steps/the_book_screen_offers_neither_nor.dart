@@ -6,7 +6,7 @@ Future<void> theBookScreenOffersNeitherNor(
   String param1,
   String param2,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the book screen offers neither Plugin settings nor Try again',
-  );
+  await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  expect(find.text(param1), findsNothing);
+  expect(find.text(param2), findsNothing);
 }

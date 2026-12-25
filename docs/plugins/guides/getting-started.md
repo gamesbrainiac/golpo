@@ -1,6 +1,6 @@
 ---
 title: Getting started
-targets: "1.1"
+targets: "1.2"
 ---
 
 # Getting started

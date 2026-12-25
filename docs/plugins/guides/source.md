@@ -1,6 +1,6 @@
 ---
 title: Source guide
-targets: "1.1"
+targets: "1.2"
 ---
 
 # Source guide

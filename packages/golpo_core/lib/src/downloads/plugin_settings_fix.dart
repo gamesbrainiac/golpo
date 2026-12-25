@@ -12,6 +12,13 @@
 /// is no silent fallback to a direct download and no one-tap direct
 /// download: the listener changes the route in Plugin settings and taps
 /// Download again.
+///
+/// One exception (add-librivox-debrid design D15, from REF-733): a
+/// first-request `not-entitled` with reason `not-found` (a recording that
+/// is not finished or not in the catalogue) is not something a setting can
+/// fix, so it reads "This title is not available from {plugin} right now."
+/// and offers only Download again. Refresh failures do not use [of] and
+/// keep their needs-attention rows.
 library;
 
 /// A button of the fix, in the order shown.
@@ -21,6 +28,9 @@ enum PluginSettingsFix {
 
   /// Opens the plugin's detail screen.
   pluginSettings,
+
+  /// The Download action, offered again (the `not-found` outcome, D15).
+  download,
 }
 
 /// The words of the fixes.
@@ -38,6 +48,14 @@ abstract final class PluginSettingsFixStrings {
   /// Download will retry." would be wrong; this names the plugin instead.
   static String unreachable(String pluginName) =>
       '$pluginName could not be reached. Try again.';
+
+  /// `not-entitled` reason `not-found` at the first request (D15): fixed
+  /// host text; the plugin's own message is never shown.
+  static String notAvailable(String pluginName) =>
+      'This title is not available from $pluginName right now.';
+
+  /// Button of [PluginSettingsFix.download].
+  static const download = 'Download';
 
   /// The same text in a needs-attention row.
   static const networkAttention = 'The connection was lost. Try again.';
@@ -61,16 +79,21 @@ abstract final class PluginSettingsAttentionFix {
 
 /// What a failure of a plugin without an account is shown as.
 final class PluginSettingsFailure {
-  const PluginSettingsFailure._(this.code, this.fixes);
+  const PluginSettingsFailure._(this.code, this.fixes, {this.notFound = false});
 
   /// The taxonomy word: `auth-required`, `not-entitled` or `network`.
   final String code;
+
+  /// True for `not-entitled` with reason `not-found` (D15): "This title is
+  /// not available from {plugin} right now." with only Download again.
+  final bool notFound;
 
   /// The buttons, in order.
   final List<PluginSettingsFix> fixes;
 
   /// The host sentence for [pluginName].
   String message(String pluginName) => switch (code) {
+    _ when notFound => PluginSettingsFixStrings.notAvailable(pluginName),
     'auth-required' => PluginSettingsFixStrings.checkSettings,
     'not-entitled' => PluginSettingsFixStrings.couldNotPrepare(pluginName),
     _ => PluginSettingsFixStrings.unreachable(pluginName),
@@ -83,21 +106,27 @@ final class PluginSettingsFailure {
     PluginSettingsFix.tryAgain,
     PluginSettingsFix.pluginSettings,
   ]);
+  static const _notFound = PluginSettingsFailure._('not-entitled', [
+    PluginSettingsFix.download,
+  ], notFound: true);
   static const _network = PluginSettingsFailure._('network', [
     PluginSettingsFix.tryAgain,
     PluginSettingsFix.pluginSettings,
   ]);
 
-  /// The mapping of a `getDownload` failure [code] of a plugin that is
+  /// The mapping of a first-request `getDownload` failure [code] (with the
+  /// plugin's [reason], when it gave one) of a plugin that is
   /// [pluginHasAccount] or not; null when today's handling applies (every
   /// plugin with an account, and every other code).
   static PluginSettingsFailure? of(
     String code, {
     required bool pluginHasAccount,
+    String? reason,
   }) {
     if (pluginHasAccount) return null;
     return switch (code) {
       'auth-required' => _authRequired,
+      'not-entitled' when reason == 'not-found' => _notFound,
       'not-entitled' => _notEntitled,
       'network' => _network,
       _ => null,

@@ -66,7 +66,7 @@ void main() {
         'Try again',
       );
       await theBookScreenOffersAgain(tester, 'Download');
-    }, tags: ['wip']);
+    });
     testWidgets('''Refresh with a key that was revoked''', (tester) async {
       await theDownloadsTabShowsAEntryWhoseLinkNeedsARefresh(
         tester,

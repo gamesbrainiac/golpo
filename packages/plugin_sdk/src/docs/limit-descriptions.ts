@@ -154,6 +154,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       logQueryDefaultLimit: ['count', 'Default number of entries a log query returns.'],
       maxPluginErrorMessageChars: 'Longest message of an error a plugin reports. The host cuts it and never treats it as markup.',
       maxPluginRetryAfterSeconds: 'Largest `retryAfterSeconds` the host honours from a `rate-limited` error of a plugin. A larger value is clamped.',
+      maxPreparingProviderChars: 'Longest `preparing.provider` the host keeps from a `rate-limited` answer of `getDownload` (API 1.2), after trimming. A longer one is dropped, not cut.',
       minRedactedSecretChars: 'Shortest registered secret that redaction matches by value. Shorter values would shred ordinary text; the pattern rules still apply to them.',
       maxRedactedSecretChars: 'Longest registered secret that redaction matches by value.',
       maxRedactedSecretsPerPlugin: ['count', 'Most secrets registered per plugin for redaction. Adding another forgets the oldest.'],
