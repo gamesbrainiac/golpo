@@ -26,6 +26,10 @@ const paragraphExcerptKey = ValueKey('paragraph-excerpt');
 ValueKey<String> paragraphReasonKey(String action) =>
     ValueKey('paragraph-reason-$action');
 
+/// The name of the screen reader action that opens the paragraph sheet, for
+/// users who cannot tap a paragraph (TalkBack and VoiceOver actions menu).
+const String paragraphActionsSemanticLabel = 'Paragraph actions';
+
 /// The visible name of the first action.
 const String hearingThisLabel = "I'm hearing this";
 

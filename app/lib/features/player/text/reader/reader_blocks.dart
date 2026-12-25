@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui show FontFeature;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:golpo/features/player/text/reader/paragraph_actions.dart'
+    show paragraphActionsSemanticLabel;
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart';
@@ -349,10 +352,28 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
   Widget _textTap(Widget child) {
     final tap = widget.onTextTap;
     if (tap == null) return child;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTapUp: (d) => tap(d.globalPosition),
-      child: child,
+    return Builder(
+      builder: (context) => Semantics(
+        // A screen reader user reaches the paragraph actions from the actions
+        // menu; a tap on the box is the gesture for everyone else.
+        customSemanticsActions: {
+          const CustomSemanticsAction(
+            label: paragraphActionsSemanticLabel,
+          ): () {
+            final box = context.findRenderObject();
+            if (box is RenderBox && box.attached) {
+              tap(box.localToGlobal(const Offset(8, 8)));
+            }
+          },
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          // Its own tap node would be an unlabelled button beside the text.
+          excludeFromSemantics: true,
+          onTapUp: (d) => tap(d.globalPosition),
+          child: child,
+        ),
+      ),
     );
   }
 

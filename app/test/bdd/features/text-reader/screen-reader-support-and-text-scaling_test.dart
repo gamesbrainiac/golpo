@@ -27,13 +27,13 @@ void main() {
       await theTextTabIsOpenOnATextWithChapterAndSectionHeadings(tester);
       await aScreenReaderUserNavigatesByHeading(tester);
       await eachChapterAndSectionHeadingIsReachableAsAHeading(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Chapter change announced''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theTextTabIsOpenOnChapterOfAText(tester, 6);
       await theTextTabMovesToChapterTitled(tester, 7, 'The Letter');
       await aPoliteAnnouncementStates(tester, 'Chapter 7, The Letter');
-    }, tags: ['wip']);
+    });
     testWidgets('''Large system text''', (tester) async {
       await theTextScaleIsPercent(tester, 200);
       await theTextTabIsOpen(tester);
@@ -44,6 +44,6 @@ void main() {
       await theTextTabShowsAnImageWithoutAlternativeTextAsThe2ndImage(tester);
       await aScreenReaderFocusesTheImage(tester);
       await itIsExposedAs(tester, 'Illustration 2');
-    }, tags: ['wip']);
+    });
   });
 }
