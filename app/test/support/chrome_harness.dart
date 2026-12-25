@@ -110,7 +110,12 @@ final class ChromeRig {
     this.overrides = const [],
     this.textShown,
     this.frame,
+    this.appearance,
   });
+
+  /// What the reader's appearance setting streams (a font size change while
+  /// it is open); a fixed sans appearance when null.
+  final Stream<ReaderAppearance>? appearance;
 
   /// Wraps the reader in other widgets (the layout tests' mock of a reader
   /// that takes more of the player than the cover's area).
@@ -128,6 +133,9 @@ final class ChromeRig {
   final bool dark;
   final Size size;
   final double textScale;
+
+  /// The system text scale now; a test changes it while the reader is open.
+  late final ValueNotifier<double> textScaleNotifier = ValueNotifier(textScale);
 
   final positions = FakeReaderPositions();
   final card = FakeCardPort();
@@ -195,9 +203,11 @@ final class ChromeRig {
             autoScrollPlaybackProvider.overrideWith((ref, id) => null),
           ],
           readerAppearanceProvider.overrideWith(
-            (ref) => Stream.value(
-              const ReaderAppearance(typeface: ReaderTypeface.sans),
-            ),
+            (ref) =>
+                appearance ??
+                Stream.value(
+                  const ReaderAppearance(typeface: ReaderTypeface.sans),
+                ),
           ),
           companionTextCardPortProvider.overrideWithValue(card),
           externalLinkLauncherProvider.overrideWithValue(launcher),
@@ -206,10 +216,14 @@ final class ChromeRig {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: dark ? GolpoTheme.dark() : GolpoTheme.light(),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: TextScaler.linear(textScale)),
-            child: child!,
+          builder: (context, child) => ValueListenableBuilder<double>(
+            valueListenable: textScaleNotifier,
+            child: child,
+            builder: (context, scale, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: child!,
+            ),
           ),
           home: Scaffold(
             body: _framed(

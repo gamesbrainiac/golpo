@@ -7,7 +7,6 @@ Feature: Margin marker and follow indicator
     When the estimated paragraph is on screen
     Then a marker appears in the margin beside it and the paragraph text is not highlighted
 
-  @wip
   Scenario: Marker label
     When a screen reader focuses the marker
     Then it reads "Audio is about here"

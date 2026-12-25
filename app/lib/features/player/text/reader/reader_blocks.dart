@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'dart:ui' as ui show FontFeature;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/semantics.dart'
+    show CustomSemanticsAction, OrdinalSortKey;
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart'
     show paragraphActionsSemanticLabel;
 import 'package:golpo/features/player/text/reader/reader_layout.dart';
@@ -113,6 +114,7 @@ class ReaderBlockView extends StatefulWidget {
     required this.previous,
     required this.base,
     this.onTextTap,
+    this.extraActions = const [],
     this.imageOrdinal,
     this.imageCount,
     this.extraGapAbove = 0,
@@ -124,6 +126,11 @@ class ReaderBlockView extends StatefulWidget {
   /// The style of the surrounding text (body, or the quote style in a quote).
   final TextStyle base;
   final ReaderTextTap? onTextTap;
+
+  /// More screen reader actions of the paragraph, beside "Paragraph actions"
+  /// (the estimate's "I'm hearing this" and "Listen from about here"): label
+  /// and what it does, each the same as its entry on the paragraph sheet.
+  final List<(String, VoidCallback)> extraActions;
   final int? imageOrdinal;
   final int? imageCount;
 
@@ -150,6 +157,11 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
   int _linksLeft = 0;
   bool _linksAsText = false;
 
+  // Whether this build made a link: Flutter then splits the paragraph into
+  // one node per fragment and link (a screen reader focuses those, not the
+  // paragraph), so the actions get a node of their own (see [_textTap]).
+  bool _hasLinks = false;
+
   void _disposeRecognizers() {
     for (final r in _recognizers) {
       r.dispose();
@@ -169,6 +181,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     _spansLeft = CompanionTextLimits.maxSpansPerBlock;
     _linksLeft = CompanionTextLimits.maxLinksPerBlock;
     _linksAsText = false;
+    _hasLinks = false;
     final env = ReaderEnv.of(context);
     final block = widget.block;
     final layout = block.layout;
@@ -301,6 +314,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
         return _run(node.plainText, tap);
       case LinkSpan(:final target, :final children):
         _linksLeft--;
+        _hasLinks = true;
         final link = env.styles.link;
         return TextSpan(
           style: TextStyle(
@@ -312,6 +326,7 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
         );
       case NoteReferenceSpan(:final target, :final children):
         _linksLeft--;
+        _hasLinks = true;
         final marker = env.styles.footnoteMarker;
         return TextSpan(
           style: TextStyle(
@@ -353,27 +368,55 @@ class _ReaderBlockViewState extends State<ReaderBlockView> {
     final tap = widget.onTextTap;
     if (tap == null) return child;
     return Builder(
-      builder: (context) => Semantics(
+      builder: (context) {
+        void open() {
+          final box = context.findRenderObject();
+          if (box is RenderBox && box.attached) {
+            tap(box.localToGlobal(const Offset(8, 8)));
+          }
+        }
+
         // A screen reader user reaches the paragraph actions from the actions
         // menu; a tap on the box is the gesture for everyone else.
-        customSemanticsActions: {
-          const CustomSemanticsAction(
-            label: paragraphActionsSemanticLabel,
-          ): () {
-            final box = context.findRenderObject();
-            if (box is RenderBox && box.attached) {
-              tap(box.localToGlobal(const Offset(8, 8)));
-            }
-          },
-        },
-        child: GestureDetector(
+        final actions = {
+          const CustomSemanticsAction(label: paragraphActionsSemanticLabel):
+              open,
+          for (final (label, run) in widget.extraActions)
+            CustomSemanticsAction(label: label): run,
+        };
+        final gesture = GestureDetector(
           behavior: HitTestBehavior.translucent,
           // Its own tap node would be an unlabelled button beside the text.
           excludeFromSemantics: true,
           onTapUp: (d) => tap(d.globalPosition),
           child: child,
-        ),
-      ),
+        );
+        if (!_hasLinks) {
+          return Semantics(customSemanticsActions: actions, child: gesture);
+        }
+        // A paragraph with links is a node with one child per fragment and
+        // link, and a screen reader focuses those children: actions on the
+        // paragraph would never be offered. The same actions sit on a node
+        // after the paragraph that covers it, so they are offered from the
+        // place focus moves on to. It takes no touch, so the links keep
+        // working.
+        return Stack(
+          children: [
+            Semantics(sortKey: const OrdinalSortKey(0), child: gesture),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Semantics(
+                  container: true,
+                  label: paragraphActionsSemanticLabel,
+                  sortKey: const OrdinalSortKey(1),
+                  customSemanticsActions: actions,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

@@ -3,6 +3,7 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/estimate_a11y_harness.dart';
 import '../support/outcome_notification_harness.dart';
 import '../support/player_ui_harness.dart';
 
@@ -13,6 +14,12 @@ import '../support/player_ui_harness.dart';
 /// other things (plugin pages) are deferred and have no focused node. In a
 /// finished-notification scenario it is the notification's title.
 Future<void> itReads(WidgetTester tester, String param1) async {
+  if (estimateA11yOrNull != null) {
+    // The paragraph the marker is beside (task TXT-324).
+    expect(markedParagraph(tester).getSemanticsData().label, contains(param1));
+    releaseEstimateA11y();
+    return;
+  }
   final node = playerScenario.focusedNode;
   if (node == null && outcomeWorldActive) {
     // A finished download notification (task 3.29): its title.

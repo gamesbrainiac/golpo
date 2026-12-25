@@ -11,11 +11,16 @@ import 'package:material_ui/material_ui.dart';
 // block, level with the estimated place. It is a shape and a position, never
 // colour alone, and it is not a text style: the text is not touched, and it
 // is moved by repainting this one widget (a value listener), never by
-// rebuilding the text. It is decorative for screen readers: the estimate is
-// conveyed by the follow indicator, and no focus ever moves to it.
+// rebuilding the text. It is decorative for screen readers: the paragraph it
+// sits beside says "Audio is about here" instead ([ReaderMarkerLabel], task
+// TXT-324), and no focus ever moves and nothing is announced when it moves.
 
 /// Key of the painted marker.
 const readerMarkerKey = ValueKey('reader-marker');
+
+/// What a screen reader says of the paragraph the audio is estimated to be in
+/// (spec "Margin marker and follow indicator").
+const String readerMarkerLabel = 'Audio is about here';
 
 /// The marker's size: width across the gutter, height along the text.
 const Size readerMarkerSize = Size(10, 14);
@@ -77,6 +82,39 @@ class ReaderMarkerLayer extends StatelessWidget {
           ),
         ),
       );
+    },
+  );
+}
+
+/// Gives the paragraph the marker is beside the label [readerMarkerLabel]
+/// for screen readers, and only that paragraph. The label is part of the
+/// paragraph's semantics, never an announcement, so moving the estimate sends
+/// nothing and moves no focus. [child] (the text) is built once and not
+/// rebuilt when the marker moves.
+class ReaderMarkerLabel extends StatelessWidget {
+  const ReaderMarkerLabel({
+    super.key,
+    required this.marker,
+    required this.chapter,
+    required this.block,
+    required this.enabled,
+    required this.child,
+  });
+
+  final ValueListenable<ReaderMarker?> marker;
+  final int chapter;
+  final int block;
+  final bool enabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<ReaderMarker?>(
+    valueListenable: marker,
+    child: child,
+    builder: (context, at, child) {
+      final here =
+          enabled && at != null && at.chapter == chapter && at.block == block;
+      return Semantics(label: here ? readerMarkerLabel : null, child: child);
     },
   );
 }

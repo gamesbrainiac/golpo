@@ -159,6 +159,7 @@ final class FollowRig {
     this.db,
     this.origin = AudioChapterOrigin.metadata,
     int blocks = 40,
+    Stream<ReaderAppearance>? appearance,
   }) : initialAudio = audio,
        matchList = matches ?? List<int?>.generate(chapters, (i) => i),
        shownNotifier = ValueNotifier(shown),
@@ -176,6 +177,7 @@ final class FollowRig {
       size: size,
       textScale: textScale,
       textShown: shownNotifier,
+      appearance: appearance,
       overrides: [
         listenFromPortProvider.overrideWithValue(engine),
         paragraphActionsPortProvider.overrideWithValue(paragraphPort),

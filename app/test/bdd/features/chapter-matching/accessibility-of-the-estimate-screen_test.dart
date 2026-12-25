@@ -23,7 +23,7 @@ void main() {
         tester,
         'Estimated position',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Paragraph actions by screen reader''', (tester) async {
       await aScreenReaderFocusesAParagraph(tester);
       await andAreAvailableAsCustomActions(
@@ -31,11 +31,11 @@ void main() {
         'I\'m hearing this',
         'Listen from about here',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Text scaling''', (tester) async {
       await theEstimatedParagraphIsParagraph(tester, 35);
       await systemTextSizeChangesToPercent(tester, 200);
       await theEstimateIsStillParagraphAndItIsBroughtIntoView(tester, 35);
-    }, tags: ['wip']);
+    });
   });
 }

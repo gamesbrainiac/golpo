@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_blocks.dart';
@@ -1118,6 +1119,62 @@ class _ReaderViewState extends State<ReaderView> {
     }
   }
 
+  ParagraphOffer _offerAt(TextLocation here) {
+    try {
+      return widget.paragraphOffer?.call(here) ?? const ParagraphOffer();
+    } on Object {
+      return const ParagraphOffer();
+    }
+  }
+
+  TextLocation _blockStart(int g) {
+    final c = _chapterOf(g);
+    return TextLocation(chapterIndex: c, blockIndex: g - _starts[c]);
+  }
+
+  /// The estimate's actions of the paragraph at [g] for a screen reader
+  /// (spec "Accessibility of the estimate"): the same two actions as on the
+  /// paragraph sheet, listed unless the sheet would not show them at all.
+  List<(String, VoidCallback)> _estimateActions(int g) {
+    final offer = _offerAt(_blockStart(g));
+    return [
+      if (widget.onHearingThis != null &&
+          offer.hearingThis is! ParagraphActionHidden)
+        (
+          hearingThisLabel,
+          () => _runParagraphAction(g, ParagraphChoice.hearingThis),
+        ),
+      if (widget.onListenFromHere != null &&
+          offer.listenFromHere is! ParagraphActionHidden)
+        (
+          listenFromHereLabel,
+          () => _runParagraphAction(g, ParagraphChoice.listenFromHere),
+        ),
+    ];
+  }
+
+  /// What the action does is what its entry on the paragraph sheet does; one
+  /// that the sheet shows disabled says its reason instead.
+  void _runParagraphAction(int g, ParagraphChoice choice) {
+    final here = _blockStart(g);
+    final offer = _offerAt(here);
+    final state = choice == ParagraphChoice.hearingThis
+        ? offer.hearingThis
+        : offer.listenFromHere;
+    switch (state) {
+      case ParagraphActionDisabled(:final reason):
+        announcerFor(context)(reason);
+      case ParagraphActionHidden():
+        break;
+      case ParagraphActionEnabled():
+        if (choice == ParagraphChoice.hearingThis) {
+          widget.onHearingThis?.call(here);
+        } else {
+          widget.onListenFromHere?.call(here);
+        }
+    }
+  }
+
   // ------------------------------------------------------------------ build
 
   @override
@@ -1219,6 +1276,7 @@ class _ReaderViewState extends State<ReaderView> {
           previous: b == 0 ? null : blocks[b - 1],
           base: styles.body,
           onTextTap: (p) => _onTextTap(g, p),
+          extraActions: _estimateActions(g),
           imageOrdinal: resident.imageOrdinals[b],
           imageCount: resident.imageCount,
           extraGapAbove: b == 0 && c > 0 ? styles.paragraphSpacing * 3 : 0,
@@ -1249,7 +1307,17 @@ class _ReaderViewState extends State<ReaderView> {
                         key: readerGutterKey(g),
                         width: readerGutterWidth,
                       ),
-                      Expanded(child: child),
+                      Expanded(
+                        child: markers == null
+                            ? child
+                            : ReaderMarkerLabel(
+                                marker: markers,
+                                chapter: c,
+                                block: b,
+                                enabled: resident != null,
+                                child: child,
+                              ),
+                      ),
                     ],
                   ),
                   if (markers != null)

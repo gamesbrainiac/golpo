@@ -24,7 +24,7 @@ void main() {
     testWidgets('''Marker label''', (tester) async {
       await aScreenReaderFocusesTheMarker(tester);
       await itReads(tester, 'Audio is about here');
-    }, tags: ['wip']);
+    });
     testWidgets('''Marker off screen''', (tester) async {
       await theUserScrolledFarFromTheEstimate(tester);
       await theEstimatedParagraphIsOutOfView(tester);

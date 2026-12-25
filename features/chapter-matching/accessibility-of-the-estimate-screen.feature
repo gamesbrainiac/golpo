@@ -2,18 +2,15 @@
 Feature: Accessibility of the estimate
   Screen reader users jump to the estimate by action; scaling never changes it.
 
-  @wip @TXT-324
   Scenario: Jump by action
     Given a screen reader is focused on the Text tab and the audio advances
     When the estimate moves
     Then focus does not move and the "Estimated position" toggle action moves focus to the estimated paragraph
 
-  @wip @TXT-324
   Scenario: Paragraph actions by screen reader
     When a screen reader focuses a paragraph
     Then "I'm hearing this" and "Listen from about here" are available as custom actions
 
-  @wip @TXT-324
   Scenario: Text scaling
     Given the estimated paragraph is paragraph 35
     When system text size changes to 200 percent
