@@ -655,6 +655,7 @@ agents:
   srd-344: { model: sonnet, role: builder }
   ply-411: { model: sonnet, role: builder }
   dbr-702: { model: opus, role: builder }
+  ref-734: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -4070,12 +4071,12 @@ Log:
 ### PLY-309 Verify theming in light and dark and offline use with contrast checks
 status: doing
 agent: ply-309
-lease: 2026-12-25T18:26:22Z
+lease: 2026-12-25T19:23:00Z
 depends: PLY-308, PLY-313, PLY-314
 group: add-playback
 priority: low
 tags: model:haiku, player ui
-updated: 2026-12-25T17:41:22Z
+updated: 2026-12-25T18:38:00Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.9. Model tier: haiku.
 
@@ -4086,6 +4087,7 @@ Acceptance:
 Log:
 - 2026-12-25T17:38:35Z ply-309: claimed
 - 2026-12-25T17:41:22Z ply-309: heartbeat
+- 2026-12-25T18:38:00Z ply-309: heartbeat
 
 ### PLY-310 Build the playback settings screen (skip intervals, smart rewind and step table, auto-play next, mixing with other audio, Android-only boost) in `app/lib/features/player/` with labels and 44 pt targets
 status: done
@@ -4436,25 +4438,28 @@ Log:
 - 2026-12-24T23:37:52Z ply-410: done
 
 ### PLY-411 Implement the iOS notification posted when the timer has paused playback, with tap to open the player, and the type-off and permission-denied behaviour
-status: doing
+status: done
 agent: ply-411
-lease: 2026-12-25T19:00:21Z
 depends: PLY-409, PLY-407
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
-updated: 2026-12-25T18:15:21Z
+updated: 2026-12-25T18:41:22Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags sleep-timer` passes (iOS notification and type-off scenarios go green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags sleep-timer` passes (iOS notification and type-off scenarios go green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T17:28:19Z ply-411: claimed
 - 2026-12-25T17:39:00Z ply-411: heartbeat
 - 2026-12-25T18:15:21Z ply-411: heartbeat
+- 2026-12-25T18:41:21Z ply-411: checked acceptance item 1
+- 2026-12-25T18:41:22Z ply-411: checked acceptance item 2
+- 2026-12-25T18:41:22Z ply-411: iOS pause notification built, gate green
+- 2026-12-25T18:41:22Z ply-411: done
 
 ### PLY-412 Add accessibility labels for the countdown notification and its actions and the settings switch
 status: backlog
@@ -17465,14 +17470,15 @@ Log:
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
 status: doing
 agent: dbr-702
-lease: 2026-12-25T18:55:38Z
+lease: 2026-12-25T19:19:04Z
 depends: DBR-701
 group: add-librivox-debrid
-updated: 2026-12-25T18:10:38Z
+updated: 2026-12-25T18:34:04Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
 - 2026-12-25T18:10:38Z dbr-702: claimed
+- 2026-12-25T18:34:04Z dbr-702: heartbeat
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
 status: backlog
@@ -17502,12 +17508,16 @@ Log:
 - 2026-12-25T17:54:47Z lead: added by lead
 
 ### REF-734 License the plugin SDK and the plugin documentation MIT
-status: backlog
+status: doing
+agent: ref-734
+lease: 2026-12-25T19:21:59Z
 group: add-reference-plugins
-updated: 2026-12-25T18:33:30Z
+updated: 2026-12-25T18:36:59Z
 
 Log:
 - 2026-12-25T18:33:30Z lead: added by lead
+- 2026-12-25T18:36:52Z ref-734: claimed
+- 2026-12-25T18:36:59Z ref-734: heartbeat
 
 ### REF-735 Rename the package @golpo/plugin-sdk to @golpoaudio/plugin-sdk everywhere
 status: backlog
