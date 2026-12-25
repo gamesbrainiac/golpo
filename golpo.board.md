@@ -674,6 +674,8 @@ agents:
   txt-219: { model: sonnet, role: builder }
   lib-319: { model: sonnet, role: builder }
   fnd-601: { model: sonnet, role: builder }
+  fnd-508: { model: sonnet, role: builder }
+  fnd-302: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1045,12 +1047,12 @@ Log:
 ### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
 status: doing
 agent: fnd-301
-lease: 2026-12-26T00:02:58Z
+lease: 2026-12-26T00:22:52Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-25T23:31:18Z
+updated: 2026-12-25T23:37:52Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.1. Model tier: sonnet.
 
@@ -1063,6 +1065,7 @@ Log:
 - 2026-12-25T22:23:42Z fnd-301: heartbeat
 - 2026-12-25T23:17:58Z fnd-301: heartbeat
 - 2026-12-25T23:31:18Z fnd-301: features for all 10 dev-environment scenarios; gate green but for bundled_manifests (fixed on main by DBR-705)
+- 2026-12-25T23:37:52Z fnd-301: heartbeat
 
 ### FND-302 Implement the toolchain doctor in `tools/doctor/` and call it from `make setup`
 status: backlog
@@ -1601,24 +1604,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-601 Write `features/agent-workflow/*.feature` for every agent-workflow scenario with `@tooling` steps against fixture boards and a stubbed Jev endpoint, and register `bootstrap-foundation:agent-workflow` in `in-progress.txt`, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: fnd-601
-lease: 2026-12-25T23:23:33Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
-updated: 2026-12-25T22:38:33Z
+updated: 2026-12-25T23:46:37Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports agent-workflow fully covered or deferred
-- [ ] `make check` passes
+- [x] `make trace` reports agent-workflow fully covered or deferred
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T22:38:32Z fnd-601: claimed
 - 2026-12-25T22:38:33Z fnd-601: heartbeat
+- 2026-12-25T23:37:52Z fnd-601: heartbeat
+- 2026-12-25T23:46:36Z fnd-601: checked acceptance item 1
+- 2026-12-25T23:46:36Z fnd-601: checked acceptance item 2
+- 2026-12-25T23:46:36Z fnd-601: features/agent-workflow: 19 scenarios, 3 boardy ones real, 16 deferred; gate 5 PASS
+- 2026-12-25T23:46:37Z fnd-601: done
 
 ### FND-602 Implement the `tasks.md` parser in `tools/board/` including the metadata suffix and cross-change dependency resolution with `prefixes.json` declaring FND, LIB, PLY, PLG, SRD, REF, TXT and OPN
 status: backlog
