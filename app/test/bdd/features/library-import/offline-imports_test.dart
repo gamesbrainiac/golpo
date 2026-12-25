@@ -23,6 +23,6 @@ void main() {
       await aBookTitledAppearsInTheLibrary(tester, 'story');
       await theBookShowsItsEmbeddedMetadata(tester, 'story');
       await iSeeNoErrorMessage(tester);
-    }, tags: ['wip']);
+    });
   });
 }

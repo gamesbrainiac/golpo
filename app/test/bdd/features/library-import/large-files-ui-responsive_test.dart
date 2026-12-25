@@ -19,6 +19,6 @@ void main() {
       await iScrollTheLibraryList(tester);
       await iTapTheDestination(tester, 'Settings');
       await theTabIsShown(tester, 'Settings');
-    }, tags: ['wip']);
+    });
   });
 }

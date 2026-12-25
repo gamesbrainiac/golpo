@@ -2,7 +2,6 @@
 Feature: Imports work offline
   Every import path works without network access.
 
-  @wip @LIB-215
   Scenario: Import in airplane mode
     Given the device is offline
     And the app is running

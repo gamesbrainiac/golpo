@@ -489,6 +489,20 @@ void main() {
       },
     );
 
+    test('a 3 GB extraction on 1 GB free is refused and the shortfall is '
+        'told', () async {
+      env = _Env(free: 1000000000);
+      final zip = SparseZip({'book.m4b': 3000000000});
+      final result = await env.importer.importZip(zip.source);
+
+      expect(result.extractionStarted, isFalse);
+      expect(result.spaceShortfall!.requiredBytes, 3000000000);
+      expect(result.spaceShortfall!.missingBytes, 2000000000);
+      expect(result.spaceShortfall!.message, '2 GB more space is needed');
+      expect(zip.bytesRead, lessThan(200 * 1024), reason: 'headers only');
+      expect(env.rootFiles(), isEmpty);
+    });
+
     test('enough: the import runs', () async {
       env = _Env(free: _mp3.length * 2);
       final result = await env.import(env.zip('Book.zip', _mp3s(2)));

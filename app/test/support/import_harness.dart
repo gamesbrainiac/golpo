@@ -133,7 +133,7 @@ class FakeFilePicker implements FilePickerGateway {
         p.join(stagingDir.path, 'file_picker', 'pick-${staged.length}'),
       )..createSync(recursive: true);
       final target = File(p.join(dir.path, name));
-      File(fixturePath(fixture)).copySync(target.path);
+      File(appFixturePath(fixture)).copySync(target.path);
       paths.add(target.path);
       staged.add(target.path);
     }
@@ -179,6 +179,13 @@ String fixturePath(String name) => p.normalize(
     name,
   ),
 );
+
+/// Path of an app-level fixture (`app/test/fixtures/`), or, when there is none
+/// of that name, of the shared audio fixture of the core package.
+String appFixturePath(String name) {
+  final own = File(p.join(Directory.current.path, 'test', 'fixtures', name));
+  return own.existsSync() ? own.path : fixturePath(name);
+}
 
 /// A temp directory removed when the test ends.
 Directory tempDir(String prefix) {
