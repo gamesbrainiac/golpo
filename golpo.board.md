@@ -620,6 +620,7 @@ agents:
   opn-116: { model: sonnet, role: builder }
   opn-118: { model: opus, role: builder }
   opn-303: { model: sonnet, role: builder }
+  opn-119: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -16953,21 +16954,27 @@ Log:
 ### OPN-118 Give the consent, trust and plugin-management safety tests a bundled-route version both editions share and add them to the flavour parity set
 status: doing
 agent: opn-118
-lease: 2026-12-25T05:17:06Z
+lease: 2026-12-25T06:04:07Z
 depends: OPN-109
 group: add-open-distribution
-updated: 2026-12-25T04:32:06Z
+updated: 2026-12-25T05:19:07Z
 
 Log:
 - 2026-12-25T04:31:06Z lead: added by lead
 - 2026-12-25T04:32:06Z opn-118: claimed
+- 2026-12-25T05:18:05Z opn-118: heartbeat
+- 2026-12-25T05:19:07Z opn-118: heartbeat
 
 ### OPN-119 Add a flavour-parity job to CircleCI that runs make flavour-parity on every push
-status: backlog
+status: doing
+agent: opn-119
+lease: 2026-12-25T06:03:35Z
 depends: OPN-109
 group: add-open-distribution
-updated: 2026-12-25T04:31:06Z
+updated: 2026-12-25T05:18:35Z
 
 Log:
 - 2026-12-25T04:31:06Z lead: added by lead
+- 2026-12-25T05:18:04Z opn-119: claimed
+- 2026-12-25T05:18:35Z opn-119: heartbeat
 
