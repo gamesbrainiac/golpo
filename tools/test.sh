@@ -261,7 +261,7 @@ else
 fi
 
 # Release tooling (OPN-202): version name and version code from a tag, in-process unit tests.
-if node --test "$REPO_ROOT/tools/release/test/version.test.mjs"; then
+if node --test "$REPO_ROOT/tools/release/test/version.test.mjs" "$REPO_ROOT/tools/release/test/check-version.test.mjs"; then
   echo "release version tool (node --test): PASS"
 else
   echo "release version tool (node --test): FAIL"
