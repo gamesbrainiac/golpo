@@ -964,17 +964,19 @@ depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, bdd harness and traceability
-updated: 2026-12-25T04:26:44Z
+updated: 2026-12-25T05:27:50Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 2.10. Model tier: haiku.
 
 Acceptance:
-- [ ] `npm --prefix tools test -- docs-check` passes for a passing, failing and unmarked fixture document
+- [x] `npm --prefix tools test -- docs-check` passes for a passing, failing and unmarked fixture document
 - [ ] `make check` passes
 
 Log:
 - 2026-12-25T04:26:27Z fnd-210: claimed
 - 2026-12-25T04:26:44Z fnd-210: heartbeat
+- 2026-12-25T05:27:50Z fnd-210: checked acceptance item 1
+- 2026-12-25T05:27:50Z fnd-210: Lead reviewed the code, closed two refusal gaps (quoted/braced HOME, full-path commands), set HOME to the fixture folder in tests, ran the unit tests (24 pass) on the owner's word; merged as 1876ef4c
 
 ### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
 status: backlog
@@ -16977,4 +16979,31 @@ Log:
 - 2026-12-25T04:31:06Z lead: added by lead
 - 2026-12-25T05:18:04Z opn-119: claimed
 - 2026-12-25T05:18:35Z opn-119: heartbeat
+
+### FND-211 Add the fence notes expect-exit and no-check to docs-check and mark docs/flavours.md
+status: backlog
+depends: FND-210
+group: bootstrap-foundation
+updated: 2026-12-25T05:27:48Z
+
+Log:
+- 2026-12-25T05:27:48Z lead: added by lead
+
+### OPN-120 Reword the store edition's Backup section sentence to neutral wording that names no other edition
+status: backlog
+depends: OPN-115
+group: add-open-distribution
+updated: 2026-12-25T05:27:48Z
+
+Log:
+- 2026-12-25T05:27:48Z lead: added by lead
+
+### PLY-315 Keep the play queue across restarts with a new schema version and migration; not part of backups
+status: backlog
+depends: PLY-311
+group: add-playback
+updated: 2026-12-25T05:27:49Z
+
+Log:
+- 2026-12-25T05:27:49Z lead: added by lead
 

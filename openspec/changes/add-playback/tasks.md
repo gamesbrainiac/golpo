@@ -50,6 +50,7 @@
 - [ ] 3.12 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it (verify: `cd app && flutter test test/features/player/book_launcher_test.dart` passes (tap opens, resume plays, delete unloads); model: opus; depends: 1.13, 1.14, 3.6, add-library/3.18)
 - [ ] 3.13 Add the landscape player layout (cover or text left, controls right) preserving playback on rotation (verify: `cd app && flutter test --tags player-ui` passes (landscape layout scenario); model: sonnet; depends: 3.2)
 - [ ] 3.14 Make the chapter list, speed picker, sleep timer sheet, bookmark sheet and mini player fit landscape (mini player beside the rail) and rotate without closing (verify: `cd app && flutter test --tags player-ui` passes (sheets in landscape at 200% text, mini player beside the rail); model: sonnet; depends: 3.13, 3.4, 3.5, 3.6, 4.7, 5.4)
+- [ ] 3.15 Keep the play queue across restarts: schema version 8 with a `play_queue` table (book id, position), a migration with its test, `PlayQueue` restored at start and saved on every change, entries for deleted books dropped, not part of backups (verify: `cd packages/golpo_core && dart test test/playback test/library` and the queue scenarios pass, including a restart test; model: sonnet; depends: 3.11)
 
 ## 4. Sleep timer
 
