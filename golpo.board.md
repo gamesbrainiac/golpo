@@ -2202,12 +2202,12 @@ Log:
 ### LIB-114 Add large-library performance test with 5,000 seeded books for paged list and search queries
 status: doing
 agent: lib-114
-lease: 2026-12-25T09:55:01Z
+lease: 2026-12-25T10:37:00Z
 depends: LIB-104, LIB-116
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T09:10:01Z
+updated: 2026-12-25T09:52:00Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.14. Model tier: sonnet.
 
@@ -2218,6 +2218,7 @@ Acceptance:
 Log:
 - 2026-12-25T09:09:39Z lib-114: claimed
 - 2026-12-25T09:10:01Z lib-114: heartbeat
+- 2026-12-25T09:52:00Z lib-114: heartbeat
 
 ### LIB-115 Document the schema, migration authoring and backup format in `docs/library-persistence.md`
 status: backlog
@@ -9590,17 +9591,25 @@ Log:
 - 2026-12-24T23:44:28Z srd-326: done
 
 ### SRD-327 Implement the Android ongoing queue-summary progress notification with Pause and Cancel actions, foreground service type `dataSync` and Android 14 timeout handling in `app/android/` and `app/lib/platform/downloads/`
-status: backlog
+status: doing
+agent: srd-327
+lease: 2026-12-25T10:45:47Z
 depends: SRD-326, SRD-316
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-25T10:00:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.27. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/downloads/android_progress_notification_test.dart` passes and `make build-android` succeeds
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T09:37:51Z srd-327: claimed
+- 2026-12-25T10:00:42Z srd-327: claimed
+- 2026-12-25T10:00:47Z srd-327: heartbeat
 
 ### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
 status: backlog
@@ -12902,24 +12911,30 @@ Log:
 - 2026-12-23T01:45:41Z txt-123: done
 
 ### TXT-124 Turn every @companion-texts step definition green and document the linking model, limits and flows in `docs/companion-texts.md`
-status: doing
+status: done
 agent: txt-124
-lease: 2026-12-25T09:55:02Z
 depends: TXT-123, TXT-109, TXT-111, TXT-112, TXT-125
 group: add-companion-texts
 priority: low
 tags: model:sonnet, companion text linking
-updated: 2026-12-25T09:10:02Z
+updated: 2026-12-25T10:18:48Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 1.24. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @companion-texts scenario green and the docs link check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @companion-texts scenario green and the docs link check passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T09:09:39Z txt-124: claimed
 - 2026-12-25T09:10:02Z txt-124: heartbeat
+- 2026-12-25T09:19:07Z txt-124: heartbeat
+- 2026-12-25T09:48:17Z txt-124: heartbeat
+- 2026-12-25T09:48:52Z txt-124: heartbeat
+- 2026-12-25T10:18:47Z txt-124: checked acceptance item 1
+- 2026-12-25T10:18:48Z txt-124: checked acceptance item 2
+- 2026-12-25T10:18:48Z txt-124: No standalone reading green, docs/companion-texts.md written; gate 5 PASS
+- 2026-12-25T10:18:48Z txt-124: done
 
 ### TXT-125 Add the "Also delete its text" checkbox (off by default) to the library delete confirmation dialog and pass it to the delete flow
 status: done
@@ -14588,17 +14603,24 @@ Log:
 - 2026-12-25T01:30:23Z opn-107: done
 
 ### OPN-108 Show the install source and update path in the open edition's About, with the Android installer package lookup and the iOS AltStore text
-status: backlog
+status: doing
+agent: opn-108
+lease: 2026-12-25T10:34:54Z
 depends: OPN-107
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-25T09:49:54Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/about/install_source_test.dart passes for sideload, AltStore and unknown installer
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T09:37:50Z opn-108: claimed
+- 2026-12-25T09:49:54Z opn-108: heartbeat
 
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
 status: done
