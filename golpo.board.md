@@ -653,6 +653,7 @@ agents:
   txt-325: { model: sonnet, role: builder }
   ref-733: { model: sonnet, role: builder }
   srd-344: { model: sonnet, role: builder }
+  ply-411: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -4427,17 +4428,23 @@ Log:
 - 2026-12-24T23:37:52Z ply-410: done
 
 ### PLY-411 Implement the iOS notification posted when the timer has paused playback, with tap to open the player, and the type-off and permission-denied behaviour
-status: backlog
+status: doing
+agent: ply-411
+lease: 2026-12-25T18:13:19Z
 depends: PLY-409, PLY-407
 group: add-playback
 priority: low
 tags: model:sonnet, sleep timer
+updated: 2026-12-25T17:28:19Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test --tags sleep-timer` passes (iOS notification and type-off scenarios go green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T17:28:19Z ply-411: claimed
 
 ### PLY-412 Add accessibility labels for the countdown notification and its actions and the settings switch
 status: backlog
@@ -14191,26 +14198,29 @@ Log:
 - 2026-12-25T15:40:26Z txt-324: done
 
 ### TXT-325 Add an integration test with a fixture book of known word counts: playback, seek, speed change, pause, correction point, restart and backup restore, asserting the estimated paragraph and no audio drift
-status: doing
+status: done
 agent: txt-325
-lease: 2026-12-25T17:53:54Z
 depends: TXT-324, TXT-315
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-25T17:08:54Z
+updated: 2026-12-25T17:36:35Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.25. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test integration_test/estimate_test.dart passes on the Android emulator and iOS simulator
-- [ ] `make check` passes
+- [x] cd app && flutter test integration_test/estimate_test.dart passes on the Android emulator and iOS simulator
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T15:59:19Z txt-325: claimed
 - 2026-12-25T15:59:20Z txt-325: heartbeat
 - 2026-12-25T16:36:52Z txt-325: heartbeat
 - 2026-12-25T17:08:54Z txt-325: heartbeat
+- 2026-12-25T17:36:33Z txt-325: checked acceptance item 1
+- 2026-12-25T17:36:33Z txt-325: checked acceptance item 2
+- 2026-12-25T17:36:34Z txt-325: estimate journey test on the real path; gate green
+- 2026-12-25T17:36:35Z txt-325: done
 
 ### TXT-326 Turn every new @chapter-matching estimate step definition green and document the estimate, its limits and correction points in `docs/chapter-matching.md`
 status: backlog
@@ -17405,25 +17415,27 @@ Log:
 ### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
 status: doing
 agent: srd-344
-lease: 2026-12-25T17:45:05Z
+lease: 2026-12-25T18:18:36Z
 depends: SRD-341
 group: add-search-and-downloads
-updated: 2026-12-25T17:00:05Z
+updated: 2026-12-25T17:33:36Z
 
 Log:
 - 2026-12-25T16:47:45Z lead: added by lead
 - 2026-12-25T17:00:05Z srd-344: claimed
 - 2026-12-25T17:00:05Z srd-344: heartbeat
+- 2026-12-25T17:33:36Z srd-344: heartbeat
 
 ### REF-733 LibriVox: do not offer unfinished recordings for download, or say plainly why they fail
 status: doing
 agent: ref-733
-lease: 2026-12-25T17:45:04Z
+lease: 2026-12-25T18:15:04Z
 group: add-reference-plugins
-updated: 2026-12-25T17:00:04Z
+updated: 2026-12-25T17:30:04Z
 
 Log:
 - 2026-12-25T16:47:46Z lead: added by lead
 - 2026-12-25T17:00:01Z ref-733: claimed
 - 2026-12-25T17:00:04Z ref-733: heartbeat
+- 2026-12-25T17:30:04Z ref-733: heartbeat
 
