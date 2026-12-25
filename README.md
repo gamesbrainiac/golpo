@@ -84,6 +84,8 @@ Release builds refuse the built-in plugins until they are signed with the projec
 
 Requirements are written first as OpenSpec changes under `openspec/`, with scenarios that become the feature files under `features/`. `make trace` fails when a specified scenario has no test behind it. Most of the code is written by AI coding agents working one task at a time from the board, each change passing `make check` before it is merged.
 
+How scenarios, tags, steps and the traceability check work: [docs/bdd.md](docs/bdd.md).
+
 ## Licence
 
 The plugin SDK (`packages/plugin_sdk/`) and the plugin documentation (`docs/plugins/`) are under the MIT licence.
