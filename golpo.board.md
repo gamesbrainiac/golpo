@@ -625,6 +625,8 @@ agents:
   ref-730: { model: sonnet, role: builder }
   opn-120: { model: sonnet, role: builder }
   fnd-211: { model: sonnet, role: builder }
+  ref-731: { model: sonnet, role: builder }
+  fnd-717: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -17002,27 +17004,30 @@ Log:
 - 2026-12-25T06:17:15Z opn-119: done
 
 ### FND-211 Add the fence notes expect-exit and no-check to docs-check and mark docs/flavours.md
-status: backlog
+status: done
 depends: FND-210
 group: bootstrap-foundation
-updated: 2026-12-25T05:27:48Z
+updated: 2026-12-25T07:20:42Z
 
 Log:
 - 2026-12-25T05:27:48Z lead: added by lead
+- 2026-12-25T07:20:42Z fnd-211: docs-check fence notes done
+- 2026-12-25T07:20:42Z fnd-211: done
 
 ### OPN-120 Reword the store edition's Backup section sentence to neutral wording that names no other edition
-status: doing
+status: done
 agent: opn-120
-lease: 2026-12-25T07:38:25Z
 depends: OPN-115
 group: add-open-distribution
-updated: 2026-12-25T06:53:25Z
+updated: 2026-12-25T07:21:00Z
 
 Log:
 - 2026-12-25T05:27:48Z lead: added by lead
 - 2026-12-25T06:22:11Z opn-120: claimed
 - 2026-12-25T06:22:15Z opn-120: heartbeat
 - 2026-12-25T06:53:25Z opn-120: heartbeat
+- 2026-12-25T07:21:00Z opn-120: store Backup sentence neutral; open unchanged; gate green
+- 2026-12-25T07:21:00Z opn-120: done
 
 ### PLY-315 Keep the play queue across restarts with a new schema version and migration; not part of backups
 status: done
@@ -17052,19 +17057,26 @@ Log:
 - 2026-12-25T07:05:01Z ref-730: done
 
 ### FND-717 Find and fix the app test hang that timed out CircleCI check on fd5acad3, and make the gate name a stuck test and fail fast
-status: backlog
+status: doing
+agent: fnd-717
+lease: 2026-12-25T07:53:27Z
 group: bootstrap-foundation
-updated: 2026-12-25T06:39:08Z
+updated: 2026-12-25T07:08:27Z
 
 Log:
 - 2026-12-25T06:39:08Z lead: added by lead
+- 2026-12-25T07:08:27Z fnd-717: claimed
 
 ### REF-731 Correct four stale statements in the plugin author docs (API 1.1, install from file or link, development build and mock store, the non-existent --record flag)
-status: backlog
+status: doing
+agent: ref-731
+lease: 2026-12-25T07:53:15Z
 depends: REF-730
 group: add-reference-plugins
-updated: 2026-12-25T07:06:50Z
+updated: 2026-12-25T07:08:15Z
 
 Log:
 - 2026-12-25T07:06:50Z lead: added by lead
+- 2026-12-25T07:07:46Z ref-731: claimed
+- 2026-12-25T07:08:15Z ref-731: heartbeat
 
