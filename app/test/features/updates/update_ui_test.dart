@@ -102,6 +102,7 @@ final class _Rig {
       location: location,
       appInfo: AppInfo(version: installed, buildNumber: '45'),
       overrides: overrides,
+      quietUpdates: false,
       externalLinks: externalLinkLauncherProvider.overrideWithValue(launcher),
     );
   }

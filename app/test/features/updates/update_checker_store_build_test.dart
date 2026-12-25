@@ -121,6 +121,7 @@ void main() {
       await pumpGolpoApp(
         tester,
         location: AppRoutes.settings,
+        quietUpdates: false,
         overrides: recorder.appOverrides,
       );
       await tester.pump(const Duration(seconds: 5));
@@ -156,6 +157,7 @@ void main() {
       await pumpGolpoApp(
         tester,
         location: location,
+        quietUpdates: false,
         overrides: recorder.appOverrides,
       );
       await tester.pump(const Duration(seconds: 5));

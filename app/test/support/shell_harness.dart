@@ -7,6 +7,7 @@ import 'package:golpo/features/library/library_screen.dart';
 import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
+import 'package:golpo/features/updates/update_providers.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:golpo/shell/golpo_navigation_bar.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
@@ -48,7 +49,8 @@ const testAppInfo = AppInfo(version: '1.2.3', buildNumber: '45');
 /// The app version is [appInfo] (the fixed [testAppInfo] by default). The
 /// in-memory test library is under the app; [database] replaces the override
 /// of the database provider, [connectivity] replaces the quiet Wi-Fi source,
-/// [externalLinks] the launcher that opens nothing
+/// [externalLinks] the launcher that opens nothing, [quietUpdates] false lets
+/// the test supply the update check's own overrides
 /// (airplane mode, say), [storagePath] puts the storage root in a real
 /// directory and [overrides] come after the library's.
 Future<void> pumpGolpoApp(
@@ -61,6 +63,7 @@ Future<void> pumpGolpoApp(
   bool settle = true,
   Override? connectivity,
   Override? externalLinks,
+  bool quietUpdates = true,
 }) async {
   recordedLibraryOffset = null;
   systemPops = [];
@@ -91,6 +94,9 @@ Future<void> pumpGolpoApp(
                 ? offlineConnectivityOverride()
                 : quietConnectivityOverride()),
         externalLinks ?? quietExternalLinkLauncherOverride(),
+        // An open build with GOLPO_RELEASES_REPO would check for updates at
+        // start-up (and leave the request's deadline timer pending).
+        if (quietUpdates) updateReleasesRepoProvider.overrideWithValue(null),
         ...libraryOverrides(database: database, storagePath: storagePath),
         ...overrides,
       ],
