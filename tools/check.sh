@@ -8,6 +8,16 @@
 #                      (default: format,analyze,test,bdd,trace)
 #   GOLPO_CHECK_ROOT   when set, the trace step runs
 #                      node tools/trace/trace.mjs --root "$GOLPO_CHECK_ROOT"
+#
+# Gate queue (owner decision of 2026-12-25): on a developer machine at most
+# GOLPO_GATE_SLOTS (default 2) full gates run at once; further ones wait their
+# turn, printing a line a minute, because four or five overlapping gates each
+# took twice as long as two. A slot is a lock directory holding the gate's pid;
+# a slot whose owner is gone is taken over. The queue applies to the default
+# steps only, never on CI (CI set).
+#   GOLPO_GATE_PRIORITY=1  start at once without a slot (the lead gate)
+#   GOLPO_GATE_QUEUE=0     never queue; =1 queue even with GOLPO_CHECK_STEPS set (tests)
+#   GOLPO_GATE_QUEUE_DIR   where the slot directories live (default /tmp)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,6 +26,47 @@ source "$SCRIPT_DIR/lib/toolchain.sh"
 cd "$REPO_ROOT"
 # Timing tests read this: strict budgets only when run alone, looser ones here.
 export GOLPO_GATE=1
+
+gate_slot=""
+# shellcheck disable=SC2329 # invoked through the EXIT trap set in acquire_gate_slot
+release_gate_slot() {
+  if [[ -n "$gate_slot" ]]; then rm -rf "$gate_slot"; fi
+  gate_slot=""
+}
+acquire_gate_slot() {
+  local slots="${GOLPO_GATE_SLOTS:-2}" dir="${GOLPO_GATE_QUEUE_DIR:-/tmp}" waited=0 i slot pid
+  while :; do
+    for ((i = 1; i <= slots; i++)); do
+      slot="$dir/golpo-gate-slot-$i.lock"
+      if mkdir "$slot" 2>/dev/null; then
+        echo "$$" > "$slot/pid"
+        gate_slot="$slot"
+        trap release_gate_slot EXIT
+        if ((waited > 0)); then echo "gate queue: started after waiting ${waited}s"; fi
+        return 0
+      fi
+      pid="$(cat "$slot/pid" 2>/dev/null || true)"
+      if [[ -n "$pid" ]]; then
+        if ! kill -0 "$pid" 2>/dev/null; then
+          rm -rf "$slot"
+          i=$((i - 1)) # try this slot again at once
+        fi
+      elif [[ -n "$(find "$slot" -maxdepth 0 -mmin +1 2>/dev/null)" ]]; then
+        # A slot left without a pid for over a minute: its owner died while taking it.
+        rm -rf "$slot"
+        i=$((i - 1))
+      fi
+    done
+    if ((waited % 60 == 0)); then echo "gate queue: waiting for one of $slots slots (${waited}s so far)"; fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+queue_gate="${GOLPO_GATE_QUEUE:-}"
+if [[ -z "$queue_gate" ]]; then
+  if [[ -z "${GOLPO_CHECK_STEPS:-}" && -z "${CI:-}" ]]; then queue_gate=1; else queue_gate=0; fi
+fi
+if [[ "$queue_gate" == "1" && "${GOLPO_GATE_PRIORITY:-}" != "1" ]]; then acquire_gate_slot; fi
 
 DEFAULT_STEPS="format,analyze,test,bdd,trace"
 IFS=',' read -r -a steps <<< "${GOLPO_CHECK_STEPS:-$DEFAULT_STEPS}"
