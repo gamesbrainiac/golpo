@@ -75,6 +75,19 @@ else
   status=1
 fi
 
+# Store edition (add-open-distribution task 2.8): the update check's
+# no-request test again under the store defines; the app suite below runs it
+# as the open edition.
+if (cd "$REPO_ROOT/app" &&
+  flutter_cmd test --dart-define=GOLPO_FLAVOUR=store \
+    --dart-define=GOLPO_STORE_SAFE=true \
+    test/features/updates/update_checker_store_build_test.dart); then
+  echo "app store edition update check (GOLPO_FLAVOUR=store): PASS"
+else
+  echo "app store edition update check (GOLPO_FLAVOUR=store): FAIL"
+  status=1
+fi
+
 if (cd "$REPO_ROOT/app" && flutter_cmd test); then
   echo "app (flutter test): PASS"
 else

@@ -50,6 +50,6 @@ void main() {
     testWidgets('''Checks at most daily''', (tester) async {
       await theAppStartsTwiceWithinHours(tester, 24);
       await onlyTheFirstStartMakesARequest(tester);
-    }, tags: ['wip']);
+    });
   });
 }

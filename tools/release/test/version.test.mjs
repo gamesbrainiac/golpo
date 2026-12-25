@@ -183,3 +183,21 @@ describe('ordering property', () => {
     for (let i = 1; i < codes.length; i++) assert.ok(codes[i] > codes[i - 1], `${ordered[i - 1]} < ${ordered[i]}`);
   });
 });
+
+// The table shared with the app's update check (app/test/features/updates/release_version_test.dart).
+describe('shared version table', async () => {
+  const { readFileSync } = await import('node:fs');
+  const table = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'version-cases.json'), 'utf8'));
+  it('maps every valid tag', () => {
+    for (const c of table.valid) {
+      assert.deepEqual(computeVersion(c.tag), { name: c.name, code: c.code, prerelease: c.prerelease }, c.tag);
+    }
+  });
+  it('refuses every invalid tag', () => {
+    for (const tag of table.invalid) assert.throws(() => computeVersion(tag), VersionError, JSON.stringify(tag));
+  });
+  it('orders the ascending list strictly by code', () => {
+    const codes = table.ascending.map((t) => computeVersion(t).code);
+    for (let i = 1; i < codes.length; i++) assert.ok(codes[i - 1] < codes[i], `${table.ascending[i - 1]} < ${table.ascending[i]}`);
+  });
+});

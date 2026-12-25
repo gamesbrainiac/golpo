@@ -23,7 +23,6 @@ Feature: In-app update check
     When the releases repository has no stable release
     Then the app shows no banner and a manual check says "You have the latest version"
 
-  @wip
   Scenario: Checks at most daily
     When the app starts twice within 24 hours
     Then only the first start makes a request
