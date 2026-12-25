@@ -60,7 +60,7 @@ class DocumentsChannel private constructor(context: Context) :
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         executor.execute {
             try {
-                val answer = dispatch(call)
+                val answer = channelReply(dispatch(call))
                 main.post { result.success(answer) }
             } catch (e: NotImplementedError) {
                 main.post { result.notImplemented() }

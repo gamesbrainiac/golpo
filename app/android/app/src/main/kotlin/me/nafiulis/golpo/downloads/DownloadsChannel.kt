@@ -16,6 +16,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import me.nafiulis.golpo.channelReply
 
 /**
  * The Android transfer engine's channels (add-search-and-downloads task
@@ -82,7 +83,9 @@ class DownloadsChannel private constructor(private val context: Context) :
                     "takeQueueActions" -> takeQueueActions()
                     else -> null
                 }
-                main.post { result.success(answer) }
+                // Handlers that return nothing yield kotlin.Unit, which the codec cannot encode.
+                val reply = channelReply(answer)
+                main.post { result.success(reply) }
             } catch (e: InvalidTransferSpec) {
                 // The message is fixed text, never a value from the request.
                 TransferLog.i("$method ${idText(args)}: refused, ${e.message}")
