@@ -614,6 +614,7 @@ agents:
   opn-110: { model: sonnet, role: builder }
   opn-202: { model: sonnet, role: builder }
   ref-415: { model: opus, role: builder }
+  opn-115: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -14541,12 +14542,12 @@ Acceptance:
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
 status: doing
 agent: opn-109
-lease: 2026-12-25T03:26:09Z
+lease: 2026-12-25T03:49:19Z
 depends: OPN-102, PLG-608, PLG-406
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T02:41:09Z
+updated: 2026-12-25T03:04:19Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.9. Model tier: sonnet.
 
@@ -14559,6 +14560,7 @@ Log:
 - 2026-12-25T01:17:48Z opn-109: heartbeat
 - 2026-12-25T01:56:48Z opn-109: heartbeat
 - 2026-12-25T02:41:09Z opn-109: heartbeat
+- 2026-12-25T03:04:19Z opn-109: heartbeat
 
 ### OPN-110 Add a test restoring a library backup exported by the store flavour in the open flavour, asserting that secrets are absent and newer-version backups are refused
 status: done
@@ -14637,17 +14639,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-115 Add the sentence that flavours keep separate data to the library backup export and import screens
-status: backlog
+status: doing
+agent: opn-115
+lease: 2026-12-25T03:58:53Z
 depends: OPN-110
 group: add-open-distribution
 priority: low
 tags: model:haiku, build flavours
+updated: 2026-12-25T03:13:53Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.15. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test test/flavour/backup_copy_test.dart` passes for both flavours with semantics
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T03:13:50Z opn-115: claimed
+- 2026-12-25T03:13:53Z opn-115: heartbeat
 
 ### OPN-116 Add a store-flavour test recording outbound requests during the app journey tests and asserting none goes to the releases repository
 status: backlog
