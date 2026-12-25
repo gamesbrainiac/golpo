@@ -10996,12 +10996,12 @@ Log:
 ### REF-415 Add a release-build guardrail that fails when the release artefacts of either flavour contain the development CA, the Android debug network security config or the host-mapping code path
 status: doing
 agent: ref-415
-lease: 2026-12-25T03:33:37Z
+lease: 2026-12-25T04:11:20Z
 depends: REF-414, OPN-103, OPN-104
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock store (`tools/mock-store/`)
-updated: 2026-12-25T02:48:37Z
+updated: 2026-12-25T03:26:20Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.15. Model tier: sonnet.
 
@@ -11012,6 +11012,7 @@ Acceptance:
 Log:
 - 2026-12-25T02:48:36Z ref-415: claimed
 - 2026-12-25T02:48:37Z ref-415: heartbeat
+- 2026-12-25T03:26:20Z ref-415: heartbeat
 
 ### REF-416 Write `tools/mock-store/README.md` documenting endpoints, seed users, the scheme, fault switches and podman usage, plus a CI job that builds the image with podman and runs the service contract tests
 status: done
@@ -14542,12 +14543,12 @@ Acceptance:
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
 status: doing
 agent: opn-109
-lease: 2026-12-25T03:49:19Z
+lease: 2026-12-25T04:26:52Z
 depends: OPN-102, PLG-608, PLG-406
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T03:04:19Z
+updated: 2026-12-25T03:41:52Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.9. Model tier: sonnet.
 
@@ -14561,6 +14562,9 @@ Log:
 - 2026-12-25T01:56:48Z opn-109: heartbeat
 - 2026-12-25T02:41:09Z opn-109: heartbeat
 - 2026-12-25T03:04:19Z opn-109: heartbeat
+- 2026-12-25T03:19:44Z opn-109: stopped before commit: store run fails ~400 safety tests whose setup installs via sources compiled out of store; Dart define runs need --compiler=source (whole package >50 min; per-file pool races native assets). Uncommitted runner in worktree; lead decision needed
+- 2026-12-25T03:30:32Z opn-109: heartbeat
+- 2026-12-25T03:41:52Z opn-109: heartbeat
 
 ### OPN-110 Add a test restoring a library backup exported by the store flavour in the open flavour, asserting that secrets are absent and newer-version backups are refused
 status: done
@@ -14711,12 +14715,12 @@ Log:
 ### OPN-202 Implement `tools/release/version.mjs` computing version name and version code from a tag and rejecting malformed tags and any code not greater than the highest code ever released including withdrawn versions (read from the `checksums/` ledger), used by both flavours with no per-ABI offset
 status: doing
 agent: opn-202
-lease: 2026-12-25T03:33:36Z
+lease: 2026-12-25T04:05:54Z
 depends: OPN-201
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for android
-updated: 2026-12-25T02:48:36Z
+updated: 2026-12-25T03:20:54Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.2. Model tier: haiku.
 
@@ -14727,6 +14731,7 @@ Acceptance:
 Log:
 - 2026-12-25T02:48:32Z opn-202: claimed
 - 2026-12-25T02:48:36Z opn-202: heartbeat
+- 2026-12-25T03:20:54Z opn-202: heartbeat
 
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: backlog
