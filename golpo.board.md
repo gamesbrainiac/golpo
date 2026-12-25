@@ -2320,12 +2320,12 @@ Acceptance:
 ### LIB-119 Exclude the audio and cover directories from iOS iCloud backup and Android auto backup in `app/ios/` and `app/android/`
 status: doing
 agent: lib-119
-lease: 2026-12-25T14:01:32Z
+lease: 2026-12-25T14:36:09Z
 depends: LIB-103
 group: add-library
 priority: low
 tags: model:sonnet, library persistence
-updated: 2026-12-25T13:16:32Z
+updated: 2026-12-25T13:51:09Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 1.19. Model tier: sonnet.
 
@@ -2336,6 +2336,7 @@ Acceptance:
 Log:
 - 2026-12-25T13:16:27Z lib-119: claimed
 - 2026-12-25T13:16:32Z lib-119: heartbeat
+- 2026-12-25T13:51:09Z lib-119: heartbeat
 
 ### LIB-201 Write `features/library-import/*.feature` for the requirements from "Import audio files with the system file picker" to "Import zip archives" (tagged @library-import, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -13435,26 +13436,29 @@ Log:
 - 2026-12-23T02:13:47Z txt-217: done
 
 ### TXT-218 Accessibility pass for the reader: reading order, heading roles, image alt text and "Illustration" fallback, polite chapter announcements, 44 pt targets, 200 percent text
-status: doing
+status: done
 agent: txt-218
-lease: 2026-12-25T14:06:39Z
 depends: TXT-214, TXT-216, TXT-217, PLY-307
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-25T13:21:39Z
+updated: 2026-12-25T13:51:36Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.18. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/a11y_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/a11y_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T12:08:29Z txt-218: claimed
 - 2026-12-25T12:08:32Z txt-218: heartbeat
 - 2026-12-25T12:50:30Z txt-218: heartbeat
 - 2026-12-25T13:21:39Z txt-218: heartbeat
+- 2026-12-25T13:51:35Z txt-218: checked acceptance item 1
+- 2026-12-25T13:51:35Z txt-218: checked acceptance item 2
+- 2026-12-25T13:51:36Z txt-218: reader a11y pass done
+- 2026-12-25T13:51:36Z txt-218: done
 
 ### TXT-219 Add performance tests: first screen within 1 second for a 5 MB book, scrolling within the frame budget on a 100,000 word chapter, two-chapter memory cap
 status: backlog
@@ -17294,13 +17298,14 @@ Log:
 ### LIB-233 Keep the watched-folder address out of backups, run the export free-space check, and test that each schema version has its snapshot
 status: doing
 agent: lib-233
-lease: 2026-12-25T14:01:33Z
+lease: 2026-12-25T14:35:43Z
 depends: LIB-115
 group: add-library
-updated: 2026-12-25T13:16:33Z
+updated: 2026-12-25T13:50:43Z
 
 Log:
 - 2026-12-25T13:15:26Z lead: added by lead
 - 2026-12-25T13:16:14Z lib-233: claimed
 - 2026-12-25T13:16:33Z lib-233: heartbeat
+- 2026-12-25T13:50:43Z lib-233: heartbeat
 
