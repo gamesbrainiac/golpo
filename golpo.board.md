@@ -14144,26 +14144,29 @@ Log:
 - 2026-12-25T02:39:41Z txt-323: done
 
 ### TXT-324 Accessibility pass for the estimate: "Audio is about here" label, custom paragraph actions, an "Estimated position" toggle semantics action with no automatic focus move, 44 pt targets, 200 percent text and font-size changes keeping the estimate
-status: doing
+status: done
 agent: txt-324
-lease: 2026-12-25T15:52:54Z
 depends: TXT-322, TXT-323
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-25T15:07:54Z
+updated: 2026-12-25T15:40:26Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.24. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/player/text/estimate_a11y_test.dart passes
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/player/text/estimate_a11y_test.dart passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T14:18:53Z txt-324: claimed
 - 2026-12-25T14:18:53Z txt-324: heartbeat
 - 2026-12-25T14:51:30Z txt-324: heartbeat
 - 2026-12-25T15:07:54Z txt-324: heartbeat
+- 2026-12-25T15:40:25Z txt-324: checked acceptance item 1
+- 2026-12-25T15:40:25Z txt-324: checked acceptance item 2
+- 2026-12-25T15:40:26Z txt-324: estimate a11y: marker label, paragraph actions, link-paragraph actions node; gate green
+- 2026-12-25T15:40:26Z txt-324: done
 
 ### TXT-325 Add an integration test with a fixture book of known word counts: playback, seek, speed change, pause, correction point, restart and backup restore, asserting the estimated paragraph and no audio drift
 status: backlog
