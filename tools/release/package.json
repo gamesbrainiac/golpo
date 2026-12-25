@@ -1,0 +1,9 @@
+{
+  "name": "golpo-release-tools",
+  "private": true,
+  "type": "module",
+  "description": "Release tooling (no dependencies); `npm test -- <name>` runs test/*<name>*.test.mjs",
+  "scripts": {
+    "test": "node test/run.mjs"
+  }
+}

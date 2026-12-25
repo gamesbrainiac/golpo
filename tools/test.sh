@@ -206,6 +206,14 @@ else
   status=1
 fi
 
+# Release tooling (OPN-202): version name and version code from a tag, in-process unit tests.
+if node --test "$REPO_ROOT/tools/release/test/version.test.mjs"; then
+  echo "release version tool (node --test): PASS"
+else
+  echo "release version tool (node --test): FAIL"
+  status=1
+fi
+
 # Performance budgets use the one shared CI-allowance helper (static check).
 if node --test "$REPO_ROOT/tools/guardrails/test/performance-budget-usage.test.mjs"; then
   echo "performance budget usage (node --test): PASS"

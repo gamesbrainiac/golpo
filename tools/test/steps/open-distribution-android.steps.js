@@ -1,4 +1,11 @@
+import { join } from 'node:path';
+import assert from 'node:assert/strict';
 import { Given } from '@cucumber/cucumber';
+
+// Real steps (OPN-202): the version numbering scenarios drive tools/release/version.mjs.
+const versionTool = join(import.meta.dirname, '..', '..', 'release', 'version.mjs');
+const versionFor = (world, flavour, args) => world.run(process.execPath, [versionTool, ...args], { env: { GOLPO_FLAVOUR: flavour } });
+
 
 // Steps of the @open-distribution-android @tooling scenarios (task OPN-201). Every step here is a stub that
 // fails with "pending (OPN-214)": the implementing tasks of add-open-distribution (OPN-202 to OPN-213)
@@ -50,9 +57,29 @@ stub("the release assets are listed", "^the release assets are listed$");
 stub("exactly one universal and three per-ABI APKs are present", "^exactly one universal and three per-ABI APKs are present$");
 stub("the release check reads the APKs and one differs in version code", "^the release check reads the APKs and one differs in version code$");
 stub("the release is not published", "^the release is not published$");
-stub("tag `v1.4.0` is released", "^tag `v1\\.4\\.0` is released$");
-stub("the store and open Android builds have the same version name and version code", "^the store and open Android builds have the same version name and version code$");
-stub("a tag would produce a version code not greater than the highest ever released, withdrawn versions included", "^a tag would produce a version code not greater than the highest ever released, withdrawn versions included$");
-stub("the release fails before building", "^the release fails before building$");
 stub("tag `v1.5.0-rc.1` is released", "^tag `v1\\.5\\.0-rc\\.1` is released$");
 stub("the GitHub Release is marked as a pre-release and the in-app update check ignores it", "^the GitHub Release is marked as a pre-release and the in-app update check ignores it$");
+
+Given(/^tag `v1\.4\.0` is released$/, function () {
+  this.createFixtureRepo();
+  this.builds = ['store', 'open'].map((flavour) => versionFor(this, flavour, ['v1.4.0']));
+});
+
+Given(/^the store and open Android builds have the same version name and version code$/, function () {
+  const [store, open] = this.builds;
+  assert.equal(store.code, 0, store.stderr);
+  assert.equal(store.stdout, open.stdout);
+  assert.equal(store.stdout, '1.4.0 1040099\n');
+});
+
+Given(/^a tag would produce a version code not greater than the highest ever released, withdrawn versions included$/, function () {
+  this.createFixtureRepo();
+  // 1.4.0 was released and later withdrawn: its ledger entry stays, so 1.3.9 and 1.4.0 are both too low.
+  this.writeFile('checksums/1.4.0/SHA256SUMS', 'withdrawn\n');
+  versionFor(this, 'open', ['v1.3.9', '--ledger', join(this.repoDir, 'checksums')]);
+});
+
+Given(/^the release fails before building$/, function () {
+  this.assertExitCode(1);
+  this.assertOutputContains('not greater than the highest released code 1040099');
+});
