@@ -84,3 +84,60 @@ media session's `AudioService.init`.
 | Date | Device | Build | Runs | Median (ms) | Max (ms) | Budget (ms) | Result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | - | Samsung Galaxy Tab S8 (SM-X700) | profile | 5 | 671 | 698 | 2000 | owner-run: not yet measured |
+
+## Companion text reader
+
+The text-reader spec (add-companion-texts, "Large-book performance") sets three budgets: the
+first screen of a 5 MB text within 1 second on the reference device, scrolling at the display
+refresh rate through a chapter of 100,000 words, and at most two chapters in memory. The
+reference device is the same Samsung Galaxy Tab S8 as above.
+
+### What the host test checks
+
+`app/integration_test/text_reader_perf_test.dart` (run by `make test` and the gate through
+`app/test/features/player/text/text_reader_perf_test.dart`; it is never run with
+`flutter test integration_test/...`, which would take a connected tablet):
+
+- **First screen.** A generated EPUB of 120 chapters and at least 5,000,000 bytes is linked
+  through the real service. The conversion happens once, at link time, with progress; it is
+  printed (`PERF ingest`) and is not under the 1 second budget. The budget applies to opening a
+  book that is already linked: from `CompanionTextOpener.open` to a paragraph of the opening
+  chapter on screen. It is measured for the first open by a new opener, the reopen by the same
+  opener, and an open at a saved position in chapter 91, each three times, the best taken (the first sample of the process also pays the Dart JIT and is held to three times the budget only).
+- **Scrolling.** One chapter of exactly 100,000 words (2,000 paragraphs) is dragged to its end,
+  one frame per 240 pixels. The number of paragraphs built never passes 40 (the chapter holds
+  2,000), which proves the list is lazy, and the frame times (build, layout and paint, after
+  30 warm-up frames) have a median budget of 16.7 ms, a 90th percentile budget of 50 ms, and no frame may stall over 250 ms (the 99th percentile and the maximum are printed only: on a shared machine they swing from 6 to 76 ms and from 18 to 147 ms on identical code). The percentiles are printed (`PERF scroll`).
+- **Two chapters.** Jumps over the book and a scroll over three chapter boundaries never show
+  more than two resident chapters in the reader's own accounting
+  (`ReaderController.residentChapters`). Whole-process memory is not asserted.
+
+Budgets are strict when the file runs alone; under the gate (`GOLPO_GATE=1`) they are five
+times looser, and on CI they get the one 50 percent allowance of `budget()`.
+
+What it does not show: it runs on the Dart JIT in debug mode, with no GPU raster and a fast
+desktop CPU, so it catches an unbounded build, a layout of the whole chapter or a re-parse on
+open, and it does not show that the tablet holds 60 or 120 frames per second. The operating
+system's file cache is warm in the host test; a cold open after a restart of the tablet is
+only measured on the device.
+
+### Device step (owner-run)
+
+Status: not run on a device yet.
+
+1. Link an EPUB of 5 MB or more (a long public domain novel
+   from Project Gutenberg) to a book. Wait for the conversion to finish.
+2. Force-stop Golpo, open the book, switch to Text and time it with a screen recording (60 fps
+   or more): from the tap on Text to the first paragraph. Expect under 1 second. Repeat 3 times
+   (the first after a restart of the tablet) and write down the slowest.
+3. On a chapter of 20,000 words or more, scroll to the end with fast flicks. Turn on Developer
+   options, "Profile GPU rendering" as bars on screen, or `adb shell dumpsys gfxinfo
+   me.nafiulis.golpo` after the run. Expect no bar over the 16 ms line and "Janky frames"
+   under 1 percent.
+4. Jump through the contents sheet to 10 chapters in any order, then read on over a chapter
+   boundary. Expect no stutter at the boundary and no slow growth of the app's memory in
+   `adb shell dumpsys meminfo me.nafiulis.golpo` (Dart heap roughly flat after the 10 jumps).
+
+| Date | Device | Build | First screen (ms) | Slowest frame (ms) | Janky frames | Result |
+| --- | --- | --- | --- | --- | --- | --- |
+| - | Samsung Galaxy Tab S8 (SM-X700) | profile | - | - | - | owner-run: not yet measured |
