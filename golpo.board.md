@@ -606,6 +606,9 @@ agents:
   opn-104: { model: opus, role: builder }
   opn-301: { model: sonnet, role: builder }
   ply-311: { model: sonnet, role: builder }
+  opn-401: { model: sonnet, role: builder }
+  opn-107: { model: sonnet, role: builder }
+  opn-109: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -3943,25 +3946,29 @@ Log:
 - 2026-12-10T04:27:18Z ply-310: done
 
 ### PLY-311 Build the queue UI (add to queue from library row actions and the player, list, move up and down, clear with confirmation)
-status: doing
+status: done
 agent: ply-311
-lease: 2026-12-25T01:04:25Z
 depends: PLY-302, PLY-110, LIB-303
 group: add-playback
 priority: low
 tags: model:sonnet, player ui
-updated: 2026-12-25T00:19:25Z
+updated: 2026-12-25T01:05:09Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 3.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags player-ui` passes (queue scenarios including non-drag reorder)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags player-ui` passes (queue scenarios including non-drag reorder)
+- [x] `make check` passes
 
 Log:
 - 2026-12-24T23:45:17Z ply-311: claimed
 - 2026-12-24T23:45:18Z ply-311: heartbeat
 - 2026-12-25T00:19:25Z ply-311: heartbeat
+- 2026-12-25T00:38:24Z ply-311: heartbeat
+- 2026-12-25T01:05:08Z ply-311: checked acceptance item 1
+- 2026-12-25T01:05:08Z ply-311: checked acceptance item 2
+- 2026-12-25T01:05:08Z ply-311: queue UI done, gate green
+- 2026-12-25T01:05:09Z ply-311: done
 
 ### PLY-312 Implement `BookLauncher` over the engine (open, resume, unload) and connect library row taps, the continue card and book deletion to it
 status: done
@@ -14459,17 +14466,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
-status: backlog
+status: doing
+agent: opn-107
+lease: 2026-12-25T01:15:56Z
 depends: OPN-102, FND-410
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-25T00:30:56Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd app && flutter test test/features/about/flavour_about_test.dart passes for both flavours with goldens, semantics and 200% text scale
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T00:30:52Z opn-107: claimed
+- 2026-12-25T00:30:56Z opn-107: heartbeat
 
 ### OPN-108 Show the install source and update path in the open edition's About, with the Android installer package lookup and the iOS AltStore text
 status: backlog
@@ -14485,17 +14499,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
-status: backlog
+status: doing
+agent: opn-109
+lease: 2026-12-25T01:15:57Z
 depends: OPN-102, PLG-608, PLG-406
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-25T00:30:57Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.9. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make bdd` shows the parity scenarios green with `--dart-define=GOLPO_FLAVOUR=store` and with `open`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T00:30:57Z opn-109: claimed
 
 ### OPN-110 Add a test restoring a library backup exported by the store flavour in the open flavour, asserting that secrets are absent and newer-version backups are refused
 status: backlog
@@ -14975,17 +14995,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-401 Write `features/release-pipeline/*.feature` mirroring every release-pipeline spec scenario, including the attestation scenarios, as `@tooling` scenarios (tagged `@release-pipeline`, `@wip 4.14`) against a fake releases API and fixture repository with failing steps, and register the capability in `in-progress.txt`
-status: backlog
+status: doing
+agent: opn-401
+lease: 2026-12-25T01:47:02Z
 depends: FND-208
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-25T01:02:02Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` passes and `make bdd` lists every @release-pipeline scenario as deferred, none undefined
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T00:30:52Z opn-401: claimed
+- 2026-12-25T00:30:56Z opn-401: heartbeat
+- 2026-12-25T01:02:02Z opn-401: heartbeat
 
 ### OPN-402 Implement tag validation and the version consistency check (tag, `pubspec.yaml`, changelog heading, version code against the ledger, default-branch ancestry) as `tools/release/check-version.mjs`
 status: backlog
