@@ -231,3 +231,22 @@ The built documentation SHALL be shipped inside the SDK package and be openable 
 #### Scenario: Package contains the docs
 - **WHEN** the SDK package contents are listed
 - **THEN** the built docs and the Markdown sources are present
+
+### Requirement: Skill for agents that write a plugin
+The SDK SHALL contain one skill for AI agents that write a Golpo plugin, with one source in the SDK package. The package SHALL ship it, `golpo-plugin init` SHALL place it in every new project for each supported agent tool, and the repository's own skill folders SHALL be generated from the source, with a check that fails when a copy differs. Every command the skill tells an agent to run SHALL be run by CI against a freshly created project, offline.
+
+#### Scenario: Skill ships with the package and the project
+- **WHEN** the SDK package contents are listed and a new plugin project is created
+- **THEN** the package lists the skill and the project holds an identical copy of it for each agent tool
+
+#### Scenario: Repository copy differs from the source
+- **WHEN** a repository copy of the skill is edited and the mirror check runs
+- **THEN** the check fails naming the copy and the command that regenerates it
+
+#### Scenario: Skill commands are run
+- **WHEN** CI executes the commands of the skill in a freshly created project with no network
+- **THEN** each command succeeds
+
+#### Scenario: Stale skill command
+- **WHEN** a command in the skill names a command that the CLI does not have
+- **THEN** the skill check fails naming the file and the line

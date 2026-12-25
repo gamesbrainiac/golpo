@@ -40,6 +40,8 @@ function listFiles(dir: string, prefix = ''): string[] {
 const readText = (dir: string, rel: string): string => readFileSync(join(dir, ...rel.split('/')), 'utf8');
 
 const EXPECTED_FILES = [
+  '.agents/skills/golpo-plugin/SKILL.md',
+  '.claude/skills/golpo-plugin/SKILL.md',
   '.gitignore',
   'README.md',
   'conformance.json',
@@ -196,6 +198,15 @@ describe('golpo-plugin init', () => {
     const io = capture();
     expect(run(['init', dir, '--id', 'org.example.empty'], io)).toBe(0);
     expect(listFiles(dir)).toEqual(EXPECTED_FILES);
+  });
+
+  it('places the packaged golpo-plugin skill, byte for byte, where each agent tool looks for it', () => {
+    const dir = join(tempRoot(), 'org.example.books');
+    expect(run(['init', dir], capture())).toBe(0);
+    const source = readFileSync(new URL('../skills/golpo-plugin/SKILL.md', import.meta.url), 'utf8');
+    expect(source).toMatch(/^---\nname: golpo-plugin\ndescription: .+\n---\n/);
+    expect(readText(dir, '.claude/skills/golpo-plugin/SKILL.md')).toBe(source);
+    expect(readText(dir, '.agents/skills/golpo-plugin/SKILL.md')).toBe(source);
   });
 
   it('creates exactly the expected files and lists them, then the next commands', () => {

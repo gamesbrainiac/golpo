@@ -21,6 +21,7 @@ The list below is the plan. Each entry is plain text until its page is written, 
 - Security and sandbox: [guides/security.md](guides/security.md)
 - Publishing: [guides/publishing.md](guides/publishing.md)
 - Troubleshooting: [guides/troubleshooting.md](guides/troubleshooting.md)
+- Skill for AI agents: the `golpo-plugin` skill, `packages/plugin_sdk/skills/golpo-plugin/SKILL.md`, a short path through these pages for an agent that writes a plugin. `golpo-plugin init` copies it into a new project's `.claude/skills/` and `.agents/skills/`
 - Glossary: [guides/glossary.md](guides/glossary.md)
 - Reference (generated from the SDK types and schemas): [reference/manifest.md](reference/manifest.md), [reference/host-api.md](reference/host-api.md), [reference/entry-points.md](reference/entry-points.md), [reference/errors.md](reference/errors.md), [reference/limits.md](reference/limits.md)
 

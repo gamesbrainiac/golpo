@@ -140,6 +140,14 @@ else
   echo "bundled plugins up to date: FAIL (run make bundle-plugins)"
   status=1
 fi
+# The golpo-plugin agent skill: the repository's .claude/ and .agents/ copies must equal the SDK's one source
+# (REF-730; `npm --prefix packages/plugin_sdk run sync:skill` regenerates them).
+if npm --prefix "$PLUGIN_SDK_DIR" run --silent check:skill; then
+  echo "golpo-plugin skill mirrors up to date: PASS"
+else
+  echo "golpo-plugin skill mirrors up to date: FAIL (run npm --prefix packages/plugin_sdk run sync:skill)"
+  status=1
+fi
 if sh "$REPO_ROOT/tools/guardrails/test/bundle-plugins-gate_test.sh"; then
   echo "bundle-plugins gate: PASS"
 else

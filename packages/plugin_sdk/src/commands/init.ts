@@ -8,7 +8,7 @@
 //
 // Output (stdout): the created files and the next commands. Failures go to stderr. Exit code: 0 created,
 // 1 refused (invalid id or name, non-empty directory, I/O error; nothing written), 2 usage.
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateManifestBytes } from '../manifest/validate.js';
@@ -22,6 +22,9 @@ export const EXIT_INIT_USAGE = 2;
 
 /** The template the default project is copied from, relative to the package root (src/commands and dist/commands are both two levels down). */
 const TEMPLATE_DIR = fileURLToPath(new URL('../../templates/default/', import.meta.url));
+/** The agent skill the package ships (one source, see scripts/sync-skill.mjs); every new project gets a copy for each agent tool. */
+const SKILL_DIR = fileURLToPath(new URL('../../skills/golpo-plugin/', import.meta.url));
+const SKILL_TARGETS = ['.claude/skills/golpo-plugin', '.agents/skills/golpo-plugin'] as const;
 /** Template files that carry a placeholder in their text; JSON files are changed by parsing, never by text replacement. */
 const PLACEHOLDER_ID = '__PLUGIN_ID__';
 const PLACEHOLDER_NAME = '__PLUGIN_NAME__';
@@ -36,7 +39,8 @@ export function initUsage(): string {
     '',
     'Creates a plugin project in <directory>: manifest.json, src/index.ts (a search plugin using',
     'definePlugin), its grants declaration, fixtures/, conformance.json, package.json, tsconfig.json,',
-    'README.md and .gitignore. It validates, builds and tests offline (npm run validate, build, test).',
+    'README.md and .gitignore, and the golpo-plugin skill for AI agents (.claude/skills/ and .agents/skills/).',
+    'It validates, builds and tests offline (npm run validate, build, test).',
     '',
     '  <directory>          the new project directory; created if missing, must be empty if it exists',
     '  --id <id>            the plugin id (default: the directory name, which must then be a valid id)',
@@ -92,6 +96,14 @@ export function projectFiles(id: string, name: string): Map<string, string> {
       files.set(path, `${JSON.stringify(pkg, null, 2)}\n`);
     } else {
       files.set(path, fillText(text, id, name));
+    }
+  }
+  // The skill for agents that write the plugin: the same files in both agent tools' folders. A package without
+  // skills/ (it is listed in `files`, so only a damaged one) still creates the project.
+  if (existsSync(SKILL_DIR)) {
+    for (const rel of templateFiles(SKILL_DIR)) {
+      const text = readFileSync(join(SKILL_DIR, ...rel.split('/')), 'utf8');
+      for (const target of SKILL_TARGETS) files.set(`${target}/${rel}`, text);
     }
   }
   return files;

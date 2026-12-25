@@ -47,6 +47,8 @@ created books (org.example.books, Example Books):
   src/golpo-grants.d.ts
   src/index.ts
   tsconfig.json
+  .claude/skills/golpo-plugin/SKILL.md
+  .agents/skills/golpo-plugin/SKILL.md
 
 Next, in that directory:
   cd books
@@ -56,7 +58,7 @@ Next, in that directory:
   npm run test       # runs the conformance suite offline
 ```
 
-`--id` is the plugin's id and `--name` is its display name. The project holds no path of your machine. It names the SDK as a dependency, so you can move it or share it. Go into the folder and install the SDK from the package file:
+`--id` is the plugin's id and `--name` is its display name. The two `SKILL.md` files are the same skill for an AI agent that helps you write the plugin, one folder for each agent tool. The project holds no path of your machine. It names the SDK as a dependency, so you can move it or share it. Go into the folder and install the SDK from the package file:
 
 ```sh run
 cd books

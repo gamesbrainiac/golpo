@@ -14,6 +14,10 @@ temporary folder, `npm run test:tutorial` does the same for `docs/plugins/guides
 output with the page, and `npm run check:docs` checks that the README and the walkthrough name only commands, flags and host
 members that exist.
 
+## Skill for AI agents
+
+`skills/golpo-plugin/SKILL.md` is a skill for an agent that writes a plugin. The package ships it, `golpo-plugin init` copies it into the new project's `.claude/skills/golpo-plugin/` and `.agents/skills/golpo-plugin/`, and `npm run sync:skill` mirrors it into the repository's own folders (`npm run check:skill` fails when a mirror differs; `npm run test:skill` runs the commands the skill names in a fresh project, offline).
+
 ## Starting a plugin (`init`)
 
 ```sh
@@ -25,8 +29,8 @@ golpo-plugin init books --id org.example.books --name "Example Books"
 from `templates/default/` in this package: `manifest.json` (capability `search`, network domain `books.example.org`),
 `src/index.ts` (`definePlugin` with `search` and `getDetails` calling `host.fetch`), `src/golpo-grants.d.ts` (the grants
 the types read), `fixtures/sample.json` (the recorded answers to those two requests), `conformance.json` (the sample
-query `dune`), `package.json` (scripts `validate`, `build`, `test`, `pack`, `sign`), `tsconfig.json`, `README.md` and
-`.gitignore`. Then, in the project directory, `npm run validate`, `npm run build` and `npm run test` pass with no
+query `dune`), `package.json` (scripts `validate`, `build`, `test`, `pack`, `sign`), `tsconfig.json`, `README.md`,
+`.gitignore` and the agent skill (`.claude/skills/golpo-plugin/`, `.agents/skills/golpo-plugin/`). Then, in the project directory, `npm run validate`, `npm run build` and `npm run test` pass with no
 network access and no `npm install`.
 
 - The id is checked with the manifest validator (the app's rules): an invalid id is refused with the

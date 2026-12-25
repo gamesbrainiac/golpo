@@ -21,6 +21,7 @@ export const REQUIRED = [
   /^docs-dist\/index\.html$/,
   /^docs-src\/README\.md$/,
   /^docs-src\/guides\/getting-started\.md$/,
+  /^skills\/golpo-plugin\/SKILL\.md$/,
   /^engine\/golpo_qjs\.wasm$/,
 ];
 export const FORBIDDEN = [

@@ -12,11 +12,18 @@
 // page installs the SDK from. After each step it compares the output with the page's `text output` block (rules in
 // dist/docs/walkthrough.js: exact lines, the folder shown as `<work>`, `{{name}}` for values that vary) and stops at the
 // first command that fails or output that differs, naming the step. `--docs <dir>` names another docs/plugins folder.
+//
+// With `--skill` (`npm run test:skill`) it runs the commands of the golpo-plugin agent skill (skills/golpo-plugin/SKILL.md,
+// or the file given with `--file`): every `sh run` block in order, in a clean temporary folder, with `golpo-plugin` bound to
+// this package's bin and no network. The skill's first block scaffolds the project, so the later blocks run against a fresh
+// template project. Any `golpo-plugin <command>` the skill names anywhere must be a command of the CLI. It stops at the first
+// command that exits non-zero, naming the file and line. It compares no output.
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMMANDS } from '../dist/cli.js';
 import { compareTutorialOutput, extractTutorialSteps, extractWalkthroughCommands } from '../dist/docs/walkthrough.js';
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -26,7 +33,7 @@ const bin = resolve(packageRoot, 'bin', 'golpo-plugin.js');
 const quote = (text) => `'${text.replace(/'/g, `'\\''`)}'`;
 
 function fail(where, command, detail) {
-  console.error(`${tutorialMode ? 'tutorial' : 'walkthrough'} failed at ${where}`);
+  console.error(`${skillMode ? 'skill' : tutorialMode ? 'tutorial' : 'walkthrough'} failed at ${where}`);
   console.error(`$ ${command}`);
   console.error(detail);
   process.exitCode = 1;
@@ -38,6 +45,7 @@ const flagValue = (name) => {
   return at >= 0 ? argv[at + 1] : undefined;
 };
 const tutorialMode = argv.includes('--tutorial');
+const skillMode = argv.includes('--skill');
 
 const baseEnv = (extraPath) => {
   const env = {
@@ -133,8 +141,70 @@ function runTutorial() {
   }
 }
 
-const commands = tutorialMode ? [] : extractWalkthroughCommands(readFileSync(walkthrough, 'utf8'));
-if (tutorialMode) {
+function runSkill() {
+  const file = resolve(flagValue('--file') ?? join(packageRoot, 'skills', 'golpo-plugin', 'SKILL.md'));
+  const name = file.startsWith(`${packageRoot}/`) ? file.slice(packageRoot.length + 1) : file;
+  const stop = (message) => {
+    console.error(`skill failed: ${message}`);
+    process.exitCode = 1;
+  };
+  if (!existsSync(file)) return stop(`${file} not found`);
+  const source = readFileSync(file, 'utf8');
+  for (const [at, line] of source.split('\n').entries()) {
+    for (const m of line.matchAll(/(?:`|^)golpo-plugin\s+([a-z][a-z-]*)/g)) {
+      if (!COMMANDS.includes(m[1])) return stop(`${name}:${at + 1}: \`golpo-plugin ${m[1]}\` is not a command of the CLI (${COMMANDS.join(', ')})`);
+    }
+  }
+  let steps;
+  try {
+    steps = extractTutorialSteps(source);
+  } catch (e) {
+    return stop(`${name}: ${e.message}`);
+  }
+  if (steps.length === 0 || !steps.some((st) => st.commands.some((c) => c.text.startsWith('golpo-plugin init '))))
+    return stop(`${name} has no \`sh run\` block that scaffolds a project with golpo-plugin init`);
+  const root = mkdtempSync(join(tmpdir(), 'golpo-skill-'));
+  try {
+    const binDir = join(root, 'bin');
+    mkdirSync(binDir);
+    const shim = join(binDir, 'golpo-plugin');
+    writeFileSync(shim, `#!/bin/sh\nexec ${quote(process.execPath)} ${quote(bin)} "$@"\n`);
+    chmodSync(shim, 0o755);
+    const env = baseEnv(binDir);
+    let cwd = join(root, 'work');
+    mkdirSync(cwd);
+    let done = 0;
+    for (const step of steps) {
+      for (const { line, text } of step.commands) {
+        const where = `${name}:${line}`;
+        console.log(`$ ${text}`);
+        const target = /^cd\s+(\S+)$/.exec(text);
+        if (target !== null) {
+          const next = resolve(cwd, target[1]);
+          if (!statSync(next, { throwIfNoEntry: false })?.isDirectory()) return fail(where, text, `no such directory: ${next}`);
+          cwd = next;
+          done++;
+          continue;
+        }
+        if (/^cd(\s|$)/.test(text)) return fail(where, text, 'only `cd <directory>` is supported');
+        const result = spawnSync('/bin/sh', ['-c', `exec 2>&1; ${text}`], { cwd, env, encoding: 'utf8' });
+        process.stdout.write(result.stdout ?? '');
+        if (result.error !== undefined || result.status !== 0) {
+          return fail(where, text, result.error !== undefined ? result.error.message : `exit ${result.status ?? `signal ${result.signal}`}`);
+        }
+        done++;
+      }
+    }
+    console.log(`skill passed: ${done} commands of ${name} ran in a freshly scaffolded project, offline`);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+const commands = tutorialMode || skillMode ? [] : extractWalkthroughCommands(readFileSync(walkthrough, 'utf8'));
+if (skillMode) {
+  runSkill();
+} else if (tutorialMode) {
   runTutorial();
 } else if (commands.length === 0) {
   console.error('walkthrough failed: WALKTHROUGH.md has no sh commands to run');
