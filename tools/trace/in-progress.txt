@@ -31,3 +31,4 @@ add-librivox-debrid:plugin-management
 add-librivox-debrid:plugin-librivox-debrid
 add-open-distribution:build-flavours
 add-open-distribution:open-distribution-android
+add-open-distribution:open-distribution-ios
