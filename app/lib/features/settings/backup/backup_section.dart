@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/settings/backup/backup_controller.dart';
 import 'package:golpo/features/settings/backup/backup_text.dart';
+import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Keys of the parts of the section, for tests.
 const backupExportKey = ValueKey('backup-export');
 const backupImportKey = ValueKey('backup-import');
+const backupSeparateDataKey = ValueKey('backup-separate-data');
 const backupMessageKey = ValueKey('backup-message');
 const backupMergeKey = ValueKey('backup-merge');
 const backupReplaceKey = ValueKey('backup-replace');
@@ -21,9 +23,15 @@ const backupReplaceConfirmKey = ValueKey('backup-replace-confirm');
 const double _minTarget = 44;
 
 /// The Settings section for backups: export through the share sheet and
-/// import with a confirmation (add-library task 1.13).
+/// import with a confirmation (add-library task 1.13). It says that the two
+/// editions keep separate data (add-open-distribution task 1.15).
+///
+/// [flavour] defaults to this build's compile-time flavour; tests pass the
+/// other one, as for the About section.
 class BackupSettingsSection extends ConsumerWidget {
-  const BackupSettingsSection({super.key});
+  const BackupSettingsSection({super.key, this.flavour = golpoFlavour});
+
+  final Flavour flavour;
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
     final announce = announcerFor(context);
@@ -197,6 +205,14 @@ class BackupSettingsSection extends ConsumerWidget {
           ),
         ),
         Text(backupExplanation, style: theme.textTheme.bodySmall),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            backupSeparateDataText(flavour),
+            key: backupSeparateDataKey,
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
         action(
           backupExportKey,
           backupExportAction,

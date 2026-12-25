@@ -1,6 +1,8 @@
 // Every word the Backup section of Settings shows or announces, in one place
 // (add-library task 1.13).
 
+import 'package:golpo/flavour/flavour.dart';
+
 /// The section heading.
 const backupHeading = 'Backup';
 
@@ -8,6 +10,19 @@ const backupHeading = 'Backup';
 const backupExplanation =
     'A backup holds your library, your place in each book, your bookmarks and '
     'your settings. It does not hold audio files.';
+
+/// The sentence that the two editions keep separate data, and that a backup
+/// is how to move between them (add-open-distribution task 1.15). It names
+/// the edition of this build and the other one, and no download channel.
+String backupSeparateDataText(Flavour flavour) {
+  final (own, other) = switch (flavour) {
+    Flavour.store => ('store', 'open'),
+    Flavour.open => ('open', 'store'),
+  };
+  return 'The $own edition keeps its own library, apart from the '
+      "$other edition's; to move from one to the other, export a backup in "
+      'one and import it in the other.';
+}
 
 /// The two actions. The export label is the spec's wording.
 const backupExportAction = 'Export library data';
