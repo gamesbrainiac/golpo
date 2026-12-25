@@ -2,6 +2,7 @@
   "name": "@golpo/plugin-sdk",
   "version": "0.1.0",
   "description": "Types, harness and CLI (golpo-plugin) for writing Golpo plugins",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "bin": {
@@ -34,6 +35,8 @@
     "types/",
     "engine/golpo_qjs.wasm",
     "engine/provenance.json",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
     "README.md",
     "policy/",
     "schema/",
