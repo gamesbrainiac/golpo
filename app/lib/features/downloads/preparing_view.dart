@@ -8,6 +8,8 @@
 /// reach a notification, a log or an error message.
 library;
 
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -20,6 +22,31 @@ final preparingOfflineProvider = StreamProvider.autoDispose<bool>((ref) async* {
   yield !connectivity.isOnline;
   yield* connectivity.changes.map((online) => !online);
 });
+
+/// How long a preparing download that began at `since` has waited, read
+/// from `clock` now and again every 20 seconds, so "Waiting {m} min" keeps
+/// up while nothing else changes (offline, or between two polls). The timer
+/// lives only while a row or a book screen watches it.
+final preparingWaitedProvider = StreamProvider.autoDispose
+    .family<Duration, ({Clock clock, DateTime since})>((ref, key) {
+      final (:clock, :since) = key;
+      final controller = StreamController<Duration>();
+      Duration waited() {
+        final d = clock.now().difference(since);
+        return d.isNegative ? Duration.zero : d;
+      }
+
+      controller.add(waited());
+      final timer = clock.scheduleRepeating(
+        const Duration(seconds: 20),
+        () => controller.add(waited()),
+      );
+      ref.onDispose(() {
+        timer.cancel();
+        unawaited(controller.close());
+      });
+      return controller.stream;
+    });
 
 /// The key of the progress bar of the preparing entry with [id].
 ValueKey<String> preparingProgressKey(String id) =>
@@ -123,10 +150,14 @@ class PreparingBlock extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final waited = ref
-        .watch(searchClockProvider)
-        .now()
-        .difference(outcome.since);
+    final clock = ref.watch(searchClockProvider);
+    final waited =
+        ref
+            .watch(
+              preparingWaitedProvider((clock: clock, since: outcome.since)),
+            )
+            .value ??
+        clock.now().difference(outcome.since);
     return PreparingLines(
       id: id,
       pluginName: pluginName,

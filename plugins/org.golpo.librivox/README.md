@@ -26,6 +26,14 @@ How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
   than usual" with "Try again" (the provider keeps working, so a later try often finds it ready). The plugin keeps
   the provider's transfer id in its storage, so a new tap continues instead of adding a second copy. A transfer with
   no progress for 10 minutes is dropped and reported as failed.
+- **What the listener sees while a provider prepares a book.** The download is listed in Downloads as "Preparing
+  download" at once, and stays there when the book screen is closed or the app is restarted. A line says where it was
+  sent and how far it is: "Sent to TorBox. Preparing: 42%" (or "Sent to Premiumize. Waiting in its queue.", "Waiting for
+  it to prepare the files." or "Almost ready."), with a progress bar and "Waiting 3 min". The plugin sends only the
+  provider's name (the label of the "Download from" option), the provider's own fraction and a stage (`queued`,
+  `fetching`, `finalising`); never a message, a link, an id, a time estimate or a key. Cancel removes the entry and
+  leaves the provider's copy in the listener's account. No notification names or counts a preparing download. The app
+  polls only while it runs; when it is closed the provider keeps preparing and the app asks again when it opens.
 - **No fallback to archive.org.** A provider route never returns an archive.org file link. A missing or rejected key,
   a full plan, a failed transfer or an offline provider is an error the user sees; the user switches the route to
   "LibriVox (archive.org)" to download directly.

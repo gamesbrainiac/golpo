@@ -2,7 +2,7 @@
 
 An owner-run check of the LibriVox download routes through TorBox and Premiumize. It needs the tablet, and it needs your own provider accounts. The lead helps over adb. Nothing here is automatic: you do each step and write what you saw.
 
-The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.2.
+The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.2. Section I (steps 22 to 28) checks the preparing state of LibriVox 0.2.4 and app builds that have it.
 
 ## Before you start
 
@@ -136,6 +136,39 @@ The app must never write your key into a log or a backup. You check this on the 
 
 21. **A refused TorBox host.** If a TorBox download is refused with "LibriVox could not prepare this download. Its activity log says why.", open the plugin log.
     - Expect: an entry that names a download server. Write the server's host name here, and tell the lead. Do not copy the whole log. The plugin needs an update to add that region.
+    - Result: ______________________
+
+### I. The preparing state in Downloads (LibriVox 0.2.4, host API 1.2)
+
+**None of steps 22 to 28 has been run on a device.** They are written from the design and the tests, and the result lines are empty. Each step that sends an uncached book creates **one transfer in your TorBox or Premiumize account. The app never deletes it.** Remove those transfers in the provider's dashboard when you finish. Use "Beacon Second Reader" or another book that is not cached. These steps need your real key, so keep it on the tablet.
+
+22. **Sent to the provider, with progress.** Set "Download from" to TorBox. Tap Download on an uncached book. Open the Downloads tab. Then repeat with Premiumize and another uncached book.
+    - Expect: within about a minute a row in Downloads says "Preparing download" with a line "Sent to TorBox. Preparing: <n>%" (or "Sent to Premiumize. ..."). Before the provider reports a fraction the line says "Waiting in its queue." or "Waiting for it to prepare the files.", and near the end "Almost ready.". There is a progress bar and "Waiting less than a minute", later "Waiting <m> min". The percent never reads 100 while it prepares.
+    - Expect: the book screen shows the same lines. TalkBack reads the row as one sentence with the percent, then Cancel.
+    - Result: ______________________
+
+23. **Leaving and returning.** While step 22 prepares, go back from the book screen and open another tab. Open Downloads, then the book again.
+    - Expect: the row stays. The book screen shows "Preparing download" again with no second entry in Downloads and no second transfer at the provider. Tapping Download once more changes nothing.
+    - Result: ______________________
+
+24. **App restart while preparing.** Close the app from the recents screen (swipe it away), wait a minute, open it.
+    - Expect: the row is still in Downloads with the provider's name. The percent and the waiting time carry on from where they were, not from zero. The provider's dashboard still shows one item for the book. If the book became ready while the app was closed, the row turns into a normal download.
+    - Result: ______________________
+
+25. **Cancel while preparing.** Tap Cancel on the row (and, on another book, on the book screen).
+    - Expect: the row goes at once, with no dialog. The book screen offers Download again. Nothing for the book is left in Downloads, the library or the app's files. The transfer **stays** in the provider's account: that is correct.
+    - Result: ______________________
+
+26. **The 30-minute state.** Use a book that stays unprepared for 30 minutes (a large one, or leave the tablet on the row for half an hour).
+    - Expect: "This is taking longer than usual" with "Try again", "Plugin settings" and "Remove". "Try again" returns to "Preparing download" with the waiting time back at under a minute. "Remove" removes the row. If you remove it, the book screen offers Download again and no longer says "taking longer".
+    - Result: ______________________
+
+27. **Offline while preparing.** Start a preparing download, turn on airplane mode, and wait three minutes. Turn it off.
+    - Expect: while offline the row says "Offline. Golpo will check again when you are back online." and "Waiting <m> min" keeps counting. When you are back online it asks the provider again at once, and the "Sent to ..." line returns. The provider's dashboard still shows one item.
+    - Result: ______________________
+
+28. **No notification.** With notifications allowed, start a preparing download and a normal download, or only the preparing one. Pull down the notification shade while it prepares.
+    - Expect: no notification names or counts the preparing book, and none appears when it starts preparing. The notification for a normal download counts only normal downloads. When the book finally downloads, it behaves as any download.
     - Result: ______________________
 
 ## When you finish

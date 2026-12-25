@@ -116,7 +116,13 @@ final class PrepareWorld {
   /// The app is closed (the process dies with its timers) and opened
   /// again after [after]: a new manager launches over the same rows and a
   /// new enqueuer resumes every preparing entry.
-  Future<void> restartProcess({Duration after = Duration.zero}) async {
+  ///
+  /// [beforeResume] runs with the new enqueuer before it resumes the entries
+  /// (a book screen that opens while the queue is still being read).
+  Future<void> restartProcess({
+    Duration after = Duration.zero,
+    Future<void> Function(AcquisitionEnqueuer enqueuer)? beforeResume,
+  }) async {
     clock.cancelAllTimers();
     enqueuer.dispose();
     await rig.kill();
@@ -124,6 +130,7 @@ final class PrepareWorld {
     markCalls();
     await rig.launch();
     enqueuer = _make();
+    await beforeResume?.call(enqueuer);
     await enqueuer.resumePreparing();
     await pump();
   }

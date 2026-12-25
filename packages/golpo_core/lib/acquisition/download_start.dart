@@ -367,6 +367,9 @@ final class AcquisitionEnqueuer implements DownloadStarter {
   final _polls = <String, _Poll>{};
 
   final _status = <String, DownloadStartOutcome>{};
+
+  /// The titles whose last outcome is [DownloadPrepareTooLong].
+  final _stoppedTitles = <String, PluginTitle>{};
   final _running = <String, Future<DownloadStartOutcome>>{};
   final _waits = <String, _PrepareWait>{};
   final _changes = StreamController<PluginTitle>.broadcast();
@@ -450,6 +453,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
       _status.remove(key);
     } else {
       _status[key] = outcome;
+      if (outcome is DownloadPrepareTooLong) _stoppedTitles[key] = title;
     }
     _changed(title);
     return outcome;
@@ -765,6 +769,8 @@ final class AcquisitionEnqueuer implements DownloadStarter {
           return;
         }
         if (_disposed) return;
+        await _forgetStoppedWaits(store);
+        if (_disposed) return;
         final ids = {for (final e in entries) e.entryId};
         for (final poll in _polls.values.toList()) {
           if (!poll.finishing &&
@@ -798,6 +804,27 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     }
   }
 
+  /// "This is taking longer than usual" belongs to a stopped entry in the
+  /// queue: once that entry is gone (Remove in the Downloads tab, the
+  /// plugin's removal) the screen offers Download again.
+  Future<void> _forgetStoppedWaits(PreparingEntries store) async {
+    for (final title in _stoppedTitles.values.toList()) {
+      final key = _key(title);
+      if (_running.containsKey(key)) continue;
+      final PreparingEntry? open;
+      try {
+        open = await store.openEntryOf(title);
+      } on Object {
+        continue;
+      }
+      if (open != null) continue;
+      _stoppedTitles.remove(key);
+      if (_status[key] is! DownloadPrepareTooLong) continue;
+      _status.remove(key);
+      _changed(title);
+    }
+  }
+
   /// A poll that no [start] owns (after a restart, or "Try again" in the
   /// Downloads tab): its end is recorded like a start's.
   Future<void> _resumed(PluginTitle title, PreparingEntry entry) async {
@@ -807,6 +834,7 @@ final class AcquisitionEnqueuer implements DownloadStarter {
       _status.remove(key);
     } else {
       _status[key] = outcome;
+      if (outcome is DownloadPrepareTooLong) _stoppedTitles[key] = title;
     }
     _changed(title);
   }
