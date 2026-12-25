@@ -1,5 +1,6 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -40,7 +41,6 @@ stub("it names the open flavour", "^it names the open flavour$");
 stub("neither address is present", "^neither address is present$");
 stub("neither replaced the other", "^neither replaced the other$");
 stub("neither requests access to the storage or secure storage of the other", "^neither requests access to the storage or secure storage of the other$");
-stub("no request went to the releases repository", "^no request went to the releases repository$");
 stub("the CircleCI configuration", "^the CircleCI configuration$");
 stub("the app is produced with store-safe mode off and the open identity", "^the app is produced with store-safe mode off and the open identity$");
 stub("the build fails with an error naming the inconsistency", "^the build fails with an error naming the inconsistency$");
@@ -60,9 +60,7 @@ stub("the owner installs and opens the open build", "^the owner installs and ope
 stub("the owner looks at the home screen", "^the owner looks at the home screen$");
 stub("the pull request check fails", "^the pull request check fails$");
 stub("the pull request checks run", "^the pull request checks run$");
-stub("the recorded outbound requests are read", "^the recorded outbound requests are read$");
 stub("the store build and the open build are installed on one device", "^the store build and the open build are installed on one device$");
-stub("the store build runs its full journey tests", "^the store build runs its full journey tests$");
 stub("the store id does not", "^the store id does not$");
 stub("they are inspected for shared user ids, queries and app groups", "^they are inspected for shared user ids, queries and app groups$");
 
@@ -95,4 +93,44 @@ Then(/^the build fails with a message listing the flavours "([^"]*)" and "([^"]*
     assert.ok(r.out.includes(`valid flavours: ${a}, ${b}`), `make ${r.target} does not list the flavours: ${r.out}`);
     assert.doesNotMatch(r.out, /^building:/m, `make ${r.target} started a build: ${r.out}`);
   }
+});
+
+// Real steps (task OPN-116, add-open-distribution 1.16): app/test/flavour/no_releases_requests_test.dart
+// runs the widget journeys under the store defines with every outbound request recorded, and writes them
+// to app/build/outbound-requests-store.json. `make test` has just run it (tools/test.sh); a file that is
+// older than the test or its recorder is stale, so the step runs the test itself then.
+const recordFile = join(repo, 'app/build/outbound-requests-store.json');
+const recordSources = ['app/test/flavour/no_releases_requests_test.dart', 'app/test/support/outbound_requests.dart']
+  .map((f) => join(repo, f));
+
+Given('the store build runs its full journey tests', { timeout: 20 * 60_000 }, function () {
+  const fresh = existsSync(recordFile)
+    && recordSources.every((f) => statSync(recordFile).mtimeMs > statSync(f).mtimeMs);
+  if (fresh) return;
+  const r = spawnSync('bash', ['-c',
+    'source tools/lib/toolchain.sh && cd app && flutter_cmd test --dart-define=GOLPO_FLAVOUR=store '
+    + '--dart-define=GOLPO_STORE_SAFE=true test/flavour/no_releases_requests_test.dart'],
+  { cwd: repo, encoding: 'utf8', timeout: 19 * 60_000, env: { ...process.env, REPO_ROOT: repo } });
+  assert.equal(r.status, 0, `the store journeys failed (${r.status}): ${(r.stdout ?? '').slice(-2000)}${r.stderr ?? ''}`);
+});
+
+When('the recorded outbound requests are read', function () {
+  assert.ok(existsSync(recordFile), `${recordFile} was not written`);
+  this.recorded = JSON.parse(readFileSync(recordFile, 'utf8'));
+});
+
+// Independent of the Dart matcher: the repository from tools/versions.env, host and path
+// case-insensitive, redirects were recorded as requests of their own.
+Then('no request went to the releases repository', function () {
+  const repoName = /^RELEASES_REPO=(.+)$/m.exec(readFileSync(join(repo, 'tools/versions.env'), 'utf8'))[1].trim().toLowerCase();
+  const [owner, name] = repoName.split('/');
+  const assetHosts = ['objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'github-releases.githubusercontent.com'];
+  const bad = this.recorded.filter(({ url }) => {
+    const u = new URL(url.includes('://') ? url : `x://${url.replace(/^\/\//, '')}`);
+    const host = u.hostname.toLowerCase().replace(/\.+$/, '');
+    const path = u.pathname.toLowerCase();
+    return assetHosts.includes(host) || host === `${owner}.github.io`
+      || path.includes(`/${owner}/${name}`) || path.includes(`/repos/${owner}/${name}`);
+  });
+  assert.deepEqual(bad, [], `requests to the releases repository: ${JSON.stringify(bad)}`);
 });

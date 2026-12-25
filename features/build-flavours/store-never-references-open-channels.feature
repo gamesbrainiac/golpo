@@ -9,7 +9,6 @@ Feature: Store flavour never references open channels
     When it is scanned for the releases repository address and the AltStore source address
     Then neither address is present
 
-  @wip @OPN-114
   Scenario: No requests from the store build
     Given the store build runs its full journey tests
     When the recorded outbound requests are read

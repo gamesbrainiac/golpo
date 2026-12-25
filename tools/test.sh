@@ -88,6 +88,18 @@ else
   status=1
 fi
 
+# Store edition (add-open-distribution task 1.16): the widget journeys again, recorded, with the
+# store defines on; no request may go to the open channel (the releases repository, its API, raw
+# and Pages addresses, release-asset hosts). Without the defines the journeys are skipped there.
+if (cd "$REPO_ROOT/app" &&
+  flutter_cmd test --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true \
+    test/flavour/no_releases_requests_test.dart); then
+  echo "app store edition requests (GOLPO_FLAVOUR=store): PASS"
+else
+  echo "app store edition requests (GOLPO_FLAVOUR=store): FAIL"
+  status=1
+fi
+
 if (cd "$REPO_ROOT/app" && flutter_cmd test); then
   echo "app (flutter test): PASS"
 else
