@@ -627,7 +627,8 @@ open-flavour development build install the reference plugin `org.golpo.mockstore
 `https://mock-store.golpo.test/plugins/org.golpo.mockstore/manifest.json` (unpacked form, the app fetches the
 files beside it). The package is signed with the repository's public **TEST ONLY unknown publisher key**
 (`packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json`), so the app shows it as an unverified
-publisher; the first-party key is never used. Release builds never include the plugin.
+publisher; the first-party key is never used. Release builds never include the plugin: `make bundle-plugins RELEASE=1` refuses it by name and never lists it
+(`tools/guardrails/test/bundle-plugins-release_test.sh`).
 
 - **Built, not copied.** `sh tools/mock-store/scripts/build-plugin.sh [out-dir]` builds, signs and packs
   `plugins/org.golpo.mockstore` with the SDK (`pack`, `pack --unpacked`) into the git-ignored `plugin-dist/`

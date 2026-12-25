@@ -1,7 +1,12 @@
 #!/bin/sh
 # Packs the first-party plugins into app/assets/plugins/ (task REF-209, add-reference-plugins 2.9).
 #
-# Usage: tools/bundle-plugins.sh [--check] [plugin-id ...]     (default: every bundled plugin below)
+# Usage: tools/bundle-plugins.sh [--check] [--release] [plugin-id ...]   (default: every bundled plugin below)
+#   --release (or RELEASE=1 in the environment, as `make bundle-plugins RELEASE=1` sets it; REF-515)
+#             a release bundle: the development-only plugin org.golpo.mockstore is refused by name if
+#             asked for and is never listed, built or written. It is not in the bundled list in any mode
+#             (it reaches development builds only by link install from the mock store); this makes the
+#             exclusion explicit and tested.
 #   --check   build into a scratch folder and fail when app/assets/plugins/ differs (drift check;
 #             writes nothing). `make check` runs it through tools/test.sh.
 #
@@ -45,16 +50,28 @@ keys_json="$repo/packages/golpo_plugin_host/test/fixtures/packages/keys/keys.jso
 key_label="golpo TEST ONLY first-party key"
 all_plugins="org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg"
 
+dev_only_plugins="org.golpo.mockstore"
+release=0
+[ "${RELEASE:-0}" = 1 ] && release=1
 check=0
 ids=""
 for arg in "$@"; do
   case $arg in
     --check) check=1 ;;
+    --release) release=1 ;;
     -*) echo "bundle-plugins: unknown option $arg" >&2; exit 2 ;;
     *) ids="$ids $arg" ;;
   esac
 done
 [ -n "$ids" ] || ids=$all_plugins
+
+if [ "$release" -eq 1 ]; then
+  for id in $ids; do
+    case " $dev_only_plugins " in
+      *" $id "*) echo "bundle-plugins: a development-only plugin is refused in a release bundle; nothing was bundled" >&2; exit 1 ;;
+    esac
+  done
+fi
 
 # Per-plugin release gates. Only the Gutenberg plugin is gated on the owner's policy sign-off.
 gate() {

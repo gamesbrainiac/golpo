@@ -167,6 +167,13 @@ else
   echo "bundle-plugins gate: FAIL"
   status=1
 fi
+# A release bundle never holds the development-only reference plugin (REF-515).
+if sh "$REPO_ROOT/tools/guardrails/test/bundle-plugins-release_test.sh"; then
+  echo "bundle-plugins release excludes org.golpo.mockstore: PASS"
+else
+  echo "bundle-plugins release excludes org.golpo.mockstore: FAIL"
+  status=1
+fi
 
 if sh "$REPO_ROOT/tools/guardrails/no-test-support-in-shipped-code.sh" \
   && sh "$REPO_ROOT/tools/guardrails/test/no-test-support-in-shipped-code_test.sh" >/dev/null; then

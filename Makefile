@@ -136,10 +136,10 @@ check: ## Run every local gate (format, analyze, test, bdd, trace)
 # tools/bundle-plugins.sh (REF-209) applies the release gate per plugin: only the Gutenberg
 # plugin's inclusion needs the owner's sign-off in plugins/org.golpo.gutenberg/POLICY.md
 # (tools/guardrails/gutenberg-policy-signoff.sh, unchanged). LibriVox bundles without it.
-# Usage: make bundle-plugins [PLUGINS="org.golpo.librivox org.golpo.openlibrary"]
+# Usage: make bundle-plugins [RELEASE=1] [PLUGINS="org.golpo.librivox org.golpo.openlibrary"]
 .PHONY: bundle-plugins
 bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gutenberg plugin only with the owner's policy sign-off)
-	tools/bundle-plugins.sh $(PLUGINS)
+	RELEASE=$(RELEASE) tools/bundle-plugins.sh $(PLUGINS)
 # --- TXT-412: Project Gutenberg release gate (end) ---
 
 # --- REF-415: release-build guardrail, no development trust (start) ---
