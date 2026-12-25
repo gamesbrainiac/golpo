@@ -118,7 +118,7 @@ npx golpo-plugin build
 ```
 
 ```text output
-built plugin.js: 5808 bytes (5.7 KB)
+built plugin.js: 5813 bytes (5.7 KB)
 sha256: {{sha256}}
 updated <work>/books/manifest.json
 ```
@@ -193,8 +193,8 @@ npx golpo-plugin pack
 ```
 
 ```text output
-packed <work>/books/org.example.books-0.1.0.golpo: 6844 bytes
-files: manifest.json (550 bytes), plugin.js (5808 bytes), signature (174 bytes)
+packed <work>/books/org.example.books-0.1.0.golpo: 6849 bytes
+files: manifest.json (550 bytes), plugin.js (5813 bytes), signature (174 bytes)
 bundle sha256: {{sha256}}
 signed by key id: ed25519:{{public-key}}
 ```
@@ -211,7 +211,7 @@ npx golpo-plugin verify org.example.books-0.1.0.golpo
 <work>/books/org.example.books-0.1.0.golpo: valid (org.example.books 0.1.0)
   signed by key id: ed25519:{{public-key}}
   the signature verifies; the app gives first-party trust only to keys in its own keyring, otherwise the package is unverified
-  bundle: plugin.js, 5808 bytes, sha256 {{sha256}}
+  bundle: plugin.js, 5813 bytes, sha256 {{sha256}}
 ```
 
 `verify` checks the package the way the app does. Exit code 0 means the app would accept it. The app gives the first-party [trust level](glossary.md#trust-level) only to keys in its own keyring, so your plugin installs as unverified. This is correct for a plugin you sign yourself. See [security](security.md) for what the user sees.
