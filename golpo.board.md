@@ -1042,17 +1042,24 @@ Log:
 - 2026-12-25T07:22:18Z fnd-210: done
 
 ### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
-status: backlog
+status: doing
+agent: fnd-301
+lease: 2026-12-25T23:08:42Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-25T22:23:42Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports dev-environment fully covered or deferred
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T22:18:54Z fnd-301: claimed
+- 2026-12-25T22:23:42Z fnd-301: heartbeat
 
 ### FND-302 Implement the toolchain doctor in `tools/doctor/` and call it from `make setup`
 status: backlog
