@@ -19,6 +19,6 @@ void main() {
       );
       await theUserBrowsesTheLibraryTabTheSearchTabAndSettings(tester);
       await noControlOpensATextThatIsNotLinkedToAnAudiobook(tester);
-    }, tags: ['wip']);
+    });
   });
 }
