@@ -14701,12 +14701,12 @@ Log:
 ### OPN-116 Add a store-flavour test recording outbound requests during the app journey tests and asserting none goes to the releases repository
 status: doing
 agent: opn-116
-lease: 2026-12-25T05:59:40Z
+lease: 2026-12-25T06:31:01Z
 depends: OPN-102
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T05:14:40Z
+updated: 2026-12-25T05:46:01Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.16. Model tier: sonnet.
 
@@ -14718,6 +14718,8 @@ Log:
 - 2026-12-25T04:32:04Z opn-116: claimed
 - 2026-12-25T04:32:08Z opn-116: heartbeat
 - 2026-12-25T05:14:40Z opn-116: heartbeat
+- 2026-12-25T05:45:36Z opn-116: heartbeat
+- 2026-12-25T05:46:01Z opn-116: heartbeat
 
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
 status: backlog
@@ -16954,31 +16956,33 @@ Log:
 - 2026-12-24T20:05:10Z dbr-604: done
 
 ### OPN-118 Give the consent, trust and plugin-management safety tests a bundled-route version both editions share and add them to the flavour parity set
-status: doing
+status: done
 agent: opn-118
-lease: 2026-12-25T06:04:07Z
 depends: OPN-109
 group: add-open-distribution
-updated: 2026-12-25T05:19:07Z
+updated: 2026-12-25T05:48:18Z
 
 Log:
 - 2026-12-25T04:31:06Z lead: added by lead
 - 2026-12-25T04:32:06Z opn-118: claimed
 - 2026-12-25T05:18:05Z opn-118: heartbeat
 - 2026-12-25T05:19:07Z opn-118: heartbeat
+- 2026-12-25T05:48:18Z opn-118: bundled-route versions of management and trust safety tests; parity PASS 314/1599/177/43, 344 s
+- 2026-12-25T05:48:18Z opn-118: done
 
 ### OPN-119 Add a flavour-parity job to CircleCI that runs make flavour-parity on every push
 status: doing
 agent: opn-119
-lease: 2026-12-25T06:03:35Z
+lease: 2026-12-25T06:33:33Z
 depends: OPN-109
 group: add-open-distribution
-updated: 2026-12-25T05:18:35Z
+updated: 2026-12-25T05:48:33Z
 
 Log:
 - 2026-12-25T04:31:06Z lead: added by lead
 - 2026-12-25T05:18:04Z opn-119: claimed
 - 2026-12-25T05:18:35Z opn-119: heartbeat
+- 2026-12-25T05:48:33Z opn-119: heartbeat
 
 ### FND-211 Add the fence notes expect-exit and no-check to docs-check and mark docs/flavours.md
 status: backlog
