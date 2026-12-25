@@ -3861,12 +3861,12 @@ Log:
 ### PLY-213 Make the media controls behave with notification permission denied and add labelled custom actions and readable notification text
 status: doing
 agent: ply-213
-lease: 2026-12-25T16:44:00Z
+lease: 2026-12-25T17:23:27Z
 depends: PLY-211, PLY-212, PLY-207
 group: add-playback
 priority: low
 tags: model:sonnet, background playback
-updated: 2026-12-25T15:59:00Z
+updated: 2026-12-25T16:38:27Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -3876,6 +3876,7 @@ Acceptance:
 
 Log:
 - 2026-12-25T15:59:00Z ply-213: claimed
+- 2026-12-25T16:38:27Z ply-213: heartbeat
 
 ### PLY-301 Write `features/player-ui/*.feature` for every player-ui scenario (tag @player-ui) with failing widget steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -14187,12 +14188,12 @@ Log:
 ### TXT-325 Add an integration test with a fixture book of known word counts: playback, seek, speed change, pause, correction point, restart and backup restore, asserting the estimated paragraph and no audio drift
 status: doing
 agent: txt-325
-lease: 2026-12-25T16:44:20Z
+lease: 2026-12-25T17:21:52Z
 depends: TXT-324, TXT-315
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
-updated: 2026-12-25T15:59:20Z
+updated: 2026-12-25T16:36:52Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.25. Model tier: sonnet.
 
@@ -14203,6 +14204,7 @@ Acceptance:
 Log:
 - 2026-12-25T15:59:19Z txt-325: claimed
 - 2026-12-25T15:59:20Z txt-325: heartbeat
+- 2026-12-25T16:36:52Z txt-325: heartbeat
 
 ### TXT-326 Turn every new @chapter-matching estimate step definition green and document the estimate, its limits and correction points in `docs/chapter-matching.md`
 status: backlog
@@ -17391,4 +17393,21 @@ Log:
 - 2026-12-25T15:50:01Z lead: added by lead
 - 2026-12-25T15:59:05Z fnd-718: claimed
 - 2026-12-25T15:59:22Z fnd-718: heartbeat
+
+### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
+status: backlog
+depends: SRD-341
+group: add-search-and-downloads
+updated: 2026-12-25T16:47:45Z
+
+Log:
+- 2026-12-25T16:47:45Z lead: added by lead
+
+### REF-733 LibriVox: do not offer unfinished recordings for download, or say plainly why they fail
+status: backlog
+group: add-reference-plugins
+updated: 2026-12-25T16:47:46Z
+
+Log:
+- 2026-12-25T16:47:46Z lead: added by lead
 
