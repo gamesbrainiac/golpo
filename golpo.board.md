@@ -17059,3 +17059,12 @@ updated: 2026-12-25T06:39:08Z
 Log:
 - 2026-12-25T06:39:08Z lead: added by lead
 
+### REF-731 Correct four stale statements in the plugin author docs (API 1.1, install from file or link, development build and mock store, the non-existent --record flag)
+status: backlog
+depends: REF-730
+group: add-reference-plugins
+updated: 2026-12-25T07:06:50Z
+
+Log:
+- 2026-12-25T07:06:50Z lead: added by lead
+
