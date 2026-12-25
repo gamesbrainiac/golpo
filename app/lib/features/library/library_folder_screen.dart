@@ -52,7 +52,9 @@ class _LibraryFolderScreenState extends ConsumerState<LibraryFolderScreen> {
   @override
   Widget build(BuildContext context) {
     final folderId = widget.folderId;
-    final problem = ref.watch(libraryOpenProblemProvider);
+    final problem = libraryOpenProblemOf(
+      ref.watch(libraryLevelProvider(folderId)).error,
+    );
     if (problem != null) {
       return PlaceholderScreen(
         title: 'Folder',

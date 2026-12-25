@@ -60,7 +60,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final problem = ref.watch(libraryOpenProblemProvider);
+    final level = ref.watch(libraryLevelProvider(null));
+    final problem = libraryOpenProblemOf(level.error);
     if (problem != null) {
       // A library that did not open: no add, search or sort controls.
       return PlaceholderScreen(
@@ -68,7 +69,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         children: [Expanded(child: LibraryOpenProblemView(outcome: problem))],
       );
     }
-    final level = ref.watch(libraryLevelProvider(null));
     final searchOpen = ref.watch(librarySearchOpenProvider(null));
     final searching =
         searchOpen && ref.watch(librarySearchQueryProvider(null)).isNotEmpty;

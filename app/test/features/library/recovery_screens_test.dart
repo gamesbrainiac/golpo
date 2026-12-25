@@ -3,7 +3,6 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_folder_screen.dart';
@@ -223,22 +222,20 @@ void main() {
     });
 
     for (final dark in [false, true]) {
-      testWidgets(
-        '$name golden ${dark ? 'dark' : 'light'}',
-        tags: ['golden'],
-        (tester) async {
-          tester.platformDispatcher.platformBrightnessTestValue = dark
-              ? Brightness.dark
-              : Brightness.light;
-          await pumpGolpoApp(tester, database: _failing(outcome));
-          await expectLater(
-            find.byType(Scaffold).first,
-            matchesGoldenFile(
-              'goldens/library_${name}_${dark ? 'dark' : 'light'}.png',
-            ),
-          );
-        },
-      );
+      testWidgets('$name golden ${dark ? 'dark' : 'light'}', tags: ['golden'], (
+        tester,
+      ) async {
+        tester.platformDispatcher.platformBrightnessTestValue = dark
+            ? Brightness.dark
+            : Brightness.light;
+        await pumpGolpoApp(tester, database: _failing(outcome));
+        await expectLater(
+          find.byType(Scaffold).first,
+          matchesGoldenFile(
+            'goldens/library_${name}_${dark ? 'dark' : 'light'}.png',
+          ),
+        );
+      });
     }
   }
 }

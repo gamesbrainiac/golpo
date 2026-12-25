@@ -24,12 +24,14 @@ const libraryRecoveryBannerKey = ValueKey('library-recovery-banner');
 /// Key of the "Try again" button of either screen.
 const libraryOpenRetryKey = ValueKey('library-open-retry');
 
-/// Why the library did not open, or null when it opened, is loading or failed
-/// for another reason (which shows the plain error state).
-final libraryOpenProblemProvider = Provider<LibraryOpenOutcome?>((ref) {
-  final error = ref.watch(libraryDatabaseProvider).error;
-  return error is LibraryOpenException ? error.outcome : null;
-});
+/// Why the library did not open, given the error of a library read, or null
+/// when it is no such failure (which shows the plain error state).
+///
+/// Taken from the error of the screen's own level provider rather than a
+/// provider of its own: watching the database before the first frame would
+/// start opening it early (`test/startup_test.dart`).
+LibraryOpenOutcome? libraryOpenProblemOf(Object? error) =>
+    error is LibraryOpenException ? error.outcome : null;
 
 /// Opens the library again from the start.
 void retryOpeningLibrary(WidgetRef ref) {
