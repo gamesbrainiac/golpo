@@ -8,6 +8,9 @@ const MAX_TITLE = 300;
 const MAX_PEOPLE = 20;
 const MAX_DURATION_SECONDS = 31_536_000;
 
+export const NOT_FINISHED = 'This recording is not finished on LibriVox yet';
+const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+
 type Json = Record<string, unknown>;
 
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -39,6 +42,22 @@ function readerNames(sections: unknown): string[] {
       isObject(s) && Array.isArray(s['readers']) ? s['readers'].map((r) => (isObject(r) ? text(r['display_name']) : '')) : [],
     ),
   );
+}
+
+/** The identifier is the last path part of `url_iarchive` (`https://archive.org/details/<identifier>`). */
+export function identifierOf(record: unknown): string | undefined {
+  const link = isObject(record) ? record['url_iarchive'] : undefined;
+  if (typeof link !== 'string') return undefined;
+  const last = (link.trim().split(/[?#]/)[0] ?? '').split('/').filter((part) => part !== '').pop();
+  return last !== undefined && IDENTIFIER.test(last) ? last : undefined;
+}
+
+/**
+ * True when the record SAYS it has no archive item: `url_iarchive` is present (empty, null or not a usable link).
+ * A record without the key is not judged here (the field may simply be trimmed); `getDownload` still refuses it.
+ */
+export function isUnfinished(record: unknown): boolean {
+  return isObject(record) && 'url_iarchive' in record && identifierOf(record) === undefined;
 }
 
 /** The search item for one record, or `undefined` when it has no usable id or title. */

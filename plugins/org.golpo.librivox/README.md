@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -88,6 +88,12 @@ links carry no key, and the plugin refuses one that does.
   title is dropped and one short `host.log.warn` says how many; the rest are kept (`src/records.ts`).
 - Pages hold up to 20 items. A full page returns `nextPage` (`lv1.<query|author>.<offset>`); the token is
   validated strictly and a bad one is refused before any request.
+- **Unfinished recordings (0.2.3).** A record whose `url_iarchive` is present but empty, null or not an archive link
+  is a project still in progress: it cannot be downloaded, and the contract has no "not available" marker for an item,
+  so it is left out of the results (one `host.log.info` says how many). `getDetails` and `getDownload` refuse it with
+  `not-entitled` (reason `not-found`) and the message "This recording is not finished on LibriVox yet". A record with
+  no `url_iarchive` key at all is not judged in search; `getDownload` still refuses it the same way. Tests:
+  `test/unfinished.test.ts` (hand-built records, not recorded).
 - No `coverUrl`: the feed has no cover field, and the plugin does not guess one.
 
 Tests: `npx vitest run` (the gate runs them). They run on scrubbed, recorded fixtures (`fixtures/`, `fixtures/debrid/`)

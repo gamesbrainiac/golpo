@@ -5,7 +5,7 @@
 import type { BookDetails, Chapter } from '@golpo/plugin-sdk/contracts';
 import type { ItemId } from '@golpo/plugin-sdk/entry-points';
 import { type Answer, Client } from './client.js';
-import { toItem } from './records.js';
+import { isUnfinished, NOT_FINISHED, toItem } from './records.js';
 import { clip, plainParagraphs, plainText } from './text.js';
 
 const FEED = 'https://librivox.org/api/feed/audiobooks?format=json&extended=1';
@@ -110,6 +110,7 @@ export async function getDetails(id: ItemId): Promise<BookDetails> {
   if (record === undefined) throw notFound();
 
   const item = toItem(record);
+  if (item !== undefined && isUnfinished(record)) throw new host.PluginError('not-entitled', NOT_FINISHED, { reason: 'not-found' });
   if (item === undefined) throw new host.PluginError('network', 'the catalogue record has no usable id or title');
 
   const details: BookDetails = { ...item, id, acquireMethods: ['free'] };

@@ -12,6 +12,7 @@
 // content key.
 import type { DownloadDescriptor, DownloadFile } from '@golpo/plugin-sdk/contracts';
 import type { ItemId } from '@golpo/plugin-sdk/entry-points';
+import { identifierOf, NOT_FINISHED } from './records.js';
 import { chaptersOf, isObject, type Json, notFound, orderedSections, readRecord } from './details.js';
 import { Client } from './client.js';
 import type { ProviderId, ProviderRegistry } from './debrid/provider.js';
@@ -19,21 +20,12 @@ import { LINK_LIFETIME_MS, providerLinks } from './debrid/route.js';
 import { PROVIDERS } from './debrid/registry.js';
 
 const FEED = 'https://librivox.org/api/feed/audiobooks?format=json&extended=1';
-const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const MAX_FILE_BYTES = 68_719_476_736;
 
 interface ArchiveFile {
   name: string;
   format: string;
   size: number | undefined;
-}
-
-/** The identifier is the last path part of `url_iarchive` (`https://archive.org/details/<identifier>`). */
-function identifierOf(record: Json): string | undefined {
-  const link = record['url_iarchive'];
-  if (typeof link !== 'string') return undefined;
-  const last = (link.trim().split(/[?#]/)[0] ?? '').split('/').filter((part) => part !== '').pop();
-  return last !== undefined && IDENTIFIER.test(last) ? last : undefined;
 }
 
 function readFiles(answer: { body: string }): ArchiveFile[] | undefined {
@@ -66,6 +58,9 @@ const numberIn = (name: string): number | undefined => {
   const match = /[_-](\d{1,4})(?:[_.-])/.exec(name);
   return match?.[1] === undefined ? undefined : Number(match[1]);
 };
+
+/** No existing error class says "not finished yet"; `not-entitled` with `not-found` is the nearest (not a fault, no retry on its own). */
+export const notFinished = () => new host.PluginError('not-entitled', NOT_FINISHED, { reason: 'not-found' });
 
 function incomplete(detail: string) {
   return new host.PluginError('not-entitled', `incomplete recording: ${detail}`);
@@ -127,11 +122,13 @@ async function directDescriptor(id: ItemId): Promise<{ descriptor: DownloadDescr
   if (record === 'bad') throw new host.PluginError('network', `the catalogue answer (status ${feed.status}) is not a recording`);
   if (record === undefined) throw notFound();
 
+  // An unfinished recording (no archive item yet) says so first, in words the listener can read: the host shows its
+  // own text for the code, but the activity log carries this one.
+  const identifier = identifierOf(record);
+  if (identifier === undefined) throw notFinished();
   const sections = orderedSections(record['sections']);
   const chapters = chaptersOf(record['sections']);
   if (sections === undefined || chapters === undefined) throw incomplete('the catalogue lists no sections');
-  const identifier = identifierOf(record);
-  if (identifier === undefined) throw incomplete('the catalogue names no archive item');
 
   const meta = await client.get(`https://archive.org/metadata/${identifier}`, (a) => readFiles(a) !== undefined);
   if (meta.status === 404) throw incomplete('the archive has no such item');

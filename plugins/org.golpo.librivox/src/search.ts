@@ -2,7 +2,7 @@
 import type { BookItem, SearchPage } from '@golpo/plugin-sdk/contracts';
 import type { PageToken, SearchQuery } from '@golpo/plugin-sdk/entry-points';
 import { type Answer, Client } from './client.js';
-import { toItem } from './records.js';
+import { isUnfinished, toItem } from './records.js';
 import { encodeQueryValue } from './text.js';
 
 const FEED = 'https://librivox.org/api/feed/audiobooks?format=json&extended=1';
@@ -105,8 +105,15 @@ export async function search(query: SearchQuery, page: PageToken): Promise<Searc
   const items: BookItem[] = [];
   const seen = new Set<string>();
   let dropped = 0;
+  let unfinished = 0;
   for (const record of records.slice(0, PAGE_SIZE)) {
     const item = toItem(record);
+    // An unfinished recording has no archive item yet and cannot be downloaded: the contract has no "not available"
+    // marker for an item, so it is left out of the results.
+    if (item !== undefined && isUnfinished(record)) {
+      unfinished += 1;
+      continue;
+    }
     if (item === undefined || seen.has(item.id)) {
       dropped += 1;
       continue;
@@ -114,6 +121,7 @@ export async function search(query: SearchQuery, page: PageToken): Promise<Searc
     seen.add(item.id);
     items.push(item);
   }
+  if (unfinished > 0) host.log.info(`left out ${unfinished} unfinished recording(s) with no archive item`, { unfinished });
   if (dropped > 0) host.log.warn(`dropped ${dropped} malformed or repeated record(s) from a catalogue page`, { dropped });
 
   // A full page means there may be more; asking for it finds out (an empty answer ends paging).

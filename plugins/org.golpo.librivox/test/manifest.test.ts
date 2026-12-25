@@ -23,10 +23,10 @@ function listAfter(name: string): string[] {
 }
 
 describe('manifest and index.ts agree', () => {
-  it('declare API 1.1 and version 0.2.2', () => {
+  it('declare API 1.1 and version 0.2.3', () => {
     expect(manifest.apiVersion).toBe('1.1');
     expect(source).toContain("apiVersion: '1.1'");
-    expect(manifest.version).toBe('0.2.2');
+    expect(manifest.version).toBe('0.2.3');
   });
 
   it('list the same network hosts, in the same order', () => {
