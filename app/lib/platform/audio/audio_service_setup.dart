@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart' as svc;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:golpo/platform/audio/default_artwork.dart';
 import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -51,10 +52,9 @@ const String playbackNotificationIcon = 'drawable/ic_stat_golpo';
 /// - Artwork is downscaled to 512 x 512 on Android, enough for the
 ///   notification and the lock screen without holding a full-size bitmap.
 /// - [skipBack] and [skipForward] set the iOS skip buttons' preferred
-///   intervals (their labels). audio_service reads them only here, so on iOS
-///   a later change of an interval moves by the new amount but the card's
-///   label keeps the old one until the app restarts (task 2.12). Android
-///   labels follow every change.
+///   intervals (their labels). audio_service reads them only here; a later
+///   change is sent again by `GolpoAudioHandler.configureSkipIntervals`
+///   (task 2.12). Android labels follow every change.
 svc.AudioServiceConfig playbackServiceConfig({
   required Duration skipBack,
   required Duration skipForward,
@@ -73,6 +73,26 @@ svc.AudioServiceConfig playbackServiceConfig({
   rewindInterval: skipBack,
   fastForwardInterval: skipForward,
 );
+
+/// audio_service's client channel (`MethodChannelAudioService`).
+const MethodChannel _audioServiceChannel = MethodChannel(
+  'com.ryanheise.audio_service.client.methods',
+);
+
+/// iOS: sends audio_service's `configure` call again with new skip
+/// intervals (task 2.12). The iOS plugin keeps only `rewindInterval` and
+/// `fastForwardInterval` from it (milliseconds, `AudioServicePlugin.m`
+/// `configure`) and ignores the other keys; this is the same call
+/// `AudioService.init` makes, which cannot run twice.
+Future<void> configureIosSkipIntervals(
+  Duration skipBack,
+  Duration skipForward,
+) => _audioServiceChannel.invokeMethod<void>('configure', {
+  'config': {
+    'rewindInterval': skipBack.inMilliseconds,
+    'fastForwardInterval': skipForward.inMilliseconds,
+  },
+});
 
 /// Whether this platform has a media session (Android and iOS devices; not
 /// host tests or desktop).
@@ -121,6 +141,9 @@ Future<GolpoAudioHandler> _register(PlaybackEngine engine) async {
           : MediaSessionPlatform.android,
       defaultArtwork: artwork,
       bookmarks: true,
+      configureSkipIntervals: Platform.isIOS ? configureIosSkipIntervals : null,
+      appliedSkipBack: engine.skipBackInterval,
+      appliedSkipForward: engine.skipForwardInterval,
     ),
     config: playbackServiceConfig(
       skipBack: engine.skipBackInterval,

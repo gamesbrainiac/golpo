@@ -9,10 +9,12 @@
 /// mixing steps (PLY-204) in `playback_audio_session_steps.dart`; the
 /// notification permission steps (PLY-207) in
 /// `playback_notification_permission_steps.dart`; the restore steps (PLY-208)
-/// in `playback_restore_steps.dart`.
+/// in `playback_restore_steps.dart`; the iOS lock-screen steps (PLY-212) in
+/// `playback_ios_lock_screen_steps.dart`.
 library;
 
 import 'playback_audio_session_steps.dart';
+import 'playback_ios_lock_screen_steps.dart';
 import 'playback_media_button_steps.dart';
 import 'playback_media_notification_steps.dart';
 import 'playback_media_session_steps.dart';
@@ -28,22 +30,8 @@ void registerPlaybackBackgroundSteps(StepRegistry registry) {
   registerPlaybackMediaButtonSteps(registry);
   registerPlaybackNotificationPermissionSteps(registry);
   registerPlaybackRestoreSteps(registry);
+  registerPlaybackIosLockScreenSteps(registry);
   for (final text in [
-    'a book is playing on iOS',
-    'Control Centre is opened',
-    'it shows cover, title, chapter and author, a scrubber, rewind, play or pause and forward',
-    'a book plays on iOS through a Bluetooth device',
-    'the lock screen card is shown',
-    'it has no output icon of its own',
-    'a Bluetooth headset is the current output on iOS',
-    'the headset next button is pressed',
-    'the phone speaker is the current output on iOS',
-    'it offers rewind and forward and the chapter commands are off',
-    'the user drags the scrubber to 20:00',
-    'playback seeks to 20:00',
-    'the user pauses from the lock screen',
-    'the screen stays locked',
-    'the card remains and play resumes playback',
     'a screen reader is on and the notification is shown',
     'the actions are inspected',
     'each has a spoken label that includes the interval for skip actions',

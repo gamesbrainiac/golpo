@@ -78,7 +78,48 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     this.pressWindow = const Duration(milliseconds: 400),
     this.resumeAttachWait = const Duration(seconds: 10),
     this.stopSessionDelay = const Duration(milliseconds: 1500),
+    this.configureSkipIntervals,
+    this.appliedSkipBack,
+    this.appliedSkipForward,
   });
+
+  /// iOS (task 2.12): tells the platform plugin the skip intervals again
+  /// after the user changed them. audio_service reads them once, in
+  /// `AudioService.init` (`AudioServicePlugin.m` `configure`), and applies
+  /// them to the card's buttons only when the command goes from disabled to
+  /// enabled. After this call returns the handler republishes the state with
+  /// rewind and forward left out and then in again, which is that
+  /// transition. Null (Android, tests): nothing is done.
+  final Future<void> Function(Duration skipBack, Duration skipForward)?
+  configureSkipIntervals;
+
+  /// The intervals `AudioService.init` was configured with (what the card
+  /// carries now); null: the intervals of the engine at the first [attach].
+  Duration? appliedSkipBack;
+
+  /// See [appliedSkipBack].
+  Duration? appliedSkipForward;
+
+  StreamSubscription<void>? _intervalWatch;
+
+  /// iOS: whether the chapter remote commands (next and previous track) are
+  /// enabled. Set by the output route (on only for Bluetooth, wired or car
+  /// output); remembered for a later attachment.
+  bool get chapterCommands => _chapterCommands;
+  bool _chapterCommands = false;
+
+  /// Sets [chapterCommands] and republishes the controls. No effect on
+  /// Android, whose notification always shows the chapter buttons.
+  void updateChapterCommands(bool enabled) {
+    _chapterCommands = enabled;
+    _controller?.updateOptions(_options);
+  }
+
+  MediaSessionOptions get _options => MediaSessionOptions(
+    platform: platform,
+    bookmarks: bookmarks,
+    chapterCommandsOnIos: _chapterCommands,
+  );
 
   /// Which action set is published.
   final MediaSessionPlatform platform;
@@ -152,7 +193,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
       engine: engine,
       port: this,
       clock: clock,
-      options: MediaSessionOptions(platform: platform, bookmarks: bookmarks),
+      options: _options,
       defaultArtwork: defaultArtwork,
       coverExists: coverExists,
       bookmarkAdder: _addBookmark,
@@ -160,6 +201,7 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     final route = _route;
     if (route != null) controller.updateRoute(route);
     controller.start();
+    _watchSkipIntervals(engine);
     _buttons = MediaButtonController(
       controller: controller,
       clock: clock,
@@ -175,12 +217,59 @@ class GolpoAudioHandler extends svc.BaseAudioHandler
     final controller = _controller;
     if (controller == null) return;
     _controller = null;
+    unawaited(_intervalWatch?.cancel());
+    _intervalWatch = null;
     _stopTimer?.cancel();
     _stopTimer = null;
     _buttons?.dispose();
     _buttons = null;
     await controller.dispose();
     publishState(MediaSessionState.idle(clock.now()));
+  }
+
+  void _watchSkipIntervals(PlaybackEngine engine) {
+    unawaited(_intervalWatch?.cancel());
+    _intervalWatch = null;
+    if (configureSkipIntervals == null) return;
+    appliedSkipBack ??= engine.skipBackInterval;
+    appliedSkipForward ??= engine.skipForwardInterval;
+    _intervalWatch = engine.settingsChanges.listen(
+      (_) => unawaited(_syncSkipIntervals(engine)),
+    );
+    unawaited(_syncSkipIntervals(engine));
+  }
+
+  Future<void> _syncSkipIntervals(PlaybackEngine engine) async {
+    final configure = configureSkipIntervals;
+    final back = engine.skipBackInterval;
+    final forward = engine.skipForwardInterval;
+    if (configure == null ||
+        (back == appliedSkipBack && forward == appliedSkipForward)) {
+      return;
+    }
+    appliedSkipBack = back;
+    appliedSkipForward = forward;
+    try {
+      await configure(back, forward);
+    } on Object {
+      return; // The card keeps the old buttons; amounts are the engine's.
+    }
+    if (!identical(engine, _controller?.engine)) return;
+    final state = playbackState.value;
+    if (state.processingState == svc.AudioProcessingState.idle) return;
+    // Rewind and forward off and on again: the plugin sets the preferred
+    // intervals on the enable transition.
+    playbackState.add(
+      state.copyWith(
+        controls: [
+          for (final c in state.controls)
+            if (c.action != svc.MediaAction.rewind &&
+                c.action != svc.MediaAction.fastForward)
+              c,
+        ],
+      ),
+    );
+    playbackState.add(state);
   }
 
   // MediaSessionPort.

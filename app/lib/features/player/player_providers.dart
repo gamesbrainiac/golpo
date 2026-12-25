@@ -206,13 +206,7 @@ final mediaSessionProvider = FutureProvider<GolpoAudioHandler?>((ref) async {
   // Task 2.6: iOS chapter commands follow the output route.
   if (handler != null && handler.platform == MediaSessionPlatform.ios) {
     syncChapterCommandsWithRoute(ref, ({required chapterCommands}) {
-      handler.controller?.updateOptions(
-        MediaSessionOptions(
-          platform: handler.platform,
-          bookmarks: handler.bookmarks,
-          chapterCommandsOnIos: chapterCommands,
-        ),
-      );
+      handler.updateChapterCommands(chapterCommands);
     });
   }
   ref.onDispose(() {

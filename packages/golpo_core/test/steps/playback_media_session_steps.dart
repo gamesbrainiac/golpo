@@ -123,6 +123,14 @@ Future<void> _defineDracula(PlaybackWorld world, {String? cover}) async {
   );
 }
 
+/// Defines "Dracula" (three ten-minute chapters) for steps of other files;
+/// [cover] is its cover location.
+Future<void> defineDraculaBook(PlaybackWorld world, {String? cover}) =>
+    _defineDracula(world, cover: cover);
+
+/// Loads the book, seeks to [at] and plays, for steps of other files.
+Future<void> playBookAt(PlaybackWorld world, Duration at) => _playAt(world, at);
+
 /// Loads the book, seeks to [at] and plays.
 Future<void> _playAt(PlaybackWorld world, Duration at) async {
   await world.seek(at);

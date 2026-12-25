@@ -107,9 +107,14 @@ generated default), a seek bar, the output route in its description, and the
 actions previous, rewind, play or pause, forward, next, with Add bookmark as a
 custom action. On Android 13 and later the system lays the buttons out itself
 (see `docs/platform-config.md`). On iOS the card has rewind, play or pause and
-forward (labels fixed when `AudioService.init` runs, so a changed interval
-moves by the new amount but keeps the old label until the app restarts);
-chapter commands are enabled only while a Bluetooth or wired route is current.
+forward with the configured intervals, and a scrubber. `audio_service` reads the
+intervals once, so after the user changes one the handler sends its `configure`
+call again and republishes the state with rewind and forward left out and then
+back in, which makes the plugin set the new preferred intervals on the card
+(`GolpoAudioHandler.configureSkipIntervals`, task 2.12). Chapter commands
+(next and previous track) are enabled only while a Bluetooth, wired or car
+route is current, and switch live with the route; on the phone speaker the card
+keeps its skip buttons.
 
 ### Interruptions, focus and output changes
 
@@ -349,7 +354,7 @@ holds for that part.
 - Device: Tab and iPhone.
 - Set up: Change skip back to 20 seconds in settings; book playing.
 - Steps: Tap skip back on the media controls without restarting the app.
-- Expect: The position moves back 20 seconds. Android's label says 20 at once; on iOS the label may keep the old number until the app restarts (known, see Part A): restart the app and check the label says 20.
+- Expect: The position moves back 20 seconds. The label says 20 at once on Android; on iOS the lock-screen button should show the new interval after a moment (the app sends it to the system again, see Part A); if it keeps the old number, record that.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 #### Check 14. Scenario: Tap opens the player
@@ -430,7 +435,7 @@ holds for that part.
 
 #### Check 22. Scenario: Card content
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-212`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone.
 - Set up: Book playing on the speaker.
 - Steps: Open Control Centre.
@@ -439,7 +444,7 @@ holds for that part.
 
 #### Check 23. Scenario: No output icon on the lock screen
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-212`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone with Bluetooth earbuds.
 - Set up: Book playing through the earbuds; screen locked.
 - Steps: Look at the card.
@@ -448,7 +453,7 @@ holds for that part.
 
 #### Check 24. Scenario: Chapter commands on a headset
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-212`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone with Bluetooth earbuds that have a next button (or AirPods double tap).
 - Set up: Playing through the earbuds.
 - Steps: Press next on the earbuds.
@@ -457,7 +462,7 @@ holds for that part.
 
 #### Check 25. Scenario: Skip buttons on the speaker
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-212`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone.
 - Set up: Playing on the phone speaker; screen locked.
 - Steps: Look at the card.
@@ -466,7 +471,7 @@ holds for that part.
 
 #### Check 26. Scenario: Scrub from the lock screen
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-212`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone and Android (lock screen).
 - Set up: Playing; screen locked.
 - Steps: Drag the scrubber to 20:00.
@@ -475,7 +480,7 @@ holds for that part.
 
 #### Check 27. Scenario: Paused card stays
 - Capability: playback-background
-- Status: Not built yet (`@wip @PLY-212`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone and Tab.
 - Set up: Playing; screen locked.
 - Steps: Pause from the lock screen and leave the screen locked for a minute.
