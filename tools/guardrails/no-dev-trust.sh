@@ -5,13 +5,15 @@
 #
 #   no-dev-trust.sh [--ca FILE | --no-ca] ARTEFACT...
 #       scan release artefacts you already have (APK, AAB, IPA, .app, .xcarchive, a directory)
-#   no-dev-trust.sh --build-android [--canary]          (make guard-dev-trust)
+#   no-dev-trust.sh --build-android                     (make guard-dev-trust)
 #       build the RELEASE APK of each flavour (store, open) with the flavour's defines from
 #       tools/lib/flavour.sh and no development define, then scan both; they must be clean.
-#       --canary also builds the development APK of `make build-android-dev` (the one sanctioned
-#       build with the development define; needs tools/mock-store/pki/ca.pem) and requires the
-#       guardrail to FAIL on it for the dev-hosts code path (make guard-dev-trust-canary). No
-#       release build here ever sets the development define (design D9).
+#       No build here ever sets the development define (design D9).
+#
+# Canary (by hand; no target depends on the development build, which
+# app/test/platform/downloads/android_dev_hosts_test.dart enforces): the development APK must FAIL,
+# among others for [dev-hosts-code] in classes*.dex and kernel_blob.bin:
+#   make build-android-dev && tools/guardrails/no-dev-trust.sh app/build/app/outputs/flutter-apk/app-open-debug.apk
 #
 # Release APKs, not the debug APKs of `make build-android-<flavour>`: a debug APK carries the debug
 # source set (its network security config, DevHostExemptions.kt) and an untree-shaken debug kernel
@@ -23,7 +25,7 @@
 # scan the `.app`/`.ipa` of `flutter build ios --release --no-codesign` with the first form.
 #
 # Outputs: build/guardrails/no-dev-trust/app-<flavour>-release.apk (git-ignored build/).
-# Exit: 0 clean; 1 a marker found (or the canary was not refused); 2 usage, missing artefact or failed build.
+# Exit: 0 clean; 1 a marker found; 2 usage, missing artefact or failed build.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -34,12 +36,10 @@ if [[ "${1:-}" != "--build-android" ]]; then
   exec "${SCAN[@]}" "$@"
 fi
 shift
-canary=0
-case "${1:-}" in
-  "") ;;
-  --canary) canary=1 ;;
-  *) echo "no-dev-trust: unknown option after --build-android: $1" >&2; exit 2 ;;
-esac
+if [[ $# -gt 0 ]]; then
+  echo "no-dev-trust: unknown option after --build-android: $1" >&2
+  exit 2
+fi
 
 # shellcheck disable=SC1091 # resolved at runtime
 source "$REPO_ROOT/tools/lib/toolchain.sh"
@@ -74,23 +74,3 @@ for flavour in "${GOLPO_FLAVOURS[@]}"; do
   apks+=("$OUT/app-$flavour-release.apk")
 done
 "${SCAN[@]}" "${apks[@]}"
-
-if [[ "$canary" == "1" ]]; then
-  # The canary: the development APK of `make build-android-dev`, the one sanctioned build with the
-  # development define (debug, open flavour; it replaces the open debug APK, as that target says).
-  # It must be refused, and for the dev-hosts code path itself, not only for being a debug build.
-  echo "no-dev-trust: building the canary (make build-android-dev)"
-  "$REPO_ROOT/tools/android/build-dev.sh" || { echo "no-dev-trust: the canary build failed" >&2; exit 2; }
-  canary_apk="$OUT/app-open-dev-canary.apk"
-  cp "$REPO_ROOT/$APK_DEBUG_PATH_OPEN" "$canary_apk"
-  set +e
-  findings="$("${SCAN[@]}" "$canary_apk" 2>&1)"
-  code=$?
-  set -e
-  printf '%s\n' "$findings"
-  if [[ "$code" -ne 1 || "$findings" != *"[dev-hosts-code]"* ]]; then
-    echo "no-dev-trust: FAIL the development build was not refused for its dev-hosts code path (exit $code)" >&2
-    exit 1
-  fi
-  echo "no-dev-trust: ok the development build is refused"
-fi
