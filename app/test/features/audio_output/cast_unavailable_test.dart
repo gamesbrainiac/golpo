@@ -1,10 +1,10 @@
 @Tags(['audio-output'])
+@Timeout(Duration(seconds: 30))
 library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
 import '../../support/play_on_harness.dart';
@@ -12,7 +12,6 @@ import '../../support/player_harness.dart';
 
 /// Cast on a device without Google Play services (add-open-distribution
 /// task 2.11): the platform channel answers `unavailable`.
-@Timeout(Duration(seconds: 30))
 void main() {
   void otherOutputs() {
     testPlayer.localOutputs.outputsNow = [

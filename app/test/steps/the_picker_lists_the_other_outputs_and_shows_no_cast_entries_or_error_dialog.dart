@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/audio_output/play_on_picker.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../support/play_on_harness.dart';
 
