@@ -31,6 +31,10 @@ const miniPlayerSkipFileKey = ValueKey('mini-player-skip-file');
 /// title keeps room and play/pause stays a full target.
 const double _outputIconMinWidth = 340;
 
+/// The mini player's controls are 48 point targets (the guideline's size,
+/// larger than the 44 point minimum of the rest of the app).
+const double _miniTarget = 48;
+
 /// An upward fling faster than this (logical pixels per second) opens the
 /// full-screen player, like a tap.
 const double _openFlingVelocity = 300;
@@ -135,7 +139,7 @@ class MiniPlayer extends ConsumerWidget {
                                 unawaited(context.push(playerRoutePath)),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(
-                                minHeight: GolpoSizes.minTapTarget,
+                                minHeight: _miniTarget,
                               ),
                               child: Row(
                                 children: [
@@ -305,8 +309,8 @@ class _MiniButton extends StatelessWidget {
             : Semantics(label: label, excludeSemantics: true, child: glyph),
         onPressed: onPressed,
         constraints: const BoxConstraints(
-          minWidth: GolpoSizes.minTapTarget,
-          minHeight: GolpoSizes.minTapTarget,
+          minWidth: _miniTarget,
+          minHeight: _miniTarget,
         ),
       ),
     );
@@ -348,10 +352,7 @@ class _ErrorLine extends StatelessWidget {
                 PlaybackErrorAction.skipFile => miniPlayerSkipFileKey,
               },
               style: TextButton.styleFrom(
-                minimumSize: const Size(
-                  GolpoSizes.minTapTarget,
-                  GolpoSizes.minTapTarget,
-                ),
+                minimumSize: const Size(_miniTarget, _miniTarget),
               ),
               onPressed: () => unawaited(switch (action) {
                 PlaybackErrorAction.retry => engine.retry(),

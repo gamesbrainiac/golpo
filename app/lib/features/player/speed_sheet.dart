@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/player_sheet.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -39,13 +40,7 @@ const double _minTarget = 44;
 /// sheet; "Use for all books" also saves it as the global default (books
 /// without their own speed follow it) and closes the sheet.
 Future<void> showSpeedSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    builder: (_) => const SpeedSheet(),
-  );
+  return showPlayerSheet(context, builder: (_) => const SpeedSheet());
 }
 
 /// The content of the speed picker sheet.

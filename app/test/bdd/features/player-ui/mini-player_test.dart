@@ -31,7 +31,7 @@ void main() {
       await theMiniPlayerSitsAtTheBottomOfTheContentBesideTheRailAndDoesNotCoverTheRail(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Open from the mini player''', (tester) async {
       await theMiniPlayerIsVisible(tester);
       await theUserTapsIt(tester);

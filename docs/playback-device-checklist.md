@@ -923,7 +923,7 @@ holds for that part.
 
 #### Check 74. Scenario: Rotate with a sheet open
 - Capability: player-ui
-- Status: Not built yet (`@wip @PLY-314`): record "not built" and re-run when the task lands.
+- Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone.
 - Set up: Open the sleep timer sheet (or the chapter list).
 - Steps: Rotate.

@@ -922,9 +922,16 @@ class _Transport extends ConsumerWidget {
     // Five controls in a column that may be under 300 points (a 320 point
     // phone, or the right half of a short landscape window). Three tiers: 300 points for the normal sizes, 248 for the compact ones
     // and 232 for the smallest, which keep every target at 44 points.
-    final tier = width >= 300 ? 0 : (width >= 248 ? 1 : 2);
-    final primary = const [GolpoSizes.primaryControl, 64.0, 56.0][tier];
-    final secondary = const [GolpoSizes.secondaryControl, 48.0, 44.0][tier];
+    // A fourth tier (a short landscape phone with display cutouts leaves the
+    // controls column about 233 points) shrinks play and pause to 48.
+    final tier = width >= 300 ? 0 : (width >= 248 ? 1 : (width >= 240 ? 2 : 3));
+    final primary = const [GolpoSizes.primaryControl, 64.0, 56.0, 48.0][tier];
+    final secondary = const [
+      GolpoSizes.secondaryControl,
+      48.0,
+      44.0,
+      44.0,
+    ][tier];
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [

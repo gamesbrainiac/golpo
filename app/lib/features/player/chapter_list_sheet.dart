@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
+import 'package:golpo/features/player/player_sheet.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,13 +29,7 @@ const double chapterRowHeight = 64;
 /// metadata lists the fallback chapters of its timeline (one per file, or the
 /// whole book).
 Future<void> showChapterListSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    builder: (_) => const ChapterListSheet(),
-  );
+  return showPlayerSheet(context, builder: (_) => const ChapterListSheet());
 }
 
 /// The content of the chapter list sheet.
@@ -77,41 +72,47 @@ class _ChapterListSheetState extends ConsumerState<ChapterListSheet> {
       chapterRowHeight,
       MediaQuery.textScalerOf(context).scale(chapterRowHeight),
     );
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.7;
-    final height = math.min(maxHeight, rowHeight * chapters.length);
+    final maxHeight = playerSheetMaxHeight(context);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            GolpoSpacing.screenPadding,
-            0,
-            GolpoSpacing.screenPadding,
-            GolpoSpacing.md,
-          ),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Semantics(
-              header: true,
-              child: Text('Chapters', style: theme.textTheme.titleLarge),
+    // The title stays; the list takes what is left of the sheet (all of a
+    // short landscape window) and scrolls inside it.
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              GolpoSpacing.screenPadding,
+              0,
+              GolpoSpacing.screenPadding,
+              GolpoSpacing.md,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Semantics(
+                header: true,
+                child: Text('Chapters', style: theme.textTheme.titleLarge),
+              ),
             ),
           ),
-        ),
-        SizedBox(
-          height: height,
-          child: chapters.isEmpty
-              ? const SizedBox.shrink()
-              : _list(
-                  chapters: chapters,
-                  current: current,
-                  palette: palette,
-                  rowHeight: rowHeight,
-                  viewport: height,
-                  engine: engine,
-                ),
-        ),
-      ],
+          Flexible(
+            child: chapters.isEmpty
+                ? const SizedBox.shrink()
+                : _list(
+                    chapters: chapters,
+                    current: current,
+                    palette: palette,
+                    rowHeight: rowHeight,
+                    viewport: math.min(
+                      maxHeight - 2 * rowHeight,
+                      rowHeight * chapters.length,
+                    ),
+                    engine: engine,
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -136,6 +137,7 @@ class _ChapterListSheetState extends ConsumerState<ChapterListSheet> {
     return ListView.builder(
       key: chapterListKey,
       controller: _controller,
+      shrinkWrap: true,
       itemExtent: rowHeight,
       itemCount: chapters.length,
       itemBuilder: (context, index) => _ChapterRow(

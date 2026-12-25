@@ -6,6 +6,7 @@ import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/organize/organize_text.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/player_sheet.dart';
 import 'package:golpo/features/player/queue_providers.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -61,13 +62,7 @@ String queueRowLabel(String title, int position, int total) =>
 /// with item actions (Move up, Move down, Remove), "Add this book" for the
 /// book in the player, and Clear (which asks first).
 Future<void> showQueueSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    builder: (_) => const QueueSheet(),
-  );
+  return showPlayerSheet(context, builder: (_) => const QueueSheet());
 }
 
 /// The content of the queue sheet.
@@ -85,6 +80,41 @@ class QueueSheet extends ConsumerWidget {
         engine != null && current != null && !ids.contains(current.id);
     const minimum = Size(GolpoSizes.minTapTarget, GolpoSizes.minTapTarget);
     final announce = announcerFor(context);
+
+    final short = playerSheetIsShort(context);
+    final footer = Padding(
+      padding: const EdgeInsets.all(GolpoSpacing.screenPadding),
+      child: Wrap(
+        alignment: WrapAlignment.start,
+        spacing: GolpoSpacing.md,
+        runSpacing: GolpoSpacing.md,
+        children: [
+          if (canAddCurrent)
+            FilledButton.icon(
+              key: queueAddCurrentKey,
+              style: FilledButton.styleFrom(minimumSize: minimum),
+              icon: const Icon(Icons.playlist_add),
+              label: const Text('Add this book to the queue'),
+              onPressed: () {
+                engine.queue.add(current.id);
+                announce(
+                  queueAddedText(current.title, engine.queue.ids.length),
+                );
+              },
+            ),
+          if (ids.isNotEmpty)
+            OutlinedButton.icon(
+              key: queueClearKey,
+              style: OutlinedButton.styleFrom(minimumSize: minimum),
+              icon: const Icon(Icons.clear_all),
+              label: const Text('Clear queue'),
+              onPressed: () => unawaited(
+                _confirmClear(context, engine?.queue, ids.length, announce),
+              ),
+            ),
+        ],
+      ),
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -106,62 +136,43 @@ class QueueSheet extends ConsumerWidget {
         ),
         Flexible(
           child: ids.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(GolpoSpacing.screenPadding),
-                  child: Text(
-                    'The queue is empty. Add a book from a library row or '
-                    'from here.',
-                    key: queueEmptyKey,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: palette.textSecondary,
-                    ),
+              ? SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(
+                          GolpoSpacing.screenPadding,
+                        ),
+                        child: Text(
+                          'The queue is empty. Add a book from a library row '
+                          'or from here.',
+                          key: queueEmptyKey,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ),
+                      if (short) footer,
+                    ],
                   ),
                 )
               : ListView.builder(
                   key: queueListKey,
                   shrinkWrap: true,
-                  itemCount: ids.length,
-                  itemBuilder: (context, index) => _QueueRow(
-                    bookId: ids[index],
-                    index: index,
-                    count: ids.length,
-                    queue: engine?.queue,
-                  ),
+                  itemCount: ids.length + (short ? 1 : 0),
+                  itemBuilder: (context, index) => index == ids.length
+                      ? footer
+                      : _QueueRow(
+                          bookId: ids[index],
+                          index: index,
+                          count: ids.length,
+                          queue: engine?.queue,
+                        ),
                 ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(GolpoSpacing.screenPadding),
-          child: Wrap(
-            alignment: WrapAlignment.start,
-            spacing: GolpoSpacing.md,
-            runSpacing: GolpoSpacing.md,
-            children: [
-              if (canAddCurrent)
-                FilledButton.icon(
-                  key: queueAddCurrentKey,
-                  style: FilledButton.styleFrom(minimumSize: minimum),
-                  icon: const Icon(Icons.playlist_add),
-                  label: const Text('Add this book to the queue'),
-                  onPressed: () {
-                    engine.queue.add(current.id);
-                    announce(
-                      queueAddedText(current.title, engine.queue.ids.length),
-                    );
-                  },
-                ),
-              if (ids.isNotEmpty)
-                OutlinedButton.icon(
-                  key: queueClearKey,
-                  style: OutlinedButton.styleFrom(minimumSize: minimum),
-                  icon: const Icon(Icons.clear_all),
-                  label: const Text('Clear queue'),
-                  onPressed: () => unawaited(
-                    _confirmClear(context, engine?.queue, ids.length, announce),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        if (!short) footer,
       ],
     );
   }

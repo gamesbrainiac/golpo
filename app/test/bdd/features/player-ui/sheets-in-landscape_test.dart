@@ -18,11 +18,11 @@ void main() {
       await aPhoneInLandscapeAtTextScale(tester, 200);
       await theSleepTimerSheetOpens(tester);
       await thePresetsScrollAndTheCancelControlStaysVisible(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Rotate with a sheet open''', (tester) async {
       await theBookmarkSheetIsOpenInPortrait(tester);
       await thePhoneRotatesToLandscape(tester);
       await theSheetStaysOpenAndPlaybackIsNotInterrupted(tester);
-    }, tags: ['wip']);
+    });
   });
 }

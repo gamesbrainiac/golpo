@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/player_sheet.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo/features/player/sleep_timer_text.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -45,13 +46,7 @@ const double _minTarget = 44;
 /// "Extend" (in the last minute and while the timer can still be resumed) and
 /// "Cancel timer".
 Future<void> showSleepTimerSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    builder: (_) => const SleepTimerSheet(),
-  );
+  return showPlayerSheet(context, builder: (_) => const SleepTimerSheet());
 }
 
 /// The content of the sleep timer sheet.
@@ -133,39 +128,129 @@ class _SleepTimerSheetState extends ConsumerState<SleepTimerSheet> {
         state != null &&
         sleepCanExtend(state, ref.read(playbackClockProvider).now());
 
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(
-          horizontal: GolpoSpacing.screenPadding,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(sleepSheetTitle, style: theme.textTheme.titleLarge),
+    final scroll = SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(
+        horizontal: GolpoSpacing.screenPadding,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(sleepSheetTitle, style: theme.textTheme.titleLarge),
+          ),
+          const SizedBox(height: GolpoSpacing.lg),
+          if (active) ...[
+            Center(
+              child: state.isRunning
+                  ? Semantics(
+                      label: sleepControlLabel(state),
+                      excludeSemantics: true,
+                      child: Text(
+                        sleepRemainingText(state),
+                        key: sleepRemainingKey,
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          color: palette.accent,
+                        ),
+                      ),
+                    )
+                  : const Text(sleepEndedLine, key: sleepRemainingKey),
             ),
             const SizedBox(height: GolpoSpacing.lg),
-            if (active) ...[
-              Center(
-                child: state.isRunning
-                    ? Semantics(
-                        label: sleepControlLabel(state),
-                        excludeSemantics: true,
-                        child: Text(
-                          sleepRemainingText(state),
-                          key: sleepRemainingKey,
-                          style: theme.textTheme.displaySmall?.copyWith(
-                            color: palette.accent,
-                          ),
-                        ),
-                      )
-                    : const Text(sleepEndedLine, key: sleepRemainingKey),
+          ],
+          Wrap(
+            spacing: GolpoSpacing.md,
+            runSpacing: GolpoSpacing.md,
+            children: [
+              for (final minutes in sleepTimerPresetMinutes)
+                _SheetButton(
+                  buttonKey: sleepPresetKey(minutes),
+                  label: sleepPresetLabel(minutes),
+                  onPressed: () => unawaited(
+                    _start(
+                      (t) => t.startPreset(minutes),
+                      'Sleep timer set for $minutes minutes',
+                    ),
+                  ),
+                ),
+              _SheetButton(
+                buttonKey: sleepEndOfChapterKey,
+                label: sleepEndOfChapterLabel,
+                onPressed: () => unawaited(
+                  _start(
+                    (t) => t.startEndOfChapter(),
+                    'Sleep timer set to the end of the chapter',
+                  ),
+                ),
               ),
-              const SizedBox(height: GolpoSpacing.md),
-              Wrap(
+            ],
+          ),
+          const SizedBox(height: GolpoSpacing.lg),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: sleepCustomFieldKey,
+                  controller: _custom,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  textInputAction: TextInputAction.done,
+                  onChanged: (_) {
+                    if (_error != null) setState(() => _error = null);
+                  },
+                  onSubmitted: (_) => _startCustom(),
+                  decoration: const InputDecoration(
+                    labelText: sleepCustomFieldLabel,
+                    helperText: sleepCustomFieldHelper,
+                  ),
+                ),
+              ),
+              const SizedBox(width: GolpoSpacing.md),
+              _SheetButton(
+                buttonKey: sleepCustomStartKey,
+                label: sleepCustomStartLabel,
+                filled: true,
+                onPressed: _startCustom,
+              ),
+            ],
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: GolpoSpacing.sm),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _error!,
+                  key: sleepErrorKey,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: palette.danger,
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: GolpoSpacing.screenPadding),
+        ],
+      ),
+    );
+    // Extend and Cancel stay below the scrolling presets: the primary actions
+    // of a running timer must not scroll away in a short landscape window.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(child: scroll),
+        if (active)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              GolpoSpacing.screenPadding,
+              GolpoSpacing.sm,
+              GolpoSpacing.screenPadding,
+              GolpoSpacing.sm,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Wrap(
                 spacing: GolpoSpacing.md,
                 runSpacing: GolpoSpacing.md,
                 children: [
@@ -183,83 +268,9 @@ class _SleepTimerSheetState extends ConsumerState<SleepTimerSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: GolpoSpacing.lg),
-            ],
-            Wrap(
-              spacing: GolpoSpacing.md,
-              runSpacing: GolpoSpacing.md,
-              children: [
-                for (final minutes in sleepTimerPresetMinutes)
-                  _SheetButton(
-                    buttonKey: sleepPresetKey(minutes),
-                    label: sleepPresetLabel(minutes),
-                    onPressed: () => unawaited(
-                      _start(
-                        (t) => t.startPreset(minutes),
-                        'Sleep timer set for $minutes minutes',
-                      ),
-                    ),
-                  ),
-                _SheetButton(
-                  buttonKey: sleepEndOfChapterKey,
-                  label: sleepEndOfChapterLabel,
-                  onPressed: () => unawaited(
-                    _start(
-                      (t) => t.startEndOfChapter(),
-                      'Sleep timer set to the end of the chapter',
-                    ),
-                  ),
-                ),
-              ],
             ),
-            const SizedBox(height: GolpoSpacing.lg),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: sleepCustomFieldKey,
-                    controller: _custom,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    textInputAction: TextInputAction.done,
-                    onChanged: (_) {
-                      if (_error != null) setState(() => _error = null);
-                    },
-                    onSubmitted: (_) => _startCustom(),
-                    decoration: const InputDecoration(
-                      labelText: sleepCustomFieldLabel,
-                      helperText: sleepCustomFieldHelper,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: GolpoSpacing.md),
-                _SheetButton(
-                  buttonKey: sleepCustomStartKey,
-                  label: sleepCustomStartLabel,
-                  filled: true,
-                  onPressed: _startCustom,
-                ),
-              ],
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: GolpoSpacing.sm),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _error!,
-                    key: sleepErrorKey,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: palette.danger,
-                    ),
-                  ),
-                ),
-              ),
-            const SizedBox(height: GolpoSpacing.screenPadding),
-          ],
-        ),
-      ),
+          ),
+      ],
     );
   }
 }

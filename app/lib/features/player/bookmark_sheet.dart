@@ -7,6 +7,7 @@ import 'package:golpo/features/player/bookmark_text.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
+import 'package:golpo/features/player/player_sheet.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,13 +69,7 @@ const double bookmarkMinTarget = 44;
 /// moves playback there (see [BookmarkSheet]); an empty book shows an
 /// explanation of how to add one.
 Future<void> showBookmarkSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    useSafeArea: true,
-    builder: (_) => const BookmarkSheet(),
-  );
+  return showPlayerSheet(context, builder: (_) => const BookmarkSheet());
 }
 
 /// The content of the bookmark sheet.
@@ -199,7 +194,7 @@ class _BookmarkSheetState extends ConsumerState<BookmarkSheet> {
         : ref.watch(bookmarksOfBookProvider(bookId));
     final list = bookmarks.value;
     final timeline = state?.timeline;
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.7;
+    final maxHeight = playerSheetMaxHeight(context);
     final title = state?.book?.title;
     // Export needs a book with a title, at least one bookmark, and a share
     // mechanism on this build (none is wired yet: see [BookmarkShare]).

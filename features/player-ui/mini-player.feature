@@ -7,7 +7,6 @@ Feature: Mini player
     When the user starts a book
     Then the mini player appears on every tab
 
-  @wip @PLY-314
   Scenario: Mini player in landscape
     Given a phone in landscape with a book loaded
     When the Library tab is shown
