@@ -21,14 +21,27 @@ const selectionDeleteKey = ValueKey('selection-delete');
 
 const _target = Size(48, 48);
 
+/// Windows shorter than this (logical points) are landscape phones.
+const _shortWindowHeight = 500.0;
+
 /// The count and the bulk actions of selection mode, above the list.
 class SelectionBar extends ConsumerWidget {
-  const SelectionBar({super.key, required this.parentId, required this.items});
+  const SelectionBar({
+    super.key,
+    required this.parentId,
+    required this.items,
+    this.maxHeight,
+  });
 
   final String? parentId;
 
   /// Every item of the level.
   final List<LibraryItem> items;
+
+  /// The most height the bar takes; 40 percent of the window when null. The
+  /// list passes a share of the room it has, which a keyboard or a short
+  /// window makes smaller than the window.
+  final double? maxHeight;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -58,11 +71,75 @@ class SelectionBar extends ConsumerWidget {
       label: Text(label),
     );
 
+    final countText = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Semantics(
+        liveRegion: true,
+        header: true,
+        child: Text(
+          selectionCountText(chosen.length),
+          key: selectionCountKey,
+          style: theme.textTheme.titleMedium,
+        ),
+      ),
+    );
+    // In a short window (a landscape phone) the count sits in the same
+    // wrapping line as the actions, so the bar takes less of the height.
+    final short = MediaQuery.sizeOf(context).height < _shortWindowHeight;
+
+    final buttons = <Widget>[
+      action(
+        selectionMoveKey,
+        Icons.drive_file_move_outlined,
+        bulkMoveText,
+        any ? () => bulkMove(context, ref, notifier, chosen) : null,
+      ),
+      action(
+        selectionBindKey,
+        Icons.merge_type,
+        bulkBindText,
+        chosen.length >= 2
+            ? () => bulkBind(context, ref, notifier, chosen)
+            : null,
+      ),
+      action(
+        selectionMarkFinishedKey,
+        Icons.done_all,
+        bulkMarkFinishedText,
+        hasBook ? () => bulkMarkFinished(context, ref, notifier, chosen) : null,
+      ),
+      action(
+        selectionDeleteKey,
+        Icons.delete_outline,
+        bulkDeleteText,
+        any ? () => bulkDelete(context, ref, notifier, chosen) : null,
+      ),
+      if (!all)
+        TextButton(
+          key: selectionSelectAllKey,
+          style: TextButton.styleFrom(minimumSize: _target),
+          onPressed: () {
+            notifier.selectAll([for (final i in items) i.id]);
+            announceSelection(context, selectionCountText(items.length));
+          },
+          child: const Text(selectAllText),
+        ),
+      TextButton(
+        key: selectionDoneKey,
+        style: TextButton.styleFrom(minimumSize: _target),
+        onPressed: () {
+          notifier.exit();
+          announceSelection(context, selectionModeOffText);
+        },
+        child: const Text(selectionDoneText),
+      ),
+    ];
+
     // At large text the buttons wrap onto many lines: the bar then scrolls
     // inside a share of the window so the list keeps room.
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * 0.4,
+        maxHeight: maxHeight ?? MediaQuery.sizeOf(context).height * 0.4,
       ),
       child: SingleChildScrollView(
         child: Container(
@@ -75,80 +152,19 @@ class SelectionBar extends ConsumerWidget {
             borderRadius: BorderRadius.circular(GolpoRadii.sm),
             border: Border.all(color: palette.outline),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                child: Semantics(
-                  liveRegion: true,
-                  header: true,
-                  child: Text(
-                    selectionCountText(chosen.length),
-                    key: selectionCountKey,
-                    style: theme.textTheme.titleMedium,
-                  ),
+          child: short
+              ? Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 4,
+                  children: [countText, ...buttons],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    countText,
+                    Wrap(spacing: 4, children: buttons),
+                  ],
                 ),
-              ),
-              Wrap(
-                spacing: 4,
-                children: [
-                  action(
-                    selectionMoveKey,
-                    Icons.drive_file_move_outlined,
-                    bulkMoveText,
-                    any ? () => bulkMove(context, ref, notifier, chosen) : null,
-                  ),
-                  action(
-                    selectionBindKey,
-                    Icons.merge_type,
-                    bulkBindText,
-                    chosen.length >= 2
-                        ? () => bulkBind(context, ref, notifier, chosen)
-                        : null,
-                  ),
-                  action(
-                    selectionMarkFinishedKey,
-                    Icons.done_all,
-                    bulkMarkFinishedText,
-                    hasBook
-                        ? () => bulkMarkFinished(context, ref, notifier, chosen)
-                        : null,
-                  ),
-                  action(
-                    selectionDeleteKey,
-                    Icons.delete_outline,
-                    bulkDeleteText,
-                    any
-                        ? () => bulkDelete(context, ref, notifier, chosen)
-                        : null,
-                  ),
-                  if (!all)
-                    TextButton(
-                      key: selectionSelectAllKey,
-                      style: TextButton.styleFrom(minimumSize: _target),
-                      onPressed: () {
-                        notifier.selectAll([for (final i in items) i.id]);
-                        announceSelection(
-                          context,
-                          selectionCountText(items.length),
-                        );
-                      },
-                      child: const Text(selectAllText),
-                    ),
-                  TextButton(
-                    key: selectionDoneKey,
-                    style: TextButton.styleFrom(minimumSize: _target),
-                    onPressed: () {
-                      notifier.exit();
-                      announceSelection(context, selectionModeOffText);
-                    },
-                    child: const Text(selectionDoneText),
-                  ),
-                ],
-              ),
-            ],
-          ),
         ),
       ),
     );

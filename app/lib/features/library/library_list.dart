@@ -270,11 +270,21 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
         ref.read(librarySelectionProvider(parentId).notifier).exit();
         announceSelection(context, selectionModeOffText);
       },
-      child: Column(
-        children: [
-          if (selection.active) SelectionBar(parentId: parentId, items: items),
-          Expanded(key: const ValueKey('library-list-slot'), child: list),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          children: [
+            if (selection.active)
+              SelectionBar(
+                parentId: parentId,
+                items: items,
+                // A share of the room this list has, not of the window.
+                maxHeight: constraints.hasBoundedHeight
+                    ? constraints.maxHeight * 0.4
+                    : null,
+              ),
+            Expanded(key: const ValueKey('library-list-slot'), child: list),
+          ],
+        ),
       ),
     );
   }

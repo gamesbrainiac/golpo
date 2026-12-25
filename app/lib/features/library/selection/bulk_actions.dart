@@ -10,6 +10,7 @@ import 'package:golpo/features/library/organize/move_sheet.dart';
 import 'package:golpo/features/library/organize/organize_actions.dart';
 import 'package:golpo/features/library/progress_actions.dart';
 import 'package:golpo/features/library/selection/selection_state.dart';
+import 'package:golpo/features/library/widgets/scrolling_dialog.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -315,9 +316,8 @@ class _BindDialogState extends State<_BindDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
+    return ScrollingDialog(
       key: bindDialogKey,
-      scrollable: true,
       title: Semantics(header: true, child: Text('Bind ${widget.count} books')),
       content: Column(
         mainAxisSize: MainAxisSize.min,

@@ -43,6 +43,8 @@ Future<void> startImport(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
+      // A centred panel on wide windows, not a bar across the tablet.
+      constraints: const BoxConstraints(maxWidth: 640),
       builder: (_) => const _ImportChooser(),
     );
     if (chosen == null) {
