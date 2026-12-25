@@ -9,15 +9,17 @@ import 'package:material_ui/material_ui.dart';
 // reader never opens an address by itself; it asks here, showing the FULL
 // address as selectable text, and opens it only on "Open".
 
-/// Opens an address in the system browser. The app has no launcher yet (no
-/// url_launcher dependency); [UnwiredExternalLinkLauncher] stands in until
-/// one is wired, and answers false.
+/// Opens an address in the system browser. The app uses
+/// `UrlLauncherExternalLinkLauncher` (url_launcher), supplied by
+/// `externalLinkLauncherProvider`; [UnwiredExternalLinkLauncher] is the
+/// stand-in that answers false, for tests.
 abstract interface class ExternalLinkLauncher {
   /// Opens [address]; false when it could not be opened.
   Future<bool> open(Uri address);
 }
 
-/// Placeholder until the system browser is wired: opens nothing.
+/// A launcher that opens nothing and answers false; tests use it so that no
+/// browser is started.
 final class UnwiredExternalLinkLauncher implements ExternalLinkLauncher {
   const UnwiredExternalLinkLauncher();
 

@@ -171,7 +171,7 @@ void main() {
         _item('big', formats: {TextFormat.epub: 200 * 1024 * 1024}),
       ]);
       await _open(tester);
-      expect(find.text('Larger than the 100 MB limit'), findsOneWidget);
+      expect(find.text('Larger than the 104.9 MB limit'), findsOneWidget);
       await tester.tap(_result(_gid, 'big'));
       await tester.pumpAndSettle();
       expect(_port.downloads, isEmpty);

@@ -9,10 +9,10 @@ import '../../../library/import/zip_archive.dart' show ZipImportLimits;
 
 /// The numbers of add-companion-texts design D3 and D6.
 abstract final class CompanionTextLimits {
-  /// Largest file that can be linked: 100 MB ("file 100 MB (same as the
-  /// plugin descriptor ceiling)", design D3; the spec's "limit 100 MB"
-  /// message). A file of exactly this size is accepted, one byte more is
-  /// refused. Taken as 100 MiB (104,857,600 bytes).
+  /// Largest file that can be linked: 100 MiB (104,857,600 bytes; design D3,
+  /// the same as the plugin descriptor ceiling). The messages show it in the
+  /// app's decimal units, `formatStorageSize(maxFileBytes)`, "104.9 MB". A file
+  /// of exactly this size is accepted, one byte more is refused.
   static const maxFileBytes = 100 * 1024 * 1024;
 
   /// Most entries (files and folders) an EPUB archive may list: 10,000

@@ -272,7 +272,7 @@ final class CardFailure {
     CardFailureKind.mobiUnsupported =>
       'This MOBI file uses an unsupported format',
     CardFailureKind.tooLarge =>
-      'This file is too large to link (limit 100 MB).',
+      'This file is too large to link (limit 104.9 MB).',
     CardFailureKind.noSpace => _noSpace(),
     CardFailureKind.unsafe => 'This file looks unsafe, so it was not added.',
     CardFailureKind.notText => 'This file does not look like readable text.',

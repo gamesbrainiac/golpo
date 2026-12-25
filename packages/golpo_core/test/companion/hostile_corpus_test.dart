@@ -839,7 +839,10 @@ void main() {
       ))!;
       final refused = await _refusedSource(source, bookId);
       expect(refused.reason, TextRefusal.tooLarge);
-      expect(refused.message, 'This file is too large to link (limit 100 MB)');
+      expect(
+        refused.message,
+        'This file is too large to link (limit 104.9 MB)',
+      );
       await _expectNothingLinked();
       await _expectStillUsable();
     });

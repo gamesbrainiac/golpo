@@ -217,7 +217,7 @@ All numbers are constants in `packages/golpo_core/lib/src/companion/ingest/limit
 
 | Limit | Value | When it is exceeded |
 | --- | --- | --- |
-| File size | 100 MiB (104,857,600 bytes; the message says "100 MB"); exactly that size is accepted | refused before anything is copied: "This file is too large to link (limit 100 MB)" |
+| File size | 100 MiB (104,857,600 bytes; the messages show it as "104.9 MB", the unit the app shows sizes in); exactly that size is accepted | refused before anything is copied: "This file is too large to link (limit 104.9 MB)" |
 | EPUB archive | 10,000 entries; 50 MiB per entry; 400 MiB expanded; ratio 200:1 | refused as unsafe: "This file looks unsafe" |
 | Parse time | 60 s wall clock for the whole prepare and convert | the ingest fails; nothing is stored |
 | Chapters | 5,000 per text. An EPUB spine over 5,000 items is refused; a TXT or MOBI with more is cut at 5,000 (with a warning) | an EPUB spine that long is refused as "This file looks unsafe"; a TXT or MOBI keeps its first 5,000 chapters |
@@ -341,7 +341,7 @@ the link".
 position, matches and corrections for this audiobook are discarded). **Unlink** asks for **Keep
 file**, **Delete file** or Cancel, with the consequences written in the dialog. The audiobook's delete
 dialog has an **Also delete its text** option, off by default and shown only when the book has a
-text. Settings, **Unlinked texts** (a row of the Settings screen, placed after Downloads) lists every
+text. Settings, **Unlinked texts** (a row of its own on the Settings screen, not in a section, placed after Downloads) lists every
 unlinked text with format and size, the total, **Link to a book** (a picker of audiobooks that have no
 text) and **Delete** (asks first and says it cannot be undone); its empty state explains that a text
 appears there after Unlink with Keep file. Outcomes are announced to screen readers and every target
@@ -411,16 +411,10 @@ truncated archive.
 The design (`design.md`) is binding for intent; these are the places where the code, which this page
 follows, is different:
 
-- **File limit.** The design says 100 MB; the code is 100 MiB (104,857,600 bytes) while the messages
-  still say "100 MB".
 - **Word index.** D16 says `chapters/words.json` is "referenced from the link row"; the row has no
   such column, the file is found by its place beside the cache.
-- **Where Unlinked texts is.** The dialogs say "Settings > Storage > Unlinked texts"; the app has no
-  Storage section on the Settings screen, the row "Unlinked texts" sits in the list after Downloads.
 - **Texts from a download need a book.** The design allows a target "book id or unlinked"; the hand-off
   handler refuses an entry with no audiobook (`text-book-gone`).
-- **When the Text switch shows.** The design says "a ready link"; the code shows it for any link,
-  including one whose file is missing.
 - **Chapter limit.** The design lists no chapter cap; the code allows 5,000 and cuts or refuses
   beyond it.
 - **Per-block limits and the images cap** (1,000 images, 150 MiB, 1,600 px) are additions of

@@ -169,7 +169,7 @@ void main() {
       );
       expect(
         await shown(result, 'Huge.txt'),
-        'This file is too large to link (limit 100 MB).',
+        'This file is too large to link (limit 104.9 MB).',
       );
     });
 

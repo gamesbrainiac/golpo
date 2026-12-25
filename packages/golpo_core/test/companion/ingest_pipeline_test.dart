@@ -353,7 +353,7 @@ void main() {
       );
       expect(
         (outcome as TextIngestRefused).message,
-        'This file is too large to link (limit 100 MB)',
+        'This file is too large to link (limit 104.9 MB)',
       );
       expect(Directory(_staging).existsSync(), isFalse);
     });

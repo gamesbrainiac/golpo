@@ -11,9 +11,11 @@ enum CompanionSpaceFormat { epub, mobi, txt }
 /// original (a copy of the file) plus the expected converted cache plus
 /// [CompanionTextLimits.spaceMarginBytes].
 ///
-/// The cache is [CompanionTextLimits.convertedFactorPercent] of the original
-/// for [format] (the worst factor when the format is not yet known, as at
-/// the very start of an ingest, before the file is sniffed).
+/// The cache is a share of the original that depends on [format]:
+/// `CompanionTextLimits.epubConvertedPercent`, `mobiConvertedPercent` or
+/// `txtConvertedPercent` (`unknownConvertedPercent`, the worst factor, when the
+/// format is not yet known, as at the very start of an ingest, before the file
+/// is sniffed).
 int textSpaceNeededBytes({
   required int sourceBytes,
   CompanionSpaceFormat? format,

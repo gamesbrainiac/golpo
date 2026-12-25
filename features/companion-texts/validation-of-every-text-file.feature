@@ -12,7 +12,7 @@ Feature: Validation of every text file
   Scenario: Oversize file
     Given the library contains the book "Dracula"
     When the user links a file of 150 MB to "Dracula"
-    Then the text is rejected with "This file is too large to link (limit 100 MB)"
+    Then the text is rejected with "This file is too large to link (limit 104.9 MB)"
     And nothing is stored
 
   Scenario: Corrupt or empty book

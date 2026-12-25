@@ -305,8 +305,20 @@ void main() {
       _expectRefused(r, TextRefusal.tooLarge);
       expect(fs.bytesRead['/in/a.epub'] ?? 0, 0);
       final refused = r as TextSniffRefused;
-      expect(refused.message, 'This file is too large to link (limit 100 MB)');
+      expect(
+        refused.message,
+        'This file is too large to link (limit 104.9 MB)',
+      );
       expect(refused.messageKey, 'companionText.fileTooLarge');
+    });
+
+    test('the message states the limit in the unit the app shows sizes in', () {
+      expect(formatStorageSize(CompanionTextLimits.maxFileBytes), '104.9 MB');
+      expect(
+        TextRefusal.tooLarge.message,
+        'This file is too large to link '
+        '(limit ${formatStorageSize(CompanionTextLimits.maxFileBytes)})',
+      );
     });
 
     test('150 MB is refused', () async {

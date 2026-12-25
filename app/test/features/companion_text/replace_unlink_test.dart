@@ -236,10 +236,7 @@ void main() {
       await open(tester);
       expect(find.text('Unlink "Dracula"?'), findsOneWidget);
       expect(find.textContaining('Keep file: the text stays'), findsOneWidget);
-      expect(
-        find.textContaining('Settings > Storage > Unlinked texts'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Settings > Unlinked texts'), findsOneWidget);
       expect(
         find.textContaining('Delete file: the file and everything'),
         findsOneWidget,

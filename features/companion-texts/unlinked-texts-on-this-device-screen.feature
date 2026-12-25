@@ -1,15 +1,15 @@
 @companion-texts @widget
 Feature: Unlinked texts on this device screen
-  Settings, Storage lists unlinked texts with their total size and lets the user
+  The Settings row Unlinked texts lists unlinked texts with their total size and lets the user
   delete them.
 
   Scenario: Delete unlinked texts
-    Given the Settings, Storage, Unlinked texts list shows the texts "Dracula" and "Emma"
+    Given the Settings, Unlinked texts list shows the texts "Dracula" and "Emma"
     When the user deletes the text "Dracula" from the Unlinked texts list and confirms
     Then the file and records of "Dracula" are removed
     And the total size of the list updates
 
   Scenario: Empty unlinked list
-    Given the Settings, Storage, Unlinked texts list has no texts
+    Given the Settings, Unlinked texts list has no texts
     When the Unlinked texts list opens
     Then it shows an empty state explaining that unlinked texts appear here after Unlink with "Keep file"

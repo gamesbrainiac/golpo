@@ -47,7 +47,7 @@ abstract final class CompanionDialogText {
   static const replaceConfirm = 'Replace';
   static const replaceKept =
       'The current text\'s file stays on this device under Settings > '
-      'Storage > Unlinked texts.';
+      'Unlinked texts.';
   static const replaceLost =
       'Its reading position, chapter matches and corrections for this '
       'audiobook are discarded and cannot be brought back.';
@@ -56,7 +56,7 @@ abstract final class CompanionDialogText {
   static const differentConfirm = 'Use this file';
 
   static const unlinkKeepLine =
-      'Keep file: the text stays on this device under Settings > Storage > '
+      'Keep file: the text stays on this device under Settings > '
       'Unlinked texts, and its place is remembered if you link it again.';
   static const unlinkDeleteLine =
       'Delete file: the file and everything remembered for it are removed. '

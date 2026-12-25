@@ -4,8 +4,9 @@
 ///
 /// The pipeline validates a file and then hands it to a [TextConverter],
 /// which turns it into the internal text model and writes the per-chapter
-/// cache. The real EPUB, MOBI and TXT converters are later tasks (text-reader
-/// 2.2 to 2.10); until then only fakes implement this interface.
+/// cache. The real EPUB, MOBI and TXT converters implement this interface
+/// (`MobiTextConverter`, the TXT and EPUB converters), and
+/// `productionTextConverter` picks one by format; tests also use fakes.
 library;
 
 import '../../../library/import/import_file_system.dart';

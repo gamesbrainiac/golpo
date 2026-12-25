@@ -386,7 +386,7 @@ void main() {
         const CardFailure(CardFailureKind.unsupported):
             'Golpo can link EPUB, MOBI and TXT files',
         const CardFailure(CardFailureKind.tooLarge):
-            'This file is too large to link (limit 100 MB).',
+            'This file is too large to link (limit 104.9 MB).',
         const CardFailure(
           CardFailureKind.noSpace,
           neededBytes: 3200000,

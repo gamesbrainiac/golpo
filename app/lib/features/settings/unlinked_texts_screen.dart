@@ -1,4 +1,4 @@
-// Settings > Storage > Unlinked texts (add-companion-texts task 1.22; spec
+// Settings > Unlinked texts (add-companion-texts task 1.22; spec
 // companion-texts "Unlinked texts on this device"). Every text on the device
 // that no audiobook is linked to, with its format and size, the total, and per
 // row Link to a book and Delete. Link opens a picker of library audiobooks that
@@ -28,7 +28,7 @@ const unlinkedTextsDeleteConfirmKey = ValueKey('unlinked-texts-delete-confirm');
 const unlinkedTextsDeleteCancelKey = ValueKey('unlinked-texts-delete-cancel');
 const unlinkedTextsPickerKey = ValueKey('unlinked-texts-picker');
 
-/// The Settings row, placed right after Downloads (the storage settings).
+/// The Settings row (a row of its own, not in a section), placed right after the Downloads section.
 const unlinkedTextsRowLabel = 'Unlinked texts';
 
 /// Shown when the list is empty.
@@ -69,7 +69,7 @@ class UnlinkedTextsSettingsRow extends StatelessWidget {
   }
 }
 
-/// Settings > Storage > Unlinked texts.
+/// Settings > Unlinked texts.
 class UnlinkedTextsScreen extends StatelessWidget {
   const UnlinkedTextsScreen({super.key});
 

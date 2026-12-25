@@ -1,4 +1,4 @@
-// Settings > Storage > Unlinked texts (add-companion-texts task 1.22; spec
+// Settings > Unlinked texts (add-companion-texts task 1.22; spec
 // companion-texts "Unlinked texts on this device"): the list, the total, Link,
 // Delete with confirm and cancel, the empty state, double taps, semantics and
 // focus, 200% text on 320 pt, the Settings row, and goldens in dark and light.

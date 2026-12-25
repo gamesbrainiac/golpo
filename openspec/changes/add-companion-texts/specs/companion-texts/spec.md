@@ -91,7 +91,7 @@ Find a text and Change SHALL open the "Link a text" screen. It SHALL offer "Choo
 - **THEN** the screen shows "Golpo can link EPUB, MOBI and TXT files" and links nothing
 
 ### Requirement: Unlinked texts on this device
-Texts that remain on the device without a link SHALL be listed in "Already on this device" with title, source, format and size, SHALL be linkable to the current audiobook in one tap, and SHALL be manageable (delete) from a Settings, Storage, "Unlinked texts" list that also shows total size.
+Texts that remain on the device without a link SHALL be listed in "Already on this device" with title, source, format and size, SHALL be linkable to the current audiobook in one tap, and SHALL be manageable (delete) from a Settings, "Unlinked texts" list that also shows total size.
 
 #### Scenario: Link an unlinked text
 - **GIVEN** an unlinked text "Dracula" on the device
@@ -148,7 +148,7 @@ A text chosen from a plugin SHALL be obtained by calling `getTextDownload` and h
 - **THEN** the transfer is cancelled, partial files are deleted and the card returns to its previous state
 
 ### Requirement: Validation of every text file
-Before linking, the host SHALL identify the format by content rather than by file name, reject files above 100 MB, reject unreadable or empty books, and report a specific reason. Declared and detected formats that disagree SHALL be resolved in favour of the detected one when it is EPUB, MOBI or TXT, otherwise rejected.
+Before linking, the host SHALL identify the format by content rather than by file name, reject files above 104.9 MB (104,857,600 bytes), reject unreadable or empty books, and report a specific reason. Declared and detected formats that disagree SHALL be resolved in favour of the detected one when it is EPUB, MOBI or TXT, otherwise rejected.
 
 #### Scenario: Format sniffed by content
 - **WHEN** a file named `book.txt` is actually an EPUB archive
@@ -156,7 +156,7 @@ Before linking, the host SHALL identify the format by content rather than by fil
 
 #### Scenario: Oversize file
 - **WHEN** a file of 150 MB is chosen
-- **THEN** it is rejected with "This file is too large to link (limit 100 MB)" and nothing is stored
+- **THEN** it is rejected with "This file is too large to link (limit 104.9 MB)" and nothing is stored
 
 #### Scenario: Corrupt or empty book
 - **WHEN** an EPUB has no readable chapters

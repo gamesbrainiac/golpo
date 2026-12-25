@@ -27,10 +27,10 @@ const _epubMimetype = 'application/epub+zip';
 /// Why a file was refused. [messageKey] is the stable key for localisation;
 /// [message] is the English wording of the spec.
 enum TextRefusal {
-  /// Over the 100 MB limit; decided from the size alone.
+  /// Over the size limit (100 MiB, shown as 104.9 MB); decided from the size alone.
   tooLarge(
     'companionText.fileTooLarge',
-    'This file is too large to link (limit 100 MB)',
+    'This file is too large to link (limit 104.9 MB)',
   ),
 
   /// No bytes.
