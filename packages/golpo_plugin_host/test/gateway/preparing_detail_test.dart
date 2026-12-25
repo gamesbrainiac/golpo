@@ -14,6 +14,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:cryptography/dart.dart';
+import 'package:golpo_bdd/golpo_bdd.dart' show findRepoRoot;
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
@@ -226,7 +227,7 @@ void main() {
     test('GatewayPlugin.fromManifest takes the labels of enum settings '
         'only, and the manifest API version', () {
       final json = jsonDecode(
-        File('../../plugins/org.golpo.librivox/manifest.json')
+        File('${findRepoRoot().path}/plugins/org.golpo.librivox/manifest.json')
             .readAsStringSync(),
       ) as Map<String, Object?>;
       json['apiVersion'] = '1.2';

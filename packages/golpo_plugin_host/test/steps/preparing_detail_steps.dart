@@ -124,21 +124,9 @@ final class _PreparingWorld {
   }
 }
 
-/// The repository root (the directory holding `plugins/`).
-Directory _repoRoot() {
-  var dir = Directory.current.absolute;
-  while (!File('${dir.path}/plugins/org.golpo.librivox/manifest.json')
-      .existsSync()) {
-    final parent = dir.parent;
-    if (parent.path == dir.path) throw StateError('repository root not found');
-    dir = parent;
-  }
-  return dir;
-}
-
 PluginManifest _librivox(String apiVersion) {
   final json = jsonDecode(
-    File('${_repoRoot().path}/plugins/org.golpo.librivox/manifest.json')
+    File('${findRepoRoot().path}/plugins/org.golpo.librivox/manifest.json')
         .readAsStringSync(),
   ) as Map<String, Object?>;
   json['apiVersion'] = apiVersion;
