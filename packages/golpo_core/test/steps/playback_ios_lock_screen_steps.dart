@@ -10,7 +10,6 @@ import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
 
 import 'playback_media_session_steps.dart';
-import 'playback_world.dart';
 import 'registry.dart';
 
 const OutputRoute _buds = OutputRoute(kind: OutputKind.bluetooth, name: 'Buds');
