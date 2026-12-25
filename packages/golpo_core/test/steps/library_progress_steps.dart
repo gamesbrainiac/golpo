@@ -209,6 +209,9 @@ void registerLibraryProgressSteps(StepRegistry registry) {
   );
 
   registry.define('the app is restarted', (ctx, args) async {
+    // A scenario that holds a persisted play queue restarts that (PLY-315).
+    final restartQueue = ctx.state['restartQueue'] as Future<void> Function()?;
+    if (restartQueue != null) return restartQueue();
     final playback = PlaybackWorld.existing(ctx);
     if (playback != null) {
       await playback.restart();

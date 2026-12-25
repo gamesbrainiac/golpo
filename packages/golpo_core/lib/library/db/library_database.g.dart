@@ -6583,8 +6583,8 @@ class DownloadRow extends DataClass implements Insertable<DownloadRow> {
   /// `sign-in`).
   final String? attentionFix;
 
-  /// Position in the queue: first in, first out; unique per enqueue, never
-  /// reused.
+  /// Position in the queue: first in, first out; one above the highest live
+  /// entry at enqueue.
   final int queueOrder;
 
   /// One-time "Download now on cellular" for this entry.
@@ -7917,6 +7917,228 @@ class DownloadFilesCompanion extends UpdateCompanion<DownloadFileRow> {
   }
 }
 
+class $PlayQueueEntriesTable extends PlayQueueEntries
+    with TableInfo<$PlayQueueEntriesTable, PlayQueueRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlayQueueEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [bookId, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'play_queue';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlayQueueRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId};
+  @override
+  PlayQueueRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlayQueueRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $PlayQueueEntriesTable createAlias(String alias) {
+    return $PlayQueueEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class PlayQueueRow extends DataClass implements Insertable<PlayQueueRow> {
+  /// The queued book; deleting the book removes the row.
+  final String bookId;
+
+  /// The place in the queue, from 0 (the head).
+  final int position;
+  const PlayQueueRow({required this.bookId, required this.position});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  PlayQueueEntriesCompanion toCompanion(bool nullToAbsent) {
+    return PlayQueueEntriesCompanion(
+      bookId: Value(bookId),
+      position: Value(position),
+    );
+  }
+
+  factory PlayQueueRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlayQueueRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  PlayQueueRow copyWith({String? bookId, int? position}) => PlayQueueRow(
+    bookId: bookId ?? this.bookId,
+    position: position ?? this.position,
+  );
+  PlayQueueRow copyWithCompanion(PlayQueueEntriesCompanion data) {
+    return PlayQueueRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlayQueueRow(')
+          ..write('bookId: $bookId, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(bookId, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlayQueueRow &&
+          other.bookId == this.bookId &&
+          other.position == this.position);
+}
+
+class PlayQueueEntriesCompanion extends UpdateCompanion<PlayQueueRow> {
+  final Value<String> bookId;
+  final Value<int> position;
+  final Value<int> rowid;
+  const PlayQueueEntriesCompanion({
+    this.bookId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlayQueueEntriesCompanion.insert({
+    required String bookId,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       position = Value(position);
+  static Insertable<PlayQueueRow> custom({
+    Expression<String>? bookId,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlayQueueEntriesCompanion copyWith({
+    Value<String>? bookId,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return PlayQueueEntriesCompanion(
+      bookId: bookId ?? this.bookId,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlayQueueEntriesCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$LibraryDatabase extends GeneratedDatabase {
   _$LibraryDatabase(QueryExecutor e) : super(e);
   $LibraryDatabaseManager get managers => $LibraryDatabaseManager(this);
@@ -7938,6 +8160,9 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
   late final $RecentSearchesTable recentSearches = $RecentSearchesTable(this);
   late final $DownloadsTable downloads = $DownloadsTable(this);
   late final $DownloadFilesTable downloadFiles = $DownloadFilesTable(this);
+  late final $PlayQueueEntriesTable playQueueEntries = $PlayQueueEntriesTable(
+    this,
+  );
   late final Index itemsParentOrder = Index(
     'items_parent_order',
     'CREATE INDEX items_parent_order ON items (parent_id, sort_order)',
@@ -8009,6 +8234,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     recentSearches,
     downloads,
     downloadFiles,
+    playQueueEntries,
     itemsParentOrder,
     itemsTitleNormalized,
     itemsContentHash,
@@ -8094,6 +8320,13 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('download_files', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('play_queue', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -8313,6 +8546,27 @@ final class $$ItemsTableReferences
     ).filter((f) => f.targetBookId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_downloadsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PlayQueueEntriesTable, List<PlayQueueRow>>
+  _playQueueEntriesRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.playQueueEntries,
+        aliasName: 'items__id__play_queue__book_id',
+      );
+
+  $$PlayQueueEntriesTableProcessedTableManager get playQueueEntriesRefs {
+    final manager = $$PlayQueueEntriesTableTableManager(
+      $_db,
+      $_db.playQueueEntries,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _playQueueEntriesRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -8603,6 +8857,31 @@ class $$ItemsTableFilterComposer
           }) => $$DownloadsTableFilterComposer(
             $db: $db,
             $table: $db.downloads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> playQueueEntriesRefs(
+    Expression<bool> Function($$PlayQueueEntriesTableFilterComposer f) f,
+  ) {
+    final $$PlayQueueEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playQueueEntries,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlayQueueEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.playQueueEntries,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8982,6 +9261,31 @@ class $$ItemsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> playQueueEntriesRefs<T extends Object>(
+    Expression<T> Function($$PlayQueueEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$PlayQueueEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.playQueueEntries,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PlayQueueEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.playQueueEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ItemsTableTableManager
@@ -9007,6 +9311,7 @@ class $$ItemsTableTableManager
             bool textReadingPositionsRefs,
             bool textCorrectionPointsRefs,
             bool downloadsRefs,
+            bool playQueueEntriesRefs,
           })
         > {
   $$ItemsTableTableManager(_$LibraryDatabase db, $ItemsTable table)
@@ -9103,6 +9408,7 @@ class $$ItemsTableTableManager
                 textReadingPositionsRefs = false,
                 textCorrectionPointsRefs = false,
                 downloadsRefs = false,
+                playQueueEntriesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -9115,6 +9421,7 @@ class $$ItemsTableTableManager
                     if (textReadingPositionsRefs) db.textReadingPositions,
                     if (textCorrectionPointsRefs) db.textCorrectionPoints,
                     if (downloadsRefs) db.downloads,
+                    if (playQueueEntriesRefs) db.playQueueEntries,
                   ],
                   addJoins:
                       <
@@ -9308,6 +9615,26 @@ class $$ItemsTableTableManager
                           referencedColumn: 'target_book_id',
                           typedResults: items,
                         ),
+                      if (playQueueEntriesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          PlayQueueRow,
+                          $PlayQueueEntriesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._playQueueEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).playQueueEntriesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9338,6 +9665,7 @@ typedef $$ItemsTableProcessedTableManager =
         bool textReadingPositionsRefs,
         bool textCorrectionPointsRefs,
         bool downloadsRefs,
+        bool playQueueEntriesRefs,
       })
     >;
 typedef $$BookPartsTableCreateCompanionBuilder = BookPartsCompanion Function({
@@ -14028,6 +14356,275 @@ typedef $$DownloadFilesTableProcessedTableManager =
       DownloadFileRow,
       PrefetchHooks Function({bool entryId})
     >;
+typedef $$PlayQueueEntriesTableCreateCompanionBuilder =
+    PlayQueueEntriesCompanion Function({
+      required String bookId,
+      required int position,
+      Value<int> rowid,
+    });
+typedef $$PlayQueueEntriesTableUpdateCompanionBuilder =
+    PlayQueueEntriesCompanion Function({
+      Value<String> bookId,
+      Value<int> position,
+      Value<int> rowid,
+    });
+
+final class $$PlayQueueEntriesTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $PlayQueueEntriesTable,
+          PlayQueueRow
+        > {
+  $$PlayQueueEntriesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('play_queue__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PlayQueueEntriesTableFilterComposer
+    extends Composer<_$LibraryDatabase, $PlayQueueEntriesTable> {
+  $$PlayQueueEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlayQueueEntriesTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $PlayQueueEntriesTable> {
+  $$PlayQueueEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlayQueueEntriesTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $PlayQueueEntriesTable> {
+  $$PlayQueueEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PlayQueueEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $PlayQueueEntriesTable,
+          PlayQueueRow,
+          $$PlayQueueEntriesTableFilterComposer,
+          $$PlayQueueEntriesTableOrderingComposer,
+          $$PlayQueueEntriesTableAnnotationComposer,
+          $$PlayQueueEntriesTableCreateCompanionBuilder,
+          $$PlayQueueEntriesTableUpdateCompanionBuilder,
+          (PlayQueueRow, $$PlayQueueEntriesTableReferences),
+          PlayQueueRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$PlayQueueEntriesTableTableManager(
+    _$LibraryDatabase db,
+    $PlayQueueEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlayQueueEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlayQueueEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlayQueueEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlayQueueEntriesCompanion(
+                bookId: bookId,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => PlayQueueEntriesCompanion.insert(
+                bookId: bookId,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlayQueueEntriesTable, PlayQueueRow>(table),
+                  $$PlayQueueEntriesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$PlayQueueEntriesTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$PlayQueueEntriesTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PlayQueueEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $PlayQueueEntriesTable,
+      PlayQueueRow,
+      $$PlayQueueEntriesTableFilterComposer,
+      $$PlayQueueEntriesTableOrderingComposer,
+      $$PlayQueueEntriesTableAnnotationComposer,
+      $$PlayQueueEntriesTableCreateCompanionBuilder,
+      $$PlayQueueEntriesTableUpdateCompanionBuilder,
+      (PlayQueueRow, $$PlayQueueEntriesTableReferences),
+      PlayQueueRow,
+      PrefetchHooks Function({bool bookId})
+    >;
 
 class $LibraryDatabaseManager {
   final _$LibraryDatabase _db;
@@ -14060,4 +14657,6 @@ class $LibraryDatabaseManager {
       $$DownloadsTableTableManager(_db, _db.downloads);
   $$DownloadFilesTableTableManager get downloadFiles =>
       $$DownloadFilesTableTableManager(_db, _db.downloadFiles);
+  $$PlayQueueEntriesTableTableManager get playQueueEntries =>
+      $$PlayQueueEntriesTableTableManager(_db, _db.playQueueEntries);
 }

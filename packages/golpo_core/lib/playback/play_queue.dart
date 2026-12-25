@@ -3,13 +3,24 @@ library;
 
 import 'dart:async';
 
+import 'play_queue_store.dart';
+
 /// An ordered list of book ids the engine plays, head first, when a book ends
 /// and auto-play is on; it takes precedence over the folder's next book.
 ///
-/// Held in memory only: the spec asks for add, reorder and clear, and names no
-/// persistence, so a queue does not survive an app restart (judgement call of
-/// task PLY-110). A book appears at most once; adding it again moves nothing.
+/// Kept across restarts when given a [PlayQueueStore] (owner decision of
+/// 2026-12-25, task PLY-315): [restore] loads it at start and every change
+/// (add, move, remove, clear, take) is saved, one transaction per change, in
+/// order. With no store it lives in memory only. A book appears at most once;
+/// adding it again moves nothing.
 final class PlayQueue {
+  /// Creates a queue; [store] keeps it across restarts (none: memory only).
+  PlayQueue({this._store});
+
+  final PlayQueueStore? _store;
+  Future<void> _saving = Future.value();
+  bool _restored = false;
+
   final List<String> _ids = [];
   final _changes = StreamController<List<String>>.broadcast(sync: true);
 
@@ -24,6 +35,33 @@ final class PlayQueue {
 
   /// Emits the new [ids] after every change.
   Stream<List<String>> get changes => _changes.stream;
+
+  /// Loads the stored queue (call once at start). Entries added before the
+  /// call stay, after the stored ones, and are saved with them; nothing is
+  /// saved until it has succeeded. When the store cannot be read the queue
+  /// stays in memory for this run and the stored one is left alone.
+  Future<void> restore() async {
+    final store = _store;
+    if (store == null) return;
+    final List<String> stored;
+    try {
+      stored = await store.load();
+    } on Object {
+      return; // unreadable: this run keeps the queue in memory only
+    }
+    _restored = true;
+    final merged = {...stored, ..._ids}.toList();
+    final changed = merged.length != stored.length;
+    _ids
+      ..clear()
+      ..addAll(merged);
+    if (merged.isNotEmpty) _changes.add(ids);
+    if (changed) _persist();
+  }
+
+  /// Completes when every change so far is saved (never throws: a failed save
+  /// leaves the stored queue as it was and the next change saves again).
+  Future<void> get saved => _saving;
 
   /// Appends [bookId]; a no-op when it is already queued.
   void add(String bookId) {
@@ -67,5 +105,17 @@ final class PlayQueue {
 
   void _notify() {
     if (!_changes.isClosed) _changes.add(ids);
+    _persist();
+  }
+
+  void _persist() {
+    final store = _store;
+    // Before the restore a change is held back: saving it would overwrite the
+    // stored queue the restore is about to read.
+    if (store == null || !_restored) return;
+    final snapshot = ids;
+    _saving = _saving
+        .then((_) => store.save(snapshot))
+        .catchError((Object _) {});
   }
 }

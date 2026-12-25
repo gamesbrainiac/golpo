@@ -461,6 +461,26 @@ class RecentSearches extends Table {
   Set<Column<Object>> get primaryKey => {foldKey};
 }
 
+/// The play queue (add-playback task 3.15), kept across restarts on the
+/// device and in no backup (the exporter writes only its registered sections).
+/// One row per queued book; [position] is the 0-based order, head first, and
+/// is unique so the order is never ambiguous.
+@DataClassName('PlayQueueRow')
+class PlayQueueEntries extends Table {
+  @override
+  String get tableName => 'play_queue';
+
+  /// The queued book; deleting the book removes the row.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// The place in the queue, from 0 (the head).
+  IntColumn get position => integer().unique()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId};
+}
+
 /// What a download entry brings in (add-search-and-downloads design D8).
 enum DownloadKind {
   /// An audiobook; handed to the library at completion.

@@ -177,7 +177,7 @@ The system SHALL, when the user resumes after a pause, rewind by an amount that 
 - **THEN** playback starts at 0:00
 
 ### Requirement: Queue and auto-play next
-The system SHALL maintain a play queue and, when a book ends and auto-play is on, SHALL start the next queued book or else the next book in the same folder in the folder's display order. Users SHALL be able to add a book to the queue, reorder and clear it.
+The system SHALL maintain a play queue and, when a book ends and auto-play is on, SHALL start the next queued book or else the next book in the same folder in the folder's display order. Users SHALL be able to add a book to the queue, reorder and clear it. The queue SHALL be kept across app restarts on the device, with entries for books that no longer exist dropped, and SHALL NOT be part of backups.
 
 #### Scenario: Next book in the folder
 - **GIVEN** a folder with books 1 to 3, auto-play on and book 1 reaching its end
@@ -203,6 +203,16 @@ The system SHALL maintain a play queue and, when a book ends and auto-play is on
 - **GIVEN** the finished book is the last in its folder and the queue is empty
 - **WHEN** it finishes
 - **THEN** playback stops
+
+#### Scenario: Queue kept across a restart
+- **GIVEN** books "A", "B" and "C" are queued in that order and "B" is moved to the front
+- **WHEN** the app is restarted
+- **THEN** the queue holds "B", "A" and "C" in that order
+
+#### Scenario: Deleted book dropped from the restored queue
+- **GIVEN** books "A", "B" and "C" are queued and book "B" is deleted from the library
+- **WHEN** the app is restarted
+- **THEN** the queue holds "A" and "C" in that order
 
 ### Requirement: End of book
 The system SHALL, when playback reaches the end of the last chapter, stop, mark the book finished, and keep the position at the end until the user restarts or seeks.

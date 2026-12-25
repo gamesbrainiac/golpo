@@ -123,7 +123,13 @@ final playbackEngineProvider = FutureProvider<PlaybackEngine>((ref) async {
   final source = await ref.watch(bookSourceProvider.future);
   final settings = await ref.watch(playbackSettingsStoreProvider.future);
   final bookmarks = await ref.watch(bookmarkServiceProvider.future);
+  // The queue is kept across restarts in the library database (PLY-315).
+  final queue = PlayQueue(
+    store: DriftPlayQueueStore(await ref.watch(libraryDatabaseProvider.future)),
+  );
+  await queue.restore();
   final engine = PlaybackEngine(
+    queue: queue,
     bookmarks: bookmarks,
     backend: ref.watch(audioBackendProvider),
     store: store,

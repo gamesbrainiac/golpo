@@ -9,6 +9,7 @@ import 'package:golpo_core/library/db/migrations/m0004_acquisition_attempts.dart
 import 'package:golpo_core/library/db/migrations/m0005_companion_texts.dart';
 import 'package:golpo_core/library/db/migrations/m0006_recent_searches.dart';
 import 'package:golpo_core/library/db/migrations/m0007_downloads.dart';
+import 'package:golpo_core/library/db/migrations/m0008_play_queue.dart';
 import 'package:golpo_core/library_db_io.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
@@ -72,7 +73,7 @@ void main() {
       File(v0FixturePath).copySync(path);
       final before = hashOf(path);
       final migrations = LibraryMigrations(
-        targetVersion: 7,
+        targetVersion: 8,
         steps: [
           v0ToV1Step,
           m0002LinkedFiles,
@@ -81,6 +82,7 @@ void main() {
           m0005CompanionTexts,
           m0006RecentSearches,
           m0007Downloads,
+          m0008PlayQueue,
         ],
       );
 
@@ -90,9 +92,9 @@ void main() {
       final opened = outcome as LibraryOpened;
       expect(
         (opened.fromVersion, opened.toVersion, opened.migrated),
-        (0, 7, true),
+        (0, 8, true),
       );
-      expect(userVersionOf(path), 7);
+      expect(userVersionOf(path), 8);
       // The pre-migration copy is the untouched fixture.
       expect(hashOf(LibraryDbFiles.backup(path)), before);
       expect(File(LibraryDbFiles.marker(path)).existsSync(), isFalse);
@@ -741,7 +743,7 @@ void main() {
     test('queries fail with the outcome when it cannot open', () async {
       await createV1(path);
       final raw = sqlite3.open(path);
-      raw.execute('PRAGMA user_version = 8');
+      raw.execute('PRAGMA user_version = 9');
       raw.close();
       final db = openLibraryDatabase(path, executor: NativeDatabase.new);
       try {
@@ -758,7 +760,7 @@ void main() {
       } finally {
         await db.close();
       }
-      expect(userVersionOf(path), 8);
+      expect(userVersionOf(path), 9);
     });
   });
 

@@ -372,6 +372,37 @@ void main() {
     });
   });
 
+  group('the play queue stays out of backups (PLY-315)', () {
+    test('an export holds no queue, and an import leaves the device queue '
+        'as it is', () async {
+      await seed(a);
+      await DriftPlayQueueStore(a.db).save(['book-2', 'book-1']);
+
+      final backup = await a.export();
+      final zip = readZip(backup);
+      for (final entry in zip.values) {
+        expect(entry.name, isNot(contains('queue')), reason: entry.name);
+        expect(entry.text, isNot(contains('play_queue')), reason: entry.name);
+      }
+      expect(
+        zip.keys.where((k) => k.startsWith('sections/')).toList()..sort(),
+        [
+          'sections/library.json',
+          'sections/progress.json',
+          'sections/settings.json',
+        ],
+      );
+
+      await seed(b);
+      await DriftPlayQueueStore(b.db).save(['book-1']);
+      await b.import(backup, BackupImportMode.merge);
+      expect(await DriftPlayQueueStore(b.db).load(), ['book-1']);
+      // The backup format did not change.
+      final manifest = jsonDecode(zip['manifest.json']!.text) as Map;
+      expect(manifest['formatVersion'], 1);
+    });
+  });
+
   group('round trip', () {
     test('replace on the same device restores everything as it was', () async {
       await seed(a);

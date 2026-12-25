@@ -2,6 +2,7 @@
 /// `end-of-book.feature`.
 library;
 
+import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:test/test.dart';
 
@@ -48,6 +49,41 @@ void _expectStarted(PlaybackWorld world, String id) {
   expect(world.backend.status.isSounding, isTrue);
 }
 
+/// The persisted queue of a restart scenario: one library database that
+/// outlives the "app" (a [PlayQueue] over it).
+final class _Persisted {
+  final db = LibraryDatabase(NativeDatabase.memory());
+  late PlayQueue queue = PlayQueue(store: DriftPlayQueueStore(db));
+  late final repo = DriftLibraryRepository(db);
+
+  Future<void> book(String id) async {
+    await repo.createBook(
+      NewBook(
+        id: id,
+        title: id,
+        contentHash: 'hash-$id',
+        files: [
+          NewBookFile(relativePath: '$id.mp3', sizeBytes: 1, durationMs: 1000),
+        ],
+      ),
+    );
+  }
+}
+
+_Persisted _persisted(ScenarioContext ctx) =>
+    (ctx.state['persistedQueue'] ??= _Persisted()) as _Persisted;
+
+/// The restart of a persisted queue, found by the shared "the app is
+/// restarted" step: the queue is dropped and a new one restores from the
+/// database.
+Future<void> _restartQueue(ScenarioContext ctx) async {
+  final p = _persisted(ctx);
+  await p.queue.saved;
+  await p.queue.dispose();
+  p.queue = PlayQueue(store: DriftPlayQueueStore(p.db));
+  await p.queue.restore();
+}
+
 /// Registers the queue, auto-play and end-of-book steps.
 void registerPlaybackQueueSteps(StepRegistry registry) {
   registry
@@ -86,6 +122,46 @@ void registerPlaybackQueueSteps(StepRegistry registry) {
     ..given('the finished book is the last in its folder', (ctx, args) {
       _folder(_w(ctx), ['first', 'last']);
       _w(ctx).currentId = 'last';
+    })
+    ..given(
+      'books {string}, {string} and {string} are queued in that order and '
+      '{string} is moved to the front',
+      (ctx, args) async {
+        final p = _persisted(ctx);
+        ctx.state['restartQueue'] = () => _restartQueue(ctx);
+        await p.queue.restore();
+        for (final a in args.take(3)) {
+          await p.book(a! as String);
+          p.queue.add(a as String);
+        }
+        final from = p.queue.ids.indexOf(args[3]! as String);
+        p.queue.move(from, 0);
+        await p.queue.saved;
+      },
+    )
+    ..given(
+      'books {string}, {string} and {string} are queued and book {string} is '
+      'deleted from the library',
+      (ctx, args) async {
+        final p = _persisted(ctx);
+        ctx.state['restartQueue'] = () => _restartQueue(ctx);
+        await p.queue.restore();
+        for (final a in args.take(3)) {
+          await p.book(a! as String);
+          p.queue.add(a as String);
+        }
+        await p.queue.saved;
+        await p.repo.delete(args[3]! as String);
+      },
+    )
+    ..then('the queue holds {string}, {string} and {string} in that order', (
+      ctx,
+      args,
+    ) {
+      expect(_persisted(ctx).queue.ids, [for (final a in args) a! as String]);
+    })
+    ..then('the queue holds {string} and {string} in that order', (ctx, args) {
+      expect(_persisted(ctx).queue.ids, [for (final a in args) a! as String]);
     })
     ..given('the queue is empty', (ctx, args) {
       expect(_w(ctx).queue.isEmpty, isTrue);

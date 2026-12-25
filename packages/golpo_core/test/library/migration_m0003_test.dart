@@ -146,7 +146,7 @@ void main() {
         features: features(),
       ).prepare(path);
       final opened = outcome as LibraryOpened;
-      expect((opened.fromVersion, opened.toVersion), (2, 7));
+      expect((opened.fromVersion, opened.toVersion), (2, 8));
 
       final db = sqlite3.open(path);
       try {

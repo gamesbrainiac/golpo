@@ -86,9 +86,9 @@ void main() {
     final opened = outcome as LibraryOpened;
     expect(
       (opened.fromVersion, opened.toVersion, opened.migrated),
-      (6, 7, true),
+      (6, 8, true),
     );
-    expect(userVersionOf(path), 7);
+    expect(userVersionOf(path), 8);
 
     final db = sqlite3.open(path);
     try {

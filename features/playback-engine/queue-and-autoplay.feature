@@ -33,3 +33,13 @@ Feature: Queue and auto-play next
     And the queue is empty
     When the current book finishes
     Then playback stops
+
+  Scenario: Queue kept across a restart
+    Given books "A", "B" and "C" are queued in that order and "B" is moved to the front
+    When the app is restarted
+    Then the queue holds "B", "A" and "C" in that order
+
+  Scenario: Deleted book dropped from the restored queue
+    Given books "A", "B" and "C" are queued and book "B" is deleted from the library
+    When the app is restarted
+    Then the queue holds "A" and "C" in that order

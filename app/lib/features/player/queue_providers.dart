@@ -13,8 +13,8 @@ const queueAddedKey = ValueKey('queue-added');
 /// The title shown for a queued book the library no longer has.
 const unknownQueuedBookText = 'Unknown book';
 
-/// The queued book ids, head first, live. The queue is the engine's in-memory
-/// [PlayQueue] (it is not persisted: see its documentation).
+/// The queued book ids, head first, live. The queue is the engine's
+/// [PlayQueue], restored from and saved to the library database.
 final playQueueProvider = StreamProvider<List<String>>((ref) async* {
   final engine = await ref.watch(playbackEngineProvider.future);
   yield engine.queue.ids;
