@@ -1019,6 +1019,9 @@ void main() {
         'startSignIn',
         'startDownload',
         'cancelPreparing',
+        // SRD-344: follow the queue; neither touches an approval.
+        'downloadWithdrawn',
+        'downloadFinished',
         'refreshAccount',
         'tapPrimaryAction',
         'cancelConfirmation',

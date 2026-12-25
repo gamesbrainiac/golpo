@@ -79,9 +79,8 @@ final class AudiobookHandoffHandler implements HandoffHandler {
     required AddCompletedDownload addCompletedDownload,
     HandoffDelay? delay,
     LibraryCommitted? onLibraryCommitted,
-    BookCoverFiller? fillCover,
+    this._fillCover,
   }) : _add = addCompletedDownload,
-       _fillCover = fillCover,
        _delay = delay ?? Future<void>.delayed,
        _committed = onLibraryCommitted;
 
