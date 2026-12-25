@@ -17277,3 +17277,12 @@ Log:
 - 2026-12-25T11:39:50Z srd-343: device checklist and staleness test; gate green
 - 2026-12-25T11:39:50Z srd-343: done
 
+### LIB-233 Keep the watched-folder address out of backups, run the export free-space check, and test that each schema version has its snapshot
+status: backlog
+depends: LIB-115
+group: add-library
+updated: 2026-12-25T13:15:26Z
+
+Log:
+- 2026-12-25T13:15:26Z lead: added by lead
+
