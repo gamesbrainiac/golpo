@@ -154,7 +154,7 @@ The fixture holds a third item with a negative position. The plugin leaves it ou
 The sample service never has more than a few entries. A service with many entries needs a bound. This sample keeps the oldest 1000 entries after `since`, as the section on the entry-point contract asks:
 
 ```ts typecheck manifest=../examples/progress-sync/manifest.json
-import type { ProgressEntry } from '@golpo/plugin-sdk';
+import type { ProgressEntry } from '@golpoaudio/plugin-sdk';
 
 const MAX_ENTRIES = 1000;
 

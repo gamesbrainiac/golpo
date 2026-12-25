@@ -16,7 +16,7 @@ import { availabilityOf, ownedIds, query, signedIn } from './availability.js';
 import { STORE_ORIGIN } from './keys.js';
 import { marketplace, quality } from './settings.js';
 import { throwOnFault, unusable } from './status.js';
-import type { AcquireMethod, BookDetails, Chapter, Series } from '@golpo/plugin-sdk';
+import type { AcquireMethod, BookDetails, Chapter, Series } from '@golpoaudio/plugin-sdk';
 
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;

@@ -139,6 +139,6 @@ npm run sign:dev                            # builds, signs and packs with the d
 scratch copy, so the committed `manifest.json` keeps its empty bundle hash.
 
 The SDK is linked with a relative `file:` path (`../../packages/plugin_sdk`), so the project has no absolute
-paths. `tsconfig.json` maps `@golpo/plugin-sdk` to the same SDK directory for editors.
+paths. `tsconfig.json` maps `@golpoaudio/plugin-sdk` to the same SDK directory for editors.
 
 The copy the app ships is produced by `make bundle-plugins` (`tools/bundle-plugins.sh`, REF-209): it builds in a scratch copy, signs with the TEST ONLY first-party key (the only key the app seeds as first-party today; `docs/first-party-key.md`), verifies, and writes `app/assets/plugins/org.golpo.librivox.golpo` plus `index.json`, both committed. `tools/bundle-plugins.sh --check` (run by `make check`) fails when they are stale after a source change: run `make bundle-plugins` and commit. Release packages come from the owner-started workflow (task 2.11).

@@ -7,10 +7,10 @@
     "moduleResolution": "Bundler",
     "skipLibCheck": true,
     "paths": {
-      "@golpo/plugin-sdk": ["../../packages/plugin_sdk"],
-      "@golpo/plugin-sdk/plugin": ["../../packages/plugin_sdk/types/index.d.ts"],
-      "@golpo/plugin-sdk/host": ["../../packages/plugin_sdk/types/host.d.ts"],
-      "@golpo/plugin-sdk/entry-points": ["../../packages/plugin_sdk/types/entry-points.d.ts"]
+      "@golpoaudio/plugin-sdk": ["../../packages/plugin_sdk"],
+      "@golpoaudio/plugin-sdk/plugin": ["../../packages/plugin_sdk/types/index.d.ts"],
+      "@golpoaudio/plugin-sdk/host": ["../../packages/plugin_sdk/types/host.d.ts"],
+      "@golpoaudio/plugin-sdk/entry-points": ["../../packages/plugin_sdk/types/entry-points.d.ts"]
     }
   },
   "include": ["src"]

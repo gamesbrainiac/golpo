@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type HarnessEngine, MockHost, parseFixtureFile } from '@golpo/plugin-sdk';
+import { bundlePlugin, type HarnessEngine, MockHost, parseFixtureFile } from '@golpoaudio/plugin-sdk';
 import { similarity, textConfidence } from '../src/text.js';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');

@@ -4,7 +4,7 @@ import { readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { bundlePlugin } from '@golpo/plugin-sdk';
+import { bundlePlugin } from '@golpoaudio/plugin-sdk';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MAX_BUNDLE_BYTES = 2_300_000;

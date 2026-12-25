@@ -11,7 +11,7 @@ import type {
   SearchPage,
   TextDownloadDescriptor,
   TextItem,
-} from '@golpo/plugin-sdk';
+} from '@golpoaudio/plugin-sdk';
 
 const ok: BookItem = { id: 'a', title: 'T', authors: [], availability: 'owned' };
 

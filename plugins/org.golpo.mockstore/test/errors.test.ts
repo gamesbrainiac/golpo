@@ -12,7 +12,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type Fixture, type HarnessEngine, HostCallRejection, MockClock, MockHost, parseFixtureFile, PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type Fixture, type HarnessEngine, HostCallRejection, MockClock, MockHost, parseFixtureFile, PluginFault } from '@golpoaudio/plugin-sdk';
 import { STORAGE_KEYS } from '../src/keys.js';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');

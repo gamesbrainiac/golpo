@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { type HarnessEngine, MockClock, MockHost, PluginFault, bundlePlugin, parseConformanceConfig, runConformance } from '@golpo/plugin-sdk';
+import { type HarnessEngine, MockClock, MockHost, PluginFault, bundlePlugin, parseConformanceConfig, runConformance } from '@golpoaudio/plugin-sdk';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = JSON.parse(readFileSync(join(DIR, 'manifest.json'), 'utf8')) as { permissions: { network: string[] } };

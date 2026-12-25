@@ -73,7 +73,7 @@ const EXPECTATION_WORDS = ['input', 'output', 'error'];
  * the SDK, a `definePlugin` call, the `host` object and exports.
  */
 const PLUGIN_CODE: readonly { readonly pattern: RegExp; readonly what: string }[] = [
-  { pattern: /@golpo\/plugin-sdk/, what: 'an import of the SDK' },
+  { pattern: /@golpoaudio\/plugin-sdk/, what: 'an import of the SDK' },
   { pattern: /\bdefinePlugin\b/, what: 'definePlugin' },
   { pattern: /\bhost\s*\.\s*[A-Za-z]/, what: 'the host object' },
   { pattern: /^\s*export\s/m, what: 'an export' },

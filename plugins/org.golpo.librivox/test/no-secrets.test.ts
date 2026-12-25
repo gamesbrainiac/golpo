@@ -26,7 +26,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type Fixture, HarnessEngine, type HarnessLogEntry, MockClock, MockHost, parseFixtureFile, PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type Fixture, HarnessEngine, type HarnessLogEntry, MockClock, MockHost, parseFixtureFile, PluginFault } from '@golpoaudio/plugin-sdk';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEBRID = join(DIR, 'fixtures/debrid');

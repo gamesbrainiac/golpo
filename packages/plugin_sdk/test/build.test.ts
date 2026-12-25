@@ -183,9 +183,9 @@ describe('bundle shape', () => {
     expect(() => load(read(clash, 'plugin.js'))).toThrow(/replace an existing global/);
   });
 
-  it('provides the real definePlugin from @golpo/plugin-sdk without pulling in the SDK itself', async () => {
+  it('provides the real definePlugin from @golpoaudio/plugin-sdk without pulling in the SDK itself', async () => {
     const dir = project({
-      'src/index.ts': `import { definePlugin } from '@golpo/plugin-sdk';\nexport default definePlugin({ apiVersion: '1.0', capabilities: ['search'] }, { async search() { return 7; }, async getDetails() { return 8; } });\n`,
+      'src/index.ts': `import { definePlugin } from '@golpoaudio/plugin-sdk';\nexport default definePlugin({ apiVersion: '1.0', capabilities: ['search'] }, { async search() { return 7; }, async getDetails() { return 8; } });\n`,
     });
     await mustBuild(dir);
     const text = read(dir, 'plugin.js').toString('utf8');
@@ -199,7 +199,7 @@ describe('bundle shape', () => {
 
   it('takes definePlugin from the /plugin subpath too, as the same module', async () => {
     const dir = project({
-      'src/index.ts': `import { definePlugin } from '@golpo/plugin-sdk';\nimport { definePlugin as again } from '@golpo/plugin-sdk/plugin';\nexport default again({ apiVersion: '1.0', capabilities: ['source'] }, { async getDownload() { return { same: definePlugin === again }; } });\n`,
+      'src/index.ts': `import { definePlugin } from '@golpoaudio/plugin-sdk';\nimport { definePlugin as again } from '@golpoaudio/plugin-sdk/plugin';\nexport default again({ apiVersion: '1.0', capabilities: ['source'] }, { async getDownload() { return { same: definePlugin === again }; } });\n`,
     });
     await mustBuild(dir);
     await expect((load(read(dir, 'plugin.js').toString('utf8'))['getDownload'] as () => Promise<unknown>)()).resolves.toEqual({ same: true });
@@ -216,7 +216,7 @@ describe('bundle shape', () => {
       [`definePlugin({ async search() {} })`, /apiVersion must be a string/],
     ];
     for (const [index, [call, message]] of cases.entries()) {
-      const dir = project({ 'src/index.ts': `import { definePlugin } from '@golpo/plugin-sdk';\nexport default ${call};\n` }, baseManifest, `declaration-${index}`);
+      const dir = project({ 'src/index.ts': `import { definePlugin } from '@golpoaudio/plugin-sdk';\nexport default ${call};\n` }, baseManifest, `declaration-${index}`);
       await mustBuild(dir);
       expect(() => load(read(dir, 'plugin.js').toString('utf8'))).toThrow(message);
     }

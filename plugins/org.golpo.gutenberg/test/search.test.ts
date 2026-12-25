@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type HarnessEngine, MockHost } from '@golpo/plugin-sdk';
+import { bundlePlugin, type HarnessEngine, MockHost } from '@golpoaudio/plugin-sdk';
 import { budgetOf } from '../../../packages/plugin_sdk/test/support/performance-budget.mjs';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');

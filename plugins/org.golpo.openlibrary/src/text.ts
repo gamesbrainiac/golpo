@@ -1,7 +1,7 @@
 // Title and author lookup of the Open Library plugin (REF-304): the search request, the deterministic confidence
 // (design D7), the ordering and the 10-candidate cap. Candidate fields beyond id, title and authors are in fields.ts (REF-305);
 // requests, errors and the cache go through the client (REF-306).
-import type { MetadataCandidate, MetadataQuery } from '@golpo/plugin-sdk/entry-points';
+import type { MetadataCandidate, MetadataQuery } from '@golpoaudio/plugin-sdk/entry-points';
 import { Client } from './client.js';
 import { searchDocFields } from './fields.js';
 

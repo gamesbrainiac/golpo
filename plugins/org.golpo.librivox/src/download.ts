@@ -10,8 +10,8 @@
 // a recording with any file of unknown (absent, zero or unparseable) size is `not-entitled` the same way (owner
 // decision of 2026-12-15). The archive offers MD5 and SHA-1 only, so `sha256` is omitted, and there is never a
 // content key.
-import type { DownloadDescriptor, DownloadFile } from '@golpo/plugin-sdk/contracts';
-import type { ItemId } from '@golpo/plugin-sdk/entry-points';
+import type { DownloadDescriptor, DownloadFile } from '@golpoaudio/plugin-sdk/contracts';
+import type { ItemId } from '@golpoaudio/plugin-sdk/entry-points';
 import { identifierOf, NOT_FINISHED } from './records.js';
 import { chaptersOf, isObject, type Json, notFound, orderedSections, readRecord } from './details.js';
 import { Client } from './client.js';

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type Fixture, type HarnessEngine, MockHost, type MockLogEntry, parseFixtureFile, PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type Fixture, type HarnessEngine, MockHost, type MockLogEntry, parseFixtureFile, PluginFault } from '@golpoaudio/plugin-sdk';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = join(DIR, 'fixtures');

@@ -10,6 +10,6 @@
     "sign": "golpo-plugin sign ."
   },
   "devDependencies": {
-    "@golpo/plugin-sdk": "^0.1.0"
+    "@golpoaudio/plugin-sdk": "^0.1.0"
   }
 }

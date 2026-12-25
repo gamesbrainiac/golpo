@@ -1,7 +1,7 @@
 // Test-only plugin entry (DBR-407): the real entry points, except that the TorBox route uses the DELIBERATELY LEAKING
 // provider of test/support/leaky-provider.ts, for the negative controls of test/no-secrets.test.ts.
 // Keep the declaration equal to src/index.ts.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import { getDetails } from '../../src/details.js';
 import { makeGetDownload } from '../../src/download.js';
 import { search } from '../../src/search.js';

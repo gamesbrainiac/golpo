@@ -2,7 +2,7 @@
 // describes this function to authors).
 //
 // This module is part of every plugin bundle: `golpo-plugin build` substitutes it for the specifier
-// `@golpo/plugin-sdk` (and `@golpo/plugin-sdk/plugin`), so it must stay small and use nothing but the
+// `@golpoaudio/plugin-sdk` (and `@golpoaudio/plugin-sdk/plugin`), so it must stay small and use nothing but the
 // JavaScript the sandbox has: no `node:` import, no `process`, no `Buffer`, and no import of another
 // module of the SDK. Everything Node-side that relates to a declaration (comparing it with the
 // manifest) is in `check-declaration.ts`.

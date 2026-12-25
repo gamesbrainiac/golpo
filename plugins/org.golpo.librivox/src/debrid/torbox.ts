@@ -5,7 +5,7 @@
 // with `token=<key>` in the query. Every request goes to `api.torbox.app`; the route's context refuses the key anywhere
 // else. Nothing here logs, caches or puts a URL, a body, an account detail or the key into an error message: every
 // message below is a fixed phrase.
-import type { FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
+import type { FetchResponse, JsonValue } from '@golpoaudio/plugin-sdk/host';
 import { type DebridProvider, type PreparingStage, PROVIDER_LABEL, type ProviderContext, type ProviderFactory, type ProviderFile, type Torrent, type TransferStatus } from './provider.js';
 import { logAnswer } from './diagnostics.js';
 import { base64ToBytes } from './torrent.js';

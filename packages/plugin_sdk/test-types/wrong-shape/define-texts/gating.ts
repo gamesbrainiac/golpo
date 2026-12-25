@@ -1,5 +1,5 @@
 // Gating of the `texts` capability.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 // Entry points without declaring `texts`: the message names the capability.
 export const undeclared = definePlugin(

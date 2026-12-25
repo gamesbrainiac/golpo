@@ -128,7 +128,7 @@ describe('golpo-plugin init', () => {
     const dir = join(tempRoot(), 'portable');
     expect(run(['init', dir, '--id', 'org.example.portable'], capture())).toBe(0);
     const pkg = JSON.parse(readText(dir, 'package.json')) as { scripts: Record<string, string>; devDependencies: Record<string, string> };
-    expect(Object.keys(pkg.devDependencies)).toEqual(['@golpo/plugin-sdk']);
+    expect(Object.keys(pkg.devDependencies)).toEqual(['@golpoaudio/plugin-sdk']);
     expect(pkg.scripts['build']).toBe('golpo-plugin build');
     for (const rel of ['package.json', 'tsconfig.json']) {
       expect(readText(dir, rel)).not.toMatch(/(^|["'\s])(\/|[A-Za-z]:\\)[^"'\s]*(plugin_sdk|node)/);

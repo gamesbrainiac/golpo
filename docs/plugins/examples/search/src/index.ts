@@ -1,6 +1,6 @@
 // The worked example of the search guide: a search plugin for a sample store. It makes one request per call.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { BookDetails, BookItem, SearchPage } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { BookDetails, BookItem, SearchPage } from '@golpoaudio/plugin-sdk';
 
 const BASE_URL = 'https://books.example.org';
 

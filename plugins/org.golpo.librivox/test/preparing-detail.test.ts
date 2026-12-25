@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type Fixture, HarnessEngine, MockHost, parseFixtureFile, PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type Fixture, HarnessEngine, MockHost, parseFixtureFile, PluginFault } from '@golpoaudio/plugin-sdk';
 import { PROVIDER_LABEL, type ProviderId } from '../src/debrid/provider.js';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');

@@ -35,7 +35,7 @@ import { STORAGE_KEYS, STORE_ORIGIN } from './keys.js';
 import { marketplace } from './settings.js';
 import { throwOnFault, unusable } from './status.js';
 import { authorisedFetch } from './tokens.js';
-import type { AcquireResult } from '@golpo/plugin-sdk';
+import type { AcquireResult } from '@golpoaudio/plugin-sdk';
 
 /** The store's Idempotency-Key format (tools/mock-store README, Purchases). The host's token is 22 base64url characters. */
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9._~-]{16,128}$/;

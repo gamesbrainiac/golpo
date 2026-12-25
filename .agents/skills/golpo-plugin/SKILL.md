@@ -1,6 +1,6 @@
 ---
 name: golpo-plugin
-description: Use when creating, changing, testing, signing, packaging or debugging a Golpo plugin (a project with a manifest.json for the Golpo audiobook app, built with the golpo-plugin command of @golpo/plugin-sdk). Covers scaffolding, the manifest and its permissions, entry points, the sandbox, secrets and credit spending, tests with the harness, conformance, signing with a test key and installing in the open edition.
+description: Use when creating, changing, testing, signing, packaging or debugging a Golpo plugin (a project with a manifest.json for the Golpo audiobook app, built with the golpo-plugin command of @golpoaudio/plugin-sdk). Covers scaffolding, the manifest and its permissions, entry points, the sandbox, secrets and credit spending, tests with the harness, conformance, signing with a test key and installing in the open edition.
 ---
 
 # Writing a Golpo plugin
@@ -29,7 +29,7 @@ golpo-plugin init my-plugin --id org.example.myplugin --name "My Plugin"
 cd my-plugin
 ```
 
-Then, in the project, `npm install` puts `@golpo/plugin-sdk` in `node_modules` (needed for editor types; every command below also works from the SDK's `bin`). `npm run validate`, `build`, `test`, `pack` and `sign` are scripts for the commands below. Start from this project and change it; do not write a manifest from nothing. Guide: `guides/getting-started.md`.
+Then, in the project, `npm install` puts `@golpoaudio/plugin-sdk` in `node_modules` (needed for editor types; every command below also works from the SDK's `bin`). `npm run validate`, `build`, `test`, `pack` and `sign` are scripts for the commands below. Start from this project and change it; do not write a manifest from nothing. Guide: `guides/getting-started.md`.
 
 ## 3. The manifest
 
@@ -85,7 +85,7 @@ The harness runs the bundle in the app's own engine with the app's limits and ho
 
 - `fixtures/*.json` (format 1) hold recorded answers to `host.fetch`. Every request the plugin makes needs one, or the call fails with `no-fixture`. Write them by hand or scrub them: no real tokens, cookies, passwords or account data; use obviously fake values.
 - `conformance.json` names the sample queries and ids the suite uses.
-- Write your own tests with `bundlePlugin` and `MockHost` from `@golpo/plugin-sdk` (examples: `docs/plugins/examples/*/test`, `plugins/org.golpo.librivox/test` in the repository). Test the cases conformance cannot reach: errors, paging end, secrets absent from logs.
+- Write your own tests with `bundlePlugin` and `MockHost` from `@golpoaudio/plugin-sdk` (examples: `docs/plugins/examples/*/test`, `plugins/org.golpo.librivox/test` in the repository). Test the cases conformance cannot reach: errors, paging end, secrets absent from logs.
 - Example plugins to copy from: `org.golpo.librivox` (search and source), `org.golpo.gutenberg` (texts), `org.golpo.openlibrary` (metadata), `org.golpo.mockstore` (account, credits, protected downloads). In the repository they are under `plugins/`.
 
 ## 9. Check, conformance, package, sign

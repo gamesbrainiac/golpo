@@ -1,7 +1,7 @@
 // Gutenberg file URLs and the identifying User-Agent (design D13, task 4.9). Pure: no request, no storage.
 // The patterns were observed by hand and are recorded in FILE-HOSTS.md; every file is on www.gutenberg.org
 // (the /ebooks/ form redirects to /cache/epub/ on the same host).
-import type { TextDownloadFile, TextFormat } from '@golpo/plugin-sdk/contracts';
+import type { TextDownloadFile, TextFormat } from '@golpoaudio/plugin-sdk/contracts';
 
 /** The plugin version in the User-Agent. Keep equal to `version` in manifest.json (a test checks it). */
 export const PLUGIN_VERSION = '0.1.0';

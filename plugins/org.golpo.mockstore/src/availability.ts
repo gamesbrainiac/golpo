@@ -5,7 +5,7 @@
 import { STORAGE_KEYS, STORE_ORIGIN } from './keys.js';
 import { throwOnFault, unusable } from './status.js';
 import { authorisedFetch } from './tokens.js';
-import type { Availability } from '@golpo/plugin-sdk';
+import type { Availability } from '@golpoaudio/plugin-sdk';
 
 /** The library is read page by page until it ends; this bounds the requests of one call. */
 const MAX_LIBRARY_PAGES = 10;

@@ -10,7 +10,7 @@
 // - No fallback: nothing in this file ever returns an archive.org file URL.
 // - The key is held by the provider object only. A message of a thrown error is checked for the key before it leaves.
 // - Sizes are archive.org's, never the provider's; a provider copy that lacks a file or disagrees on size is an error.
-import type { FetchOptions, FetchResponse, JsonValue, PreparingDetail } from '@golpo/plugin-sdk/host';
+import type { FetchOptions, FetchResponse, JsonValue, PreparingDetail } from '@golpoaudio/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
 import { isListedHost } from '../hosts.js';
 import { logFailure, offerOf, shortName, wholePercent, cleanWord } from './diagnostics.js';

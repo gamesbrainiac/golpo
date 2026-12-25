@@ -1,7 +1,7 @@
 // Test-only plugin entry (DBR-406): `getDownload` takes a JSON command and runs ONE provider operation of the real
 // Premiumize provider through the host's fetch, so a test can drive each method on the fixtures. Keep the declaration
 // equal to src/index.ts.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import { getDetails } from '../../src/details.js';
 import { premiumizeFactory } from '../../src/debrid/premiumize.js';
 import type { ProviderContext } from '../../src/debrid/provider.js';

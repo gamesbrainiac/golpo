@@ -2,8 +2,8 @@
 // the description is plain text that ends with the public-domain attribution line. `sizeBytes` is left out on
 // purpose: the total size is known only from the archive's file metadata, which `getDownload` reads (REF-207), and a
 // size must never be invented. Its sizes are per file there.
-import type { BookDetails, Chapter } from '@golpo/plugin-sdk/contracts';
-import type { ItemId } from '@golpo/plugin-sdk/entry-points';
+import type { BookDetails, Chapter } from '@golpoaudio/plugin-sdk/contracts';
+import type { ItemId } from '@golpoaudio/plugin-sdk/entry-points';
 import { type Answer, Client } from './client.js';
 import { isUnfinished, NOT_FINISHED, toItem } from './records.js';
 import { clip, plainParagraphs, plainText } from './text.js';

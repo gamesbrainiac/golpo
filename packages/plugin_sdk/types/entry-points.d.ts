@@ -7,7 +7,7 @@
 //
 // How a plugin is written:
 //
-//     import { definePlugin } from '@golpo/plugin-sdk';
+//     import { definePlugin } from '@golpoaudio/plugin-sdk';
 //
 //     export default definePlugin(
 //       {

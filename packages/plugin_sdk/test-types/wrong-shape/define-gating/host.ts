@@ -1,5 +1,5 @@
 // The host object follows the declaration: this plugin has no network, secure storage or account grant.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.0', capabilities: ['search'] },

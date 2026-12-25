@@ -1,6 +1,6 @@
 // The shape the Project Gutenberg plugin has (TXT-402): capability `texts` alone, no search or source, both
 // entry points with annotated results, the exported helper types, and the errors a plugin throws.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 import type {
   ItemId,
   PageToken,
@@ -10,7 +10,7 @@ import type {
   TextItem,
   TextSearchPage,
   TextSearchQuery,
-} from '@golpo/plugin-sdk';
+} from '@golpoaudio/plugin-sdk';
 
 const FORMATS: readonly TextFormat[] = ['epub', 'mobi', 'txt'];
 

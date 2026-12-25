@@ -1,6 +1,6 @@
 // ISBN handling for the Open Library lookup (REF-303): checksum validation of ISBN-10 and ISBN-13, and the
 // edition lookup by ISBN.
-import type { MetadataCandidate, MetadataQuery } from '@golpo/plugin-sdk/entry-points';
+import type { MetadataCandidate, MetadataQuery } from '@golpoaudio/plugin-sdk/entry-points';
 import { Client } from './client.js';
 import { editionFields } from './fields.js';
 

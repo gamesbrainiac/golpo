@@ -17,7 +17,7 @@ The check compares each command's output with the block under it, line by line. 
 
 ## 1. Install the SDK
 
-The SDK is not published to a package registry yet. You install it from a package file that you build from the repository. When it is published, you will run `npm install --save-dev @golpo/plugin-sdk` instead, and nothing else in this tutorial changes.
+The SDK is not published to a package registry yet. You install it from a package file that you build from the repository. When it is published, you will run `npm install --save-dev @golpoaudio/plugin-sdk` instead, and nothing else in this tutorial changes.
 
 Build the package file in the repository, in `packages/plugin_sdk/`, and copy it to your working folder:
 
@@ -26,14 +26,14 @@ npm run build
 npm pack
 ```
 
-`npm pack` writes `golpo-plugin-sdk-0.1.0.tgz`. The tutorial check does this for you: it puts the file in the working folder before the first step. The commands below expect the file in the folder where you run them.
+`npm pack` writes `golpoaudio-plugin-sdk-0.1.0.tgz`. The tutorial check does this for you: it puts the file in the working folder before the first step. The commands below expect the file in the folder where you run them.
 
 The SDK has a command line tool, `golpo-plugin`. A project gets it from the SDK, which it lists as a dependency. Before a project exists, run the tool from the package file. This creates the project in step 2.
 
 ## 2. Create the project
 
 ```sh run
-npx --yes --package ./golpo-plugin-sdk-0.1.0.tgz golpo-plugin init books --id org.example.books --name "Example Books"
+npx --yes --package ./golpoaudio-plugin-sdk-0.1.0.tgz golpo-plugin init books --id org.example.books --name "Example Books"
 ```
 
 ```text output
@@ -52,7 +52,7 @@ created books (org.example.books, Example Books):
 
 Next, in that directory:
   cd books
-  npm install        # installs @golpo/plugin-sdk, which provides golpo-plugin
+  npm install        # installs @golpoaudio/plugin-sdk, which provides golpo-plugin
   npm run validate   # checks manifest.json
   npm run build      # bundles src/index.ts into plugin.js
   npm run test       # runs the conformance suite offline
@@ -62,7 +62,7 @@ Next, in that directory:
 
 ```sh run
 cd books
-npm install --save-dev ../golpo-plugin-sdk-0.1.0.tgz
+npm install --save-dev ../golpoaudio-plugin-sdk-0.1.0.tgz
 ```
 
 ```text output

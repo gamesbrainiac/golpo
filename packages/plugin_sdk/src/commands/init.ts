@@ -182,7 +182,7 @@ export function initCommand(args: readonly string[], { io, cwd }: CommandContext
     '',
     'Next, in that directory:',
     `  cd ${target}`,
-    '  npm install        # installs @golpo/plugin-sdk, which provides golpo-plugin',
+    '  npm install        # installs @golpoaudio/plugin-sdk, which provides golpo-plugin',
     '  npm run validate   # checks manifest.json',
     '  npm run build      # bundles src/index.ts into plugin.js',
     '  npm run test       # runs the conformance suite offline',

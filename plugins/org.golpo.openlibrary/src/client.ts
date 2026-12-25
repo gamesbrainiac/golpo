@@ -14,7 +14,7 @@
 // gets the cached answer of an identical lookup and `network` reason `offline` (from the host) otherwise. Entries
 // older than 24 hours are never served. Reading an entry marks it as recently used; when the cache is full the
 // least recently used entry goes first.
-import type { JsonValue } from '@golpo/plugin-sdk/host';
+import type { JsonValue } from '@golpoaudio/plugin-sdk/host';
 
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 export const MAX_REQUESTS_PER_CALL = 2;

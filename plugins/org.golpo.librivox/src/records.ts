@@ -1,7 +1,7 @@
 // Maps one LibriVox audiobook record to the host's search item. The catalogue is irregular (numbers as strings,
 // HTML in text, fields missing), so every field is read defensively and a record that cannot make an item
 // gives `undefined`: the caller drops it and keeps the rest.
-import type { BookItem } from '@golpo/plugin-sdk/contracts';
+import type { BookItem } from '@golpoaudio/plugin-sdk/contracts';
 import { clip, plainText } from './text.js';
 
 const MAX_TITLE = 300;

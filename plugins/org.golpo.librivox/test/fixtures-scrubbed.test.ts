@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadFixtureDir, parseFixtureFile } from '@golpo/plugin-sdk';
+import { loadFixtureDir, parseFixtureFile } from '@golpoaudio/plugin-sdk';
 import { checkFixtureDir, scrubProblems } from './support/fixture-scrub.mjs';
 
 const DEBRID = resolve(dirname(fileURLToPath(import.meta.url)), '../fixtures/debrid');

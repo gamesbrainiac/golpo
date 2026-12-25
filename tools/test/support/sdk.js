@@ -89,7 +89,7 @@ export function runHarness(world, entry, args = [{ query: 'harness' }, null], { 
 /** Name the SDK package is imported by in plugin sources. */
 export function sdkImportName() {
   const pkg = join(sdkDir, 'package.json');
-  return existsSync(pkg) ? JSON.parse(readFileSync(pkg, 'utf8')).name : '@golpo/plugin-sdk';
+  return existsSync(pkg) ? JSON.parse(readFileSync(pkg, 'utf8')).name : '@golpoaudio/plugin-sdk';
 }
 
 /** Split a command line into arguments, honouring single and double quotes. */

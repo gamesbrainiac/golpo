@@ -5,7 +5,7 @@
 // Never here: the key, a link, a request URL or an answer body in a message or a log entry; any cache across calls.
 // One provider object serves one `getDownload`, so `folder/list` (names, sizes and links in one answer) is read once
 // per transfer and shared by `files` and `links`.
-import type { FetchOptions, FetchResponse, JsonValue } from '@golpo/plugin-sdk/host';
+import type { FetchOptions, FetchResponse, JsonValue } from '@golpoaudio/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
 import { type DebridProvider, type PreparingStage, PROVIDER_LABEL, type ProviderContext, type ProviderFactory, type ProviderFile, type Torrent, type TransferStatus } from './provider.js';
 import { logAnswer } from './diagnostics.js';

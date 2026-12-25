@@ -1,5 +1,5 @@
 // The texts capability: text items have no availability, and a text download has no content key.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.0', capabilities: ['texts'], permissions: { network: ['texts.example.org'] } },

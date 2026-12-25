@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type Fixture, type HarnessEngine, loadFixtureDir, MockClock, MockHost, parseFixtureFile, type PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type Fixture, type HarnessEngine, loadFixtureDir, MockClock, MockHost, parseFixtureFile, type PluginFault } from '@golpoaudio/plugin-sdk';
 import { base64ToBytes, infoHashOf } from '../src/debrid/torrent.js';
 
 const DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');

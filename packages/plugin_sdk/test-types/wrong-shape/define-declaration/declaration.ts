@@ -1,4 +1,4 @@
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 const search = {
   async search() {

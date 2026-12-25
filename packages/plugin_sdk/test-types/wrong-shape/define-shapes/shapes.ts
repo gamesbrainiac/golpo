@@ -2,7 +2,7 @@
 // returned value is reported on the entry point's name, because the whole function is what mismatches
 // (annotate the return type, `Promise<SearchPage>`, to get it on the offending property and to catch a
 // misspelt extra key).
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 const declaration = {
   apiVersion: '1.0',

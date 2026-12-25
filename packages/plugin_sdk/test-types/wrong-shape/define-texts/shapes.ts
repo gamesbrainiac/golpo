@@ -1,6 +1,6 @@
 // Wrong shapes and wrong use of the `texts` entry points.
-import { definePlugin } from '@golpo/plugin-sdk';
-import type { BookItem, DownloadDescriptor, TextDownloadDescriptor, TextItem, TextSearchPage } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
+import type { BookItem, DownloadDescriptor, TextDownloadDescriptor, TextItem, TextSearchPage } from '@golpoaudio/plugin-sdk';
 
 const declaration = { apiVersion: '1.0', capabilities: ['texts'] } as const;
 const ok = {

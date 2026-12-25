@@ -1,5 +1,5 @@
 // secureStorage without a network permission and without the account capability.
-import { definePlugin } from '@golpo/plugin-sdk';
+import { definePlugin } from '@golpoaudio/plugin-sdk';
 
 export default definePlugin(
   { apiVersion: '1.0', capabilities: ['metadata'], permissions: { secureStorage: true, network: [] } },

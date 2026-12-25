@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { bundlePlugin, type HarnessEngine, HostCallRejection, MockHost, PluginFault } from '@golpo/plugin-sdk';
+import { bundlePlugin, type HarnessEngine, HostCallRejection, MockHost, PluginFault } from '@golpoaudio/plugin-sdk';
 import { STORAGE_KEYS } from '../src/keys.js';
 import { base64url, queryParam } from '../src/signin.js';
 

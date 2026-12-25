@@ -15,7 +15,7 @@ import type {
   TextDownloadDescriptor,
   TextFormat,
   TextSearchPage,
-} from '@golpo/plugin-sdk';
+} from '@golpoaudio/plugin-sdk';
 
 const API = 'https://api.example.org/v1';
 const USER_AGENT = 'GolpoConformance/1.0 (TEST ONLY; +https://example.org/contact)';
