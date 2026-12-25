@@ -612,6 +612,8 @@ agents:
   lib-313: { model: sonnet, role: builder }
   txt-323: { model: sonnet, role: builder }
   opn-110: { model: sonnet, role: builder }
+  opn-202: { model: sonnet, role: builder }
+  ref-415: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -2960,20 +2962,19 @@ Log:
 - 2026-12-10T03:50:54Z lib-312: done
 
 ### LIB-313 Implement multi-select mode with bulk move, bind, mark finished and delete, accessible announcements
-status: doing
+status: done
 agent: lib-313
-lease: 2026-12-25T03:19:15Z
 depends: LIB-305, LIB-306, LIB-310, LIB-312, LIB-317
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-25T02:34:15Z
+updated: 2026-12-25T03:00:49Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/library` passes (widget and semantics tests pass)
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/library` passes (widget and semantics tests pass)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T01:12:20Z lib-313: claimed
@@ -2981,6 +2982,10 @@ Log:
 - 2026-12-25T01:52:49Z lib-313: heartbeat
 - 2026-12-25T01:56:44Z lib-313: heartbeat
 - 2026-12-25T02:34:15Z lib-313: heartbeat
+- 2026-12-25T03:00:48Z lib-313: checked acceptance item 1
+- 2026-12-25T03:00:49Z lib-313: checked acceptance item 2
+- 2026-12-25T03:00:49Z lib-313: multi-select with bulk move, bind, mark finished, delete; gate green
+- 2026-12-25T03:00:49Z lib-313: done
 
 ### LIB-314 Build continue-listening card with a resume control that calls `BookLauncher` and fallback rules
 status: done
@@ -10988,17 +10993,24 @@ Log:
 - 2026-12-24T08:11:21Z ref-414: done
 
 ### REF-415 Add a release-build guardrail that fails when the release artefacts of either flavour contain the development CA, the Android debug network security config or the host-mapping code path
-status: backlog
+status: doing
+agent: ref-415
+lease: 2026-12-25T03:33:37Z
 depends: REF-414, OPN-103, OPN-104
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock store (`tools/mock-store/`)
+updated: 2026-12-25T02:48:37Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 4.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] make build-android-store && make build-android-open && tools/guardrails/no-dev-trust.sh passes for both and fails on a build with GOLPO_DEV_HOSTS set
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T02:48:36Z ref-415: claimed
+- 2026-12-25T02:48:37Z ref-415: heartbeat
 
 ### REF-416 Write `tools/mock-store/README.md` documenting endpoints, seed users, the scheme, fault switches and podman usage, plus a CI job that builds the image with podman and runs the service contract tests
 status: done
@@ -14688,17 +14700,24 @@ Log:
 - 2026-12-24T23:40:32Z opn-201: done
 
 ### OPN-202 Implement `tools/release/version.mjs` computing version name and version code from a tag and rejecting malformed tags and any code not greater than the highest code ever released including withdrawn versions (read from the `checksums/` ledger), used by both flavours with no per-ABI offset
-status: backlog
+status: doing
+agent: opn-202
+lease: 2026-12-25T03:33:36Z
 depends: OPN-201
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for android
+updated: 2026-12-25T02:48:36Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.2. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- version` passes for stable, rc, 0.x, malformed, decreasing and withdrawn-ledger cases
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T02:48:32Z opn-202: claimed
+- 2026-12-25T02:48:36Z opn-202: heartbeat
 
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: backlog
