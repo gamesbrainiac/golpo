@@ -13,7 +13,8 @@
 # GOLPO_GATE_SLOTS (default 2) full gates run at once; further ones wait their
 # turn, printing a line a minute, because four or five overlapping gates each
 # took twice as long as two. A slot is a lock directory holding the gate's pid;
-# a slot whose owner is gone is taken over. The queue applies to the default
+# a slot whose owner is gone is taken over. Waiters hold a ticket and a freed
+# slot goes to the longest waiter. The queue applies to the default
 # steps only, never on CI (CI set).
 #   GOLPO_GATE_PRIORITY=1  start at once without a slot (the lead gate)
 #   GOLPO_GATE_QUEUE=0     never queue; =1 queue even with GOLPO_CHECK_STEPS set (tests)
@@ -31,17 +32,40 @@ gate_slot=""
 # shellcheck disable=SC2329 # invoked through the EXIT trap set in acquire_gate_slot
 release_gate_slot() {
   if [[ -n "$gate_slot" ]]; then rm -rf "$gate_slot"; fi
+  if [[ -n "${gate_ticket:-}" ]]; then rm -f "$gate_ticket"; fi
   gate_slot=""
+}
+gate_ticket=""
+# True when an earlier waiter that is still alive is ahead of this gate, so a
+# freed slot goes to whoever has waited longest (first come, first served).
+earlier_waiter_exists() {
+  local t tp
+  for t in "$1"/*; do
+    [[ -e "$t" ]] || continue
+    [[ "$t" == "$gate_ticket" ]] && return 1
+    tp="${t##*-}"
+    if kill -0 "$tp" 2>/dev/null; then return 0; fi
+    rm -f "$t"
+  done
+  return 1
 }
 acquire_gate_slot() {
   local slots="${GOLPO_GATE_SLOTS:-2}" dir="${GOLPO_GATE_QUEUE_DIR:-/tmp}" waited=0 i slot pid
+  local tickets="$dir/golpo-gate-queue"
+  mkdir -p "$tickets"
+  # Tickets sort by arrival time (seconds, then nanoseconds where available), then pid.
+  gate_ticket="$tickets/$(date +%s)-$(printf '%010d' "$(( $(date +%N 2>/dev/null | tr -dc 0-9 | cut -c1-9 | sed 's/^0*//;s/^$/0/') ))")-$$"
+  : > "$gate_ticket"
+  trap release_gate_slot EXIT
   while :; do
-    for ((i = 1; i <= slots; i++)); do
+    if earlier_waiter_exists "$tickets"; then slots_to_try=0; else slots_to_try=$slots; fi
+    for ((i = 1; i <= slots_to_try; i++)); do
       slot="$dir/golpo-gate-slot-$i.lock"
       if mkdir "$slot" 2>/dev/null; then
         echo "$$" > "$slot/pid"
         gate_slot="$slot"
-        trap release_gate_slot EXIT
+        rm -f "$gate_ticket"
+        gate_ticket=""
         if ((waited > 0)); then echo "gate queue: started after waiting ${waited}s"; fi
         return 0
       fi
