@@ -17220,16 +17220,17 @@ Log:
 - 2026-12-25T11:35:28Z txt-132: done
 
 ### SRD-343 Write docs/downloads-device-checklist.md with every device-only downloads check, including the notification and the Android 15 time limit
-status: doing
+status: done
 agent: srd-343
-lease: 2026-12-25T11:57:48Z
 depends: SRD-327
 group: add-search-and-downloads
-updated: 2026-12-25T11:12:48Z
+updated: 2026-12-25T11:39:50Z
 
 Log:
 - 2026-12-25T10:37:09Z lead: added by lead
 - 2026-12-25T10:37:42Z srd-343: claimed
 - 2026-12-25T10:38:23Z srd-343: heartbeat
 - 2026-12-25T11:12:48Z srd-343: heartbeat
+- 2026-12-25T11:39:50Z srd-343: device checklist and staleness test; gate green
+- 2026-12-25T11:39:50Z srd-343: done
 
