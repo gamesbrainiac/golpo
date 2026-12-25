@@ -180,8 +180,19 @@ function runWidget() {
   }
   const app = join(REPO, 'app');
   const excluded = CONTAINER ? 'wip || owner-run || host' : 'wip || owner-run';
-  const r = toolchain('flutter', ['test', '--reporter', 'json', '--exclude-tags', excluded, 'test/bdd'], app);
-  const events = (r.stdout || '').split('\n').flatMap((l) => {
+  // Through the test-run watchdog (FND-717): live compact progress in the gate log (this run used to be
+  // silent for minutes, longer than CI's no-output limit allows) and the stuck tests named after 5
+  // minutes without a test event. The watchdog writes the reporter events to a file for the parse below.
+  const eventsFile = join(tmp, 'widget.ndjson');
+  const script = `source "${join(REPO, 'tools/lib/toolchain.sh')}"; cd "$1"; shift; flutter_cmd "$@"`;
+  const r = spawnSync(
+    process.execPath,
+    [join(REPO, 'tools/test-watch/watch.mjs'), '--label', 'bdd widget', '--json-out', eventsFile, '--',
+      'bash', '-c', script, 'bash', app, 'test', '--reporter', 'json', '--exclude-tags', excluded, 'test/bdd'],
+    { encoding: 'utf8', stdio: ['ignore', 'inherit', 'pipe'], maxBuffer: 256 * 1024 * 1024 },
+  );
+  r.stdout = existsSync(eventsFile) ? readFileSync(eventsFile, 'utf8') : '';
+  const events = r.stdout.split('\n').flatMap((l) => {
     try {
       return [JSON.parse(l)];
     } catch {
@@ -272,10 +283,17 @@ function runTooling() {
     ? process.env.GOLPO_BDD_TOOLING_IMPORT.split(',')
     : [join(toolsDir, 'test/support/**/*.js'), join(toolsDir, 'test/steps/**/*.js')];
   imports.push(join(toolsDir, 'bdd/tooling-skip.js')); // skips deferred scenarios before any step runs
-  const args = ['--config', config, '--tags', '@tooling', '--format', `message:${messages}`];
+  // The heartbeat formatter prints a short progress line on stdout about every 30 s (FND-717): this run
+  // used to be silent for minutes, longer than CI's no-output limit allows.
+  const args = ['--config', config, '--tags', '@tooling', '--format', `message:${messages}`, '--format', './bdd/heartbeat-formatter.cjs'];
   for (const i of imports) args.push('--import', i);
   args.push(...featureFiles(join(ROOT, 'features')));
-  const r = spawnSync(join(toolsDir, 'node_modules/.bin/cucumber-js'), args, { cwd: toolsDir, encoding: 'utf8' });
+  const r = spawnSync(join(toolsDir, 'node_modules/.bin/cucumber-js'), args, {
+    cwd: toolsDir,
+    encoding: 'utf8',
+    stdio: ['ignore', 'inherit', 'pipe'],
+  });
+  r.stdout = '';
   if (!existsSync(messages)) return { error: `tooling suite did not produce results (exit ${r.status})\n${tail(r.stdout + r.stderr)}`, results: [] };
 
   const docs = new Map();

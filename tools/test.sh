@@ -12,7 +12,20 @@ cd "$REPO_ROOT"
 
 status=0
 
-if dart_cmd test packages/golpo_core; then
+# Every dart/flutter test run below goes through the watchdog (bootstrap-foundation 7.17, FND-717):
+# the JSON reporter, filtered to compact output (failures, prints, a progress line about every 30 s
+# naming the oldest running test). After 5 minutes without a test event (GOLPO_TEST_IDLE_LIMIT
+# seconds) it prints every test still running with its file, kills the process group it started
+# and the block fails. tools/test-watch/watch.mjs; its tests run near the end of this script.
+watched() {
+  local label="$1"
+  shift
+  # shellcheck disable=SC2016 # $1 and $@ expand in the inner bash, not here
+  node "$REPO_ROOT/tools/test-watch/watch.mjs" --label "$label" -- \
+    bash -c 'source "$1/tools/lib/toolchain.sh"; shift; "$@"' bash "$REPO_ROOT" "$@"
+}
+
+if watched golpo_core dart_cmd test --reporter json packages/golpo_core; then
   echo "golpo_core (dart test): PASS"
 else
   echo "golpo_core (dart test): FAIL"
@@ -20,7 +33,7 @@ else
 fi
 
 for package in golpo_bdd golpo_plugin_host; do
-  if dart_cmd test "packages/$package"; then
+  if watched "$package" dart_cmd test --reporter json "packages/$package"; then
     echo "$package (dart test): PASS"
   else
     echo "$package (dart test): FAIL"
@@ -32,7 +45,7 @@ done
 # define on. `dart test` has no -D option, so the define goes to the VM and
 # the tests are compiled from source in this isolate (--compiler=source).
 if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
-  dart_cmd -DGOLPO_STORE_SAFE=true test --compiler=source test/install/safe_mode_test.dart); then
+  watched "safe mode" dart_cmd -DGOLPO_STORE_SAFE=true test --reporter json --compiler=source test/install/safe_mode_test.dart); then
   echo "golpo_plugin_host safe mode (GOLPO_STORE_SAFE=true): PASS"
 else
   echo "golpo_plugin_host safe mode (GOLPO_STORE_SAFE=true): FAIL"
@@ -47,7 +60,7 @@ fi
 # only the development build `make build-android-dev`
 # (tools/android/build-dev.sh) sets this define; no store or release target.
 if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
-  dart_cmd -DGOLPO_DEV_HOSTS=true test --compiler=source \
+  watched "development hosts" dart_cmd -DGOLPO_DEV_HOSTS=true test --reporter json --compiler=source \
     test/dev/dev_hosts_test.dart \
     test/dev/dev_package_fetch_test.dart \
     test/install/package_fetch_test.dart \
@@ -65,7 +78,7 @@ fi
 # start maps' development names and the sign-in web view choice); the app
 # suite below runs them without it.
 if (cd "$REPO_ROOT/app" &&
-  flutter_cmd test --dart-define=GOLPO_DEV_HOSTS=true \
+  watched "app development hosts" flutter_cmd test --reporter json --dart-define=GOLPO_DEV_HOSTS=true \
     test/platform/downloads/android_dev_hosts_test.dart \
     test/platform/downloads/ios_dev_hosts_test.dart \
     test/features/plugins/sign_in/dev_presenter_test.dart); then
@@ -79,7 +92,7 @@ fi
 # no-request test again under the store defines; the app suite below runs it
 # as the open edition.
 if (cd "$REPO_ROOT/app" &&
-  flutter_cmd test --dart-define=GOLPO_FLAVOUR=store \
+  watched "app store update check" flutter_cmd test --reporter json --dart-define=GOLPO_FLAVOUR=store \
     --dart-define=GOLPO_STORE_SAFE=true \
     test/features/updates/update_checker_store_build_test.dart); then
   echo "app store edition update check (GOLPO_FLAVOUR=store): PASS"
@@ -92,15 +105,15 @@ fi
 # store defines on; no request may go to the open channel (the releases repository, its API, raw
 # and Pages addresses, release-asset hosts). Without the defines the journeys are skipped there.
 if (cd "$REPO_ROOT/app" &&
-  flutter_cmd test --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true \
-    test/flavour/no_releases_requests_test.dart); then
+  watched "app store requests" flutter_cmd test --reporter json --dart-define=GOLPO_FLAVOUR=store \
+    --dart-define=GOLPO_STORE_SAFE=true test/flavour/no_releases_requests_test.dart); then
   echo "app store edition requests (GOLPO_FLAVOUR=store): PASS"
 else
   echo "app store edition requests (GOLPO_FLAVOUR=store): FAIL"
   status=1
 fi
 
-if (cd "$REPO_ROOT/app" && flutter_cmd test); then
+if (cd "$REPO_ROOT/app" && watched app flutter_cmd test --reporter json); then
   echo "app (flutter test): PASS"
 else
   echo "app (flutter test): FAIL"
@@ -337,6 +350,14 @@ if sh "$REPO_ROOT/tools/ci/test/toolchain_test.sh"; then
   echo "ci toolchain script: PASS"
 else
   echo "ci toolchain script: FAIL"
+  status=1
+fi
+
+# Test-run watchdog (FND-717): a fake reporter that hangs is named and killed within its 1 s limit.
+if node --test "$REPO_ROOT/tools/test-watch/test/watch.test.mjs"; then
+  echo "test-run watchdog (node --test): PASS"
+else
+  echo "test-run watchdog (node --test): FAIL"
   status=1
 fi
 

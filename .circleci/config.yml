@@ -73,7 +73,10 @@ jobs:
 
       - run:
           name: make check
-          no_output_timeout: 30m
+          # Every test run in make check prints a progress line about every 30 s, and its watchdog
+          # (tools/test-watch/watch.mjs, FND-717) stops a run with no test event for 5 minutes and
+          # names the tests still running. 10 minutes is the backstop for anything else that hangs.
+          no_output_timeout: 10m
           command: |
             set -o pipefail
             mkdir -p /tmp/golpo-ci && chown golpo:golpo /tmp/golpo-ci

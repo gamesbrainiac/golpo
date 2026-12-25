@@ -54,6 +54,9 @@ test('installs the pinned toolchain and runs make check', () => {
   assert.match(code, /\bmake check\b/);
   const check = job.steps.find((s) => s.run?.name === 'make check');
   assert.ok(check?.run.no_output_timeout, 'the check step has a no_output_timeout');
+  // FND-717: the test watchdog stops a silent run after 5 minutes; CI's limit is the 10 minute backstop.
+  const m = /^(\d+)m$/.exec(String(check.run.no_output_timeout));
+  assert.ok(m && Number(m[1]) > 5 && Number(m[1]) <= 10, `check no_output_timeout ${check.run.no_output_timeout} is above the 5 minute watchdog and at most 10m`);
   assert.equal(job.environment?.GOLPO_IN_CONTAINER, '1');
 });
 
