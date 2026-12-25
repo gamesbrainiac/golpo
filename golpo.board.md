@@ -14713,25 +14713,28 @@ Log:
 - 2026-12-24T23:40:32Z opn-201: done
 
 ### OPN-202 Implement `tools/release/version.mjs` computing version name and version code from a tag and rejecting malformed tags and any code not greater than the highest code ever released including withdrawn versions (read from the `checksums/` ledger), used by both flavours with no per-ABI offset
-status: doing
+status: done
 agent: opn-202
-lease: 2026-12-25T04:05:54Z
 depends: OPN-201
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for android
-updated: 2026-12-25T03:20:54Z
+updated: 2026-12-25T03:52:00Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.2. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- version` passes for stable, rc, 0.x, malformed, decreasing and withdrawn-ledger cases
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- version` passes for stable, rc, 0.x, malformed, decreasing and withdrawn-ledger cases
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T02:48:32Z opn-202: claimed
 - 2026-12-25T02:48:36Z opn-202: heartbeat
 - 2026-12-25T03:20:54Z opn-202: heartbeat
+- 2026-12-25T03:51:59Z opn-202: checked acceptance item 1
+- 2026-12-25T03:51:59Z opn-202: checked acceptance item 2
+- 2026-12-25T03:51:59Z opn-202: version.mjs and tests done, commits c6a2df59 0767d90f
+- 2026-12-25T03:52:00Z opn-202: done
 
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: backlog
