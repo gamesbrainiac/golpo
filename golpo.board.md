@@ -17361,3 +17361,11 @@ Log:
 - 2026-12-25T14:11:08Z lib-233: backup exclusions, export free-space probe, schema snapshot test, docs
 - 2026-12-25T14:11:08Z lib-233: done
 
+### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-25T15:50:01Z
+
+Log:
+- 2026-12-25T15:50:01Z lead: added by lead
+
