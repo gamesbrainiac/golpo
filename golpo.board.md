@@ -14258,17 +14258,23 @@ Log:
 - 2026-12-25T17:36:35Z txt-325: done
 
 ### TXT-326 Turn every new @chapter-matching estimate step definition green and document the estimate, its limits and correction points in `docs/chapter-matching.md`
-status: backlog
+status: doing
+agent: txt-326
+lease: 2026-12-25T22:06:53Z
 depends: TXT-325
 group: add-companion-texts
 priority: low
 tags: model:sonnet, chapter matching
+updated: 2026-12-25T21:21:53Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 3.26. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @chapter-matching scenario green with no `@wip` tags left and the docs link check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T21:21:53Z txt-326: claimed
 
 ### TXT-401 Write `features/plugin-gutenberg/*.feature` mirroring every plugin-gutenberg spec scenario (tagged `@plugin-gutenberg`) with failing step definitions, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done

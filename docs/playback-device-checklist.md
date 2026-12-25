@@ -725,7 +725,7 @@ holds for that part.
 - Device: Tab (Android 16) and Android 13+ (notification permission granted).
 - Set up: "Sleep timer" notifications on (Settings). Book playing. Start a 6 minute timer.
 - Steps: Go to the home screen and wait until 5 minutes remain.
-- Expect: A countdown notification on the "Sleep timer" channel shows the time left with "Add 10 min" and "Turn off".
+- Expect: A countdown notification on the "Sleep timer" channel shows the time left with "Add 10 minutes" and "Turn off sleep timer".
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 #### Check 53. Scenario: Add 10 min from the background
@@ -733,7 +733,7 @@ holds for that part.
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and Android 13+.
 - Set up: Countdown notification showing, app in the background.
-- Steps: Tap "Add 10 min".
+- Steps: Tap "Add 10 minutes".
 - Expect: The timer gains 10 minutes, any fade is cancelled and the countdown updates without opening the app.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
@@ -742,7 +742,7 @@ holds for that part.
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and Android 13+.
 - Set up: Countdown notification showing and the screen locked.
-- Steps: Tap "Turn off" on the lock screen.
+- Steps: Tap "Turn off sleep timer" on the lock screen.
 - Expect: The timer is cancelled, the notification goes away and playback continues.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
