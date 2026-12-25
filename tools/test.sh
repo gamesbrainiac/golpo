@@ -433,4 +433,12 @@ else
   status=1
 fi
 
+# tasks.md parser (FND-602): fixtures and the repository's real files, no board needed.
+if node --test "$REPO_ROOT/tools/board/test/parse.test.mjs"; then
+  echo "board tasks.md parser (node --test): PASS"
+else
+  echo "board tasks.md parser (node --test): FAIL"
+  status=1
+fi
+
 exit "$status"

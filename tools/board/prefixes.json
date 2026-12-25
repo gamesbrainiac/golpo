@@ -1,0 +1,11 @@
+{
+  "FND": "bootstrap-foundation",
+  "LIB": "add-library",
+  "PLY": "add-playback",
+  "PLG": "add-plugin-runtime",
+  "SRD": "add-search-and-downloads",
+  "REF": "add-reference-plugins",
+  "TXT": "add-companion-texts",
+  "OPN": "add-open-distribution",
+  "DBR": "add-librivox-debrid"
+}
