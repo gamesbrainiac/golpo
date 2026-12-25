@@ -14,7 +14,7 @@ import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/settings/theme_mode_store.dart';
 import 'package:golpo/platform/storage_root.dart';
-import 'package:golpo_core/golpo_core.dart' show PlaybackEngine;
+import 'package:golpo_core/golpo_core.dart' show PlaybackEngine, SettingsStore;
 import 'package:golpo_core/playback/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -123,6 +123,13 @@ void main() {
           // and the backend (with the just_audio player and the audio
           // session it creates at its first load) only through the engine,
           // which never completes here.
+          // The theme follow (task LIB-118) opens the database right after the
+          // first frame; held back here so this test keeps showing that the
+          // Library's own open comes later still. `theme_adoption_test.dart`
+          // covers the follow and its order against the first frame.
+          themeSettingsProvider.overrideWith(
+            (ref) => Completer<SettingsStore>().future,
+          ),
           audioBackendProvider.overrideWith((ref) {
             events.add('audio-backend-created');
             return FakeAudioBackend(FakeClock());

@@ -71,6 +71,7 @@ export 'library/progress_store.dart';
 export 'library/relative_path.dart';
 export 'library/relocate/library_relocator.dart';
 export 'library/settings_store.dart';
+export 'library/theme_setting.dart';
 export 'library/storage/book_size_format.dart';
 export 'library/storage/library_storage_usage.dart';
 export 'library/storage_root.dart';

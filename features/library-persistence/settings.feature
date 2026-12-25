@@ -7,7 +7,6 @@ Feature: Settings survive restart and upgrade
     When the user changes the theme and relaunches
     Then the theme is retained
 
-  @wip @LIB-118
   Scenario: Theme chosen before this version
     Given the user chose the theme mode with the app shell setting before the settings store existed
     When the app first starts with the settings store

@@ -138,20 +138,28 @@ void registerLibraryPersistenceSteps(StepRegistry registry) {
   registry.define(
     'the user chose the theme mode with the app shell setting before the settings store existed',
     (ctx, args) {
-      throw UnimplementedError(
-        'the user chose the theme mode with the app shell setting before the settings store existed',
-      );
+      LibraryWorld.of(ctx).memo['legacyTheme'] = 'dark';
     },
   );
-  registry.define('the app first starts with the settings store', (ctx, args) {
-    throw UnimplementedError('the app first starts with the settings store');
+  registry.define('the app first starts with the settings store', (
+    ctx,
+    args,
+  ) async {
+    final w = LibraryWorld.of(ctx);
+    await adoptLegacyThemeMode(
+      DriftSettingsStore(w.db),
+      w.memo['legacyTheme'] as String?,
+    );
   });
   registry.define(
     'the same theme mode is kept and stored in the settings store',
-    (ctx, args) {
-      throw UnimplementedError(
-        'the same theme mode is kept and stored in the settings store',
-      );
+    (ctx, args) async {
+      final w = LibraryWorld.of(ctx);
+      try {
+        expect(await DriftSettingsStore(w.db).getString('theme_mode'), 'dark');
+      } finally {
+        await w.dispose();
+      }
     },
   );
   registry.define('the store contains a setting key the app does not know', (

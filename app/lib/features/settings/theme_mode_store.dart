@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Where the chosen [ThemeMode] is kept between launches.
+/// The first-frame cache of the chosen [ThemeMode].
 ///
-/// A small interface so the value can move to the library settings store when
-/// the database arrives, without touching the notifier or the screen.
+/// The settings store (`theme_mode` key) is the source of truth since add-library
+/// task 1.18; this small store only lets the first frame know the mode without
+/// opening the library database. `ThemeModeNotifier` is its one writer.
 abstract interface class ThemeModeStore {
   /// The stored mode, or null when nothing (or nothing recognisable) is
   /// stored.
