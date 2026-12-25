@@ -276,6 +276,14 @@ else
   status=1
 fi
 
+# AltStore source generator (OPN-304): in-process unit tests and command line.
+if node --test "$REPO_ROOT/tools/release/test/altstore.test.mjs"; then
+  echo "AltStore source generator (node --test): PASS"
+else
+  echo "AltStore source generator (node --test): FAIL"
+  status=1
+fi
+
 # Performance budgets use the one shared CI-allowance helper (static check).
 if node --test "$REPO_ROOT/tools/guardrails/test/performance-budget-usage.test.mjs"; then
   echo "performance budget usage (node --test): PASS"
