@@ -635,6 +635,7 @@ agents:
   opn-108: { model: sonnet, role: builder }
   srd-327: { model: opus, role: builder }
   txt-132: { model: sonnet, role: builder }
+  ply-209: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -3715,17 +3716,25 @@ Log:
 - 2026-12-10T03:02:52Z ply-208: done
 
 ### PLY-209 Document the background architecture and the manual device checklist in `docs/playback-device-checklist.md`
-status: backlog
+status: doing
+agent: ply-209
+lease: 2026-12-25T11:17:31Z
 depends: PLY-208
 group: add-playback
 priority: low
 tags: model:haiku, background playback
+updated: 2026-12-25T10:32:31Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 2.9. Model tier: haiku.
 
 Acceptance:
 - [ ] `make check` passes (file exists and each spec scenario that needs a device is listed)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T10:23:24Z ply-209: claimed
+- 2026-12-25T10:23:49Z ply-209: heartbeat
+- 2026-12-25T10:32:31Z ply-209: heartbeat
 
 ### PLY-210 Add Gherkin scenarios to `features/playback-background/` for the Android media notification, iOS lock-screen controls, tap-to-open, configured intervals and permission-denied behaviour, with failing steps, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: done
@@ -9595,25 +9604,28 @@ Log:
 - 2026-12-24T23:44:28Z srd-326: done
 
 ### SRD-327 Implement the Android ongoing queue-summary progress notification with Pause and Cancel actions, foreground service type `dataSync` and Android 14 timeout handling in `app/android/` and `app/lib/platform/downloads/`
-status: doing
+status: done
 agent: srd-327
-lease: 2026-12-25T10:45:47Z
 depends: SRD-326, SRD-316
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-25T10:00:47Z
+updated: 2026-12-25T10:32:31Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.27. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/downloads/android_progress_notification_test.dart` passes and `make build-android` succeeds
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/downloads/android_progress_notification_test.dart` passes and `make build-android` succeeds
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T09:37:51Z srd-327: claimed
 - 2026-12-25T10:00:42Z srd-327: claimed
 - 2026-12-25T10:00:47Z srd-327: heartbeat
+- 2026-12-25T10:32:22Z srd-327: Queue-summary notification, Pause/Resume/Cancel, dataSync time limit; gate 5 PASS; commits ac83f20e + merge 955dacd4
+- 2026-12-25T10:32:30Z srd-327: checked acceptance item 1
+- 2026-12-25T10:32:30Z srd-327: checked acceptance item 2
+- 2026-12-25T10:32:31Z srd-327: done
 
 ### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
 status: backlog
@@ -14609,12 +14621,12 @@ Log:
 ### OPN-108 Show the install source and update path in the open edition's About, with the Android installer package lookup and the iOS AltStore text
 status: doing
 agent: opn-108
-lease: 2026-12-25T10:34:54Z
+lease: 2026-12-25T11:08:44Z
 depends: OPN-107
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-25T09:49:54Z
+updated: 2026-12-25T10:23:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.8. Model tier: sonnet.
 
@@ -14625,6 +14637,7 @@ Acceptance:
 Log:
 - 2026-12-25T09:37:50Z opn-108: claimed
 - 2026-12-25T09:49:54Z opn-108: heartbeat
+- 2026-12-25T10:23:44Z opn-108: heartbeat
 
 ### OPN-109 Write the cross-flavour safety parity scenarios and run the sandbox, consent, unverified warning and spend confirmation scenarios against both flavours
 status: done
