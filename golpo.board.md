@@ -617,6 +617,8 @@ agents:
   opn-115: { model: sonnet, role: builder }
   opn-208: { model: opus, role: builder }
   fnd-210: { model: sonnet, role: builder }
+  opn-116: { model: sonnet, role: builder }
+  opn-118: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -14693,17 +14695,24 @@ Log:
 - 2026-12-25T04:24:49Z opn-115: done
 
 ### OPN-116 Add a store-flavour test recording outbound requests during the app journey tests and asserting none goes to the releases repository
-status: backlog
+status: doing
+agent: opn-116
+lease: 2026-12-25T05:17:08Z
 depends: OPN-102
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-25T04:32:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/flavour/no_releases_requests_test.dart --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-25T04:32:04Z opn-116: claimed
+- 2026-12-25T04:32:08Z opn-116: heartbeat
 
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
 status: backlog
@@ -16936,13 +16945,16 @@ Log:
 - 2026-12-24T20:05:10Z dbr-604: done
 
 ### OPN-118 Give the consent, trust and plugin-management safety tests a bundled-route version both editions share and add them to the flavour parity set
-status: backlog
+status: doing
+agent: opn-118
+lease: 2026-12-25T05:17:06Z
 depends: OPN-109
 group: add-open-distribution
-updated: 2026-12-25T04:31:06Z
+updated: 2026-12-25T04:32:06Z
 
 Log:
 - 2026-12-25T04:31:06Z lead: added by lead
+- 2026-12-25T04:32:06Z opn-118: claimed
 
 ### OPN-119 Add a flavour-parity job to CircleCI that runs make flavour-parity on every push
 status: backlog
