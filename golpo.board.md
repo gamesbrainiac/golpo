@@ -4471,25 +4471,28 @@ Log:
 - 2026-12-25T18:41:22Z ply-411: done
 
 ### PLY-412 Add accessibility labels for the countdown notification and its actions and the settings switch
-status: doing
+status: done
 agent: ply-412
-lease: 2026-12-25T21:14:34Z
 depends: PLY-410, PLY-411
 group: add-playback
 priority: low
 tags: model:haiku, sleep timer
-updated: 2026-12-25T20:29:34Z
+updated: 2026-12-25T20:58:58Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 4.12. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test --tags sleep-timer` passes (sleep timer accessibility scenarios go green)
-- [ ] `make check` passes
+- [x] `cd app && flutter test --tags sleep-timer` passes (sleep timer accessibility scenarios go green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T20:26:11Z ply-412: claimed
 - 2026-12-25T20:26:12Z ply-412: claimed
 - 2026-12-25T20:29:34Z ply-412: heartbeat
+- 2026-12-25T20:58:57Z ply-412: checked acceptance item 1
+- 2026-12-25T20:58:58Z ply-412: checked acceptance item 2
+- 2026-12-25T20:58:58Z ply-412: countdown, action and switch labels; gate green
+- 2026-12-25T20:58:58Z ply-412: done
 
 ### PLY-413 Build the sleep timer settings (fade-out switch, shake-to-extend switch, auto-activate window and duration) with labels and 44 pt targets
 status: done
@@ -15155,12 +15158,12 @@ Log:
 ### OPN-209 Build the update banner, About row, Download action choosing the device ABI asset, and the Settings switch that turns checks off, with no requests when off
 status: doing
 agent: opn-209
-lease: 2026-12-25T21:20:26Z
+lease: 2026-12-25T22:05:49Z
 depends: OPN-208, OPN-107
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-25T20:35:26Z
+updated: 2026-12-25T21:20:49Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.9. Model tier: sonnet.
 
@@ -15173,6 +15176,10 @@ Log:
 - 2026-12-25T20:30:35Z opn-209: heartbeat
 - 2026-12-25T20:33:34Z opn-209: heartbeat
 - 2026-12-25T20:35:26Z opn-209: heartbeat
+- 2026-12-25T20:55:58Z opn-209: heartbeat
+- 2026-12-25T21:04:17Z opn-209: heartbeat
+- 2026-12-25T21:12:34Z opn-209: heartbeat
+- 2026-12-25T21:20:49Z opn-209: heartbeat
 
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
 status: backlog
@@ -17499,12 +17506,11 @@ Log:
 - 2026-12-25T18:08:39Z lead: done
 
 ### DBR-702 Plugin contract, SDK and host: a preparing answer carries the provider label and progress, validated and redacted
-status: doing
+status: done
 agent: dbr-702
-lease: 2026-12-25T21:07:10Z
 depends: DBR-701
 group: add-librivox-debrid
-updated: 2026-12-25T20:22:10Z
+updated: 2026-12-25T20:50:55Z
 
 Log:
 - 2026-12-25T17:54:46Z lead: added by lead
@@ -17517,6 +17523,8 @@ Log:
 - 2026-12-25T19:46:14Z dbr-702: heartbeat
 - 2026-12-25T19:59:53Z dbr-702: heartbeat
 - 2026-12-25T20:22:10Z dbr-702: heartbeat
+- 2026-12-25T20:50:46Z dbr-702: host API 1.2 preparing detail, engine rebuilt, REF-733 not-found; gate 5 PASS
+- 2026-12-25T20:50:55Z dbr-702: done
 
 ### DBR-703 LibriVox plugin: report Premiumize and TorBox preparation progress and the provider name
 status: backlog
