@@ -10,6 +10,8 @@ Future<void> theBookScreenShows(WidgetTester tester, String param1) async {
   if (!world.downloadTapped && param1 == 'Preparing download') {
     await tapBookButton(tester, 'Download');
   }
-  await tester.pumpAndSettle(const Duration(milliseconds: 100));
+  // Bounded pumps: a preparing screen has a bar that never settles.
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
   expect(find.text(param1), findsOneWidget);
 }
