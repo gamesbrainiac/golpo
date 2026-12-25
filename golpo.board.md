@@ -17170,3 +17170,12 @@ Log:
 - 2026-12-25T09:07:59Z ref-732: 7.32 done: record-flag references and stale 1.0 comments removed
 - 2026-12-25T09:08:00Z ref-732: done
 
+### TXT-132 Make companion-text wording match the app: Unlinked texts location, size-limit unit, Text switch with a missing file, stale comments
+status: backlog
+depends: TXT-124
+group: add-companion-texts
+updated: 2026-12-25T10:20:24Z
+
+Log:
+- 2026-12-25T10:20:24Z lead: added by lead
+
