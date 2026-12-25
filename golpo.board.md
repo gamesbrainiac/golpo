@@ -17409,9 +17409,9 @@ Log:
 ### FND-718 Make the shared screen scaffold scroll in short windows (640x320 at 200 percent text) and drop the test exception for it
 status: doing
 agent: fnd-718
-lease: 2026-12-25T18:11:30Z
+lease: 2026-12-25T18:43:18Z
 group: bootstrap-foundation
-updated: 2026-12-25T17:26:30Z
+updated: 2026-12-25T17:58:18Z
 
 Log:
 - 2026-12-25T15:50:01Z lead: added by lead
@@ -17419,20 +17419,22 @@ Log:
 - 2026-12-25T15:59:22Z fnd-718: heartbeat
 - 2026-12-25T16:48:15Z fnd-718: heartbeat
 - 2026-12-25T17:26:30Z fnd-718: heartbeat
+- 2026-12-25T17:58:18Z fnd-718: heartbeat
 
 ### SRD-344 Book screen follows a cancelled download live; LibriVox downloads keep their cover
 status: doing
 agent: srd-344
-lease: 2026-12-25T18:18:36Z
+lease: 2026-12-25T18:43:07Z
 depends: SRD-341
 group: add-search-and-downloads
-updated: 2026-12-25T17:33:36Z
+updated: 2026-12-25T17:58:07Z
 
 Log:
 - 2026-12-25T16:47:45Z lead: added by lead
 - 2026-12-25T17:00:05Z srd-344: claimed
 - 2026-12-25T17:00:05Z srd-344: heartbeat
 - 2026-12-25T17:33:36Z srd-344: heartbeat
+- 2026-12-25T17:58:07Z srd-344: heartbeat
 
 ### REF-733 LibriVox: do not offer unfinished recordings for download, or say plainly why they fail
 status: done
