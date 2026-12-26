@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-305: { model: sonnet, role: builder }
   fnd-708: { model: sonnet, role: builder }
   opn-213: { model: sonnet, role: builder }
   ply-706: { model: sonnet, role: builder }
@@ -15985,17 +15986,23 @@ Log:
 - 2026-12-25T23:08:17Z opn-304: done
 
 ### OPN-305 Add source validation and consistency checks (schema validation, size equals asset size, URL resolves to an asset, IPA hash listed in `SHA256SUMS`) as `make release-check-source`
-status: backlog
+status: doing
+agent: opn-305
+lease: 2026-12-26T17:35:38Z
 depends: OPN-304, OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-26T16:50:38Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- source-check passes for a good source and fails for a size mismatch and a type error
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T16:50:38Z opn-305: claimed
 
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: backlog
@@ -18684,12 +18691,11 @@ Log:
 - 2026-12-26T15:09:15Z srd-347: done
 
 ### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
-status: doing
+status: done
 agent: plg-127
-lease: 2026-12-26T17:22:44Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T16:37:44Z
+updated: 2026-12-26T16:50:21Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
@@ -18703,6 +18709,8 @@ Log:
 - 2026-12-26T15:57:47Z plg-127: heartbeat
 - 2026-12-26T16:17:46Z plg-127: heartbeat
 - 2026-12-26T16:37:44Z plg-127: heartbeat
+- 2026-12-26T16:50:21Z plg-127: fuzz mutators no-op and say so on empty lists; seed passes; 10k + 15min runs clean; gate 5 PASS
+- 2026-12-26T16:50:21Z plg-127: done
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
 status: backlog
