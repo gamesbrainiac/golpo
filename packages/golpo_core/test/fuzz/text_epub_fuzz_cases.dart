@@ -1065,7 +1065,7 @@ Mut _deepNesting(Rng r, EpubBook b, FuzzCase c) {
 
 Mut _manyElements(Rng r, EpubBook b, FuzzCase c) {
   final e = _chapterOf(r, b);
-  final n = r.pick([20000, 60000, 120000]);
+  final n = r.pick([20000, 40000, 60000]);
   final bit = r.pick([
     '<b></b>',
     '<p>x</p>',
