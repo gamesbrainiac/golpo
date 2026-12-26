@@ -84,6 +84,7 @@
     "check:docs-prohibitions": "tsc -p tsconfig.build.json && node scripts/docs-check-prohibitions.mjs",
     "check:docs-coverage": "tsc -p tsconfig.build.json && node scripts/docs-check-coverage.mjs",
     "check:docs-lockstep": "tsc -p tsconfig.build.json && node scripts/docs-check-lockstep.mjs",
+    "check:docs-site": "tsc -p tsconfig.build.json && node scripts/docs-check-site.mjs",
     "check:docs-links": "tsc -p tsconfig.build.json && node scripts/docs-check-links.mjs",
     "check:docs-sync": "npm run check:docs-lockstep && npm run check:docs-links",
     "check:docs-external-links": "tsc -p tsconfig.build.json && node scripts/docs-check-external-links.mjs",

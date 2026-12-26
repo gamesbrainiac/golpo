@@ -7,13 +7,11 @@ targets: "1.2"
 
 These pages explain how to write, test, sign and publish a Golpo plugin with the plugin SDK in `packages/plugin_sdk/`.
 
-The pages are plain Markdown. Read them in the repository, or build them to static HTML with `npm run docs:build` in `packages/plugin_sdk/`.
+The pages are plain Markdown. Read them on the documentation site at `https://nafiulis.me/golpo/`, in the repository, or build them to static HTML with `npm run docs:build` in `packages/plugin_sdk/`.
 
 Every page targets host API 1.1. The `targets` field in each page's front matter names the API version the page documents.
 
 ## Pages
-
-The list below is the plan. Each entry is plain text until its page is written, then it becomes a link.
 
 - Getting started: [guides/getting-started.md](guides/getting-started.md), a first search plugin from an empty folder to an installed package
 - Capability guides: [guides/search.md](guides/search.md), [guides/source.md](guides/source.md), [guides/account.md](guides/account.md), [guides/metadata.md](guides/metadata.md), [guides/progress-sync.md](guides/progress-sync.md), [guides/texts.md](guides/texts.md)
@@ -30,6 +28,10 @@ Complete example plugins live in `examples/`. Guides include their code from the
 ## Conventions
 
 Read [STYLE.md](STYLE.md) before you write a page. It sets the writing rules and how code samples are marked.
+
+## Licence
+
+The pages and the SDK are MIT licensed: see [LICENSE.md](LICENSE.md).
 
 ## Checking the samples
 

@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android check-play-services android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check sdk-pack-check
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android check-play-services android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check check-docs sdk-pack-check docs-site
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -131,6 +131,12 @@ sdk-pack-check: ## Build the plugin SDK tarball, fail on any file outside its al
 
 docs-check: ## Run the fenced shell blocks of every document marked <!-- docs-check --> (not part of make check); ARGS="docs/x.md"
 	node tools/docs-check/docs-check.mjs $(ARGS)
+
+docs-site: ## Build the plugin docs site (docs/plugins only) into build/docs-site, add .nojekyll, check it; see docs/publishing-the-docs-site.md
+	rm -rf $(CURDIR)/build/docs-site
+	npm --prefix packages/plugin_sdk run docs:build -- --out $(CURDIR)/build/docs-site
+	touch $(CURDIR)/build/docs-site/.nojekyll
+	npm --prefix packages/plugin_sdk run check:docs-site -- --site $(CURDIR)/build/docs-site
 
 check-docs: ## Short gate for a change to README.md and docs/**/*.md only; refuses any other change
 	node tools/check-docs/check-docs.mjs $(ARGS)
