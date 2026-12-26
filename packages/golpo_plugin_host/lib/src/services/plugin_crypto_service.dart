@@ -34,6 +34,12 @@
 /// The calls are ordinary async host calls: each counts against the
 /// plugin's `maxHostCallsInFlight`, its CPU budget while its code runs and
 /// its call's wall-clock deadline, like any other host call.
+///
+/// **Where they run** (task 2.20). `sha256` is computed in the plugin's own
+/// worker isolate ([sha256Call]), one hash per event, so hashing without
+/// pause delays neither the picture nor another plugin, and a cancel or a
+/// kill ends it between two hashes. It has no handler on the UI isolate.
+/// `randomBytes` is made on the UI isolate: the generator is the host's.
 library;
 
 import 'dart:convert';
@@ -45,8 +51,8 @@ import '../policy.dart';
 import '../runtime/host_bridge.dart';
 import 'host_service_router.dart';
 
-/// The `crypto.randomBytes` and `crypto.sha256` handlers. Stateless apart
-/// from its generator: one instance serves every plugin.
+/// The `crypto.randomBytes` handler and the `crypto.sha256` computation.
+/// Stateless apart from its generator: one instance serves every plugin.
 final class PluginCryptoService {
   /// A service drawing random bytes from the platform's secure generator.
   /// There is deliberately no way to pass another generator: no test seam
@@ -55,11 +61,11 @@ final class PluginCryptoService {
 
   final Random _random = Random.secure();
 
-  /// The handlers of `crypto.randomBytes` and `crypto.sha256`, for a
-  /// [HostServiceRouter]. They validate the call's arguments strictly.
+  /// The handler of `crypto.randomBytes`, for a [HostServiceRouter]. It
+  /// validates the call's arguments strictly. `crypto.sha256` has none: the
+  /// plugin's worker answers it.
   Map<String, HostMemberHandler> get hostMembers => {
-    'crypto.randomBytes': (r) async => randomBytes(_args(r, 1)[0]),
-    'crypto.sha256': (r) async => sha256(_args(r, 1)[0]),
+    'crypto.randomBytes': (r) async => randomBytes(_only(r.member, r.args)),
   };
 
   /// The standard base64 text of [length] secure random bytes.
@@ -77,9 +83,13 @@ final class PluginCryptoService {
     return base64.encode(bytes);
   }
 
+  /// `crypto.sha256` with the call's [args], for the worker isolate.
+  static String sha256Call(List<Object?> args) =>
+      sha256(_only('crypto.sha256', args));
+
   /// The standard base64 text of the SHA-256 digest of [data] (a string,
   /// hashed as UTF-8, or `{"base64": "..."}`).
-  String sha256(Object? data) {
+  static String sha256(Object? data) {
     final bytes = _hashInput(data);
     return base64.encode(const DartSha256().hashSync(bytes).bytes);
   }
@@ -162,9 +172,8 @@ HostCallError _tooLarge() =>
 HostCallError _invalid(String message) =>
     HostCallError('plugin-fault', message, reason: 'invalid-argument');
 
-List<Object?> _args(HostRequest r, int count) {
-  if (r.args.length != count) {
-    throw _invalid('${r.member} takes $count argument${count == 1 ? '' : 's'}');
-  }
-  return r.args;
+/// The one argument of [member].
+Object? _only(String member, List<Object?> args) {
+  if (args.length != 1) throw _invalid('$member takes 1 argument');
+  return args.single;
 }

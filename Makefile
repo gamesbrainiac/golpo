@@ -122,8 +122,8 @@ android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle buil
 
 # Device journeys in a separate test copy of the app (bootstrap-foundation 7.21; docs/device-tests.md). Never on CI.
 .PHONY: e2e-android e2e-android-clean test-tools-e2e
-e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; DEVICE=<serial> ONLY=a,b KEEP=1
-	@DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" node tools/e2e-android/run.mjs
+e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; DEVICE=<serial> ONLY=a,b KEEP=1 MODE=profile
+	@DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" node tools/e2e-android/run.mjs
 
 e2e-android-clean: ## Remove a test copy ("Golpo test") an interrupted make e2e-android left on the device
 	@DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean

@@ -180,12 +180,9 @@ void main() {
   });
 
   group('oversize input is refused before hashing', () {
-    final service = PluginCryptoService();
-    final router = HostServiceRouter()..addAll(service.hostMembers);
-
     Future<HostCallError> refusal(Object? data) async {
       try {
-        await router.dispatch(_request('crypto.sha256', [data]));
+        PluginCryptoService.sha256Call([data]);
       } on HostCallError catch (e) {
         return e;
       }
@@ -209,9 +206,9 @@ void main() {
     });
 
     test('at the cap is accepted, one byte over is not', () async {
-      final at = await router.dispatch(
-        _request('crypto.sha256', ['a' * maxCryptoHashInputBytes]),
-      );
+      final at = PluginCryptoService.sha256Call([
+        'a' * maxCryptoHashInputBytes,
+      ]);
       expect(at, isA<String>());
       final e = await refusal('a' * (maxCryptoHashInputBytes + 1));
       expect(e.message, contains('over'));

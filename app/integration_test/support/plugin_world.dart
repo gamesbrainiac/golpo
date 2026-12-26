@@ -29,21 +29,39 @@ import '../e2e/environment.dart';
 SecureKeyValueStore journeySecureStore() =>
     onTestCopy ? FlutterSecureKeyValueStore() : InMemorySecureKeyValueStore();
 
+/// Plugins a journey brings along, signed by a throwaway key that only its own
+/// host trusts. They take the place, and the way in, of the bundled ones: the
+/// test copy is a store build, which installs nothing else.
+final class JourneyPlugins implements BundledPluginCatalog {
+  const JourneyPlugins(this._packages, this.keys, this.revocationList);
+
+  final List<BundledPluginPackage> _packages;
+  final FirstPartyKeys keys;
+  final List<int> revocationList;
+
+  @override
+  Future<List<BundledPluginPackage>> packages() async => _packages;
+}
+
 /// The app's plugin host as `buildAppPluginHost` builds it (keys, revocation
 /// list and plugin packages from the app's own assets), except that plugins
-/// reach [https] in place of the internet.
+/// reach [https] in place of the internet. [own] replaces the app's plugins,
+/// key and revocation list by a journey's own.
 PluginHost journeyPluginHost({
   required LibraryDatabase database,
   required Directory root,
   required HttpsHarness https,
   LibraryRepository? library,
   StorageRoot? storageRoot,
+  JourneyPlugins? own,
 }) => PluginHost(
   database: database,
   root: root,
-  firstPartyKeys: loadFirstPartyKeys,
-  revocationList: loadShippedRevocationList,
-  catalog: AssetBundledPluginCatalog(productBuild: false),
+  firstPartyKeys: own == null ? loadFirstPartyKeys : () async => own.keys,
+  revocationList: own == null
+      ? loadShippedRevocationList
+      : () async => own.revocationList,
+  catalog: own ?? AssetBundledPluginCatalog(productBuild: false),
   secureStore: journeySecureStore(),
   signInPresenter: NoSignInPresenter(),
   appVersion: '1.0.0',

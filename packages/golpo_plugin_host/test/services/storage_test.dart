@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/src/runtime/host_work.dart';
 import 'package:test/test.dart';
 
 /// Runs the feature's migration steps on a plain in-memory database.
@@ -42,6 +43,11 @@ Future<HostCallError> _failure(Future<Object?> call) async {
   fail('the call did not fail');
 }
 
+/// What the plugin receives: a large answer comes already encoded.
+Object? _value(Object? answer) => answer is EncodedHostResult
+    ? (jsonDecode(answer.json) as List).single
+    : answer;
+
 void main() {
   late LibraryDatabase db;
   late PluginStorageService storage;
@@ -52,8 +58,11 @@ void main() {
     router = HostServiceRouter()..addAll(storage.hostMembers);
   }
 
-  Future<Object?> call(String plugin, String member, List<Object?> args) =>
-      router.dispatch(_request(plugin, member, args));
+  Future<Object?> call(
+    String plugin,
+    String member,
+    List<Object?> args,
+  ) async => _value(await router.dispatch(_request(plugin, member, args)));
 
   setUp(() async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;

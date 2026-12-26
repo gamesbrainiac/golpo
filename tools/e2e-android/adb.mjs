@@ -89,10 +89,10 @@ export function requireTestApk(aapt2, apk) {
  * Runs a program in a process group of its own, so a Ctrl-C in the terminal reaches this tool only, which then
  * ends the child (`signal`) and cleans up. Never rejects for an exit status.
  */
-export function run(program, args, { signal, timeout, inherit = false } = {}) {
+export function run(program, args, { signal, timeout, inherit = false, env } = {}) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new Interrupted());
-    const child = spawn(program, args, { detached: true, stdio: ['ignore', inherit ? 'inherit' : 'pipe', inherit ? 'inherit' : 'pipe'] });
+    const child = spawn(program, args, { detached: true, env: env ?? process.env, stdio: ['ignore', inherit ? 'inherit' : 'pipe', inherit ? 'inherit' : 'pipe'] });
     const out = [];
     const err = [];
     child.stdout?.on('data', (d) => out.push(d));

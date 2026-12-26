@@ -231,7 +231,7 @@ final class HostServicesDirectory implements HostDispatcher {
     if (!services.attach(cancellation)) cancellation.cancel();
     flight.linked = cancellation;
     try {
-      return await services.fetch.fetch(request.args, cancellation);
+      return await services.fetch.fetchForBridge(request.args, cancellation);
     } finally {
       services.detach(cancellation);
     }
