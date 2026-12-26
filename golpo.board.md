@@ -706,6 +706,10 @@ agents:
   fnd-728: { model: sonnet, role: builder }
   fnd-704: { model: sonnet, role: builder }
   fnd-502: { model: sonnet, role: builder }
+  srd-332: { model: sonnet, role: builder }
+  dbr-708: { model: sonnet, role: builder }
+  fnd-707: { model: sonnet, role: builder }
+  plg-220: { model: opus, role: builder }
   plg-214: { model: opus, role: builder }
 ---
 
@@ -1551,17 +1555,23 @@ Log:
 - 2026-12-26T00:18:08Z fnd-501: done
 
 ### FND-502 Add `lefthook.yml` pre-commit with format check and analyze of changed packages, installed by `make setup`
-status: backlog
+status: doing
+agent: fnd-502
+lease: 2026-12-26T07:31:20Z
 depends: FND-501
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, local quality gates
+updated: 2026-12-26T06:46:20Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.2. Model tier: haiku.
 
 Acceptance:
 - [ ] "Unformatted file" scenario passes in a fixture repo
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T06:46:20Z fnd-502: claimed
 
 ### FND-503 Add gitleaks configuration and the pre-commit secret scan with redacted output
 status: backlog
@@ -1914,18 +1924,26 @@ Log:
 - 2026-12-26T05:27:27Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
 - 2026-12-26T05:27:27Z lead: done
 
-### FND-704 Add the macOS iOS simulator build job to `pr.yml`, running on pushes to main and on pull requests that touch `app/ios/**`, `app/pubspec.*`, `packages/**/pubspec.yaml`, `tools/versions.env` or `.github/workflows/**`
-status: backlog
-depends: FND-308, FND-701
+### FND-704 Add `make build-check`: build and check the Android and iOS apps a change can reach, on the Mac, before a push
+status: done
+agent: fnd-704
+depends: FND-308
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T06:46:06Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint` passes; "iOS build break" fails on a broken test branch touching `app/ios` and "iOS job skipped for unrelated change" shows the job skipped on a docs-only pull request
-- [ ] `make check` passes
+- [x] "iOS build break" and "iOS build skipped for unrelated change" scenarios pass with a stand-in build command, and `make build-check` passes once on the Mac
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T06:46:04Z fnd-704: claimed
+- 2026-12-26T06:46:05Z fnd-704: checked acceptance item 1
+- 2026-12-26T06:46:05Z fnd-704: checked acceptance item 2
+- 2026-12-26T06:46:06Z fnd-704: done
 
 ### FND-705 Add the audit job to `pr.yml` and `weekly-audit.yml` with issue creation on failure
 status: backlog
@@ -1960,22 +1978,28 @@ Log:
 - 2026-12-26T05:27:29Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
 - 2026-12-26T05:27:29Z lead: done
 
-### FND-707 Add `CODEOWNERS` as documentation of guardrail paths and the guardrail-change check that fails until the owner account labels the pull request `guardrail-ack`
-status: backlog
-depends: FND-701, FND-508
+### FND-707 Add `make push-report`: changed guardrail files, removed tests and commit subjects since `origin/main`, shown to the owner with the push, does not hold it up
+status: doing
+agent: fnd-707
+lease: 2026-12-26T07:37:28Z
+depends: FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T06:52:28Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Agent lowers a threshold" scenario passes against fixture diffs and label events
+- [ ] "Agent lowers a threshold", "Skipped or deleted tests" and "Commit subject not conventional" scenarios pass in a fixture repository
 - [ ] `make check` passes
 
-### FND-708 Add `tools/ci/repo-settings.sh` applying squash-only merges and branch deletion on merge through `gh api`, and record in `docs/ci.md` that required checks and approvals are owner conventions on the Free plan
+Log:
+- 2026-12-26T06:52:28Z fnd-707: claimed
+
+### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: backlog
-depends: FND-702, FND-703, FND-704, FND-705, FND-706, FND-707
+depends: FND-723
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
@@ -5578,12 +5602,12 @@ Log:
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
 status: doing
 agent: plg-110
-lease: 2026-12-26T07:07:46Z
+lease: 2026-12-26T07:29:03Z
 depends: PLG-109
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
-updated: 2026-12-26T06:22:46Z
+updated: 2026-12-26T06:44:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
 
@@ -5593,6 +5617,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T06:22:46Z plg-110: claimed
+- 2026-12-26T06:43:53Z plg-110: heartbeat
+- 2026-12-26T06:44:03Z plg-110: heartbeat
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
 status: done
@@ -6156,12 +6182,12 @@ Log:
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
 status: doing
 agent: plg-214
-lease: 2026-12-26T07:11:57Z
+lease: 2026-12-26T07:29:00Z
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-26T06:26:57Z
+updated: 2026-12-26T06:44:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
@@ -6171,6 +6197,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T06:26:57Z plg-214: claimed
+- 2026-12-26T06:44:00Z plg-214: heartbeat
 
 ### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
@@ -10057,17 +10084,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
-status: backlog
+status: doing
+agent: srd-332
+lease: 2026-12-26T07:31:19Z
 depends: SRD-326, SRD-328
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-26T06:46:19Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.32. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/downloads/live_activity_channel_test.dart` passes with a fake channel
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T06:46:19Z srd-332: claimed
 
 ### SRD-333 Add the Settings controls for "Download over Wi-Fi only", the per-plugin network override and the "Download now on cellular" row action
 status: done
@@ -18166,10 +18199,21 @@ Log:
 - 2026-12-26T06:18:44Z lib-322: claimed
 
 ### DBR-708 "Almost ready" also when no check saw 99%
-status: backlog
+status: done
+agent: dbr-708
 group: add-librivox-debrid
-updated: 2026-12-26T06:36:20Z
+updated: 2026-12-26T06:52:28Z
 
 Log:
 - 2026-12-26T06:36:20Z lead: added by lead
+- 2026-12-26T06:46:19Z dbr-708: claimed
+- 2026-12-26T06:52:28Z dbr-708: done
+
+### PLG-220 A plugin's host calls cannot stall the picture: hashing and other computing host calls leave the UI isolate or are bounded
+status: backlog
+group: add-plugin-runtime
+updated: 2026-12-26T06:54:23Z
+
+Log:
+- 2026-12-26T06:54:23Z lead: added by lead
 

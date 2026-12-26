@@ -33,7 +33,7 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | --- | --- | --- |
 | before every push | the full `make check` | built |
 | before every push | `make audit`: licences and known vulnerabilities of every dependency | built |
-| before every push | `make build-check`: both apps build, iOS only when an iOS-relevant path changed | bootstrap-foundation 7.4 |
+| before every push | `make build-check`: the Android and iPhone apps are built and checked, each only when a changed path can reach it | built |
 | before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | bootstrap-foundation 7.7 |
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
 | before a release | `make coverage`, `make fuzz`, `make e2e-ios`, `make record-fixtures` | bootstrap-foundation 5.6, add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
@@ -42,6 +42,56 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 The owner gives the word for every push to `main`. Nothing runs on a schedule. Still open with the owner: whether iOS
 builds or release builds also run on GitHub, and whether pull requests from outsiders get automatic checks; until then
 the answer is no.
+
+## The build check
+
+`make build-check` is run on the developer's Mac before a push, because the iPhone build needs Xcode and the owner
+decided on 2026-12-26 that builds are not run on GitHub. It compares the work (commits, uncommitted and untracked
+files) with a base, builds only what the changed paths can reach, and prints one line per build.
+
+```sh no-check
+make build-check                 # compare with origin/main
+make build-check BASE=main       # compare with another ref
+make build-check ALL=1           # build everything, whatever changed
+make build-check SKIP_IOS=1      # no Xcode here: say so on purpose
+```
+
+Which builds: the store and the open Android debug APKs (`make build-android-store`, `make build-android-open`) when
+anything that can reach the Android app changed, and the unsigned iOS simulator app of the store edition
+(`make build-ios-store`) when anything that can reach the iPhone app changed. That is the app, the packages, the assets,
+the pubspec files, the pinned versions, the Makefile and the build scripts; `app/android` and `tools/android` only
+the Android app, `app/ios` and `tools/ios` only the iPhone app. Documentation, plan text, feature files, tests, plugin
+sources (a plugin reaches the app as the committed bundle in `app/assets/plugins`, which is an app path) and tooling that
+only checks or documents need no build, and the check says so ("not needed, because only documentation, plan text and
+tooling changed"). The rules are in `tools/build-check/classify.mjs` and list what is safe to skip: a path that no rule
+knows builds both apps and is named in a warning, and a test fails for a new top-level folder, or a new entry of `app/`
+or `tools/`, that nobody classified.
+
+What is checked in what was built:
+
+| Check | Android (each flavour) | iPhone |
+| --- | --- | --- |
+| application or bundle id and label | the flavour's (`me.nafiulis.golpo` "Golpo", `me.nafiulis.golpo.open` "Golpo Open") | the store's |
+| no test copy | not `.e2e`, not "Golpo test" | not `.e2e` |
+| bundled plugins | every file of `app/assets/plugins` is inside, byte for byte, and nothing else | the same |
+| development trust | no development certificate (`res/raw/golpo_dev_ca.pem` is empty, the development CA's bytes and name are absent) | no development CA, no App Transport Security relaxation |
+| icon | a launcher icon, none of the Flutter template's | `AppIcon*.png` and `Assets.car`, none of the template's |
+| minimum version | | `MinimumOSVersion` is the pin `IOS_MIN_VERSION` |
+| downloads extension | | `PlugIns/*.appex` may be absent; when present its bundle id is inside the app's and its minimum version is the pin |
+
+These are debug builds, which hold the development-hosts code path by design; `make guard-dev-trust` checks the release
+builds for that.
+
+The result lines are `PASS` (with the time, the size and the difference against the last recorded build, kept in
+`build/build-check/last.json`), `FAIL` (with the reason, and the end of the build log, kept in
+`build/build-check/logs/`), `SKIP` ("not needed, because ...") and `NOT CHECKED`. The command exits 1 on any `FAIL`.
+Without Xcode the iPhone build is never passed silently: the line says the build could NOT be checked and the command
+exits 1, unless `SKIP_IOS=1` was given, which prints `NOT CHECKED` and the final line says so. It builds only: it never installs or runs anything, so it is safe with the tablet plugged in. The tests
+(`tools/build-check/test`, run by `make check` and alone by `make test-tools-build-check`) use a pretend `make`, `aapt2`
+and `xcodebuild` in fixture repositories; a real build never runs inside `make check`.
+
+Open edition on iOS: not built yet (add-open-distribution 1.12 extends this command to both editions and runs
+`make flavour-parity`).
 
 ## The guard
 
