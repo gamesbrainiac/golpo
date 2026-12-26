@@ -19,6 +19,6 @@ void main() {
       await theAppIsOpenedAgain(tester);
       await theDownloadsTabShowsTrueProgress(tester);
       await aNewActivityStartsIfTheQueueIsActive(tester);
-    }, tags: ['wip']);
+    });
   });
 }

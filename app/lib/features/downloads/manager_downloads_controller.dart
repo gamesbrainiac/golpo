@@ -170,6 +170,7 @@ final class ManagerDownloadsController implements DownloadsController {
       var total = 0;
       String? errorCode;
       var firstComplete = false;
+      var filesDone = 0;
       var checking = false;
       var transferring = false;
       for (final f in files) {
@@ -183,6 +184,7 @@ final class ManagerDownloadsController implements DownloadsController {
         } else if (f.state != DownloadFileState.complete) {
           transferring = true;
         }
+        if (f.state == DownloadFileState.complete) filesDone++;
         total += f.sizeBytes;
         done += switch (f.state) {
           DownloadFileState.downloaded ||
@@ -208,6 +210,7 @@ final class ManagerDownloadsController implements DownloadsController {
           sourceName: await _nameOf(entry.pluginId),
           errorCode: errorCode,
           firstFileComplete: firstComplete,
+          filesDone: filesDone,
           phase: transferring || files.isEmpty
               ? DownloadPhase.transferring
               : checking

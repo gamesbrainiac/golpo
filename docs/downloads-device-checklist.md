@@ -7,7 +7,7 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
 ## Which platform
 
 - **Part A (checks 1 to 20) is Android only.** It checks the Android background engine (WorkManager and a `dataSync` foreground service) and its queue-summary notification.
-- **Part B (checks 21 to 24) is iOS.** The iOS background transfer engine (SRD-317) has its own device checklist in `docs/ios-transfer-engine.md` (12 steps); check 21 points to it. The Live Activity and Dynamic Island checks 22 and 23 are written from the owner-run scenarios but **cannot run yet**: the widget extension is built (task 3.28), but no download drives it until task 3.32 and its buttons come with task 3.31. Check 24 shows the extension with a made-up download and can run now.
+- **Part B (checks 21 to 24) is iOS.** The iOS background transfer engine (SRD-317) has its own device checklist in `docs/ios-transfer-engine.md` (12 steps); check 21 points to it. The widget extension is built (task 3.28) and real downloads now drive it (task 3.32, the `golpo/live_activity` channel), so check 22 can run, and check 24 still shows the extension with a made-up download. The island's buttons come with task 3.31, so check 23 **cannot run yet**.
 - Part C is the closing "restore the device" list.
 
 ## Before you start
@@ -231,14 +231,21 @@ adb shell device_config delete activity_manager data_sync_fgs_timeout_duration
     - Steps and expect: the 12-step "Device checklist (owner, iPhone, debug build with the flag)" at the end of `docs/ios-transfer-engine.md` (install, self-test, download with the app in front, locked phone, force-quit, resume data, Wi-Fi only with "Download now on cellular", reboot, app update, cancel, no secrets in the log). Do those twelve steps as written; this page does not repeat them. The scenario's own rule: with the app left during a download the transfer continues (the system moves the bytes with the app suspended).
     - Result: ______________________
 
-The next two checks need the Live Activity driven by real downloads (task 3.32) and its buttons (task 3.31), which are **not built yet**. Do not run them now; they are here so each owner-run scenario has its place, and so the tooling test stays honest.
+Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 needs the island's buttons (task 3.31), which are **not built yet**: do not run it now; it is here so each owner-run scenario has its place, and so the tooling test stays honest.
 
-22. **Lock screen Live Activity.**
+22. **Lock screen Live Activity (task 3.32). Can run once the iOS engine is on (check 21's build).**
     - Scenario: `Lock screen and island`
-    - Device and OS: an iPhone with a Dynamic Island, iOS 17 or later. Live Activities allowed for Golpo.
-    - Set-up: Beacon download plus two more queued.
-    - Steps: start the download in the app, lock the phone.
-    - Expect: the lock screen shows the title, a progress bar, the percent and "2 queued", and the Dynamic Island shows compact progress. (Also from the spec, not owner-run: the activity ends when the queue empties; with Live Activities disabled none is requested and the download goes on.)
+    - Device and OS: an iPhone with a Dynamic Island, iOS 17 or later. Live Activities allowed for Golpo. A debug build with the flag, as in check 21 (with the Dart engine the activity only follows downloads while the app is open).
+    - Set-up: Beacon download plus two more queued. Settings > Notifications > "Download progress" on.
+    - Steps: start the download in the app, lock the phone. Then, one at a time:
+      1. unlock, open the app, lock again: the percent on the lock screen has caught up;
+      2. leave the app (home screen) for a minute, with a book of several files: the bar moves only when a file completes;
+      3. swipe the activity away on the lock screen, open the app: no new one appears while this queue goes on; when the queue is empty and you start a new download, one appears again;
+      4. turn "Download progress" off in Settings while it runs: it disappears at once and the download goes on; turn it on: it does not come back until the next download;
+      5. let a download finish with the app open: the lock screen shows the title "Ready to play" for a few seconds and the activity ends; a cancel or a failure ends it at once;
+      6. force-quit the app during a download and open it again: there is one activity, not two (or none, if the download is gone);
+      7. Settings > Golpo > Live Activities off, start a download: nothing is shown and it downloads normally.
+    - Expect: the lock screen shows the title, a progress bar, the percent and "2 queued", and the Dynamic Island shows compact progress; no link, account name or plugin message anywhere. (The 8 hour limit is not worth waiting for: the Dart tests cover it with a fake clock; the activity is renewed in front after 7 h 45 min.)
     - Result: ______________________
 
 23. **Dynamic Island presentations.** Eight scenarios, each its own line below. Device: iPhone with a Dynamic Island (14 Pro or later) unless a line says otherwise.
@@ -259,7 +266,7 @@ The next two checks need the Live Activity driven by real downloads (task 3.32) 
     - Scenario: `Device without a Dynamic Island`. An iPhone without one (iPhone 13 or SE); run a download. Expect: only the lock screen presentation is used.
       Result: ______________________
 
-24. **The Live Activity extension on a real iPhone (sample, task 3.28).** Can run now. It draws a made-up download ("Beacon Second Reader", 64%, 2 queued), so no download is needed. The looks were checked in the simulator; only an iPhone proves that a signed app starts the extension, the always-on and StandBy looks, the light of a real screen and how VoiceOver reads it.
+24. **The Live Activity extension on a real iPhone (sample, task 3.28).** Can run now, with or without a download (the sample is a debug-build launch argument; since task 3.32 a real download uses the same activity, so end the sample with `end` before a real one). It draws a made-up download ("Beacon Second Reader", 64%, 2 queued), so no download is needed. The looks were checked in the simulator; only an iPhone proves that a signed app starts the extension, the always-on and StandBy looks, the light of a real screen and how VoiceOver reads it.
     - Device and OS: any iPhone with iOS 16.1 or later; with a Dynamic Island for the island lines. If you have one, an iOS 16.1 iPhone as well: that version uses an older system call the simulator here cannot run.
     - Set-up, once, with your Apple account: open `app/ios/Runner.xcworkspace` in Xcode, choose your team under Signing & Capabilities for the target `Runner` **and** for the target `GolpoDownloadsActivity`. Xcode registers the second id, `me.nafiulis.golpo.LiveActivity`, itself. No capability has to be added. Do not commit the team id Xcode writes into the project.
     - Steps: install a debug build (`cd app && fvm flutter run -d <iPhone>`), then start it with the sample: `xcrun devicectl device process launch --device <udid> --terminate-existing me.nafiulis.golpo -- -GolpoLiveActivitySample downloading`. Go to the home screen, touch and hold the island, lock the phone. Repeat with `paused`, `needsAttention`, `finished` and `unknownSize`; `end` removes it.

@@ -15,6 +15,24 @@ final downloadNotificationSettingsProvider =
       ),
     );
 
+/// Counts the changes of the three download switches (Settings), so a
+/// progress surface that is already showing looks at its switch again at
+/// once (task 3.32: turning "Download progress" off ends a running Live
+/// Activity).
+final downloadNotificationSwitchEpochProvider =
+    NotifierProvider<DownloadNotificationSwitchEpoch, int>(
+      DownloadNotificationSwitchEpoch.new,
+    );
+
+/// The counter behind [downloadNotificationSwitchEpochProvider].
+class DownloadNotificationSwitchEpoch extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  /// A switch was stored.
+  void changed() => state++;
+}
+
 /// The download notification types over the platform's local notifications.
 /// Tests override [localNotifierProvider] with a `FakeLocalNotifier`.
 final downloadNotifierProvider = FutureProvider<DownloadNotifier>(

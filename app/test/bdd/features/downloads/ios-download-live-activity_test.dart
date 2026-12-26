@@ -25,18 +25,18 @@ void main() {
       await theQueueEmpties(tester);
       await theActivityShowsTheLastFinishedTitleForAFewSecondsThenEnds(tester);
       await theFinishedNotificationIsTheOnlyTrace(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Live Activities disabled''', (tester) async {
       await theUserDisabledLiveActivitiesForGolpo(tester);
       await aDownloadStarts(tester);
       await noLiveActivityIsRequested(tester);
       await downloadsRunNormally(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Suspended app''', (tester) async {
       await theAppIsSuspendedDuringAMultifileDownload(tester);
       await aFileCompletesAndTheSystemWakesTheApp(tester);
       await theActivityUpdatesToTheNewProgress(tester);
       await theActivityDoesNotChangeBetweenFileCompletions(tester);
-    }, tags: ['wip']);
+    });
   });
 }

@@ -7,6 +7,18 @@ abstract final class DownloadsPolicy {
   /// updates per second" (D15, spec "Progress updates are throttled").
   static const progressInterval = Duration(milliseconds: 500);
 
+  /// How long the system lets one Live Activity live (iOS: 8 hours). The
+  /// bridge ends it a little before and asks for a new one (task 3.32).
+  static const liveActivityLifetime = Duration(hours: 8);
+
+  /// How long before [liveActivityLifetime] a foreground app renews the
+  /// Live Activity instead of letting the system end it.
+  static const liveActivityRenewMargin = Duration(minutes: 15);
+
+  /// A Live Activity of a download whose size is not known changes at every
+  /// step of this many bytes (a known size changes at every percent).
+  static const liveActivityUnknownSizeStep = 10 * 1024 * 1024;
+
   /// Transfer time that must be measured before a time left is shown (spec
   /// "Time left is not guessed early").
   static const minMeasuredForEstimate = Duration(seconds: 10);

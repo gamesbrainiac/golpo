@@ -31,6 +31,7 @@ final class DownloadItem {
     this.pluginMessage,
     this.shortfall,
     this.firstFileComplete = false,
+    this.filesDone = 0,
     this.pending,
     this.phase = DownloadPhase.transferring,
   });
@@ -115,6 +116,10 @@ final class DownloadItem {
   /// Whether the first file of the book is complete (verified and staged),
   /// so the player can start it while the rest transfers.
   final bool firstFileComplete;
+
+  /// How many files of the entry are complete. A file boundary is where this
+  /// grows: all an iOS app woken in the background may show (task 3.32).
+  final int filesDone;
 
   /// Whether the row offers Play: an unfinished audiobook that is moving or
   /// waiting (not stopped for attention, not text, not handed over yet) with

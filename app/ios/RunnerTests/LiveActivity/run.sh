@@ -18,5 +18,6 @@ swiftc -swift-version 5 -o "$OUT/live-activity" \
   "$IOS/GolpoDownloadsActivity/Shared/DownloadActivityState.swift" \
   "$IOS/GolpoDownloadsActivity/DownloadActivityText.swift" \
   "$IOS/Runner/Downloads/LiveActivityAvailability.swift" \
+  "$IOS/Runner/Downloads/LiveActivityCall.swift" \
   "$HERE/main.swift"
 "$OUT/live-activity"
