@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  srd-402: { model: sonnet, role: builder }
   opn-121: { model: sonnet, role: builder }
   opn-117: { model: sonnet, role: builder }
   opn-210: { model: sonnet, role: builder }
@@ -10401,17 +10402,23 @@ Log:
 - 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: backlog
+status: doing
+agent: srd-402
+lease: 2026-12-26T21:10:40Z
 depends: SRD-401
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
+updated: 2026-12-26T20:25:40Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test integration_test/search_to_listen_test.dart` passes on both targets
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T20:25:40Z srd-402: claimed
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
