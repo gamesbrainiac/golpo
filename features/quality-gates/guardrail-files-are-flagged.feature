@@ -2,7 +2,6 @@
 Feature: Guardrail files are flagged
   Mirrors the requirement "Guardrail files are flagged" of the quality-gates spec.
 
-  @wip @FND-707
   Scenario: Agent lowers a threshold
     When a commit to be pushed changes a coverage threshold
     Then the push report names the file and does not hold up the push

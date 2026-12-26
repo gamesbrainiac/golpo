@@ -76,6 +76,16 @@ build-check: ## Build and check what changed since BASE (default origin/main); A
 test-tools-build-check: ## Test make build-check with fake build commands (no real build)
 	node --test tools/build-check/test/classify.test.mjs tools/build-check/test/run.test.mjs
 
+# bootstrap-foundation 7.7 (FND-707): the owner's list before a push: changed guardrail files (CODEOWNERS), removed tests, commit subjects.
+# BASE=<ref> (default origin/main), HEAD=<commit> (default HEAD; the lead pushes an exact commit). Reads git only; exit 1 only for a
+# non-conventional subject or a report that could not be made.
+.PHONY: push-report test-tools-push-report
+push-report: ## What the owner should look at before a push (guardrail files, removed tests, commit subjects); BASE=, HEAD=; does not hold a push up
+	@node tools/push-report/run.mjs
+
+test-tools-push-report: ## Test make push-report against fixture repositories
+	node --test tools/push-report/test/*.test.mjs
+
 test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors and the Live Activity's text checks (macOS swiftc; no simulator)
 	app/ios/RunnerTests/TransferRules/run.sh
 	app/ios/RunnerTests/LiveActivity/run.sh
