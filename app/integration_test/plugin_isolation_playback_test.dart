@@ -6,7 +6,9 @@
 // other: an endless loop, unbounded memory, two floods of host calls, and a
 // worker wedged so that only a kill ends it. Before, between and after them
 // the same scene without a runaway is measured (the CONTROL). Judged is the
-// difference, because these are debug builds: `support/smoothness.dart` says
+// difference, because these are debug builds. The controls start once the app
+// is warm (its code compiled, its pictures cached), and a runaway that its
+// limit ends early is repeated until it has as many frames as a control: `support/smoothness.dart` says
 // what is measured and `support/audio_probe.dart` where the position is from.
 //
 // Real on the device: the player (at volume zero), the sound output running
@@ -15,6 +17,10 @@
 // Not real: the wedged worker, a test seam that spins in Dart in place of a
 // native call that never returns; audio focus and the media notification are
 // left out, so what the listener plays in another app goes on.
+//
+// "busy core" is a plain isolate that only counts, with no plugin and none of
+// the app's code in it. It is not judged: it tells how much of a difference is
+// the price of one busy processor core on this device.
 //
 // Two checks at the end show that the measuring works on THIS device: the UI
 // isolate is blocked on purpose, then the player's playback thread. If either
@@ -115,6 +121,13 @@ Uint8List _tone(Duration length) {
   return wav.buffer.asUint8List();
 }
 
+/// Keeps one processor core busy until it is killed.
+void _countForEver(Object? _) {
+  for (var i = 0; ; i++) {
+    if (i < 0) return;
+  }
+}
+
 /// Completes when [isolate] has exited.
 Future<void> _exitOf(Isolate isolate) async {
   final port = ReceivePort();
@@ -213,7 +226,7 @@ void main() {
     }
     final handle = await container.read(pluginHostProvider.future);
     final host = (handle as PluginHostReady).host;
-    expect(await host.installed.all(), hasLength(4));
+    expect(await host.installed.all(), hasLength(runawayIds.length + 3));
 
     final engine = await container.read(playbackEngineProvider.future);
     unawaited(container.read(playBookProvider)(_bookId));
@@ -325,26 +338,55 @@ void main() {
       () => whileNeighbourAnswers(pause(controlTime)),
       atLeast: controlTime,
     );
+    // Each copy may fault one time less than the app pauses a plugin for.
+    var runs = 0;
+    const perCopy = pluginFaultSuspendThreshold - 1;
+    // The two floods come last and need one run each.
+    final maxRuns = runawayIds.length * perCopy - 2;
+    String nextCopy() => runawayIds[runs++ ~/ perCopy];
+
+    Future<void> repeated(Future<void> Function() once) async {
+      final watch = Stopwatch()..start();
+      var times = 0;
+      do {
+        await once();
+        times++;
+      } while (watch.elapsed < controlTime && runs < maxRuns);
+      debugPrint('ISOLATION ran away $times times');
+    }
+
     Future<Smoothness> runaway(Runaway kind) => meter.during(
       kind.name,
+      atLeast: controlTime,
       () => whileNeighbourAnswers(
-        runAway(
-          runawayId,
-          kind.name,
-          switch (kind) {
-            Runaway.loop => const {PluginFaultReason.cpuLimit},
-            Runaway.memory => const {PluginFaultReason.memoryLimit},
-            // Whichever limit the flood meets first.
-            Runaway.hostCalls || Runaway.hashing => const {
-              PluginFaultReason.cpuLimit,
-              PluginFaultReason.timeout,
+        repeated(
+          () => runAway(
+            nextCopy(),
+            kind.name,
+            switch (kind) {
+              Runaway.loop => const {PluginFaultReason.cpuLimit},
+              Runaway.memory => const {PluginFaultReason.memoryLimit},
+              // Whichever limit the flood meets first.
+              Runaway.hostCalls || Runaway.hashing => const {
+                PluginFaultReason.cpuLimit,
+                PluginFaultReason.timeout,
+              },
             },
-          },
-          // A plugin stopped by the deadline keeps its worker (task 2.7).
-          killed: kind == Runaway.loop || kind == Runaway.memory,
+            // A plugin stopped by the deadline keeps its worker (task 2.7).
+            killed: kind == Runaway.loop || kind == Runaway.memory,
+          ),
         ),
       ),
     );
+
+    // Warm up: until ten seconds more make the scene no smoother.
+    var warm = await control('warm-up 1');
+    for (var i = 2; i <= (_onDevice ? 12 : 1); i++) {
+      final next = await control('warm-up $i');
+      final gained = warm.missedShare - next.missedShare;
+      warm = next;
+      if (i > 2 && gained < .01) break;
+    }
 
     final before = await control('control before');
     final measured = <String, Smoothness>{
@@ -364,6 +406,9 @@ void main() {
       ),
     );
     final after = await control('control after');
+    final spinning = await Isolate.spawn(_countForEver, null);
+    final busyCore = await control('busy core');
+    spinning.kill(priority: Isolate.immediate);
     await picture('scrolling');
 
     // ---- can this device's figures be believed?
@@ -434,10 +479,17 @@ void main() {
           (silent.audioLoss < const Duration(milliseconds: 500) ||
               silent.underruns == 0))
         'the measuring did not see the blocked player: $silent',
+      if (_onDevice &&
+          (before.missedShare - after.missedShare).abs() > missedShareAllowance)
+        'the two controls differ too much to compare with: $before; $after',
       if (_onDevice) ...worse,
     ];
     debugPrint(
       'ISOLATION sound ${probe.seesGaps ? 'measured' : 'NOT measured here'}',
+    );
+    debugPrint(
+      'ISOLATION a busy core alone (not judged): '
+      '${busyCore.problemsAgainst(worstControl)}',
     );
     if (!_onDevice) debugPrint('ISOLATION not judged on the host: $worse');
     debugPrint(

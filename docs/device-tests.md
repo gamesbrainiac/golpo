@@ -89,9 +89,12 @@ hand with [downloads-device-checklist.md](downloads-device-checklist.md).
 
 ### Reading `plugin-isolation`
 
-It takes about four minutes. Its figures are the lines starting with `ISOLATION` in
-`build/e2e-android/plugin-isolation.log`: one for each runaway, one for each of the two controls (the same scene without
-a runaway) and, last, the verdict. A runaway fails when it is worse than the worse control by more than 100 ms of lost
+It takes five to seven minutes. Its figures are the lines starting with `ISOLATION` in
+`build/e2e-android/plugin-isolation.log`: some for the warm-up (a debug app is slower in its first half minute), one for
+each runaway, one for each of the two controls (the same scene without a runaway) and, last, the verdict. The endless
+loop and the unbounded memory end after two seconds or less, so they are repeated until they have as many frames as a
+control. `busy core` is a plain counting isolate without any plugin; it is not judged, it shows what one busy processor
+core costs on this device. A runaway fails when it is worse than the worse control by more than 100 ms of lost
 sound, one empty output, 5 in 100 frames dropped, one frame (16.7 ms) at the 90th percentile, or 250 ms without a
 picture. The plugin-sandbox spec names no figure for frames; these are the ones of the `text-reader-perf` journey.
 
@@ -99,6 +102,8 @@ picture. The plugin-sandbox spec names no figure for frames; these are the ones 
 |---|---|
 | `no problem` | no runaway cost sound or frames beyond that, and the measuring was seen to work on this device |
 | `<runaway>: audio gap`, `dropped frames`, `slow frames` or `frozen screen` | an isolation fault, if a second run says the same; compare the lines of the two controls first: far apart means the device was busy or hot |
+| the same, and `busy core` shows the same difference | the price of a busy core, not work of the app on the UI thread |
+| `the two controls differ too much` | the device was busy or hot, or not warm yet: run it again |
 | `the measuring did not see the blocked UI` or `... player` | the run proves nothing: the journey blocks each on purpose at the end, and that must show |
 
 A failure with no verdict line is about the plugin (the wrong error, a worker still running) or about

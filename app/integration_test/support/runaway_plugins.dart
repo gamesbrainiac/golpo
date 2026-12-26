@@ -60,12 +60,14 @@ function search(query) { return { items: [{ id: 'n1', title: 'Answer to ' + quer
 function getDetails(id) { return { id: id, title: 'none' }; }
 ''';
 
-const runawayId = 'org.example.runaway';
+/// Copies of the runaway plugin, so that one runaway can be repeated without
+/// reaching the app's pause after repeated faults.
+final runawayIds = [for (var i = 1; i <= 14; i++) 'org.example.runaway$i'];
 const wedgedId = 'org.example.wedged';
 const pausedId = 'org.example.paused';
 const neighbourId = 'org.example.neighbour';
 
-/// The runaway plugin under three ids (faults are counted per plugin) and the
+/// The runaway plugin under many ids (faults are counted per plugin) and the
 /// neighbour, which answers "Answer to (query)" at once.
 Future<JourneyPlugins> isolationPlugins() async {
   final signer = await TestSigningKey.fromLabel('plugin-isolation journey');
@@ -92,7 +94,7 @@ Future<JourneyPlugins> isolationPlugins() async {
 
   return JourneyPlugins(
     [
-      await package(runawayId, 'Runaway', _runaway),
+      for (final id in runawayIds) await package(id, 'Runaway', _runaway),
       await package(wedgedId, 'Wedged', _runaway),
       await package(pausedId, 'Paused', _runaway),
       await package(neighbourId, 'Good neighbour', _neighbour),
