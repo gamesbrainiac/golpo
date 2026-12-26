@@ -290,7 +290,11 @@ List<int> _tlv(int id, List<int> body) => [
   ...body,
 ];
 
-E _anyEntry(Build b, Rng r) => b.entries[r.n(b.entries.length)];
+/// A random entry; a detached dummy when earlier mutations removed them all
+/// (only in combinations, whose oracle is unknown anyway).
+E _anyEntry(Build b, Rng r) => b.entries.isEmpty
+    ? E('extra', 'x.js', Uint8List(0))
+    : b.entries[r.n(b.entries.length)];
 
 int _wrong(int real, Rng r, int mod) {
   var v = real;
