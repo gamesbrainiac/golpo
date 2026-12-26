@@ -75,7 +75,14 @@ make release-android-open TAG=v0.0.1-rc.1
 
 `release-android-open` builds the open edition's four **release** APKs (universal and one per ABI, same application id
 and version code) signed with the debug key, as placeholders that cannot be published, in
-`build/release/android-open/`. It is the only release build target; [releasing.md](releasing.md) says what it checks.
+`build/release/android-open/`. [releasing.md](releasing.md) says what it checks.
+
+```sh no-check
+make release-ios-open TAG=v0.0.1-rc.1
+```
+
+`release-ios-open` (macOS with Xcode only) builds the open edition for iPhone and packs an **unsigned** IPA for AltStore
+or SideStore in `build/release/ios-open/`; it needs no Apple account. [releasing.md](releasing.md#the-unsigned-ipa-for-iphone-task-32) says what it checks.
 
 Install and run need a device and are not part of any check:
 

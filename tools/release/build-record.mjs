@@ -7,7 +7,8 @@
 //
 // CLI (used by build-android-open.sh):
 //   node build-record.mjs state --root REPO                        prints `<commit> clean`, `<commit> dirty` or `none dirty`
-//   node build-record.mjs write --root REPO --dir DIR --name VERSION_NAME --code VERSION_CODE --started "<state>"
+//   node build-record.mjs write --root REPO --dir DIR --name VERSION_NAME --code VERSION_CODE --started "<state>" [--files A,B]
+//   (--files names the files to record instead of the four Android APKs; make-ipa.sh records the one IPA this way)
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -33,11 +34,14 @@ export function sourceState(root) {
 
 const stateText = (s) => `${s.commit ?? 'none'} ${s.clean ? 'clean' : 'dirty'}`;
 
-/** Writes the record; `started` is the state text from before the build. Returns the record. */
-export function writeRecord({ root, dir, name, code, started }) {
+/**
+ * Writes the record; `started` is the state text from before the build. `fileNames` (default: the four placeholder APKs)
+ * are the files of `dir` to record. Returns the record.
+ */
+export function writeRecord({ root, dir, name, code, started, fileNames = [UNIVERSAL, ...SHIPPED_ABIS].map((abi) => fileName(name, abi)) }) {
   const now = sourceState(root);
   const files = {};
-  for (const abi of [UNIVERSAL, ...SHIPPED_ABIS]) files[fileName(name, abi)] = sha256File(join(dir, fileName(name, abi)));
+  for (const file of fileNames) files[file] = sha256File(join(dir, file));
   const record = {
     format: RECORD_FORMAT,
     versionName: name,
@@ -79,7 +83,8 @@ function main([command, ...argv]) {
     process.stdout.write(`${stateText(sourceState(root))}\n`);
     return 0;
   }
-  const record = writeRecord({ ...opts, root, dir: resolve(opts.dir) });
+  const { files, ...rest } = opts;
+  const record = writeRecord({ ...rest, root, dir: resolve(opts.dir), ...(files ? { fileNames: files.split(',') } : {}) });
   process.stdout.write(record.clean
     ? `build-record: ${RECORD_NAME} written (source commit ${record.commit}, clean)\n`
     : `build-record: ${RECORD_NAME} written; the source had uncommitted changes or changed during the build, so this build can be tried but NOT signed for a release\n`);

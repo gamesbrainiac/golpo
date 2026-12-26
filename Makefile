@@ -269,6 +269,14 @@ release-android-open: ## PLACEHOLDER release APKs of the open edition (universal
 	tools/release/build-android-open.sh "$(TAG)" $(LEDGER)
 # --- OPN-203: placeholder release APKs of the open edition (end) ---
 
+# --- OPN-302: unsigned IPA of the open edition (start) ---
+# add-open-distribution task 3.2; docs/releasing.md. Builds on this Mac (macOS with Xcode), signs nothing, never tags, pushes
+# or publishes. TAG is the version source (v1.4.0, v1.5.0-rc.1); LEDGER= a checksums/ directory.
+.PHONY: release-ios-open
+release-ios-open: ## UNSIGNED IPA of the open edition (for AltStore or SideStore) in build/release/ios-open, macOS with Xcode only: TAG=v1.4.0 [LEDGER=<checksums dir>]
+	tools/release/make-ipa.sh "$(TAG)" $(LEDGER)
+# --- OPN-302: unsigned IPA of the open edition (end) ---
+
 # --- OPN-305: release check of the AltStore source (start) ---
 # add-open-distribution task 3.5. Reads files, never writes, never publishes. The one request it makes is the look at
 # AltStore's published format notes (10 s timeout, generic client name); a difference or no answer is a warning only.
