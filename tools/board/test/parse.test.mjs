@@ -114,7 +114,7 @@ test('cycles are reported, self-dependency included', () => {
 
 test('a task of every prefix gets its id; cross-change forms resolve', () => {
   const prefixes = loadPrefixes();
-  assert.deepEqual(Object.keys(prefixes), ['FND', 'LIB', 'PLY', 'PLG', 'SRD', 'REF', 'TXT', 'OPN', 'DBR']);
+  assert.deepEqual(Object.keys(prefixes), ['FND', 'LIB', 'PLY', 'PLG', 'SRD', 'REF', 'TXT', 'OPN', 'DBR', 'OSP']);
   const all = [];
   for (const [prefix, change] of Object.entries(prefixes)) {
     const deps = prefix === 'FND' ? 'none' : 'bootstrap-foundation/1.1';
