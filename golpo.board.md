@@ -15010,17 +15010,24 @@ Log:
 - 2026-12-17T15:52:20Z txt-414: done
 
 ### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: txt-501
+lease: 2026-12-26T09:54:01Z
 depends: FND-208, TXT-124, TXT-222, TXT-314
 group: add-companion-texts
 priority: low
 tags: model:sonnet, end-to-end integration
+updated: 2026-12-26T09:09:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows the journey scenario red, none undefined
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T09:01:29Z txt-501: claimed
+- 2026-12-26T09:09:01Z txt-501: heartbeat
 
 ### TXT-502 Implement the journey as an integration test on Android emulator and iOS simulator using recorded Gutenberg fixtures and a fixture audiobook with 27 chapters
 status: backlog
@@ -15475,20 +15482,19 @@ Log:
 - 2026-12-25T03:52:00Z opn-202: done
 
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
-status: doing
+status: done
 agent: opn-203
-lease: 2026-12-26T09:42:46Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T08:57:46Z
+updated: 2026-12-26T09:08:20Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] the target produces four APKs whose `aapt dump badging` shows one application id and one version code
-- [ ] `make check` passes
+- [x] the target produces four APKs whose `aapt dump badging` shows one application id and one version code
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T07:15:21Z opn-203: claimed
@@ -15509,6 +15515,11 @@ Log:
 - 2026-12-26T08:51:03Z opn-203: heartbeat
 - 2026-12-26T08:57:04Z opn-203: heartbeat
 - 2026-12-26T08:57:46Z opn-203: heartbeat
+- 2026-12-26T09:08:08Z opn-203: heartbeat
+- 2026-12-26T09:08:19Z opn-203: checked acceptance item 1
+- 2026-12-26T09:08:19Z opn-203: checked acceptance item 2
+- 2026-12-26T09:08:20Z opn-203: release-android-open: 4 placeholder APKs built and checked; gate 5 PASS
+- 2026-12-26T09:08:20Z opn-203: done
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
