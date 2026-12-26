@@ -75,7 +75,14 @@ make release-android-open TAG=v0.0.1-rc.1
 
 `release-android-open` builds the open edition's four **release** APKs (universal and one per ABI, same application id
 and version code) signed with the debug key, as placeholders that cannot be published, in
-`build/release/android-open/`. It is the only release build target; [releasing.md](releasing.md) says what it checks.
+`build/release/android-open/`. [releasing.md](releasing.md) says what it checks.
+
+```sh no-check
+make release-ios-open TAG=v0.0.1-rc.1
+```
+
+`release-ios-open` (macOS with Xcode only) builds the open edition for iPhone and packs an **unsigned** IPA for AltStore
+or SideStore in `build/release/ios-open/`; it needs no Apple account. [releasing.md](releasing.md#the-unsigned-ipa-for-iphone-task-32) says what it checks.
 
 Install and run need a device and are not part of any check:
 
@@ -171,19 +178,42 @@ Built today:
   in the system browser. The app downloads and installs nothing itself.
 - The Backup section of Settings says the two editions keep separate libraries and that a backup is how to move
   between them. The store build's text names no download channel.
+- The open edition has its own launcher icon, the Golpo logo with a badge (a disc with a plus) at the lower left, on Android and iOS (`tools/brand/README.md`).
 
 What must never differ, and does not: the plugin sandbox and its limits, the permission and consent model, the
 capability-gated host API, the unverified-plugin warning and the confirmation before any credit spend.
 
 **Planned, not built** (tasks of `add-open-distribution`):
 
-- an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
 - About showing where the open edition was installed from and how it updates;
-- the artefact guard that scans builds for open-only code and for the releases repository address, and the build
-  check that builds both flavours before a push (task 1.12);
+- the build check that builds both flavours before a push and runs the artefact guard (task 1.12);
 - release signing, the public releases repository, the unsigned IPA and the AltStore source. Today the only release
   build is the placeholder one of `make release-android-open` (see [releasing.md](releasing.md)), and the release build
   type is signed with the debug key.
+
+## The artefact guard
+
+`tools/release/guard/guard.mjs` inspects finished **release** files (APK, AAB, IPA or an unpacked `.app`) and proves
+the separation in them: a store build holds no open-only install code, no text about installing outside the store and
+neither the releases repository nor the AltStore source address, in any file of the package; an open build holds every
+one of the markers in the Dart snapshot of every ABI.
+
+```sh no-check
+make guard-flavours
+make guard-flavours STORE=path/to/store.aab OPEN=path/to/open.apk
+```
+
+The first form builds both release APKs (minutes, no device) and runs the development-trust guard on them too; the
+second checks files that exist and builds nothing. Exit 0: right. Exit 1: a leak, a missing marker or the wrong
+edition, each named with its file and ABI. Exit 2: a file could not be checked (damaged, unknown layout, no Dart
+snapshot, a debug build), which is never a pass. Behind `make` both show as a failed target; run the script itself for
+the exact code. A **debug** build cannot be judged: the compiler drops unused code only in release builds, so the
+debug APKs of `make build-android-*` hold open-only code in both editions.
+
+What it looks for is `tools/release/guard/markers.json`, with what each marker proves. The markers were chosen by
+comparing a store and an open release build, because a text in the source need not be in any build. When a marker's text
+is changed or removed in the code, `make check` fails and names it: choose a new one, and confirm it with
+`make guard-flavours`.
 
 ## Separate data
 

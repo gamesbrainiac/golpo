@@ -591,6 +591,82 @@ node tools/release/assets.mjs notes --version 1.4.0 [--changes <text file, one c
   fingerprint in the `AB:CD:...` form; the guide link). It refuses while the fingerprint file is missing, empty or malformed,
   and a change line holding a ticket number or only a commit hash.
 
+## The unsigned IPA for iPhone (task 3.2)
+
+```sh no-check
+make release-ios-open TAG=v1.4.0
+make release-ios-open TAG=v0.0.1-rc.1                 # a throwaway version, for a try
+make release-ios-open TAG=v1.4.0 LEDGER=<checksums>   # also refuse a code not above every released one
+```
+
+Same arguments and same way of refusing as `make release-android-open`: the tag is only the source of the version
+(`tools/release/version.mjs`), nothing is tagged, pushed or published, and a run empties `build/release/ios-open/` first,
+so a refusal, a failed build or a failed check leaves it empty. It needs **a Mac with Xcode** (the iOS device SDK, the
+licence accepted); on another host or in the container it stops at once with exit status 2. It needs **no Apple account, no
+signing team, no certificate and no keychain**, and it opens no simulator, device or Xcode window.
+
+The result is `build/release/ios-open/golpo-open-<version>.ipa` (the name comes from `ipaName` in
+`tools/release/assets.mjs`) and `BUILD-RECORD.json`, in the format of the Android command (source commit, whether the
+source was clean from start to end, SHA-256 of the file). The IPA is **unsigned on purpose**: AltStore and SideStore sign it
+with the user's own Apple ID on the user's side, so nothing here is a placeholder and nothing needs the owner's key.
+
+What `tools/release/make-ipa.sh` does, in this order:
+
+1. `flutter build ios --release --flavor open --no-codesign` with the open defines, `--build-name <version>` and
+   `--build-number <code>` from `version.mjs`, so the build number is the same number as the Android version code.
+2. Copies `Runner.app` (the build folder stays as it was) and cleans the copy (`make-ipa.mjs prepare`): `strip -S` on the
+   app's and the extension's executable (the linker's debug map holds dozens of paths of this Mac: the build folder, the
+   package cache, the source folders), `codesign --remove-signature` on every Mach-O that has any signature but the
+   linker's own (the frameworks come ad hoc signed), and deletes every `_CodeSignature` folder. None of this uses an identity.
+3. Packs `Payload/Runner.app` into the zip (`ipa-zip.mjs`). **Reproducible**: entries sorted by name, every time fixed to
+   1980-01-01 00:00:00, modes 0755 (anything executable) and 0644, no extra fields, symbolic links kept as links. The same
+   app folder gives the same bytes; the deflate bytes depend on the zlib of the Node that runs it.
+4. Checks the finished IPA file, not the build folder (`ipa-check.mjs`), and writes the record.
+
+### What the command checks in the IPA
+
+- the zip holds only `Payload/Runner.app`, no macOS leftovers (`__MACOSX`, `.DS_Store`), no unsafe paths, no symbolic link
+  leaving the app, every time and mode as above;
+- the app: bundle id `me.nafiulis.golpo.open` (and so ending in `.open`), display name "Golpo Open", build number equal to the
+  version code, minimum iOS 16.1 (`IOS_MIN_VERSION`), `DTPlatformName` `iphoneos`. **The version is not the tag's text for a
+  release candidate:** Flutter writes `1.5.0-rc.2` as `1.5.0.2` into `CFBundleShortVersionString` (iOS accepts only dots and
+  digits), and the check wants exactly that; a stable `1.4.0` stays `1.4.0` (that case is tested on stand-ins only: the real
+  run was an `-rc` one);
+- the Live Activity extension: exactly one, `GolpoDownloadsActivity.appex`, id `<app id>.LiveActivity`, the same version, build
+  number, minimum iOS and display name, extension point `com.apple.widgetkit-extension`;
+- every Mach-O (app, extension, the five frameworks): **arm64 only, built for an iPhone (platform iOS, not the simulator),
+  none needing more than the minimum iOS**;
+- **nothing signed.** No `_CodeSignature`, no `embedded.mobileprovision` or other profile, no certificate file, no certificate
+  name (`Apple Development`, `iPhone Distribution`, ...) in any file. In a Mach-O the check **accepts exactly two states**: no
+  signature, or the linker's ad hoc signature (code directory flags ad hoc and linker-signed, no team id, no CMS signature, no
+  embedded entitlements). The linker puts that on every arm64 binary it writes, it names no identity, and AltStore and SideStore
+  replace it. Anything else is a problem. (The real run ends with no signature at all anywhere, because the frameworks' ones
+  were taken off.);
+- **not a debug build:** no `kernel_blob.bin`, VM or isolate snapshot, no `*.debug.dylib`, no Dart VM service in
+  `NSBonjourServices`;
+- **no path of this Mac:** every `/Users/` in every file is reported with the file, the string and what it is.
+
+### Paths of this Mac in the IPA
+
+The raw build holds `/Users/<name>/...` in two places. The linker's debug map in the app and extension binaries (the build
+folder under `DerivedData`, `~/.pub-cache`, the Flutter SDK, the source folders): **stripped**, so the finished IPA has none.
+The compiled Dart code (`Frameworks/App.framework/App`) holds **one** string that **cannot be stripped**: the script address
+`file:///Users/<name>/.../app/.dart_tool/flutter_build/dart_plugin_registrant.dart`, the generated plugin registrant, which the
+snapshot names by the path of the build folder (it is not a `package:` address). It is a path with the Mac's user name and the
+checkout's path, and the command prints it every run as a `KEPT` line; nothing else is allowed through, and any other hit
+fails the check. Patching the string inside the snapshot was not done: it would change a compiled program that nobody can
+run here. If that string must go, the way is to build in a folder with a neutral path (for example a checkout under
+`/Users/Shared/golpo-build`), which is a decision for the owner.
+
+### What only a signed install can show
+
+No check here installs or runs anything. These stay open until the IPA is signed and installed on an iPhone (tasks 3.9 and
+3.12, the owner-run checklists): that AltStore and SideStore accept it (including the app extension being re-signed with
+its own app id), that the app starts and plays with the stripped binaries, that the Live Activity extension runs, that the
+background audio, lock-screen controls and background downloads work, that the release-candidate version `0.0.1.1` reads
+properly in AltStore, and that the entitlements the app needs are granted by a free Apple ID (task 3.8 reads them from the
+entitlement files, because an unsigned build embeds none).
+
 ## Provenance and signatures (task 4.4): only the owner signs
 
 Two files of a release are signed with the **release signing key**, an ed25519 key of its own (not the Android key):

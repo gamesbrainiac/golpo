@@ -711,6 +711,13 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ply-722: { model: sonnet, role: builder }
+  plg-128: { model: sonnet, role: builder }
+  plg-702: { model: sonnet, role: builder }
+  srd-402: { model: sonnet, role: builder }
+  opn-121: { model: sonnet, role: builder }
+  opn-117: { model: sonnet, role: builder }
+  opn-210: { model: sonnet, role: builder }
   opn-418: { model: sonnet, role: builder }
   opn-106: { model: sonnet, role: builder }
   opn-302: { model: sonnet, role: builder }
@@ -5427,17 +5434,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-717 Implement Cast discovery on iOS with the GoogleCast SDK behind the same `CastClient` channel and list devices in the picker
-status: backlog
+status: done
+agent: lead
 depends: PLY-708
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-26T21:03:02Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (simulated receiver) and `cd app && flutter build ios --debug --no-codesign` succeeds; Cast not verified on hardware
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (simulated receiver) and `cd app && flutter build ios --debug --no-codesign` succeeds; Cast not verified on hardware
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T21:03:01Z lead: DROPPED by the owner 2026-12-26: no Cast on iOS, AirPlay is good enough. Not built.
+- 2026-12-26T21:03:01Z lead: claimed
+- 2026-12-26T21:03:02Z lead: checked acceptance item 1
+- 2026-12-26T21:03:02Z lead: checked acceptance item 2
+- 2026-12-26T21:03:02Z lead: done
 
 ### PLY-718 Add the Android system output switcher (MediaRouter2 on API 34, media output panel on API 33) with MediaRouter and Bluetooth settings fallbacks on API 26 to 32
 status: done
@@ -5482,22 +5498,26 @@ Log:
 - 2026-12-17T12:47:32Z ply-719: done
 
 ### PLY-720 Handle Cast on iOS being foreground-only: the explanation note at session start, suspension detection and the return-to-phone message
-status: backlog
+status: done
 depends: PLY-709, PLY-717
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-16T21:40:16Z
+updated: 2026-12-26T21:03:04Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.20. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (foreground-only scenarios with the simulated receiver)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (foreground-only scenarios with the simulated receiver)
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T21:40:00Z lead: model: sonnet; verify: cd app && flutter test --tags audio-output (new permission scenarios green, manifest assertion test, no prompt at first launch) and flutter build apk --debug; owner-run: tablet, Bluetooth playing, choose this device in Play on, sound moves in one tap without pausing. Full line: add-playback tasks.md 7.20.
 - 2026-12-16T21:40:16Z lead: CORRECTION: the previous log line by lead was written to this task by mistake. It belongs to PLY-721 (Nearby devices permission, tasks.md 7.21). This task is unchanged.
+- 2026-12-26T21:03:03Z lead: DROPPED by the owner 2026-12-26: no Cast on iOS, AirPlay is good enough. Not built.
+- 2026-12-26T21:03:03Z lead: checked acceptance item 1
+- 2026-12-26T21:03:03Z lead: checked acceptance item 2
+- 2026-12-26T21:03:04Z lead: done
 
 ## add-plugin-runtime
 
@@ -8568,12 +8588,14 @@ Log:
 - 2026-12-19T16:20:23Z plg-701: done
 
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
-status: backlog
+status: doing
+agent: plg-702
+lease: 2026-12-26T21:42:48Z
 depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-16T15:17:56Z
+updated: 2026-12-26T20:57:48Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
@@ -8583,6 +8605,13 @@ Acceptance:
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
+- 2026-12-26T20:25:51Z plg-702: claimed
+- 2026-12-26T20:28:58Z plg-702: heartbeat
+- 2026-12-26T20:37:47Z plg-702: heartbeat
+- 2026-12-26T20:52:25Z plg-702: heartbeat
+- 2026-12-26T20:57:35Z plg-702: heartbeat
+- 2026-12-26T20:57:44Z plg-702: Built, not yet run on a device: plugin journey, make e2e-ios, make e2e-ios-clean (43576342, main merged in e679a014). Host journey, tool tests, iOS simulator build and Android test build pass. Final gate running. Stays claimed until the lead has run ONLY=plugin-journey make e2e-android and make e2e-ios.
+- 2026-12-26T20:57:48Z plg-702: heartbeat
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
@@ -10365,20 +10394,19 @@ Log:
 - 2026-12-22T17:00:54Z srd-334: done
 
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: srd-401
-lease: 2026-12-26T20:02:44Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-26T19:17:44Z
+updated: 2026-12-26T19:59:26Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports the journey covered and `make bdd` lists it red
-- [ ] `make check` passes
+- [x] `make trace` reports the journey covered and `make bdd` lists it red
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T17:12:07Z srd-401: claimed
@@ -10391,19 +10419,30 @@ Log:
 - 2026-12-26T18:37:42Z srd-401: heartbeat
 - 2026-12-26T18:59:28Z srd-401: heartbeat
 - 2026-12-26T19:17:44Z srd-401: heartbeat
+- 2026-12-26T19:37:43Z srd-401: heartbeat
+- 2026-12-26T19:57:44Z srd-401: heartbeat
+- 2026-12-26T19:59:25Z srd-401: checked acceptance item 1
+- 2026-12-26T19:59:25Z srd-401: checked acceptance item 2
+- 2026-12-26T19:59:25Z srd-401: search-to-listen journey: spec delta, 3 scenarios green, 10 deferred to SRD-402..404, gate green
+- 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: backlog
-depends: SRD-401
+status: ready
+depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
+updated: 2026-12-26T20:25:50Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
 Acceptance:
 - [ ] `cd app && flutter test integration_test/search_to_listen_test.dart` passes on both targets
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T20:25:40Z srd-402: claimed
+- 2026-12-26T20:25:50Z srd-402: released
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -15379,26 +15418,35 @@ Log:
 - 2026-12-26T15:09:16Z opn-105: done
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
-status: doing
+status: done
 agent: opn-106
-lease: 2026-12-26T20:02:54Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:haiku, build flavours
-updated: 2026-12-26T19:17:54Z
+updated: 2026-12-26T20:59:15Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- icon-sets` passes and fails when a density is removed
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- icon-sets` passes and fails when a density is removed
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T18:58:51Z opn-106: claimed
 - 2026-12-26T18:59:32Z opn-106: heartbeat
 - 2026-12-26T19:16:59Z opn-106: heartbeat
 - 2026-12-26T19:17:54Z opn-106: heartbeat
+- 2026-12-26T19:37:47Z opn-106: heartbeat
+- 2026-12-26T19:57:47Z opn-106: heartbeat
+- 2026-12-26T20:17:43Z opn-106: heartbeat
+- 2026-12-26T20:37:44Z opn-106: heartbeat
+- 2026-12-26T20:47:50Z opn-106: heartbeat
+- 2026-12-26T20:57:42Z opn-106: heartbeat
+- 2026-12-26T20:59:13Z opn-106: checked acceptance item 1
+- 2026-12-26T20:59:14Z opn-106: checked acceptance item 2
+- 2026-12-26T20:59:14Z opn-106: open icon: badge (disc with plus), Android all layers + iOS AppIconOpen, tools/brand/check.mjs, build-check per edition; gate green
+- 2026-12-26T20:59:15Z opn-106: done
 
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
 status: done
@@ -15504,20 +15552,19 @@ Log:
 - 2026-12-25T02:41:25Z opn-110: done
 
 ### OPN-111 Implement the artefact guard in `tools/release/guard/` with the marker list, the releases-address scan and the open-code presence check
-status: doing
+status: done
 agent: opn-111
-lease: 2026-12-26T20:02:50Z
 depends: OPN-104, OPN-105, PLG-527
 group: add-open-distribution
 priority: low
 tags: model:opus, build flavours
-updated: 2026-12-26T19:17:50Z
+updated: 2026-12-26T19:46:50Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.11. Model tier: opus.
 
 Acceptance:
-- [ ] cd tools/release && npm test -- guard passes on fixture artefacts for clean store, complete open and a leaking store
-- [ ] `make check` passes
+- [x] cd tools/release && npm test -- guard passes on fixture artefacts for clean store, complete open and a leaking store
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T18:08:53Z opn-111: claimed
@@ -15526,6 +15573,11 @@ Log:
 - 2026-12-26T18:37:46Z opn-111: heartbeat
 - 2026-12-26T18:59:31Z opn-111: heartbeat
 - 2026-12-26T19:17:50Z opn-111: heartbeat
+- 2026-12-26T19:37:46Z opn-111: heartbeat
+- 2026-12-26T19:46:49Z opn-111: checked acceptance item 1
+- 2026-12-26T19:46:50Z opn-111: checked acceptance item 2
+- 2026-12-26T19:46:50Z opn-111: artefact guard in tools/release/guard; store clean and open complete on real APK, AAB and iOS release builds; commit 2cd10d8a; gate green
+- 2026-12-26T19:46:50Z opn-111: done
 
 ### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
 status: backlog
@@ -15901,17 +15953,28 @@ Log:
 - 2026-12-25T21:48:23Z opn-209: done
 
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
-status: backlog
+status: doing
+agent: opn-210
+lease: 2026-12-26T21:42:44Z
 depends: OPN-209, OPN-111
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T20:57:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] the guard test fails when `UpdateChecker` is reachable from the store entry point
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T19:52:07Z opn-210: claimed
+- 2026-12-26T19:57:49Z opn-210: heartbeat
+- 2026-12-26T20:17:45Z opn-210: heartbeat
+- 2026-12-26T20:37:46Z opn-210: heartbeat
+- 2026-12-26T20:47:47Z opn-210: heartbeat
+- 2026-12-26T20:57:44Z opn-210: heartbeat
 
 ### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
 status: done
@@ -16018,20 +16081,19 @@ Log:
 - 2026-12-25T00:29:06Z opn-301: done
 
 ### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
-status: doing
+status: done
 agent: opn-302
-lease: 2026-12-26T20:02:52Z
 depends: OPN-301, OPN-105, OPN-202
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T19:17:52Z
+updated: 2026-12-26T20:22:37Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- make-ipa` passes on a fixture app bundle and `make release-ios-open` on the macOS developer host produces an IPA that passes the checks
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- make-ipa` passes on a fixture app bundle and `make release-ios-open` on the macOS developer host produces an IPA that passes the checks
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T18:30:26Z opn-302: claimed
@@ -16039,6 +16101,13 @@ Log:
 - 2026-12-26T18:49:28Z opn-302: heartbeat
 - 2026-12-26T18:59:32Z opn-302: heartbeat
 - 2026-12-26T19:17:52Z opn-302: heartbeat
+- 2026-12-26T19:37:46Z opn-302: heartbeat
+- 2026-12-26T19:57:46Z opn-302: heartbeat
+- 2026-12-26T20:17:43Z opn-302: heartbeat
+- 2026-12-26T20:22:36Z opn-302: checked acceptance item 1
+- 2026-12-26T20:22:36Z opn-302: checked acceptance item 2
+- 2026-12-26T20:22:37Z opn-302: make release-ios-open + make-ipa.sh: unsigned IPA, 42 s, 15.5 MB, checks on the IPA file, commit 06d6ce6e
+- 2026-12-26T20:22:37Z opn-302: done
 
 ### OPN-303 Commit the pinned AltStore source JSON schema to `tools/release/schema/altstore-source.schema.json` with a schema-pin change detector
 status: done
@@ -18792,12 +18861,11 @@ Log:
 - 2026-12-26T17:37:27Z plg-125: done
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
-status: doing
+status: done
 agent: plg-126
-lease: 2026-12-26T20:04:29Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T19:19:29Z
+updated: 2026-12-26T20:35:02Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18816,6 +18884,16 @@ Log:
 - 2026-12-26T19:10:52Z plg-126: heartbeat
 - 2026-12-26T19:17:46Z plg-126: heartbeat
 - 2026-12-26T19:19:29Z plg-126: heartbeat
+- 2026-12-26T19:27:38Z plg-126: heartbeat
+- 2026-12-26T19:35:45Z plg-126: heartbeat
+- 2026-12-26T19:37:44Z plg-126: heartbeat
+- 2026-12-26T19:43:49Z plg-126: heartbeat
+- 2026-12-26T19:51:54Z plg-126: heartbeat
+- 2026-12-26T19:57:45Z plg-126: heartbeat
+- 2026-12-26T19:59:58Z plg-126: heartbeat
+- 2026-12-26T20:17:42Z plg-126: heartbeat
+- 2026-12-26T20:35:01Z plg-126: guard on entry/exit of every native fn in shim (guarded_native); engine rebuilt; fuzz 10k + 72k cases clean; gate2 green except golpo_core (unrelated tmp-file test), reruns green
+- 2026-12-26T20:35:02Z plg-126: done
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
@@ -18870,12 +18948,62 @@ Log:
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
 status: doing
 agent: opn-418
-lease: 2026-12-26T20:08:47Z
+lease: 2026-12-26T21:42:43Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T19:23:47Z
+updated: 2026-12-26T20:57:43Z
 
 Log:
 - 2026-12-26T19:23:47Z lead: added by lead
 - 2026-12-26T19:23:47Z opn-418: claimed
+- 2026-12-26T19:37:48Z opn-418: heartbeat
+- 2026-12-26T19:41:07Z opn-418: heartbeat
+- 2026-12-26T19:57:48Z opn-418: heartbeat
+- 2026-12-26T20:17:44Z opn-418: heartbeat
+- 2026-12-26T20:37:45Z opn-418: heartbeat
+- 2026-12-26T20:47:46Z opn-418: heartbeat
+- 2026-12-26T20:57:43Z opn-418: heartbeat
+
+### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
+status: doing
+agent: opn-121
+lease: 2026-12-26T21:42:46Z
+group: add-open-distribution
+priority: high
+updated: 2026-12-26T20:57:46Z
+
+Log:
+- 2026-12-26T19:52:06Z lead: added by lead
+- 2026-12-26T20:01:18Z opn-121: claimed
+- 2026-12-26T20:07:38Z opn-121: heartbeat
+- 2026-12-26T20:17:46Z opn-121: heartbeat
+- 2026-12-26T20:37:46Z opn-121: heartbeat
+- 2026-12-26T20:47:49Z opn-121: heartbeat
+- 2026-12-26T20:57:46Z opn-121: heartbeat
+
+### PLG-128 Stop a plugin inside one long engine built-in: poll budget and cancel in the engine's long loops (task 1.28)
+status: doing
+agent: plg-128
+lease: 2026-12-26T21:42:49Z
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-26T20:57:49Z
+
+Log:
+- 2026-12-26T20:36:30Z lead: added by lead
+- 2026-12-26T20:36:30Z plg-128: claimed
+- 2026-12-26T20:37:48Z plg-128: heartbeat
+- 2026-12-26T20:57:49Z plg-128: heartbeat
+
+### PLY-722 Take Cast on iOS out of the spec, design, scenarios, documents and app (task 7.22)
+status: doing
+agent: ply-722
+lease: 2026-12-26T21:48:04Z
+group: add-playback
+priority: high
+updated: 2026-12-26T21:03:04Z
+
+Log:
+- 2026-12-26T21:03:01Z lead: added by lead
+- 2026-12-26T21:03:04Z ply-722: claimed
 

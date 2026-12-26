@@ -24,6 +24,7 @@ Out of scope:
 - `unified-search`: the Search tab, concurrent multi-source querying, grouped results, filters, badges, per-source states, pagination, recent searches, library de-duplication hints, offline behaviour and accessibility.
 - `book-acquisition`: the plugin book detail screen and the host-confirmed path from a result to an owned book, including account hand-off, error outcomes, automatic download start and the acquisition audit record.
 - `downloads`: the download manager and Downloads tab, covering queueing, transfer, verification, decryption, network and storage policy, background and restart survival, library hand-off, play-while-downloading and storage management.
+- `search-to-listen`: the whole journey from a search to listening, run with fake plugins and the fake range server; it collects what the three capabilities above decide and adds no behaviour.
 
 ### Modified Capabilities
 

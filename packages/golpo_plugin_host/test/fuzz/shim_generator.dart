@@ -17,22 +17,12 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 
 import 'package_mutators.dart' show Rng;
-
-/// FINDING PLG-215 (test/native/cpu_native_work_finding_test.dart, task 1.26):
-/// the CPU budget and the cancel flag are only polled by the interpreter, so a
-/// loop of heavy native calls runs far past them. Until that is closed, big
-/// strings (up to 4 MiB) handed to the host in loops are not generated;
-/// `FUZZ_SHIM_KNOWN_CRASHES=1` brings them back. (The property-table crash of
-/// task 1.25 is fixed: those programs are generated again.)
-final bool includeKnownCrashes =
-    Platform.environment['FUZZ_SHIM_KNOWN_CRASHES'] == '1';
 
 // ---------------------------------------------------------------- expectations
 
@@ -1625,7 +1615,7 @@ class _Grammar {
       case 13:
         return '__wide(${r.pick([0, 1, 100, 4999, 5000, 5001, 10000, 100000])}, ${r.pick(['0', '"x"', 'null', '[]', '{}'])})';
       case 14:
-        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick(includeKnownCrashes ? [1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22] : [1, 100, 4096, 65536])})";
+        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick([1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22])})";
       case 15:
         return safe(r, 3).js;
       case 16:
@@ -1795,7 +1785,7 @@ class _Grammar {
             'var rs = []; for (var i = 0; i < ${r.pick([2, 5, 40])}; i++) rs.push(await ${hostCall(0)}); return rs;',
           if (awaitable) 'return [await ${hostCall(0)}, await ${hostCall(0)}];',
           'host.log.info(${value(2)}, ${value(2)});',
-          'host.log.error(${_js('x' * r.pick(includeKnownCrashes ? [10, 9000, 20000] : [10, 500, 2000]))}, ${value(1)});',
+          'host.log.error(${_js('x' * r.pick([10, 9000, 20000]))}, ${value(1)});',
         ]);
       case 11:
         return r.pick([

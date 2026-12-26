@@ -83,13 +83,17 @@ void _expectNothingEscaped() {
     for (final e in _w.tmp.listSync()) e.path.split('/').last,
   ], everyElement(isIn(['picked', 'storage'])));
   expect(
+    [for (final e in _w.tmp.parent.listSync()) e.path.split('/').last],
+    ['world'],
+    reason: 'a file landed outside the temporary world',
+  );
+  expect(
     _w.filesBelow(_w.storage),
     isEmpty,
     reason: 'files were left in the storage root',
   );
   for (final leaked in const ['x.xhtml', 'evil.js', 'x']) {
     expect(File('${_w.tmp.path}/$leaked').existsSync(), isFalse);
-    expect(File('${_w.tmp.parent.path}/$leaked').existsSync(), isFalse);
     expect(File('${_w.root}/$leaked').existsSync(), isFalse);
   }
 }

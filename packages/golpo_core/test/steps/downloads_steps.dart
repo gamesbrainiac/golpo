@@ -1086,10 +1086,6 @@ void registerDownloadsSteps(StepRegistry registry) {
       s.validators[args[1]! as String] = s.etag;
     })
     ..define(
-      'a position is saved while downloading',
-      (ctx, args) => positionSavedWhileDownloading(ctx),
-    )
-    ..define(
       'a progress ring with {string} on the trailing side',
       (ctx, args) =>
           _pending('a progress ring with {string} on the trailing side'),
@@ -2164,10 +2160,6 @@ void registerDownloadsSteps(StepRegistry registry) {
     ..define(
       'the same information is shown with no buttons',
       (ctx, args) => _pending('the same information is shown with no buttons'),
-    )
-    ..define(
-      'the saved position is kept',
-      (ctx, args) => expectPositionKept(ctx),
     )
     ..define('the server answers with status {int} and the whole body', (
       ctx,

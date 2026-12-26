@@ -1,9 +1,12 @@
 import { Given, When, Then } from '@cucumber/cucumber';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
+import { checkArtefact } from '../../release/guard/guard.mjs';
+import { apkFiles, zip } from '../../release/test/guard-fixture.mjs';
 
 // Steps of the @build-flavours @tooling scenarios (task OPN-101). Every step here is a stub that fails
 // with "pending (OPN-114)": the implementing tasks of add-open-distribution (OPN-103, OPN-111 to OPN-113,
@@ -22,23 +25,14 @@ stub("a build sets the \"store\" flavour with store-safe mode \"off\"", "^a buil
 stub("a built open package and a built store package", "^a built open package and a built store package$");
 stub("a change that breaks only the open flavour", "^a change that breaks only the open flavour$");
 stub("a clean checkout", "^a clean checkout$");
-stub("a clean store artefact", "^a clean store artefact$");
-stub("a complete open artefact", "^a complete open artefact$");
 stub("a developer runs the build for the \"open\" flavour", "^a developer runs the build for the \"([^\"]*)\" flavour$");
 stub("a device that has the store build with a library", "^a device that has the store build with a library$");
 stub("the build check runs on it", "^the build check runs on it$");
-stub("a store artefact", "^a store artefact$");
-stub("a store artefact in which open-only code is reachable", "^a store artefact in which open-only code is reachable$");
 stub("both appear with the names \"Golpo\" and \"Golpo Open\"", "^both appear with the names \"([^\"]*)\" and \"([^\"]*)\"$");
 stub("both apps are on the home screen", "^both apps are on the home screen$");
 stub("each command succeeds", "^each command succeeds$");
 stub("each produces the artefact the document names", "^each produces the artefact the document names$");
-stub("it finds all the open-only symbols", "^it finds all the open-only symbols$");
-stub("it finds none of the open-only symbols", "^it finds none of the open-only symbols$");
-stub("it is scanned for the releases repository address and the AltStore source address", "^it is scanned for the releases repository address and the AltStore source address$");
-stub("it names the leaked symbol", "^it names the leaked symbol$");
 stub("it names the open flavour", "^it names the open flavour$");
-stub("neither address is present", "^neither address is present$");
 stub("neither replaced the other", "^neither replaced the other$");
 stub("neither requests access to the storage or secure storage of the other", "^neither requests access to the storage or secure storage of the other$");
 stub("a change to be pushed", "^a change to be pushed$");
@@ -46,9 +40,6 @@ stub("the app is produced with store-safe mode off and the open identity", "^the
 stub("the build fails with an error naming the inconsistency", "^the build fails with an error naming the inconsistency$");
 stub("the check fails and names the missing size \"xxhdpi\"", "^the check fails and names the missing size \"([^\"]*)\"$");
 stub("the commands of docs/flavours.md are executed", "^the commands of docs\\/flavours\\.md are executed$");
-stub("the guard test fails", "^the guard test fails$");
-stub("the guard test passes", "^the guard test passes$");
-stub("the guard test scans it", "^the guard test scans it$");
 stub("the icon check runs", "^the icon check runs$");
 stub("the manifests of both flavours", "^the manifests of both flavours$");
 stub("the open build starts with an empty library and empty settings", "^the open build starts with an empty library and empty settings$");
@@ -133,4 +124,49 @@ Then('no request went to the releases repository', function () {
       || path.includes(`/${owner}/${name}`) || path.includes(`/repos/${owner}/${name}`);
   });
   assert.deepEqual(bad, [], `requests to the releases repository: ${JSON.stringify(bad)}`);
+});
+
+// Real steps (task OPN-111, add-open-distribution 1.11): the artefact guard on stand-in APKs made here. The real builds
+// are checked by `make guard-flavours`. OPN-114 removes the @wip tags of these scenarios.
+const LEAKED = 'RepositoryResolver';
+const artefact = (flavour, options) => function () {
+  this.artefact = { flavour, bytes: zip(apkFiles(flavour, options)) };
+};
+const guard = function () {
+  const dir = mkdtempSync(join(tmpdir(), 'golpo-guard-'));
+  try {
+    const path = join(dir, 'app.apk');
+    writeFileSync(path, this.artefact.bytes);
+    this.guard = checkArtefact(path, this.artefact.flavour);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+Given('a clean store artefact', artefact('store'));
+Given('a store artefact', artefact('store'));
+Given('a complete open artefact', artefact('open'));
+Given('a store artefact in which open-only code is reachable', artefact('store', { texts: () => [LEAKED] }));
+When('the guard test scans it', guard);
+When('it is scanned for the releases repository address and the AltStore source address', guard);
+
+Then('it finds none of the open-only symbols', function () {
+  assert.equal(this.guard.snapshots.length, 3);
+  for (const s of this.guard.snapshots) assert.deepEqual([...s.found.keys()], []);
+});
+Then('it finds all the open-only symbols', function () {
+  assert.equal(this.guard.snapshots.length, 3);
+  assert.deepEqual(this.guard.findings.filter((f) => f.type === 'missing'), []);
+  for (const s of this.guard.snapshots) assert.ok(s.found.has('link-install-code') && s.found.has('releases-repository'), s.abi);
+});
+Then('the guard test passes', function () {
+  assert.deepEqual(this.guard.findings, []);
+});
+Then('the guard test fails', function () {
+  assert.notEqual(this.guard.findings.length, 0);
+});
+Then('it names the leaked symbol', function () {
+  assert.ok(this.guard.findings.every((f) => f.type === 'leak' && f.marker.text === LEAKED), JSON.stringify(this.guard.findings));
+});
+Then('neither address is present', function () {
+  assert.deepEqual(this.guard.findings.filter((f) => ['releases-repository', 'altstore-source'].includes(f.marker?.id)), []);
 });
