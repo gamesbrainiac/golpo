@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-404: { model: sonnet, role: builder }
   opn-207: { model: sonnet, role: builder }
   srd-401: { model: sonnet, role: builder }
   opn-305: { model: sonnet, role: builder }
@@ -16254,17 +16255,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-404 Implement the provenance generator and the checksum and provenance signing step with the owner-held ed25519 key and a published public key
-status: backlog
+status: doing
+agent: opn-404
+lease: 2026-12-26T18:37:05Z
 depends: OPN-401, OPN-206
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
+updated: 2026-12-26T17:52:05Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.4. Model tier: opus.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- provenance passes sign, verify and altered-file cases with a throwaway key and a log scan finds no key
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T17:52:05Z opn-404: claimed
 
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
 status: backlog
