@@ -1529,7 +1529,9 @@ here; when you rename a spec scenario, rename its check.
 ## Part C. Earlier owner-run sections
 
 These came before the numbered checklist and stay as they were written. Checks
-94, 95, 128 to 131 and 45 point into them.
+94, 95, 128 to 131 and 45 point into them. The last section, "Golpo Open on an
+iPhone: a short run", is newer: it is a 20 minute path through Part B for one
+person with one iPhone.
 
 ### Audio output: Android system output switcher (PLY-718)
 
@@ -1641,3 +1643,136 @@ built on it. Run on the Samsung Galaxy Tab S8 with a book playing.
 Record what the Output control showed at each step. If a kind is wrong, save
 `adb logcat` from that moment: lines starting with `Output route` or `Local
 outputs` report read failures.
+
+### Golpo Open on an iPhone: a short run
+
+About 20 minutes, one person, one iPhone. Part B has 136 checks and nobody will
+run them all on a phone. This run takes the ones that matter for the open build
+(Golpo Open) and puts them in the order you do them in one sitting. Where a step
+says "as check N", do that check's Steps and Expect from Part B. Nothing here has
+been run on a real iPhone yet: write what you see, not what you expect.
+
+What you need:
+
+- An iPhone on iOS 16.1 or later, and a Mac with Xcode and your Apple signing
+  set up (your Apple ID in AltStore or SideStore, or in Xcode).
+- The open build on the phone. **There is no `make` command that installs the
+  open edition on an iPhone** (`make install-android-open` exists for Android
+  only; `make build-ios-open` makes a simulator build that cannot go on a
+  phone). Today the way is `make release-ios-open TAG=v0.0.1-rc.1`, which on a
+  Mac with Xcode writes an unsigned IPA to `build/release/ios-open/`; you then
+  sign and install it with AltStore or SideStore, as
+  [releasing.md](releasing.md) describes. The iPhone part of
+  [installing-open.md](installing-open.md) is not written yet. The app is called
+  "Golpo Open".
+- A book made of several files, imported into Golpo Open: the LibriVox "Beacon
+  Second Reader" from the top of Part B ("the Book", 68 mp3 files).
+- Headphones with a plug or an adapter, or AirPods.
+- For check 8, a second LibriVox book with several files that is not in your
+  library yet.
+
+Write the result under each check: pass or fail, the iOS version, the date and
+what you saw. A fail goes on the board as a task.
+
+1. **Start.** Open Golpo Open, play the Book from a chapter that is not the first
+   and not the last, at 1x. Expect: sound, and the player shows the chapter you
+   chose. Write down its title and number.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+2. **Screen locked for 5 minutes.** As check 1, but wait 5 minutes with the
+   screen locked, then wake it. Expect: no break, stutter or stop, and the
+   position on the lock screen kept moving.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+3. **Another app.** As check 2: use Settings or a browser for a minute, then go
+   back. Expect: the sound never stopped and the position matches what you heard.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+4. **Lock screen and Control Centre.** With the Book playing, look at the lock
+   screen, then open Control Centre. Expect: the right title and chapter, a
+   scrubber, and the buttons as in check 22. Press pause, wait a minute (the card
+   stays, as in Part B check 27), press play. Drag the scrubber to about 20:00 (as check
+   26). Press forward and rewind. Expect: each one does what it says, and what
+   the card shows matches what you hear.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+5. **A file ends by itself while the phone is locked.** In Golpo, drag the
+   position to about 20 seconds before the end of a chapter and note its number.
+   Lock the screen and wait for the end. Why this check exists: when a file ended
+   by itself, the iPhone could report the new file's position wrongly, so the app
+   showed the chapter after the one that was playing; this was fixed but has only
+   been seen on a simulator. Expect: the next chapter (the one right after your
+   note, not the one after that) starts from its beginning with no gap (as check
+   66), and the lock screen shows that chapter's title. Wake the phone: the app
+   shows the same chapter, and its time counts up from near 0:00.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+6. **Close and reopen.** Let it play a little more, then pause, swipe Golpo away
+   in the app switcher, wait 10 seconds, reopen it. Expect: the same chapter and
+   about the same place (within a few seconds), not a chapter later or the start
+   of the book.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+7. **Headphones come out.** Plug in wired headphones (or connect AirPods), play,
+   then unplug them (or switch the AirPods off or leave the room). Do Part B check 8 for
+   wired ones and Part B check 9 for AirPods. Expect: it pauses at once and nothing
+   plays on the speaker; plugging them in again does not start it.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+8. **Start a download.** In Golpo Open start the second LibriVox book from the
+   LibriVox source, with Golpo in front and the phone on Wi-Fi. Expect: progress
+   moves in the Downloads tab. Let it run to about 20 per cent.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+9. **A download when Golpo is in the background, locked or swiped away.** What
+   the iPhone really does today: an iPhone build of Golpo uses the simple
+   download engine, which runs inside the app, only while the app is running
+   (`useNativeTransferEngine` in
+   `app/lib/features/downloads/transfer_engine_selection.dart`: on iPhone it is
+   on only when the build is made with `GOLPO_NATIVE_TRANSFER=1`, and the IPA
+   from `make release-ios-open` is not). The engine that keeps downloading in the
+   background exists, but it has not been tried on an iPhone, so the owner keeps
+   it off (see [downloads.md](downloads.md) and
+   [ios-transfer-engine.md](ios-transfer-engine.md)). So do not expect a download
+   to go on in the background. Do these in turn, each with the progress noted
+   first, and write what happened:
+   - Press Home, wait 1 minute, reopen. If a book is playing, iOS may keep Golpo
+     alive, so also try it with nothing playing.
+   - Lock the screen, wait 1 minute, unlock.
+   - Swipe Golpo away in the app switcher, wait a minute, reopen.
+
+   Expect: the download may stop or crawl while Golpo is away; that is how this
+   build works and is not a fail. It is a fail if, once Golpo is open again, the
+   download does not carry on by itself or by a tap on Resume, starts again from
+   0 per cent, or the book does not play at the end. Also write down whether a
+   lock-screen download progress card (Live Activity) showed.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+10. **Optional, last: the background download engine.** Only if you want to try
+    it. It needs a build made on purpose; the repository has no `make` target
+    for it. On the Mac, with the iPhone plugged in and signing set up in Xcode,
+    run:
+
+    ```sh no-check
+    cd app && fvm flutter run -d <iPhone> --flavor open \
+      --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false \
+      --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases \
+      --dart-define=GOLPO_NATIVE_TRANSFER=1
+    ```
+
+    Then do check 9 again with this build. Expect: the download goes on with the phone locked and
+    when Golpo is in the app switcher, and a swipe away may let it go on too. For
+    the full 12 steps of this engine, use the list at the end of
+    [ios-transfer-engine.md](ios-transfer-engine.md).
+    Result: [ ] pass  [ ] fail  [ ] not run  iOS, date, notes:
+
+What a build signed with a free Apple ID cannot do. The repository states this
+only in the iPhone requirements of the open edition
+([the spec](../openspec/changes/add-open-distribution/specs/open-distribution-ios/spec.md)),
+not yet in a guide to read, so check it against what AltStore tells you:
+
+- It must be refreshed about every 7 days. AltStore does that when its companion
+  on the Mac is reachable. The app works normally until the signature runs out.
+  What a missed refresh looks like is not written down anywhere yet: note what
+  you see if it happens.
+- A free account limits how many apps and app ids can be active at a time. The
+  Live Activity extension has its own app id, so a signing tool may remove it.
+  Without it there is no download progress on the lock screen or in the Dynamic
+  Island; progress still shows in the app and in the "download finished" and
+  "needs attention" notifications, and downloads start and finish as usual.
+- Features that need an entitlement a free account cannot hold are hidden or
+  switched off with a plain explanation; the list is promised by the spec but is
+  not written anywhere yet. Whether a free Apple ID grants the entitlements the
+  app needs is not shown yet (see "What only a signed install can show" in
+  [releasing.md](releasing.md)).
