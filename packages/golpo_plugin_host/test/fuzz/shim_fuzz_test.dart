@@ -1172,6 +1172,10 @@ class _Check {
     if (res.code == GOLPO_QJS_E_EXCEPTION) {
       parseError = true;
       outcome = 'parse-or-load-error ${res.name.isEmpty ? '-' : res.name}';
+    } else if (res.code == GOLPO_QJS_E_REJECTED) {
+      // The completion value of a damaged script may be a refused value.
+      outcome = 'refused ${_reasonName(res.reason)} at load';
+      category = 'refused';
     } else if (_isFault(res.code)) {
       outcome = 'limited ${_faultName(res.code)} at load';
     } else {
