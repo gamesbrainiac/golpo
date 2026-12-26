@@ -30,6 +30,7 @@ import 'package:golpo/features/downloads/download_rate_tracker.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
+import 'package:golpo/features/downloads/outside_app_text.dart';
 import 'package:golpo/platform/downloads/download_progress_surface.dart';
 import 'package:golpo/platform/downloads/native_transfer_engine.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -108,6 +109,7 @@ final class AndroidQueueSummary {
     this.queued = 0,
     this.paused = false,
     this.limited = false,
+    this.spoken = '',
   });
 
   /// The "Download progress" switch. Off: the minimal notification Android
@@ -131,6 +133,11 @@ final class AndroidQueueSummary {
   /// Titles waiting behind the active ones.
   final int queued;
 
+  /// The whole notification as one sentence for a screen reader, with sizes
+  /// and times in words: "Downloading Dracula, 42 percent, 210 megabytes of
+  /// 500 megabytes, 12 minutes left, 2 queued".
+  final String spoken;
+
   /// Everything was paused from the notification: its button is "Resume".
   final bool paused;
 
@@ -140,16 +147,19 @@ final class AndroidQueueSummary {
   /// The notification's first button.
   String get actionLabel => paused ? 'Resume' : 'Pause';
 
-  /// The channel map `QueueSummary.fromChannel` reads.
+  /// The channel map `QueueSummary.fromChannel` reads. Every text passes the
+  /// one rule for what shows outside the app ([OutsideAppText]); an empty
+  /// one stays empty (the notification's own words stand in for it).
   Map<String, Object?> toChannel() => {
     'progress': progressOn,
-    'title': title,
+    'title': title.isEmpty ? '' : OutsideAppText.title(title),
     'entryId': entryId,
     'percent': percent,
-    'text': text,
+    'text': text.isEmpty ? '' : OutsideAppText.line(text),
     'queued': queued,
     'paused': paused,
     'limited': limited,
+    'spoken': spoken.isEmpty ? '' : OutsideAppText.line(spoken),
   };
 
   @override
@@ -162,7 +172,8 @@ final class AndroidQueueSummary {
       other.text == text &&
       other.queued == queued &&
       other.paused == paused &&
-      other.limited == limited;
+      other.limited == limited &&
+      other.spoken == spoken;
 
   @override
   int get hashCode => Object.hash(
@@ -174,6 +185,7 @@ final class AndroidQueueSummary {
     queued,
     paused,
     limited,
+    spoken,
   );
 
   @override
@@ -232,9 +244,22 @@ AndroidQueueSummary? buildQueueSummary(
     if (left != null) DownloadsText.timeLeft(left),
     if (queued > 0) '$queued queued',
   ];
+  final shownTitle = OutsideAppText.title(current.entry.title);
+  final spoken = [
+    '${paused ? DownloadsText.paused : DownloadsText.downloading} $shownTitle',
+    if (known) '${current.percent} percent',
+    DownloadsText.spoken(
+      known
+          ? DownloadsText.bytesOf(current.bytesDone, current.totalBytes)
+          : DownloadsText.soFar(current.bytesDone),
+    ),
+    if (left != null) DownloadsText.timeLeftSpoken(left),
+    if (queued > 0) '$queued queued',
+  ].join(', ');
   return AndroidQueueSummary(
     progressOn: true,
-    title: current.entry.title,
+    spoken: spoken,
+    title: shownTitle,
     entryId: current.id,
     percent: known ? current.percent : null,
     text: parts.join(' · '),

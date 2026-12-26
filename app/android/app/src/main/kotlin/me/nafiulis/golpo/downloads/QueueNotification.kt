@@ -33,6 +33,8 @@ data class QueueSummary(
     val progressOn: Boolean,
     /** Android ended the foreground time of the transfers: they go on when it allows. */
     val limited: Boolean = false,
+    /** The whole notification as one sentence for a screen reader (sizes and times in words); empty when none was sent. */
+    val spoken: String = "",
 ) {
     companion object {
         /** Reads the channel's map; null when a required value is missing or of the wrong type. */
@@ -52,6 +54,7 @@ data class QueueSummary(
                 paused = paused,
                 progressOn = progressOn,
                 limited = map["limited"] as? Boolean ?: false,
+                spoken = NotificationText.safe(map["spoken"] as? String, "", NotificationText.MAX_SPOKEN),
             )
         }
 
@@ -132,6 +135,8 @@ data class NotificationContent(
     /** The notification id: the foreground one while transfers run, the paused one otherwise. */
     val id: Int,
     val ongoing: Boolean,
+    /** The notification as one sentence for a screen reader (the ticker TalkBack announces when it first appears). */
+    val spoken: String = "",
 )
 
 object QueueNotificationContent {
@@ -170,12 +175,16 @@ object QueueNotificationContent {
                 ongoing = true,
             )
         }
-        val title = NotificationText.safe(summary.title, DEFAULT_TITLE)
+        val cleanTitle = NotificationText.safe(summary.title, "")
+        val title = cleanTitle.ifEmpty { DEFAULT_TITLE }
         val text = NotificationText.safe(
             listOf(summary.text, if (summary.limited) LIMITED_TEXT else "").filter { it.isNotBlank() }.joinToString(" · "),
             "",
         )
-        val cancel = NotificationAction(QueueCommand.CONFIRM_CANCEL, "Cancel", opensApp = true)
+        // A button's text is what a screen reader says for it, so it names the
+        // title it acts on ("Pause Dracula"); with no title it is the bare verb.
+        val named = if (cleanTitle.isEmpty()) "" else " " + NotificationText.buttonTitle(cleanTitle)
+        val cancel = NotificationAction(QueueCommand.CONFIRM_CANCEL, "Cancel$named", opensApp = true)
         if (summary.paused) {
             return NotificationContent(
                 title = title,
@@ -183,9 +192,10 @@ object QueueNotificationContent {
                 showProgress = false,
                 progress = summary.percent ?: 0,
                 indeterminate = false,
-                actions = listOf(NotificationAction(QueueCommand.RESUME, "Resume", opensApp = !dartAttached), cancel),
+                actions = listOf(NotificationAction(QueueCommand.RESUME, "Resume$named", opensApp = !dartAttached), cancel),
                 id = PAUSED_ID,
                 ongoing = false,
+                spoken = summary.spoken.ifEmpty { "Paused $title" },
             )
         }
         return NotificationContent(
@@ -194,9 +204,10 @@ object QueueNotificationContent {
             showProgress = true,
             progress = summary.percent ?: 0,
             indeterminate = summary.percent == null,
-            actions = listOf(NotificationAction(QueueCommand.PAUSE, "Pause", opensApp = false), cancel),
+            actions = listOf(NotificationAction(QueueCommand.PAUSE, "Pause$named", opensApp = false), cancel),
             id = ACTIVE_ID,
             ongoing = true,
+            spoken = summary.spoken.ifEmpty { listOf("Downloading $title", text).filter { it.isNotBlank() }.joinToString(", ") },
         )
     }
 }
@@ -204,20 +215,49 @@ object QueueNotificationContent {
 /** Notification text: titles and counts only. */
 object NotificationText {
     const val MAX_LENGTH = NativeTransferLimits.TITLE_MAX_LENGTH
+    private const val MAX_WORD = 201
 
     // A word that is, or holds, a link: a scheme, `www.`, a query, or a
     // `name=value` pair (a token in any form).
     private val linkLike = Regex("(?i)\\S*(?:[a-z][a-z0-9+.-]*://|www\\.|[?&#]\\S*=|\\b(?:token|key|apikey|api_key|auth\\w*|sig\\w*|bearer)\\s*[=:])\\S*")
-    private val control = Regex("[\\x00-\\x1F\\x7F]")
+    // An e-mail, a host name (a well-known top-level name, or a port or path), an IPv4 address and a
+    // file path. The Dart side's rule (`OutsideAppText`) has the same patterns.
+    private val addressLike = Regex(
+        "(?i)\\S+@\\S+\\.\\S+|" +
+            "\\S*\\b(?:[a-z0-9-]+\\.)+(?:com|net|org|io|app|dev|info|biz|co|me|tv|xyz|ru|cn|uk|de|fr|nl|eu|st|ws|tk|pw|su|ai|gg|vip|pro|club|fun|live|space|store|shop|tech|win|work|world|zone|jp|br|au|ca|es|pl|se|ch|cz|" +
+            "us|cc|to|ly|site|online|top|cloud|link|click|download|stream)\\b\\S*|" +
+            "\\S*\\b(?:[a-z0-9-]+\\.)+[a-z]{2,}(?::\\d{2,5}|/)\\S*|" +
+            "\\S*\\b\\d{1,3}(?:\\.\\d{1,3}){3}\\b\\S*|" +
+            "(?:^|\\s)(?:~|\\.{1,2})?/[^\\s/]+/\\S*|\\b[a-z]:\\\\\\S*",
+    )
+
+    private val control = Regex("[\\x00-\\x1F\\x7F-\\x9F]")
+
+    // Bidi marks, overrides and isolates (`DownloadsText.plain`): removed, never a space.
+    private val bidi = Regex("[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]")
     private val spaces = Regex("\\s{2,}")
 
     /** [text] with every link-like word removed, cut to [MAX_LENGTH]; [fallback] when nothing is left. */
-    fun safe(text: String?, fallback: String): String {
+    fun safe(text: String?, fallback: String, max: Int = MAX_LENGTH): String {
         if (text == null) return fallback
-        val out = text.replace(control, " ").replace(linkLike, "").replace(spaces, " ").trim()
+        // Word by word, each cut to MAX_WORD: the patterns back-track, and a 5000-letter "word" must not stall the notification.
+        val words = text.replace(control, " ").replace(bidi, "").split(' ').filter { it.isNotEmpty() }
+            .map { it.take(MAX_WORD) }
+            .filterNot { linkLike.containsMatchIn(it) || addressLike.containsMatchIn(it) }
+        val out = words.joinToString(" ").replace(spaces, " ").trim()
         if (out.isEmpty()) return fallback
-        return if (out.length <= MAX_LENGTH) out else out.take(MAX_LENGTH - 1).trimEnd() + "…"
+        return if (out.length <= max) out else out.take(max - 1).trimEnd() + "…"
     }
+
+    /** The longest title inside a button's text ("Pause Dracula"). */
+    const val MAX_BUTTON_TITLE = 24
+
+    /** [title] cut for a button's text. */
+    fun buttonTitle(title: String): String =
+        if (title.length <= MAX_BUTTON_TITLE) title else title.take(MAX_BUTTON_TITLE - 1).trimEnd() + "…"
+
+    /** The longest sentence a screen reader gets. */
+    const val MAX_SPOKEN = 400
 }
 
 /** The app's Dart side, as the notification's buttons reach it. */

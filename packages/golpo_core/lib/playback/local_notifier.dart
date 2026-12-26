@@ -46,6 +46,7 @@ final class LocalNotificationAction {
     required this.id,
     required this.label,
     this.opensApp = true,
+    this.spokenLabel,
   });
 
   /// What the app is told when the action is tapped.
@@ -53,6 +54,12 @@ final class LocalNotificationAction {
 
   /// The button's text.
   final String label;
+
+  /// What a screen reader says for the button when it is longer than
+  /// [label] ("Pause Dracula" for "Pause"). The platforms read the button's
+  /// own text, so a platform adapter shows this as the button's text; null
+  /// means [label] says it all.
+  final String? spokenLabel;
 
   /// Whether a tap brings the app to the front (the default). False: the
   /// action is handled in the background, the app stays where it is, and it
@@ -79,7 +86,13 @@ final class LocalNotification {
     this.lines = const [],
     this.category,
     this.passive = false,
+    this.publicOnLockScreen = false,
   });
+
+  /// Whether the whole notification may show on a locked screen (Android
+  /// `VISIBILITY_PUBLIC`). Only for content that is titles, counts and fixed
+  /// words (download notifications); the default leaves the system's choice.
+  final bool publicOnLockScreen;
 
   /// Notifications with the same key are shown together (Android group, iOS
   /// thread); null for none.

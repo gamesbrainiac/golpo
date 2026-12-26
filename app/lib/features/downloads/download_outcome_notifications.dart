@@ -45,6 +45,7 @@ import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/downloads/notification_routing.dart';
+import 'package:golpo/features/downloads/outside_app_text.dart';
 import 'package:golpo/platform/notifications/flutter_local_notifier.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -108,8 +109,8 @@ int _hash(String text) {
   return h;
 }
 
-/// The plain, cut form of a book- or plugin-supplied name.
-String _shown(String text) => DownloadsText.clip(DownloadsText.plain(text));
+/// The form of a book title that may show outside the app.
+String _shown(String text) => OutsideAppText.title(text);
 
 /// The fix a needs-attention notification links to.
 enum AttentionNotificationFix {
@@ -210,7 +211,14 @@ OutcomeNotification? finishedNotificationFor(
     payload: link,
     actions: [
       if (playable)
-        LocalNotificationAction(id: link, label: DownloadOutcomeText.play),
+        LocalNotificationAction(
+          id: link,
+          label: DownloadOutcomeText.play,
+          spokenLabel: DownloadsText.label(
+            DownloadOutcomeText.play,
+            OutsideAppText.buttonTitle(item.entry.title),
+          ),
+        ),
     ],
     groupKey: finishedNotificationGroup,
     silent: silent,
@@ -257,7 +265,7 @@ OutcomeNotification attentionNotificationFor(
   final titles = [for (final i in items) _shown(i.entry.title)];
   final reasons = {for (final i in items) DownloadsText.attention(i)};
   final name = items.map((i) => i.sourceName).nonNulls.firstOrNull;
-  final shownName = name == null || _shown(name).isEmpty ? null : _shown(name);
+  final shownName = OutsideAppText.name(name);
   final pluginId = key.pluginId;
   final validPlugin = isNotificationLinkId(pluginId);
   final (String link, String label) = switch (key.fix) {
@@ -286,8 +294,27 @@ OutcomeNotification attentionNotificationFor(
         : DownloadOutcomeText.mixedReasons,
     payload: downloadsNotificationLink,
     lines: items.length == 1 ? const [] : _listed(titles),
-    actions: [LocalNotificationAction(id: link, label: label)],
+    actions: [
+      LocalNotificationAction(
+        id: link,
+        label: label,
+        spokenLabel: _attentionSpoken(key.fix, label, items),
+      ),
+    ],
   );
+}
+
+/// The button's spoken text: "Sign in to continue Dracula" for a sign-in, the
+/// button's own words for the others when they say what they do ("Manage
+/// storage"), and "Open Downloads" for a group. One title only: a button of a
+/// coalesced notification covers several.
+String? _attentionSpoken(
+  AttentionNotificationFix fix,
+  String label,
+  List<DownloadItem> items,
+) {
+  if (items.length != 1 || fix != AttentionNotificationFix.signIn) return null;
+  return '$label to continue ${OutsideAppText.buttonTitle(items.single.entry.title)}';
 }
 
 final class _Finished {
