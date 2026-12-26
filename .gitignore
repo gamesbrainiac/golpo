@@ -18,6 +18,7 @@ local.properties
 .gradle/
 *.keystore
 *.jks
+*.pfx
 *.apk
 *.aab
 *.ap_

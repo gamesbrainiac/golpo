@@ -26,6 +26,7 @@ function repoWithHook(world) {
   mkdirSync(join(world.repoDir, 'tools/hooks'), { recursive: true });
   copyFileSync(join(root, 'tools/hooks/install.sh'), join(world.repoDir, 'tools/hooks/install.sh'));
   copyFileSync(join(root, 'tools/hooks/secret-scan.sh'), join(world.repoDir, 'tools/hooks/secret-scan.sh'));
+  copyFileSync(join(root, 'tools/hooks/keystore-scan.mjs'), join(world.repoDir, 'tools/hooks/keystore-scan.mjs'));
   for (const f of ['tools/versions.env', 'lefthook.yml', '.gitleaks.toml']) {
     copyFileSync(join(root, f), join(world.repoDir, f));
   }
