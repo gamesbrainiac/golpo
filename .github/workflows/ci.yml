@@ -171,7 +171,10 @@ jobs:
       - name: Service contract tests
         run: runuser -u golpo -- env HOME=/home/golpo npm --prefix tools/mock-store test
       - name: Conformance of the reference plugin against the live store
-        run: runuser -u golpo -- env HOME=/home/golpo make mock-store-conformance
+        # The conformance script starts and stops a store of its own on the same port.
+        run: |
+          runuser -u golpo -- env HOME=/home/golpo make mock-store-node-stop
+          runuser -u golpo -- env HOME=/home/golpo make mock-store-conformance
       - name: Stop the mock store
         if: always()
         run: runuser -u golpo -- env HOME=/home/golpo make mock-store-node-stop
