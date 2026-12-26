@@ -5,6 +5,10 @@ Releases are built **on the owner's Mac** with one command and published **by th
 the signing keys belong to the owner alone (an encrypted file on the owner's Mac plus an offline backup). This page says
 what is built today. **Planned, not built** is marked as such; the tasks are in `openspec/changes/add-open-distribution/`.
 
+The guide for the people who install a release is [Installing Golpo Open on Android](installing-open.md). When a release is
+published, its status notice, the public key and the fingerprint (placeholders in the guide) must be filled in first; see
+the last section of this page.
+
 ## What exists today: the placeholder build (task 2.3)
 
 ```sh no-check
@@ -748,3 +752,18 @@ its data). It never touches the store edition. In the release build, look at: pl
 the media notification; a background download that survives leaving the app (the transfer service); installing a plugin
 and running a search (QuickJS); the library after a restart (SQLite); Cast discovery without Google Play services dialogs.
 A release build has no hot reload and no development host mapping.
+
+## Before the first release is published: the install guide
+
+[`installing-open.md`](installing-open.md) says that no release exists and shows placeholders where a value of the owner
+belongs. At the first release, the owner replaces these, in the same commit that publishes the key and the fingerprint:
+
+1. The notice "Status: there is no release yet" at the top: remove it, and name the first version.
+2. The placeholder `<<PUBLIC KEY NOT PUBLISHED YET ...>>`: put the line of `tools/release/golpo-release.pub` there, or
+   just say that the reader compares with that file.
+3. The placeholder `<<FINGERPRINT NOT PUBLISHED YET ...>>`: put the fingerprint of `tools/release/signing-fingerprint.txt`
+   there, in the form of the release notes (`AB:CD:...`).
+
+`tools/release/test/installing-open.test.mjs` fails when the guide shows a key or a fingerprint that looks real, so
+update that test's placeholder checks in the same commit. `make docs-check` runs the checksum and signature commands of
+the guide on a practice release.
