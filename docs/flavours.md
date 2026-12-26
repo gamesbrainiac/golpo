@@ -228,6 +228,17 @@ for the newest version" in the Android ones only, because the update controls ex
 test of the same thing is `app/test/features/updates/update_checker_store_build_test.dart`, which `tools/test.sh` also
 runs under the store defines.
 
+The guard also checks **isolation** (`tools/release/guard/isolation.mjs`), because the two editions are installed side by
+side and must not share or look at each other's data. From the compiled manifest of an APK or AAB it refuses a shared
+user id, any `<queries>` entry, permission, provider authority, intent filter, task affinity or process name that names
+the other edition, an authority or custom permission that does not carry its own edition's id (the other edition could
+declare the same name), and an exported provider without a permission. From an IPA or `.app` it reads the `Info.plist` of
+the app and its extension (URL schemes, `LSApplicationQueriesSchemes`) and the entitlements in their signatures (app
+groups, keychain groups, associated domains); an unsigned package, which is what the open release is, embeds none, so the
+`*.entitlements` files under `app/ios` are read too. Ids are compared whole (`me.nafiulis.golpo` is a prefix of
+`me.nafiulis.golpo.open`), a package whose manifest cannot be read is exit 2, and `cd tools/release && npm test --
+isolation` runs the tests.
+
 ## Separate data
 
 The two flavours have different application ids, so each has its own sandbox: its own library, settings, plugins,
