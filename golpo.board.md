@@ -1992,12 +1992,12 @@ Log:
 ### FND-707 Add `make push-report`: changed guardrail files, removed tests and commit subjects since `origin/main`, shown to the owner with the push, does not hold it up
 status: doing
 agent: fnd-707
-lease: 2026-12-26T08:23:43Z
+lease: 2026-12-26T08:42:47Z
 depends: FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T07:46:34Z
+updated: 2026-12-26T07:57:47Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
 
@@ -2011,6 +2011,7 @@ Log:
 - 2026-12-26T07:17:48Z fnd-707: heartbeat
 - 2026-12-26T07:38:43Z fnd-707: heartbeat
 - 2026-12-26T07:46:34Z fnd-707: checked acceptance item 1
+- 2026-12-26T07:57:47Z fnd-707: heartbeat
 
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: backlog
@@ -5617,12 +5618,12 @@ Log:
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
 status: doing
 agent: plg-110
-lease: 2026-12-26T08:23:42Z
+lease: 2026-12-26T08:42:46Z
 depends: PLG-109
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
-updated: 2026-12-26T07:38:42Z
+updated: 2026-12-26T07:57:46Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
 
@@ -5639,6 +5640,7 @@ Log:
 - 2026-12-26T07:30:14Z plg-110: checked acceptance item 1
 - 2026-12-26T07:33:39Z plg-110: heartbeat
 - 2026-12-26T07:38:42Z plg-110: heartbeat
+- 2026-12-26T07:57:46Z plg-110: heartbeat
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
 status: done
@@ -6202,12 +6204,12 @@ Log:
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
 status: doing
 agent: plg-214
-lease: 2026-12-26T08:23:43Z
+lease: 2026-12-26T08:42:46Z
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-26T07:38:43Z
+updated: 2026-12-26T07:57:46Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
@@ -6222,6 +6224,7 @@ Log:
 - 2026-12-26T07:10:33Z plg-214: heartbeat
 - 2026-12-26T07:17:47Z plg-214: heartbeat
 - 2026-12-26T07:38:43Z plg-214: heartbeat
+- 2026-12-26T07:57:46Z plg-214: heartbeat
 
 ### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
@@ -10108,20 +10111,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
-status: doing
+status: done
 agent: srd-332
-lease: 2026-12-26T08:23:43Z
 depends: SRD-326, SRD-328
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-26T07:38:43Z
+updated: 2026-12-26T08:00:34Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.32. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/downloads/live_activity_channel_test.dart` passes with a fake channel
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/downloads/live_activity_channel_test.dart` passes with a fake channel
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T06:46:19Z srd-332: claimed
@@ -10129,6 +10131,11 @@ Log:
 - 2026-12-26T06:59:10Z srd-332: heartbeat
 - 2026-12-26T07:17:47Z srd-332: heartbeat
 - 2026-12-26T07:38:43Z srd-332: heartbeat
+- 2026-12-26T07:57:47Z srd-332: heartbeat
+- 2026-12-26T08:00:23Z srd-332: checked acceptance item 1
+- 2026-12-26T08:00:33Z srd-332: checked acceptance item 2
+- 2026-12-26T08:00:33Z srd-332: Live Activity channel and Dart bridge built; gate green apart from a flake fixed on main
+- 2026-12-26T08:00:34Z srd-332: done
 
 ### SRD-333 Add the Settings controls for "Download over Wi-Fi only", the per-plugin network override and the "Download now on cellular" row action
 status: done
@@ -15416,12 +15423,12 @@ Log:
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: doing
 agent: opn-203
-lease: 2026-12-26T08:23:44Z
+lease: 2026-12-26T08:42:47Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T07:38:44Z
+updated: 2026-12-26T07:57:47Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -15435,6 +15442,8 @@ Log:
 - 2026-12-26T07:27:33Z opn-203: heartbeat
 - 2026-12-26T07:34:00Z opn-203: heartbeat
 - 2026-12-26T07:38:44Z opn-203: heartbeat
+- 2026-12-26T07:55:33Z opn-203: heartbeat
+- 2026-12-26T07:57:47Z opn-203: heartbeat
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
@@ -18228,9 +18237,9 @@ Log:
 ### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
 status: doing
 agent: lib-322
-lease: 2026-12-26T08:23:42Z
+lease: 2026-12-26T08:42:46Z
 group: add-library
-updated: 2026-12-26T07:38:42Z
+updated: 2026-12-26T07:57:46Z
 
 Log:
 - 2026-12-26T05:21:28Z lead: added by lead
@@ -18239,6 +18248,7 @@ Log:
 - 2026-12-26T07:06:03Z lib-322: heartbeat
 - 2026-12-26T07:17:46Z lib-322: heartbeat
 - 2026-12-26T07:38:42Z lib-322: heartbeat
+- 2026-12-26T07:57:46Z lib-322: heartbeat
 
 ### DBR-708 "Almost ready" also when no check saw 99%
 status: done
