@@ -104,12 +104,25 @@ fails when any of these is gone or renamed:
 
 ## The release key: create it, back it up, use it (task 2.7)
 
-For the owner. You do steps 1 to 17 **once**, in about half an hour, and the yearly check in five minutes. Nobody else
+For the owner. You do steps 1 to 20 **once**, in about 40 minutes, and the yearly check in five minutes. Nobody else
 does them, and no agent.
 
 **Why it matters.** Android accepts an update only when it is signed with the same key as the installed app. Whoever has
 the key and its password can make updates of Golpo Open; when nobody has them any more, nobody can, and nothing brings
 the key back. So there are two copies of the key file and two of the password, and you *prove* the second copy works.
+
+**There are two keys**, made in the same sitting:
+
+| | the Android key | the signing key (task 4.18) |
+|---|---|---|
+| file | `golpo-open-release.p12` | `golpo-release.key` |
+| signs | the apps | the list of files of a release (`SHA256SUMS`) and the statement where they come from (`provenance.json`) |
+| its public half | `tools/release/signing-fingerprint.txt` | `tools/release/golpo-release.pub` |
+| when it is lost | **cannot be replaced** | make a new one and say so |
+
+**One password for both.** (The tool for the signing key calls it a passphrase; it is the same thing.) The two files are always
+together, on the Mac and on the stick, and two passwords would be on the same two sheets, so a second one would protect
+nothing and could be mixed up. It means: if the password leaks, it has leaked for both keys.
 
 **What you need**
 
@@ -123,8 +136,8 @@ all in small letters with a hyphen between them. Do not invent the words, and us
 it on both sheets now, with nothing that says what it is for. **Never keep a sheet with the stick, or in the Mac's bag:**
 the file is useless without the password, and that protects you when one of them is stolen.
 
-**Practise.** This runs all the commands below with a throwaway key in a temporary folder and deletes it. It cannot touch
-a real key. It ends with `REHEARSAL PASS`; if it does not, do not start: something on this Mac is different from what this
+**Practise.** This runs all the commands below with two throwaway keys in a temporary folder and deletes them. It cannot
+touch a real key. It ends with `REHEARSAL PASS`; if it does not, do not start: something on this Mac is different from what this
 page expects.
 
 ```sh
@@ -134,10 +147,10 @@ node tools/release/rehearse-key.mjs
 While you type a password, Terminal shows **nothing**, not even dots. That is normal. **Wait one second after the
 question appears**, because what is typed earlier can be shown; then type it and press Return. The grey
 text under a command is what you should see; `…` stands for text that differs. **When you see something else, stop and
-read "When a step goes wrong" below.** Until step 11 nothing is final: you can throw the key away and start again.
+read "When a step goes wrong" below.** Until step 13 nothing is final: you can throw the keys away and start again.
 
 <!-- runbook:start -->
-### Create the key
+### Create the keys
 
 1. Check the Java version. It must be 17 or higher (an older one encrypts the key file with weak methods).
 
@@ -148,14 +161,14 @@ read "When a step goes wrong" below.** Until step 11 nothing is final: you can t
    version "…"
    ```
 
-2. Name the folder for the key. It is in your home folder and not on the Desktop or in Documents, which iCloud may copy.
+2. Name the folder for the keys. It is in your home folder and not on the Desktop or in Documents, which iCloud may copy.
    You see nothing. **Every time you open a new Terminal window, do this step again first.**
 
    ```sh no-check
    KEYS="$HOME/golpo-keys"
    ```
 
-3. Name the key. This name is inside every app you publish, everybody can read it, and it can never be
+3. Name the keys. This name is inside every app you publish, everybody can read it, and it can never be
    changed. Letters, digits and spaces only.
 
    ```sh no-check
@@ -168,7 +181,7 @@ read "When a step goes wrong" below.** Until step 11 nothing is final: you can t
    mkdir -m 700 "$KEYS"
    ```
 
-5. Create the key. It asks for the password twice. (RSA with 4096 bits is a strong key that every Android version Golpo
+5. Create the Android key. It asks for the password twice. (RSA with 4096 bits is a strong key that every Android version Golpo
    supports can check; 10000 days, 27 years, is the validity Android's own guide uses, because an app cannot change its key
    when it runs out; PKCS12 is a file encrypted with your password, and the key inside has the same password.)
 
@@ -188,21 +201,35 @@ read "When a step goes wrong" below.** Until step 11 nothing is final: you can t
    chmod 600 "$KEYS/golpo-open-release.p12"
    ```
 
-7. Look at it. The line must begin with `-rw-------`.
+7. Create the signing key, with **the same password**. It asks for it twice, then works for a second or two. (ed25519 is the
+   modern kind of key that `ssh-keygen`, on every Mac, can check. The file is encrypted before it is written.)
+
+   <!-- rehearsal: types password, password -->
+   ```sh no-check
+   tools/release/sign-release.sh new-key --key "$KEYS/golpo-release.key" --name "$NAME"
+   ```
+   ```text
+   New passphrase for the release signing key (nothing is shown while you type):
+   The same passphrase again:
+   sign-release: made …golpo-release.key, encrypted. Its public half is SHA256:…
+   ```
+
+8. Look at both. Each line must begin with `-rw-------`.
 
    ```sh no-check
-   ls -l "$KEYS/golpo-open-release.p12"
+   ls -l "$KEYS/golpo-open-release.p12" "$KEYS/golpo-release.key"
    ```
    ```text
    -rw-------…golpo-open-release.p12
+   -rw-------…golpo-release.key
    ```
 
-### Publish its fingerprint
+### Publish their public halves
 
-The fingerprint is a short public name of the key. It is not secret; it tells everybody, and the signing step, which key
-is the real one.
+The fingerprint is a short public name of the Android key; the signing key has a public line. Neither is secret: they tell
+everybody, and the signing steps, which keys are the real ones.
 
-8. Take the public part out of the key file. **Type the password from the paper**, not from memory: this proves that what
+9. Take the public part out of the Android key file. **Type the password from the paper**, not from memory: this proves that what
    you wrote down is right.
 
    <!-- rehearsal: types password -->
@@ -213,52 +240,65 @@ is the real one.
    Certificate stored in file …golpo-open-release.cer
    ```
 
-9. Write the fingerprint into the project. You see nothing.
-
-   ```sh no-check
-   keytool -printcert -file "$KEYS/golpo-open-release.cer" | sed -n 's/^.*SHA256: *//p' > tools/release/signing-fingerprint.txt
-   ```
-
-10. Look at it: one line of 32 pairs of letters and digits with colons between them.
+10. Write the fingerprint into the project. You see nothing.
 
     ```sh no-check
-    cat tools/release/signing-fingerprint.txt
+    keytool -printcert -file "$KEYS/golpo-open-release.cer" | sed -n 's/^.*SHA256: *//p' > tools/release/signing-fingerprint.txt
+    ```
+
+11. Write the public line of the signing key into the project. **Type the password from the paper** again.
+
+    <!-- rehearsal: types password -->
+    ```sh no-check
+    tools/release/sign-release.sh public-key --key "$KEYS/golpo-release.key" > tools/release/golpo-release.pub
+    ```
+    ```text
+    Passphrase of the release signing key (nothing is shown while you type):
+    sign-release: the key opens; its public half is SHA256:…
+    ```
+
+12. Look at both: one line of 32 pairs of letters and digits with colons between them, and one line that begins with
+    `golpo-release ssh-ed25519`.
+
+    ```sh no-check
+    cat tools/release/signing-fingerprint.txt tools/release/golpo-release.pub
     ```
     ```text
     …:…:…:…
+    golpo-release ssh-ed25519 …
     ```
 
-11. Commit it, in two commands. From the first release that people install, this key is final.
+13. Commit them, in two commands. From the first release that people install, the Android key is final.
 
     ```sh no-check
-    git add tools/release/signing-fingerprint.txt
+    git add tools/release/signing-fingerprint.txt tools/release/golpo-release.pub
     ```
 
     ```sh no-check
-    git commit -m "chore(release): publish the fingerprint of the release certificate" -- tools/release/signing-fingerprint.txt
+    git commit -m "chore(release): publish the public halves of the release keys" -- tools/release/signing-fingerprint.txt tools/release/golpo-release.pub
     ```
     ```text
-    1 file changed…
+    2 files changed…
     ```
 
-### Make the second copy, and prove it
+### Make the second copies, and prove them
 
-12. Put the stick in and name it. You see nothing. (Also after opening a new Terminal window.)
+14. Put the stick in and name it. You see nothing. (Also after opening a new Terminal window.)
 
     ```sh no-check
     STICK="/Volumes/GOLPO-KEYS"
     ```
 
-13. Copy the key file. You see nothing.
+15. Copy both key files. You see nothing.
 
     ```sh no-check
-    cp "$KEYS/golpo-open-release.p12" "$STICK/golpo-open-release.p12"
+    cp "$KEYS/golpo-open-release.p12" "$KEYS/golpo-release.key" "$STICK/"
     ```
 
-14. Eject the stick in Finder, pull it out, wait for ten seconds and put it in again. Now the next step really reads the
+16. Eject the stick in Finder, pull it out, wait for ten seconds and put it in again. Now the next steps really read the
     stick, and not what the Mac remembers of it.
 
-15. Open **the copy**, with the password from the **other** sheet of paper.
+17. Open **the copy** of the Android key, with the password from the **other** sheet of paper.
 
     <!-- rehearsal: types password -->
     ```sh no-check
@@ -268,7 +308,7 @@ is the real one.
     Certificate stored in file …check.cer
     ```
 
-16. Compare it with the published fingerprint. Only `SAME KEY` means that the copy is good.
+18. Compare it with the published fingerprint. Only `SAME KEY` means that the copy is good.
 
     ```sh no-check
     keytool -printcert -file "$KEYS/check.cer" | sed -n 's/^.*SHA256: *//p' | diff - tools/release/signing-fingerprint.txt && echo "SAME KEY"
@@ -277,15 +317,26 @@ is the real one.
     SAME KEY
     ```
 
-17. Eject the stick. Keep it in another building than the Mac, so that one fire or burglary cannot take both. Keep one sheet
-    of paper at home and the other in a third place. Put "check the Golpo key" into your calendar for the same day next year.
+19. Open **the copy** of the signing key and compare it with the published line, with the password from that same **other** sheet.
+    Only `SAME SIGNING KEY` means that the copy is good.
 
-You are done. `$KEYS` holds the key file and two small public `.cer` files.
+    <!-- rehearsal: types password -->
+    ```sh no-check
+    tools/release/sign-release.sh public-key --key "$STICK/golpo-release.key" | diff - tools/release/golpo-release.pub && echo "SAME SIGNING KEY"
+    ```
+    ```text
+    SAME SIGNING KEY
+    ```
 
-### Every year: check both copies
+20. Eject the stick. Keep it in another building than the Mac, so that one fire or burglary cannot take both. Keep one sheet
+    of paper at home and the other in a third place. Put "check the Golpo keys" into your calendar for the same day next year.
 
-A stick can lose its data without a sign. Get it, open Terminal in the Golpo folder, and do steps 2 and 12 first. Then check
-the file on the Mac:
+You are done. `$KEYS` holds the two key files and two small public `.cer` files.
+
+### Every year: check both copies of both keys
+
+A stick can lose its data without a sign. Get it, open Terminal in the Golpo folder, and do steps 2 and 14 first. Then check
+the files on the Mac:
 
 <!-- rehearsal: types password -->
 ```sh no-check
@@ -302,32 +353,40 @@ keytool -printcert -file "$KEYS/check.cer" | sed -n 's/^.*SHA256: *//p' | diff -
 SAME KEY
 ```
 
-Then the stick: steps 15 to 17. Use the other sheet of paper for it, so that both are read once a year. If one copy fails and
+<!-- rehearsal: types password -->
+```sh no-check
+tools/release/sign-release.sh public-key --key "$KEYS/golpo-release.key" | diff - tools/release/golpo-release.pub && echo "SAME SIGNING KEY"
+```
+```text
+SAME SIGNING KEY
+```
+
+Then the stick: steps 17 to 20. Use the other sheet of paper for it, so that both are read once a year. If one copy fails and
 the other is good, replace the bad one **the same day** (next section). Buy a new stick about every five years.
 
 ### When one copy is lost or broken
 
-**The stick or its file:** take a new stick, name it `GOLPO-KEYS`, and do steps 12 to 17. If a sheet with the password was
+**The stick or a file on it:** take a new stick, name it `GOLPO-KEYS`, and do steps 14 to 20. If a sheet with the password was
 with the lost stick, read "When it may have leaked" instead.
 
-**The file on the Mac, or the whole Mac:** do steps 2 and 12, then step 4 if the folder is gone too. Copy the file back,
-then do steps 6 and 7 and the yearly check of the Mac's file.
+**A file on the Mac, or the whole Mac:** do steps 2 and 14, then step 4 if the folder is gone too. Copy both files back, make
+them readable by you alone, then do step 8 and the yearly check of the Mac's files.
 
 <!-- rehearsal: the Mac's file is gone -->
 ```sh no-check
-cp "$STICK/golpo-open-release.p12" "$KEYS/golpo-open-release.p12"
+cp "$STICK/golpo-open-release.p12" "$STICK/golpo-release.key" "$KEYS/"
 ```
 
 ```sh no-check
-chmod 600 "$KEYS/golpo-open-release.p12"
+chmod 600 "$KEYS/golpo-open-release.p12" "$KEYS/golpo-release.key"
 ```
 
 **One sheet of paper:** write a new one from the other sheet. If you think that somebody has it, change the password.
 
 ### Change the password
 
-This helps when somebody may know the password but **cannot have the file**. It asks for the old password, then twice for the
-new one.
+This helps when somebody may know the password but **cannot have the files**. Choose the new one as you chose the first and
+write it on two new sheets. For the Android key it asks for the old password, then twice for the new one.
 
 <!-- rehearsal: types password, new password, new password -->
 ```sh no-check
@@ -339,17 +398,57 @@ New keystore password:
 Re-enter new keystore password:
 ```
 
-Write the new password on two new sheets, do the yearly check of the Mac's file, then steps 12 to 17 (the copy on the stick
-is replaced), and destroy the old sheets. The key and its fingerprint stay the same. Older copies of the file, for example
-in Time Machine, still open with the **old** password.
+The Android key and its fingerprint stay the same. Older copies of its file, for example in Time Machine, still open with
+the **old** password. The signing key gets no new password but is **replaced**, which is better: old copies of it become
+worthless. Go on with the next section, and destroy the old sheets when it is finished.
 
-### Sign a release with it
+### Replace the signing key
 
-After `make release-android-open` (above). It asks for the password; the next section says what it does and refuses.
+Only the signing key can be replaced, **never the Android key**. Do it when the signing key is lost, may have leaked, or its
+password changes. The old file is not needed for anything: old signatures are checked with the old public line, which stays
+in the history of the project. Delete it (if it is still there; look twice at the name):
+
+```sh no-check
+rm "$KEYS/golpo-release.key"
+```
+
+Make the new one, with the password that the Android key has now (do step 3 first in a new window):
+
+<!-- rehearsal: types password, password -->
+```sh no-check
+tools/release/sign-release.sh new-key --key "$KEYS/golpo-release.key" --name "$NAME"
+```
+```text
+sign-release: made …golpo-release.key, encrypted. Its public half is SHA256:…
+```
+
+Publish its line in the place of the old one:
+
+<!-- rehearsal: types password -->
+```sh no-check
+tools/release/sign-release.sh public-key --key "$KEYS/golpo-release.key" > tools/release/golpo-release.pub
+```
+```text
+sign-release: the key opens; its public half is SHA256:…
+```
+
+Then do the yearly check of the Mac's files and steps 12 to 20 (step 13 says `1 file changed`, and the copies on the stick
+are replaced). Push the commit before the next release, and write a notice on the releases page: since when there is a new
+signing key, its `SHA256:…` name, and whether the old one was lost or may have leaked.
+
+### Sign a release with them
+
+After `make release-android-open` (above). It asks for the password; the next sections say what the two commands do and
+refuse. The first signs the apps, the second the list of files, when the release folder is complete.
 
 <!-- rehearsal: skip, it needs a finished build; the test release-key-runbook covers it -->
 ```sh no-check
 tools/release/sign-apk.sh v1.4.0 --keystore "$KEYS/golpo-open-release.p12"
+```
+
+<!-- rehearsal: skip, it needs a complete release folder; the test release-key-runbook covers it -->
+```sh no-check
+tools/release/sign-release.sh v1.4.0 --dir build/release/1.4.0/public --key "$KEYS/golpo-release.key"
 ```
 <!-- runbook:end -->
 
@@ -358,20 +457,28 @@ tools/release/sign-apk.sh v1.4.0 --keystore "$KEYS/golpo-open-release.p12"
 | What you see | What it means and what to do |
 |---|---|
 | `They don't match. Try again` | The two passwords were different. Type it again, twice. After `Too many failures` no key was made: do step 5 again. |
+| `the two passphrases are different` or `shorter than 16 characters` | It asks again from the start, three times in all. After `no key was made` do step 7 again. |
 | Your password is visible in the window | You typed before the question, or too soon after it. Finish the step, then clear the window with Command-K and close it. If somebody could see it, change the password. |
-| `keystore password was incorrect` | A typing mistake: do the step again. If it stays wrong in step 8, what you wrote down is not what you typed: delete the folder `golpo-keys` in Finder and start again at step 2. That is only safe **before the first release**. |
+| `keystore password was incorrect` or `the passphrase is wrong` | A typing mistake: do the step again. If it stays wrong in step 9 or 11, what you wrote down is not what you typed: delete the folder `golpo-keys` in Finder and start again at step 2. That is only safe **before the first release**. |
 | `alias <golpo-open> already exists` | There is a key in that file already. Nothing was changed. Stop, and do the yearly check: is it your key? |
-| `Read-only file system`, `Permission denied` or `No such file or directory` with a path that begins with `/golpo-open-release` | This Terminal window does not know the folder. Do step 2 (and 12 for the stick), then the step again. |
+| `golpo-release.key exists already` | The same for the signing key. If you did step 7 a moment ago, go on with step 8. |
+| `Read-only file system`, `Permission denied`, `is not a file` or `No such file or directory` with a path that begins with `/golpo-`, or `the folder / … belongs to another user` | This Terminal window does not know the folder. Do step 2 (and 14 for the stick), then the step again. |
+| `--name needs a value` | This Terminal window does not know the name. Do step 3, then the step again. |
+| `can be read by others` or `is open to others` | Do the command that the message ends with: `chmod 600` for a file, `chmod 700` for the folder. |
+| `tools/release/…: No such file or directory` | Terminal is not in the Golpo folder. Go there, then the step again. |
 | `No such file or directory` with `/Volumes/GOLPO-KEYS` | The stick is not in, or has another name. Rename it in Finder. |
-| No `SAME KEY`, but lines with `<` and `>` | The copy holds **another** key, or could not be read. Do not rely on it. Do step 15 again; if that is no help, step 13. Never change `signing-fingerprint.txt` to make it match. |
+| No `SAME KEY` or `SAME SIGNING KEY`, but lines with `<` or `>` | The copy holds **another** key, or could not be read. Do not rely on it. Do step 17 or 19 again; if that is no help, step 15. Never change `signing-fingerprint.txt` or `golpo-release.pub` to make it match. |
 | `Unable to locate a Java Runtime` or `keytool: command not found` | Java is missing: install the JDK that the Android build uses. |
-| The commit is refused | The secret scan found something. A fingerprint alone is never refused, so a wrong file is in the commit. Do not skip the scan. |
+| The commit is refused | The secret scan found something. The two public files are never refused, so a wrong file is in the commit. Do not skip the scan. |
 
-### When the key or the password is lost for good
+### When a key or the password is lost for good
 
-This means: both key files are gone, **or** both sheets are gone and you do not remember the password. **It cannot be
-repaired.** Nobody can restore the key or reset the password: not Google, not GitHub, not an agent. (While you still have
-one copy of each, it is not lost: see above.) The consequence:
+**Only the signing key is lost:** replace it (above). Nothing happens to installed apps. The signatures of old releases stay
+good; whoever checks one takes the public line from the source code of that release.
+
+**The Android key is lost** when both copies of its file are gone, **or** both sheets are gone and you do not remember the
+password (then the signing key is lost with it). **It cannot be repaired.** Nobody can restore the key or reset the password:
+not Google, not GitHub, not an agent. (While you still have one copy of each, it is not lost: see above.) The consequence:
 
 - Installed copies of Golpo Open keep working, but they can never be updated again.
 - Android refuses an app with the same id and another key, unless the user uninstalls the old one, which deletes its data.
@@ -384,29 +491,42 @@ The store edition is not affected: it has another key.
 
 ### When it may have leaked
 
-Somebody may have the key when the **file and the password** may both be known, for example a stolen bag with the stick and
-a sheet, or a program on the Mac that read the file and your typing. A leak **cannot be undone** either: Android has no way
-to cancel a key. That person can make an app that Android installs over Golpo Open as an update, on every device where the
-user can be persuaded to install it.
+Somebody may have the keys when a **file and the password** may both be known, for example a stolen bag with the stick and
+a sheet, or a program on the Mac that read the file and your typing. A leak of the Android key **cannot be undone** either:
+Android has no way to cancel a key. That person can make an app that Android installs over Golpo Open as an update, on every
+device where the user can be persuaded to install it.
 
 | What may be known | What to do |
 |---|---|
-| only the password | Change it today (above). |
-| only the file | It is encrypted, and with six words chosen by dice nobody opens it in practice. Changing the password does **not** protect the stolen copy, which keeps the old one. With a weaker password, treat it as both. |
-| both, or you are not sure | Sign and publish nothing more with this key. Write a notice on the releases page: since when, and that people must install only from that page and compare the checksum. The fingerprint does not help them here: a file signed with the stolen key shows the right one. Then go on as for a lost key: a new application id with a new key. |
+| only the password | Change it today (above), which also replaces the signing key. |
+| only the files | They are encrypted, and with six words chosen by dice nobody opens them in practice. Changing the password does **not** protect the stolen copies, which keep the old one. Replace the signing key all the same: it costs little. With a weaker password, treat it as both. |
+| the password and the signing key's file, but surely not the Android key's | Change the password today, which also replaces the signing key. The Android key is safe. |
+| the password and the Android key's file, or you are not sure | Sign and publish nothing more with this key. Write a notice on the releases page: since when, and that people must install only from that page and compare the checksum. The fingerprint does not help them here: a file signed with the stolen key shows the right one. Then go on as for a lost key: a new application id with a new key, and a new signing key. |
 
 Android can hand an app over from an old key to a new one (`apksigner rotate`), but only from Android 9, and it does not
 stop somebody who has the old key on devices that have not updated yet. Our scripts do not support it.
 
+**What a thief of the signing key alone can do.** They can put together a folder of files, with any version number and any
+content, that passes "Checking a release as a stranger" below. They **cannot** make an update that Android installs over
+Golpo Open (that takes the Android key), and they cannot put a file on the releases page or change the published line (that
+takes your GitHub account). So they must bring people to another page. The danger there is somebody who does not have Golpo
+Open yet, because Android has nothing to compare a first install with, and the iPhone file, which the Android key does not
+protect.
+
+**The signatures of old releases** do not become wrong, but after a leak they prove nothing by themselves: the thief can make
+the same for other files. Say in the notice that the old line must not be trusted for anything taken from another place than
+the releases page. Old releases are not signed again with the new key; the files there are still protected by your account.
+
 ### Never
 
-- Never send the key file or the password by chat or e-mail, and never keep them in cloud notes or a cloud folder.
-- Never put them in this repository or any other, or on a hosted service. The secret scan refuses keystore files by name and by
-  content, but do not count on it.
+- Never send a key file or the password by chat or e-mail, and never keep them in cloud notes or a cloud folder.
+- Never put them in this repository or any other, or on a hosted service. The secret scan refuses both kinds of key file,
+  but do not count on it.
 - Never give them to an agent, never type the password where an agent can read the terminal, and never ask an agent to do
-  these steps "for you". An agent may read this page and the fingerprint, nothing else.
+  these steps "for you". An agent may read this page and the two public files, nothing else.
 - Never type the password as part of a command, and never send the output of `keytool` through `|` in a command that asks for
-  the password: then what you type becomes visible. (The commands above do it only where no password is asked for.)
+  the password: then what you type becomes visible. (The commands above do it only where `keytool` asks for none.
+  `sign-release.sh` turns the display off itself, before it asks.)
 - Never photograph the sheets: a phone sends its pictures to a cloud.
 
 ## Signing (task 2.5): only the owner, on the owner's Mac
@@ -490,18 +610,18 @@ name, host name or path fits in. The builder comes from `BUILD-IDENTITY.json`, w
 `build/release/<version>/` (**planned, not built**, task 4.6); its format is at the top of `tools/release/provenance.mjs`.
 `write` refuses it unless the tag is on that commit, the pin files have those hashes there, and the tools are the pinned ones.
 
-**The key.** An ed25519 key in an encrypted PKCS#8 file, outside every repository, `chmod 600`. It does not exist yet, and
-only the owner makes it. The `openssl` that comes with macOS (LibreSSL) cannot make one; OpenSSL 3 (`brew install openssl`,
-then make sure `openssl version` says OpenSSL) can, without the open key ever being on the disk:
+**The key.** An ed25519 key in an encrypted PKCS#8 file, outside every repository, `chmod 600`. It does not exist yet; only
+the owner makes it, with the runbook above ([The release key](#the-release-key-create-it-back-it-up-use-it-task-27)), which also
+publishes its line in `tools/release/golpo-release.pub`. While that file is missing, nothing can be signed or verified. Every
+release carries a copy of it.
 
-```sh no-check
-umask 077
-openssl genpkey -algorithm ed25519 | openssl pkcs8 -topk8 -v2 aes-256-cbc -scrypt -out /path/to/the/golpo-release.key
-tools/release/sign-release.sh public-key --key /path/to/the/golpo-release.key   # prints the line to publish
-```
-
-That line is the whole of `tools/release/golpo-release.pub`, which the owner commits. While the file is missing, nothing
-can be signed or verified. Every release carries a copy of it.
+`sign-release.sh new-key` makes the file. It asks for the passphrase twice; refuses one shorter than 16 characters, a file that
+exists, a folder that is open to others and one inside a git working tree; makes and encrypts the key in memory (scrypt, 16 MB
+and 16 passes, and AES-256); writes only the encrypted form, with mode 600 from the start; opens it again as a check; and
+prints only the public half. After a failure or a signal no file is left. The reason for a command of our own: the `openssl` of
+macOS (LibreSSL) has no ed25519, so the other way is OpenSSL 3 from Homebrew with two commands in a pipe, where a wrong
+`openssl` on the PATH or a missing option leaves no key, a weakly encrypted one or an open one. The file is a standard one, and
+OpenSSL 3 opens it too. A file or a key named `TEST ONLY` never signs.
 
 **`sign-release.sh` refuses, before it asks for the passphrase:** a public key file that is missing, empty, malformed, not
 committed or marked `TEST ONLY`; a key file that others can read, that lies in a git working tree, that is not encrypted, of
@@ -523,7 +643,9 @@ not used: the one of macOS has no ed25519, and it does not know this signature f
 
 1. Compare the release's `golpo-release.pub` with `tools/release/golpo-release.pub` in the source code
    (<https://github.com/gamesbrainiac/golpo/blob/main/tools/release/golpo-release.pub>). They must be the same. A key taken
-   only from the release proves nothing: whoever could replace the files could replace the key beside them.
+   only from the release proves nothing: whoever could replace the files could replace the key beside them. If they differ,
+   look for a notice about a new key on the releases page; a release from before it is compared with the same file at its own
+   tag (`blob/v1.4.0/` in the place of `blob/main/`).
 2. In the folder of the downloads, with the version you expect in both commands:
 
    ```sh no-check
