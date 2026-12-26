@@ -684,6 +684,7 @@ agents:
   ref-736: { model: sonnet, role: builder }
   ref-737: { model: sonnet, role: builder }
   fnd-507: { model: sonnet, role: builder }
+  fnd-720: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -1669,17 +1670,26 @@ Log:
 - 2026-12-25T23:46:37Z fnd-601: done
 
 ### FND-602 Implement the `tasks.md` parser in `tools/board/` including the metadata suffix and cross-change dependency resolution with `prefixes.json` declaring FND, LIB, PLY, PLG, SRD, REF, TXT and OPN
-status: backlog
+status: done
+agent: fnd-602
 depends: FND-601
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-26T01:13:02Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] parser unit tests pass for valid lines, missing suffix, "Unknown dependency" and a task of every prefix
-- [ ] `make check` passes
+- [x] parser unit tests pass for valid lines, missing suffix, "Unknown dependency" and a task of every prefix
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T01:13:01Z fnd-602: claimed
+- 2026-12-26T01:13:01Z fnd-602: checked acceptance item 1
+- 2026-12-26T01:13:02Z fnd-602: checked acceptance item 2
+- 2026-12-26T01:13:02Z fnd-602: tasks.md parser tools/board/parse.mjs, prefixes.json, --compare-board; commit 0e8cdc68; gate five PASS
+- 2026-12-26T01:13:02Z fnd-602: done
 
 ### FND-603 Implement board creation and idempotent sync through the boardy CLI at the pinned ref, exposed as `make board-sync`
 status: backlog
@@ -17778,10 +17788,15 @@ Log:
 - 2026-12-26T00:42:32Z lead: added by lead
 
 ### FND-720 make trace and make bdd fail on a scenario without a layer tag
-status: backlog
+status: doing
+agent: fnd-720
+lease: 2026-12-26T01:40:57Z
 group: bootstrap-foundation
-updated: 2026-12-26T00:42:33Z
+updated: 2026-12-26T00:55:57Z
 
 Log:
 - 2026-12-26T00:42:33Z lead: added by lead
+- 2026-12-26T00:55:08Z fnd-720: claimed
+- 2026-12-26T00:55:18Z fnd-720: heartbeat
+- 2026-12-26T00:55:57Z fnd-720: heartbeat
 
