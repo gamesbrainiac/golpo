@@ -19,12 +19,6 @@ const stub = (text, task) => {
   });
 };
 
-stub('a contributor commits a Dart file that is not formatted', 'FND-502');
-stub('the commit is rejected and the message names the file and the command that fixes it', 'FND-502');
-stub('staged content contains a string matching an API key pattern', 'FND-503');
-stub('the commit is rejected and the file and line are reported without printing the secret', 'FND-503');
-stub('the commit message is "fixed stuff"', 'FND-504');
-stub('the commit is rejected with an example of a valid message', 'FND-504');
 stub('a contributor pushes a branch with a failing unit test', 'FND-505');
 stub('the push is blocked and the failing test is named', 'FND-505');
 stub('a push to main introduces a static analysis warning', 'FND-701');

@@ -1,0 +1,43 @@
+# Secret scan rules (bootstrap-foundation 5.3, FND-503). Read by tools/hooks/secret-scan.sh, which the
+# pre-commit hook (lefthook.yml) runs on staged content.
+#
+# The default gitleaks rules apply. Only the files below are exempt: they hold invented values on purpose
+# (test vectors, throwaway test-only keys, redaction tests, documentation examples). Keep this list to
+# single files; a pattern like `test/` would hide a real key pasted into any test.
+title = "Golpo secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Invented secrets in test vectors, test-only keys, redaction tests and documentation examples"
+paths = [
+  '^app/android/app/src/test/kotlin/me/nafiulis/golpo/downloads/QueueNotificationTest\.kt$',
+  '^app/test/flavour/backup_migration_test\.dart$',
+  '^docs/plugins/examples/source/fixtures/store\.json$',
+  '^docs/plugins/guides/security\.md$',
+  '^docs/plugins/guides/source\.md$',
+  '^packages/golpo_plugin_host/test/fixtures/tls/test-only-ca\.key$',
+  '^packages/golpo_plugin_host/test/fixtures/tls/test-only-leaf\.key$',
+  '^packages/golpo_plugin_host/test/fixtures/tls/test-only-untrusted-ca\.key$',
+  '^packages/golpo_plugin_host/test/gateway/gateway_acquire_port_test\.dart$',
+  '^packages/golpo_plugin_host/test/gateway/preparing_detail_test\.dart$',
+  '^packages/golpo_plugin_host/test/install/sdk_interop_test\.dart$',
+  '^packages/golpo_plugin_host/test/install/sdk_interop_unpacked_test\.dart$',
+  '^packages/golpo_plugin_host/test/logging/redaction_test\.dart$',
+  '^packages/golpo_plugin_host/test/security/error_text_redaction_test\.dart$',
+  '^packages/golpo_plugin_host/test/security/network_policy_test\.dart$',
+  '^packages/golpo_plugin_host/test/security/storage_isolation_test\.dart$',
+  '^packages/golpo_plugin_host/test/security/texts_abuse_test\.dart$',
+  '^packages/golpo_plugin_host/test/services/cookie_jar_test\.dart$',
+  '^packages/golpo_plugin_host/test/steps/texts_steps\.dart$',
+  '^packages/golpo_plugin_host/test/support/mock_store\.dart$',
+  '^packages/plugin_sdk/src/sign/keys\.ts$',
+  '^packages/plugin_sdk/test/mock-fetch\.test\.ts$',
+  '^packages/plugin_sdk/test/sdk-pack-check\.test\.ts$',
+  '^tools/mock-store/test/crypto\.test\.ts$',
+  '^tools/mock-store/test/licence\.test\.ts$',
+  '^tools/mock-store/test/purchase\.test\.ts$',
+  '^tools/mock-store/test/vectors/golpo-mock-aes\.json$',
+  '^tools/plugin-fixtures/vectors/contracts\.json$',
+]

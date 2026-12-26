@@ -298,7 +298,7 @@ OPT_USE="'make container-check' and the container builds (the host toolchain sti
 check_tool optional podman podman "" "" "install podman (https://podman.io)"
 
 # Commit hooks and secret scan.
-OPT_USE="the pre-commit hooks will not run on this machine (the checks still run in 'make check')"
+OPT_USE="without lefthook 'make setup' cannot install the pre-commit secret scan; without gitleaks the installed hook refuses every commit"
 check_tool optional lefthook lefthook "$LEFTHOOK_PIN" "tools/versions.env" "install lefthook $LEFTHOOK_PIN"
 check_tool optional gitleaks gitleaks "$GITLEAKS_PIN" "tools/versions.env" "install gitleaks $GITLEAKS_PIN"
 
