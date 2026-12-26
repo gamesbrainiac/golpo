@@ -7,11 +7,11 @@ Stops defective, insecure or unspecified changes before they reach the main bran
 ## ADDED Requirements
 
 ### Requirement: Pre-commit gate
-Git hooks installed by `make setup` SHALL, on commit, check formatting, run static analysis on changed packages, scan staged content for secrets and validate the commit message against Conventional Commits. A failing hook SHALL block the commit and name the failing check.
+A git hook installed by `make setup` SHALL, on commit, scan the staged content for secrets and run no other check: no formatting, analysis or commit-message check runs on commit (owner decision of 2026-12-26; formatting and analysis run in `make check` and on GitHub, commit subjects in the push report). A finding SHALL block the commit and name the rule, file and line without printing the secret. The scan SHALL refuse the commit when its tool is missing or cannot finish, and SHALL say how to allow a false positive and how to skip it once (`git commit --no-verify`). `make setup` SHALL NOT overwrite a pre-commit hook it did not write, nor install under a set `core.hooksPath`: it SHALL say what it found and stop.
 
 #### Scenario: Unformatted file
 - **WHEN** a contributor commits a Dart file that is not formatted
-- **THEN** the commit is rejected and the message names the file and the command that fixes it
+- **THEN** the commit is accepted and nothing but the secret scan ran
 
 #### Scenario: Secret in staged content
 - **WHEN** staged content contains a string matching an API key pattern
@@ -19,7 +19,7 @@ Git hooks installed by `make setup` SHALL, on commit, check formatting, run stat
 
 #### Scenario: Bad commit message
 - **WHEN** the commit message is "fixed stuff"
-- **THEN** the commit is rejected with an example of a valid message
+- **THEN** the commit is accepted, since the subject is checked only by the push report
 
 ### Requirement: Pre-push gate
 On push the hooks SHALL run `make check` for the affected packages and block the push on failure.

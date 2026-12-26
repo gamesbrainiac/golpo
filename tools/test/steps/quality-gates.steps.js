@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { After, Given, Then, When } from '@cucumber/cucumber';
 import { createFixture } from '../../build-check/test/fixture.mjs';
+import { createFixture as createPushFixture } from '../../push-report/test/fixture.mjs';
 
 // Steps of the @quality-gates @tooling scenarios (task FND-501). Every step here is a stub that fails with
 // "pending (<task id>)": the implementing task named in the scenario's @wip tag (FND-502 to FND-508 for the
@@ -19,12 +20,6 @@ const stub = (text, task) => {
   });
 };
 
-stub('a contributor commits a Dart file that is not formatted', 'FND-502');
-stub('the commit is rejected and the message names the file and the command that fixes it', 'FND-502');
-stub('staged content contains a string matching an API key pattern', 'FND-503');
-stub('the commit is rejected and the file and line are reported without printing the secret', 'FND-503');
-stub('the commit message is "fixed stuff"', 'FND-504');
-stub('the commit is rejected with an example of a valid message', 'FND-504');
 stub('a contributor pushes a branch with a failing unit test', 'FND-505');
 stub('the push is blocked and the failing test is named', 'FND-505');
 stub('a push to main introduces a static analysis warning', 'FND-701');
@@ -35,12 +30,8 @@ stub('a change reduces `golpo_core` coverage to 80%', 'FND-506');
 stub('the coverage check fails and reports the package, its coverage and the threshold', 'FND-506');
 stub('the audit finds a new high severity advisory for an existing dependency', 'FND-705');
 stub('the audit fails and names the dependency and the advisory', 'FND-705');
-stub('a commit to be pushed has the subject "fixed stuff"', 'FND-707');
-stub('the push report fails with an example of a valid subject', 'FND-707');
 stub('the repository settings script runs', 'FND-708');
 stub('only squash merging is enabled and merged branches are deleted', 'FND-708');
-stub('a commit to be pushed changes a coverage threshold', 'FND-707');
-stub('the push report names the file and does not hold up the push', 'FND-707');
 
 // "Skipped or deleted tests" (FND-508): tools/guardrails/test-removal.mjs against a fixture repository whose
 // `main` holds tests and whose branch deletes a test file, skips a test and adds a new @wip scenario.
@@ -111,4 +102,36 @@ Then('the build check reports the iOS build as skipped', function () {
   assert.equal(this.result.code, 0, this.result.out);
   assert.ok(this.result.lines.some((l) => /^SKIP\s+ios store\s.*not needed, because only documentation/.test(l)), this.result.out);
   assert.deepEqual(buildCheckFixture.calls(), []);
+});
+
+// "Guardrail files are flagged" and "Merge conventions" (FND-707): `make push-report` (tools/push-report/run.mjs) against a
+// fixture repository whose `main` holds a coverage threshold and whose branch lowers it or has a bad commit subject.
+let pushFixture = null;
+After(function () {
+  pushFixture?.cleanup();
+  pushFixture = null;
+});
+
+When('a commit to be pushed changes a coverage threshold', function () {
+  pushFixture = createPushFixture();
+  pushFixture.write('tools/coverage/thresholds.json', '{\n  "golpo_core": 80,\n  "app": 70\n}\n');
+  pushFixture.commit('chore: lower a threshold');
+  this.pushReport = pushFixture.report();
+});
+
+Then('the push report names the file and does not hold up the push', function () {
+  assert.equal(this.pushReport.code, 0, this.pushReport.out);
+  assert.match(this.pushReport.out, /WEAKENED\s+tools\/coverage\/thresholds\.json/);
+});
+
+When('a commit to be pushed has the subject {string}', function (subject) {
+  pushFixture = createPushFixture();
+  pushFixture.commit(subject);
+  this.pushReport = pushFixture.report();
+});
+
+Then('the push report fails with an example of a valid subject', function () {
+  assert.equal(this.pushReport.code, 1, this.pushReport.out);
+  assert.match(this.pushReport.out, /fixed stuff/);
+  assert.match(this.pushReport.out, /A valid subject looks like: feat\(player\): add the sleep timer \(PLY-123\)/);
 });

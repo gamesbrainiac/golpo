@@ -473,13 +473,15 @@ describe('almost ready (7.7, 7.8)', () => {
     const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
     const real = host.storage.set.bind(host.storage);
     let failing = true;
-    (host.storage as { set: unknown }).set = async (key: string, value: unknown) => {
+    // Not async: the harness answers `storage.set` directly, so only a throw reaches the plugin as a failed write.
+    (host.storage as { set: unknown }).set = (key: string, value: unknown) => {
       if (failing && key.startsWith('debrid.')) throw new Error('quota');
       return real(key, value as never);
     };
     const first = await again(PM, host);
     expect(detail(first)).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.4 }); // the answer does not depend on the write
     expect(await record(host, PM)).not.toHaveProperty('reached');
+    expect(host.log.entries.filter((e) => e.message.includes('could not be kept'))).toHaveLength(1);
     clock.advance(30 * 1000);
     expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching' }); // forgotten: waiting, honest about the lost memory
     failing = false;
