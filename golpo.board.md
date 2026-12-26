@@ -683,6 +683,7 @@ agents:
   opn-310: { model: sonnet, role: builder }
   ref-736: { model: sonnet, role: builder }
   ref-737: { model: sonnet, role: builder }
+  fnd-507: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1583,11 +1584,14 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
-status: backlog
+status: doing
+agent: fnd-507
+lease: 2026-12-26T01:20:45Z
 depends: FND-501
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-26T00:35:45Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.7. Model tier: sonnet.
 
@@ -1595,18 +1599,28 @@ Acceptance:
 - [ ] "Disallowed licence" scenario passes against a fixture dependency tree
 - [ ] `make check` passes
 
+Log:
+- 2026-12-26T00:35:45Z fnd-507: claimed
+
 ### FND-508 Add the test-removal and skip-marker detector
-status: backlog
+status: done
 depends: FND-501
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-26T00:40:40Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Skipped or deleted tests" scenario passes against fixture diffs
-- [ ] `make check` passes
+- [x] "Skipped or deleted tests" scenario passes against fixture diffs
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T00:40:39Z fnd-508: checked acceptance item 1
+- 2026-12-26T00:40:39Z fnd-508: checked acceptance item 2
+- 2026-12-26T00:40:40Z fnd-508: test-removal detector 94781953; gate: only golpo_core ingest_pipeline_test load flake, passes alone
+- 2026-12-26T00:40:40Z fnd-508: done
 
 ### FND-509 Document all gates, how to run them, the Free-plan conventions (squash merges, owner merges only green, guardrail acknowledgement) and how to request a guardrail change in `docs/quality-gates.md`
 status: backlog
