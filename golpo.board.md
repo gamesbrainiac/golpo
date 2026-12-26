@@ -17823,3 +17823,11 @@ Log:
 - 2026-12-26T00:55:18Z fnd-720: heartbeat
 - 2026-12-26T00:55:57Z fnd-720: heartbeat
 
+### DBR-706 Progress of a preparing download never runs backwards
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-26T02:05:36Z
+
+Log:
+- 2026-12-26T02:05:36Z lead: added by lead
+

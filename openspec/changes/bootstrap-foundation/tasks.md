@@ -61,7 +61,7 @@
 - [ ] 5.4 Add Conventional Commits validation on commit-msg (verify: "Bad commit message" scenario passes and a valid message is accepted; model: haiku; depends: 5.2)
 - [ ] 5.5 Add the pre-push hook running `make check` scoped to the packages changed against the upstream branch (`tools/affected.sh`) (verify: "Failing test on push" scenario passes in a fixture repo; model: sonnet; depends: 5.2, 2.8)
 - [ ] 5.6 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument (verify: "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline; model: sonnet; depends: 2.8)
-- [ ] 5.7 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit` (verify: "Disallowed licence" scenario passes against a fixture dependency tree; model: sonnet; depends: 5.1)
+- [x] 5.7 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit` (verify: "Disallowed licence" scenario passes against a fixture dependency tree; model: sonnet; depends: 5.1)
 - [x] 5.8 Add the test-removal and skip-marker detector (verify: "Skipped or deleted tests" scenario passes against fixture diffs; model: sonnet; depends: 5.1)
 - [ ] 5.9 Document all gates, how to run them, the Free-plan conventions (squash merges, owner merges only green, guardrail acknowledgement) and how to request a guardrail change in `docs/quality-gates.md` (verify: `make docs-check` runs every fenced command of the document; model: haiku; depends: 5.3, 5.4, 5.5, 5.6, 5.7, 5.8, 2.10)
 
