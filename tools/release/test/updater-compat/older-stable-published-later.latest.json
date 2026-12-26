@@ -1,0 +1,85 @@
+{
+  "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/141",
+  "html_url": "https://github.com/gamesbrainiac/golpo-releases/releases/tag/v1.4.1",
+  "id": 141,
+  "tag_name": "v1.4.1",
+  "target_commitish": "main",
+  "name": "Golpo 1.4.1",
+  "draft": false,
+  "prerelease": false,
+  "created_at": "2026-12-25T10:00:00Z",
+  "published_at": "2026-12-25T10:00:00Z",
+  "body": "Notes for Golpo 1.4.1.",
+  "assets": [
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1410",
+      "id": 1410,
+      "name": "golpo-open-1.4.1-universal.apk",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/golpo-open-1.4.1-universal.apk"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1411",
+      "id": 1411,
+      "name": "golpo-open-1.4.1-arm64-v8a.apk",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/golpo-open-1.4.1-arm64-v8a.apk"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1412",
+      "id": 1412,
+      "name": "golpo-open-1.4.1-armeabi-v7a.apk",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/golpo-open-1.4.1-armeabi-v7a.apk"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1413",
+      "id": 1413,
+      "name": "golpo-open-1.4.1-x86_64.apk",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/golpo-open-1.4.1-x86_64.apk"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1414",
+      "id": 1414,
+      "name": "SHA256SUMS",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/SHA256SUMS"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1415",
+      "id": 1415,
+      "name": "golpo-open-1.4.1.ipa",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/golpo-open-1.4.1.ipa"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1416",
+      "id": 1416,
+      "name": "SHA256SUMS.sig",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/SHA256SUMS.sig"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1417",
+      "id": 1417,
+      "name": "provenance.json.sig",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/provenance.json.sig"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1418",
+      "id": 1418,
+      "name": "provenance.json",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/provenance.json"
+    },
+    {
+      "url": "https://api.github.com/repos/gamesbrainiac/golpo-releases/releases/assets/1419",
+      "id": 1419,
+      "name": "golpo-release.pub",
+      "state": "uploaded",
+      "browser_download_url": "https://github.com/gamesbrainiac/golpo-releases/releases/download/v1.4.1/golpo-release.pub"
+    }
+  ]
+}

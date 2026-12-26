@@ -75,7 +75,10 @@ export function assetName(version, abi) {
 /** The four APK names of a release, universal first. */
 export const apkNames = (version) => ABIS.map((abi) => assetName(version, abi));
 
-const isLinkable = (name, version) => apkNames(version).includes(name) || name === `golpo-open-${version}.ipa` || OPTIONAL_LISTED.includes(name);
+/** `golpo-open-<version>.ipa`, the iOS edition's asset of the same release. */
+export const ipaName = (version) => `golpo-open-${checkedVersion(version)}.ipa`;
+
+const isLinkable = (name, version) => apkNames(version).includes(name) || name === ipaName(version) || OPTIONAL_LISTED.includes(name);
 
 // ------------------------------------------------------------------------------------------------ SHA256SUMS
 
