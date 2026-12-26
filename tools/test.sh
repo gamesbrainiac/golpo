@@ -314,6 +314,14 @@ else
   status=1
 fi
 
+# Artefact guard (OPN-111): nothing of the open edition in a store build, all of it in an open one; stand-in files, no real build.
+if node --test "$REPO_ROOT/tools/release/test/guard.test.mjs"; then
+  echo "artefact guard (node --test): PASS"
+else
+  echo "artefact guard (node --test): FAIL"
+  status=1
+fi
+
 # App icons (FND-724): generated files match the drawing, sizes, no alpha on iOS, no Flutter default left.
 if node --test "$REPO_ROOT/tools/brand/test/brand.test.mjs"; then
   echo "app icons (node --test): PASS"

@@ -242,6 +242,19 @@ guard-dev-trust: ## Build the store and open release APKs and fail if either hol
 	tools/guardrails/no-dev-trust.sh --build-android
 # --- REF-415: release-build guardrail, no development trust (end) ---
 
+# --- OPN-111: artefact guard, store and open editions apart (start) ---
+# add-open-distribution task 1.11; docs/flavours.md. Without arguments it builds both release APKs once, through the
+# guard above (so both guards run on them); with STORE= and/or OPEN= it checks files you already have and builds nothing.
+.PHONY: guard-flavours
+guard-flavours: ## Build both release APKs and fail if store holds open-only code or addresses, or open lacks any (minutes); STORE=<file> OPEN=<file> checks existing release files
+ifeq ($(STORE)$(OPEN),)
+	tools/guardrails/no-dev-trust.sh --build-android
+	node tools/release/guard/guard.mjs --flavour store build/guardrails/no-dev-trust/app-store-release.apk --flavour open build/guardrails/no-dev-trust/app-open-release.apk
+else
+	node tools/release/guard/guard.mjs $(if $(STORE),--flavour store $(STORE)) $(if $(OPEN),--flavour open $(OPEN))
+endif
+# --- OPN-111: artefact guard, store and open editions apart (end) ---
+
 # --- OPN-203: placeholder release APKs of the open edition (start) ---
 # add-open-distribution task 2.3; docs/releasing.md. Builds natively, signs with the DEBUG key as a placeholder,
 # never tags, pushes or publishes. TAG is the version source (v1.4.0, v1.5.0-rc.1); LEDGER= a checksums/ directory.

@@ -26,6 +26,7 @@
 /tools/guardrails/       @gamesbrainiac  # the guard scripts, their exceptions and the test-removal detector
 /tools/check.sh          @gamesbrainiac  # the local gate: which steps make check runs
 /tools/build-check/      @gamesbrainiac  # the build check before a push
+/tools/release/guard/    @gamesbrainiac  # the guard that keeps the open edition's code and addresses out of store builds, and its marker list
 /tools/push-report/      @gamesbrainiac  # this report
 /CODEOWNERS              @gamesbrainiac  # the list of guardrail files itself
 

@@ -1,0 +1,232 @@
+// The artefact guard (add-open-distribution task 1.11): tools/release/guard/. Fixture files only (guard-fixture.mjs); the
+// real builds are checked by `make guard-flavours`.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, describe, it } from 'node:test';
+import { gzipSync } from 'node:zlib';
+import { LIST_FILE, REPO_ROOT, main, parseList } from '../guard/guard.mjs';
+import { RELEASES_REPOSITORY } from '../altstore.mjs';
+import { ABIS, aabFiles, apkFiles, appFiles, elf, ipaFiles, list, macho, openTexts, writeFolder, zip } from './guard-fixture.mjs';
+
+const work = mkdtempSync(join(tmpdir(), 'flavour-guard-'));
+after(() => rmSync(work, { recursive: true, force: true }));
+let n = 0;
+const file = (bytes, ext = 'apk') => {
+  const path = join(work, `${n++}.${ext}`);
+  writeFileSync(path, bytes);
+  return path;
+};
+const folder = (files) => writeFolder(join(work, `${n++}.app`), files);
+const run = (...argv) => {
+  const lines = [];
+  const code = main(argv, { out: (l) => lines.push(l), err: (l) => lines.push(l) });
+  return { code, text: lines.join('\n') };
+};
+const store = (path) => run('--flavour', 'store', path);
+const open = (path) => run('--flavour', 'open', path);
+const only = (abi, texts) => (a) => (a === abi ? texts : []);
+
+describe('right builds', () => {
+  const make = {
+    APK: (f) => file(zip(apkFiles(f))),
+    AAB: (f) => file(zip(aabFiles(f)), 'aab'),
+    IPA: (f) => file(zip(ipaFiles(f)), 'ipa'),
+    '.app': (f) => folder(appFiles(f)),
+  };
+  for (const [kind, build] of Object.entries(make)) {
+    it(`a clean store ${kind} passes`, () => {
+      const r = store(build('store'));
+      assert.equal(r.code, 0, r.text);
+      assert.match(r.text, /ok .*nothing of the open edition/);
+    });
+    it(`a complete open ${kind} passes`, () => {
+      const r = open(build('open'));
+      assert.equal(r.code, 0, r.text);
+      assert.match(r.text, /ok .*all \d+ open-only markers/);
+    });
+  }
+  it('prints one line for every ABI', () => {
+    const r = open(file(zip(apkFiles('open'))));
+    for (const abi of ABIS) assert.match(r.text, new RegExp(`${abi} lib/${abi}/libapp\\.so: \\d+ open-only texts`));
+  });
+});
+
+describe('a leaking store build', () => {
+  for (const m of [...list.markers, ...list.addresses, ...list.inNoBuild]) {
+    it(`${m.id} is found, in one ABI only, and named`, () => {
+      const leaking = m.in === 'dex' ? { dex: m.text } : { texts: only('armeabi-v7a', [m.text]) };
+      const r = store(file(zip(apkFiles('store', leaking))));
+      assert.equal(r.code, 1, r.text);
+      const where = m.in === 'dex' ? 'classes.dex' : 'lib/armeabi-v7a/libapp.so (armeabi-v7a)';
+      assert.ok(r.text.includes(`: ${where}: [${m.id}] ${JSON.stringify(m.text)} at byte `), r.text);
+      assert.doesNotMatch(r.text, /LEAK .*arm64-v8a/);
+    });
+  }
+  it('is found in the iOS snapshot', () => {
+    const r = store(file(zip(ipaFiles('store', { texts: ['Install from link'] })), 'ipa'));
+    assert.equal(r.code, 1);
+    assert.match(r.text, /LEAK .*Payload\/Runner\.app\/Frameworks\/App\.framework\/App: \[link-install-ui\]/);
+  });
+  it('an address is found in any file, in any letter case, inside a packed file and as a file name', () => {
+    const address = RELEASES_REPOSITORY;
+    const places = {
+      'res/a.xml': Buffer.from(address.toUpperCase(), 'utf16le'),
+      'assets/p.golpo': zip({ 'main.js': `fetch("https://github.com/${address}")` }),
+      'assets/NOTICES.Z': gzipSync(`see ${address}`),
+      [`assets/${address}/x`]: 'x',
+    };
+    for (const [name, bytes] of Object.entries(places)) {
+      const r = store(file(zip(apkFiles('store', { extra: { [name]: bytes } }))));
+      assert.equal(r.code, 1, name);
+      assert.ok(r.text.includes(`LEAK`) && r.text.includes(name) && r.text.includes('[releases-repository]'), r.text);
+    }
+  });
+  it('two files whose names differ only in case are both read', () => {
+    const r = store(file(zip(apkFiles('store', { extra: { 'res/Ab.xml': RELEASES_REPOSITORY, 'res/aB.xml': 'nothing' } }))));
+    assert.equal(r.code, 1);
+  });
+});
+
+describe('an open build with something missing', () => {
+  for (const m of [...list.markers, ...list.addresses]) {
+    it(`fails without ${m.id} in one place`, () => {
+      const without = m.in === 'dex' ? { dex: '' } : { texts: (abi) => openTexts().filter((t) => abi !== 'x86_64' || t !== m.text) };
+      const r = open(file(zip(apkFiles('open', without))));
+      assert.equal(r.code, 1, r.text);
+      assert.match(r.text, new RegExp(`MISSING .*\\[${m.id}\\]`));
+      if (m.in !== 'dex') assert.match(r.text, /MISSING .*lib\/x86_64\/libapp\.so \(x86_64\)/);
+      assert.match(r.text, /\(1 finding\)/);
+    });
+  }
+  it('looks at every ABI of an iOS universal binary', () => {
+    const texts = openTexts('ios');
+    const r = open(folder(appFiles('open', { extra: { 'Frameworks/App.framework/App': macho({ arm64: texts, x86_64: texts.slice(1) }) } })));
+    assert.equal(r.code, 1, r.text);
+    assert.match(r.text, /MISSING .*\(x86_64\): \[link-install-ui\]/);
+    assert.match(r.text, /\(1 finding\)/);
+  });
+  it('asks to move a text that was in no build to the markers', () => {
+    const r = open(file(zip(apkFiles('open', { texts: () => [...openTexts(), list.inNoBuild[0].text] }))));
+    assert.equal(r.code, 1);
+    assert.match(r.text, /MARKER LIST .*move it from inNoBuild to markers/);
+  });
+});
+
+describe('the wrong flavour named', () => {
+  it('an open build called store, and a store build called open, fail and say so', () => {
+    const a = store(file(zip(apkFiles('open'))));
+    assert.equal(a.code, 1);
+    assert.match(a.text, /WRONG EDITION .*is the open edition's, but the caller says store/);
+    const b = open(file(zip(ipaFiles('store')), 'ipa'));
+    assert.equal(b.code, 1);
+    assert.match(b.text, /WRONG EDITION .*is the store edition's, but the caller says open/);
+  });
+  it('a store package whose code is right but whose id is the open one fails', () => {
+    const r = store(file(zip(apkFiles('store', { extra: { 'AndroidManifest.xml': 'me.nafiulis.golpo.open' } }))));
+    assert.equal(r.code, 1);
+    assert.match(r.text, /WRONG EDITION/);
+  });
+});
+
+describe('a file that cannot be checked is exit 2, never a pass', () => {
+  const good = zip(apkFiles('store'));
+  const flipped = Buffer.from(good);
+  // A byte in the packed data of the first snapshot, away from the zip's own tables.
+  flipped[good.indexOf(Buffer.from('lib/arm64-v8a/libapp.so')) + 60] ^= 0xff;
+  const extra = (e) => zip(apkFiles('store', { extra: e }));
+  const debug = elf('x86_64', []).toString('latin1').replaceAll('_kDart', '_other');
+  const cases = {
+    'a truncated file': [good.subarray(0, good.length - 40), /not a readable zip/],
+    'a damaged entry': [flipped, /cannot be read/],
+    'an entry listed twice': [zip(apkFiles('store'), { twice: 'classes.dex' }), /twice/],
+    'not a zip': ['plain text', /not a zip/],
+    'an empty file': ['', /not a zip/],
+    'an unknown layout': [zip({ 'readme.txt': 'hello' }), /unknown layout/],
+    'two apps in one IPA': [zip({ ...ipaFiles('store'), 'Payload/Other.app/Info.plist': 'x' }), /more than one app/],
+    'no Dart snapshot': [extra(Object.fromEntries(ABIS.map((a) => [`lib/${a}/libapp.so`, null]))), /no Dart snapshot in it/],
+    'an ABI without a Dart snapshot': [extra({ 'lib/x86/libflutter.so': 'engine' }), /lib\/x86\/ holds native code but no Dart snapshot/],
+    'an empty snapshot': [extra({ 'lib/x86_64/libapp.so': '' }), /not compiled code of a known ABI/],
+    'a snapshot of another ABI than its folder': [extra({ 'lib/x86_64/libapp.so': elf('arm64-v8a', []) }), /is compiled for arm64-v8a/],
+    'native code that is not Dart': [extra({ 'lib/x86_64/libapp.so': Buffer.from(debug, 'latin1') }), /not a Dart snapshot/],
+    'a snapshot without the control text': [extra({ 'lib/x86_64/libapp.so': Buffer.from(elf('x86_64', []).toString('latin1').replace('licences', 'xxxxxxxx'), 'latin1') }), /control text/],
+    'a debug build': [extra({ 'assets/flutter_assets/kernel_blob.bin': 'kernel' }), /debug build/],
+    'no Kotlin code': [extra({ 'classes.dex': null }), /no Kotlin code/],
+    'no manifest id': [extra({ 'AndroidManifest.xml': 'com.example.other' }), /not a Golpo app/],
+    'a damaged packed file': [extra({ 'assets/p.golpo': zip({ a: 'text text text' }).subarray(0, 40) }), /assets\/p\.golpo is not a readable zip/],
+    'a damaged gzip file': [extra({ 'assets/N.Z': gzipSync('text text text').subarray(0, 14) }), /damaged gzip/],
+    'a damaged universal binary': [zip(ipaFiles('store', { extra: { 'Frameworks/App.framework/App': macho({ arm64: [] }).subarray(0, 90) } })), /damaged universal binary/],
+  };
+  for (const [name, [bytes, why]] of Object.entries(cases)) {
+    it(name, () => {
+      const r = store(file(bytes));
+      assert.equal(r.code, 2, r.text);
+      assert.match(r.text, why);
+      assert.match(r.text, /CANNOT CHECK/);
+      assert.doesNotMatch(r.text, /: ok /);
+    });
+  }
+  it('a missing file, a folder that is no app and an app folder with a link', () => {
+    assert.equal(store(join(work, 'gone.apk')).code, 2);
+    assert.match(store(folder({ 'a.txt': 'x' })).text, /unknown layout/);
+    const linked = folder(appFiles('store'));
+    symlinkSync('Runner', join(linked, 'Other'));
+    const r = store(linked);
+    assert.equal(r.code, 2);
+    assert.match(r.text, /is a link/);
+  });
+  it('wins over a leak in another file, and every file is still reported', () => {
+    const r = run('--flavour', 'store', file('nothing'), file(zip(apkFiles('store', { dex: 'me.nafiulis.golpo/install_source' }))), '--flavour', 'open', file(zip(apkFiles('open'))));
+    assert.equal(r.code, 2);
+    assert.match(r.text, /CANNOT CHECK/);
+    assert.match(r.text, /LEAK/);
+    assert.match(r.text, /: ok /);
+  });
+  it('bad usage: no file, no flavour, an unknown flavour, an unknown option', () => {
+    for (const argv of [[], ['x.apk'], ['--flavour', 'beta', 'x.apk'], ['--flavour'], ['--flavour', 'store', '--quiet', 'x.apk']]) assert.equal(run(...argv).code, 2, argv.join(' '));
+  });
+  it('the command itself exits with these codes', () => {
+    const cli = (...a) => spawnSync(process.execPath, [join(REPO_ROOT, 'tools/release/guard/guard.mjs'), ...a], { encoding: 'utf8' }).status;
+    assert.equal(cli('--flavour', 'store', file(good)), 0);
+    assert.equal(cli('--flavour', 'open', file(good)), 1);
+    assert.equal(cli('--flavour', 'store', file('no')), 2);
+  });
+});
+
+describe('the marker list', () => {
+  const raw = JSON.parse(readFileSync(LIST_FILE, 'utf8'));
+  it('every text is still in the code of its source file (not only in a comment)', () => {
+    for (const m of [...list.markers, ...list.addresses, ...list.inNoBuild]) {
+      const code = readFileSync(join(REPO_ROOT, m.source), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\/?\*|#)/.test(l)).join('\n');
+      assert.ok(code.includes(m.text), `${m.id}: ${JSON.stringify(m.text)} is no longer in ${m.source}: an open build cannot hold it, so choose a new marker (tools/release/guard/markers.json)`);
+    }
+  });
+  it('covers every open-only install route, the unverified path and both addresses', () => {
+    const ids = new Set([...list.markers, ...list.addresses, ...list.inNoBuild].map((m) => m.id));
+    for (const id of ['link-install-code', 'repository-install-code', 'manifest-link-code', 'file-install-code', 'manifest-file-code', 'qr-install-ui', 'unverified-warning', 'unverified-risk-tick', 'releases-repository', 'altstore-source']) assert.ok(ids.has(id), id);
+  });
+  it('takes the releases address from the one constant, which the open build is given too', () => {
+    assert.ok(!readFileSync(LIST_FILE, 'utf8').includes(RELEASES_REPOSITORY));
+    assert.equal(list.addresses.find((m) => m.id === 'releases-repository').text, RELEASES_REPOSITORY);
+    assert.match(readFileSync(join(REPO_ROOT, 'tools/versions.env'), 'utf8'), new RegExp(`^RELEASES_REPO=${RELEASES_REPOSITORY}$`, 'm'));
+  });
+  it('refuses a list that would pass by being wrong', () => {
+    const broken = (change) => {
+      const copy = structuredClone(raw);
+      change(copy);
+      return () => parseList(copy);
+    };
+    assert.doesNotThrow(broken(() => {}));
+    assert.throws(broken((l) => { l.markers = []; }), /no markers/);
+    assert.throws(broken((l) => { delete l.addresses; }), /no addresses/);
+    assert.throws(broken((l) => { l.controls = []; }), /no controls/);
+    assert.throws(broken((l) => { l.markers[0].text = 'short'; }), /too short/);
+    assert.throws(broken((l) => { l.markers[1].id = l.markers[0].id; }), /used twice/);
+    assert.throws(broken((l) => { l.markers[0].in = 'swift'; }), /dart or dex/);
+    assert.throws(broken((l) => { l.markers[0].platforms = []; }), /platforms/);
+    assert.throws(broken((l) => { l.markers[0].in = 'dex'; }), /only Android/);
+    assert.throws(broken((l) => { delete l.markers[0].source; }), /no source/);
+  });
+});
