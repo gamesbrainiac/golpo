@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { verifyAndroid, verifyIos } from '../verify.mjs';
@@ -226,6 +226,37 @@ describe('a failure fails the check', () => {
     const icon = createHash('sha256').update('golpo icon, not the Flutter one').digest('hex');
     const r = verifyAndroid({ apk, flavour: 'store', root: f.root, env: { ANDROID_HOME: join(dirname(f.root), 'sdk') }, defaultIcons: new Set([icon]) });
     assert.deepEqual(r.problems, ['res/mipmap-hdpi/ic_launcher.png is the Flutter default icon']);
+  });
+});
+
+describe('each edition has its own icon (OPN-106)', () => {
+  const sdk = (f) => ({ ANDROID_HOME: join(dirname(f.root), 'sdk') });
+  const apkOf = (f, name) => join(f.root, `app/build/app/outputs/flutter-apk/${name}`);
+
+  it('the open build refuses the store icon and the store build the open icon; each accepts its own', () => {
+    const f = fixture();
+    f.write('app/android/app/build.gradle.kts', '// changed\n');
+    f.commit();
+    assert.equal(f.run({ SKIP_IOS: '1' }).code, 0);
+    const store = apkOf(f, 'app-store-debug.apk');
+    const open = apkOf(f, 'app-open-debug.apk');
+    const picture = spawnSync('unzip', ['-p', store, 'res/mipmap-hdpi/ic_launcher.png'], { maxBuffer: 1 << 24 }).stdout;
+    const put = (edition, bytes) => {
+      const dir = join(f.root, 'app/android/app/src', edition, 'res/mipmap-hdpi');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'ic_launcher.png'), bytes);
+    };
+    // the committed store icon is what the fake build put in both APKs: the open build must refuse it
+    put('main', picture);
+    put('open', Buffer.from('an open icon with a badge'));
+    const refused = verifyAndroid({ apk: open, flavour: 'open', root: f.root, env: sdk(f) });
+    assert.deepEqual(refused.problems, ["res/mipmap-hdpi/ic_launcher.png is the store edition's icon, not the open edition's"]);
+    // the open build that carries the open picture is accepted
+    put('main', Buffer.from('a store icon'));
+    put('open', picture);
+    assert.deepEqual(verifyAndroid({ apk: open, flavour: 'open', root: f.root, env: sdk(f) }).problems, []);
+    // and the store build that carries the open picture is refused
+    assert.deepEqual(verifyAndroid({ apk: store, flavour: 'store', root: f.root, env: sdk(f) }).problems, ["res/mipmap-hdpi/ic_launcher.png is the open edition's icon, not the store edition's"]);
   });
 });
 
