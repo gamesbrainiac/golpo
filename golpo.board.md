@@ -6268,12 +6268,12 @@ Log:
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
 status: doing
 agent: plg-215
-lease: 2026-12-26T12:54:58Z
+lease: 2026-12-26T13:10:51Z
 depends: PLG-212
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
-updated: 2026-12-26T12:09:58Z
+updated: 2026-12-26T12:25:51Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
@@ -6288,6 +6288,7 @@ Log:
 - 2026-12-26T11:31:30Z plg-215: heartbeat
 - 2026-12-26T11:57:49Z plg-215: heartbeat
 - 2026-12-26T12:09:58Z plg-215: heartbeat
+- 2026-12-26T12:25:51Z plg-215: heartbeat
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
 status: done
@@ -10164,12 +10165,12 @@ Log:
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
 status: doing
 agent: srd-331
-lease: 2026-12-26T12:42:48Z
+lease: 2026-12-26T13:10:51Z
 depends: SRD-328, SRD-332
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-26T11:57:48Z
+updated: 2026-12-26T12:25:51Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.31. Model tier: sonnet.
 
@@ -10182,6 +10183,7 @@ Log:
 - 2026-12-26T11:38:09Z srd-331: heartbeat
 - 2026-12-26T11:50:05Z srd-331: heartbeat
 - 2026-12-26T11:57:48Z srd-331: heartbeat
+- 2026-12-26T12:25:51Z srd-331: heartbeat
 
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
 status: done
@@ -14008,12 +14010,12 @@ Log:
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
 status: doing
 agent: txt-221
-lease: 2026-12-26T12:42:50Z
+lease: 2026-12-26T13:10:51Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T11:57:50Z
+updated: 2026-12-26T12:25:51Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
@@ -14026,6 +14028,7 @@ Log:
 - 2026-12-26T08:57:48Z txt-221: heartbeat
 - 2026-12-26T11:31:31Z txt-221: heartbeat
 - 2026-12-26T11:57:50Z txt-221: heartbeat
+- 2026-12-26T12:25:51Z txt-221: heartbeat
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -15561,12 +15564,12 @@ Log:
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: doing
 agent: opn-204
-lease: 2026-12-26T12:42:47Z
+lease: 2026-12-26T13:10:50Z
 depends: OPN-203
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T11:57:47Z
+updated: 2026-12-26T12:25:50Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.4. Model tier: sonnet.
 
@@ -15579,6 +15582,7 @@ Log:
 - 2026-12-26T11:39:00Z opn-204: heartbeat
 - 2026-12-26T11:51:18Z opn-204: heartbeat
 - 2026-12-26T11:57:47Z opn-204: heartbeat
+- 2026-12-26T12:25:50Z opn-204: heartbeat
 
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: backlog
@@ -18412,12 +18416,10 @@ Log:
 - 2026-12-26T12:22:44Z plg-123: done
 
 ### SRD-345 Turn the native background transfer engine on by default on Android; iOS stays behind the flag (task 3.45)
-status: doing
-agent: srd-345
-lease: 2026-12-26T12:42:46Z
+status: ready
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-26T12:24:51Z
+updated: 2026-12-26T12:25:49Z
 
 Log:
 - 2026-12-26T11:36:58Z lead: added by lead
@@ -18426,6 +18428,7 @@ Log:
 - 2026-12-26T11:57:46Z srd-345: heartbeat
 - 2026-12-26T12:22:16Z srd-345: Android native engine default on: rule in useNativeTransferEngine, docs/checklist updated, gate 5 PASS, build-android-host ok; awaiting lead tablet checks (branch worktree-agent-af7fa76a333aaac84, commit ad76feba)
 - 2026-12-26T12:24:51Z srd-345: Lead tablet checks: rule works, resume after reopen and force-stop, pause, resume, cancel question ok; HELD until SRD-346: after a swipe only the file in flight finishes
+- 2026-12-26T12:25:49Z srd-345: released
 
 ### SRD-346 Android: a download of many files goes on after the app is swiped away; one foreground service for the queue (task 3.46)
 status: doing
@@ -18440,11 +18443,14 @@ Log:
 - 2026-12-26T12:24:51Z srd-346: claimed
 
 ### PLG-124 SDK package reader refuses bytes after the deflate stream, as the app does (task 1.24)
-status: backlog
+status: doing
+agent: plg-124
+lease: 2026-12-26T13:10:50Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T12:24:51Z
+updated: 2026-12-26T12:25:50Z
 
 Log:
 - 2026-12-26T12:24:51Z lead: added by lead
+- 2026-12-26T12:25:50Z plg-124: claimed
 
