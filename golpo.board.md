@@ -18946,12 +18946,11 @@ Log:
 - 2026-12-26T14:38:26Z lead: added by lead
 
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
-status: doing
+status: done
 agent: opn-418
-lease: 2026-12-26T21:42:43Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T20:57:43Z
+updated: 2026-12-26T21:13:16Z
 
 Log:
 - 2026-12-26T19:23:47Z lead: added by lead
@@ -18963,6 +18962,9 @@ Log:
 - 2026-12-26T20:37:45Z opn-418: heartbeat
 - 2026-12-26T20:47:46Z opn-418: heartbeat
 - 2026-12-26T20:57:43Z opn-418: heartbeat
+- 2026-12-26T21:09:57Z opn-418: heartbeat
+- 2026-12-26T21:13:16Z opn-418: Key guide covers both release keys; sign-release.sh new-key; rehearsal runs both; gate green on 0ba3aa67, release tests green after merging main (a714e991)
+- 2026-12-26T21:13:16Z opn-418: done
 
 ### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
 status: doing
