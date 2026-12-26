@@ -17945,3 +17945,11 @@ Log:
 - 2026-12-26T03:32:26Z fnd-725: claimed
 - 2026-12-26T03:34:14Z fnd-725: heartbeat
 
+### FND-726 Re-plan the open tasks that still name CircleCI
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T03:55:00Z
+
+Log:
+- 2026-12-26T03:55:00Z lead: added by lead
+
