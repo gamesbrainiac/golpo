@@ -701,6 +701,12 @@ agents:
   dbr-707: { model: sonnet, role: builder }
   lib-321: { model: sonnet, role: builder }
   srd-328: { model: opus, role: builder }
+  lib-322: { model: sonnet, role: builder }
+  plg-110: { model: sonnet, role: builder }
+  fnd-728: { model: sonnet, role: builder }
+  fnd-704: { model: sonnet, role: builder }
+  fnd-502: { model: sonnet, role: builder }
+  plg-214: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -5570,17 +5576,23 @@ Log:
 - 2026-12-09T20:59:36Z plg-109: done
 
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
-status: backlog
+status: doing
+agent: plg-110
+lease: 2026-12-26T07:07:46Z
 depends: PLG-109
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
+updated: 2026-12-26T06:22:46Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/fuzz/package_fuzz_test.dart --tags fuzz runs 10,000 cases cleanly
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T06:22:46Z plg-110: claimed
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
 status: done
@@ -18130,10 +18142,13 @@ Log:
 - 2026-12-26T06:13:58Z fnd-728: done
 
 ### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
-status: backlog
+status: doing
+agent: lib-322
+lease: 2026-12-26T07:03:44Z
 group: add-library
-updated: 2026-12-26T05:21:28Z
+updated: 2026-12-26T06:18:44Z
 
 Log:
 - 2026-12-26T05:21:28Z lead: added by lead
+- 2026-12-26T06:18:44Z lib-322: claimed
 
