@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-205: { model: opus, role: builder }
   srd-347: { model: sonnet, role: builder }
   fnd-309: { model: sonnet, role: builder }
   plg-126: { model: sonnet, role: builder }
@@ -15619,17 +15620,23 @@ Log:
 - 2026-12-26T12:52:46Z opn-204: done
 
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
-status: backlog
+status: doing
+agent: opn-205
+lease: 2026-12-26T14:24:53Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
+updated: 2026-12-26T13:39:53Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- sign-apk passes with a throwaway test key, and a log scan finds no key or password
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T13:39:53Z opn-205: claimed
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: doing
