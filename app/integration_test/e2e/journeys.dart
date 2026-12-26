@@ -4,6 +4,7 @@
 library;
 
 import '../background_engine_test.dart' as background_engine;
+import '../companion_text_journey_test.dart' as companion_text;
 import '../estimate_test.dart' as estimate;
 import '../incoming_files_test.dart' as incoming_files;
 import '../playback_journey_test.dart' as playback;
@@ -35,5 +36,6 @@ const journeys = <String, Journey>{
   'plugin-sandbox': Journey(plugin_sandbox.main),
   'search-download-play': Journey(search_download_play.main),
   'background-engine': Journey(background_engine.main),
+  'companion-text': Journey(companion_text.main),
   'plugin-isolation': Journey(plugin_isolation.main),
 };

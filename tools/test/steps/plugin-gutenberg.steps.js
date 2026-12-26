@@ -34,6 +34,7 @@ import {
   searchTexts,
   settingOf,
 } from '../support/gutenberg.js';
+import { JOURNEY_TIMEOUT_MS, companionJourney, saw } from '../support/companion-journey.js';
 import { OFFLINE_ENV, requireCli } from '../support/sdk.js';
 
 // Steps of the @plugin-gutenberg scenarios (task TXT-401, revised for the frozen-catalogue
@@ -41,16 +42,12 @@ import { OFFLINE_ENV, requireCli } from '../support/sdk.js';
 // harness (see ../support/gutenberg.js for the plugin location, the build, the frozen index and the
 // inputs): with no plugin under plugins/org.golpo.gutenberg they fail with "Gutenberg plugin not
 // found", which is why the scenarios are deferred (@wip @TXT-4xx) until the plugin tasks make them
-// pass. Steps added by the revision are stubs that fail with "pending (<task>)" and say what the
-// implementing task must assert. Step texts say "Gutenberg" so that they never collide with the
+// pass. The journey runs the app itself (../support/companion-journey.js). Step texts say "Gutenberg" so that they never collide with the
 // LibriVox or mock store steps. Patterns are regular expressions because several texts hold braces
 // and quotes.
 
 const cli = (args, options = {}) => spawnSync(process.execPath, [requireCli(), ...args], { encoding: 'utf8', ...options });
 const text = (r) => `${r.stdout}${r.stderr}`;
-const pending = (task, what) => {
-  throw new Error(`pending (${task}): ${what}`);
-};
 
 // ---------------------------------------------------------------- shared setup
 
@@ -614,10 +611,13 @@ Then(/^all Gutenberg tests pass and none of them attempts a request$/, function 
   assert.deepEqual(fetchCalls(s), [], 'no request');
 });
 
-When(/^the end-to-end job searches "dracula", links the EPUB to the Dracula audiobook and opens the Text tab$/, function () {
-  pending('TXT-502', 'run the companion-text journey integration test (app/integration_test/companion_text_journey_test.dart) against a recorded copy of the Dracula EPUB');
+When(/^the end-to-end job searches "dracula", links the EPUB to the Dracula audiobook and opens the Text tab$/, { timeout: JOURNEY_TIMEOUT_MS }, function () {
+  const { passed, output } = companionJourney();
+  assert.ok(passed, `the journey failed:\n${output.slice(-6000)}`);
 });
 
 Then(/^the text is linked, 27 of 27 chapters are matched and the Text tab shows chapter 1$/, function () {
-  pending('TXT-502', 'assert the journey test reports the link, "27 of 27 audio chapters matched" and chapter 1 in the Text tab');
+  assert.equal(saw('linked'), 'epub, ebook 345, one file');
+  assert.equal(saw('matched'), '27 of 27 audio chapters matched');
+  assert.match(saw('reading'), /^audio chapter 1 \(paused\), text "CHAPTER I /);
 });
