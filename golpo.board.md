@@ -19023,10 +19023,10 @@ Log:
 ### PLG-128 Stop a plugin inside one long engine built-in: poll budget and cancel in the engine's long loops (task 1.28)
 status: doing
 agent: plg-128
-lease: 2026-12-26T22:42:47Z
+lease: 2026-12-26T22:46:13Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T21:57:47Z
+updated: 2026-12-26T22:01:13Z
 
 Log:
 - 2026-12-26T20:36:30Z lead: added by lead
@@ -19038,6 +19038,7 @@ Log:
 - 2026-12-26T21:37:50Z plg-128: heartbeat
 - 2026-12-26T21:53:38Z plg-128: heartbeat
 - 2026-12-26T21:57:47Z plg-128: heartbeat
+- 2026-12-26T22:01:13Z plg-128: heartbeat
 
 ### PLY-722 Take Cast on iOS out of the spec, design, scenarios, documents and app (task 7.22)
 status: doing
