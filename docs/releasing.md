@@ -1,3 +1,4 @@
+<!-- docs-check -->
 # Releasing the open edition for Android
 
 Releases are built **on the owner's Mac** with one command and published **by the owner**; there is no hosted build, and
@@ -35,7 +36,7 @@ key (`app/android/app/build.gradle.kts`), which every developer machine has. The
 start with `PLACEHOLDER-DEBUG-SIGNED-` so they can never match a release asset name, and `README-NOT-PUBLISHABLE.txt`
 beside them says the same with the SHA-256 of each file. The command never creates, asks for or stores a release key.
 The real signing by the owner (task 2.5) and the asset names, `SHA256SUMS` and release notes (task 2.6) have their own
-sections below. **Planned, not built:** the key custody runbook (task 2.7).
+sections below, and so has the key itself: [The release key](#the-release-key-create-it-back-it-up-use-it-task-27).
 
 `BUILD-RECORD.json` beside them names the source commit, whether the source was clean before and after the build, and the
 SHA-256 of each file. The signing step needs it: a build from a source with uncommitted changes can be tried, not signed.
@@ -101,6 +102,313 @@ fails when any of these is gone or renamed:
 - every platform channel name of the Kotlin sources (`me.nafiulis.golpo/<name>`);
 - the native libraries above, per ABI (QuickJS and SQLite are loaded by Dart FFI, not by Java, so R8 does not touch them).
 
+## The release key: create it, back it up, use it (task 2.7)
+
+For the owner. You do steps 1 to 17 **once**, in about half an hour, and the yearly check in five minutes. Nobody else
+does them, and no agent.
+
+**Why it matters.** Android accepts an update only when it is signed with the same key as the installed app. Whoever has
+the key and its password can make updates of Golpo Open; when nobody has them any more, nobody can, and nothing brings
+the key back. So there are two copies of the key file and two of the password, and you *prove* the second copy works.
+
+**What you need**
+
+- A USB stick that you will use for nothing else. In Disk Utility, erase it and name it `GOLPO-KEYS`.
+- Two sheets of paper and a pen.
+- The Terminal app, opened by you (not the terminal of an agent), in the Golpo folder, with no uncommitted changes there.
+  In its menu turn on Terminal > Secure Keyboard Entry, so that other programs cannot read what you type.
+
+**Choose the password first.** Take six or more words by dice from a printed word list (search for "EFF large wordlist"),
+all in small letters with a hyphen between them. Do not invent the words, and use only letters, digits and hyphens. Write
+it on both sheets now, with nothing that says what it is for. **Never keep a sheet with the stick, or in the Mac's bag:**
+the file is useless without the password, and that protects you when one of them is stolen.
+
+**Practise.** This runs all the commands below with a throwaway key in a temporary folder and deletes it. It cannot touch
+a real key. It ends with `REHEARSAL PASS`; if it does not, do not start: something on this Mac is different from what this
+page expects.
+
+```sh
+node tools/release/rehearse-key.mjs
+```
+
+While you type a password, Terminal shows **nothing**, not even dots. That is normal. **Wait one second after the
+question appears**, because what is typed earlier can be shown; then type it and press Return. The grey
+text under a command is what you should see; `…` stands for text that differs. **When you see something else, stop and
+read "When a step goes wrong" below.** Until step 11 nothing is final: you can throw the key away and start again.
+
+<!-- runbook:start -->
+### Create the key
+
+1. Check the Java version. It must be 17 or higher (an older one encrypts the key file with weak methods).
+
+   ```sh no-check
+   java -version
+   ```
+   ```text
+   version "…"
+   ```
+
+2. Name the folder for the key. It is in your home folder and not on the Desktop or in Documents, which iCloud may copy.
+   You see nothing. **Every time you open a new Terminal window, do this step again first.**
+
+   ```sh no-check
+   KEYS="$HOME/golpo-keys"
+   ```
+
+3. Name the key. This name is inside every app you publish, everybody can read it, and it can never be
+   changed. Letters, digits and spaces only.
+
+   ```sh no-check
+   NAME="Golpo Open"
+   ```
+
+4. Make the folder, for you alone. You see nothing. If it says `File exists`, **stop**: you may already have a key.
+
+   ```sh no-check
+   mkdir -m 700 "$KEYS"
+   ```
+
+5. Create the key. It asks for the password twice. (RSA with 4096 bits is a strong key that every Android version Golpo
+   supports can check; 10000 days, 27 years, is the validity Android's own guide uses, because an app cannot change its key
+   when it runs out; PKCS12 is a file encrypted with your password, and the key inside has the same password.)
+
+   <!-- rehearsal: types password, password -->
+   ```sh no-check
+   keytool -genkeypair -storetype PKCS12 -keystore "$KEYS/golpo-open-release.p12" -alias golpo-open -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=$NAME"
+   ```
+   ```text
+   Enter keystore password:
+   Re-enter new password:
+   Generating … RSA key pair …
+   ```
+
+6. Make the file readable by you alone. You see nothing.
+
+   ```sh no-check
+   chmod 600 "$KEYS/golpo-open-release.p12"
+   ```
+
+7. Look at it. The line must begin with `-rw-------`.
+
+   ```sh no-check
+   ls -l "$KEYS/golpo-open-release.p12"
+   ```
+   ```text
+   -rw-------…golpo-open-release.p12
+   ```
+
+### Publish its fingerprint
+
+The fingerprint is a short public name of the key. It is not secret; it tells everybody, and the signing step, which key
+is the real one.
+
+8. Take the public part out of the key file. **Type the password from the paper**, not from memory: this proves that what
+   you wrote down is right.
+
+   <!-- rehearsal: types password -->
+   ```sh no-check
+   keytool -exportcert -rfc -keystore "$KEYS/golpo-open-release.p12" -alias golpo-open -file "$KEYS/golpo-open-release.cer"
+   ```
+   ```text
+   Certificate stored in file …golpo-open-release.cer
+   ```
+
+9. Write the fingerprint into the project. You see nothing.
+
+   ```sh no-check
+   keytool -printcert -file "$KEYS/golpo-open-release.cer" | sed -n 's/^.*SHA256: *//p' > tools/release/signing-fingerprint.txt
+   ```
+
+10. Look at it: one line of 32 pairs of letters and digits with colons between them.
+
+    ```sh no-check
+    cat tools/release/signing-fingerprint.txt
+    ```
+    ```text
+    …:…:…:…
+    ```
+
+11. Commit it, in two commands. From the first release that people install, this key is final.
+
+    ```sh no-check
+    git add tools/release/signing-fingerprint.txt
+    ```
+
+    ```sh no-check
+    git commit -m "chore(release): publish the fingerprint of the release certificate" -- tools/release/signing-fingerprint.txt
+    ```
+    ```text
+    1 file changed…
+    ```
+
+### Make the second copy, and prove it
+
+12. Put the stick in and name it. You see nothing. (Also after opening a new Terminal window.)
+
+    ```sh no-check
+    STICK="/Volumes/GOLPO-KEYS"
+    ```
+
+13. Copy the key file. You see nothing.
+
+    ```sh no-check
+    cp "$KEYS/golpo-open-release.p12" "$STICK/golpo-open-release.p12"
+    ```
+
+14. Eject the stick in Finder, pull it out, wait for ten seconds and put it in again. Now the next step really reads the
+    stick, and not what the Mac remembers of it.
+
+15. Open **the copy**, with the password from the **other** sheet of paper.
+
+    <!-- rehearsal: types password -->
+    ```sh no-check
+    rm -f "$KEYS/check.cer" && keytool -exportcert -rfc -keystore "$STICK/golpo-open-release.p12" -alias golpo-open -file "$KEYS/check.cer"
+    ```
+    ```text
+    Certificate stored in file …check.cer
+    ```
+
+16. Compare it with the published fingerprint. Only `SAME KEY` means that the copy is good.
+
+    ```sh no-check
+    keytool -printcert -file "$KEYS/check.cer" | sed -n 's/^.*SHA256: *//p' | diff - tools/release/signing-fingerprint.txt && echo "SAME KEY"
+    ```
+    ```text
+    SAME KEY
+    ```
+
+17. Eject the stick. Keep it in another building than the Mac, so that one fire or burglary cannot take both. Keep one sheet
+    of paper at home and the other in a third place. Put "check the Golpo key" into your calendar for the same day next year.
+
+You are done. `$KEYS` holds the key file and two small public `.cer` files.
+
+### Every year: check both copies
+
+A stick can lose its data without a sign. Get it, open Terminal in the Golpo folder, and do steps 2 and 12 first. Then check
+the file on the Mac:
+
+<!-- rehearsal: types password -->
+```sh no-check
+rm -f "$KEYS/check.cer" && keytool -exportcert -rfc -keystore "$KEYS/golpo-open-release.p12" -alias golpo-open -file "$KEYS/check.cer"
+```
+```text
+Certificate stored in file …check.cer
+```
+
+```sh no-check
+keytool -printcert -file "$KEYS/check.cer" | sed -n 's/^.*SHA256: *//p' | diff - tools/release/signing-fingerprint.txt && echo "SAME KEY"
+```
+```text
+SAME KEY
+```
+
+Then the stick: steps 15 to 17. Use the other sheet of paper for it, so that both are read once a year. If one copy fails and
+the other is good, replace the bad one **the same day** (next section). Buy a new stick about every five years.
+
+### When one copy is lost or broken
+
+**The stick or its file:** take a new stick, name it `GOLPO-KEYS`, and do steps 12 to 17. If a sheet with the password was
+with the lost stick, read "When it may have leaked" instead.
+
+**The file on the Mac, or the whole Mac:** do steps 2 and 12, then step 4 if the folder is gone too. Copy the file back,
+then do steps 6 and 7 and the yearly check of the Mac's file.
+
+<!-- rehearsal: the Mac's file is gone -->
+```sh no-check
+cp "$STICK/golpo-open-release.p12" "$KEYS/golpo-open-release.p12"
+```
+
+```sh no-check
+chmod 600 "$KEYS/golpo-open-release.p12"
+```
+
+**One sheet of paper:** write a new one from the other sheet. If you think that somebody has it, change the password.
+
+### Change the password
+
+This helps when somebody may know the password but **cannot have the file**. It asks for the old password, then twice for the
+new one.
+
+<!-- rehearsal: types password, new password, new password -->
+```sh no-check
+keytool -storepasswd -keystore "$KEYS/golpo-open-release.p12"
+```
+```text
+Enter keystore password:
+New keystore password:
+Re-enter new keystore password:
+```
+
+Write the new password on two new sheets, do the yearly check of the Mac's file, then steps 12 to 17 (the copy on the stick
+is replaced), and destroy the old sheets. The key and its fingerprint stay the same. Older copies of the file, for example
+in Time Machine, still open with the **old** password.
+
+### Sign a release with it
+
+After `make release-android-open` (above). It asks for the password; the next section says what it does and refuses.
+
+<!-- rehearsal: skip, it needs a finished build; the test release-key-runbook covers it -->
+```sh no-check
+tools/release/sign-apk.sh v1.4.0 --keystore "$KEYS/golpo-open-release.p12"
+```
+<!-- runbook:end -->
+
+### When a step goes wrong
+
+| What you see | What it means and what to do |
+|---|---|
+| `They don't match. Try again` | The two passwords were different. Type it again, twice. After `Too many failures` no key was made: do step 5 again. |
+| Your password is visible in the window | You typed before the question, or too soon after it. Finish the step, then clear the window with Command-K and close it. If somebody could see it, change the password. |
+| `keystore password was incorrect` | A typing mistake: do the step again. If it stays wrong in step 8, what you wrote down is not what you typed: delete the folder `golpo-keys` in Finder and start again at step 2. That is only safe **before the first release**. |
+| `alias <golpo-open> already exists` | There is a key in that file already. Nothing was changed. Stop, and do the yearly check: is it your key? |
+| `Read-only file system`, `Permission denied` or `No such file or directory` with a path that begins with `/golpo-open-release` | This Terminal window does not know the folder. Do step 2 (and 12 for the stick), then the step again. |
+| `No such file or directory` with `/Volumes/GOLPO-KEYS` | The stick is not in, or has another name. Rename it in Finder. |
+| No `SAME KEY`, but lines with `<` and `>` | The copy holds **another** key, or could not be read. Do not rely on it. Do step 15 again; if that is no help, step 13. Never change `signing-fingerprint.txt` to make it match. |
+| `Unable to locate a Java Runtime` or `keytool: command not found` | Java is missing: install the JDK that the Android build uses. |
+| The commit is refused | The secret scan found something. A fingerprint alone is never refused, so a wrong file is in the commit. Do not skip the scan. |
+
+### When the key or the password is lost for good
+
+This means: both key files are gone, **or** both sheets are gone and you do not remember the password. **It cannot be
+repaired.** Nobody can restore the key or reset the password: not Google, not GitHub, not an agent. (While you still have
+one copy of each, it is not lost: see above.) The consequence:
+
+- Installed copies of Golpo Open keep working, but they can never be updated again.
+- Android refuses an app with the same id and another key, unless the user uninstalls the old one, which deletes its data.
+- So Golpo Open would go on as a **new app with a new application id** (decided in advance, `openspec/config.yaml`), with a
+  new key made with this page. Users install it beside the old one and move their library with a backup (Settings), which
+  does not hold the audio files, then uninstall the old app.
+
+What to do: publish nothing; write a notice on the releases page that says exactly this; then plan the new application id.
+The store edition is not affected: it has another key.
+
+### When it may have leaked
+
+Somebody may have the key when the **file and the password** may both be known, for example a stolen bag with the stick and
+a sheet, or a program on the Mac that read the file and your typing. A leak **cannot be undone** either: Android has no way
+to cancel a key. That person can make an app that Android installs over Golpo Open as an update, on every device where the
+user can be persuaded to install it.
+
+| What may be known | What to do |
+|---|---|
+| only the password | Change it today (above). |
+| only the file | It is encrypted, and with six words chosen by dice nobody opens it in practice. Changing the password does **not** protect the stolen copy, which keeps the old one. With a weaker password, treat it as both. |
+| both, or you are not sure | Sign and publish nothing more with this key. Write a notice on the releases page: since when, and that people must install only from that page and compare the checksum. The fingerprint does not help them here: a file signed with the stolen key shows the right one. Then go on as for a lost key: a new application id with a new key. |
+
+Android can hand an app over from an old key to a new one (`apksigner rotate`), but only from Android 9, and it does not
+stop somebody who has the old key on devices that have not updated yet. Our scripts do not support it.
+
+### Never
+
+- Never send the key file or the password by chat or e-mail, and never keep them in cloud notes or a cloud folder.
+- Never put them in this repository or any other, or on a hosted service. The secret scan refuses keystore files by name and by
+  content, but do not count on it.
+- Never give them to an agent, never type the password where an agent can read the terminal, and never ask an agent to do
+  these steps "for you". An agent may read this page and the fingerprint, nothing else.
+- Never type the password as part of a command, and never send the output of `keytool` through `|` in a command that asks for
+  the password: then what you type becomes visible. (The commands above do it only where no password is asked for.)
+- Never photograph the sheets: a phone sends its pictures to a cloud.
+
 ## Signing (task 2.5): only the owner, on the owner's Mac
 
 ```sh no-check
@@ -109,8 +417,7 @@ tools/release/sign-apk.sh v1.4.0 --keystore /path/to/the/keystore.p12
 
 The script takes the placeholder build of `make release-android-open`, asks for the keystore password (nothing is shown
 while typing; three attempts), and writes `golpo-open-<version>-<abi>.apk` to `build/release/android-open-signed/<version>/`.
-It publishes nothing; the next section takes that folder. The release key does not exist yet: the owner creates it, and how is the custody runbook
-(**planned, not built**, task 2.7). The key must be a **PKCS12** keystore: that file is itself encrypted with the password,
+It publishes nothing; the next section takes that folder. The owner creates the release key with the runbook above. The key must be a **PKCS12** keystore: that file is itself encrypted with the password,
 and the key inside must have the same password (`keytool` does this for PKCS12). Wait for the prompt before typing: the
 terminal shows what is typed before it.
 

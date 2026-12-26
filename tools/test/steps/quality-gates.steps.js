@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { After, Given, Then, When } from '@cucumber/cucumber';
 import { createFixture } from '../../build-check/test/fixture.mjs';
 import { createFixture as createPushFixture } from '../../push-report/test/fixture.mjs';
+import { fixture as repoSettingsFixture } from '../../ci/test/repo-settings-fixture.mjs';
 
 // Steps of the @quality-gates @tooling scenarios (task FND-501). Every step here is a stub that fails with
 // "pending (<task id>)": the implementing task named in the scenario's @wip tag (FND-502 to FND-508 for the
@@ -28,8 +29,6 @@ stub('a commit made with hooks disabled is pushed to main', 'FND-701');
 stub('the hosted run applies the same format, analysis and traceability checks and fails if they fail', 'FND-701');
 stub('the audit finds a new high severity advisory for an existing dependency', 'FND-705');
 stub('the audit fails and names the dependency and the advisory', 'FND-705');
-stub('the repository settings script runs', 'FND-708');
-stub('only squash merging is enabled and merged branches are deleted', 'FND-708');
 
 // "Skipped or deleted tests" (FND-508): tools/guardrails/test-removal.mjs against a fixture repository whose
 // `main` holds tests and whose branch deletes a test file, skips a test and adds a new @wip scenario.
@@ -132,4 +131,23 @@ Then('the push report fails with an example of a valid subject', function () {
   assert.equal(this.pushReport.code, 1, this.pushReport.out);
   assert.match(this.pushReport.out, /fixed stuff/);
   assert.match(this.pushReport.out, /A valid subject looks like: feat\(player\): add the sleep timer \(PLY-123\)/);
+});
+
+// "Squash merge only" (FND-708): tools/ci/repo-settings.sh --apply against a fake `gh` that holds a repository
+// with all three merge methods on; the owner's typed confirmation is given on stdin. Nothing reaches GitHub.
+let repoSettings = null;
+After(function () {
+  repoSettings?.cleanup();
+  repoSettings = null;
+});
+
+When('the repository settings script runs', function () {
+  repoSettings = repoSettingsFixture();
+  const r = repoSettings.run(['--apply', '--repo', 'o/r'], { input: 'o/r\n' });
+  assert.equal(r.code, 0, r.out + r.err);
+});
+
+Then('only squash merging is enabled and merged branches are deleted', function () {
+  // squash, merge commit, rebase, delete branch on merge
+  assert.equal(repoSettings.state(), 'true false false true');
 });
