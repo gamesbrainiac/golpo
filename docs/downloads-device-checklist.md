@@ -258,7 +258,7 @@ Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 che
       Result: ______________________
     - Scenario: `Cancel from the island`. iOS 17 or later; tap Cancel in the expanded island. Expect: the app opens its cancel confirmation and nothing is cancelled before you confirm.
       Result: ______________________
-    - Scenario: `Expanded presentation without actions`. iOS 16.1 to 16.6 (an older iPhone with an island is not possible; use iOS 16.1 on an iPhone 14 Pro); touch and hold. Expect: the same information with no buttons, and tapping it opens the Downloads tab.
+    - Scenario: `Expanded presentation without actions`. iOS 16.1 to 16.6 (an older iPhone with an island is not possible; use iOS 16.1 on an iPhone 14 Pro); touch and hold. Expect: the same information with no buttons, and tapping it opens Golpo (the app registers no URL scheme, so it does not jump to the Downloads tab: say what you see).
       Result: ______________________
     - Scenario: `Download finishes`. A download is shown in the activity; let it finish with the activity visible. Expect: the island briefly expands with the title, "ready to play" and a Play action on iOS 17 or later.
       Result: ______________________
@@ -269,8 +269,8 @@ Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 che
     - Extra checks while you are on this one (task 3.31). Each is a yes or no under Result of the line it belongs to:
       1. Pause (iOS 17 or later): tap it; the app does not open and the Downloads tab shows that title paused. The button now reads Resume; tap it: the download goes on. (If the app was suspended, the island can lag until the next file finishes; the Downloads tab is the truth.)
       2. Cancel (iOS 17 or later): tapping it opens Golpo on the Downloads tab with "Cancel <title>?". Choose "Keep" (or the dismiss choice): the download goes on. Do it again and confirm: it is cancelled. Do it with two titles in the queue and press while the island shows the *first*: the question names the first title, never the second.
-      3. Play: let the download finish with the app in the background. The island expands briefly (a short alert sound is played) with "Ready to play" and the title, a Play button on iOS 17 or later; tap it: Golpo opens and the book plays. On iOS 16.1 to 16.x there is no Play button; tapping the island opens the Downloads tab. The finished state leaves after about 5 seconds.
-      4. Tap on the island or the lock screen activity (any iOS version): Golpo opens on the Downloads tab, from a cold start too (force-quit the app first; the download goes on if the iOS engine is on).
+      3. Play: let the download finish with the app in the background. The island expands briefly (a short alert sound is played) with "Ready to play" and the title, a Play button on iOS 17 or later; tap it: Golpo opens and the book plays. On iOS 16.1 to 16.x there is no Play button. The finished state leaves after about 5 seconds.
+      4. Tap on the island or the lock screen activity (any iOS version): Golpo opens, on whatever screen it was on (no URL scheme is registered, so no jump to the Downloads tab: this differs from the scenario `Expanded presentation without actions`; write down what you see).
       5. VoiceOver on, focus the expanded island: it says "Downloading, <title>", then the percent, sizes, time left and queue in words, then "Actions: Pause <title>, Cancel <title>"; swiping on reaches the two buttons, which read "Pause <title>" and "Cancel <title>". On iOS 16.1 to 16.x there is no "Actions" part.
       6. Nothing on the island, lock screen or in VoiceOver shows an address, an account name, a plugin name or message, or a price.
       7. A made-up sample (check 24) shows buttons on iOS 17, but they act on no real download: Pause changes nothing, and Cancel opens Golpo but asks no question (its entry does not exist).

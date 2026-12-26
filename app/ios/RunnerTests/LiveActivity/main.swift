@@ -344,16 +344,6 @@ expect(presentation(.downloading, os: 17).finishedAlert == nil, true, "no alert 
 expect(DownloadActivityPresentation.finishedLinger, 5, "the finished state stays 5 seconds")
 expect(DownloadActivityPresentation.firstVersionWithButtons, 17, "buttons from iOS 17")
 
-// A tap opens the Downloads tab, and nothing but that link is accepted.
-expect(presentation(.downloading, os: 16).tapLink, Cmd.downloadsLink, "iOS 16: the tap opens Downloads")
-expect(Cmd.isDownloadsLink(URL(string: "golpo:///downloads")!), true, "the Downloads link")
-for bad in [
-  "golpo:///downloads?x=1", "golpo://downloads", "golpo:///downloads/x", "golpo:///player/b1",
-  "golpo:///downloads#a", "https://golpo.example/downloads", "golpo://u@/downloads", "file:///downloads",
-] {
-  expect(Cmd.isDownloadsLink(URL(string: bad)!), false, "'\(bad)' is not the Downloads link")
-}
-
 // Commands: ids are validated, the same rule as Dart's.
 for good in ["a", "entry-1", "A_b-9", String(repeating: "x", count: 64)] {
   expect(Cmd.isValidEntryId(good), true, "id '\(good.prefix(8))' is valid")

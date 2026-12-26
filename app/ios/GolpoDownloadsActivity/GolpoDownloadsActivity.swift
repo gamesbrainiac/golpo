@@ -19,7 +19,6 @@ struct DownloadLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: DownloadActivityAttributes.self) { context in
       LockScreenView(text: context.text)
-        .widgetURL(DownloadActivityCommand.downloadsLink)
     } dynamicIsland: { context in
       let text = context.text
       let presentation = context.presentation
@@ -58,7 +57,6 @@ struct DownloadLiveActivity: Widget {
           .spokenAs(text)
       }
       .keylineTint(text.tint)
-      .widgetURL(DownloadActivityCommand.downloadsLink)
     }
   }
 }

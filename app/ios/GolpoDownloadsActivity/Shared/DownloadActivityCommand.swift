@@ -16,7 +16,8 @@ struct DownloadActivityCommand: Equatable, Hashable {
     case confirmCancel
     /// Plays the finished book.
     case play
-    /// Opens the Downloads tab (a tap on the activity).
+    /// Opens the Downloads tab (no sender yet: a tap on the activity needs a URL scheme, which
+    /// the app deliberately does not register).
     case openDownloads
 
     /// Whether the command names an entry.
@@ -56,15 +57,6 @@ struct DownloadActivityCommand: Equatable, Hashable {
     var map: [String: Any] = ["command": kind.rawValue]
     if let id = entryId { map["entryId"] = id }
     return map
-  }
-
-  /// The link a tap on the activity opens: the Downloads tab. It carries nothing else.
-  static let downloadsLink = URL(string: "golpo:///downloads")!
-
-  /// Whether [url] is exactly [downloadsLink] (scheme, empty host, path, nothing more).
-  static func isDownloadsLink(_ url: URL) -> Bool {
-    url.scheme == "golpo" && (url.host ?? "").isEmpty && url.path == "/downloads"
-      && url.query == nil && url.fragment == nil && url.user == nil && url.port == nil
   }
 }
 

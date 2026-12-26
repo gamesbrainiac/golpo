@@ -50,7 +50,7 @@ struct DownloadActivityPresentation {
   }
 
   /// App Intents in a Live Activity start at iOS 17; iOS 16.1 to 16.x draw no buttons and a tap
-  /// opens the app at the Downloads tab.
+  /// opens the app.
   static let firstVersionWithButtons = 17
 
   /// How long the finished state stays on the lock screen after the queue empties.
@@ -107,9 +107,6 @@ struct DownloadActivityPresentation {
   var compactPercent: String? {
     state.phase == .downloading ? text.percent : nil
   }
-
-  /// The link a tap on the activity opens (the Downloads tab), always.
-  var tapLink: URL { DownloadActivityCommand.downloadsLink }
 
   /// The words of the island's alert when a title finishes (it makes the island expand for a
   /// moment); nil for any other state.
