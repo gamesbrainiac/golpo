@@ -30,8 +30,8 @@ SecureKeyValueStore journeySecureStore() =>
     onTestCopy ? FlutterSecureKeyValueStore() : InMemorySecureKeyValueStore();
 
 /// Plugins a journey brings along, signed by a throwaway key that only its own
-/// host trusts. They take the place, and the way in, of the bundled ones: the
-/// test copy is a store build, which installs nothing else.
+/// host trusts. They take the place, and the way in, of the bundled ones, so a
+/// journey that is not about installing has nothing to tap through.
 final class JourneyPlugins implements BundledPluginCatalog {
   const JourneyPlugins(this._packages, this.keys, this.revocationList);
 
@@ -46,7 +46,9 @@ final class JourneyPlugins implements BundledPluginCatalog {
 /// The app's plugin host as `buildAppPluginHost` builds it (keys, revocation
 /// list and plugin packages from the app's own assets), except that plugins
 /// reach [https] in place of the internet. [own] replaces the app's plugins,
-/// key and revocation list by a journey's own.
+/// key and revocation list by a journey's own. [signIn] stands in for the
+/// sign-in sheet; without one every sign-in is cancelled. [secureStore] is a
+/// [journeySecureStore] the journey looks into itself.
 PluginHost journeyPluginHost({
   required LibraryDatabase database,
   required Directory root,
@@ -54,6 +56,8 @@ PluginHost journeyPluginHost({
   LibraryRepository? library,
   StorageRoot? storageRoot,
   JourneyPlugins? own,
+  SignInPresenter? signIn,
+  SecureKeyValueStore? secureStore,
 }) => PluginHost(
   database: database,
   root: root,
@@ -62,8 +66,8 @@ PluginHost journeyPluginHost({
       ? loadShippedRevocationList
       : () async => own.revocationList,
   catalog: own ?? AssetBundledPluginCatalog(productBuild: false),
-  secureStore: journeySecureStore(),
-  signInPresenter: NoSignInPresenter(),
+  secureStore: secureStore ?? journeySecureStore(),
+  signInPresenter: signIn ?? NoSignInPresenter(),
   appVersion: '1.0.0',
   productBuild: false,
   httpClientFor: (allowlist) => SecureHttpClient(

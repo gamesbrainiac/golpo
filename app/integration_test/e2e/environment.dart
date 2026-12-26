@@ -1,6 +1,6 @@
 // What a journey may know about where it runs. The same journey files run on
 // the host in `make test` (through wrappers under `app/test/`) and in the
-// device-test copy of the app that `make e2e-android` builds.
+// device-test copy of the app that `make e2e-android` and `make e2e-ios` build.
 library;
 
 import 'dart:async';
@@ -9,7 +9,7 @@ import 'dart:async';
 const bool onTestCopy = bool.fromEnvironment('GOLPO_E2E');
 
 /// The application id of the device-test copy (`e2e` in
-/// `app/android/app/build.gradle.kts`).
+/// `app/android/app/build.gradle.kts`; `tools/e2e-ios/build.sh` on iOS).
 const String testCopyId = 'me.nafiulis.golpo.e2e';
 
 /// Saves a picture of what the app draws now, set by the device runner;

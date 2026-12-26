@@ -7,8 +7,9 @@
 //    listener's Golpo (`dumpsys package <id>`) and the Android version;
 //  - an APK is installed only if its own manifest says it is the test copy, read just before the install;
 //  - the serial number never leaves this file: it is taken out of everything adb prints.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { JOURNEYS } from './journeys.mjs';
+import { E2eError, run } from './runner.mjs';
 
 /** The test copy (flavour `e2e` in app/android/app/build.gradle.kts). */
 export const TEST_ID = 'me.nafiulis.golpo.e2e';
@@ -56,19 +57,6 @@ export function isAllowed(args, apk) {
   }
 }
 
-/** A problem to show as it is, without a stack. `code` is the exit status. */
-export class E2eError extends Error {
-  constructor(message, code = 1) {
-    super(message);
-    this.code = code;
-  }
-}
-export class Interrupted extends E2eError {
-  constructor() {
-    super('interrupted', 130);
-  }
-}
-
 /** The application id in the APK's own manifest, read with aapt2. */
 export function readApkId(aapt2, apk) {
   const out = spawnSync(aapt2, ['dump', 'badging', apk], { encoding: 'utf8', timeout: 60_000, maxBuffer: 64 << 20 });
@@ -83,41 +71,6 @@ export function requireTestApk(aapt2, apk) {
   if (id === TEST_ID) return;
   const whose = LISTENER_IDS.includes(id) ? " That is the listener's own Golpo: installing over it could cost the library." : '';
   throw new E2eError(`refused: the built APK is ${id}, not the test copy ${TEST_ID}.${whose}`, 2);
-}
-
-/**
- * Runs a program in a process group of its own, so a Ctrl-C in the terminal reaches this tool only, which then
- * ends the child (`signal`) and cleans up. Never rejects for an exit status.
- */
-export function run(program, args, { signal, timeout, inherit = false, env } = {}) {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(new Interrupted());
-    const child = spawn(program, args, { detached: true, env: env ?? process.env, stdio: ['ignore', inherit ? 'inherit' : 'pipe', inherit ? 'inherit' : 'pipe'] });
-    const out = [];
-    const err = [];
-    child.stdout?.on('data', (d) => out.push(d));
-    child.stderr?.on('data', (d) => err.push(d));
-    let timedOut = false;
-    const end = () => {
-      try {
-        process.kill(-child.pid, 'SIGTERM');
-      } catch {
-        // Already gone.
-      }
-    };
-    const timer = timeout && setTimeout(() => ((timedOut = true), end()), timeout);
-    signal?.addEventListener('abort', end, { once: true });
-    const done = () => {
-      clearTimeout(timer);
-      signal?.removeEventListener('abort', end);
-    };
-    child.on('error', (e) => (done(), reject(new E2eError(`could not run ${program}: ${e.code}`))));
-    child.on('close', (status) => {
-      done();
-      if (signal?.aborted) return reject(new Interrupted());
-      resolve({ status: timedOut ? null : status, timedOut, bytes: Buffer.concat(out), stderr: Buffer.concat(err).toString('utf8') });
-    });
-  });
 }
 
 export class Device {
