@@ -104,11 +104,11 @@ async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier
 
 /**
  * The detail of a still-preparing answer (design D15): the route's own label, the stage, and the provider's fraction
- * when it gives one and the stage is not `finalising` (in `queued` only above 0). Nothing else leaves this function.
+ * only while the stage is `fetching` (task 7.6: no figure until it is about fetching the files). Nothing else leaves this function.
  */
 function preparingDetail(provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>): PreparingDetail {
   const { stage, progress } = status;
-  const shown = progress !== undefined && stage !== 'finalising' && (stage !== 'queued' || progress > 0);
+  const shown = progress !== undefined && stage === 'fetching';
   return { provider: PROVIDER_LABEL[provider.id], ...(stage === undefined ? {} : { stage }), ...(shown ? { progress } : {}) };
 }
 

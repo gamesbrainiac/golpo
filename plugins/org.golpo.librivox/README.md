@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5)
 
 Three settings, shown on the plugin's detail screen:
 

@@ -473,6 +473,45 @@ void _storedEntryTests() {
       expect(await w.entry(), isNull);
     });
 
+    test(
+      'a figure that falls is not shown (7.6): 0, 0.99, 0.28, 0.57',
+      () async {
+        StartDescriptorFailed at(double p) => StartDescriptorFailed(
+          'rate-limited',
+          retryAfterSeconds: 30,
+          pluginHasAccount: false,
+          preparing: PreparingDetail(
+            provider: 'Premiumize',
+            progress: p,
+            stage: PreparingStage.fetching,
+          ),
+        );
+        Future<int?> shown() async {
+          final status = w.enqueuer.statusOf(w.title) as DownloadPreparing;
+          final kept = PreparingMetadata.decode(
+            (await w.requireEntry()).metadataJson,
+          );
+          // What the row reads (the kept detail) is what the book page reads.
+          expect(status.preparing, kept);
+          expect(kept?.provider, 'Premiumize');
+          return kept?.percent;
+        }
+
+        w.answer = at(0);
+        unawaited(w.start());
+        await w.pump();
+        final seen = <int?>[await shown()];
+        for (final p in [0.99, 0.28, 0.575]) {
+          w.answer = at(p);
+          await w.pass(const Duration(seconds: 30));
+          seen.add(await shown());
+        }
+        // The 0.28 is NOT held at 99 and not shown after it: no figure for
+        // that poll; the next, higher one is the real figure again.
+        expect(seen, [0, 99, null, 57]);
+      },
+    );
+
     test('each poll updates the kept detail, not the entry', () async {
       await startPreparing(premiumize);
       final first = await w.requireEntry();

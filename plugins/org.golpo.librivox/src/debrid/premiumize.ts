@@ -89,6 +89,8 @@ interface Transfer {
   progress: number | undefined;
   /** Only to tell "copying" from "fetching"; never passed on. */
   copying: boolean;
+  /** Only to tell that the files come from peers (task 7.6); never passed on. */
+  fromPeers: boolean;
   folderId: string | undefined;
   src: string;
 }
@@ -104,6 +106,7 @@ function readTransfers(body: Json): Transfer[] {
       status: raw['status'],
       progress: typeof raw['progress'] === 'number' ? raw['progress'] : undefined,
       copying: typeof raw['message'] === 'string' && /^File \d+ of \d+ uploaded/.test(raw['message']),
+      fromPeers: typeof raw['message'] === 'string' && /\bfrom \d+ peers?\b/i.test(raw['message']),
       folderId: typeof raw['folder_id'] === 'string' && raw['folder_id'] !== '' ? raw['folder_id'] : undefined,
       src: typeof raw['src'] === 'string' ? raw['src'] : '',
     });
@@ -195,7 +198,10 @@ export const premiumizeFactory: ProviderFactory = (key: string): DebridProvider 
       }
       // Design D15: queued is `queued`; running is `fetching`, or `finalising` while the message says files are uploaded.
       const stage: PreparingStage | undefined = found.status === 'queued' ? 'queued' : found.status === 'running' ? (found.copying ? 'finalising' : 'fetching') : undefined;
-      const fraction = found.progress !== undefined && Number.isFinite(found.progress) && found.progress >= 0 && found.progress <= 1 ? found.progress : undefined;
+      // Task 7.6: Premiumize's `progress` is passed on only while its message says the files come from peers. Which
+      // message the early 99% of a transfer the provider did not hold belongs to is not proven; any other running
+      // answer (metadata, the move to its cloud, a message the plugin does not know) has a stage and no figure.
+      const fraction = stage === 'fetching' && found.fromPeers && found.progress !== undefined && Number.isFinite(found.progress) && found.progress >= 0 && found.progress <= 1 ? found.progress : undefined;
       return {
         state: 'running',
         providerState: found.status,

@@ -138,6 +138,37 @@ void main() {
           ),
         );
 
+    testWidgets('the spoken label of the progress bar has no stray figure', (
+      tester,
+    ) async {
+      answerPreparing(
+        const PreparingDetail(provider: 'Premiumize', progress: 0),
+      );
+      await _open(tester);
+      await tapBookButton(tester, 'Download');
+      final handle = tester.ensureSemantics();
+      try {
+        await tester.pump();
+        final spoken = [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            if (node.getSemanticsData().label.contains('Sent to Premiumize'))
+              node.getSemanticsData().label,
+        ];
+        expect(spoken, isNotEmpty);
+        for (final label in spoken) {
+          expect(label, startsWith('Sent to Premiumize. Preparing: 0%'));
+        }
+        // The bar itself says nothing: the line above it has the percent.
+        for (final node in tester.semantics.simulatedAccessibilityTraversal()) {
+          expect(node.getSemanticsData().value, isNot('0'));
+        }
+      } finally {
+        handle.dispose();
+      }
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('the detail follows each poll and the time waited', (
       tester,
     ) async {

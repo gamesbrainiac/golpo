@@ -634,6 +634,8 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     final key = _key(title);
     final deadline = entry.enqueuedAt.add(DownloadLimits.downloadPrepareCap);
     var result = first;
+    // The last figure of the provider (task 7.6, design D15): see [_unlessFalling].
+    var lastFigure = entry.detail?.progress;
     if (result == null) {
       _status[key] = DownloadPreparing(
         since: entry.enqueuedAt,
@@ -672,7 +674,11 @@ final class AcquisitionEnqueuer implements DownloadStarter {
           entry: entry,
         );
       }
-      final detail = result is StartDescriptorFailed ? result.preparing : null;
+      final answered = result is StartDescriptorFailed
+          ? result.preparing
+          : null;
+      final detail = _unlessFalling(answered, lastFigure);
+      lastFigure = answered?.progress ?? lastFigure;
       final now = _clock.now();
       if (!now.isBefore(deadline)) return _tooLong(poll, entry);
       var next = now.add(delay);
@@ -699,6 +705,29 @@ final class AcquisitionEnqueuer implements DownloadStarter {
       if (last) return _tooLong(poll, entry);
       result = null;
     }
+  }
+
+  /// [detail] without its figure when that is lower than [last], the figure
+  /// before it (task 7.6, design D15). A provider can report the progress of
+  /// a first step (its metadata, its move to its storage) before the one of
+  /// fetching the files; the plugin hides the cases it knows, and this is
+  /// the rule for any it does not: a row's figure never runs backwards. The
+  /// earlier, higher figure is NOT held (a bar stuck at 99% for minutes says
+  /// nothing) and the lower one is not shown as if it were the same bar: the
+  /// row reads "Waiting for it to prepare the files" for that poll, and the
+  /// next figure that is not lower than the new one shows again.
+  static PreparingDetail? _unlessFalling(
+    PreparingDetail? detail,
+    double? last,
+  ) {
+    final progress = detail?.progress;
+    if (detail == null ||
+        progress == null ||
+        last == null ||
+        progress >= last) {
+      return detail;
+    }
+    return PreparingDetail(provider: detail.provider, stage: detail.stage);
   }
 
   /// Whether the queue still holds [entryId] as `preparing` (true when it

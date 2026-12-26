@@ -112,14 +112,18 @@ class PreparingLines extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
-          child: LinearProgressIndicator(
-            key: preparingProgressKey(id),
-            // Indeterminate without a fraction; it stands still (an empty
-            // track) when the system asks for reduced motion.
-            value: percent != null
-                ? percent / 100
-                : (MediaQuery.disableAnimationsOf(context) ? 0 : null),
-            minHeight: 6,
+          // Silent: the detail line above it says the percent. Left on its own
+          // the bar adds a bare "0" before that sentence (task 7.6).
+          child: ExcludeSemantics(
+            child: LinearProgressIndicator(
+              key: preparingProgressKey(id),
+              // Indeterminate without a fraction; it stands still (an empty
+              // track) when the system asks for reduced motion.
+              value: percent != null
+                  ? percent / 100
+                  : (MediaQuery.disableAnimationsOf(context) ? 0 : null),
+              minHeight: 6,
+            ),
           ),
         ),
         Text(
