@@ -711,6 +711,10 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  srd-345: { model: sonnet, role: builder }
+  opn-204: { model: sonnet, role: builder }
+  plg-123: { model: sonnet, role: builder }
+  srd-331: { model: sonnet, role: builder }
   txt-501: { model: opus, role: builder }
   plg-215: { model: sonnet, role: builder }
   txt-221: { model: sonnet, role: builder }
@@ -10154,17 +10158,23 @@ Log:
 - 2026-12-26T09:18:35Z srd-330: done
 
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
-status: backlog
+status: doing
+agent: srd-331
+lease: 2026-12-26T12:21:59Z
 depends: SRD-328, SRD-332
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-26T11:36:59Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.31. Model tier: sonnet.
 
 Acceptance:
 - [ ] `xcodebuild test -scheme GolpoDownloadsActivity -destination "platform=iOS Simulator,name=iPhone 15 Pro"` passes the presentation view-model tests for iOS 16.4 and 17 states; the device check on the owner iPhone is owner-run and recorded in `docs/device-checks.md`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T11:36:59Z srd-331: claimed
 
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
 status: done
@@ -15541,17 +15551,23 @@ Log:
 - 2026-12-26T09:08:20Z opn-203: done
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
-status: backlog
+status: doing
+agent: opn-204
+lease: 2026-12-26T12:21:58Z
 depends: OPN-203
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T11:36:58Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- apk-check` passes for good APKs and fails for mismatched version code and wrong certificate
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T11:36:58Z opn-204: claimed
 
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: backlog
@@ -18370,11 +18386,26 @@ Log:
 - 2026-12-26T08:45:26Z plg-220: done
 
 ### PLG-123 Refuse a plugin package whose deflate stream does not end (strictness only; found by the fuzz test)
-status: backlog
+status: doing
+agent: plg-123
+lease: 2026-12-26T12:21:59Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T08:46:27Z
+updated: 2026-12-26T11:36:59Z
 
 Log:
 - 2026-12-26T08:46:27Z lead: added by lead
+- 2026-12-26T11:36:59Z plg-123: claimed
+
+### SRD-345 Turn the native background transfer engine on by default on Android; iOS stays behind the flag (task 3.45)
+status: doing
+agent: srd-345
+lease: 2026-12-26T12:21:58Z
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-26T11:36:58Z
+
+Log:
+- 2026-12-26T11:36:58Z lead: added by lead
+- 2026-12-26T11:36:58Z srd-345: claimed
 
