@@ -19022,10 +19022,10 @@ Log:
 ### PLY-722 Take Cast on iOS out of the spec, design, scenarios, documents and app (task 7.22)
 status: doing
 agent: ply-722
-lease: 2026-12-26T22:22:53Z
+lease: 2026-12-26T22:33:51Z
 group: add-playback
 priority: high
-updated: 2026-12-26T21:37:53Z
+updated: 2026-12-26T21:48:51Z
 
 Log:
 - 2026-12-26T21:03:01Z lead: added by lead
@@ -19033,4 +19033,5 @@ Log:
 - 2026-12-26T21:17:48Z ply-722: heartbeat
 - 2026-12-26T21:18:04Z ply-722: heartbeat
 - 2026-12-26T21:37:53Z ply-722: heartbeat
+- 2026-12-26T21:48:51Z ply-722: heartbeat
 
