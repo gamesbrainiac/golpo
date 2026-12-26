@@ -14,14 +14,16 @@ built** so you can tell the two apart.
 | Android application id | `me.nafiulis.golpo` | `me.nafiulis.golpo.open` |
 | Android launcher label | `Golpo` | `Golpo Open` |
 | About says | `Store edition` | `Open edition` |
+| iOS bundle id | `me.nafiulis.golpo` | `me.nafiulis.golpo.open` |
+| iOS Live Activity extension id | `me.nafiulis.golpo.LiveActivity` | `me.nafiulis.golpo.open.LiveActivity` |
+| iOS home screen name | `Golpo` | `Golpo Open` |
 
 The ids and the label come from `tools/versions.env` (`APP_ID`, `APP_ID_OPEN`) and `app/android/app/build.gradle.kts`
 (`productFlavors`). The flavour is fixed when the app is compiled: no setting, plugin or server answer can change it.
 
-The iOS bundle id is the base id for both flavours today. **Planned, not built:** the open flavour's bundle id
-(`.open`) and its Xcode configurations and scheme (task 1.5 of `add-open-distribution`). The Live Activity extension's id
-is `me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX).LiveActivity`; the build setting is empty today, and the open
-configurations set it to `.open`.
+The iOS ids and names are set by Xcode configurations (see [iOS](#ios) below), not by `tools/versions.env`;
+`tools/release/print-bundle-ids.sh` prints what Xcode resolves for each edition and a test checks it against
+`tools/versions.env`.
 
 ## Build defines
 
@@ -107,16 +109,47 @@ label "Golpo test". It exists only in a debug or profile build that passes `GOLP
 
 ### iOS
 
-macOS with Xcode only. The build is an unsigned simulator debug build.
+macOS with Xcode only. The builds are unsigned simulator debug builds.
 
 ```sh no-check
 make build-ios-store
+make build-ios-open
 ```
 
-`build-ios-store` works. `make build-ios-open` exits with status 14 and builds nothing, because Flutter's `--flavor`
-needs an Xcode scheme per flavour and only the base `Runner` scheme exists. **Planned, not built:** the `open` and
-`store` schemes (task 1.5), after which both targets pass `--flavor`. Until then the store build runs through the
-`Runner` scheme, with the base bundle id.
+Each runs `flutter build ios --simulator --debug --no-codesign --flavor <edition>` with the defines above, then
+reads the built `Runner.app` and fails (exit 24) unless the app and its Live Activity extension carry the edition's
+bundle id and display name, and (exit 22) unless both say minimum iOS 16.1. Both targets write to the same
+`app/build/ios/iphonesimulator/Runner.app`, so the second build replaces the first. The targets without an edition
+(`make build-ios`) and an unknown one fail at once with exit status 2; an edition whose Xcode scheme is missing fails
+with exit status 14 and does not fall back to the base `Runner` scheme.
+
+How the project is set up (`app/ios/Runner.xcodeproj`):
+
+- two shared schemes, `store` and `open`, built with the configurations `Debug-store` and `Release-store`, and
+  `Debug-open` and `Release-open`. Flutter's `--flavor` needs exactly these names. There are no `Profile-` ones: a
+  profile build of an edition fails for lack of its configuration.
+- the edition's identity is in `app/ios/Flutter/Store.xcconfig` and `Open.xcconfig` (`GOLPO_BUNDLE_ID_SUFFIX`,
+  empty or `.open`, and `GOLPO_DISPLAY_NAME`). `Debug-store.xcconfig` and the three others include `Debug.xcconfig` or
+  `Release.xcconfig` and then the edition's file, and are the base configuration of the Runner and extension targets.
+- the app's id is `me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX)` and the extension's
+  `me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX).LiveActivity`; both `Info.plist` files take `CFBundleDisplayName` from
+  `$(GOLPO_DISPLAY_NAME)`. The base `Debug`, `Release` and `Profile` configurations (the `Runner` scheme, for Xcode
+  only) stay the store edition with the same values set on the targets.
+- the minimum is 16.1 in every configuration, and nothing names a team, certificate, profile or entitlement: the
+  builds are not signed, and what signing would need is the owner's Apple account.
+
+What a built bundle shows, for the store and the open edition:
+
+| | store | open |
+|---|---|---|
+| App `CFBundleIdentifier` | `me.nafiulis.golpo` | `me.nafiulis.golpo.open` |
+| App `CFBundleDisplayName` | `Golpo` | `Golpo Open` |
+| Extension `CFBundleIdentifier` | `me.nafiulis.golpo.LiveActivity` | `me.nafiulis.golpo.open.LiveActivity` |
+| Extension `CFBundleDisplayName` | `Golpo` | `Golpo Open` |
+| `MinimumOSVersion` (app and extension) | `16.1` | `16.1` |
+
+Neither build has been installed on an iPhone or a simulator, so that the two editions install side by side, that the
+Live Activity of each reaches only its own app, and that AltStore accepts the open one are not shown yet.
 
 ## What differs between the editions
 
@@ -125,7 +158,7 @@ Built today:
 - Store-safe mode: on in `store`, off in `open`. In `store`, the plugin install paths by link, repository, manifest
   link and file are not offered and their sources are not constructed (`app/lib/features/plugins/add/install_sources.dart`,
   `packages/golpo_plugin_host/lib/src/policy.dart`). The `open` edition has them.
-- Application id and launcher label on Android (table above).
+- Application id and launcher label on Android, bundle id and home screen name on iOS (table above).
 - Settings, About names the edition ("Store edition" or "Open edition"), shows the version and build number, and in the
   open edition adds "Plugins can be installed from links."
 - Update controls, open edition on Android only (compiled out of the store build, which has no update code path and
@@ -146,7 +179,6 @@ capability-gated host API, the unverified-plugin warning and the confirmation be
 
 - an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
 - About showing where the open edition was installed from and how it updates;
-- the iOS bundle id, scheme and configurations of the open edition (task 1.5);
 - the artefact guard that scans builds for open-only code and for the releases repository address, and the build
   check that builds both flavours before a push (task 1.12);
 - release signing, the public releases repository, the unsigned IPA and the AltStore source. Today the only release
