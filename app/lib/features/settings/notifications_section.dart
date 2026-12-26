@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:golpo/features/downloads/live_activity_providers.dart';
 import 'package:golpo/features/settings/notifications_controller.dart';
 import 'package:golpo/features/settings/notifications_text.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -39,6 +40,9 @@ class NotificationsSection extends ConsumerWidget {
     final theme = Theme.of(context);
     final values = ref.watch(notificationsSettingsProvider).value;
     final controller = ref.read(notificationsSettingsProvider.notifier);
+    // No Live Activity in this install: the progress switch would promise a
+    // surface outside the app that does not exist, so it is not offered.
+    final noProgressOutside = ref.watch(liveActivityUnsupportedProvider);
     // Every switch is on by default, also before the stored value is read.
     final sleep = values?.sleepTimer ?? true;
     bool download(DownloadNotificationType type) =>
@@ -84,13 +88,14 @@ class NotificationsSection extends ConsumerWidget {
           onChanged: ({required on}) =>
               unawaited(controller.setSleepTimer(on: on)),
         ),
-        downloadSwitch(
-          DownloadNotificationType.progress,
-          downloadProgressNotificationsSwitchKey,
-          downloadProgressNotificationsTitle,
-          downloadProgressNotificationsSubtitle,
-          downloadProgressNotificationsLabel,
-        ),
+        if (!noProgressOutside)
+          downloadSwitch(
+            DownloadNotificationType.progress,
+            downloadProgressNotificationsSwitchKey,
+            downloadProgressNotificationsTitle,
+            downloadProgressNotificationsSubtitle,
+            downloadProgressNotificationsLabel,
+          ),
         downloadSwitch(
           DownloadNotificationType.finished,
           downloadFinishedNotificationsSwitchKey,

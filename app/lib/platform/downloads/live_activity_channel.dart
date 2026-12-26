@@ -354,6 +354,7 @@ final class LiveActivityBridge implements DownloadProgressSurface {
     this.confirmCancel,
     this.play,
     this.openDownloads,
+    this.onUnsupported,
     this._foreground = true,
   });
 
@@ -372,6 +373,11 @@ final class LiveActivityBridge implements DownloadProgressSurface {
   /// Shows the Downloads tab.
   final Future<void> Function()? openDownloads;
 
+  /// Called once, when the platform answers [LiveActivityAvailability.unsupported]
+  /// (iOS without the extension): the app then shows progress in the app only
+  /// and hides what would promise more.
+  final void Function()? onUnsupported;
+
   final _tracker = DownloadRateTracker();
   StreamSubscription<List<DownloadItem>>? _subscription;
   StreamSubscription<LiveActivityCommand>? _commandSubscription;
@@ -386,6 +392,11 @@ final class LiveActivityBridge implements DownloadProgressSurface {
   DateTime? _startedAt;
   ({String boundary, String step})? _shown;
   LiveActivityAvailability? _availability;
+
+  /// The platform said `unsupported` (the extension is not in the installed
+  /// app, or the system has no Live Activities). That cannot change while
+  /// the app runs: the bridge never asks the platform anything again.
+  bool _unsupported = false;
 
   // One run is a stretch in which the queue never went quiet.
   bool _dismissed = false;
@@ -481,6 +492,7 @@ final class LiveActivityBridge implements DownloadProgressSurface {
 
   /// The switch or the system setting may have changed: look again.
   void recheck() {
+    if (_unsupported) return;
     _availability = null;
     _refresh();
   }
@@ -491,6 +503,7 @@ final class LiveActivityBridge implements DownloadProgressSurface {
   @override
   Future<void> foregrounded() async {
     _foreground = true;
+    if (_unsupported) return;
     _availability = null;
     _shown = null;
     _refresh();
@@ -507,9 +520,35 @@ final class LiveActivityBridge implements DownloadProgressSurface {
     });
   }
 
+  /// Asks the platform once, at launch, so the app knows early whether the
+  /// activity can ever be shown ([onUnsupported]). Nothing is started.
+  Future<void> probe() {
+    _queue = _queue
+        .then((_) async {
+          await _look();
+        })
+        .catchError((Object e) {
+          debugPrint('Golpo: live activity: ${e.runtimeType}');
+        });
+    return _queue;
+  }
+
+  /// The platform's answer, asked for once until something may have changed.
+  /// `unsupported` is final for this run.
+  Future<LiveActivityAvailability> _look() async {
+    if (_unsupported) return LiveActivityAvailability.unsupported;
+    final answer = _availability ??= await platform.availability();
+    if (answer == LiveActivityAvailability.unsupported && !_unsupported) {
+      _unsupported = true;
+      debugPrint('Golpo: live activity: not in this app; progress stays in it');
+      onUnsupported?.call();
+    }
+    return answer;
+  }
+
   Future<void> _apply() async {
     final items = _items;
-    if (items == null || _disposed) return;
+    if (items == null || _disposed || _unsupported) return;
     bool on;
     try {
       on = await progressOn();
@@ -532,7 +571,7 @@ final class LiveActivityBridge implements DownloadProgressSurface {
     _trackRun(items);
     if (_dismissed) return;
 
-    final availability = _availability ??= await platform.availability();
+    final availability = await _look();
     if (availability != LiveActivityAvailability.available) return;
 
     final now = clock.now();

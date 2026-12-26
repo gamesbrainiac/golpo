@@ -16,11 +16,13 @@ enum LiveActivityAvailability {
     return activitiesEnabled ? .available : .disabled
   }
 
-  /// Whether `plugIns` (the app's `PlugIns` folder) holds the extension.
+  /// Whether `plugIns` (the app's `PlugIns` folder) holds the extension: its bundle with an
+  /// `Info.plist`, so an empty folder left behind by a tool does not count.
   static func extensionPresent(in plugIns: URL?) -> Bool {
     guard let plugIns = plugIns else { return false }
-    return FileManager.default.fileExists(
-      atPath: plugIns.appendingPathComponent("GolpoDownloadsActivity.appex").path)
+    let info = plugIns.appendingPathComponent("GolpoDownloadsActivity.appex")
+      .appendingPathComponent("Info.plist")
+    return FileManager.default.fileExists(atPath: info.path)
   }
 }
 

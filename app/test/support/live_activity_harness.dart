@@ -94,7 +94,10 @@ class FakeLiveActivityPlatform implements LiveActivityPlatform {
 
 /// One Live Activity scenario.
 class LiveActivityWorld {
-  LiveActivityWorld({this.foreground = true});
+  LiveActivityWorld({this.foreground = true, this.onUnsupported});
+
+  /// Told when the platform says the activity can never be shown.
+  final void Function()? onUnsupported;
 
   final DownloadsScenario s = downloadsScenario;
   final platform = FakeLiveActivityPlatform();
@@ -128,6 +131,7 @@ class LiveActivityWorld {
       },
       play: (bookId) async => played.add(bookId),
       openDownloads: () async => downloadsOpened++,
+      onUnsupported: onUnsupported,
       foreground: foreground,
     );
     addTearDown(b.dispose);
