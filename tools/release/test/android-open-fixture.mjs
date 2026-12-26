@@ -1,6 +1,6 @@
 // Stand-in APKs and a stand-in Android SDK for the tests of `make release-android-open` (task 2.3): no Gradle, no real
 // aapt2. An APK here is a real zip; the fake aapt2, zipalign and apksigner answer from the `fake/` files inside it.
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -28,7 +28,29 @@ const program = (path, text) => {
 export function writeRoot(root) {
   put(join(root, 'tools/versions.env'), 'APP_ID=me.nafiulis.golpo\nAPP_ID_OPEN=me.nafiulis.golpo.open\nRELEASES_REPO=example/releases\n');
   for (const [name, text] of Object.entries(PLUGINS)) put(join(root, 'app/assets/plugins', name), text);
+  // Play services listing (task 2.4 runs tools/android/check-play-services.sh): the real script and list, a Gradle file declaring the one library.
+  for (const f of ['tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt']) {
+    mkdirSync(dirname(join(root, f)), { recursive: true });
+    copyFileSync(join(REAL_ROOT, f), join(root, f));
+  }
+  put(join(root, 'app/android/app/build.gradle.kts'), 'dependencies {\n    implementation("com.google.android.gms:play-services-cast-framework:22.3.1")\n}\n');
   put(join(root, 'app/android/app/src/main/kotlin/Channels.kt'), CHANNELS.map((c, i) => `const val C${i} = "${c}"\n`).join(''));
+}
+
+/**
+ * A manifest dump for check-play-services.sh (GOLPO_MANIFEST_DUMP: the script reads this text instead of running aapt on a
+ * fake APK). `required` adds a required `uses-library`, `provider` a Play services content provider, `optional` an optional
+ * Play services service.
+ */
+export function writeManifestDump(path, { required = false, provider = false, optional = true } = {}) {
+  const attr = (name, v) => `      A: http://schemas.android.com/apk/res/android:${name}(0x01010003)="${v}" (Raw: "${v}")\n`;
+  put(path, [
+    'N: android=http://schemas.android.com/apk/res/android\n  E: manifest (line=2)\n    E: application (line=5)\n',
+    optional ? `      E: service (line=9)\n${attr('name', 'com.google.android.gms.cast.framework.ReconnectionService')}` : '',
+    required ? '      E: uses-library (line=12)\n      A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.google.android.gms" (Raw: "com.google.android.gms")\n      A: http://schemas.android.com/apk/res/android:required(0x0101028e)=(type 0x12)0xffffffff\n' : '',
+    provider ? `      E: provider (line=15)\n${attr('name', 'com.google.firebase.provider.FirebaseInitProvider')}` : '',
+  ].join(''));
+  return path;
 }
 
 /** A fake build-tools folder. Each tool answers from the fake/ files of the APK it is given (its last argument). */
@@ -112,11 +134,13 @@ export function createCommandFixture() {
     'tools/release/build-android-open.sh', 'tools/release/android-open-check.mjs', 'tools/release/version.mjs',
     'tools/lib/toolchain.sh', 'tools/lib/flavour.sh', 'tools/android/env.sh', 'tools/build-check/verify.mjs',
     'tools/brand/default-icons.mjs', 'tools/guardrails/no-dev-trust.mjs',
+    'tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt',
   ]) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
     cpSync(join(REAL_ROOT, f), join(root, f));
   }
   put(join(root, 'tools/versions.env'), 'APP_ID=me.nafiulis.golpo\nAPP_ID_OPEN=me.nafiulis.golpo.open\nRELEASES_REPO=example/releases\n');
+  put(join(root, 'app/android/app/build.gradle.kts'), 'dependencies {\n    implementation("com.google.android.gms:play-services-cast-framework:22.3.1")\n}\n');
   mkdirSync(join(root, 'app'), { recursive: true });
   const calls = join(base, 'calls.log');
   writeFileSync(calls, '');
@@ -144,7 +168,7 @@ export function runCommand(f, args, env = {}) {
   const r = spawnSync('bash', [join(f.root, 'tools/release/build-android-open.sh'), ...args], {
     cwd: f.root,
     encoding: 'utf8',
-    env: { ...process.env, PATH: `${f.bin}${delimiter}${process.env.PATH}`, ANDROID_HOME: f.sdk, ANDROID_SDK_ROOT: '', GOLPO_IN_CONTAINER: '', ...env },
+    env: { ...process.env, PATH: `${f.bin}${delimiter}${process.env.PATH}`, ANDROID_HOME: f.sdk, ANDROID_SDK_ROOT: '', GOLPO_IN_CONTAINER: '', GOLPO_MANIFEST_DUMP: writeManifestDump(join(f.base, 'manifest-dump.txt')), ...env },
   });
   return { code: r.status, out: r.stdout + r.stderr };
 }

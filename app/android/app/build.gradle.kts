@@ -165,6 +165,24 @@ android {
         }
     }
 
+    // A per-ABI APK holds the libraries of its own ABI only (add-open-distribution task 2.4). Some packages
+    // (jni's libdartjni.so, datastore's libdatastore_shared_counter.so) ship their libraries for every ABI whatever
+    // `--target-platform` says; in a per-ABI APK the other ABIs' copies are dead weight, and a device that prefers
+    // another ABI would install the file and then fail to start it. Flutter hands the build its target platforms in
+    // the `target-platform` property ("android-arm64", or "android-arm,android-arm64,android-x64" for the universal
+    // APK and the app bundle): only a single platform strips the others, so the universal APK, the store archive and
+    // the app bundle keep all three ABIs. tools/release/android-open-check.mjs refuses a per-ABI APK holding another ABI.
+    val golpoAbiOfPlatform = mapOf("android-arm" to "armeabi-v7a", "android-arm64" to "arm64-v8a", "android-x64" to "x86_64")
+    val golpoTargetPlatforms = (project.findProperty("target-platform") as String? ?: "").split(",").map { it.trim() }.filter { it.isNotEmpty() }
+    if (golpoTargetPlatforms.size == 1 && golpoTargetPlatforms[0] in golpoAbiOfPlatform) {
+        val keep = golpoAbiOfPlatform.getValue(golpoTargetPlatforms[0])
+        packaging {
+            jniLibs {
+                golpoAbiOfPlatform.values.filter { it != keep }.forEach { excludes += "/lib/$it/**" }
+            }
+        }
+    }
+
     buildFeatures {
         // resValue (the flavour's app_name above) is off by default in this Android Gradle plugin.
         resValues = true
