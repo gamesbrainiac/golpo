@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  txt-501: { model: opus, role: builder }
   plg-215: { model: sonnet, role: builder }
   txt-221: { model: sonnet, role: builder }
   fnd-506: { model: sonnet, role: builder }
@@ -1630,12 +1631,12 @@ Acceptance:
 ### FND-506 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument
 status: doing
 agent: fnd-506
-lease: 2026-12-26T09:22:53Z
+lease: 2026-12-26T09:42:47Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
-updated: 2026-12-26T08:37:53Z
+updated: 2026-12-26T08:57:47Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.6. Model tier: sonnet.
 
@@ -1647,6 +1648,8 @@ Log:
 - 2026-12-26T08:17:51Z fnd-506: claimed
 - 2026-12-26T08:18:07Z fnd-506: heartbeat
 - 2026-12-26T08:37:53Z fnd-506: heartbeat
+- 2026-12-26T08:51:53Z fnd-506: heartbeat
+- 2026-12-26T08:57:47Z fnd-506: heartbeat
 
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
 status: done
@@ -2002,20 +2005,19 @@ Log:
 - 2026-12-26T05:27:29Z lead: done
 
 ### FND-707 Add `make push-report`: changed guardrail files, removed tests and commit subjects since `origin/main`, shown to the owner with the push, does not hold it up
-status: doing
+status: done
 agent: fnd-707
-lease: 2026-12-26T09:22:51Z
 depends: FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T08:37:51Z
+updated: 2026-12-26T09:00:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
 
 Acceptance:
 - [x] "Agent lowers a threshold", "Skipped or deleted tests" and "Commit subject not conventional" scenarios pass in a fixture repository
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T06:52:28Z fnd-707: claimed
@@ -2026,6 +2028,9 @@ Log:
 - 2026-12-26T07:57:47Z fnd-707: heartbeat
 - 2026-12-26T08:18:06Z fnd-707: heartbeat
 - 2026-12-26T08:37:51Z fnd-707: heartbeat
+- 2026-12-26T08:57:46Z fnd-707: heartbeat
+- 2026-12-26T09:00:28Z fnd-707: checked acceptance item 2
+- 2026-12-26T09:00:29Z fnd-707: done
 
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: backlog
@@ -6252,17 +6257,24 @@ Log:
 - 2026-12-26T08:45:25Z plg-214: released
 
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
-status: backlog
+status: doing
+agent: plg-215
+lease: 2026-12-26T09:42:47Z
 depends: PLG-212
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
+updated: 2026-12-26T08:57:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make fuzz` runs test/fuzz/shim_fuzz_test.dart for 15 minutes on the developer machine without a crash
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T08:51:38Z plg-215: claimed
+- 2026-12-26T08:57:47Z plg-215: heartbeat
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
 status: done
@@ -10112,12 +10124,12 @@ Log:
 ### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
 status: doing
 agent: srd-330
-lease: 2026-12-26T09:28:29Z
+lease: 2026-12-26T09:42:47Z
 depends: SRD-327, SRD-328, SRD-329
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T08:43:29Z
+updated: 2026-12-26T08:57:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.30. Model tier: haiku.
 
@@ -10130,6 +10142,7 @@ Log:
 - 2026-12-26T08:18:07Z srd-330: heartbeat
 - 2026-12-26T08:37:53Z srd-330: heartbeat
 - 2026-12-26T08:43:29Z srd-330: heartbeat
+- 2026-12-26T08:57:47Z srd-330: heartbeat
 
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
 status: backlog
@@ -13967,17 +13980,24 @@ Log:
 - 2026-12-22T23:07:20Z txt-220: done
 
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
-status: backlog
+status: doing
+agent: txt-221
+lease: 2026-12-26T09:42:48Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-26T08:57:48Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make fuzz` runs test/fuzz/text_formats_fuzz_test.dart for 15 minutes on the developer machine without a failure
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T08:48:05Z txt-221: claimed
+- 2026-12-26T08:57:48Z txt-221: heartbeat
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -15457,12 +15477,12 @@ Log:
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: doing
 agent: opn-203
-lease: 2026-12-26T09:30:02Z
+lease: 2026-12-26T09:42:46Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T08:45:02Z
+updated: 2026-12-26T08:57:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -15486,6 +15506,9 @@ Log:
 - 2026-12-26T08:37:52Z opn-203: heartbeat
 - 2026-12-26T08:39:00Z opn-203: heartbeat
 - 2026-12-26T08:45:02Z opn-203: heartbeat
+- 2026-12-26T08:51:03Z opn-203: heartbeat
+- 2026-12-26T08:57:04Z opn-203: heartbeat
+- 2026-12-26T08:57:46Z opn-203: heartbeat
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
