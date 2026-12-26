@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  srd-401: { model: sonnet, role: builder }
   opn-305: { model: sonnet, role: builder }
   fnd-708: { model: sonnet, role: builder }
   opn-213: { model: sonnet, role: builder }
@@ -10351,17 +10352,23 @@ Log:
 - 2026-12-22T17:00:54Z srd-334: done
 
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: doing
+agent: srd-401
+lease: 2026-12-26T17:57:07Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
+updated: 2026-12-26T17:12:07Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make trace` reports the journey covered and `make bdd` lists it red
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T17:12:07Z srd-401: claimed
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: backlog
