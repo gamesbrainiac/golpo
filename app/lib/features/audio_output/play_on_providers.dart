@@ -7,9 +7,11 @@ import 'package:golpo/features/audio_output/output_route_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/nearby_devices_permission_adapter.dart';
+import 'package:golpo/platform/audio/route_picker_view.dart';
 import 'package:golpo/platform/audio/system_volume_port.dart';
 import 'package:golpo/platform/cast/channel_cast_client.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart' show WidgetBuilder;
 
 // What the "Play on" picker (add-playback task 7.4) reads: the outputs from
 // the coordinator, the system volume and the iOS system route picker. Nothing
@@ -45,12 +47,19 @@ final systemVolumePortProvider = Provider<SystemVolumePort?>(
   (ref) => mediaSessionSupported ? ChannelSystemVolumePort() : null,
 );
 
-/// Opens the iOS system route picker and answers whether it did. The real
-/// one is the `AVRoutePickerView` platform view of task 7.6, which replaces
-/// the button; until then it cannot open and the picker says where to look.
+/// Opens the iOS system route picker and answers whether it did. The touch
+/// itself goes to the `AVRoutePickerView` laid over the button (task 7.6);
+/// this is the path of VoiceOver and Switch Control, which activate the
+/// Flutter button: it asks the native view to open the picker. False where
+/// there is no native view, and the picker then says where to look.
 final systemRoutePickerOpenerProvider = Provider<Future<bool> Function()>(
-  (ref) =>
-      () async => false,
+  (ref) => openNativeRoutePicker,
+);
+
+/// Builds the invisible native `AVRoutePickerView` over the iOS button: the
+/// platform view on iOS, nothing elsewhere. Tests override it.
+final routePickerViewBuilderProvider = Provider<WidgetBuilder>(
+  (ref) => nativeRoutePickerView,
 );
 
 /// The picker's model, started: the local outputs (the phone alone where the

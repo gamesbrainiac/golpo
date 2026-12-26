@@ -1046,7 +1046,7 @@ holds for that part.
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone with AirPods and a Cast speaker.
-- Set up: Playing on AirPods. The system picker button is not built yet (PLY-706).
+- Set up: Playing on AirPods.
 - Steps: Tap the Output control.
 - Expect: "Play on" lists AirPods as current, "This phone", the Cast speaker and a button that opens the system picker.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
@@ -1091,11 +1091,11 @@ holds for that part.
 
 #### Check 92. Scenario: iOS Bluetooth
 - Capability: audio-output
-- Status: Not built yet (`@wip @PLY-706`): record "not built" and re-run when the task lands.
-- Device: iPhone.
-- Set up: Playing; Bluetooth or AirPlay devices nearby. Not built yet (`@wip PLY-706`).
-- Steps: Tap the "AirPlay and Bluetooth" button in "Play on".
-- Expect: The system route picker opens and Golpo shows no row of its own for them.
+- Status: Device only (`@owner-run`): the widget test shows the button and the native view over it, never the system picker.
+- Device: iPhone, light and dark appearance, once with VoiceOver on, once with Switch Control, once with the largest text size and once in landscape.
+- Set up: Playing; Bluetooth or AirPlay devices nearby (AirPods or a Bluetooth speaker, an AirPlay speaker or Apple TV on the same Wi-Fi). Note whether iOS asked for anything (it must not: no local network prompt from this button).
+- Steps: Open "Play on". Touch the "AirPlay and Bluetooth" button with a finger. Pick a device in the system list, then close the list. Repeat with VoiceOver: swipe to the button, double-tap. Repeat with Switch Control: select the button.
+- Expect: The button shows one icon and the words "AirPlay and Bluetooth" in readable colours, at least as tall as a finger; VoiceOver reads "AirPlay and Bluetooth, button" once (no second, unnamed element next to it); the system route picker opens each time and Golpo shows no row of its own for the AirPlay or Bluetooth devices; the audio does not stop or stutter when the list opens or closes; after picking a device the current row of the sheet changes to it without reopening; at the largest text size and in landscape the volume control and rows are still reachable.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 #### Check 93. Scenario: iOS Cast row

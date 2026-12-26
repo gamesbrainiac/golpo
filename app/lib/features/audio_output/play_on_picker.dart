@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/audio_output/output_presentation.dart';
 import 'package:golpo/features/audio_output/play_on_providers.dart';
+import 'package:golpo/platform/audio/route_picker_view.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -256,14 +257,17 @@ class _PlayOnSheetState extends ConsumerState<PlayOnSheet>
                 child: Text('Play on', style: theme.textTheme.titleLarge),
               ),
               if (ios)
-                OutlinedButton.icon(
-                  key: playOnSystemPickerKey,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: Size.square(playOnTargetSize(context)),
+                RoutePickerButton(
+                  native: ref.watch(routePickerViewBuilderProvider),
+                  button: OutlinedButton.icon(
+                    key: playOnSystemPickerKey,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: Size.square(playOnTargetSize(context)),
+                    ),
+                    onPressed: _openSystemPicker,
+                    icon: const Icon(Icons.airplay),
+                    label: const Text('AirPlay and Bluetooth'),
                   ),
-                  onPressed: _openSystemPicker,
-                  icon: const Icon(Icons.airplay),
-                  label: const Text('AirPlay and Bluetooth'),
                 ),
             ],
           ),

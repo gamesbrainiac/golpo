@@ -20,7 +20,7 @@ void main() {
       await theSystemRoutePickerIsPresentedAndGolpoShowsNoRowOfItsOwnForThem(
         tester,
       );
-    }, tags: ['wip']);
+    }, tags: ['owner-run']);
     testWidgets('''iOS Cast row''', (tester) async {
       await theAppRunsOnIosAndACastSpeakerIsFound(tester);
       await thePickerIsOpen(tester);

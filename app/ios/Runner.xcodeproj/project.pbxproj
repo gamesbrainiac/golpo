@@ -17,6 +17,7 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		D0ED4CFDC3CEE28FADD32A2D /* BackgroundTransferEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D083C11CCFCDC25696387FA5 /* BackgroundTransferEngine.swift */; };
+		D1A3280000000000000007A1 /* RoutePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A3280000000000000007A2 /* RoutePickerView.swift */; };
 		D0CFC6B33841CBADB818C208 /* DownloadsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */; };
 		D0C67ABD8CE8A3F1B7CB0221 /* HopAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */; };
 		D0E173CCF2A44EFBF7513400 /* PreResolution.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0D29E97B825624B5697424E /* PreResolution.swift */; };
@@ -115,6 +116,7 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D083C11CCFCDC25696387FA5 /* BackgroundTransferEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundTransferEngine.swift; sourceTree = "<group>"; };
+		D1A3280000000000000007A2 /* RoutePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePickerView.swift; sourceTree = "<group>"; };
 		D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsChannel.swift; sourceTree = "<group>"; };
 		D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HopAudit.swift; sourceTree = "<group>"; };
 		D0D29E97B825624B5697424E /* PreResolution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreResolution.swift; sourceTree = "<group>"; };
@@ -213,6 +215,7 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
+				D1A3280000000000000007A2 /* RoutePickerView.swift */,
 				D0C35A7452596E1F402FC2AD /* Downloads */,
 			);
 			path = Runner;
@@ -449,6 +452,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
+				D1A3280000000000000007A1 /* RoutePickerView.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
 				D0ED4CFDC3CEE28FADD32A2D /* BackgroundTransferEngine.swift in Sources */,
