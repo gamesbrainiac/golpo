@@ -6,7 +6,7 @@ import { after, describe, it } from 'node:test';
 import {
   CHECKS, NOTE_NAME, PLACEHOLDER_PREFIX, SHIPPED_ABIS, UNIVERSAL, checkAndroidOpen, fileName, noteText,
 } from '../android-open-check.mjs';
-import { tempDir, writeFour, writeRoot, writeSdk } from './android-open-fixture.mjs';
+import { tempDir, writeFour, writeManifestDump, writeRoot, writeSdk } from './android-open-fixture.mjs';
 
 const dirs = [];
 const setup = (options) => {
@@ -17,7 +17,7 @@ const setup = (options) => {
   writeRoot(root);
   const out = join(base, 'out');
   const apks = writeFour(out, options);
-  const env = { ...process.env, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: '' };
+  const env = { ...process.env, ANDROID_HOME: sdk, ANDROID_SDK_ROOT: '', GOLPO_MANIFEST_DUMP: writeManifestDump(join(base, 'manifest-dump.txt')) };
   const check = (extra = {}) => checkAndroidOpen({ apks, version: { name: '0.0.1-rc.1', code: 101 }, root, env, ...extra });
   return { base, root, sdk, out, apks, env, check };
 };
@@ -79,13 +79,13 @@ describe('one identity', () => {
 describe('ABIs, SDK, debuggable', () => {
   it('a per-ABI APK holds exactly its ABI', () => {
     const { check } = setup({ overrides: { 'arm64-v8a': { abis: ['arm64-v8a', 'x86_64'] } } });
-    assert.ok(has(check(), 'it should hold [arm64-v8a] only'));
+    assert.ok(has(check(), 'must hold [arm64-v8a] only'));
   });
   it('the universal APK holds the three shipped ABIs', () => {
     const { check } = setup({ overrides: { universal: { abis: ['arm64-v8a'] } } });
     assert.ok(has(check(), 'holds no lib/armeabi-v7a/'));
   });
-  it('stray third-party libraries of other ABIs are reported, not refused', () => {
+  it('a library of another ABI in a per-ABI APK is refused, even a small third-party one', () => {
     const { out, check } = setup();
     const file = join(out, fileName('0.0.1-rc.1', 'x86_64'));
     const dir = tempDir();
@@ -94,8 +94,7 @@ describe('ABIs, SDK, debuggable', () => {
     writeFileSync(join(dir, 'lib/arm64-v8a/libdartjni.so'), 'x');
     spawnSync('zip', ['-q', '-r', file, 'lib'], { cwd: dir });
     const r = check();
-    assert.deepEqual(r.problems, []);
-    assert.ok(r.notes.some((n) => n.includes('only third-party stray libraries (libdartjni.so)')));
+    assert.ok(has(r, 'x86_64.apk: holds lib/arm64-v8a/ (libdartjni.so); a per-ABI APK must hold [x86_64] only'));
   });
   it('minimum SDK 26 only', () => {
     const { check } = setup({ overrides: { universal: { minSdk: 24 } } });
