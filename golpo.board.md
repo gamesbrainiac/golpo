@@ -9908,12 +9908,12 @@ Log:
 ### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
 status: doing
 agent: srd-328
-lease: 2026-12-26T05:37:22Z
+lease: 2026-12-26T06:00:25Z
 depends: SRD-326, SRD-317
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-26T04:52:22Z
+updated: 2026-12-26T05:15:25Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.28. Model tier: opus.
 
@@ -9923,6 +9923,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T04:52:22Z srd-328: claimed
+- 2026-12-26T05:15:25Z srd-328: heartbeat
 
 ### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
 status: done
@@ -17972,34 +17973,39 @@ Log:
 ### FND-726 Re-plan the open tasks that still name CircleCI
 status: doing
 agent: fnd-726
-lease: 2026-12-26T04:59:51Z
+lease: 2026-12-26T06:02:54Z
 group: bootstrap-foundation
-updated: 2026-12-26T04:14:51Z
+updated: 2026-12-26T05:17:54Z
 
 Log:
 - 2026-12-26T03:55:00Z lead: added by lead
 - 2026-12-26T04:02:14Z fnd-726: claimed
 - 2026-12-26T04:14:51Z fnd-726: heartbeat
+- 2026-12-26T05:17:54Z fnd-726: heartbeat
 
 ### FND-727 The estimate journey hangs on the tablet: the pause command never returns after opening a book
 status: doing
 agent: fnd-727
-lease: 2026-12-26T05:12:13Z
+lease: 2026-12-26T06:02:55Z
 group: bootstrap-foundation
-updated: 2026-12-26T04:27:13Z
+updated: 2026-12-26T05:17:55Z
 
 Log:
 - 2026-12-26T04:09:33Z lead: added by lead
 - 2026-12-26T04:11:17Z fnd-727: claimed
 - 2026-12-26T04:27:13Z fnd-727: heartbeat
+- 2026-12-26T05:17:55Z fnd-727: heartbeat
 
 ### DBR-707 LibriVox 0.2.6: search by part of a title; Almost ready after the provider has fetched the files
-status: backlog
+status: doing
+agent: dbr-707
+lease: 2026-12-26T05:49:14Z
 group: add-librivox-debrid
-updated: 2026-12-26T04:47:18Z
+updated: 2026-12-26T05:04:14Z
 
 Log:
 - 2026-12-26T04:47:18Z lead: added by lead
+- 2026-12-26T05:04:14Z dbr-707: claimed
 
 ### FND-728 The open-source licences page lists native code too, QuickJS first
 status: backlog
