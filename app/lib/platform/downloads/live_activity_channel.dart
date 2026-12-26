@@ -266,8 +266,21 @@ final class ChannelLiveActivityPlatform implements LiveActivityPlatform {
   }
 
   @override
-  Future<LiveActivityAvailability> availability() async =>
-      LiveActivityAvailability.parse(await _call('availability'));
+  Future<LiveActivityAvailability> availability() async {
+    try {
+      return LiveActivityAvailability.parse(
+        await _channel.invokeMethod<Object?>('availability'),
+      );
+    } on PlatformException catch (e) {
+      // The question failed, which says nothing about the extension: "not
+      // now", so the bridge asks again. `unsupported` would be final.
+      debugPrint('Golpo: live activity: availability: ${e.runtimeType}');
+      return LiveActivityAvailability.disabled;
+    } on Object catch (e) {
+      debugPrint('Golpo: live activity: availability: ${e.runtimeType}');
+      return LiveActivityAvailability.unsupported;
+    }
+  }
 
   @override
   Future<bool> start(LiveActivityState state) async =>

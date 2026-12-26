@@ -107,6 +107,18 @@ void main() {
       },
     );
 
+    test('a question that fails once is "not now", never final', () async {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            channel,
+            (call) async => throw PlatformException(code: 'x'),
+          );
+      expect(
+        await ChannelLiveActivityPlatform().availability(),
+        LiveActivityAvailability.disabled,
+      );
+    });
+
     test('the Runner says "unsupported" (extension removed)', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(channel, (call) async {
