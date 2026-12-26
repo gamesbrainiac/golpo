@@ -173,6 +173,7 @@ export function listMarkdown(dir) {
   const walk = (d) => {
     for (const name of readdirSync(d).sort()) {
       if (name === 'node_modules') continue;
+      if (d === dir && name === 'publishing-the-sdk.md') continue; // the maintainer runbook is not a site page (REF-736)
       const p = join(d, name);
       if (statSync(p).isDirectory()) {
         if (name !== 'examples') walk(p);
