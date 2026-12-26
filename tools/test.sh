@@ -33,6 +33,12 @@ else
   status=1
 fi
 
+# golpo_plugin_host's sdk_interop_test runs the built SDK: never an outdated one.
+if ! plugin_sdk_ensure_built; then
+  echo "plugin_sdk build: FAIL"
+  status=1
+fi
+
 for package in golpo_bdd golpo_plugin_host; do
   if watched "$package" dart_cmd test -x fuzz --reporter json "packages/$package"; then
     echo "$package (dart test): PASS"
