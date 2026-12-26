@@ -96,7 +96,11 @@ final class CompanionLinkWorld {
   /// Creates the world; call [dispose] when done.
   static CompanionLinkWorld create({TextConverter? realConverter}) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    final tmp = Directory.systemTemp.createTempSync('golpo_link_service_');
+    // In a folder of its own: a file that escapes [tmp] is seen, and nothing
+    // other programs leave in the shared temporary folder is mistaken for one.
+    final tmp = Directory(
+      '${Directory.systemTemp.createTempSync('golpo_link_service_').path}/world',
+    )..createSync();
     final root = tmp.resolveSymbolicLinksSync();
     Directory('$root/storage').createSync();
     final db = LibraryDatabase(NativeDatabase.memory());
@@ -205,7 +209,7 @@ final class CompanionLinkWorld {
   /// Releases the database and the files.
   Future<void> dispose() async {
     await db.close();
-    if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    if (tmp.parent.existsSync()) tmp.parent.deleteSync(recursive: true);
   }
 
   /// A book row with progress at [positionSeconds] and [chapters] chapters.
