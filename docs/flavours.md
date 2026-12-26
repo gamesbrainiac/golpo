@@ -208,6 +208,13 @@ comparing a store and an open release build, because a text in the source need n
 is changed or removed in the code, `make check` fails and names it: choose a new one, and confirm it with
 `make guard-flavours`.
 
+The updater of the open edition has five markers: `UpdateChecker`, `UpdateBanner` and `golpo-open-` (the Download file
+name) in the Dart snapshot of every open build, and `SecureReleasesTransport` and the About text beginning "Asks GitHub
+for the newest version" in the Android ones only, because the update controls exist on Android only (the list names
+`"platforms": ["android"]` for those two). A store build holding any of them fails the guard. The store edition's own
+test of the same thing is `app/test/features/updates/update_checker_store_build_test.dart`, which `tools/test.sh` also
+runs under the store defines.
+
 ## Separate data
 
 The two flavours have different application ids, so each has its own sandbox: its own library, settings, plugins,
