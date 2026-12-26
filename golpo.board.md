@@ -10365,12 +10365,12 @@ Log:
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: doing
 agent: srd-401
-lease: 2026-12-26T19:02:43Z
+lease: 2026-12-26T19:22:42Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-26T18:17:43Z
+updated: 2026-12-26T18:37:42Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -10386,6 +10386,7 @@ Log:
 - 2026-12-26T17:38:45Z srd-401: heartbeat
 - 2026-12-26T17:58:05Z srd-401: heartbeat
 - 2026-12-26T18:17:43Z srd-401: heartbeat
+- 2026-12-26T18:37:42Z srd-401: heartbeat
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: backlog
@@ -15492,12 +15493,12 @@ Log:
 ### OPN-111 Implement the artefact guard in `tools/release/guard/` with the marker list, the releases-address scan and the open-code presence check
 status: doing
 agent: opn-111
-lease: 2026-12-26T19:08:28Z
+lease: 2026-12-26T19:22:46Z
 depends: OPN-104, OPN-105, PLG-527
 group: add-open-distribution
 priority: low
 tags: model:opus, build flavours
-updated: 2026-12-26T18:23:28Z
+updated: 2026-12-26T18:37:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.11. Model tier: opus.
 
@@ -15509,6 +15510,7 @@ Log:
 - 2026-12-26T18:08:53Z opn-111: claimed
 - 2026-12-26T18:17:46Z opn-111: heartbeat
 - 2026-12-26T18:23:28Z opn-111: heartbeat
+- 2026-12-26T18:37:46Z opn-111: heartbeat
 
 ### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
 status: backlog
@@ -15802,20 +15804,19 @@ Log:
 - 2026-12-26T13:52:59Z opn-206: done
 
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
-status: doing
+status: done
 agent: opn-207
-lease: 2026-12-26T19:02:43Z
 depends: OPN-205, FND-503
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T18:17:43Z
+updated: 2026-12-26T18:56:31Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- keystore-scan` passes on a fixture containing a keystore and `make docs-check` runs the runbook commands against a throwaway key
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- keystore-scan` passes on a fixture containing a keystore and `make docs-check` runs the runbook commands against a throwaway key
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T17:22:09Z opn-207: claimed
@@ -15824,6 +15825,11 @@ Log:
 - 2026-12-26T17:38:46Z opn-207: heartbeat
 - 2026-12-26T17:58:06Z opn-207: heartbeat
 - 2026-12-26T18:17:43Z opn-207: heartbeat
+- 2026-12-26T18:37:43Z opn-207: heartbeat
+- 2026-12-26T18:56:30Z opn-207: checked acceptance item 1
+- 2026-12-26T18:56:30Z opn-207: checked acceptance item 2
+- 2026-12-26T18:56:31Z opn-207: a211e84c: key runbook rehearsed by docs-check, keystore scan in the commit hook and make secret-scan; gate five PASS
+- 2026-12-26T18:56:31Z opn-207: done
 
 ### OPN-208 Implement `UpdateChecker` in `app/lib/features/updates/` with the releases lookup, ETag, 24-hour throttle, semantic version comparison, pre-release exclusion, a no-release (404) state and offline and rate-limit states
 status: done
@@ -15999,12 +16005,12 @@ Log:
 ### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
 status: doing
 agent: opn-302
-lease: 2026-12-26T19:15:26Z
+lease: 2026-12-26T19:34:28Z
 depends: OPN-301, OPN-105, OPN-202
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T18:30:26Z
+updated: 2026-12-26T18:49:28Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.2. Model tier: sonnet.
 
@@ -16014,6 +16020,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T18:30:26Z opn-302: claimed
+- 2026-12-26T18:37:46Z opn-302: heartbeat
+- 2026-12-26T18:49:28Z opn-302: heartbeat
 
 ### OPN-303 Commit the pinned AltStore source JSON schema to `tools/release/schema/altstore-source.schema.json` with a schema-pin change detector
 status: done
@@ -16286,12 +16294,12 @@ Acceptance:
 ### OPN-404 Implement the provenance generator and the checksum and provenance signing step with the owner-held ed25519 key and a published public key
 status: doing
 agent: opn-404
-lease: 2026-12-26T19:02:45Z
+lease: 2026-12-26T19:22:45Z
 depends: OPN-401, OPN-206
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
-updated: 2026-12-26T18:17:45Z
+updated: 2026-12-26T18:37:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.4. Model tier: opus.
 
@@ -16305,6 +16313,7 @@ Log:
 - 2026-12-26T18:03:33Z opn-404: heartbeat
 - 2026-12-26T18:04:17Z opn-404: heartbeat
 - 2026-12-26T18:17:45Z opn-404: heartbeat
+- 2026-12-26T18:37:45Z opn-404: heartbeat
 
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
 status: backlog
@@ -18763,10 +18772,10 @@ Log:
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: doing
 agent: plg-126
-lease: 2026-12-26T19:13:06Z
+lease: 2026-12-26T19:39:26Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T18:28:06Z
+updated: 2026-12-26T18:54:26Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18776,6 +18785,10 @@ Log:
 - 2026-12-26T18:14:10Z plg-126: heartbeat
 - 2026-12-26T18:17:44Z plg-126: heartbeat
 - 2026-12-26T18:28:06Z plg-126: heartbeat
+- 2026-12-26T18:37:44Z plg-126: heartbeat
+- 2026-12-26T18:38:15Z plg-126: heartbeat
+- 2026-12-26T18:46:21Z plg-126: heartbeat
+- 2026-12-26T18:54:26Z plg-126: heartbeat
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
