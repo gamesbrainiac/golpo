@@ -1,7 +1,8 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { Given, Then, When } from '@cucumber/cucumber';
+import { After, Given, Then, When } from '@cucumber/cucumber';
+import { createFixture } from '../../build-check/test/fixture.mjs';
 
 // Steps of the @quality-gates @tooling scenarios (task FND-501). Every step here is a stub that fails with
 // "pending (<task id>)": the implementing task named in the scenario's @wip tag (FND-502 to FND-508 for the
@@ -18,12 +19,6 @@ const stub = (text, task) => {
   });
 };
 
-stub('a contributor commits a Dart file that is not formatted', 'FND-502');
-stub('the commit is rejected and the message names the file and the command that fixes it', 'FND-502');
-stub('staged content contains a string matching an API key pattern', 'FND-503');
-stub('the commit is rejected and the file and line are reported without printing the secret', 'FND-503');
-stub('the commit message is "fixed stuff"', 'FND-504');
-stub('the commit is rejected with an example of a valid message', 'FND-504');
 stub('a contributor pushes a branch with a failing unit test', 'FND-505');
 stub('the push is blocked and the failing test is named', 'FND-505');
 stub('a push to main introduces a static analysis warning', 'FND-701');
@@ -32,10 +27,6 @@ stub('a commit made with hooks disabled is pushed to main', 'FND-701');
 stub('the hosted run applies the same format, analysis and traceability checks and fails if they fail', 'FND-701');
 stub('a change reduces `golpo_core` coverage to 80%', 'FND-506');
 stub('the coverage check fails and reports the package, its coverage and the threshold', 'FND-506');
-stub('a change touching `app/ios` breaks the iOS build', 'FND-704');
-stub('the build check fails and names iOS', 'FND-704');
-stub('a change touches only documentation', 'FND-704');
-stub('the build check reports the iOS build as skipped', 'FND-704');
 stub('the audit finds a new high severity advisory for an existing dependency', 'FND-705');
 stub('the audit fails and names the dependency and the advisory', 'FND-705');
 stub('a commit to be pushed has the subject "fixed stuff"', 'FND-707');
@@ -81,4 +72,37 @@ Then('the check fails and lists the affected tests', function () {
     "packages/core/test/math_test.dart:3: added skip marker skip:: subtracts",
     'test-removal: 2 finding(s)',
   ]);
+});
+
+// "Build verification" (FND-704): `make build-check` (tools/build-check/run.mjs) against a fixture repository whose pretend
+// `make` writes the artefacts and, when asked, breaks the iOS build. No real build runs.
+let buildCheckFixture = null;
+After(function () {
+  buildCheckFixture?.cleanup();
+  buildCheckFixture = null;
+});
+
+When(/^a change touching `app\/ios` breaks the iOS build$/, function () {
+  buildCheckFixture = createFixture();
+  buildCheckFixture.write('app/ios/Runner/AppDelegate.swift', '// a change that breaks the build\n');
+  buildCheckFixture.commit();
+  this.result = buildCheckFixture.run({}, { 'build-ios-store': { status: 65 } });
+});
+
+Then('the build check fails and names iOS', function () {
+  assert.equal(this.result.code, 1, this.result.out);
+  assert.ok(this.result.lines.some((l) => /^FAIL\s+ios store\s/.test(l)), this.result.out);
+});
+
+When('a change touches only documentation', function () {
+  buildCheckFixture = createFixture();
+  buildCheckFixture.write('docs/ci.md', '# only documentation changed\n');
+  buildCheckFixture.commit();
+  this.result = buildCheckFixture.run();
+});
+
+Then('the build check reports the iOS build as skipped', function () {
+  assert.equal(this.result.code, 0, this.result.out);
+  assert.ok(this.result.lines.some((l) => /^SKIP\s+ios store\s.*not needed, because only documentation/.test(l)), this.result.out);
+  assert.deepEqual(buildCheckFixture.calls(), []);
 });

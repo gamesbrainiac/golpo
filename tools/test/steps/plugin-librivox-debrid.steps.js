@@ -713,7 +713,11 @@ Then(/^no host\.storage key or value written by the plugin contains the key or a
     assert.ok(!/tb-cdn\.st|token=|api\.torbox\.app/.test(text), `a storage write holds a provider URL: ${c.args[0]}`);
     const key = String(c.args[0]);
     assert.ok(key === STORED || key.startsWith('lv1.'), `unexpected storage key ${key}`);
-    if (key === STORED && c.member === 'storage.set') assert.deepEqual(Object.keys(c.args[1]).sort(), ['at', 'id']);
+    // Tasks 7.7 and 7.8: the one number `reached` (when the provider last showed a sign of its fetch) may join `{ id, at }`.
+    if (key === STORED && c.member === 'storage.set') {
+      assert.ok(['at,id', 'at,id,reached'].includes(Object.keys(c.args[1]).sort().join(',')));
+      assert.ok(c.args[1].reached === undefined || typeof c.args[1].reached === 'number');
+    }
   }
 });
 

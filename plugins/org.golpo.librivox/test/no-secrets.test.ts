@@ -443,8 +443,8 @@ function storageSinks(writes: readonly StorageWrite[], provider: Provider): { si
     if (w.key === debridKey) {
       if (w.member === 'storage.set') {
         const v = w.value;
-        // Task 7.7 adds the one flag `reached: true` (the provider's fetch is over); nothing else may join `{ id, at }`.
-        const ok = isRecord(v) && ['at,id', 'at,id,reached'].includes(Object.keys(v).sort().join(',')) && (v['reached'] === undefined || v['reached'] === true) && typeof v['id'] === 'string' && v['id'] !== '' && typeof v['at'] === 'number';
+        // Tasks 7.7 and 7.8 add the one number `reached` (when the provider last showed a sign of its fetch); nothing else may join `{ id, at }`.
+        const ok = isRecord(v) && ['at,id', 'at,id,reached'].includes(Object.keys(v).sort().join(',')) && (v['reached'] === undefined || typeof v['reached'] === 'number') && typeof v['id'] === 'string' && v['id'] !== '' && typeof v['at'] === 'number';
         if (!ok) findings.push(`stored value under ${debridKey} is not exactly { id, at } or { id, at, reached }: ${JSON.stringify(Object.keys(isRecord(v) ? v : {}))}`);
         sinks.push({ where: `${where} key`, text: w.key }, { where: `${where} value.at`, text: JSON.stringify(isRecord(v) ? v['at'] : v) });
         if (!ok) sinks.push({ where: `${where} value`, text: JSON.stringify(v) });

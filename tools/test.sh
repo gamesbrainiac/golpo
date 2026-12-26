@@ -381,11 +381,28 @@ else
   status=1
 fi
 
+# make build-check (FND-704): which paths trigger which build, failures, missing artefacts, no Xcode, ALL, BASE; fake builds only.
+if node --test "$REPO_ROOT/tools/build-check/test/classify.test.mjs" "$REPO_ROOT/tools/build-check/test/run.test.mjs"; then
+  echo "build check (node --test): PASS"
+else
+  echo "build check (node --test): FAIL"
+  status=1
+fi
+
 # Toolchain doctor (FND-302): fake binaries on a temporary PATH, no real toolchain needed.
 if bash "$REPO_ROOT/tools/doctor/test/doctor_test.sh"; then
   echo "toolchain doctor: PASS"
 else
   echo "toolchain doctor: FAIL"
+  status=1
+fi
+
+# Pre-commit hook (FND-502, FND-503): install.sh and the secret scan in throwaway repositories, git isolated
+# from the machine's configuration, with the real lefthook and gitleaks. Never touches this repository's hooks.
+if bash "$REPO_ROOT/tools/hooks/test/hooks_test.sh"; then
+  echo "pre-commit hook: PASS"
+else
+  echo "pre-commit hook: FAIL"
   status=1
 fi
 

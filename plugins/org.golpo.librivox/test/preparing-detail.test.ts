@@ -301,17 +301,20 @@ describe('the direct route never sends a detail', () => {
   });
 });
 
-// Task 7.7: from the tablet run of 2026-12-26 a Premiumize transfer ran 0 to 99.8% ("0.30 KB/s from 0 peer, 69 MB of 69.1 MB")
-// and then spent about 45 seconds on a second step, whose message was not recorded, before `finished`. Once the fetch has
-// reached 99% (or a message names files being copied) later answers without a fetch figure say `finalising`, so the row reads
-// "Almost ready". The memory is `reached` in the stored transfer record (`debrid.<provider>.<item>`): it survives a restart.
-describe('almost ready (7.7)', () => {
+// Tasks 7.7 and 7.8: tablet runs of 2026-12-26 (Premiumize, 69 MB and 71 MB items). The provider reported from-peer figures
+// to 99.8% / 100%, then spent 45 to 50 seconds on a step the recorder could not see, then `finished`. The app asks about every
+// 30 seconds, so a check may never see 99% (7.8: it saw 31%, 89%, then an answer without a figure and the row said "Waiting
+// ..." for the last minute). Rule: once ANY fetch figure above 0 (or a message about copying) has been seen for a transfer,
+// later answers without a fetch figure carry the stage `finalising` ("Almost ready"), unless the provider itself says
+// `queued`. A figure, even 0, is shown as it is. The sign is remembered as `reached`, the time of the last sign, in the plugin's
+// storage record `debrid.<provider>.<item>`; after 30 minutes without a new sign the transfer is given up like a stalled one.
+describe('almost ready (7.7, 7.8)', () => {
+  const MIN = 60 * 1000;
   const peers = (progress: number) => premiumize({ status: 'running', progress, message: '0.30 KB/s from 0 peer, 69 MB of 69.1 MB,  7 mins left' });
   const second = (progress: number | null, message: string | null) => premiumize({ status: 'running', progress, message });
-  const stage = (t: Thrown) => t.fault.thrown?.preparing;
+  const detail = (t: Thrown) => t.fault.thrown?.preparing;
 
-  /** A getDownload on `host`'s storage with a fresh engine (a restart when the host is reused). */
-  async function again(provider: ProviderId, host: MockHost): Promise<Thrown> {
+  async function callOn(host: MockHost): Promise<Thrown> {
     const engine = await HarnessEngine.load(bundle, { entryPoints: ['search', 'getDetails', 'getDownload'], ...host.engineOptions() });
     open.push(engine);
     try {
@@ -320,98 +323,246 @@ describe('almost ready (7.7)', () => {
       if (!(e instanceof PluginFault)) throw e;
       return { fault: e, host, everything: [e.message, e.detail, JSON.stringify(e.thrown ?? null)].join('\n') };
     }
-    throw new Error(`${provider} getDownload did not reject`);
+    throw new Error('getDownload did not reject');
   }
-  /** The host for a run of calls: every answer in `answers` is used once, in order. */
-  async function hostFor(provider: ProviderId, storedId: string, answers: Fixture[], ageMs = 0): Promise<MockHost> {
+  /** Each call is a fresh engine on the same storage (an app restart between every call, the plugin keeps no memory itself). */
+  const again = (_provider: ProviderId, host: MockHost): Promise<Thrown> => callOn(host);
+  async function hostFor(provider: ProviderId, storedId: string, answers: Fixture[], ageMs = 0): Promise<{ host: MockHost; clock: MockClock }> {
     const settings = { downloadRoute: provider, [provider === 'torbox' ? 'torboxApiKey' : 'premiumizeApiKey']: KEY };
     const clock = new MockClock();
     const host = new MockHost({ manifest: MANIFEST, clock, fixtures: [...archive(), ...answers], settings });
     await host.storage.set(`debrid.${provider}.${ITEM}`, { id: storedId, at: clock.now() - ageMs });
-    return host;
+    return { host, clock };
   }
   const record = (host: MockHost, provider: ProviderId) => host.storage.get(`debrid.${provider}.${ITEM}`);
+  const WAITING = (d: Record<string, unknown> | undefined) => d?.['progress'] === undefined && d?.['stage'] !== 'finalising' && d?.['stage'] !== 'queued';
 
-  it('Premiumize: the fetch figure shows, then answers without one say finalising, across a restart', async () => {
+  it('Premiumize: any figure above 0 is enough; a later answer without one says finalising, across restarts', async () => {
     const answers = [
-      ...recorded('premiumize-status-running', peers(0.998)),
-      ...recorded('premiumize-status-running', second(0.998, 'Moving to the cloud')), // an unknown message: the second step
-      ...recorded('premiumize-status-running', second(null, null)),
-      ...recorded('premiumize-status-queued'), // even a status word of an earlier stage
+      ...recorded('premiumize-status-running', peers(0.31)),
+      ...recorded('premiumize-status-running', peers(0.89)),
+      ...recorded('premiumize-status-running', second(null, null)), // the step the recorder could not see
+      ...recorded('premiumize-status-running', second(0.5, 'Moving to the cloud')), // an unknown message, with a figure
+      ...recorded('premiumize-status-queued'),
     ];
-    const host = await hostFor(PM, 'TEST-TRANSFER-1', answers);
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.998 });
-    expect(await record(host, PM)).toMatchObject({ id: 'TEST-TRANSFER-1', reached: true });
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' }); // a fresh engine: a restart
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+    const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.31 });
+    expect(await record(host, PM)).toMatchObject({ id: 'TEST-TRANSFER-1', reached: clock.now() });
+    clock.advance(30 * 1000);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.89 });
+    clock.advance(30 * 1000);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+    clock.advance(30 * 1000);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' }); // 0.5 from an unknown message: no figure
+    clock.advance(30 * 1000);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'queued' }); // the provider's own queued is honest
   });
 
-  it('Premiumize: before 99% an answer without a figure keeps its stage, and 98% does not count', async () => {
+  it('a transfer that never showed a figure above 0 keeps "waiting": a figure of exactly 0 is no sign', async () => {
     const answers = [
-      ...recorded('premiumize-status-running', peers(0.98)),
-      ...recorded('premiumize-status-running', second(0.98, 'Moving to the cloud')),
+      ...recorded('premiumize-status-running', peers(0)),
+      ...recorded('premiumize-status-running', second(null, 'Loading torrent metadata')),
     ];
-    const host = await hostFor(PM, 'TEST-TRANSFER-1', answers);
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.98 });
+    const { host } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0 });
     expect(await record(host, PM)).not.toHaveProperty('reached');
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching' });
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching' });
+  });
+
+  it('a figure of exactly 0 after a sign is shown as 0, not as "almost ready"', async () => {
+    const answers = [...recorded('premiumize-status-running', peers(0.4)), ...recorded('premiumize-status-running', peers(0))];
+    const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+    await again(PM, host);
+    clock.advance(30 * 1000);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0 });
   });
 
   it('Premiumize: a message about copying files counts, at any figure', async () => {
     const answers = [...recorded('premiumize-status-copying'), ...recorded('premiumize-status-running', second(null, null))];
-    const host = await hostFor(PM, 'TEST-TRANSFER-1', answers);
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
-    expect(await record(host, PM)).toMatchObject({ reached: true });
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+    const { host } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
   });
 
-  it('Premiumize: a figure from peers after the fetch was over is still shown (a second fetch of its own)', async () => {
+  it('a figure that comes after a sign is still shown (a second fetch of its own)', async () => {
     const answers = [...recorded('premiumize-status-running', peers(0.995)), ...recorded('premiumize-status-running', peers(0.28))];
-    const host = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+    const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
     await again(PM, host);
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.28 });
+    clock.advance(30 * 1000);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.28 });
   });
 
-  it('a transfer whose fetch is over is not called stalled, however long it was added ago', async () => {
-    const answers = recorded('premiumize-status-running', second(0, 'File 1 of 3 uploaded'));
-    const host = await hostFor(PM, 'TEST-TRANSFER-1', answers, 11 * 60 * 1000);
-    expect(stage(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+  it('an old record with `reached: true` still reads as a sign seen', async () => {
+    const { host } = await hostFor(PM, 'TEST-TRANSFER-1', recorded('premiumize-status-running', second(null, null)));
+    await host.storage.set(`debrid.${PM}.${ITEM}`, { id: 'TEST-TRANSFER-1', at: Date.now(), reached: true });
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
   });
 
-  it('a transfer that never started is still called stalled after 10 minutes', async () => {
-    const host = await hostFor(PM, 'TEST-TRANSFER-1', recorded('premiumize-status-queued', second(0, null)), 11 * 60 * 1000);
-    const t = await again(PM, host);
-    expect(t.fault.thrown?.code).toBe('network');
-    expect(t.fault.thrown?.preparing).toBeUndefined();
-  });
-
-  it('TorBox: downloading at 99.5%, then a state of an earlier stage, then uploading', async () => {
+  it('TorBox: downloading at 5%, then a state of no figure, then uploading; its own queued stays queued', async () => {
     const answers = [
-      ...recorded('torbox-status-running', torbox(4201, { state: 'downloading', progress: 0.995 })),
-      ...recorded('torbox-status-stalled', torbox(4201, { state: 'stalled (no seeds)', progress: 0 })),
+      ...recorded('torbox-status-running', torbox(4201, { state: 'downloading', progress: 0.05 })),
+      ...recorded('torbox-status-running', torbox(4201, { state: 'paused', progress: 0.5 })), // a state the table does not name
       ...recorded('torbox-status-copying', torbox(4201, { state: 'uploading', finished: true, progress: 1 })),
-    ];
-    const host = await hostFor(TB, '4201', answers);
-    expect(stage(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'fetching', progress: 0.995 });
-    expect(stage(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'finalising' });
-    expect(stage(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'finalising' });
-  });
-
-  it('TorBox: a figure below 99% leaves a later "stalled" as queued', async () => {
-    const answers = [
-      ...recorded('torbox-status-running', torbox(4201, { state: 'downloading', progress: 0.5 })),
       ...recorded('torbox-status-stalled', torbox(4201, { state: 'stalled (no seeds)', progress: 0 })),
     ];
-    const host = await hostFor(TB, '4201', answers);
-    await again(TB, host);
-    expect(stage(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'queued' });
+    const { host, clock } = await hostFor(TB, '4201', answers);
+    expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'fetching', progress: 0.05 });
+    clock.advance(30 * 1000);
+    expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'finalising' });
+    clock.advance(30 * 1000);
+    expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'finalising' });
+    clock.advance(30 * 1000);
+    expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'queued' });
   });
 
-  it('the stored record holds only what it held before, plus the one flag', async () => {
-    const host = await hostFor(PM, 'TEST-TRANSFER-1', recorded('premiumize-status-running', peers(0.999)));
+  it('TorBox: never a figure above 0, so "stalled" stays queued and an unnamed state has no stage', async () => {
+    const answers = [
+      ...recorded('torbox-status-stalled', torbox(4201, { state: 'stalled (no seeds)', progress: 0 })),
+      ...recorded('torbox-status-stalled', torbox(4201, { state: 'paused', progress: 0 })),
+    ];
+    const { host } = await hostFor(TB, '4201', answers);
+    expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'queued' });
+    expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox' });
+  });
+
+  describe('the time limit', () => {
+    it('after one early figure and nothing else, the row stays "Almost ready" for 30 minutes, then the transfer is given up', async () => {
+      const answers = [...recorded('premiumize-status-running', peers(0.03)), ...recorded('premiumize-status-running', second(null, null))];
+      const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+      await again(PM, host);
+      clock.advance(29 * MIN + 30 * 1000);
+      expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+      clock.advance(60 * 1000); // 30 min 30 s after the last sign
+      const t = await again(PM, host);
+      expect(t.fault.thrown?.code).toBe('network');
+      expect(t.fault.thrown?.preparing).toBeUndefined();
+      expect(t.fault.message).toContain('could not fetch this recording');
+      expect(await record(host, PM)).toBeNull(); // forgotten: a new tap starts over
+      expect(t.host.calls.length).toBeGreaterThan(0);
+    });
+
+    it('every new sign starts the 30 minutes again', async () => {
+      const answers = [
+        ...recorded('premiumize-status-running', peers(0.03)),
+        ...recorded('premiumize-status-running', peers(0.5)),
+        ...recorded('premiumize-status-running', second(null, null)),
+      ];
+      const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+      await again(PM, host);
+      clock.advance(25 * MIN);
+      await again(PM, host); // a figure 25 minutes later
+      clock.advance(25 * MIN); // 50 minutes after the first sign, 25 after the last
+      expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+    });
+
+    it('a transfer that never showed a sign is still called stalled after 10 minutes', async () => {
+      const { host } = await hostFor(PM, 'TEST-TRANSFER-1', recorded('premiumize-status-queued', second(0, null)), 11 * MIN);
+      const t = await again(PM, host);
+      expect(t.fault.thrown?.code).toBe('network');
+      expect(t.fault.thrown?.preparing).toBeUndefined();
+    });
+
+    it('a transfer that showed a sign is not called stalled after 10 minutes', async () => {
+      const { host } = await hostFor(PM, 'TEST-TRANSFER-1', recorded('premiumize-status-running', second(0, 'File 1 of 3 uploaded')), 11 * MIN);
+      expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'finalising' });
+    });
+  });
+
+  it('a failing storage write: the answer is still right, one warning, and the next sign tries again', async () => {
+    const answers = [...recorded('premiumize-status-running', peers(0.4)), ...recorded('premiumize-status-running', second(null, null)), ...recorded('premiumize-status-running', peers(0.6))];
+    const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+    const real = host.storage.set.bind(host.storage);
+    let failing = true;
+    (host.storage as { set: unknown }).set = async (key: string, value: unknown) => {
+      if (failing && key.startsWith('debrid.')) throw new Error('quota');
+      return real(key, value as never);
+    };
+    const first = await again(PM, host);
+    expect(detail(first)).toEqual({ provider: 'Premiumize', stage: 'fetching', progress: 0.4 }); // the answer does not depend on the write
+    expect(await record(host, PM)).not.toHaveProperty('reached');
+    clock.advance(30 * 1000);
+    expect(detail(await again(PM, host))).toEqual({ provider: 'Premiumize', stage: 'fetching' }); // forgotten: waiting, honest about the lost memory
+    failing = false;
+    clock.advance(30 * 1000);
+    await again(PM, host);
+    expect(await record(host, PM)).toMatchObject({ reached: clock.now() });
+  });
+
+  it('the stored record holds only { id, at } and the one number', async () => {
+    const { host } = await hostFor(PM, 'TEST-TRANSFER-1', recorded('premiumize-status-running', peers(0.2)));
     await again(PM, host);
     expect(Object.keys((await record(host, PM)) as object).sort()).toEqual(['at', 'id', 'reached']);
   });
-});
 
+  // The two tablet recordings of 2026-12-26 (Premiumize every 2 s), replayed with the app's checks every 30 s at every offset.
+  describe('the recorded timelines, with the checks at every offset', () => {
+    interface Sample {
+      /** Seconds from the first sample. */
+      t: number;
+      progress: number | null;
+      message: string | null;
+    }
+    const from = (seconds: number[], progress: number[]): Sample[] => seconds.map((t, i) => ({ t, progress: progress[i] as number, message: '1,073.09 KB/s from 0 peer, 64.1 MB of 71.4 MB,  7 seconds left' }));
+    // 71 MB item (dbr707-pm.log): from peers 07:32:36 to 07:33:51, then no entry for the recorder until `finished` 07:34:36.
+    const T1 = from(
+      [0, 2, 5, 7, 9, 12, 14, 16, 19, 21, 23, 26, 28, 30, 32, 35, 38, 40, 42, 45, 47, 49, 52, 54, 57, 59, 62, 64, 66, 69, 72, 74, 77, 79, 81, 84, 87],
+      [0, 0, 0, 0, 0, 0.032, 0.032, 0.12, 0.12, 0.22, 0.22, 0.22, 0.31, 0.31, 0.48, 0.48, 0.48, 0.63, 0.63, 0.69, 0.69, 0.69, 0.78, 0.78, 0.9, 0.9, 0.96, 0.96, 0.96, 0.99, 0.99, 1, 1, 1, 1, 1, 1],
+    );
+    const FINISHED_AT1 = 120; // `finished` 07:34:36: 120 s after the first sample
+    // 69 MB item (pm-timeline.log): peers to 99.8% at 33 s, the next lines 43 s later `finished`.
+    const T2 = from([0, 3, 5, 8, 10, 12, 15, 18, 21, 23, 25, 27, 30, 33], [0, 0, 0.06, 0.06, 0.06, 0.06, 0.2, 0.4, 0.7, 0.98, 0.98, 0.99, 0.992, 0.998]);
+    const FINISHED_AT2 = 76;
+
+    /** What the provider answered at second `t`: the last sample at or before it, else the unseen step (a running answer with no figure). */
+    const answerAt = (samples: Sample[], finishedAt: number, t: number) => {
+      const last = [...samples].reverse().find((s) => s.t <= t);
+      const lastT = samples[samples.length - 1]?.t ?? 0;
+      if (last === undefined || t > lastT + 1) return second(null, null);
+      return peers(last.progress ?? 0);
+    };
+
+    for (const [name, samples, finishedAt] of [['71 MB item', T1, FINISHED_AT1], ['69 MB item', T2, FINISHED_AT2]] as const) {
+      it(`${name}: whatever the offset of the 30 s checks, the row never says waiting once a figure was shown`, async () => {
+        for (let offset = 0; offset < 30; offset += 1) {
+          const checks: number[] = [];
+          for (let t = offset; t < finishedAt - 1; t += 30) checks.push(t);
+          const answers = checks.flatMap((t) => recorded('premiumize-status-running', answerAt(samples, finishedAt, t)));
+          const { host, clock } = await hostFor(PM, 'TEST-TRANSFER-1', answers);
+          let shownAFigure = false;
+          let last = 0;
+          for (const t of checks) {
+            clock.advance((t - last) * 1000);
+            last = t;
+            const d = detail(await again(PM, host)) as Record<string, unknown>;
+            // A figure above 0 shown now or earlier: never the plain waiting row.
+            if (typeof d['progress'] === 'number' && d['progress'] > 0) shownAFigure = true;
+            else if (shownAFigure) expect(WAITING(d), `offset ${offset}, check at ${t}s: ${JSON.stringify(d)}`).toBe(false);
+            if (shownAFigure && typeof d['progress'] !== 'number') expect(d['stage']).toBe('finalising');
+          }
+        }
+      }, 120_000);
+    }
+
+    it('TorBox: the same shape, 5% then answers without a figure until it is present', async () => {
+      for (let offset = 0; offset < 30; offset += 10) {
+        const checks = [offset, offset + 30, offset + 60, offset + 90];
+        const answers = [
+          ...recorded('torbox-status-running', torbox(4201, { state: 'downloading', progress: 0.05 })),
+          ...recorded('torbox-status-copying', torbox(4201, { state: 'uploading', finished: true, progress: 1 })),
+          ...recorded('torbox-status-copying', torbox(4201, { state: 'uploading', finished: true, progress: 1 })),
+          ...recorded('torbox-status-running', torbox(4201, { state: 'metaDL', progress: 0.98 })),
+        ];
+        const { host, clock } = await hostFor(TB, '4201', answers);
+        let last = 0;
+        const stages: Array<string | undefined> = [];
+        for (const t of checks) {
+          clock.advance((t - last) * 1000);
+          last = t;
+          const d = detail(await again(TB, host));
+          stages.push(d?.stage);
+        }
+        expect(stages, `offset ${offset}`).toEqual(['fetching', 'finalising', 'finalising', 'queued']);
+      }
+    }, 120_000);
+  });
+});

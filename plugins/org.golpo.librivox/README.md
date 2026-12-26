@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -34,16 +34,24 @@ How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
   `fetching`, `finalising`); never a message, a link, an id, a time estimate or a key. Cancel removes the entry and
   leaves the provider's copy in the listener's account. No notification names or counts a preparing download. The app
   polls only while it runs; when it is closed the provider keeps preparing and the app asks again when it opens.
-- **"Almost ready" (0.2.6).** Once a transfer has reached 99% of its fetch (Premiumize's message names peers; TorBox's
+- **"Almost ready" (0.2.6; after any earlier figure since 0.2.7).** Once a transfer has shown a fetch figure above 0 (Premiumize's message names peers; TorBox's
   state is `downloading`), or the provider says it is copying the files (Premiumize "File n of m uploaded", TorBox
   `uploading`), every later answer without a fetch figure carries the stage `finalising`, so the row reads "Sent to
-  {provider}. Almost ready." and not "Waiting for it to prepare the files". Recorded on the tablet on 2026-12-26: a
-  Premiumize transfer ran 0 to 99.8% ("0.30 KB/s from 0 peer, 69 MB of 69.1 MB") and then spent about 45 seconds on
-  a second step before `finished`; the text of that step was not recorded. The plugin remembers that the fetch is over in
-  its own storage, in the record that already holds the provider's transfer id (`reached: true`; nothing else is added), so
-  it survives an app restart and goes with the record when the transfer is forgotten or fails. The app cannot do this
-  alone: the entry keeps the last answer, not the highest figure, and a schema change is not allowed. A transfer that has
-  reached this point is never called stalled. A fetch figure that comes later (a second fetch of its own) is shown.
+  {provider}. Almost ready." and not "Waiting for it to prepare the files". Any one figure is enough: the app asks only
+  about every 30 seconds and may never see 99% (tablet, 2026-12-26: it saw 31% and 89%, then an answer without a figure for
+  the last minute). A figure of exactly 0 is no sign, a figure that comes later is shown as it is (even 0), and the
+  provider's own `queued` stays "Waiting in its queue". Never a figure above 0: "Waiting for it to prepare the files" stays,
+  which is honest. Recorded twice on the tablet: Premiumize ran from-peer figures to 99.8% or 100%, then spent 45 to 50
+  seconds on a second step before `finished`; the text of that step was not recorded. The plugin remembers the sign in its
+  own storage, in the record that already holds the provider's transfer id (`reached`, the time of the last sign; nothing
+  else is added; an older `reached: true` reads as a sign seen), so it survives an app restart. The app cannot do this alone:
+  the entry keeps the last answer, not the highest figure, and a schema change is not allowed. If the write fails the answer
+  is still right and a warning is logged; the next sign tries again, and until then the row may say "Waiting" again.
+  **Time limit.** "Almost ready" lasts 30 minutes from the last sign (the app's own limit for one preparation,
+  `downloadPrepareCap`); every new sign starts the 30 minutes again. After that the plugin gives the transfer up like a
+  stalled one: it logs a line, forgets the record and fails with "<provider> could not fetch this recording" (the app shows
+  its normal failure and a new tap starts over), so a dead transfer is not hidden behind "Almost ready". A transfer that
+  showed a sign is never called stalled by the 10 minute rule.
 - **No fallback to archive.org.** A provider route never returns an archive.org file link. A missing or rejected key,
   a full plan, a failed transfer or an offline provider is an error the user sees; the user switches the route to
   "LibriVox (archive.org)" to download directly.
