@@ -209,7 +209,7 @@ Fuzz tests exist for:
 | --- | --- | --- |
 | `packages/golpo_plugin_host/test/fuzz/package_fuzz_test.dart` | the package archive reader and the manifest reader | add-plugin-runtime 1.10 |
 | `packages/golpo_plugin_host/test/fuzz/shim_fuzz_test.dart` | generated JavaScript through the sandbox shim | add-plugin-runtime 2.15 (PLG-215) |
-| the EPUB, MOBI and TXT parsers | text files | add-companion-texts (TXT-221) |
+| `packages/golpo_core/test/fuzz/text_formats_fuzz_test.dart` | EPUB, MOBI (and KF8) and TXT book files, through the ingest worker | add-companion-texts 2.21 (TXT-221) |
 
 (The last row does not exist yet; the owner of that task adds the test as described below and ticks the row.)
 
@@ -259,6 +259,31 @@ work for every fuzz test that uses `fuzz_support.dart`:
    finding that touches a security limit, a signature or the format is reported, not changed on the spot; pin it with a
    test that asserts today's behaviour, and turn that test around when the finding is fixed (see
    `test/install/archive_reader_findings_test.dart`).
+
+### What the text format fuzz test does
+
+`packages/golpo_core/test/fuzz/text_formats_fuzz_test.dart` feeds untrusted book files through `runTextPrepareJob`, the
+worker half of the real ingest pipeline (copy, sniff, archive guard, DRM check or decoding, the production converter,
+the chapter cache), over a real temporary directory, with the converter wrapped so that a throw cannot hide behind the
+pipeline's own "corrupt" refusal. Every 20 seeds give EPUB 8 cases, MOBI and KF8 7, TXT 5 (it prints cases per format).
+A case starts from a valid book built in code (EPUB with navigation document or NCX, images, CSS, links and notes;
+MOBI 6, KF8, combined and bare PalmDOC books with no, PalmDOC or HUFF/CDIC compression, EXTH, INDX and FDST records; a
+text with chapter headings) and applies zero to three mutations by structure (about 45 for EPUB: zip entries and names,
+duplicates, nested archives, ratio bombs and size lies, DRM files, container, package, spine, manifest and href damage,
+over-limit documents, navigation and NCX that are deep or cyclic, XHTML injections of scripts, handlers and remote
+references, broken nesting, huge attributes, entities and entity definitions, namespaces, encodings, deep nesting, limit
+stress, CSS and image damage; about 30 for MOBI: the PalmDB record table, header fields and lengths, DRM and encoding
+and compression codes, EXTH, PalmDOC and HUFF/CDIC data, trailing-byte flags, INDX, FDST and KF8 tables; about 20 for
+TXT: encodings and BOMs, invalid UTF-8, NULs, long lines, no or only line breaks, odd white space, thousands of
+headings), plus byte-level damage on the finished file. Each mutation says whether the rules certainly refuse it,
+certainly accept it or leave it open; the run prints those counts, the accepted and refused counts per format and per
+mutation kind, and the refusals by reason. The property: the book is accepted and then read back and checked without
+the parsers' limit code (chapter count, text size, block, span and link counts, nesting, link targets, stored images and
+their size, no planted script, handler or remote content in any cache file), or it is refused with a `TextRefusal`;
+a throwing converter, a caught internal error reported as a refusal, a refusal of a book the rules accept, an
+acceptance of a file the rules refuse, a case over 30 seconds (the parse budget itself is the documented 60 s), a file
+outside the case directory or resident memory over 3 GiB fails. It does not run in `make check`: `tools/test.sh` and
+`make bdd` pass `-x fuzz` for `golpo_core`, and `make fuzz` finds it by its tag.
 
 ### What the package fuzz test does
 
