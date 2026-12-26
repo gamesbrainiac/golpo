@@ -710,6 +710,7 @@ agents:
   dbr-708: { model: sonnet, role: builder }
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
+  opn-203: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
 ---
 
@@ -1555,37 +1556,46 @@ Log:
 - 2026-12-26T00:18:08Z fnd-501: done
 
 ### FND-502 Add `lefthook.yml` pre-commit with format check and analyze of changed packages, installed by `make setup`
-status: doing
+status: done
 agent: fnd-502
-lease: 2026-12-26T07:42:47Z
 depends: FND-501
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, local quality gates
-updated: 2026-12-26T06:57:47Z
+updated: 2026-12-26T07:15:19Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.2. Model tier: haiku.
 
 Acceptance:
-- [ ] "Unformatted file" scenario passes in a fixture repo
-- [ ] `make check` passes
+- [x] "Unformatted file" scenario passes in a fixture repo
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T06:46:20Z fnd-502: claimed
 - 2026-12-26T06:57:47Z fnd-502: heartbeat
+- 2026-12-26T07:15:09Z fnd-502: claimed
+- 2026-12-26T07:15:19Z fnd-502: checked acceptance item 1
+- 2026-12-26T07:15:19Z fnd-502: checked acceptance item 2
+- 2026-12-26T07:15:19Z fnd-502: done
 
 ### FND-503 Add gitleaks configuration and the pre-commit secret scan with redacted output
-status: backlog
+status: done
 depends: FND-502
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-26T07:15:20Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Secret in staged content" scenario passes and the secret value is absent from output
-- [ ] `make check` passes
+- [x] "Secret in staged content" scenario passes and the secret value is absent from output
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T07:15:20Z fnd-502: checked acceptance item 1
+- 2026-12-26T07:15:20Z fnd-502: checked acceptance item 2
+- 2026-12-26T07:15:20Z fnd-502: done
 
 ### FND-504 Add Conventional Commits validation on commit-msg
 status: backlog
@@ -15393,17 +15403,23 @@ Log:
 - 2026-12-25T03:52:00Z opn-202: done
 
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
-status: backlog
+status: doing
+agent: opn-203
+lease: 2026-12-26T08:00:21Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T07:15:21Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] the target produces four APKs whose `aapt dump badging` shows one application id and one version code
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T07:15:21Z opn-203: claimed
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
