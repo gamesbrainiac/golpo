@@ -307,10 +307,21 @@ void main() {
       );
     });
 
-    test('app bundle id is me.nafiulis.golpo', () {
+    test('app bundle id is me.nafiulis.golpo, plus the edition suffix', () {
+      // The three base configurations (the Runner scheme) are the store's id;
+      // the Debug-/Release- configurations of each edition add the suffix
+      // (ios_editions_test.dart reads what each edition resolves to).
       expect(
-        pbxproj,
-        contains('PRODUCT_BUNDLE_IDENTIFIER = me.nafiulis.golpo;'),
+        RegExp(r'PRODUCT_BUNDLE_IDENTIFIER = me\.nafiulis\.golpo;')
+            .allMatches(pbxproj),
+        hasLength(3),
+      );
+      expect(
+        RegExp(
+          r'PRODUCT_BUNDLE_IDENTIFIER = "me\.nafiulis\.golpo'
+          r'\$\(GOLPO_BUNDLE_ID_SUFFIX\)";',
+        ).allMatches(pbxproj),
+        hasLength(4),
       );
     });
   });

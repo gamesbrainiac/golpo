@@ -344,6 +344,34 @@ expect(presentation(.downloading, os: 17).finishedAlert == nil, true, "no alert 
 expect(DownloadActivityPresentation.finishedLinger, 5, "the finished state stays 5 seconds")
 expect(DownloadActivityPresentation.firstVersionWithButtons, 17, "buttons from iOS 17")
 
+// The tap on the activity (task 3.47): exactly one address, nothing else.
+expect(DownloadActivityLink.address, "golpo-activity://downloads", "the fixed address")
+expect(DownloadActivityLink.isOpenDownloads(DownloadActivityLink.url), true, "the address is accepted")
+for bad in [
+  "golpo-activity://downloads/", "golpo-activity://downloads?x=1", "golpo-activity://downloads#a",
+  "golpo-activity://downloads/x", "golpo-activity://downloads:80", "golpo-activity://u@downloads",
+  "golpo-activity://Downloads", "GOLPO-ACTIVITY://downloads", "golpo-activity:///downloads",
+  "golpo-activity://player/b1", "golpo://downloads", "golpo-plugin://callback", "https://downloads",
+  "file:///downloads", "golpo-activity://downloads ",
+] {
+  expect(URL(string: bad).map(DownloadActivityLink.isOpenDownloads) ?? false, false, "'\(bad)' is not the address")
+}
+let ours = DownloadActivityLink.url
+let book = URL(string: "file:///private/var/mobile/Book.m4b")!
+let cb = URL(string: "golpo-plugin://callback?code=1")!
+expect(DownloadActivityLink.decide([ours]).opensDownloads, true, "a tap opens Downloads")
+expect(DownloadActivityLink.decide([ours]).keepFromFlutter, true, "ours alone is kept from Flutter")
+expect(DownloadActivityLink.decide([book]).opensDownloads, false, "a file opens nothing here")
+expect(DownloadActivityLink.decide([book]).keepFromFlutter, false, "a file goes on as before")
+expect(DownloadActivityLink.decide([cb]).keepFromFlutter, false, "another link goes on as before")
+expect(DownloadActivityLink.decide([]).opensDownloads, false, "no URL, nothing")
+expect(DownloadActivityLink.decide([ours, book]).opensDownloads, true, "mixed: still opens Downloads")
+expect(DownloadActivityLink.decide([ours, book]).keepFromFlutter, false, "mixed: Flutter still gets them")
+// A cold start: the command waits in the hub until Dart takes it.
+let cold = DownloadActivityCommandHub()
+cold.submit(Cmd(kind: .openDownloads, entryId: nil)!)
+expect(cold.attach { _ in }, [Cmd(kind: .openDownloads, entryId: nil)!], "cold start: kept for Dart")
+
 // Commands: ids are validated, the same rule as Dart's.
 for good in ["a", "entry-1", "A_b-9", String(repeating: "x", count: 64)] {
   expect(Cmd.isValidEntryId(good), true, "id '\(good.prefix(8))' is valid")
