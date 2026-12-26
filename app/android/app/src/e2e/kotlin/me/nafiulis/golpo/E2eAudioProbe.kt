@@ -9,6 +9,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Proxy
 
 /**
@@ -35,15 +36,26 @@ internal class E2eAudioProbe private constructor(private val engine: FlutterEngi
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
         try {
-            when (call.method) {
-                "attach" -> result.success(attach())
-                "sample" -> result.success(sample())
-                "stall" -> result.success(stall((call.arguments as Number).toLong()))
-                else -> result.notImplemented()
-            }
+            result.success(answer(call))
+        } catch (e: InvocationTargetException) {
+            result.error("probe", "${call.method}: ${e.targetException}", null)
         } catch (e: Exception) {
-            result.error("probe", e.toString(), null)
+            result.error("probe", "${call.method}: $e", null)
         }
+    }
+
+    /**
+     * What goes back to Dart. The type is on purpose: a map or null, so the compiler refuses the `Unit` of a
+     * method that answers nothing, which the channel's codec cannot encode.
+     */
+    private fun answer(call: MethodCall): Map<String, Any>? {
+        when (call.method) {
+            "attach" -> attach()
+            "sample" -> return sample()
+            "stall" -> stall((call.arguments as Number).toLong())
+            else -> throw IllegalArgumentException("no such method")
+        }
+        return null
     }
 
     private fun attach() {
@@ -68,14 +80,14 @@ internal class E2eAudioProbe private constructor(private val engine: FlutterEngi
         player = found
     }
 
-    private fun sample(): Map<String, Any?> {
+    private fun sample(): Map<String, Any> {
         val from = checkNotNull(player) { "not attached" }
         val positionMs = playerType.getMethod("getCurrentPosition").invoke(from) as Long
         return mapOf(
             "clockUs" to System.nanoTime() / 1000,
             "positionUs" to positionMs * 1000,
             "underruns" to underruns,
-            "playing" to playerType.getMethod("isPlaying").invoke(from),
+            "playing" to (playerType.getMethod("isPlaying").invoke(from) as Boolean),
         )
     }
 

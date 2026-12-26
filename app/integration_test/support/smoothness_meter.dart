@@ -17,7 +17,7 @@ Future<void> pause(Duration time) => Future<void>.delayed(time);
 /// Measures the running app, with the list in motion, while something happens.
 final class SmoothnessMeter {
   /// [scrolling] is the list to keep in motion, or an ancestor of it. With
-  /// [engine], every moment it is not playing is a failure.
+  /// [engine], every moment it is not playing is noted in [stops].
   SmoothnessMeter(
     this.tester, {
     required this.scrolling,
@@ -31,6 +31,9 @@ final class SmoothnessMeter {
   final Finder scrolling;
 
   final _timings = <FrameTiming>[];
+
+  /// Every measurement during which playback stopped, with the state it was in.
+  final stops = <String>[];
   var _scrolling = true;
   late final Future<void> _scroll;
 
@@ -64,10 +67,12 @@ final class SmoothnessMeter {
   }
 
   /// Runs [work], for at least [atLeast], and measures meanwhile.
+  /// [mayStop]: playback is disturbed on purpose.
   Future<Smoothness> during(
     String name,
     Future<void> Function() work, {
     Duration atLeast = const Duration(seconds: 4),
+    bool mayStop = false,
   }) async {
     final audio = [await probe.sample()];
     var pausedBy = '';
@@ -112,7 +117,9 @@ final class SmoothnessMeter {
             raster: t.rasterDuration,
           ),
     ];
-    expect(pausedBy, isEmpty, reason: '$name: playback never paused');
+    if (pausedBy.isNotEmpty && !mayStop) {
+      stops.add('$name: playback stopped ($pausedBy)');
+    }
     final result = Smoothness.of(
       audio,
       frames,

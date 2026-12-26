@@ -101,7 +101,7 @@ picture. The plugin-sandbox spec names no figure for frames; these are the ones 
 | `<runaway>: audio gap`, `dropped frames`, `slow frames` or `frozen screen` | an isolation fault, if a second run says the same; compare the lines of the two controls first: far apart means the device was busy or hot |
 | `the measuring did not see the blocked UI` or `... player` | the run proves nothing: the journey blocks each on purpose at the end, and that must show |
 
-A failure with no verdict line is about the plugin (the wrong error, a worker still running, playback paused) or about
+A failure with no verdict line is about the plugin (the wrong error, a worker still running) or about
 the probe (`PlatformException(probe, ...)`: just_audio or its player changed, see `E2eAudioProbe.kt`).
 
 It cannot show that sound left the speaker, a click too short to empty the output (under about 100 ms), or a slow frame

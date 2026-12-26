@@ -378,7 +378,7 @@ void main() {
         await pause(const Duration(seconds: 1));
         await probe.stall(const Duration(seconds: 2));
         await pause(const Duration(seconds: 4));
-      });
+      }, mayStop: true);
     }
     await meter.stop();
 
@@ -427,6 +427,7 @@ void main() {
         for (final p in value.problemsAgainst(worstControl)) '$key: $p',
     ];
     final problems = [
+      ...meter.stops,
       if (frozen.longestInterval < const Duration(milliseconds: 500))
         'the measuring did not see the blocked UI: $frozen',
       if (silent != null &&
