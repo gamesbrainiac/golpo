@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines where Golpo's audio can play and how the listener sees and chooses it: the phone speaker, wired and Bluetooth headphones, AirPlay and Cast speakers. It covers the output indicator, the "Play on" picker, switching and automatic route changes, remote playback to Cast and AirPlay, local file serving for Cast, permissions, errors and accessibility.
+Defines where Golpo's audio can play and how the listener sees and chooses it: the phone speaker, wired and Bluetooth headphones, AirPlay speakers (iOS) and Cast speakers (Android only). It covers the output indicator, the "Play on" picker, switching and automatic route changes, remote playback to Cast and AirPlay, local file serving for Cast, permissions, errors and accessibility.
 
 ## ADDED Requirements
 
 ### Requirement: Supported outputs
-The system SHALL play audio on the phone speaker, wired headphones (headphone jack, USB-C or Lightning), any connected Bluetooth audio device including AirPods, AirPlay speakers on iOS and iPadOS, and Cast speakers on Android and iOS. Every output SHALL have a kind: phone, headphones, Bluetooth or speaker.
+The system SHALL play audio on the phone speaker, wired headphones (headphone jack, USB-C or Lightning), any connected Bluetooth audio device including AirPods, AirPlay speakers on iOS and iPadOS, and Cast speakers on Android only. Every output SHALL have a kind: phone, headphones, Bluetooth or speaker.
 
 #### Scenario: Wired headphones
 - **GIVEN** USB-C headphones are plugged in
@@ -58,7 +58,7 @@ The system SHALL show the current output as an icon for its kind (phone, headpho
 - **THEN** every indicator shows the headphones icon
 
 ### Requirement: Play on picker
-The Output control SHALL open a "Play on" picker with a volume control. On Android it lists the available outputs, each with icon, name and kind, marking the current one, live as devices appear and disappear. On iOS it lists the current route, "This phone" and Cast devices, plus a button that opens the system picker.
+The Output control SHALL open a "Play on" picker with a volume control. On Android it lists the available outputs, each with icon, name and kind, marking the current one, live as devices appear and disappear. On iOS it lists the current route and "This phone", plus a button that opens the system route picker (AirPlay and Bluetooth); it never lists Cast devices.
 
 #### Scenario: Open the picker on Android
 - **GIVEN** Android with the phone, AirPods and a Cast speaker "Kitchen" available
@@ -68,7 +68,7 @@ The Output control SHALL open a "Play on" picker with a volume control. On Andro
 #### Scenario: Open the picker on iOS
 - **GIVEN** iOS playing on AirPods with a Cast speaker "Kitchen" available
 - **WHEN** the user taps the Output control
-- **THEN** "Play on" lists AirPods as current, "This phone", "Kitchen" and a button that opens the system picker
+- **THEN** "Play on" lists AirPods as current, "This phone" and a button that opens the system picker, and no row for "Kitchen"
 
 #### Scenario: Device appears on Android
 - **GIVEN** Android and the picker is open
@@ -91,17 +91,17 @@ The Output control SHALL open a "Play on" picker with a volume control. On Andro
 - **THEN** the volume of the current output changes
 
 ### Requirement: Platform route selection
-The system SHALL use what each platform allows to select an output. On iOS, Bluetooth and AirPlay selection SHALL go through the system route picker, which Golpo presents for those outputs, and Golpo SHALL show its own rows only for Cast devices. On Android the system output switcher or MediaRouter SHALL be used.
+The system SHALL use what each platform allows to select an output. On iOS, Bluetooth and AirPlay selection SHALL go through the system route picker, which Golpo presents for those outputs, and Golpo SHALL show its own rows only for the current route and this phone. Cast is not offered on iOS: Golpo SHALL NOT search for Cast devices there, list one or ask for local network access. On Android the system output switcher or MediaRouter SHALL be used.
 
 #### Scenario: iOS Bluetooth
 - **GIVEN** the app runs on iOS
 - **WHEN** the user chooses to change to a Bluetooth or AirPlay output
 - **THEN** the system route picker is presented and Golpo shows no row of its own for them
 
-#### Scenario: iOS Cast row
+#### Scenario: iOS never offers Cast
 - **GIVEN** the app runs on iOS and a Cast speaker is found
 - **WHEN** the picker is open
-- **THEN** Golpo lists the Cast speaker as its own row
+- **THEN** Golpo lists no Cast row, starts no search for Cast devices and asks for no local network access
 
 #### Scenario: Android switch
 - **GIVEN** the app runs on Android and a Bluetooth device is connected
@@ -150,7 +150,7 @@ The system SHALL move audio to a Bluetooth or wired device that connects, as the
 - **THEN** playback pauses on the phone at the last position and the picker shows the phone as current
 
 ### Requirement: Remote playback
-The system SHALL let the user play on a Cast speaker or an AirPlay speaker while Golpo stays the controller. A Cast receiver SHALL play the audio itself, and AirPlay SHALL carry the phone's audio through the system route. Starting remote playback SHALL keep the position and speed.
+The system SHALL let the user play on a Cast speaker (Android) or an AirPlay speaker (iOS) while Golpo stays the controller. A Cast receiver SHALL play the audio itself, and AirPlay SHALL carry the phone's audio through the system route. Starting remote playback SHALL keep the position and speed.
 
 #### Scenario: Start on a Cast speaker
 - **GIVEN** a book plays on the phone at 20:00
@@ -171,19 +171,6 @@ The system SHALL let the user play on a Cast speaker or an AirPlay speaker while
 - **GIVEN** iOS and a book plays on an AirPlay speaker
 - **WHEN** the app is backgrounded
 - **THEN** playback continues
-
-### Requirement: Cast on iOS is foreground-only
-On iOS the system SHALL explain, when a Cast session starts, that Golpo must stay open while casting, and SHALL return to the phone, paused at the last position, with a message if the app was suspended and the session is gone when the user returns.
-
-#### Scenario: Explanation on first Cast
-- **GIVEN** iOS and the user picks a Cast speaker
-- **WHEN** the session starts
-- **THEN** a note says Golpo must stay open while casting
-
-#### Scenario: Return after leaving the app
-- **GIVEN** iOS and a book was casting while the app was suspended and the session ended
-- **WHEN** the user opens Golpo again
-- **THEN** the phone is the output, paused at the last position, with the message "Casting stopped while Golpo was in the background"
 
 ### Requirement: Controls on remote outputs
 The system SHALL keep play, pause, seek, skip intervals, chapter navigation, speed, the sleep timer, bookmarks and the lock-screen and notification controls working on remote outputs, and SHALL keep saving the position. Where the receiver lacks speed support the speed control SHALL show the speed the receiver reports.
@@ -286,7 +273,7 @@ The system SHALL apply smart rewind on every output, apply volume boost and othe
 - **THEN** boost is applied
 
 ### Requirement: Remember the last output
-The system SHALL remember the last output used for each kind where the platform allows (Cast devices on iOS, every kind on Android), and SHALL offer it first in the picker. It SHALL NOT start remote playback automatically at launch.
+The system SHALL remember the last output used for each kind on Android and SHALL offer it first in the picker. On iOS the system route picker keeps its own memory of AirPlay and Bluetooth devices and Golpo remembers nothing for them. It SHALL NOT start remote playback automatically at launch.
 
 #### Scenario: Last Cast speaker
 - **GIVEN** the user last cast to "Kitchen"
@@ -299,7 +286,7 @@ The system SHALL remember the last output used for each kind where the platform 
 - **THEN** playback starts on the phone route
 
 ### Requirement: Permissions on first use
-The system SHALL NOT ask for local network access (iOS) or nearby devices permission (Android) until the user first opens the picker or chooses Cast, SHALL explain the reason first, and SHALL keep working without Cast if the permission is denied.
+The system SHALL NOT ask for nearby devices permission (Android) until the user first opens the picker or chooses Cast, SHALL explain the reason first, and SHALL keep working without Cast if the permission is denied. On iOS the system SHALL never ask for local network access.
 
 #### Scenario: No prompt at launch
 - **GIVEN** a fresh install

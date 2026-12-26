@@ -53,7 +53,6 @@ import 'package:golpo/features/updates/update_providers.dart'
 import 'package:golpo/platform/audio/audio_player_port.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo/platform/storage_root.dart';
-import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
@@ -237,7 +236,7 @@ void main() {
     );
 
     // ---- search
-    await tester.tap(find.byKey(navItemKey('Search')));
+    await tapTab(tester, 'Search');
     await until(
       tester,
       'the Search tab',
@@ -275,7 +274,7 @@ void main() {
     await picture('downloaded');
 
     // ---- play
-    await tester.tap(find.byKey(navItemKey('Library')));
+    await tapTab(tester, 'Library');
     final row = find.descendant(
       of: find.byType(BookRow),
       matching: find.text(_title),

@@ -15,4 +15,5 @@ Future<void> iosPlayingOnAirpodsWithACastSpeakerAvailable(
     airPodsOutput(current: true),
   ];
   testPlayer.cast.addDevice(kitchen);
+  testPlayer.castDiscovery = testPlayer.cast;
 }

@@ -190,6 +190,8 @@ function readSignature(buf, at, size) {
     }
     if (type === 0x10000 && length > 8) sig.cms = true; // an empty CMS blob (8 bytes) is what ad hoc signing writes
     if (type === 4 || type === 5 || type === 7) sig.entitlements = true;
+    // The entitlements as the XML property list the signer embedded (blob magic 0xfade7171), for the isolation check.
+    if (type === 5 && length > 8 && buf.readUInt32BE(blob) === 0xfade7171) sig.entitlementsPlist = buf.subarray(blob + 8, blob + length);
   }
   return sig;
 }

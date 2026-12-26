@@ -129,7 +129,7 @@ void main() {
 
   group('iOS', () {
     test(
-      'lists the current route, this phone and Cast speakers only',
+      'lists the current route and this phone only, never a Cast speaker',
       () async {
         final transport = _Transport()
           ..devices = const [RemoteDevice(id: 'k', name: 'Kitchen')];
@@ -143,21 +143,35 @@ void main() {
           remote: transport,
         );
         await c.start();
-        expect(c.choices.map((r) => r.id), [
-          'local:buds',
-          'local:speaker',
-          'remote:k',
-        ]);
+        expect(c.choices.map((r) => r.id), ['local:buds', 'local:speaker']);
         expect(c.current?.id, 'local:buds');
-        expect(c.choices.last.kind, OutputKind.cast);
+        expect(c.choices.map((r) => r.kind), isNot(contains(OutputKind.cast)));
         await c.dispose();
       },
     );
 
-    test('a Cast row appears and disappears with the receiver', () async {
+    test('no Cast row appears when the receiver reports a speaker', () async {
       final transport = _Transport();
       final c = DefaultOutputCoordinator(
         platform: OutputPlatform.ios,
+        local: FakeLocalOutputPort([_speaker]),
+        remote: transport,
+      );
+      await c.start();
+      expect(c.remote, isNull);
+      transport.set(const [RemoteDevice(id: 'k', name: 'Kitchen')]);
+      await pumpEventQueue();
+      expect(c.choices.map((r) => r.id), ['local:speaker']);
+      expect(await c.select('remote:k'), OutputSwitchOutcome.failed);
+      await c.dispose();
+    });
+  });
+
+  group('Android Cast', () {
+    test('a Cast row appears and disappears with the receiver', () async {
+      final transport = _Transport();
+      final c = DefaultOutputCoordinator(
+        platform: OutputPlatform.android,
         local: FakeLocalOutputPort([_speaker]),
         remote: transport,
       );
@@ -177,7 +191,7 @@ void main() {
         final transport = _Transport()
           ..devices = const [RemoteDevice(id: 'k', name: 'Kitchen')];
         final c = DefaultOutputCoordinator(
-          platform: OutputPlatform.ios,
+          platform: OutputPlatform.android,
           local: FakeLocalOutputPort([_speaker]),
           remote: transport,
         );
@@ -186,6 +200,11 @@ void main() {
         await c.dispose();
       },
     );
+  });
+
+  test('only Android offers Cast', () {
+    expect(OutputPlatform.android.offersCast, isTrue);
+    expect(OutputPlatform.ios.offersCast, isFalse);
   });
 
   test(

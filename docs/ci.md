@@ -38,7 +38,8 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before every push | `make secret-scan`: secrets and keystores in the commits to be pushed, also those a skipped hook, a cherry-pick or a merge let through; it exits 1 on a finding, and then nothing is pushed | built |
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
 | before a release | `make coverage`: line coverage of the Dart and Flutter packages against `tools/coverage/thresholds.json` and the baseline | built |
-| before a release | `make fuzz`, `make e2e-ios`, `make record-fixtures` | add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
+| before a release | `make e2e-ios`: the same journeys on an iOS simulator that the command makes and deletes ([device-tests.md](device-tests.md#on-an-ios-simulator)) | built |
+| before a release | `make fuzz`, `make record-fixtures` | add-plugin-runtime 1.10, add-reference-plugins 6.8 |
 | a release | `make release-prepare`; then only the owner signs and publishes | add-open-distribution group 4 |
 
 The owner gives the word for every push to `main`. Nothing runs on a schedule. Owner decisions of 2026-12-26: pull

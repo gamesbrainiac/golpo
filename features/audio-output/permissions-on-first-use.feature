@@ -1,7 +1,8 @@
 @audio-output @widget
 Feature: Permissions on first use
-  Local network and Nearby devices access are asked for only when the picker first opens
-  or Cast is chosen, after an explanation, and the picker keeps working when denied.
+  Nearby devices access (Android) is asked for only when the picker first opens or Cast
+  is chosen, after an explanation, and the picker keeps working when denied. iOS never
+  asks for local network access.
 
   @wip @PLY-713
   Scenario: No prompt at launch

@@ -18,6 +18,7 @@ import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
 import 'package:golpo/platform/plugin_trust/first_party_keys_loader.dart';
 import 'package:golpo/platform/plugin_trust/revocation_list_loader.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
+import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
@@ -30,8 +31,8 @@ SecureKeyValueStore journeySecureStore() =>
     onTestCopy ? FlutterSecureKeyValueStore() : InMemorySecureKeyValueStore();
 
 /// Plugins a journey brings along, signed by a throwaway key that only its own
-/// host trusts. They take the place, and the way in, of the bundled ones: the
-/// test copy is a store build, which installs nothing else.
+/// host trusts. They take the place, and the way in, of the bundled ones, so a
+/// journey that is not about installing has nothing to tap through.
 final class JourneyPlugins implements BundledPluginCatalog {
   const JourneyPlugins(this._packages, this.keys, this.revocationList);
 
@@ -46,7 +47,9 @@ final class JourneyPlugins implements BundledPluginCatalog {
 /// The app's plugin host as `buildAppPluginHost` builds it (keys, revocation
 /// list and plugin packages from the app's own assets), except that plugins
 /// reach [https] in place of the internet. [own] replaces the app's plugins,
-/// key and revocation list by a journey's own.
+/// key and revocation list by a journey's own. [signIn] stands in for the
+/// sign-in sheet; without one every sign-in is cancelled. [secureStore] is a
+/// [journeySecureStore] the journey looks into itself.
 PluginHost journeyPluginHost({
   required LibraryDatabase database,
   required Directory root,
@@ -54,6 +57,8 @@ PluginHost journeyPluginHost({
   LibraryRepository? library,
   StorageRoot? storageRoot,
   JourneyPlugins? own,
+  SignInPresenter? signIn,
+  SecureKeyValueStore? secureStore,
 }) => PluginHost(
   database: database,
   root: root,
@@ -62,8 +67,8 @@ PluginHost journeyPluginHost({
       ? loadShippedRevocationList
       : () async => own.revocationList,
   catalog: own ?? AssetBundledPluginCatalog(productBuild: false),
-  secureStore: journeySecureStore(),
-  signInPresenter: NoSignInPresenter(),
+  secureStore: secureStore ?? journeySecureStore(),
+  signInPresenter: signIn ?? NoSignInPresenter(),
   appVersion: '1.0.0',
   productBuild: false,
   httpClientFor: (allowlist) => SecureHttpClient(
@@ -101,4 +106,16 @@ Future<void> until(
     );
     await tester.pump(const Duration(milliseconds: 50));
   }
+}
+
+/// Taps the tab [name] once it takes taps: on iOS a page or dialog that is
+/// still closing swallows them, and the tap would be lost.
+Future<void> tapTab(WidgetTester tester, String name) async {
+  final tab = find.byKey(navItemKey(name));
+  await until(
+    tester,
+    'the tab "$name" can be tapped',
+    () => tab.hitTestable().evaluate().isNotEmpty,
+  );
+  await tester.tap(tab);
 }

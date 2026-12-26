@@ -427,11 +427,12 @@ else
   status=1
 fi
 
-# make e2e-android (FND-721): refusals, clean-up and the adb allowlist against a fake adb, no device.
-if node --test "$REPO_ROOT/tools/e2e-android/test/run.test.mjs"; then
-  echo "device journeys command (node --test): PASS"
+# make e2e-android (FND-721) and make e2e-ios (PLG-702): refusals, clean-up and the allowlists of calls against a fake
+# adb and a fake xcrun; no device, no simulator, no build.
+if node --test "$REPO_ROOT/tools/e2e-android/test/run.test.mjs" "$REPO_ROOT/tools/e2e-ios/test/run.test.mjs"; then
+  echo "device journeys commands (node --test): PASS"
 else
-  echo "device journeys command (node --test): FAIL"
+  echo "device journeys commands (node --test): FAIL"
   status=1
 fi
 

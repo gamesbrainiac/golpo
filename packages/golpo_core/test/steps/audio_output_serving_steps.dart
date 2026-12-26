@@ -61,6 +61,10 @@ final class _ServingWorld {
       status = response.statusCode;
     } on SocketException {
       status = null;
+    } on OSError {
+      // macOS now and then answers a connection to a port that has just been
+      // closed with a bare "Connection reset by peer", not a SocketException.
+      status = null;
     } on HttpException {
       status = null;
     } finally {

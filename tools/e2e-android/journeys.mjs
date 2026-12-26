@@ -1,6 +1,7 @@
-// The journeys `make e2e-android` runs, in order: the names of app/integration_test/e2e/journeys.dart (the
-// script's test compares the two), each with the longest it may take;
-// `profile` marks those that also run in a profile build (MODE=profile).
+// The journeys `make e2e-android` and `make e2e-ios` run, in order: the names of
+// app/integration_test/e2e/journeys.dart (the script's test compares the two), each with the longest it may take.
+// `profile` marks those that also run in a profile build (MODE=profile, Android). `skip` names the platform a
+// journey cannot run on, with the reason, which the command prints: nothing is left out silently.
 export const JOURNEYS = [
   { name: 'playback', minutes: 5 },
   { name: 'estimate', minutes: 10 },
@@ -8,8 +9,14 @@ export const JOURNEYS = [
   { name: 'incoming-files', minutes: 3 },
   { name: 'sign-in-web-view', minutes: 5 },
   { name: 'plugin-sandbox', minutes: 5 },
+  { name: 'plugin-journey', minutes: 5 },
   { name: 'search-download-play', minutes: 5 },
-  { name: 'background-engine', minutes: 5 },
+  { name: 'background-engine', minutes: 5, skip: { ios: "it drives Android's background download engine (WorkManager), which an iPhone does not have" } },
   { name: 'companion-text', minutes: 5 },
-  { name: 'plugin-isolation', minutes: 12, profile: true },
+  {
+    name: 'plugin-isolation',
+    minutes: 12,
+    profile: true,
+    skip: { ios: 'its sound probe is Android code, and the frames of a simulator say nothing about an iPhone' },
+  },
 ];

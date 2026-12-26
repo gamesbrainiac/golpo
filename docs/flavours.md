@@ -110,9 +110,15 @@ Gradle has a third product flavour, `e2e`: the separate copy of the app that `ma
 device journeys and removes afterwards ([device-tests.md](device-tests.md)). Its id is `me.nafiulis.golpo.e2e` and its
 label "Golpo test". It exists only in a debug or profile build that passes `GOLPO_E2E=true`, which only
 `tools/e2e-android/build.sh` does: every other build has no `e2e` variant at all, and a build with the define has no
-`store` or `open` one. It is compiled with the store edition's defines. `tools/lib/flavour.sh` does not know it, so no
+`store` or `open` one. It is compiled as the open edition, because one journey installs a plugin from a file and the
+store edition has no code for that, but without a releases repository, so it makes no update check.
+`tools/lib/flavour.sh` does not know it, so no
 `build-*`, `install-*` or `run-*` target accepts the name, and the edition checks and the parity run cover `store` and
 `open` as before.
+
+On iOS the Xcode project knows nothing of the test copy. `tools/e2e-ios/build.sh`, for `make e2e-ios`, builds the `open`
+scheme with `GOLPO_BUNDLE_ID_SUFFIX` and `GOLPO_DISPLAY_NAME` set from outside, which gives the same id and label, and
+moves the result to `build/e2e-ios/`, so no `build-ios-*` target finds it in the shared output folder.
 
 ### iOS
 
@@ -221,6 +227,17 @@ for the newest version" in the Android ones only, because the update controls ex
 `"platforms": ["android"]` for those two). A store build holding any of them fails the guard. The store edition's own
 test of the same thing is `app/test/features/updates/update_checker_store_build_test.dart`, which `tools/test.sh` also
 runs under the store defines.
+
+The guard also checks **isolation** (`tools/release/guard/isolation.mjs`), because the two editions are installed side by
+side and must not share or look at each other's data. From the compiled manifest of an APK or AAB it refuses a shared
+user id, any `<queries>` entry, permission, provider authority, intent filter, task affinity or process name that names
+the other edition, an authority or custom permission that does not carry its own edition's id (the other edition could
+declare the same name), and an exported provider without a permission. From an IPA or `.app` it reads the `Info.plist` of
+the app and its extension (URL schemes, `LSApplicationQueriesSchemes`) and the entitlements in their signatures (app
+groups, keychain groups, associated domains); an unsigned package, which is what the open release is, embeds none, so the
+`*.entitlements` files under `app/ios` are read too. Ids are compared whole (`me.nafiulis.golpo` is a prefix of
+`me.nafiulis.golpo.open`), a package whose manifest cannot be read is exit 2, and `cd tools/release && npm test --
+isolation` runs the tests.
 
 ## Separate data
 

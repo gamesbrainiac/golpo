@@ -1,5 +1,7 @@
 <!-- docs-check -->
-# Device tests on Android
+# Device tests
+
+This page is about the Android tablet first; [the same journeys on an iOS simulator](#on-an-ios-simulator) follow.
 
 `make e2e-android` runs Golpo's journeys on a real Android tablet or phone, in a **separate test copy** of the app that
 it removes afterwards. Your own Golpo, its library, its settings and its keys are not used and not touched.
@@ -51,7 +53,7 @@ notification of its own. Both go with it.
   the test copy from its own window and cannot show anything else.
 - **Real services.** The plugin journeys get made-up answers from a server inside the test copy. No journey uses a
   torrent, a magnet link or a debrid provider.
-- **What you are listening to.** The three journeys that play sound play it at volume zero and do not ask Android for
+- **What you are listening to.** The journeys that play sound play it at volume zero and do not ask Android for
   the audio, so another app plays on.
 
 The device's serial number is never printed.
@@ -67,6 +69,31 @@ The device's serial number is never printed.
 
 `make test-tools-e2e` (part of `make check`) proves the refusals and the clean-up against a pretend `adb`.
 
+## On an iOS simulator
+
+```sh no-check
+make e2e-ios
+make e2e-ios ONLY=plugin-journey,playback
+```
+
+It runs the same list of journeys on this Mac and needs Xcode with an iOS simulator runtime; it refuses with a sentence
+that says what to install when one is missing. No iPhone and no Apple account is involved. The result lines, `ONLY`, `KEEP=1`
+and the exit statuses are those of `make e2e-android`; `DEVICE` and `MODE` do not apply. Logs and pictures go to
+`build/e2e-ios/`.
+
+- **It makes its own simulator**, named "Golpo test e2e-ios" with two numbers, of the newest iOS and a plain iPhone. It
+  starts it without a window, installs "Golpo test" there, runs the journeys, then shuts down and deletes that one
+  simulator by its id, also after a failure or Ctrl-C. Your simulators are not used, started, stopped, erased or
+  deleted, not even one that is open meanwhile: `tools/e2e-ios/simctl.mjs` refuses every call that names another one.
+- **`KEEP=1`** leaves it running to look at (`open -a Simulator`). `make e2e-ios-clean` deletes it, as it does one that a
+  killed run left. It leaves the simulator of a run that is still going alone.
+- **A journey that cannot run there is printed as `SKIP` with the reason**, and the last line counts them:
+  `background-engine` (Android's download engine) and `plugin-isolation` (its sound probe is Android code, and the frames
+  of a simulator say nothing about an iPhone). The reasons are in `tools/e2e-android/journeys.mjs`.
+
+A simulator is not an iPhone: its processor, memory, sound and secure storage are the Mac's. It shows that the journeys
+work with the iOS side of the app, not how fast or how long they run on a phone.
+
 ## The journeys
 
 "Real" means the real thing on the device; the other parts are stand-ins.
@@ -79,6 +106,7 @@ The device's serial number is never printed.
 | `incoming-files` | the channel for shared files answers | the Android side of the channel | the share itself |
 | `sign-in-web-view` | a plugin's sign-in page: callback, cookie, wipe | the system web view and its cookie store | the site: a page served inside the test copy |
 | `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
+| `plugin-journey` | install a plugin from a file, accept what it asks for, sign in, switch it off and on, find a book of its store, install its next version after approving the new access, remove it | the app's screens, package and signature checks, native sandbox, secure storage, which removal has to empty | the store (made-up answers inside the test copy), the system's file picker, the store's sign-in page |
 | `search-download-play` | type a title in Search, open the result, download it, play it to the end | all of the above, the download manager, and **sound**: the downloaded MP3 is decoded and played at volume zero | the internet; the background engine (the app's other engine moves the bytes); audio focus and media notification |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
 | `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
@@ -101,6 +129,15 @@ the journey does not show that Project Gutenberg's own file is converted and mat
 the step that failed. From `reading` on a line says which audio chapter plays, which chapter the heading of the Text tab
 names and which paragraph has the marker "Audio is about here"; `gave up waiting:` says the same for the moment the
 journey stopped, and `companion-text-stuck.png` shows it.
+
+### Reading `plugin-journey`
+
+It takes one to two minutes. `plugin-journey.log` has one line starting with `JOURNEY` for each step that was reached: `asked`,
+`installed`, `signed in`, `searched`, `disabled`, `updated`, `searched again`, `removed`. The first one missing is the step
+that failed; a line `gave up waiting:` names what did not come, and `plugin-journey-failure.png` shows the screen. After the
+removal it looks for the plugin's id in every table of the library, in the app's files and in the secure storage.
+
+The test copy is the open edition, because the store edition cannot install a plugin from a file.
 
 ### Reading `plugin-isolation`
 
@@ -169,10 +206,11 @@ hand: uninstall "Golpo test" on the device like any app; check the name, yours i
 
 ## Adding a journey
 
-Write it in `app/integration_test/` as a normal widget test whose `main` declares the tests, add it to
-`app/integration_test/e2e/journeys.dart` and `tools/e2e-android/journeys.mjs`, and give it a host wrapper in
-`app/test/e2e/` when it can run there. Files it reads from the repository go into `tools/e2e-android/fixtures.mjs`: a
-device has no checkout.
+One list serves both commands. Write the journey in `app/integration_test/` as a normal widget test whose `main` declares
+the tests, add it to `app/integration_test/e2e/journeys.dart` and `tools/e2e-android/journeys.mjs`, and give it a host
+wrapper in `app/test/e2e/` when it can run there. Files it reads from the repository go into `tools/e2e-android/fixtures.mjs`: a
+device has no checkout. A journey that cannot run on a platform gets `skip: { ios: 'why' }` (or `android`) in
+`journeys.mjs`; never leave it out of the list.
 
 A journey with `simulatedTime: true` must replace every platform part whose answer it waits for, the audio session and
 the media controls included. The device answers through the real event loop, and that stands still while the test only
