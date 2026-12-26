@@ -458,6 +458,14 @@ else
   status=1
 fi
 
+# make coverage (FND-506): merge, exclusions, thresholds and baseline against fixture lcov files; the real suites never run here.
+if node --test "$REPO_ROOT/tools/coverage/test/coverage.test.mjs"; then
+  echo "coverage (node --test): PASS"
+else
+  echo "coverage (node --test): FAIL"
+  status=1
+fi
+
 # Hosted CI guard (FND-723): no workflow may run a torrent or debrid related test; fixture workflows, no network.
 if node --test "$REPO_ROOT/tools/ci/test/no-torrent-tests.test.mjs"; then
   echo "ci workflow guard (node --test): PASS"

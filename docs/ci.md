@@ -36,7 +36,8 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before every push | `make build-check`: the Android and iPhone apps are built and checked, each only when a changed path can reach it | built |
 | before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | built |
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
-| before a release | `make coverage`, `make fuzz`, `make e2e-ios`, `make record-fixtures` | bootstrap-foundation 5.6, add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
+| before a release | `make coverage`: line coverage of the Dart and Flutter packages against `tools/coverage/thresholds.json` and the baseline | built |
+| before a release | `make fuzz`, `make e2e-ios`, `make record-fixtures` | add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
 | a release | `make release-prepare`; then only the owner signs and publishes | add-open-distribution group 4 |
 
 The owner gives the word for every push to `main`. Nothing runs on a schedule. Still open with the owner: whether iOS
@@ -92,6 +93,31 @@ and `xcodebuild` in fixture repositories; a real build never runs inside `make c
 
 Open edition on iOS: not built yet (add-open-distribution 1.12 extends this command to both editions and runs
 `make flavour-parity`).
+
+## Coverage
+
+`make coverage` runs the Dart and Flutter suites with coverage, one after the other (`golpo_core`, `golpo_plugin_host`,
+`golpo_bdd`, `app`), merges the line coverage into `build/coverage/lcov.info` (git-ignored) and prints one table: package,
+lines covered, percent, threshold, baseline, difference. It exits 1 when a package is below its threshold in
+`tools/coverage/thresholds.json` (a flat map from package to percent: the lowest coverage it may have), or when a package or
+the total is more than 1 percentage point below the baseline (exactly 1 point passes); it exits 2 when it cannot measure: a
+suite fails, a package has no lcov file or no lines, or an lcov file is broken. A figure is never 0 % or skipped. A file counts
+only for the package whose folder holds it (`dart test` also reports path dependencies). A full run takes about 25 minutes.
+
+It is a developer-machine command: the suites hold torrent and debrid tests, so it refuses to run when `CI` or
+`GITHUB_ACTIONS` is set, and it is in no workflow and not in `make check` (only its fixture tests are: `make test-tools-coverage`).
+
+```
+make coverage                         # against tools/coverage/baseline.json
+make coverage BASELINE=<file>         # against another baseline file
+make coverage-baseline                # rewrite tools/coverage/baseline.json from a fresh run; the lead commits it with a release
+```
+
+What is configured, and why, is in one place, `tools/coverage/config.json`: the measured packages, the files that do not
+count (`exclude`: generated code such as `*.g.dart` from drift, the public suffix list and the QuickJS bindings, mocks,
+`dist` folders and plugin bundles) and what is not measured (`notMeasured`: the TypeScript packages, because vitest needs
+its coverage package, a development dependency not yet approved; `golpo_engine_hook`, which has no tests). Lowering a number
+in `thresholds.json` is listed as weakened by `make push-report`.
 
 ## The push report
 
