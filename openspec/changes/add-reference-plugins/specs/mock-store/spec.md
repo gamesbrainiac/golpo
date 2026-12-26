@@ -7,7 +7,7 @@ Defines the mock store in `tools/mock-store/`: a small service we own that imita
 ## ADDED Requirements
 
 ### Requirement: Runs with podman only
-The mock store SHALL be built from a `Containerfile` and started with `podman run` or `podman kube play` from a kube YAML file, with documented `make` targets for both, for local runs. CI runs no podman: CircleCI jobs on the Linux container executor and the macOS executor run it as plain Node (`make mock-store-node`). No docker command, `Dockerfile`, or docker-only feature SHALL be used. It SHALL become healthy within 10 seconds of start.
+The mock store SHALL be built from a `Containerfile` and started with `podman run` or `podman kube play` from a kube YAML file, with documented `make` targets for both, for local runs. GitHub Actions runs no podman: its mock store job, and the iOS simulator journeys on a Mac, run it as plain Node (`make mock-store-node`). No docker command, `Dockerfile`, or docker-only feature SHALL be used. It SHALL become healthy within 10 seconds of start.
 
 #### Scenario: Start with podman
 - **WHEN** a developer runs the documented podman command
@@ -17,8 +17,8 @@ The mock store SHALL be built from a `Containerfile` and started with `podman ru
 - **WHEN** the developer runs `podman kube play` with the provided YAML
 - **THEN** the same service starts with the same ports and seed data
 
-#### Scenario: Plain Node on the macOS runner
-- **WHEN** an end-to-end job runs `make mock-store-node` on CircleCI
+#### Scenario: Plain Node without podman
+- **WHEN** a hosted job or a developer runs `make mock-store-node`
 - **THEN** the same service starts from the same sources and seed data without podman and answers its health endpoint within 10 seconds
 
 #### Scenario: Docker is not used
@@ -192,7 +192,7 @@ The mock store SHALL serve the signed reference plugin package at `/plugins/org.
 - **THEN** the bundle and signature beside it are found and the consent screen is shown
 
 ### Requirement: TLS and reachable development address
-The mock store SHALL serve HTTPS under `mock-store.golpo.test` with a certificate from a repository-generated development CA. Development builds SHALL reach it from every host network path (plugin fetch, package fetcher, download engines, sign-in browser): the name resolves through the test environment (emulator DNS, CI hosts file), and the CA and the private-address exemption apply only with `GOLPO_DEV_HOSTS`, which release builds never set.
+The mock store SHALL serve HTTPS under `mock-store.golpo.test` with a certificate from a repository-generated development CA. Development builds SHALL reach it from every host network path (plugin fetch, package fetcher, download engines, sign-in browser): the name resolves through the test environment (emulator DNS, hosts file), and the CA and the private-address exemption apply only with `GOLPO_DEV_HOSTS`, which release builds never set.
 
 #### Scenario: Development build reaches the store
 - **WHEN** a debug build with the development mapping calls the store host name

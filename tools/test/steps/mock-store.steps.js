@@ -155,7 +155,7 @@ When('the developer runs {string} with the provided YAML through {string}', { ti
   startWithMake(this, command);
 });
 
-When('an end-to-end job runs {string} on CircleCI', function (command) {
+When('a hosted job or a developer runs {string}', function (command) {
   const [cmd, ...args] = splitArgs(command);
   assert.equal(cmd, 'make');
   const s = store(this);

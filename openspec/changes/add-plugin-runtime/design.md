@@ -23,7 +23,7 @@ Code placement:
 - Every security property in the specs is enforced in Dart or C outside the plugin's JavaScript heap, so a plugin cannot patch its way around it.
 - A plugin can be killed at any instant without leaking state into the next call or another plugin.
 - The host API is small, versioned and JSON-only so `packages/plugin_sdk/` (later change) can type it mechanically.
-- The whole runtime is testable headless with `dart test` on the CI host, not only on devices.
+- The whole runtime is testable headless with `dart test` on the developer machine, not only on devices.
 
 **Non-Goals:**
 - Out-of-process isolation (separate OS process per plugin). Discussed under Risks.
@@ -117,7 +117,7 @@ Download descriptor URLs are validated with the same matcher before hand-off, so
 ### D9. Signature, trust, key distribution and revocation
 
 - **Format**: a package is a zip (`.golpo`) containing `manifest.json`, the bundle, optional icon, and `signature` (JSON: `{ keyId, alg: "ed25519", sig }`). The signature covers the RFC 8785 (JCS) canonical form of the manifest, which embeds `bundle.sha256` and `icon.sha256`. Ed25519 and SHA-256 come from `package:cryptography` (audited pure-Dart implementation with platform acceleration).
-- **Keys (v1)**: the owner holds the **first-party plugin key** offline. First-party packages are signed only in a manual, owner-triggered CircleCI pipeline (add-reference-plugins D5). The app ships the first-party public key in `packages/golpo_plugin_host/assets/trust/`. There is no registry key and no root hierarchy in v1 (deferred, D18).
+- **Keys (v1)**: the owner holds the **first-party plugin key** offline. First-party packages are signed only by the owner, on the owner's machine, with `make sign-first-party` (add-reference-plugins D5); the key is on no hosted service. The app ships the first-party public key in `packages/golpo_plugin_host/assets/trust/`. There is no registry key and no root hierarchy in v1 (deferred, D18).
 - **Trust**: first-party key → `first-party`; any other key or no signature → `unverified`. Signed unverified plugins still have their key pinned.
 - **Pinning and same-id installs**: the first install pins `(pluginId → keyId | unsigned)`. Any later package with that id, from any source (app update, link update, file, manifest), goes through the update path: it must be signed by the pinned key or by a new key with a rotation statement signed by the pinned key; an unsigned package never replaces a signed one; downgrades are refused. Unsigned-to-unsigned updates are full unverified re-consent (D14). Data is never inherited by a fresh install under an existing id.
 - **Signature fetch**: for unpacked sources (D15), only not-found (404, 410, absent release asset) means unsigned; any other failure is `package.signature-unavailable`.
@@ -143,7 +143,7 @@ Download descriptor URLs are validated with the same matcher before hand-off, so
 | T3 | Read another plugin's tokens, storage or cookies | Separate runtimes (D2), namespaces keyed by verified manifest id (D6), per-plugin cookie jar | None known |
 | T4 | Spend credits silently or skip confirmation | Host-only `SpendConfirmation` (D8); cost shown from details; balance-drop detection with suspension and alert (D16) | Cannot be fully prevented: a plugin can call the store's purchase endpoint with `fetch` or under-report a cost. Detection is after the fact and only as good as the balance the plugin reports; mitigated by warnings, revocation and consent wording |
 | T5 | Freeze or crash the app, interrupt playback | Worker isolates, CPU/memory/stack/time/output limits, watchdog (D4), fault suspension | Native QuickJS bug reachable from JS |
-| T6 | Escape the interpreter into native code | Minimal shim, no std/os/module loader, pinned quickjs-ng with security updates, fuzzing in CI, memory limits | Zero-day in QuickJS; patched by app update, plugin revocation |
+| T6 | Escape the interpreter into native code | Minimal shim, no std/os/module loader, pinned quickjs-ng with security updates, fuzzing with `make fuzz`, memory limits | Zero-day in QuickJS; patched by app update, plugin revocation |
 | T7 | Scan or attack the local network (SSRF) | Private-address blocking after resolution, connect to vetted IP, redirect re-checks (D5) | None known |
 | T8 | Write malware or overwrite files via downloads | Plugins return descriptors only; host chooses paths and file names, checks sizes and checksums | None in this change; download manager enforces the rest |
 | T9 | Run custom code on downloaded bytes or extract keys | Only host ciphers (AES-CTR/GCM); keys in host secure storage; keys redacted from logs | Store-delivered keys are as trustworthy as the store; no circumvention is possible because the host only decrypts what the entitled store provides |
@@ -196,13 +196,13 @@ Owner decision: v1 has no registry. Deferred to a later change (working name `ad
 - [A repository is taken over and ships a malicious release] → signed plugins are protected by key pinning; unsigned ones always re-show the unverified warning and full consent, and nothing installs without a tap.
 - [GitHub API rate limits unauthenticated lookups] → once-a-day throttle per plugin, cached ETags, and a clear retry state.
 
-- [In-process isolation: a QuickJS memory-safety bug can crash or compromise the app] → keep the shim tiny, disable unused features, pin and track quickjs-ng security releases, nightly fuzzing (task 2.15), memory/stack limits; an Android isolated-process service is a possible later hardening, iOS has no equivalent for third-party apps.
+- [In-process isolation: a QuickJS memory-safety bug can crash or compromise the app] → keep the shim tiny, disable unused features, pin and track quickjs-ng security releases, fuzzing before every release (`make fuzz`, task 2.15), memory/stack limits; an Android isolated-process service is a possible later hardening, iOS has no equivalent for third-party apps.
 - [Per-plugin isolates cost memory (roughly a few MB each plus the 64 MB heap ceiling)] → cap of 6 loaded runtimes, idle unload after 5 minutes.
 - [Limits too tight for legitimate plugins (e.g. parsing a large catalogue page)] → limits are constants in one policy file, measured against reference plugins in `add-reference-plugins`, and raised by minor host releases without API changes.
 - [Interrupt handler granularity means CPU overshoot of a few milliseconds] → acceptable; the spec allows up to 3 seconds for a 2 second budget.
 - [System auth session cannot return cookies] → in-app web view path exists, with stricter isolation and an explicit domain bar.
 - [Store reviewers may still object to downloadable plugins] → store builds contain only the bundled first-party plugins and no install path at all.
-- [First-party key is a single point of trust] → held offline by the owner, used only in a manual, owner-triggered pipeline; compromise is handled by an app release shipping a new key and a revocation list entry.
+- [First-party key is a single point of trust] → held offline by the owner, used only when the owner signs on their own machine; compromise is handled by an app release shipping a new key and a revocation list entry.
 
 ## Migration Plan
 

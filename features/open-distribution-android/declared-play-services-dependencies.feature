@@ -4,5 +4,5 @@ Feature: Declared Play services dependencies
 
   @wip @OPN-214
   Scenario: Declared dependencies
-    When CI inspects the open APK's declared libraries
+    When the release check inspects the open APK's declared libraries
     Then every Play services dependency is optional and listed with the feature that needs it

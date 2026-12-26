@@ -4,9 +4,9 @@ Feature: Guardrail files are flagged
 
   @wip @FND-707
   Scenario: Agent lowers a threshold
-    When a pull request authored by an agent changes a coverage threshold
-    Then the guardrail check fails until the owner account applies the `guardrail-ack` label
+    When a commit to be pushed changes a coverage threshold
+    Then the push report names the file and fails until it is run with the owner's acknowledgement
 
   Scenario: Skipped or deleted tests
-    When a pull request deletes a test file or adds a skip marker without the `@wip` convention
-    Then the pipeline fails and lists the affected tests
+    When a change deletes a test file or adds a skip marker without the `@wip` convention
+    Then the check fails and lists the affected tests

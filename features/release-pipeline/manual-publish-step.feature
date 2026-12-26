@@ -9,12 +9,12 @@ Feature: Manual publish step
 
   @wip @OPN-414
   Scenario: Owner does not publish
-    When the owner never triggers the publish pipeline
+    When the owner never starts the publish run
     Then nothing is published
 
   @wip @OPN-414
   Scenario: Other actor refused
-    When an actor other than the owner triggers the publish pipeline
+    When an account other than the owner's starts the publish run
     Then the run fails before reading any secret
 
   @wip @OPN-414

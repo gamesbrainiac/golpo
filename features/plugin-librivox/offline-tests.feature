@@ -1,7 +1,7 @@
 @plugin-librivox @tooling
 Feature: Recorded-fixture test coverage
-  The plugin ships recorded HTTP fixtures, so its tests run in CI without
-  network access.
+  The plugin ships recorded HTTP fixtures, so its tests run in the local gate
+  without network access.
 
   Scenario: Tests run offline
     Given the LibriVox plugin is loaded on the harness

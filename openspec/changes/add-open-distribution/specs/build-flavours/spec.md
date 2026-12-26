@@ -39,8 +39,8 @@ The two flavours SHALL have different application ids on Android and bundle ids 
 - **WHEN** the store build and the open build are installed on one device
 - **THEN** both appear on the home screen with different names and neither replaces the other
 
-#### Scenario: Identifier check in CI
-- **WHEN** CI inspects a built open package
+#### Scenario: Identifier check on built packages
+- **WHEN** the build check inspects a built open package
 - **THEN** its application or bundle id ends in `.open` and the store package's id does not
 
 ### Requirement: Distinguishable app icon
@@ -125,19 +125,19 @@ The user SHALL be able to move a library between flavours by exporting a library
 - **WHEN** a backup made by a newer app version is imported
 - **THEN** the import is refused with a message to update the app
 
-### Requirement: CI builds and tests both flavours
-Continuous integration SHALL build and run the test suites for both flavours on every pull request (iOS builds only on main and on pull requests touching iOS-relevant paths), including the BDD scenarios that depend on the flavour, and a failure in either flavour SHALL fail the check.
+### Requirement: Both flavours are built and tested before a push
+Before a push to main, the build check (`make build-check`) SHALL build both flavours (iOS only when an iOS-relevant path changed) and run the scenarios that depend on the flavour in both (`make flavour-parity`), on the developer machine, and a failure in either flavour SHALL fail the check.
 
-#### Scenario: Both flavours on a pull request
-- **WHEN** a pull request is opened
-- **THEN** CI reports a separate result for the store and the open Android build and test runs
+#### Scenario: Both flavours before a push
+- **WHEN** the build check runs on a change to be pushed
+- **THEN** it reports a separate result for the store and the open Android build and test runs
 
 #### Scenario: Break only in open
 - **WHEN** a change breaks only the open flavour
-- **THEN** the pull request check fails and names the open flavour
+- **THEN** the build check fails and names the open flavour
 
 ### Requirement: Guard test separates the flavours
-A guard test SHALL inspect built artefacts and prove that store builds contain no open-only install code (link, repository, QR, file and manifest-link plugin installs, the unverified install path and the in-app updater) and that open builds contain it. The test SHALL run in CI and in the release pipeline.
+A guard test SHALL inspect built artefacts and prove that store builds contain no open-only install code (link, repository, QR, file and manifest-link plugin installs, the unverified install path and the in-app updater) and that open builds contain it. The test SHALL run in the build check before a push and in the release run.
 
 #### Scenario: Store build is clean
 - **WHEN** the guard test scans the store artefact

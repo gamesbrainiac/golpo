@@ -1,8 +1,8 @@
 import { When, Then } from '@cucumber/cucumber';
 
-// Stubs of the @e2e journey scenarios of the mock store and LibriVox plugins (task REF-601). Each fails
+// Stubs of the @e2e journey scenarios of the mock store plugin (task REF-601). Each fails
 // when executed; the scenarios are deferred (@wip @REF-60x) and the implementing task replaces the stub
-// (REF-602 the health-check stop, REF-604 the happy path, REF-605 the faults, REF-606 LibriVox).
+// (REF-604 the happy path and the health-check stop, REF-605 the faults).
 const pending = (task, what) => {
   throw new Error(`pending (${task}): ${what}`);
 };
@@ -32,19 +32,11 @@ Then(/^the app offers an explanation and no title is added$/, function () {
 });
 
 When(/^the mock store fails its health check$/, function () {
-  pending('REF-602', 'start the job with a mock store whose health check fails');
+  pending('REF-604', 'start the job with a mock store whose health check fails');
 });
 
 Then(/^the job fails with the service log attached and does not run the journey$/, function () {
-  pending('REF-602', 'assert the job failed, uploaded the service log and skipped the journey steps');
-});
-
-When(/^the end-to-end job searches "dracula", opens a result, downloads it and opens it from the library$/, function () {
-  pending('REF-606', 'run the LibriVox journey against the fixtures mode of the mock store');
-});
-
-Then(/^the book is listed with its chapters and playback starts, with the audio served from the fixture server$/, function () {
-  pending('REF-606', 'assert the book, its chapters, playback and that the audio came from the fixture server');
+  pending('REF-604', 'assert the job failed, uploaded the service log and skipped the journey steps');
 });
 
 // Plugin management journey (task PLG-701); the implementing task is PLG-702.

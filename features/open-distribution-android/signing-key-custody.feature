@@ -14,5 +14,5 @@ Feature: Signing key custody
 
   @wip @OPN-214
   Scenario: Signing outside the publish run
-    When a pipeline or job other than the owner-triggered publish run executes
+    When a command or job other than the publish run the owner starts executes
     Then the signing step cannot read the key

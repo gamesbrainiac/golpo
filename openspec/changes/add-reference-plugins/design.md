@@ -17,7 +17,7 @@ Code placement:
 | Dev-only host additions (host mapping, development CA) | `packages/golpo_plugin_host/lib/src/policy.dart`, `lib/src/services/fetch/`, `lib/src/install/package_fetch.dart`, `assets/trust/dev/`; `app/android/app/src/debug/` (network security config); `app/lib/platform/downloads/` (engine exemption); `tools/mock-store/dns/`, `tools/ci/ios-sim-trust.sh` |
 | Bundling of first-party plugins into the app | `app/assets/plugins/`, `tools/bundle-plugins.sh`, `make bundle-plugins` |
 | Gherkin | `features/plugin-sdk/`, `features/plugin-author-docs/`, `features/plugin-librivox/`, `features/plugin-open-library/`, `features/mock-store/`, `features/plugin-mock-store/` |
-| CI | the `reference-plugins` workflow in `.circleci/config.yml` |
+| CI | the `docs`, `sdk` and `mock-store` jobs of `.github/workflows/ci.yml`; the plugins' own tests and all journeys run locally only |
 
 ## Goals / Non-Goals
 
@@ -25,11 +25,11 @@ Code placement:
 - The SDK harness and the app agree by construction: one pinned QuickJS engine version, one limits file, one set of permission and validation vectors run by both.
 - The reference plugin uses only the public host API, so anything it does a third-party store plugin can do, and nothing it needs is private.
 - The mock store is deterministic, resettable and fast to start so BDD scenarios can assume seed state and inject faults.
-- Everything runs in CI with no outside network.
+- Every test runs with no outside network.
 
 **Non-Goals:**
 - Making the mock store look like any real store's wire protocol, branding or DRM. It is a test fixture with its own simple scheme.
-- A registry service or publisher accounts (no registry in v1). Key custody beyond developer-local keys, CI development keys and the owner-held first-party key.
+- A registry service or publisher accounts (no registry in v1). Key custody beyond developer-local keys, development keys and the owner-held first-party key.
 - Extending host API 1.0. Gaps found while building the reference plugin are recorded as Open Questions and go to a later API minor.
 
 ## Decisions
@@ -58,7 +58,7 @@ The CLI implements RFC 8785 canonical JSON and ed25519 (`@noble/ed25519`, audite
 
 ### D5. First-party plugins are plain TypeScript built by the SDK
 
-Each of `plugins/org.golpo.librivox/` and `plugins/org.golpo.openlibrary/` is an SDK project (`golpo-plugin build/test/pack/sign`). Release signing is a manual CircleCI pipeline (the `sign-first-party` workflow in `.circleci/config.yml`, which runs only when the owner triggers a pipeline with the parameter `sign_first_party`, behind a `verify-actor` job and an approval job) that the owner starts; it uses the owner's first-party key from the CircleCI context `golpo-first-party-key`, restricted to the owner and attached only to that job, and commits nothing else. An agent never creates the context or runs the pipeline. Local builds and CI use a development key. `tools/bundle-plugins.sh` (`make bundle-plugins`) produces the signed packages into `app/assets/plugins/`, which replaces the fixture plugin used by `add-plugin-runtime/5.5`. Tests use recorded fixtures only; a manual `record` target refreshes them.
+Each of `plugins/org.golpo.librivox/` and `plugins/org.golpo.openlibrary/` is an SDK project (`golpo-plugin build/test/pack/sign`). Release signing is `make sign-first-party KEY=<file>`, which the owner runs on their own machine with the first-party key; the target reads the key from the file named, never copies or prints it, and commits nothing. No hosted service holds the key or signs, and an agent runs the target only with the TEST ONLY key. Local builds and CI use a development key. `tools/bundle-plugins.sh` (`make bundle-plugins`) produces the signed packages into `app/assets/plugins/`, which replaces the fixture plugin used by `add-plugin-runtime/5.5`. Tests use recorded fixtures only; a manual `record` target refreshes them.
 
 ### D6. LibriVox plugin mapping
 
@@ -73,7 +73,7 @@ ISBN: `https://openlibrary.org/isbn/<isbn>.json` then the work record for descri
 
 ### D8. Mock store: small Node service, in-memory state with seed snapshot
 
-`tools/mock-store/` is a TypeScript service on Node's built-in `http2`/`https` and `node:crypto`, no web framework, no database: state is in memory, initialised from `seed/*.json` and reset in milliseconds. The image is built from a Node 22 base image on a non-Docker-Hub registry through `podman build -f Containerfile`; run targets are `make mock-store-up` (`podman run`), `make mock-store-kube` (`podman kube play tools/mock-store/mock-store.kube.yaml`) and, in CI (CircleCI runs no podman, on Linux or macOS), `make mock-store-node` (plain Node, same sources and seed). A guardrail script (`tools/guardrails/no-docker.sh`) fails on docker commands and `Dockerfile` files.
+`tools/mock-store/` is a TypeScript service on Node's built-in `http2`/`https` and `node:crypto`, no web framework, no database: state is in memory, initialised from `seed/*.json` and reset in milliseconds. The image is built from a Node 22 base image on a non-Docker-Hub registry through `podman build -f Containerfile`; run targets are `make mock-store-up` (`podman run`), `make mock-store-kube` (`podman kube play tools/mock-store/mock-store.kube.yaml`) and, for GitHub Actions (which runs no podman) and the iOS journeys, `make mock-store-node` (plain Node, same sources and seed). A guardrail script (`tools/guardrails/no-docker.sh`) fails on docker commands and `Dockerfile` files.
 
 - Scheme (our own, documented in `tools/mock-store/README.md`): per-purchase key = HKDF-SHA256(serverSecret, accountId | titleId | purchaseId); each chapter file is AES-256-CTR ciphertext with a random 16 byte IV stored in the licence; digest is SHA-256 of the ciphertext; download URLs are HMAC-signed with an expiry timestamp. CTR is chosen because it supports range requests, resume and streaming decryption. No third-party format, container or key-wrapping is imitated.
 - Audio: a script generates short (5 to 30 s) MP3s per chapter once, committed as seed assets of a few hundred KB total; no real recordings are needed, titles and metadata are public domain.
@@ -84,11 +84,11 @@ ISBN: `https://openlibrary.org/isbn/<isbn>.json` then the work record for descri
 
 The runtime's HTTPS-only, public-address-only rules are not relaxed for plugins. A compile-time constant `GOLPO_DEV_HOSTS` (default false, never set by any `build-*-store`, `release-*` or open release target, tree-shaken like `GOLPO_STORE_SAFE`) carries an explicit list of development host names (`mock-store.golpo.test` and, in fixtures mode, `librivox.org`, `archive.org` and the recorded `*.us.archive.org` and `*.ca.archive.org` hosts) and enables three narrow changes, each for exactly those names:
 
-1. **Trust**: the development CA (`assets/trust/dev/`, `tools/mock-store/pki/gen.sh`) is trusted for those names by the Dart secure HTTP client used by `host.fetch` and by the package fetcher (`add-plugin-runtime` D5, D14). Android debug builds add `app/android/app/src/debug/res/xml/network_security_config.xml` with a `<debug-overrides>` trust anchor for that CA, which the native download engine and the in-app sign-in web view honour; release builds never contain it. On iOS the CI script `tools/ci/ios-sim-trust.sh` adds the CA to the simulator keychain (`xcrun simctl keychain booted add-root-cert`), which URLSession and ASWebAuthenticationSession honour.
+1. **Trust**: the development CA (`assets/trust/dev/`, `tools/mock-store/pki/gen.sh`) is trusted for those names by the Dart secure HTTP client used by `host.fetch` and by the package fetcher (`add-plugin-runtime` D5, D14). Android debug builds add `app/android/app/src/debug/res/xml/network_security_config.xml` with a `<debug-overrides>` trust anchor for that CA, which the native download engine and the in-app sign-in web view honour; release builds never contain it. On iOS the script `tools/ci/ios-sim-trust.sh` adds the CA to the simulator keychain (`xcrun simctl keychain booted add-root-cert`), which URLSession and ASWebAuthenticationSession honour.
 2. **Address class**: the private-address refusal is skipped only when the name is on the list and the resolved address is the one configured at launch (for example `10.0.2.2` on the emulator, `127.0.0.1` on the simulator). This applies in the Dart client, the package fetcher, and the Android and iOS download engines (`add-search-and-downloads` 3.16, 3.17), which receive the list over their platform channel only in development builds.
 3. **Sign-in**: on Android, development builds always use the in-app web view (Custom Tabs would use Chrome's trust store); on iOS the system session is used unchanged.
 
-Name resolution is provided by the environment, never by the app: on a developer machine a small Node DNS responder (`tools/mock-store/dns/`, `make mock-store-dns`, no podman, no dependency; owner decision 2026-12-24 replaces dnsmasq) answers the development names with `10.0.2.2` and the emulator is started with `-dns-server`; CircleCI runs no emulator, so no CI job needs the responder; on the macOS executor `/etc/hosts` maps them to `127.0.0.1`. There is no development registry key; the reference plugin is installed by link (D10, mock-store spec).
+Name resolution is provided by the environment, never by the app: on a developer machine a small Node DNS responder (`tools/mock-store/dns/`, `make mock-store-dns`, no podman, no dependency; owner decision 2026-12-24 replaces dnsmasq) answers the development names with `10.0.2.2` and the emulator is started with `-dns-server`; for the iOS simulator the Mac's `/etc/hosts` maps them to `127.0.0.1` (lines the owner adds). There is no development registry key; the reference plugin is installed by link (D10, mock-store spec).
 
 - Alternatives: allow plain HTTP or loopback for plugins in debug builds (weakens the tested code path; rejected); a public DNS name that points to 127.0.0.1 (fails the private-address rule, which we keep tested; rejected); skipping the host's fetch in tests (loses the end-to-end proof; rejected); overriding DNS inside the app (cannot reach the system browser or URLSession; rejected).
 
@@ -101,13 +101,18 @@ Name resolution is provided by the environment, never by the app: on a developer
 - Sign-in uses `host.auth.callbackUrl` as the OAuth redirect; the mock store registers both flavour addresses. Details return the store's `sampleUrl` and the total `sizeBytes`; `acquire` reads `confirmationToken` from its third argument.
 - The plugin declares no confirmation setting: every credit spend shows the host's sheet (project decision). Money purchases are unsupported; the mock store accepts only `credit` and the plugin returns no prices.
 
-### D11. End-to-end CI
+### D11. What runs hosted and what runs locally
 
-The `reference-plugins` workflow in `.circleci/config.yml` (plain config, no orbs):
-1. SDK job: `npm ci`, unit tests, walkthrough runner, shared vectors.
-2. Plugins job: build, test and conformance for the three plugins with recorded fixtures, no network.
-3. Mock-store job (Linux container executor): `make mock-store-node`, wait for health, run the service's own contract tests (including every fault), the service log stored with `store_artifacts` on failure; no podman and no image build in CI (the podman image and kube file are checked locally).
-4. Android journeys, on a developer machine only (`make e2e-android`, local emulator, as in `add-plugin-runtime/7.2`; not part of the CircleCI pipeline because CircleCI runs no emulator): start the mock store and its dnsmasq container, start the emulator with that DNS server, launch an open-flavour development build with `GOLPO_DEV_HOSTS`, run the Gherkin journeys `features/plugin-mock-store/journey.feature` (install by link from the mock store, sign in, search, buy with a credit, download, decrypt, library, plays) and `features/plugin-librivox/journey.feature` (against the service's fixtures mode serving recorded LibriVox and archive responses and short audio, with `librivox.org` and `archive.org` mapped to it). The iOS simulator runs the same journeys on CircleCI's macOS executor with the mock store started as plain Node (`make mock-store-node`), `/etc/hosts` mapping the store names to 127.0.0.1 and the development CA added to the simulator keychain.
+Hosted, on every push to `main` (`.github/workflows/ci.yml`, jobs `docs`, `sdk` and `mock-store`; no secrets, no podman):
+1. SDK: `npm ci`, lint, types, the unit tests that mention no torrent or debrid provider, walkthrough and tutorial, package check.
+2. Mock store: `make mock-store-node`, its health check, the service's own contract tests (including every fault) and the conformance run of the reference plugin.
+
+Local only, because the LibriVox plugin carries debrid tests and no torrent or debrid test may run on a hosted service (owner decision of 2026-12-26):
+1. Build, test and conformance of the first-party plugins with recorded fixtures, inside `make check`.
+2. Android journeys: `make e2e-android` runs the journeys of bootstrap 7.21 on the connected tablet; the mock-store journeys (`features/plugin-mock-store/journey.feature`: install by link, sign in, search, buy with a credit, download, decrypt, library, plays) run on the local emulator with the mock store and its DNS responder on the Mac (task 6.4).
+3. iOS journeys: `make e2e-ios` runs the same list on an iOS simulator of the Mac, with the mock store as plain Node, `/etc/hosts` mapping the store names to 127.0.0.1 and the development CA in the simulator keychain (task 6.7).
+
+The LibriVox journey against the fixtures mode is not built (owner decision of 2026-12-24); the search, download and play journey of bootstrap 7.21 uses the bundled LibriVox plugin against a server inside the test.
 
 ### D12. Cross-change handoffs
 
@@ -118,7 +123,7 @@ Journeys need the search UI, download manager and host-side decryption from `add
 - Location and build: guides are hand-written Markdown in `docs/plugins/guides/`, readable on GitHub as plain text; `docs/plugins/README.md` is the index. A small Node static generator in `packages/plugin_sdk/src/docs/` (markdown-it, no framework, no client-side JavaScript required) builds HTML to `packages/plugin_sdk/docs-dist/`, which is packed into the SDK npm package so documentation works offline (`golpo-plugin docs`).
 - Single source of truth: `docs/plugins/reference/` (manifest, host API, entry points, errors, limits, permissions and trust levels) is generated, never hand-edited, from the manifest JSON schema, `types/host.d.ts`, `types/entry-points.d.ts` and `policy/limits.json` (TypeScript compiler API for the types). CI regenerates and fails on any diff. This replaces the weaker D3 name-mention check; D3's hand-authored types remain the source.
 - Tested samples: every fenced block carries a mark (`run`, `typecheck` or `illustrative`). A tool extracts `run` and `typecheck` blocks into a temporary project and compiles them against the SDK types and executes `run` blocks and shell commands on the harness with fixtures. Worked examples are complete plugins under `docs/plugins/examples/<capability>/` (own manifest, tests, fixtures) included into the page by path, so the page cannot diverge from the tested file; the texts and combined guides include `plugins/gutenberg` and `plugins/org.golpo.mockstore` sources by path instead of copying.
-- Coverage and lockstep: the coverage tool lists entry points, host members, manifest fields and error codes from the types and schema and searches the built pages; a lockstep check compares the pull request's changed paths (types, schema, `limits.json` versus `docs/plugins/`). Each guide front matter holds `targets: "1.0"`, compared with the SDK's target minor. Link checking covers internal anchors always and external links in a scheduled, non-blocking CircleCI pipeline so outside outages do not block pull requests.
+- Coverage and lockstep: the coverage tool lists entry points, host members, manifest fields and error codes from the types and schema and searches the built pages; a lockstep check compares the pull request's changed paths (types, schema, `limits.json` versus `docs/plugins/`). Each guide front matter holds `targets: "1.0"`, compared with the SDK's target minor. Link checking covers internal anchors always and external links only when asked for by hand, so an outside outage never blocks a change.
 - Style and accessibility: a lint (sentence length, passive voice heuristics, banned jargon list, glossary-first-use links) with a written style rule in `docs/plugins/STYLE.md`; accessibility is checked on the built HTML with axe-core through a headless browser in CI (headings, contrast in light and dark, alt text, 200% zoom and phone viewport).
 - Dependencies on other changes: the texts guide includes the Gutenberg plugin from `add-companion-texts` and so is scheduled after it; the guide structure is otherwise independent. Task 1.15 (walkthrough runner and the SDK's first docs check) is subsumed by group 7; group 7 extends rather than duplicates it.
 - Alternatives: a hosted documentation framework such as Docusaurus (heavy dependency tree, offline packaging is harder; rejected); hand-written reference pages (drift is silent; rejected); copying code into pages (rejected, included by path); blocking pull requests on external link health (rejected, flaky).
@@ -127,7 +132,7 @@ Journeys need the search UI, download manager and host-side decryption from `add
 
 - [Harness drifts from the app's sandbox] -> shared limits file, engine version and global-allowlist checks, shared vectors, and a CI check that builds the wasm from the app's shim sources.
 - [Dev host mapping becomes a hole in release builds] -> compile-time constant default false, a guardrail test that the release build's symbols and assets contain no development CA, no debug network security config and no host-mapping code, and a scenario ("Release build cannot reach it") that runs against a release-configured build.
-- [Recorded LibriVox and Open Library fixtures go stale as the services change] -> a scheduled non-blocking CircleCI pipeline re-records and diffs fixtures and opens an issue; release builds do not depend on it.
+- [Recorded LibriVox and Open Library fixtures go stale as the services change] -> `make record-fixtures` re-records them locally before a release and prints the differences; release builds do not depend on it.
 - [LibriVox/archive.org terms and load] -> caps per call, caching, no bulk crawling, a descriptive plugin name in logs only; the plugin never downloads media itself, the host does.
 - [Mock store scheme mistaken for real DRM support] -> explicit statements in README, `/about` and headers (spec), no format or protocol mimicry, and the plugin and docs describe it as a fixture.
 - [Reference plugin proves less than a real store would] -> keep the mock's behaviours (token rotation, 429, expiry, corruption) close to what real stores do and record gaps found as Open Questions.
@@ -141,5 +146,5 @@ New code, no data migration. Rollout order: SDK, then LibriVox and Open Library 
 
 ## Open Questions
 
-- Resolved by the owner (2026-12-09): first-party packages are signed by a manual owner-triggered CircleCI pipeline; Wi-Fi-only is a host setting, not a plugin one.
+- Resolved by the owner (2026-12-09): first-party packages are signed only by the owner (since 2026-12-26 on the owner's machine, not on a hosted service); Wi-Fi-only is a host setting, not a plugin one.
 - Whether the SDK is published to the public npm registry or distributed from the repository for the first release.

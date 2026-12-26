@@ -14,7 +14,7 @@ Each release SHALL attach signed release APKs of the open flavour to a GitHub Re
 - **THEN** its APK assets can be downloaded without signing in to GitHub
 
 #### Scenario: No binaries in the code repository
-- **WHEN** the release workflow completes
+- **WHEN** the release run completes
 - **THEN** no APK is attached to any release of the private code repository
 
 ### Requirement: Universal and per-ABI APKs
@@ -44,7 +44,7 @@ Assets SHALL be named `golpo-open-<version>-<abi>.apk` where `<abi>` is `univers
 - **THEN** the release check fails and nothing is published
 
 ### Requirement: Signing key custody
-The release signing key SHALL be generated and held by the product owner. It MUST NOT be stored in the code repository, the releases repository, container images or pipeline logs, and SHALL be available to the signing step only in the publish run the owner starts. A written backup procedure SHALL exist.
+The release signing key SHALL be generated and held by the product owner. It MUST NOT be stored in the code repository, the releases repository, container images, a hosted CI service or release logs, and SHALL be available to the signing step only in the publish run the owner starts. A written backup procedure SHALL exist.
 
 #### Scenario: Secret scan of repositories
 - **WHEN** the secret scanner runs over both repositories
@@ -55,7 +55,7 @@ The release signing key SHALL be generated and held by the product owner. It MUS
 - **THEN** the log shows no key material or password and shows only the certificate fingerprint
 
 #### Scenario: Signing outside the publish run
-- **WHEN** a pipeline or job other than the owner-triggered publish run executes
+- **WHEN** a command or job other than the publish run the owner starts executes
 - **THEN** the signing step cannot read the key
 
 ### Requirement: Stable signing certificate
@@ -167,12 +167,12 @@ The open flavour SHALL install and run its core features (library, playback, dow
 - **THEN** the "Play on" picker lists the other outputs and shows no Cast entries or error dialog
 
 #### Scenario: Declared dependencies
-- **WHEN** CI inspects the open APK's declared libraries
+- **WHEN** the release check inspects the open APK's declared libraries
 - **THEN** every Play services dependency is optional and listed with the feature that needs it
 
 ### Requirement: Minimum platform
 The open APK SHALL support Android 8 (API 26) and later, the same as the store flavour.
 
 #### Scenario: Minimum SDK check
-- **WHEN** CI reads the APK manifest
+- **WHEN** the release check reads the APK manifest
 - **THEN** the minimum SDK is 26

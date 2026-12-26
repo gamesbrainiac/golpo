@@ -45,7 +45,7 @@ npm --prefix tools/mock-store run typecheck
 rules (https, allowlist, port 443 in its URLs), and the harness connects `mock-store.golpo.test` to `127.0.0.1:8443`
 itself, trusting the development CA (public certificate only), with no `/etc/hosts` entry and no root. It refuses a
 mapping to anything but a loopback address. The run signs in as the seeded `reader` and spends one credit, so run it
-against a fresh store (the script starts one). CI: the `plugin-mock-store` job.
+against a fresh store (the script starts one). CI: the `mock-store` job.
 
 ## Plain Node (`make mock-store-node`)
 

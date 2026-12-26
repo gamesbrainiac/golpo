@@ -117,13 +117,9 @@ Details SHALL state that the recording is in the public domain and read by volun
 - **WHEN** details are returned for a recording
 - **THEN** the description ends with a line naming the readers, the public-domain notice and the LibriVox page link
 
-### Requirement: Recorded-fixture test coverage and journey
-The plugin SHALL ship recorded HTTP fixtures covering search, empty search, details, archive metadata, 429, 500 and malformed responses, and its tests SHALL run in CI without network access. The end-to-end journey (search, details, download descriptor, download, appears in library, plays) SHALL run against these fixtures.
+### Requirement: Recorded-fixture test coverage
+The plugin SHALL ship recorded HTTP fixtures covering search, empty search, details, archive metadata, 429, 500 and malformed responses, and its tests SHALL run in the local gate without network access, never on a hosted service (they include debrid tests).
 
 #### Scenario: Tests run offline
 - **WHEN** the plugin tests run on a machine without network
 - **THEN** all pass using fixtures only
-
-#### Scenario: LibriVox journey
-- **WHEN** the end-to-end job searches "dracula", opens a result, downloads it and opens it from the library
-- **THEN** the book is listed with its chapters and playback starts, with the audio served from the fixture server

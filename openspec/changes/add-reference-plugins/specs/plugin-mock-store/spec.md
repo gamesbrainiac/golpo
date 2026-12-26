@@ -199,7 +199,7 @@ The manifest SHALL declare settings `marketplace` (enum `us`, `uk`, `de`, defaul
 - **THEN** each setting row has a label and current value, controls are at least 44 pt, and the screen scales to 200% text
 
 ### Requirement: Full journey against the mock store
-A CI job SHALL start the mock store as plain Node (CI runs no podman) and run the full journey on the iOS simulator: install by link, accept the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and play. The Android emulator run is local only (`make e2e-android`) and is not in the CircleCI pipeline. The fault scenarios SHALL run on both targets.
+The end-to-end run on the developer machine SHALL start the mock store as plain Node and run the full journey on an iOS simulator (`make e2e-ios`) and on Android (`make e2e-android`): install by link, accept the unverified warnings, sign in, search, buy with a credit, download, decrypt, library and play. It SHALL NOT run on a hosted service. The fault scenarios SHALL run on both targets.
 
 #### Scenario: Happy path
 - **WHEN** the job runs the journey with the seeded user
@@ -213,6 +213,6 @@ A CI job SHALL start the mock store as plain Node (CI runs no podman) and run th
 - **WHEN** the seeded user with no credits taps Get on a credit title
 - **THEN** the app offers an explanation and no title is added
 
-#### Scenario: Journey stops on a CI failure
+#### Scenario: Journey stops when the store is unhealthy
 - **WHEN** the mock store fails its health check
 - **THEN** the job fails with the service log attached and does not run the journey

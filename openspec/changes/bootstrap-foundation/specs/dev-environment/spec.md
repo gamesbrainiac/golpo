@@ -60,7 +60,7 @@ The repository SHALL document and script the iOS simulator build for a macOS hos
 - **THEN** it exits non-zero with a message that iOS builds need macOS
 
 ### Requirement: Onboarding documentation
-The repository SHALL contain a README that takes a new contributor from clone to a passing `make check` and a running app, and the documented commands SHALL be the same ones CI runs.
+The repository SHALL contain a README that takes a new contributor from clone to a passing `make check` and a running app, and the documented commands SHALL be the same ones the gates run.
 
 #### Scenario: Following the README
 - **WHEN** a contributor runs the README's setup commands in order on a supported host

@@ -4,5 +4,5 @@ Feature: Minimum platform
 
   @wip @OPN-214
   Scenario: Minimum SDK check
-    When CI reads the APK manifest
+    When the release check reads the APK manifest
     Then the minimum SDK is 26

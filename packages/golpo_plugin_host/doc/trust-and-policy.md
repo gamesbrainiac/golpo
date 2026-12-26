@@ -46,12 +46,8 @@ the first-party plugin key offline").
   development key.
 - No production key exists in the repository and none may be committed. Not
   in a file, not in an example, not in a log, not in a CI configuration file.
-- The private key lives in two places only: the owner's offline backup, and the
-  CircleCI context `golpo-first-party-key` (section 4).
-
-Other CircleCI contexts exist for other jobs. Only the owner creates and
-restricts them: `golpo-github-read`, `golpo-github-issues`, `golpo-release` and
-`golpo-first-party-key`. This page is only about the last one.
+- The private key is with the owner only: the copy the owner signs with and an
+  offline backup. No hosted service holds it (section 4).
 
 ## 3. Release builds refuse the placeholder key
 
@@ -72,40 +68,31 @@ the placeholder key, and their index marks each entry `"placeholder": true`
 (`tools/bundle-plugins.sh`). A product build never lists them. This is why only
 debug builds have working plugins at the moment.
 
-## 4. The signing pipeline (owner-triggered, manual)
+## 4. Signing (by the owner, on the owner's machine)
 
-First-party packages are signed only in a manual pipeline on CircleCI that the
-owner starts (design D9; add-reference-plugins design D6). All CI for this
-project is on CircleCI (owner decision of 2026-12-23).
+First-party packages are signed only by the owner, on their own machine (owner
+decisions of 2026-12-26; design D9; add-reference-plugins design D5). No hosted
+service signs, and none stores the key.
 
 How it is meant to work:
 
-1. The owner creates the CircleCI context `golpo-first-party-key` and restricts
-   it to the owner. The private key is stored in that context and nowhere else
-   on CircleCI. An agent never creates or reads the context.
-2. The context is attached only to the signing job of a `sign-first-party`
-   workflow in `.circleci/config.yml`.
-3. That workflow runs only when the owner triggers a pipeline with the
-   parameter `sign_first_party`. It first checks who triggered it (a
-   `verify-actor` job) and then waits behind an approval job.
-4. The job builds, packs and signs the first-party plugins with the key from the
-   context and commits nothing else.
+1. The owner runs `make sign-first-party KEY=<file>` with the key file.
+2. The target builds, packs and signs the first-party plugins. It never prints,
+   copies or stores the key, and it commits nothing.
+3. The signed packages go into the release the owner publishes.
 
-**Not done yet.** `.circleci/config.yml` has no signing job and no context
-today; it states that it holds no secrets and no contexts. The context, the
-workflow and the key do not exist. No agent adds them. The owner sets them up
-(add-reference-plugins task 2.11).
+**Not done yet.** Neither the target nor the key exists (add-reference-plugins
+task 2.11 adds the target; an agent tests it only with the TEST ONLY key).
 
-Residual risk, stated plainly: anyone who can push a change to
-`.circleci/config.yml` that attaches the context could try to read the key
-unless the context restriction stops them. What CircleCI can enforce depends on
-the owner's plan. Keep the restriction on and review every change to that file.
+Residual risk, stated plainly: whoever controls the owner's machine while the
+key file is readable could copy it. Keep the file encrypted or on a medium that
+is connected only for signing, and review every change to the signing script.
 
 Releases ship SHA-256 checksums and signatures only. There is no hosted
 attestation service (owner decision of 2026-12-23); release provenance is a
 signed file (`provenance.json` with `provenance.json.sig`) written by the
-release pipeline and signed with the owner-held release key from the context
-`golpo-release` (add-open-distribution design D5). That is a different key from
+publish run and signed with the owner-held release key
+(add-open-distribution design D5). That is a different key from
 the first-party plugin key.
 
 ## 5. Before the first release: what the owner must do
@@ -114,13 +101,12 @@ the first-party plugin key.
 
 1. Generate the production Ed25519 key pair offline. Make an offline encrypted
    backup of the private key.
-2. Create the CircleCI context `golpo-first-party-key`, restrict it to yourself,
-   and store the private key in it. Set up the `sign-first-party` workflow as
-   in section 4.
+2. Decide where the key you sign with is kept (section 4). It must not be a
+   hosted service or this repository.
 3. Put the public key id (`ed25519:` followed by the unpadded base64url of the
    32-byte public key) into `assets/trust/first_party_keys.json`, in place of
    the placeholder.
-4. Run the manual pipeline so that the bundled plugins in `app/assets/plugins/`
+4. Run `make sign-first-party` (section 4) so that the bundled plugins in `app/assets/plugins/`
    are re-signed with the production key (the entries then lose the
    `"placeholder": true` flag).
 5. Re-sign `assets/trust/revoked.json` with the production key (section 6). A
@@ -176,9 +162,8 @@ release shipping a new key and a revocation list entry").
 
 Steps for the owner:
 
-1. Generate the new key pair offline and back it up. Replace the private key in
-   the context `golpo-first-party-key` (or add it beside the old one while
-   both are needed).
+1. Generate the new key pair offline and back it up. Keep it where
+   the old one is kept, off every hosted service; both are needed until step 4.
 2. Release an app that lists both the old and the new key in
    `first_party_keys.json`, with first-party plugins signed by the new key and
    a revocation list signed by the new key.
