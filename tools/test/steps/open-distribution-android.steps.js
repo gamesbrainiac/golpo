@@ -1,6 +1,9 @@
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
+import { readdirSync } from 'node:fs';
 import { Given } from '@cucumber/cucumber';
+import { readApkFacts, SHIPPED_ABIS } from '../../release/android-open-check.mjs';
+import { createCommandFixture, runCommand } from '../../release/test/android-open-fixture.mjs';
 
 // Real steps (OPN-202): the version numbering scenarios drive tools/release/version.mjs.
 const versionTool = join(import.meta.dirname, '..', '..', 'release', 'version.mjs');
@@ -27,8 +30,6 @@ stub("a reader follows the guide on a fresh device", "^a reader follows the guid
 stub("the guide names the setting to allow installs from the chosen app and how to revoke it afterwards", "^the guide names the setting to allow installs from the chosen app and how to revoke it afterwards$");
 stub("the documented checksum commands are run", "^the documented checksum commands are run$");
 stub("they succeed for a published release", "^they succeed for a published release$");
-stub("the release check reads the APK manifest", "^the release check reads the APK manifest$");
-stub("the minimum SDK is 26", "^the minimum SDK is 26$");
 stub("the open app starts on a device without Google Play services", "^the open app starts on a device without Google Play services$");
 stub("it launches without errors and playback and downloads work", "^it launches without errors and playback and downloads work$");
 stub("a release is published", "^a release is published$");
@@ -53,10 +54,6 @@ stub("the universal APK is named `golpo-open-1.4.0-universal.apk`", "^the univer
 stub("a user runs a checksum check of the downloaded APK against `SHA256SUMS`", "^a user runs a checksum check of the downloaded APK against `SHA256SUMS`$");
 stub("it matches", "^it matches$");
 stub("an asset is attached that `SHA256SUMS` does not list", "^an asset is attached that `SHA256SUMS` does not list$");
-stub("the release assets are listed", "^the release assets are listed$");
-stub("exactly one universal and three per-ABI APKs are present", "^exactly one universal and three per-ABI APKs are present$");
-stub("the release check reads the APKs and one differs in version code", "^the release check reads the APKs and one differs in version code$");
-stub("the release is not published", "^the release is not published$");
 stub("tag `v1.5.0-rc.1` is released", "^tag `v1\\.5\\.0-rc\\.1` is released$");
 stub("the GitHub Release is marked as a pre-release and the in-app update check ignores it", "^the GitHub Release is marked as a pre-release and the in-app update check ignores it$");
 
@@ -82,4 +79,55 @@ Given(/^a tag would produce a version code not greater than the highest ever rel
 Given(/^the release fails before building$/, function () {
   this.assertExitCode(1);
   this.assertOutputContains('not greater than the highest released code 1040099');
+});
+
+// Real steps (OPN-203): `make release-android-open` against stand-in builds in a fixture (a fake flutter that writes stand-in
+// APKs, a fake Android SDK); no real build runs inside the gate.
+const placeholders = (world) => readdirSync(world.release.out).filter((n) => n.endsWith('.apk')).sort();
+const releaseRun = (world, env = {}) => {
+  world.release = createCommandFixture();
+  world.repoDir = world.release.base; // removed after the scenario
+  world.result = runCommand(world.release, ['v0.0.1-rc.1'], env);
+  return world.result;
+};
+
+Given(/^the release assets are listed$/, function () {
+  const r = releaseRun(this);
+  assert.equal(r.code, 0, r.out);
+  this.assets = placeholders(this);
+});
+
+Given(/^exactly one universal and three per-ABI APKs are present$/, function () {
+  assert.equal(this.assets.length, 4, this.assets.join('\n'));
+  assert.equal(this.assets.filter((n) => n.endsWith('-universal.apk')).length, 1);
+  for (const abi of SHIPPED_ABIS) assert.equal(this.assets.filter((n) => n.endsWith(`-${abi}.apk`)).length, 1, abi);
+});
+
+Given(/^the release check reads the APKs and one differs in version code$/, function () {
+  releaseRun(this, { FAKE_FAULT_ON: 'android-x64', FAKE_FAULT: JSON.stringify({ code: 999 }) });
+});
+
+Given(/^the release is not published$/, function () {
+  assert.notEqual(this.result.code, 0, this.result.out);
+  assert.match(this.result.out, /the APKs disagree on versionCode/);
+  assert.deepEqual(placeholders(this), [], 'no APK is left to publish');
+});
+
+Given(/^the release check reads the APK manifest$/, function () {
+  const r = releaseRun(this);
+  assert.equal(r.code, 0, r.out);
+  this.facts = placeholders(this).map((n) => readApkFacts(join(this.release.out, n), { env: { ...process.env, ANDROID_HOME: this.release.sdk, ANDROID_SDK_ROOT: '' } }));
+});
+
+Given(/^the minimum SDK is 26$/, function () {
+  assert.equal(this.facts.length, 4);
+  for (const f of this.facts) assert.equal(f.minSdk, '26', f.file);
+  // and the command refuses a build whose minimum SDK is anything else
+  this.release.cleanup();
+  const bad = createCommandFixture();
+  this.release = bad;
+  this.repoDir = bad.base;
+  const r = runCommand(bad, ['v0.0.1-rc.1'], { FAKE_FAULT_ON: 'android-arm', FAKE_FAULT: JSON.stringify({ minSdk: 24 }) });
+  assert.notEqual(r.code, 0);
+  assert.match(r.out, /minimum SDK is 24; it should be 26/);
 });
