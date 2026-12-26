@@ -2,12 +2,12 @@ import ActivityKit
 import UIKit
 
 /// Starts, updates and ends the one download Live Activity
-/// (add-search-and-downloads task 3.28). Nothing calls it in a release build
-/// yet: task 3.32 adds the `golpo/live_activity` channel, which reads the
-/// state with `DownloadActivityState(channel:)` and calls `start`, `update`
-/// and `end`, and decides when (the "Download progress" switch, 1% steps, the
-/// return to the app). No push token is ever requested, so nothing here needs
-/// an entitlement.
+/// (add-search-and-downloads task 3.28). The `golpo/live_activity` channel
+/// (`LiveActivityChannel.swift`, task 3.32) reads the state with
+/// `DownloadActivityState(channel:)` and calls `start`, `update` and `end`;
+/// Dart decides when (the "Download progress" switch, 1% steps, the return
+/// to the app). No push token is ever requested, so nothing here needs an
+/// entitlement.
 ///
 /// Every failure is only logged: the activity is a convenience and a download
 /// never waits for it.
@@ -25,6 +25,11 @@ final class DownloadActivityController {
   /// Updates run one after the other, so an old one never overtakes a new one.
   private var tail: Task<Void, Never>?
   private var ended = Set<String>()
+  /// Activities whose state changes are watched (to tell a swipe from the
+  /// system's own end).
+  private var watched = Set<String>()
+  /// The user swiped the activity away and none was started since.
+  private var swipedAway = false
 
   var availability: LiveActivityAvailability {
     .decide(
@@ -47,16 +52,19 @@ final class DownloadActivityController {
       TransferLog.i("live activity: not started: the extension is not in the app")
       return false
     }
-    if update(state) { return true }
+    if update(state) == .updated { return true }
     do {
       let attributes = DownloadActivityAttributes()
+      let activity: DownloadActivity
       if #available(iOS 16.2, *) {
-        _ = try DownloadActivity.request(
+        activity = try DownloadActivity.request(
           attributes: attributes, content: Self.content(state), pushType: nil)
       } else {
-        _ = try DownloadActivity.request(
+        activity = try DownloadActivity.request(
           attributes: attributes, contentState: state, pushType: nil)
       }
+      swipedAway = false
+      watch(activity)
       return true
     } catch {
       TransferLog.i("live activity: not started: \(TransferLog.describe(error))")
@@ -64,12 +72,14 @@ final class DownloadActivityController {
     }
   }
 
-  /// Changes the running activity. False when there is none: never started,
-  /// ended by the system at its time limit, or swiped away by the user.
+  /// Changes the running activity. `gone` when there is none (never started,
+  /// or ended by the system at its time limit or update budget) and
+  /// `dismissed` when the user swiped it away.
   @discardableResult
-  func update(_ state: DownloadActivityState) -> Bool {
+  func update(_ state: DownloadActivityState) -> LiveActivityUpdateResult {
     let running = self.running
-    if running.isEmpty { return false }
+    if running.isEmpty { return swipedAway ? .dismissed : .gone }
+    running.forEach(watch)
     enqueue {
       for activity in running {
         if #available(iOS 16.2, *) {
@@ -79,12 +89,13 @@ final class DownloadActivityController {
         }
       }
     }
-    return true
+    return .updated
   }
 
   /// Ends the activity: at once, or after showing `last` for a few seconds.
   func end(_ last: DownloadActivityState? = nil) {
     let running = self.running
+    swipedAway = false
     ended.formUnion(running.map { $0.id })
     let dismissal: ActivityUIDismissalPolicy =
       last == nil ? .immediate : .after(Date().addingTimeInterval(Self.lingerAfterEnd))
@@ -96,6 +107,25 @@ final class DownloadActivityController {
           await activity.end(using: last, dismissalPolicy: dismissal)
         }
       }
+    }
+  }
+
+  /// Notes when the user dismisses an activity the app did not end. An
+  /// activity the system ended first (its time limit) reports `ended` before
+  /// `dismissed`: that is not a swipe.
+  private func watch(_ activity: DownloadActivity) {
+    if !watched.insert(activity.id).inserted { return }
+    Task { @MainActor in
+      var endedBySystem = false
+      for await state in activity.activityStateUpdates {
+        if state == .ended { endedBySystem = true }
+        if state == .dismissed {
+          if !ended.contains(activity.id) && !endedBySystem { swipedAway = true }
+          watched.remove(activity.id)
+          return
+        }
+      }
+      watched.remove(activity.id)
     }
   }
 

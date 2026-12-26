@@ -35,6 +35,8 @@
 		D1A328000000000000000023 /* DownloadActivityText.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000003 /* DownloadActivityText.swift */; };
 		D1A328000000000000000024 /* GolpoDownloadsActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000004 /* GolpoDownloadsActivity.swift */; };
 		D1A328000000000000000035 /* LiveActivityAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000005 /* LiveActivityAvailability.swift */; };
+		D1A328000000000000000055 /* LiveActivityCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000053 /* LiveActivityCall.swift */; };
+		D1A328000000000000000056 /* LiveActivityChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000054 /* LiveActivityChannel.swift */; };
 		D1A328000000000000000036 /* DownloadActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000006 /* DownloadActivityController.swift */; };
 		D1A328000000000000000027 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000007 /* Assets.xcassets */; };
 		D1A328000000000000000039 /* GolpoDownloadsActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000009 /* GolpoDownloadsActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -116,6 +118,8 @@
 		D1A328000000000000000003 /* DownloadActivityText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityText.swift; sourceTree = "<group>"; };
 		D1A328000000000000000004 /* GolpoDownloadsActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GolpoDownloadsActivity.swift; sourceTree = "<group>"; };
 		D1A328000000000000000005 /* LiveActivityAvailability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityAvailability.swift; sourceTree = "<group>"; };
+		D1A328000000000000000053 /* LiveActivityCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityCall.swift; sourceTree = "<group>"; };
+		D1A328000000000000000054 /* LiveActivityChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityChannel.swift; sourceTree = "<group>"; };
 		D1A328000000000000000006 /* DownloadActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityController.swift; sourceTree = "<group>"; };
 		D1A328000000000000000007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D1A328000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -208,6 +212,8 @@
 				D0E52652CB20AA1EA765733B /* TransferSelfTest.swift */,
 				D0CA06E853C992123B787607 /* TransferSpec.swift */,
 				D1A328000000000000000005 /* LiveActivityAvailability.swift */,
+				D1A328000000000000000053 /* LiveActivityCall.swift */,
+				D1A328000000000000000054 /* LiveActivityChannel.swift */,
 				D1A328000000000000000006 /* DownloadActivityController.swift */,
 			);
 			path = Downloads;
@@ -435,6 +441,8 @@
 				D1A328000000000000000031 /* DownloadActivityState.swift in Sources */,
 				D1A328000000000000000032 /* DownloadActivityAttributes.swift in Sources */,
 				D1A328000000000000000035 /* LiveActivityAvailability.swift in Sources */,
+				D1A328000000000000000055 /* LiveActivityCall.swift in Sources */,
+				D1A328000000000000000056 /* LiveActivityChannel.swift in Sources */,
 				D1A328000000000000000036 /* DownloadActivityController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

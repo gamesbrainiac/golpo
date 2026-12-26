@@ -129,5 +129,6 @@ class NotificationsSettingsController
       downloadNotificationSettingsProvider.future,
     );
     await settings.setOn(type, on: on);
+    ref.read(downloadNotificationSwitchEpochProvider.notifier).changed();
   }
 }
