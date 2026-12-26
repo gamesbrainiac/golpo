@@ -134,7 +134,7 @@ export function createCommandFixture() {
     'tools/release/build-android-open.sh', 'tools/release/android-open-check.mjs', 'tools/release/build-record.mjs', 'tools/release/version.mjs',
     'tools/lib/toolchain.sh', 'tools/lib/flavour.sh', 'tools/android/env.sh', 'tools/build-check/verify.mjs',
     'tools/brand/default-icons.mjs', 'tools/guardrails/no-dev-trust.mjs',
-    'tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt',
+    'tools/audit/zip.mjs', 'tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt',
   ]) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
     cpSync(join(REAL_ROOT, f), join(root, f));

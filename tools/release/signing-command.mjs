@@ -6,13 +6,15 @@
 //   an argument or an environment variable, it lives in one Buffer, and that is overwritten on every way out;
 // - the key file is a private file of this user, outside every git working tree, and not marked TEST ONLY;
 // - after a failure or a signal the command cleans up before it ends, and an unexpected error is named by its code only.
-import { existsSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const MAX_SECRET = 1024;
 const PROMPT_ATTEMPTS = 3;
+/** A new passphrase shorter than this is a slip: the guide asks for six words. */
+const MIN_NEW_SECRET = 16;
 
 /** A refusal or a failure with a text that is safe to print. */
 export class SignError extends Error {
@@ -59,6 +61,8 @@ export const path = (text) => resolve(text.startsWith('~/') ? join(homedir(), te
 /** Is `file` (relative to `root`) in the git index of `root`? */
 export const isTracked = (root, file) => spawnSync('git', ['-C', root, 'ls-files', '--error-unmatch', file], { stdio: 'ignore' }).status === 0;
 
+const insideWorkTree = (dir) => spawnSync('git', ['-C', dir, 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).stdout.trim() === 'true';
+
 /** The file that holds a key: of this user, private, not marked TEST ONLY, outside every git working tree. Its real path. */
 export function checkSecretFile(file, what) {
   if (!existsSync(file) || !statSync(file).isFile()) refuse(`the ${what} ${file} is not a file`);
@@ -67,10 +71,21 @@ export function checkSecretFile(file, what) {
   if (uid !== process.getuid()) refuse(`the ${what} belongs to another user`);
   if (mode & 0o077) refuse(`the ${what} can be read by others (mode ${(mode & 0o777).toString(8)}): chmod 600 it`);
   if (/test[ _.-]*only/i.test(basename(real))) refuse(`the ${what} is marked TEST ONLY; a release is never signed with it`);
-  if (spawnSync('git', ['-C', dirname(real), 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).stdout.trim() === 'true') {
-    refuse(`the ${what} lies inside a git working tree: keep it outside every repository`);
-  }
+  if (insideWorkTree(dirname(real))) refuse(`the ${what} lies inside a git working tree: keep it outside every repository`);
   return real;
+}
+
+/** Where a new key file may be made: a name that is free, in a private folder of this user outside every git working tree. */
+export function checkNewSecretFile(file, what) {
+  const dir = dirname(file);
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) refuse(`the folder ${dir} for the ${what} does not exist`);
+  if (lstatSync(file, { throwIfNoEntry: false })) refuse(`${file} exists already: a key file is never overwritten`);
+  const real = realpathSync(dir);
+  const { mode, uid } = statSync(real);
+  if (uid !== process.getuid()) refuse(`the folder ${dir} for the ${what} belongs to another user`);
+  if (mode & 0o077) refuse(`the folder ${dir} for the ${what} is open to others (mode ${(mode & 0o777).toString(8)}): chmod 700 it`);
+  if (insideWorkTree(real)) refuse(`the folder ${dir} lies inside a git working tree: keep the ${what} outside every repository`);
+  return join(real, basename(file));
 }
 
 /** The secret comes from a terminal or, when asked for, from a pipe; never the other way round. */
@@ -83,11 +98,11 @@ export function checkSecretSource(fromStdin, secret) {
 // ---------------------------------------------------------------------------------------------- the secret
 
 /**
- * Reads one line of bytes into a fresh buffer that ends with a newline. With a `prompt` the input is a terminal: it goes
- * into raw mode (keys, no echo) BEFORE the prompt appears, so that not even the first key is shown.
+ * Reads one line of bytes into a fresh buffer that ends with a newline. With `raw` the input is a terminal: it goes into
+ * raw mode (keys, no echo) BEFORE the prompt appears, so that not even the first key is shown. `prompt` is written to
+ * `output`. `more`: another line is read after this one, so what a pipe already delivered of it is kept.
  */
-function readSecret(input, { prompt, secret: word }) {
-  const raw = prompt !== undefined;
+function readSecret(input, { raw, prompt, output = process.stdout, secret: word, nothing = 'nothing was signed', more = false }) {
   return new Promise((resolvePromise, reject) => {
     const typed = Buffer.alloc(MAX_SECRET);
     let length = 0;
@@ -96,7 +111,7 @@ function readSecret(input, { prompt, secret: word }) {
       input.off('end', onEnd);
       if (raw) {
         input.setRawMode(false);
-        process.stdout.write('\n');
+        output.write('\n');
       }
       input.pause();
       input.unref?.();
@@ -112,15 +127,17 @@ function readSecret(input, { prompt, secret: word }) {
       resolvePromise(secret);
     };
     const onData = (chunk) => {
-      for (const byte of chunk) {
+      for (const [i, byte] of chunk.entries()) {
         if (byte === 0x0a || byte === 0x0d) {
+          const rest = more && !raw && Buffer.from(chunk.subarray(i + 1));
           chunk.fill(0);
           finish(length === 0 ? new SignError(`no ${word} was given`) : null);
+          if (rest?.length) input.unshift(rest); // after finish: while this function listens, it would get it back at once
           return;
         }
         if (raw && (byte === 0x03 || byte === 0x04)) {
           chunk.fill(0);
-          finish(new SignError(`stopped at the ${word}; nothing was signed`, 130));
+          finish(new SignError(`stopped at the ${word}; ${nothing}`, 130));
           return;
         }
         if (raw && (byte === 0x7f || byte === 0x08)) {
@@ -138,10 +155,8 @@ function readSecret(input, { prompt, secret: word }) {
     const onEnd = () => finish(length === 0 ? new SignError(`no ${word} was given`) : null);
     input.on('data', onData);
     input.on('end', onEnd);
-    if (raw) {
-      input.setRawMode(true);
-      process.stdout.write(prompt);
-    }
+    if (raw) input.setRawMode(true);
+    if (prompt) output.write(raw ? prompt : `${prompt}\n`);
     input.ref?.();
     input.resume();
   });
@@ -149,16 +164,39 @@ function readSecret(input, { prompt, secret: word }) {
 
 /**
  * Asks for the secret and hands it (a newline at its end) to `open`, which returns null when it is wrong: on a terminal
- * three attempts, from standard input one. Returns what `open` returned; the secret stays in `state.secret`.
+ * three attempts, from standard input one. Returns what `open` returned; the secret stays in `state.secret`. The prompt
+ * goes to `output`; one that comes with an `output` of its own is written for a calling script as well.
  */
-export async function withSecret(state, { fromStdin, secret, prompt, wrong, say }, open) {
+export async function withSecret(state, { fromStdin, secret, prompt, wrong, say, output }, open) {
   for (let attempt = 1; ; attempt++) {
-    state.secret = await readSecret(process.stdin, { secret, ...(fromStdin ? {} : { prompt }) });
+    state.secret = await readSecret(process.stdin, { raw: !fromStdin, secret, output, prompt: fromStdin && !output ? undefined : prompt });
     const opened = await open(state.secret);
     if (opened) return opened;
     state.secret.fill(0);
     if (fromStdin || attempt === PROMPT_ATTEMPTS) refuse(wrong);
     say(`the ${secret} is wrong, once more`);
+  }
+}
+
+/**
+ * Asks for a NEW secret, twice, and leaves it (a newline at its end) in `state.secret`. On a terminal three attempts to
+ * type the same twice; from standard input, where the two are two lines, one.
+ */
+export async function askNewSecret(state, { fromStdin, secret, prompt, again, nothing, output, say }) {
+  for (let attempt = 1; ; attempt++) {
+    const ask = (text, more) => readSecret(process.stdin, { raw: !fromStdin, secret, prompt: text, nothing, output, more });
+    state.secret = await ask(prompt, true);
+    const short = state.secret.length - 1 < MIN_NEW_SECRET;
+    if (!short) {
+      state.repeated = await ask(again, false);
+      const same = state.repeated.equals(state.secret);
+      state.repeated.fill(0);
+      if (same) return;
+    }
+    state.secret.fill(0);
+    const problem = short ? `the ${secret} is shorter than ${MIN_NEW_SECRET} characters` : `the two ${secret}s are different`;
+    if (fromStdin || attempt === PROMPT_ATTEMPTS) refuse(`${problem}; ${nothing}`);
+    say(`${problem}, once more from the start`);
   }
 }
 
@@ -177,6 +215,7 @@ export const signalPoint = async () => {
 export async function runSigningCommand({ name, nothingLeft, state, started, cleanup, run }) {
   const cleanUp = () => {
     state.secret?.fill(0);
+    state.repeated?.fill(0);
     cleanup();
   };
   process.on('exit', cleanUp);

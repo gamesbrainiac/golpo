@@ -9,8 +9,13 @@
 //     --passphrase-stdin  the passphrase is the first line of standard input (for the tests and a calling script);
 //                         without it the command asks on the terminal and shows nothing while typing
 //   sign-release.sh public-key --key FILE [--passphrase-stdin]
-//     prints the line for tools/release/golpo-release.pub (once, when the key is new) and signs nothing
-//   Exit 0 signed and checked, 1 refused or failed (no signature is left), 2 usage, 128+n stopped by signal n.
+//     prints the line for tools/release/golpo-release.pub and signs nothing. The line is all that goes to standard output,
+//     so it can be sent into that file or compared with it; the question and the messages go to standard error
+//   sign-release.sh new-key --key FILE --name NAME [--passphrase-stdin]
+//     makes the key (once): asks for a new passphrase twice (from standard input: two lines), writes FILE encrypted and
+//     readable by the owner only, opens it again as a check and names its public half. FILE must not exist; its folder
+//     must be private and outside every git working tree. NAME is a remark in the file; a key named TEST ONLY never signs
+//   Exit 0 signed and checked, 1 refused or failed (no signature and no new key file is left), 2 usage, 128+n stopped by signal n.
 //
 // HOW THE KEY AND THE PASSPHRASE TRAVEL
 // - The passphrase goes from the terminal into one buffer of this process and no further: no other program is started
@@ -19,6 +24,7 @@
 //   anywhere and is gone when the process ends, right after the two signatures.
 // - Printed about the key: its public half and that half's fingerprint, nothing else.
 // - There is no temporary file at all: the two signature files are the only thing written, after both were checked.
+// - A new key is made and encrypted in memory, and only its encrypted form is written (release-key.mjs).
 //
 // ORDER: everything that can be refused without the passphrase is refused before it is asked for.
 import { createPrivateKey } from 'node:crypto';
@@ -29,16 +35,22 @@ import { checkAndroidOpen } from './android-open-check.mjs';
 import { ABIS, assetName } from './assets.mjs';
 import { sourceState } from './build-record.mjs';
 import { checkContents, sourceProblems } from './provenance.mjs';
+import { writeNewKey } from './release-key.mjs';
 import { PUBLIC_KEY_FILE, SIGNED_FILES, keyFingerprint, publicKeyLine, rawPublicKey, readPublishedKey, signFile, signatureName, signatureProblem } from './release-signature.mjs';
-import { checkSecretFile, checkSecretSource, isTracked, parseCommandLine, path, refuse, runSigningCommand, signalPoint, withSecret } from './signing-command.mjs';
+import { askNewSecret, checkNewSecretFile, checkSecretFile, checkSecretSource, isTracked, parseCommandLine, path, refuse, runSigningCommand, signalPoint, withSecret } from './signing-command.mjs';
 import { VersionError, computeVersion } from './version.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MAX_KEY_FILE = 4096;
 const PUBLIC_KEY_COMMAND = 'public-key';
-const USAGE = `usage: sign-release.sh <tag> --dir DIR --key FILE [--passphrase-stdin]\n       sign-release.sh ${PUBLIC_KEY_COMMAND} --key FILE [--passphrase-stdin]`;
+const NEW_KEY_COMMAND = 'new-key';
+const USAGE = `usage: sign-release.sh <tag> --dir DIR --key FILE [--passphrase-stdin]
+       sign-release.sh ${PUBLIC_KEY_COMMAND} --key FILE [--passphrase-stdin]
+       sign-release.sh ${NEW_KEY_COMMAND} --key FILE --name NAME [--passphrase-stdin]`;
+/** For the commands whose standard output is the public line and nothing else. */
+const tell = (text) => process.stderr.write(`sign-release: ${text}\n`);
 
-/** Reads the key file (still encrypted): { file bytes }. Refuses a file that is not encrypted or of another format. */
+/** Reads the key file, still encrypted: { bytes, testOnly }. Refuses a file that is not encrypted or of another format. */
 function readKeyFile(file) {
   const real = checkSecretFile(file, 'key file');
   const bytes = Buffer.alloc(MAX_KEY_FILE + 1);
@@ -47,18 +59,17 @@ function readKeyFile(file) {
   closeSync(fd);
   if (length > MAX_KEY_FILE) refuse(`the key file is longer than ${MAX_KEY_FILE} bytes: not a key`);
   const text = bytes.subarray(0, length).toString('latin1');
-  if (/test[ _.-]*only/i.test(text)) refuse('the key file is marked TEST ONLY; a release is never signed with it');
   const labels = [...text.matchAll(/^-----BEGIN ([A-Z0-9 ]+)-----\r?$/gm)].map((m) => m[1]);
   if (labels.length !== 1) refuse('the key file does not hold exactly one PEM key');
   if (labels[0] === 'PRIVATE KEY') refuse('the key file is NOT ENCRYPTED: whoever copies it has the key. Encrypt it (docs/releasing.md) and destroy this copy');
   if (labels[0] !== 'ENCRYPTED PRIVATE KEY') refuse('the key file is not an encrypted PKCS#8 file (docs/releasing.md says how to make one; an ssh-keygen key has another format)');
-  return bytes.subarray(0, length);
+  return { bytes: bytes.subarray(0, length), testOnly: /test[ _.-]*only/i.test(text) };
 }
 
 /** Asks for the passphrase and opens the key. */
-async function openKey(state, bytes, { fromStdin, say }) {
+async function openKey(state, bytes, { fromStdin, say, output }) {
   const key = await withSecret(state, {
-    fromStdin, secret: 'passphrase', prompt: 'Passphrase of the release signing key (nothing is shown while you type): ', wrong: 'the passphrase is wrong (or the key file is damaged)', say,
+    fromStdin, secret: 'passphrase', prompt: 'Passphrase of the release signing key (nothing is shown while you type): ', wrong: 'the passphrase is wrong (or the key file is damaged)', say, output,
   }, (secret) => {
     try {
       return createPrivateKey({ key: bytes, format: 'pem', passphrase: secret.subarray(0, -1) });
@@ -94,10 +105,27 @@ function checkRelease({ root, dir, tag, say }) {
   return { published, files };
 }
 
+async function newKey(opts, state) {
+  if (!/^[A-Za-z0-9 ]{1,60}$/.test(opts.name)) refuse('the name is 1 to 60 letters, digits and spaces', 2);
+  checkSecretSource(opts.passphraseStdin, 'passphrase');
+  const file = checkNewSecretFile(path(opts.key), 'key file');
+  await askNewSecret(state, {
+    fromStdin: opts.passphraseStdin, secret: 'passphrase', nothing: 'no key was made', output: process.stderr, say: tell,
+    prompt: 'New passphrase for the release signing key (nothing is shown while you type): ', again: 'The same passphrase again: ',
+  });
+  const raw = writeNewKey({ file, name: opts.name, passphrase: state.secret.subarray(0, -1), created: () => state.written.push(file) });
+  state.secret.fill(0);
+  await signalPoint();
+  state.written = [];
+  tell(`made ${file}, encrypted. Its public half is ${keyFingerprint(raw)}`);
+}
+
 async function sign(argv, state, say) {
-  const opts = parseCommandLine(argv, { valued: { '--dir': 'dir', '--key': 'key' }, required: ['tag', 'key'], secret: 'passphrase', usage: USAGE });
+  const opts = parseCommandLine(argv, { valued: { '--dir': 'dir', '--key': 'key', '--name': 'name' }, required: ['tag', 'key'], secret: 'passphrase', usage: USAGE });
   const onlyPublicKey = opts.tag === PUBLIC_KEY_COMMAND;
-  if (onlyPublicKey === (opts.dir !== undefined)) refuse(USAGE, 2);
+  const makeKey = opts.tag === NEW_KEY_COMMAND;
+  if ((opts.dir === undefined) !== (onlyPublicKey || makeKey) || (opts.name === undefined) === makeKey) refuse(USAGE, 2);
+  if (makeKey) return newKey(opts, state);
   if (!onlyPublicKey) {
     try {
       computeVersion(opts.tag);
@@ -111,17 +139,19 @@ async function sign(argv, state, say) {
 
   // everything that needs no passphrase
   checkSecretSource(opts.passphraseStdin, 'passphrase');
-  const bytes = readKeyFile(path(opts.key));
+  const { bytes, testOnly } = readKeyFile(path(opts.key));
+  if (testOnly && !onlyPublicKey) refuse('the key file is marked TEST ONLY; a release is never signed with it');
   const release = onlyPublicKey ? null : checkRelease({ root, dir, tag: opts.tag, say });
   if (release) say('all checks passed, now the key');
   await signalPoint();
 
   // from here on with the passphrase
-  const privateKey = await openKey(state, bytes, { fromStdin: opts.passphraseStdin, say });
+  const privateKey = await openKey(state, bytes, { fromStdin: opts.passphraseStdin, say: onlyPublicKey ? tell : say, output: onlyPublicKey ? process.stderr : undefined });
   const raw = rawPublicKey(privateKey);
   if (onlyPublicKey) {
-    say(`the public half, ${keyFingerprint(raw)}. Put this one line into ${PUBLIC_KEY_FILE} and commit it:`);
-    process.stdout.write(publicKeyLine(raw));
+    tell(`the key opens; its public half is ${keyFingerprint(raw)}`);
+    // with the mark of a TEST ONLY key its line never counts as published
+    process.stdout.write(`${testOnly ? '# TEST ONLY: a release is never signed with this key\n' : ''}${publicKeyLine(raw)}`);
     return;
   }
   const { published, files } = release;
@@ -149,7 +179,7 @@ function main(argv) {
   const state = { written: [], secret: null };
   return runSigningCommand({
     name: 'sign-release',
-    nothingLeft: 'no signature was left',
+    nothingLeft: argv[0] === NEW_KEY_COMMAND ? 'no key file was left' : 'no signature was left',
     state,
     started: () => state.written.length > 0,
     cleanup: () => {

@@ -2,12 +2,14 @@
 // rebuilt in-process and compared with the committed files, the PNGs are checked by their headers and hashes.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { ADAPTIVE_SAFE_RADIUS_DP, ADAPTIVE_SCALE, ART_RADIUS, DOCS_SVG, EDITIONS, REPO_ROOT, SOURCE_SVG, groundColour, outputs } from '../lib.mjs';
+import { ADAPTIVE_SAFE_RADIUS_DP, ADAPTIVE_SCALE, ART_CENTRE, ART_RADIUS, BADGE, OPEN_ART_SCALE, DOCS_SVG, EDITIONS, REPO_ROOT, SOURCE_SVG, groundColour, outputs } from '../lib.mjs';
 import { FLUTTER_DEFAULT_ICON_HASHES } from '../default-icons.mjs';
 import { decodePng, pngInfo } from '../png.mjs';
+import { checkIcons } from '../check.mjs';
 
 const read = (p) => readFileSync(join(REPO_ROOT, p));
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
@@ -89,5 +91,81 @@ describe('app icons (FND-724)', () => {
 
   it('the whole drawing fits the 66 dp safe circle of the adaptive icon', () => {
     assert.ok(ART_RADIUS * ADAPTIVE_SCALE <= ADAPTIVE_SAFE_RADIUS_DP + 0.1, `${ART_RADIUS * ADAPTIVE_SCALE} dp`);
+  });
+});
+
+describe('the open edition badge (OPN-106)', () => {
+  const dist = (x, y) => Math.hypot(x - ART_CENTRE.x, y - ART_CENTRE.y);
+  it('the badge, with its rim, lies inside the 66 dp safe circle of the adaptive icon', () => {
+    const reach = dist(BADGE.x, BADGE.y) + BADGE.r + BADGE.rim / 2;
+    assert.ok(reach * ADAPTIVE_SCALE <= ADAPTIVE_SAFE_RADIUS_DP + 0.1, `${reach * ADAPTIVE_SCALE} dp`);
+  });
+  it('the badge covers neither the face (eyes, mouth) nor the headphones (band, ear cups)', () => {
+    const s = (x, y) => [ART_CENTRE.x + (x - ART_CENTRE.x) * OPEN_ART_SCALE, ART_CENTRE.y + (y - ART_CENTRE.y) * OPEN_ART_SCALE];
+    const outer = BADGE.r + BADGE.rim / 2 + BADGE.ring;
+    // the face's lowest point is the mouth (y 292); the ear cups end at y 318; the band is above 258
+    for (const [x, y] of [[216, 234], [306, 234], [261, 292], [111, 318], [411, 318], [111, 262], [112, 258]]) {
+      const [px, py] = s(x, y);
+      assert.ok(Math.hypot(px - BADGE.x, py - BADGE.y) > outer - BADGE.ring, `(${x},${y}) is under the badge`);
+    }
+  });
+  it('the open foreground holds the badge as shapes and the open themed layer exists', () => {
+    assert.match(read('app/android/app/src/open/res/drawable/ic_launcher_foreground.xml').toString(), /android:scaleX="0.82"/);
+    assert.match(read('app/android/app/src/open/res/drawable/ic_launcher_monochrome.xml').toString(), /clip-path/);
+    assert.ok(!read('app/android/app/src/main/res/drawable/ic_launcher_foreground.xml').toString().includes('android:pivotX'), 'the store drawing is not scaled');
+  });
+});
+
+describe('the icon check (OPN-106)', () => {
+  const copyRoot = () => {
+    const root = mkdtempSync(join(tmpdir(), 'golpo-icons-'));
+    for (const rel of ['app/android/app/src/main/res', 'app/android/app/src/open/res', 'app/ios/Runner/Assets.xcassets', 'app/ios/Runner.xcodeproj/project.pbxproj']) {
+      mkdirSync(join(root, rel, '..'), { recursive: true });
+      cpSync(join(REPO_ROOT, rel), join(root, rel), { recursive: true });
+    }
+    return root;
+  };
+  const withRoot = (fn) => {
+    const root = copyRoot();
+    try {
+      fn(root);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+
+  it('passes on the committed icons', () => assert.deepEqual(checkIcons(), []));
+  it('names a density that is removed, for either edition', () => {
+    withRoot((root) => {
+      rmSync(join(root, 'app/android/app/src/open/res/mipmap-xxhdpi/ic_launcher.png'));
+      rmSync(join(root, 'app/android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png'));
+      const problems = checkIcons(root);
+      assert.ok(problems.some((p) => /^open: xxhdpi ic_launcher\.png is missing/.test(p)), problems.join('\n'));
+      assert.ok(problems.some((p) => /^store: hdpi ic_launcher_round\.png is missing/.test(p)), problems.join('\n'));
+    });
+  });
+  it('names a missing layer, a picture of the wrong size and an iOS icon with alpha', () => {
+    withRoot((root) => {
+      rmSync(join(root, 'app/android/app/src/open/res/drawable/ic_launcher_monochrome.xml'));
+      writeFileSync(join(root, 'app/android/app/src/open/res/mipmap-mdpi/ic_launcher.png'), readFileSync(join(REPO_ROOT, 'app/android/app/src/open/res/mipmap-hdpi/ic_launcher.png')));
+      cpSync(join(REPO_ROOT, 'app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'), join(root, 'app/ios/Runner/Assets.xcassets/AppIconOpen.appiconset/Icon-App-1024x1024@1x.png'));
+      const problems = checkIcons(root).join('\n');
+      assert.match(problems, /open: monochrome layer is missing/);
+      assert.match(problems, /open: mdpi ic_launcher\.png is 72x72, expected 48x48/);
+      assert.match(problems, /open: iOS app icon 1024 is 192x192, expected 1024x1024/);
+    });
+  });
+  it('fails when the open icon equals the store icon', () => {
+    withRoot((root) => {
+      cpSync(join(root, 'app/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png'), join(root, 'app/android/app/src/open/res/mipmap-xhdpi/ic_launcher.png'));
+      assert.match(checkIcons(root).join('\n'), /the open icon equals the store icon: xhdpi\/ic_launcher/);
+    });
+  });
+  it('fails when an open iOS configuration does not use the open icon set', () => {
+    withRoot((root) => {
+      const p = join(root, 'app/ios/Runner.xcodeproj/project.pbxproj');
+      writeFileSync(p, readFileSync(p, 'utf8').replaceAll('ASSETCATALOG_COMPILER_APPICON_NAME = AppIconOpen;', 'ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;'));
+      assert.match(checkIcons(root).join('\n'), /ios: configuration Debug-open uses the app icon set AppIcon, expected AppIconOpen/);
+    });
   });
 });

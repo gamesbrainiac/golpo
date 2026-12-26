@@ -178,13 +178,13 @@ Built today:
   in the system browser. The app downloads and installs nothing itself.
 - The Backup section of Settings says the two editions keep separate libraries and that a backup is how to move
   between them. The store build's text names no download channel.
+- The open edition has its own launcher icon, the Golpo logo with a badge (a disc with a plus) at the lower left, on Android and iOS (`tools/brand/README.md`).
 
 What must never differ, and does not: the plugin sandbox and its limits, the permission and consent model, the
 capability-gated host API, the unverified-plugin warning and the confirmation before any credit spend.
 
 **Planned, not built** (tasks of `add-open-distribution`):
 
-- an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
 - About showing where the open edition was installed from and how it updates;
 - the build check that builds both flavours before a push and runs the artefact guard (task 1.12);
 - release signing, the public releases repository, the unsigned IPA and the AltStore source. Today the only release
@@ -214,6 +214,13 @@ What it looks for is `tools/release/guard/markers.json`, with what each marker p
 comparing a store and an open release build, because a text in the source need not be in any build. When a marker's text
 is changed or removed in the code, `make check` fails and names it: choose a new one, and confirm it with
 `make guard-flavours`.
+
+The updater of the open edition has five markers: `UpdateChecker`, `UpdateBanner` and `golpo-open-` (the Download file
+name) in the Dart snapshot of every open build, and `SecureReleasesTransport` and the About text beginning "Asks GitHub
+for the newest version" in the Android ones only, because the update controls exist on Android only (the list names
+`"platforms": ["android"]` for those two). A store build holding any of them fails the guard. The store edition's own
+test of the same thing is `app/test/features/updates/update_checker_store_build_test.dart`, which `tools/test.sh` also
+runs under the store defines.
 
 ## Separate data
 

@@ -127,6 +127,8 @@ Download descriptor URLs are validated with the same matcher before hand-off, so
 
 ### D10. App Store-safe mode is a compile-time constant
 
+> To be replaced (owner decision of 2026-12-26, see `openspec/config.yaml`): the store edition will install any plugin, as the open edition does, and will start without plugins. D10 and D11 describe the app until that change is built.
+
 `GOLPO_STORE_SAFE` is read via `bool.fromEnvironment` into a `const` in `packages/golpo_plugin_host/lib/src/policy.dart`, so tree shaking removes the sideload code paths from store builds and nothing remote can flip it. The store flavour (`make build-<platform>-store`, add-open-distribution D1) sets it to `true` and can install only the bundled plugins; the open flavour (`make build-<platform>-open`, APK on GitHub Releases and IPA through AltStore) sets it to `false`. The same file holds every runtime limit (D17).
 
 ### D11. App Store and Google Play policy considerations
