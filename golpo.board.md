@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-124: { model: sonnet, role: builder }
+  srd-346: { model: opus, role: builder }
   srd-345: { model: sonnet, role: builder }
   opn-204: { model: sonnet, role: builder }
   plg-123: { model: sonnet, role: builder }
@@ -18415,7 +18417,7 @@ agent: srd-345
 lease: 2026-12-26T12:42:46Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-26T12:22:16Z
+updated: 2026-12-26T12:24:51Z
 
 Log:
 - 2026-12-26T11:36:58Z lead: added by lead
@@ -18423,4 +18425,26 @@ Log:
 - 2026-12-26T11:43:34Z srd-345: heartbeat
 - 2026-12-26T11:57:46Z srd-345: heartbeat
 - 2026-12-26T12:22:16Z srd-345: Android native engine default on: rule in useNativeTransferEngine, docs/checklist updated, gate 5 PASS, build-android-host ok; awaiting lead tablet checks (branch worktree-agent-af7fa76a333aaac84, commit ad76feba)
+- 2026-12-26T12:24:51Z srd-345: Lead tablet checks: rule works, resume after reopen and force-stop, pause, resume, cancel question ok; HELD until SRD-346: after a swipe only the file in flight finishes
+
+### SRD-346 Android: a download of many files goes on after the app is swiped away; one foreground service for the queue (task 3.46)
+status: doing
+agent: srd-346
+lease: 2026-12-26T13:09:51Z
+group: add-search-and-downloads
+priority: urgent
+updated: 2026-12-26T12:24:51Z
+
+Log:
+- 2026-12-26T12:24:51Z lead: added by lead
+- 2026-12-26T12:24:51Z srd-346: claimed
+
+### PLG-124 SDK package reader refuses bytes after the deflate stream, as the app does (task 1.24)
+status: backlog
+group: add-plugin-runtime
+priority: low
+updated: 2026-12-26T12:24:51Z
+
+Log:
+- 2026-12-26T12:24:51Z lead: added by lead
 
