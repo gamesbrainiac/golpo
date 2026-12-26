@@ -696,6 +696,10 @@ agents:
   fnd-725: { model: haiku, role: builder }
   fnd-722: { model: sonnet, role: builder }
   fnd-726: { model: opus, role: builder }
+  fnd-724: { model: sonnet, role: builder }
+  fnd-727: { model: sonnet, role: builder }
+  dbr-707: { model: sonnet, role: builder }
+  lib-321: { model: sonnet, role: builder }
 ---
 
 # Golpo
