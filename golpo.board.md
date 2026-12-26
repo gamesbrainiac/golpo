@@ -6154,17 +6154,23 @@ Log:
 - 2026-12-10T05:47:02Z plg-213: done
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
-status: backlog
+status: doing
+agent: plg-214
+lease: 2026-12-26T07:11:57Z
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
+updated: 2026-12-26T06:26:57Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test integration_test/plugin_isolation_playback_test.dart on Android emulator and iOS simulator
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T06:26:57Z plg-214: claimed
 
 ### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
@@ -9976,12 +9982,12 @@ Log:
 ### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
 status: doing
 agent: srd-328
-lease: 2026-12-26T06:00:25Z
+lease: 2026-12-26T07:09:00Z
 depends: SRD-326, SRD-317
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-26T05:15:25Z
+updated: 2026-12-26T06:24:00Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.28. Model tier: opus.
 
@@ -9992,6 +9998,7 @@ Acceptance:
 Log:
 - 2026-12-26T04:52:22Z srd-328: claimed
 - 2026-12-26T05:15:25Z srd-328: heartbeat
+- 2026-12-26T06:24:00Z srd-328: heartbeat
 
 ### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
 status: done
