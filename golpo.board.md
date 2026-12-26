@@ -3263,25 +3263,28 @@ Log:
 - 2026-12-19T19:54:16Z lib-315: done
 
 ### LIB-316 Run an accessibility sweep over the Library tab (44pt targets, labels, 200% text scale, landscape) and fix findings
-status: doing
+status: done
 agent: lib-316
-lease: 2026-12-26T03:04:18Z
 depends: LIB-313, LIB-314, LIB-315, LIB-319
 group: add-library
 priority: low
 tags: model:sonnet, library organization
-updated: 2026-12-26T02:19:18Z
+updated: 2026-12-26T02:29:09Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make check` a11y test target passes
-- [ ] `make check` passes
+- [x] `make check` a11y test target passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T01:31:38Z lib-316: claimed
 - 2026-12-26T01:32:10Z lib-316: heartbeat
 - 2026-12-26T02:19:18Z lib-316: heartbeat
+- 2026-12-26T02:29:08Z lib-316: checked acceptance item 1
+- 2026-12-26T02:29:09Z lib-316: checked acceptance item 2
+- 2026-12-26T02:29:09Z lib-316: a11y sweep test + fixes; gate green
+- 2026-12-26T02:29:09Z lib-316: done
 
 ### LIB-317 Write `features/library-organization/*.feature` for the requirements from "Search the library" to "Landscape layouts" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
