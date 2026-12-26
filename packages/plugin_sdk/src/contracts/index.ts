@@ -1,4 +1,4 @@
-// Result contracts (REF-114): the app's validators for what each entry point returns, in TypeScript.
+// Result contracts: the app's validators for what each entry point returns, in TypeScript.
 export { IssueLog, ObjectReader } from './reader.js';
 export type { ContractContext } from './reader.js';
 export { INVALID_DESCRIPTOR, INVALID_OUTPUT, UNSUPPORTED_CIPHER, issueMessage, reject, rejectionMessage } from './result.js';

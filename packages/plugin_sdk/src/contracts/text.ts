@@ -1,5 +1,5 @@
 // Display-string sanitising and the shared value rules of the result contracts, ported from
-// packages/golpo_core/lib/src/plugins/contracts/contract_text.dart (REF-114). The shared vectors
+// packages/golpo_core/lib/src/plugins/contracts/contract_text.dart. The shared vectors
 // (tools/plugin-fixtures/vectors/contracts.json) hold both implementations to the same verdicts.
 import { getLimits } from '../policy/limits.js';
 

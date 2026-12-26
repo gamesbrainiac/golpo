@@ -5,6 +5,8 @@ targets: "1.2"
 
 # Writing style
 
+This page is for people who change this documentation in the Golpo repository. You do not need it to write a plugin.
+
 These rules apply to every page in `docs/plugins/`.
 
 ## Sentences and paragraphs
@@ -104,6 +106,7 @@ The build puts an included code file into a fenced code block. It uses the file'
 
 - Link to another page with a relative path that ends in `.md`, such as `guides/search.md`.
 - Do not link to other files in the repository. The built HTML contains only the docs pages.
+- Write for a reader outside the project. Do not name tickets, internal decisions or planning documents. `npm run check:docs-public` fails on them.
 - Give every image a text alternative. Put images in `docs/plugins/`.
 
 ## Plain Markdown

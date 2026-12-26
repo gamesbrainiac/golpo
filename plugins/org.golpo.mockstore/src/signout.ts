@@ -1,7 +1,7 @@
 // signOut of the mock store plugin: revoke the refresh token at the store, then remove every stored token, and
 // complete. The user must never stay locally signed in because the network is down or the store misbehaves, so the
-// local wipe happens whatever the revoke does and signOut then resolves (spec: "resolving even if the store cannot be
-// reached"). The revoke is best effort:
+// local wipe happens whatever the revoke does and signOut then resolves, even if the store cannot be
+// reached. The revoke is best effort:
 //   - 200: revoked (RFC 7009: the store also answers 200 when nothing was revoked).
 //   - 400 or 401 (already revoked, unknown token): not an error for the user.
 //   - 429, 5xx, a transport failure (offline, timeout): not reachable. RESIDUAL RISK: the refresh token then stays

@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `search` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `search` and `getDetails`.
 
-The guide targets [host API](glossary.md#host-api) 1.1. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.2. It builds one small plugin, included from `examples/search/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [host-api.md](../reference/host-api.md).
 
@@ -83,7 +83,7 @@ When the store no longer lists the id, throw `not-entitled` with the reason `not
 
 ## Worked example
 
-The example plugin searches a sample store at `books.example.org`. It lives in `examples/search/` and has its own manifest, fixtures, conformance file and tests:
+The example plugin searches a sample store at `books.example.org`. It lives in `docs/plugins/examples/search/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo) and has its own manifest, fixtures, conformance file and tests:
 
 ```text
 examples/search/
@@ -222,7 +222,7 @@ Each `host.fetch` request must have a fixture in `fixtures/`, or the call fails.
 
 The conformance suite cannot check everything. It judges only the calls that `conformance.json` and the fixtures reach. It cannot check cancellation or secrets in logs. Write your own tests for the rest.
 
-The example has such tests in `test/search.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness, and call `search` and `getDetails` with the fixtures. They check the mapping, the paging, the author filter, the retry hint and the `not-found` error. Run them with `npx vitest run`. This repository runs them in `npm run test:docs -- guides/search`, together with the samples and the structure check of this page.
+The example has such tests in `test/search.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness, and call `search` and `getDetails` with the fixtures. They check the mapping, the paging, the author filter, the retry hint and the `not-found` error. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
 
 ## Common mistakes
 

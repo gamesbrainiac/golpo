@@ -72,7 +72,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
     title: 'Network requests',
     intro: 'What one `host.fetch` may send, receive and wait for. The host applies these to every redirect hop too.',
     limits: {
-      fetchMaxResponseBytes: 'Largest response body of one fetch, counted after decompression. A larger body fails with `network` reason `response-too-large`.',
+      fetchMaxResponseBytes: 'Largest response body of one fetch, counted after decompression. A larger body fails with `network` reason `response-too-large`. The body also crosses the sandbox boundary, so the smaller limit `maxPluginValueBytes` applies to it first.',
       fetchMaxRedirects: ['count', 'Most redirects one fetch follows. The next one fails with `network` reason `too-many-redirects`.'],
       fetchDnsTimeoutMs: 'Longest DNS lookup of one hop.',
       fetchConnectTimeoutMs: 'Longest TCP connect plus TLS handshake of one hop.',

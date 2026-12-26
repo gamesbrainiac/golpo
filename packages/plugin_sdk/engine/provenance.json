@@ -54,5 +54,5 @@
     "bytes": 968772,
     "sha256": "cb126786f157a63f0c6af415b3bf9474f03a7d9ad9eb8a9ca2edbf5fd3707549"
   },
-  "reproducible": "Two builds from the same sources and image give byte-identical output (verified when this file was introduced, REF-111): the compile runs in the pinned image with fixed paths, no debug info, no timestamps."
+  "reproducible": "Two builds from the same sources and image give byte-identical output (verified when this file was introduced): the compile runs in the pinned image with fixed paths, no debug info, no timestamps."
 }

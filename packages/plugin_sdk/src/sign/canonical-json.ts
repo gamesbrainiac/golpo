@@ -1,5 +1,5 @@
 // RFC 8785 JSON Canonicalization Scheme (JCS), the SDK twin of the host's
-// packages/golpo_core/lib/src/plugins/canonical_json.dart (REF-108).
+// packages/golpo_core/lib/src/plugins/canonical_json.dart.
 //
 // The publisher signature covers these bytes, so the SDK and the app must
 // produce them identically (proven by tools/plugin-fixtures/vectors/canonical.json

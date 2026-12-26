@@ -1,6 +1,6 @@
 // The capability guide structure check (`npm run check:docs-guide-structure`).
 //
-// The spec (plugin-author-docs, "Per-capability guide structure") says each capability guide contains six sections:
+// Each capability guide contains six sections:
 // when to use it, the entry-point contract with field-by-field tables, a complete worked example plugin, error
 // handling by host error code, testing with the SDK harness, and common mistakes. A section is a heading of level two
 // whose text starts with the pattern below. The check applies to every guide of GUIDES that exists; a guide that does
@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type Layout, layoutFor } from './paths.js';
 
-/** The capability guides, in the order of the spec. Each is `guides/<name>.md`. */
+/** The capability guides. Each is `guides/<name>.md`. */
 export const GUIDES = ['search', 'source', 'account', 'metadata', 'progress-sync', 'texts'] as const;
 
 export interface RequiredSection {
@@ -19,7 +19,7 @@ export interface RequiredSection {
   readonly pattern: RegExp;
 }
 
-/** The six sections of every capability guide, from the spec's wording. The one place that lists them. */
+/** The six sections of every capability guide. The one place that lists them. */
 export const REQUIRED_SECTIONS: readonly RequiredSection[] = [
   { name: 'when to use it', pattern: /^when to use/i },
   { name: 'entry-point contract', pattern: /^(the )?entry[- ]point contract/i },
@@ -30,8 +30,7 @@ export const REQUIRED_SECTIONS: readonly RequiredSection[] = [
 ];
 
 /**
- * The guides whose worked example is a first-party plugin's source, included by path (spec: "Texts guide", scenario
- * "Gutenberg is the example"). The guide must have an include directive for a file under that plugin's `src/`.
+ * The guides whose worked example is a first-party plugin's source, included by path. The guide must have an include directive for a file under that plugin's `src/`.
  */
 export const INCLUDED_SOURCES: Readonly<Record<string, string>> = { texts: 'plugins/org.golpo.gutenberg/src/' };
 

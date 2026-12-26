@@ -34,7 +34,7 @@ export function extractWalkthroughCommands(markdown: string): WalkthroughCommand
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The getting-started tutorial (`docs/plugins/guides/getting-started.md`, REF-704), run by the same runner.
+// The getting-started tutorial (`docs/plugins/guides/getting-started.md`), run by the same runner.
 //
 // A step is a fenced block marked `sh run`: each of its lines is a command (blank lines and `#` lines are skipped; a
 // line may not end with a backslash). The block that follows it directly, with only blank lines between, and marked

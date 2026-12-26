@@ -1,5 +1,5 @@
 // URL rules for plugin output, ported from
-// packages/golpo_core/lib/src/plugins/contracts/contract_url.dart (REF-114). The app parses with Dart's
+// packages/golpo_core/lib/src/plugins/contracts/contract_url.dart. The app parses with Dart's
 // `Uri`, which normalises what it keeps (escapes, dot segments, host case, default port); the parts of
 // that which show in a verdict are reproduced here and pinned by the shared vectors.
 import type { DomainAllowlist } from '../manifest/allowlist.js';

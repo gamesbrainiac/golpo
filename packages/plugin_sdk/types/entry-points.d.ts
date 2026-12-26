@@ -1,4 +1,4 @@
-// The entry points of host API 1.0 and `definePlugin` (task 1.4 of add-reference-plugins).
+// The entry points of the host API and `definePlugin`.
 //
 // Written by hand from `packages/golpo_plugin_host/doc/host-api-v1.md` section 2 (the capability table is
 // the authority; the app's `packages/golpo_core/lib/src/plugins/entry_points.dart` is the code behind
@@ -116,7 +116,7 @@ export interface MetadataQuery {
 /** An item id: opaque, 1 to 256 characters. */
 export type ItemId = string;
 
-/** The only acquire method the host sends in API 1.0. Any other value is refused by the host before the plugin is called. */
+/** The only acquire method the host sends. Any other value is refused by the host before the plugin is called. */
 export type AcquireRequestMethod = 'credit';
 
 /**
@@ -132,7 +132,7 @@ export type AcquireOptions = { confirmationToken: string };
 // section 5 may be thrown (`throw host.PluginError(code, message)`); the codes a plugin should give are
 // named below. A thrown value that is not a `PluginError` is reported as a fault with reason `exception`.
 
-/** Every entry point of host API 1.0 and its signature. */
+/** Every entry point of the host API and its signature. */
 export interface EntryPoints {
   /**
    * `search` (capability `search`): one page of results. Returns a search page; at most 100 valid

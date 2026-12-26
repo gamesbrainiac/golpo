@@ -10,7 +10,7 @@
 // Logging: this module writes no log at all. The key, the IVs, tokens and the signed query strings of the file URLs
 // are never put in an error message either; messages name fields and statuses only.
 //
-// Error mapping (owner decision of 2026-12-15: a plugin sets only the reasons cancelled and not-found and never
+// Error mapping (a plugin sets only the reasons cancelled and not-found and never
 // throws plugin-fault):
 //   signed out                                          auth-required (no request)
 //   licence 403 not-entitled                            not-entitled, no reason (the host offers acquisition)

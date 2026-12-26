@@ -20,9 +20,9 @@
 //      (a charge is then an explained drop), and the user's retry is a new confirmation that goes through step 3,
 //      which finds the title owned when the lost request had succeeded.
 //
-// Error mapping (owner decision of 2026-12-15: host API reasons are not extended; a plugin sets only cancelled and
+// Error mapping (a plugin sets only cancelled and
 // not-found and never throws plugin-fault; the detail is in the message only):
-//   no or invalid confirmation token (spec "missing-confirmation")  not-entitled, no reason
+//   no or invalid confirmation token                                 not-entitled, no reason
 //   method other than credit                                         not-entitled, no reason
 //   402 insufficient-credits                                         not-entitled, no reason
 //   422 not-credit-eligible                                          not-entitled, no reason

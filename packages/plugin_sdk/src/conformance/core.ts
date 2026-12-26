@@ -1,4 +1,4 @@
-// What every capability's checks share (REF-114): the probe that calls an entry point the way the app's
+// What every capability's checks share: the probe that calls an entry point the way the app's
 // gateway does and classifies what came back, and the judgements of the checks that apply to every capability
 // (error taxonomy, limits, result shape).
 //

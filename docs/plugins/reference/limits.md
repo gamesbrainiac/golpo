@@ -173,7 +173,7 @@ What one `host.fetch` may send, receive and wait for. The host applies these to 
 
 #### `fetchMaxResponseBytes`
 
-Value: 10 MiB (10485760 bytes). Largest response body of one fetch, counted after decompression. A larger body fails with `network` reason `response-too-large`.
+Value: 10 MiB (10485760 bytes). Largest response body of one fetch, counted after decompression. A larger body fails with `network` reason `response-too-large`. The body also crosses the sandbox boundary, so the smaller limit [`maxPluginValueBytes`](#maxpluginvaluebytes) applies to it first.
 
 #### `fetchMaxRedirects`
 
@@ -957,7 +957,7 @@ Value: 5. Nesting of the revocation list format.
 
 ## Permissions
 
-A manifest asks for what the plugin needs. The app shows every request to the user before installing, and the host refuses everything else. This page lists the requests and the rules the host applies to them. The field-by-field manifest reference is not generated here: no manifest schema file exists yet, and `reference/manifest.md` is planned for it. Examples below come from the shared vectors that the app runs too.
+A manifest asks for what the plugin needs. The app shows every request to the user before installing, and the host refuses everything else. This page lists the requests and the rules the host applies to them. The [manifest reference](manifest.md) lists every manifest field. Examples below come from the shared vectors that the app runs too.
 
 ### Capabilities
 
@@ -1056,7 +1056,7 @@ The host checks every redirect hop against the allowlist again, and every hop mu
 
 | Target | Result | Why |
 | --- | --- | --- |
-| `https://tracker.example/` | refused: `network` reason `domain-not-allowed` | Spec "Redirect off the allowlist is blocked". |
+| `https://tracker.example/` | refused: `network` reason `domain-not-allowed` | Redirect off the allowlist is blocked. |
 | `http://cdn.example.org/ok` | refused: `network` reason `domain-not-allowed` | Every hop must be https. |
 | `https://127.0.0.1/` | refused: `network` reason `domain-not-allowed` | IP literals never match. |
 | `https://cdn.example.org@evil.test/` | refused: `network` reason `domain-not-allowed` | The host is evil.test. |
@@ -1068,11 +1068,11 @@ The host also checks the addresses a name resolves to. It refuses the request wh
 | Addresses | Result | Why |
 | --- | --- | --- |
 | `127.0.0.1` | refused: `network` reason `address-not-allowed` | RFC 1122 loopback. |
-| `10.0.0.5` | refused: `network` reason `address-not-allowed` | Spec "DNS rebinding to a private address is blocked". |
+| `10.0.0.5` | refused: `network` reason `address-not-allowed` | DNS rebinding to a private address is blocked. |
 | `192.168.1.1` | refused: `network` reason `address-not-allowed` | RFC 1918. |
 | `169.254.169.254` | refused: `network` reason `address-not-allowed` | Link-local metadata service. |
 | `fc00::1` | refused: `network` reason `address-not-allowed` | RFC 4193. |
-| `::ffff:127.0.0.1` | refused: `network` reason `address-not-allowed` | Spec "Embedded private address is blocked". |
+| `::ffff:127.0.0.1` | refused: `network` reason `address-not-allowed` | Embedded private address is blocked. |
 | `93.184.215.14`, `10.0.0.5` | refused: `network` reason `address-not-allowed` | Every address of an answer is vetted. |
 
 ### Secure storage permission
@@ -1085,11 +1085,11 @@ The host also checks the addresses a name resolves to. It refuses the request wh
 
 | Case | Result |
 | --- | --- |
-| account, network *.mockstore.test and sign-in login.mockstore.test (spec: Account plugin with sign-in domains). | accepted |
+| account, network *.mockstore.test and sign-in login.mockstore.test. | accepted |
 | A sign-in host covered by an exact network entry. | accepted |
-| account without permissions.signIn (spec: Account plugin without sign-in domains). | refused: `manifest.inconsistent-permissions` at `permissions.signIn` |
-| signIn declared without account (spec: Sign-in domains without account). | refused: `manifest.inconsistent-permissions` at `permissions.signIn` |
-| A sign-in host no network entry matches (spec: Sign-in domain outside the network permissions). | refused: `manifest.invalid-permission` at `permissions.signIn[0]` |
+| account without permissions.signIn. | refused: `manifest.inconsistent-permissions` at `permissions.signIn` |
+| signIn declared without account. | refused: `manifest.inconsistent-permissions` at `permissions.signIn` |
+| A sign-in host no network entry matches. | refused: `manifest.invalid-permission` at `permissions.signIn[0]` |
 | A wildcard network entry does not cover its apex. | refused: `manifest.invalid-permission` at `permissions.signIn[0]` |
 | A wildcard network entry covers one label only. | refused: `manifest.invalid-permission` at `permissions.signIn[0]` |
 | A sign-in entry must be an exact host, never a wildcard. | refused: `manifest.invalid-permission` at `permissions.signIn[0]` |
@@ -1099,17 +1099,17 @@ The host also checks the addresses a name resolves to. It refuses the request wh
 
 The sign-in start URL: at most 4096 characters, `https` on port 443 without user info, and its host must be exactly one of `permissions.signIn` (no subdomain). Otherwise the call rejects with `plugin-fault` reason `sign-in-domain-not-allowed` and no sheet opens.
 
-The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. `golpo-plugin://callback/<plugin id>` in the store flavour, `golpo-open-plugin://callback/<plugin id>` in the open flavour. A string, not a function.
+The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. `golpo-plugin://callback/<plugin id>` in the store edition, `golpo-open-plugin://callback/<plugin id>` in the open edition. A string, not a function.
 
 ### Rules between fields
 
 | Case | Result |
 | --- | --- |
-| An empty list (spec: Empty capability list rejected). | refused: `manifest.missing-field` at `capabilities` |
+| An empty list. | refused: `manifest.missing-field` at `capabilities` |
 | filesystem is not a capability. | refused: `manifest.unknown-capability` at `capabilities[0]` |
 | permissions.network is required (an empty list means no access). | refused: `manifest.missing-field` at `permissions.network` |
 | permissions.secureStorage is required. | refused: `manifest.missing-field` at `permissions.secureStorage` |
-| account with secureStorage false (spec: Account plugin without secure storage is rejected). | refused: `manifest.inconsistent-permissions` at `permissions.secureStorage` |
+| account with secureStorage false. | refused: `manifest.inconsistent-permissions` at `permissions.secureStorage` |
 | secureStorage true without the account capability is allowed. | accepted |
 
 ### Settings
@@ -1148,7 +1148,7 @@ A third party cannot obtain `first-party`: the keys are fixed in the app, and th
 Golpo shows the trust level wherever it names a plugin.
 
 - **Plugin list and detail screen.** A first-party plugin carries the badge "Golpo" and the text "Made and signed by Golpo." Every other plugin carries the badge "Unverified" and the text "Golpo can't confirm who made this plugin. Only use it if you trust its author." A screen reader says "first-party plugin" or "unverified plugin".
-- **Install.** The consent screen shows the badge, the signer's key fingerprint and every permission. For an unverified plugin it also shows a danger-coloured warning, "Unverified plugin — Golpo cannot confirm who made this". The Install button stays disabled until the user ticks "I understand the risk". For an unverified plugin with the `account` capability the screen adds "This plugin will ask for your store password and can use your credits. Only install it if you trust its author." A manifest-link install of an unsigned plugin gets the same warning, in every build flavour.
+- **Install.** The consent screen shows the badge, the signer's key fingerprint and every permission. For an unverified plugin it also shows a danger-coloured warning, "Unverified plugin — Golpo cannot confirm who made this". The Install button stays disabled until the user ticks "I understand the risk". For an unverified plugin with the `account` capability the screen adds "This plugin will ask for your store password and can use your credits. Only install it if you trust its author." An install from a link to a `manifest.json` gets the same warning.
 - **Sign-in.** The host shows a sign-in warning before every sign-in sheet of an unverified plugin: its own sheet titled "Unverified plugin". It says that Golpo has not verified the plugin and that the plugin will see the account the user signs in to. The user must choose "Continue to sign in", which can be tapped only after 600 milliseconds. There is no "do not show again". First-party plugins are never warned.
 
 What this means for your plugin:
@@ -1156,4 +1156,4 @@ What this means for your plugin:
 - The warnings belong to the host. No argument, setting or manifest field suppresses them, and your code cannot detect them. If the user cancels, `openSignIn` rejects with `auth-required` reason `cancelled`, as when the user closes the sheet.
 - The sandbox, the limits and the permission rules are the same for both levels. A first-party plugin gets no extra permission.
 - An unverified plugin that is signed has its key pinned. A later update must be signed by the pinned key or by a valid rotation of it. An unsigned package never replaces a signed plugin.
-- In the store flavour of the app, only the plugins bundled with the app can be installed. An unverified plugin can be installed only in the open flavour.
+- The store edition of the app has only the plugins bundled with it. An unverified plugin can be installed only in the open edition.

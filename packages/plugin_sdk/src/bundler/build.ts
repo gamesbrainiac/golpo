@@ -1,4 +1,4 @@
-// `golpo-plugin build` (REF-107): checks the manifest, bundles the plugin (bundle.ts), runs
+// `golpo-plugin build`: checks the manifest, bundles the plugin (bundle.ts), runs
 // the size limit, then writes the bundle and the manifest's `bundle.file` and `bundle.sha256`.
 //
 // All or nothing: every check runs before any file is touched, so a failed build changes

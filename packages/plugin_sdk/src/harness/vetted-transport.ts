@@ -1,7 +1,7 @@
-// Record mode's default transport (task REF-113): one real HTTPS request, with
+// Record mode's default transport: one real HTTPS request, with
 // the app's address rule applied to the very address it connects to.
 //
-// REF-112's `nodeTransport` (Node's fetch) resolves and connects on its own, so
+// `nodeTransport` (Node's fetch) resolves and connects on its own, so
 // nothing stopped an allowlisted name that resolves to 127.0.0.1, a LAN
 // address or 169.254.169.254 from being reached by plugin code in record mode
 // on the author's machine. This transport resolves the name itself, refuses

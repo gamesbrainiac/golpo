@@ -148,7 +148,8 @@ describe('the external link job', () => {
   it('lists external links without fetching, and with --fetch fails on a bad one', async () => {
     const docs = scratchRepo();
     writeFileSync(join(docs, 'guides/ext.md'), '---\ntitle: Ext\ntargets: "1.0"\n---\n\n[ok](https://example.test/ok) [bad](https://example.test/bad)\n');
-    expect(externalLinks(layoutFor(docs)).map((r) => r.href)).toEqual(['https://example.test/ok', 'https://example.test/bad']);
+    // The real pages, which the scratch repository copies, have external links of their own.
+    expect(externalLinks(layoutFor(docs)).map((r) => r.href).filter((href) => href.includes('example.test'))).toEqual(['https://example.test/ok', 'https://example.test/bad']);
     let out = '';
     expect(await runExternalLinksCli(['--docs', docs], { docs }, (t) => (out += t))).toBe(0);
     expect(out).toContain('not fetched');

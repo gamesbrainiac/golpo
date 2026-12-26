@@ -1,4 +1,4 @@
-// `golpo-plugin init <directory> [--id <id>] [--name <name>] [--capabilities search]` (REF-110).
+// `golpo-plugin init <directory> [--id <id>] [--name <name>] [--capabilities search]`.
 //
 // Creates a new plugin project from templates/default/ (shipped in the package) that validates, builds and
 // passes the conformance suite without edits and without the network. The id defaults to the directory's

@@ -1,4 +1,4 @@
-// Live mode of the harness (task REF-514, harness only: the app has no such option): the transport and the sign-in
+// Live mode of the harness (harness only: the app has no such option): the transport and the sign-in
 // sheet that let the conformance suite run against a real service on this machine, the mock store started as plain
 // Node (`make mock-store-node`, port 8443, development certificate authority).
 //

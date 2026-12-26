@@ -1,6 +1,6 @@
 // The mock store plugin's constants shared by its modules. The secure-storage key names are the contract between
-// sign-in (REF-504, writes them), the token manager (REF-505, rotates them) and getAccount and signOut (REF-506,
-// REF-511). Keys may hold only A-Z a-z 0-9 _ - (host API 3.7). Values are strings.
+// sign-in (writes them), the token manager (rotates them) and getAccount and signOut.
+// Keys may hold only A-Z a-z 0-9 _ -. Values are strings.
 
 /** The store's host, the one in permissions.network and permissions.signIn. */
 export const STORE_ORIGIN = 'https://mock-store.golpo.test';

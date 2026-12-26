@@ -1,4 +1,4 @@
-// The author's inputs of the conformance suite (REF-114): `conformance.json` beside the manifest. The suite
+// The author's inputs of the conformance suite: `conformance.json` beside the manifest. The suite
 // calls entry points the way the app's gateway does, with sample queries, ids and entries; where a plugin
 // needs a particular one (a title that exists in its recorded fixtures) the author names it here. Everything is
 // optional; without the file the suite uses generic samples and a plugin that answers them from its fixtures

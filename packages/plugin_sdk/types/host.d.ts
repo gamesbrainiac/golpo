@@ -1,4 +1,4 @@
-// Golpo host API 1.0: the `host` object a plugin program against.
+// Golpo host API 1.2: the `host` object a plugin program against.
 //
 // Written by hand from `packages/golpo_plugin_host/doc/host-api-v1.md` (section numbers below refer to
 // it). `test/host-types-drift.test.ts` keeps the member names, the error codes and the error reasons
@@ -481,8 +481,8 @@ export interface HostAuth {
   openSignIn(options: SignInOptions): Promise<SignInResult>;
   /**
    * The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect
-   * address, as given. `golpo-plugin://callback/<plugin id>` in the store flavour,
-   * `golpo-open-plugin://callback/<plugin id>` in the open flavour. A string, not a function.
+   * address, as given. `golpo-plugin://callback/<plugin id>` in the store edition,
+   * `golpo-open-plugin://callback/<plugin id>` in the open edition. A string, not a function.
    */
   readonly callbackUrl: string;
 }

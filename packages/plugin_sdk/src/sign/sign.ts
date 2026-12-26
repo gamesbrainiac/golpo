@@ -1,5 +1,4 @@
-// Signing a plugin manifest the way the app verifies it (REF-108; add-plugin-runtime
-// design D9; packages/golpo_plugin_host/lib/src/install/package_verifier.dart).
+// Signing a plugin manifest the way the app verifies it (packages/golpo_plugin_host/lib/src/install/package_verifier.dart).
 //
 // What is signed: the RFC 8785 canonical form (canonical-json.ts) of the manifest
 // exactly as the strict reader decodes `manifest.json`, every member included
@@ -238,7 +237,7 @@ export interface SignUnpackedResult {
  * two-space JSON), and writes `signature` beside the manifest.
  *
  * Full manifest validation (ids, capabilities, permissions) is `golpo-plugin validate`'s job
- * (task 1.6) and is not repeated here.
+ * and is not repeated here.
  */
 export function signUnpacked(options: SignUnpackedOptions): SignUnpackedResult {
   const { key } = options;

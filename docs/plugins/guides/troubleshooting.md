@@ -63,7 +63,7 @@ The reference page for `host.log` lists the signatures and limits.
 
 ## The per-plugin log viewer
 
-Each plugin has a log screen in the app. Open the plugin, then open its log. Today this screen is a placeholder titled "Activity log". It does not list the entries yet. Until it does, read the codes in the app message and in the entries below. The harness keeps log entries in memory for your tests, and the conformance report does not show them.
+Each plugin has a log screen in the app. Open Settings, then Plugins, then the plugin, then "Activity log". It lists the entries with their level, time and [entry point](glossary.md#entry-point). "Export log" saves them to a text file. Secrets are redacted in both. The harness keeps log entries in memory for your tests, and the conformance report does not show them.
 
 ## Check the package with validate and verify
 
@@ -137,7 +137,7 @@ Fix: check that the store still lists the title. Throw this code only for those 
 
 ### `rate-limited`
 
-Cause: the store is limiting requests. The host waits before it calls the same [entry point](glossary.md#entry-point) again. This is not a fault.
+Cause: the store is limiting requests. The host waits before it calls the same entry point again. This is not a fault.
 
 Fix: set `retryAfterSeconds` to the number of seconds the store asks you to wait. The host rounds it up and caps it at 3600. The host drops a negative or non-finite value.
 
@@ -187,7 +187,7 @@ Fix: change the field to a valid value. The detail text says what is wrong.
 
 ### `manifest.unknown-capability`
 
-Cause: the manifest declares a capability that [host API](glossary.md#host-api) 1.1 does not have.
+Cause: the manifest declares a capability that this [host API](glossary.md#host-api) version does not have.
 
 Fix: use one of `search`, `source`, `account`, `metadata`, `progress-sync` or `texts`. Check the spelling.
 
@@ -291,9 +291,9 @@ Fix: run `golpo-plugin build`, then check that the manifest names the file the b
 
 ### `package.unpacked-disabled`
 
-Cause: the app was asked to install an unpacked plugin from a link. This version of the app does not allow it.
+Cause: the store edition of the app was asked to install an unpacked plugin. The store edition installs only the plugins that come with it.
 
-Fix: install the plugin from a packed `.golpo` file, which `golpo-plugin pack` makes.
+Fix: install the plugin in the open edition of the app. A packed `.golpo` file does not help in the store edition.
 
 ## FAQ
 

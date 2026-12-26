@@ -13,6 +13,7 @@ import {
   loadLimitsDocument,
   unitOf,
   valueText,
+  noteOf,
 } from '../src/docs/gen-limits-page.js';
 import { GenError } from '../src/docs/gen-core.js';
 import { generateEntryPointsPage } from '../src/docs/gen-entry-points.js';
@@ -330,7 +331,7 @@ describe('permissions', () => {
     expect(rows.length).toBeGreaterThanOrEqual(8);
     for (const row of rows) {
       const [description, result] = row.replace(/^\| /, '').replace(/ \|$/, '').split(' | ');
-      const found = vectors.cases.find((item) => item.description === description);
+      const found = vectors.cases.find((item) => noteOf(item) === description);
       expect(found, `no vector case described "${description}"`).toBeDefined();
       expect(result).toBe(found?.expected.ok === true ? 'accepted' : `refused: \`${found?.expected.code}\` at \`${found?.expected.field}\``);
     }

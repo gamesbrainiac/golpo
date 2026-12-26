@@ -1,5 +1,5 @@
 // Typed, never-throwing field readers over a plugin's JSON result, ported from
-// packages/golpo_core/lib/src/plugins/contracts/contract_reader.dart (REF-114). Everything treats the
+// packages/golpo_core/lib/src/plugins/contracts/contract_reader.dart. Everything treats the
 // input as hostile: only the keys a contract names are read, extra keys are ignored, `null` is absent.
 import type { DomainAllowlist } from '../manifest/allowlist.js';
 import { getLimits } from '../policy/limits.js';
@@ -13,7 +13,7 @@ export interface ContractContext {
   readonly allowlist: DomainAllowlist;
   /** The host clock in milliseconds, for the future-timestamp check of progress entries; without it that check is skipped. */
   readonly now?: number;
-  /** The spec asks only for an HTTPS cover URL; set this to also require the allowlist. */
+  /** A cover URL must only be HTTPS; set this to also require the allowlist. */
   readonly coverUrlsMustBeAllowlisted?: boolean;
 }
 

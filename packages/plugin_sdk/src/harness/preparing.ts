@@ -1,5 +1,4 @@
-// The app's rules for the `preparing` detail of a still-preparing `getDownload` answer (host API 1.2;
-// add-librivox-debrid design D15), mirrored from packages/golpo_plugin_host/lib/src/gateway/preparing_detail_rules.dart
+// The app's rules for the `preparing` detail of a still-preparing `getDownload` answer (host API 1.2), mirrored from packages/golpo_plugin_host/lib/src/gateway/preparing_detail_rules.dart
 // so the harness and the conformance suite show what the app would keep. Each member is kept only when it passes its
 // rule and is dropped otherwise, with no error:
 //

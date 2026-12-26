@@ -179,7 +179,7 @@ function write(args) {
     sources: sourceHashes(),
     wasm: { file: 'engine/golpo_qjs.wasm', bytes: wasm.length, sha256: sha256(wasm) },
     reproducible:
-      'Two builds from the same sources and image give byte-identical output (verified when this file was introduced, REF-111): ' +
+      'Two builds from the same sources and image give byte-identical output (verified when this file was introduced): ' +
       'the compile runs in the pinned image with fixed paths, no debug info, no timestamps.',
   };
   writeFileSync(provenancePath, `${JSON.stringify(record, null, 2)}\n`);

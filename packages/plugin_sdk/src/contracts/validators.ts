@@ -1,5 +1,5 @@
 // The result validators of every entry point, ported from
-// packages/golpo_core/lib/src/plugins/contracts/ (REF-114): the same accept, drop and reject decisions
+// packages/golpo_core/lib/src/plugins/contracts/: the same accept, drop and reject decisions
 // with the same issue paths and reasons, held to them by the shared vectors
 // (tools/plugin-fixtures/vectors/contracts.json, test/contracts.test.ts). The values come out as the JSON
 // the vectors record: ids and text cleaned, URLs normalised, timestamps as UTC text.

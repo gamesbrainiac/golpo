@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `progress-sync` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `pushProgress` and `pullProgress`.
 
-The guide targets [host API](glossary.md#host-api) 1.1. It builds one small plugin, included from `examples/progress-sync/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.2. It builds one small plugin, included from `examples/progress-sync/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
@@ -17,15 +17,15 @@ Use `progress-sync` when a service keeps the user's reading positions and your p
 
 The host pushes positions to your plugin and pulls positions from it. The plugin only moves data between the host and the service. It does not decide which position is right. The host settles every conflict itself.
 
-The host sends your plugin only the books the user acquired through it. A book from another plugin or from the device never reaches you. The `bookId` of an entry is the id your plugin gave the book in `search`.
+The rest of this guide says what the host does once the app runs the sync. The host sends your plugin only the books the user acquired through it. A book from another plugin or from the device never reaches you. The `bookId` of an entry is the id your plugin gave the book in `search`.
 
 A plugin that declares `progress-sync` must export both entry points. The types and the conformance suite refuse a plugin that leaves one out.
 
 ### What the app does today
 
-The host contains a sync service. It chooses what to push, calls `pullProgress` and `pushProgress`, applies the conflict rules below and defers work while the device is offline. The host package tests it.
+**The app does not sync progress yet.** The app installs a plugin with this capability and shows it to the user. It never calls `pushProgress` or `pullProgress`. No position leaves the device or reaches it through your plugin.
 
-The app does not run that service yet. The library does not yet store the plugin's id of a book or the time a position last changed. The scenarios `Only the plugin's own books are pushed` and `Offline sync deferred` of the host API feature are still deferred to task PLG-414. The code also does not yet say when a sync is due. This guide describes the behaviour the service has, so your plugin is ready when the app wires it up.
+The host code for the sync exists and has tests, but no part of the app starts it. This guide describes the behaviour of that code. The conformance suite holds your plugin to the same contract. Do not promise listeners a working sync today.
 
 ## Entry-point contract
 
@@ -86,7 +86,7 @@ The host then pushes the books that changed since the last time both sides agree
 
 ### Offline and rate limits
 
-The host checks the connection before it calls your plugin. When the device is offline it does not call the plugin. It keeps everything pending and marks the plugin as deferred. It tries again when connectivity returns. A call that fails with a `network` error has the same effect, so the sync is deferred and nothing is lost. The host code does this today. The app does not yet run it, as the section "What the app does today" says.
+The host checks the connection before it calls your plugin. When the device is offline it does not call the plugin. It keeps everything pending and marks the plugin as deferred. It tries again when connectivity returns. A call that fails with a `network` error has the same effect, so the sync is deferred and nothing is lost. The app does not run the sync yet, as the section "What the app does today" says.
 
 After a `rate-limited` error the host does not call the plugin again until `retryAfterSeconds` has passed. Without a value it waits 60 seconds. Other errors leave the pending state alone, and the sync tries again later.
 
@@ -94,7 +94,7 @@ There is no queue to write in your plugin. The host keeps what is pending. Your 
 
 ## Worked example
 
-The example plugin keeps positions with a sample sync service at `sync.example.org`. It lives in `examples/progress-sync/` and has its own manifest, fixtures, conformance file and tests:
+The example plugin keeps positions with a sample sync service at `sync.example.org`. It lives in `docs/plugins/examples/progress-sync/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo) and has its own manifest, fixtures, conformance file and tests:
 
 ```text
 examples/progress-sync/
@@ -218,7 +218,7 @@ Each `host.fetch` request must have a fixture in `fixtures/`, or the call fails.
 
 The conformance suite judges only the calls that `conformance.json` and the fixtures reach. Write your own tests for the rest.
 
-The example has such tests in `test/progress-sync.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness and call both entry points with the fixtures. They check the mapping in both directions, the encoded `since`, the dropped item, the retry hint and the `offline` failure of `host.fetch`. Run them with `npx vitest run`. This repository runs them in `npm run test:docs -- guides/progress-sync`, together with the samples and the structure check of this page.
+The example has such tests in `test/progress-sync.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness and call both entry points with the fixtures. They check the mapping in both directions, the encoded `since`, the dropped item, the retry hint and the `offline` failure of `host.fetch`. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
 
 ## Common mistakes
 

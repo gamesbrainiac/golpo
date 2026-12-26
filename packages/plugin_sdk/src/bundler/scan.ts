@@ -2,8 +2,8 @@
 // (the author's files and dependencies alike): dynamic code evaluation, and where each import
 // specifier is written (esbuild's resolve hook gives the importing file but not the line).
 //
-// This is a courtesy to authors, NOT the security boundary: the app's sandbox removes or
-// blocks `eval` and `Function` at run time whatever a bundle contains. The check works on a
+// This is a check of the SDK build, NOT a security boundary: the engine keeps `eval` and `Function`,
+// so a bundle that was built another way can still use them. The check works on a
 // token stream (lexer.ts), never on raw text, so strings and comments are ignored.
 //
 // Detected (each reported with file, line and column):

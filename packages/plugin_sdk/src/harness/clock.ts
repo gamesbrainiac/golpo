@@ -1,6 +1,4 @@
-// The mock host's controllable clock (task REF-113, add-reference-plugins
-// spec plugin-sdk "Mock host enforces permissions like the app": "a
-// controllable clock").
+// The mock host's controllable clock.
 //
 // A MockClock stands still until the test moves it (`advance`, `set`). When a
 // mock host is given one, nothing in the mock reads real time:

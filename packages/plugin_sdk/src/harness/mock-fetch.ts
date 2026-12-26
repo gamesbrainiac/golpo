@@ -1,4 +1,4 @@
-// The mock host's `fetch` (task REF-112, add-reference-plugins design D1, D5):
+// The mock host's `fetch`:
 // `host.fetch` for the local harness. By default it never touches the network:
 // requests are answered from recorded fixtures (fixtures.ts). It applies the
 // app's request rules first, in the app's order and with the app's error codes
@@ -17,7 +17,7 @@
 // What is not simulated (offline, so nothing to resolve or connect to): address
 // vetting (vectors `addressCases`), TLS, the 20 s deadline and the six-request
 // concurrency limit (a fixture can simulate `timeout`), gzip framing, and the
-// plugin's cookie jar (task 3.5 of the app; `Set-Cookie` is dropped from
+// plugin's cookie jar (`Set-Cookie` is dropped from
 // responses as in the app, and no cookie is added to requests).
 //
 // ## Matching
@@ -46,12 +46,12 @@
 //
 // Enabled only by passing the `record` option (to `MockHost`; `golpo-plugin test` has no
 // record flag, and `recordModeRequested` only reads `GOLPO_RECORD=1` for a script that wants it) and refused when `CI` is set unless
-// the caller allows it (the scheduled re-recording job of design D5 does; set
+// the caller allows it (a scheduled re-recording job does; set
 // `GOLPO_RECORD_ALLOW_CI=1`). Every request goes through the same checks, then to
 // the real server (redirects followed by this module hop by hop under the
 // app's rules, never off the allowlist, https only), and each hop is written as
 // a fixture with secrets removed (redact.ts). The default transport
-// (vetted-transport.ts, REF-113) applies the app's address rule: every address
+// (vetted-transport.ts) applies the app's address rule: every address
 // the name resolves to must be public, and the socket connects only to a vetted
 // address, so plugin code cannot reach the author's loopback or local network
 // through an allowlisted name. A caller-supplied `transport` replaces it (tests

@@ -1,4 +1,4 @@
-// The conformance suite (REF-114, spec plugin-sdk "Conformance suite per capability"): loads a plugin bundle in the
+// The conformance suite: loads a plugin bundle in the
 // harness engine with a mock host built from its manifest, exercises the entry points of every declared
 // capability the way the app's gateway does, and judges what comes back with the app's own rules (the contract
 // validators of src/contracts, the error taxonomy of host-api-v1.md section 5, the sandbox limits). Capabilities
@@ -39,8 +39,7 @@ export interface ConformanceOptions {
 
 const CAPABILITY_ORDER: readonly Capability[] = ['search', 'source', 'account', 'metadata', 'progress-sync', 'texts'];
 
-/** Host members a bundle may name; a member outside this list is no part of host API 1.0. */
-/** The first names of the members of `host` in host API 1.0. A test keeps this list equal to `types/host.d.ts`. */
+/** The first names of the members of `host` that a bundle may name. A test keeps this list equal to `types/host.d.ts`. */
 export const HOST_ROOTS = ['apiVersion', 'PluginError', 'log', 'fetch', 'storage', 'secureStorage', 'auth', 'settings', 'crypto'];
 
 /** The members of `host` a bundle's text refers to (`host.fetch`, `host.secureStorage`), by first name. */
@@ -228,7 +227,7 @@ function hostMembersCheck(host: MockHost, bundle: string, records: readonly Call
     if (typeError !== undefined) f.failures.push(`${message}; ${typeError.entry} threw a TypeError (${typeError.outcome.kind === 'fault' ? typeError.outcome.detail : ''})`);
     else f.warnings.push(`${message}; a call that reaches it throws a TypeError, which the app records as a plugin fault`);
   }
-  for (const r of unknown) f.warnings.push(`the bundle refers to host.${r}, which is not a member of host API 1.0`);
+  for (const r of unknown) f.warnings.push(`the bundle refers to host.${r}, which is not a member of the host API`);
   if (ungranted.length === 0 && unknown.length === 0) f.notes.push('every host member the bundle names is granted by the manifest');
   return f.result('bundle.host-members', undefined, 'The bundle uses only host members its manifest grants');
 }

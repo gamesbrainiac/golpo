@@ -1,5 +1,5 @@
 // @ts-check
-// The harness engine at the C API level (task REF-111): loads
+// The harness engine at the C API level: loads
 // engine/golpo_qjs.wasm, the app's own sandbox shim (golpo_qjs.c) and the
 // same patched quickjs-ng, compiled to WebAssembly by scripts/build-engine.sh,
 // and wraps the shim's exported functions one to one, as the app's

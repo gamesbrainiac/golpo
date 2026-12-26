@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide shows you how to write a store-style [plugin](glossary.md#plugin): one plugin that declares the `search`, `account` and `source` [capabilities](glossary.md#capability) together. The three capability guides explain each part alone. This guide follows one title from the search result to the downloaded file, and shows how the parts share a sign-in.
 
-The guide targets [host API](glossary.md#host-api) 1.1. Its worked example is the mock store plugin, which the guide includes from `plugins/org.golpo.mockstore/` by path. Read [search.md](search.md), [account.md](account.md) and [source.md](source.md) first. They hold the field tables that this guide does not repeat. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
+The guide targets [host API](glossary.md#host-api) 1.2. Its worked example is the mock store plugin. The code on this page is the plugin's real source, from `plugins/org.golpo.mockstore/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo). Read [search.md](search.md), [account.md](account.md) and [source.md](source.md) first. They hold the field tables that this guide does not repeat. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
 ## When to use all three
 
@@ -23,11 +23,11 @@ Declare all three when your store has an account. A plugin with `search` and `so
 
 ### The mock store plugin is a test plugin
 
-The mock store plugin talks to the repository's test store in `tools/mock-store/`. It is not a release plugin, and release builds never include it. The host name `mock-store.golpo.test` resolves only on development machines and in CI. This guide uses the plugin because every request it makes has a recorded answer. You can follow the whole flow with no store and no network.
+**Development only.** The mock store plugin talks to a test store that runs on a developer's own machine, from `tools/mock-store/` in the repository. No real store stands behind it. Release builds of the app never include it. The host name `mock-store.golpo.test` does not exist on the internet. Do not use that name, the client id or the callback address in your plugin. This guide uses the plugin because every request it makes has a recorded answer. You can follow the whole flow with no store and no network.
 
 ### What the app does today
 
-The host package validates all seven entry points, shows the sign-in sheet and the spending confirmation, and watches the balance. The app screens are not wired to a plugin yet. This guide describes the behaviour the host has. The sections on [account.md](account.md) and [source.md](source.md) say which parts the app does not use yet.
+The app calls all seven entry points. Search shows the titles, and the book screen shows the details. The host shows the sign-in sheet and the spending confirmation, watches the balance and downloads the files.
 
 ## The manifest of a store-style plugin
 
@@ -338,17 +338,17 @@ npm run build
 npm test
 ```
 
-`npm test` runs the plugin's own tests. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness and call the entry points. `MockHost` has a mock clock, a fake secure storage that a test can seed, and an `openSignIn` option that plays the sheet. The mock store plugin has one test file for each entry point, plus tests for refresh and the error mapping, in `test/`.
+`npm test` runs the plugin's own tests. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness and call the entry points. `MockHost` has a mock clock, a fake secure storage that a test can seed, and an `openSignIn` option that plays the sheet. In the repository, the mock store plugin has one test file for each entry point, plus tests for refresh and the error mapping.
 
 The conformance suite adds the checks of the host: run `golpo-plugin test --conformance`. It builds the plugin and calls its entry points the way the host does. For a plugin with all three capabilities it runs the checks of each guide: [search.md](search.md), [account.md](account.md) and [source.md](source.md) list them. A `conformance.json` beside the manifest names the query, the id to download, the failures to expect and tokens to seed in secure storage. The suite needs no network. Each `host.fetch` request needs a fixture in `fixtures/`, or the call fails.
 
 ### The recorded fixtures
 
-The folder `plugins/org.golpo.mockstore/fixtures/` holds the recorded answers of the mock store, one file for each topic. A fixture pins the headers it names. The recorded ones pin `authorization` and `idempotency-key`, so a test proves that the plugin sends the token. Every access token, refresh token and code in them is replaced by a placeholder such as `access-download`. A script re-records the files from a service that runs on your machine. No fixture holds a real secret.
+In the repository, the folder `plugins/org.golpo.mockstore/fixtures/` holds the recorded answers of the mock store, one file for each topic. A fixture pins the headers it names. The recorded ones pin `authorization` and `idempotency-key`, so a test proves that the plugin sends the token. Every access token, refresh token and code in them is replaced by a placeholder such as `access-download`. A script re-records the files from a service that runs on your machine. No fixture holds a real secret.
 
 ### Run the walkthrough with no network
 
-Every `ts run` sample on this page runs on the SDK harness with these fixtures. The harness never uses the network: a request with no fixture fails the sample. Run only this page from `packages/plugin_sdk/`:
+Every `ts run` sample on this page runs on the SDK harness with these fixtures. The harness never uses the network: a request with no fixture fails the sample. To run them yourself you need a checkout of the repository. Run this in `packages/plugin_sdk/`, after `npm ci`:
 
 ```sh
 npm run test:docs -- guides/combined
@@ -363,7 +363,7 @@ A plugin built against a test store is not ready for the real one. These things 
 - **The host names.** Replace `mock-store.golpo.test` in `permissions.network`, in `permissions.signIn` and in the code. A release plugin lists the real hosts and nothing else.
 - **The client id and the redirect.** Register your plugin with the real store. Use the store's client id. The callback address comes from `host.auth.callbackUrl`, so the plugin must not write it by hand.
 - **The fixtures.** Record new fixtures from the real store with a test account. Replace every secret with `[REDACTED]` before you commit a file. Keep the tests that use them.
-- **The key.** The mock store plugin is signed with a development key, and the app shows it as unverified. Sign a release with your own publisher key. [publishing.md](publishing.md) explains the package, the key and the checklist.
+- **The key.** The mock store plugin is signed with a TEST ONLY key. Its private half is public in the repository, so anyone can sign with it. Never sign your plugin with a key from the repository. Make your own with `golpo-plugin keygen`. [publishing.md](publishing.md) explains the package, the key and the checklist.
 - **The scheme.** Use what the real store offers. [source.md](source.md) says which content key schemes the host supports and what limits each has.
 - **The audit.** Read [security.md](security.md) once more: a plugin that holds tokens and spends credits is the kind a review looks at first.
 

@@ -1,4 +1,4 @@
-// `golpo-plugin keygen` and `golpo-plugin sign` (REF-108).
+// `golpo-plugin keygen` and `golpo-plugin sign`.
 //
 //   golpo-plugin keygen --out <file>
 //   golpo-plugin sign [<dir> | <dir>/manifest.json] [--key <file>]

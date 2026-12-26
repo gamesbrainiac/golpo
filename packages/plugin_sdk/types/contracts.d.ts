@@ -8,7 +8,7 @@
 // may be left out, `undefined` or `null` (`null` counts as absent). Unknown fields are ignored by the
 // host, but an object literal with one is a compile error here, to catch a misspelt name.
 //
-// This file is the data half of the entry-point types: `types/entry-points.d.ts` (task 1.4) takes the
+// This file is the data half of the entry-point types: `types/entry-points.d.ts` takes the
 // arguments, the entry-point signatures and the capability gating, and uses these as results.
 //
 // Strings are display text: the host removes control, bidi and format characters and turns tabs and

@@ -19,7 +19,7 @@ Run these from the repository root, on a clean checkout of `main` at the commit 
    npm --prefix packages/plugin_sdk run check
    ```
 
-2. Run the package check. It builds the tarball in a temporary folder. It fails on any file that is not on its allowlist: no tests, fixtures, keys, `.env` files, source maps or internal documents. Then it installs the tarball into an empty project and runs `golpo-plugin init`, `validate`, `build` and `test --conformance`:
+2. Run the package check. It builds the tarball in a temporary folder. It fails on any file that is not on its allowlist: no tests, fixtures, keys, `.env` files, source maps or internal documents. It fails on internal text too, such as a ticket id (`scripts/public-text.mjs`). Then it installs the tarball into an empty project and runs `golpo-plugin init`, `validate`, `build` and `test --conformance`:
 
    ```sh
    make sdk-pack-check
@@ -84,4 +84,4 @@ The two move for different reasons:
 
 ## After the first release
 
-Until the first release, the package is not on npm. These pages say so: the install step of [guides/getting-started.md](guides/getting-started.md) and the install note in `packages/plugin_sdk/README.md`. After the first release, remove those sentences and make the registry command the main path. The tutorial check (`npm run test:tutorial`) installs the SDK from a package file, offline, and must keep doing so: keep that command as the from-source note.
+Until the first release, the package is not on npm. These pages say so: [README.md](README.md), the install step of [guides/getting-started.md](guides/getting-started.md) and the top of `packages/plugin_sdk/README.md`. After the first release, remove those sentences and make the registry command the main path. The tutorial check (`npm run test:tutorial`) installs the SDK from a package file, offline, and must keep doing so: keep that command as the from-source note.

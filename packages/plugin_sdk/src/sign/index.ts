@@ -1,4 +1,4 @@
-// Canonical JSON, keys and signing (REF-108).
+// Canonical JSON, keys and signing.
 export { CanonicalJsonError, canonicalJson, canonicalJsonString, compareUtf16, formatJcsNumber } from './canonical-json.js';
 export {
   KEY_ENV,

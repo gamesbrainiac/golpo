@@ -1,4 +1,4 @@
-// The report of a conformance run (REF-114): readable text for the author and JSON for tools.
+// The report of a conformance run: readable text for the author and JSON for tools.
 import type { CheckResult, ConformanceReport } from './types.js';
 
 const MARK = { pass: 'PASS', fail: 'FAIL', skip: 'SKIP' } as const;

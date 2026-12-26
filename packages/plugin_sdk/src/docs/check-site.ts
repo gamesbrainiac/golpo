@@ -10,7 +10,7 @@
 //    target page. An address that starts with `/` (it would leave `/golpo/`), a `file:` address or any other
 //    scheme fails.
 // 3. Leaks: text with an absolute local path (`/Users/...`, `/home/...`, `C:\Users\...`) or a `file://` address fails.
-// 4. Internal ticket ids (`REF-737` and so on) are only REPORTED, with page and text: task 7.38 owns them.
+// 4. Internal text: the caller passes a scanner (scripts/public-text.mjs holds the rules), and what it finds fails.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, posix, relative, resolve } from 'node:path';
 import { isInside, toPosix, htmlNameOf } from './paths.js';
@@ -22,9 +22,10 @@ export interface SiteReport {
   readonly links: number;
   readonly bytes: number;
   readonly problems: readonly string[];
-  /** Internal ticket ids found, `page:line: text`. Reported, never a failure. */
-  readonly internalIds: readonly string[];
 }
+
+/** Finds text that may not be public in one file of the site; returns one message for each problem. */
+export type TextScanner = (name: string, text: string) => readonly string[];
 
 const ATTRIBUTE = /\b(href|src|poster|action|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const ID_ATTRIBUTE = /\b(?:id|name)\s*=\s*"([^"]*)"/gi;
@@ -32,7 +33,6 @@ const SAFE_SCHEME = /^(?:https?|mailto):/i;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 const LOCAL_PATH =
   /(?:file:\/\/|(?<![\w.-])\/(?:Users|home|private|var\/folders|root)\/[\w.-]|\b[A-Za-z]:\\(?:Users|Documents and Settings)\\)/;
-const TICKET_ID = /\b(?:FND|LIB|PLY|PLG|REF|SRD|TXT|OPN)-\d{3}\b/g;
 
 function decodeEntities(text: string): string {
   return text
@@ -78,12 +78,11 @@ function idsOf(html: string): Set<string> {
   return new Set([...html.matchAll(ID_ATTRIBUTE)].map((match) => decodeEntities(match[1] ?? '')));
 }
 
-/** Checks the built site in `outDir` against the source pages in `docsDir`. */
-export function checkSite(outDir: string, docsDir: string): SiteReport {
+/** Checks the built site in `outDir` against the source pages in `docsDir`, and its text with `scanText`. */
+export function checkSite(outDir: string, docsDir: string, scanText: TextScanner = () => []): SiteReport {
   const out = resolve(outDir);
   const docs = resolve(docsDir);
   const problems: string[] = [];
-  const internalIds: string[] = [];
   if (!existsSync(out) || !statSync(out).isDirectory()) {
     return {
       files: 0,
@@ -91,7 +90,6 @@ export function checkSite(outDir: string, docsDir: string): SiteReport {
       links: 0,
       bytes: 0,
       problems: [`site folder not found: ${out}`],
-      internalIds,
     };
   }
 
@@ -146,9 +144,8 @@ export function checkSite(outDir: string, docsDir: string): SiteReport {
         problems.push(
           `${name}:${index + 1}: internal text leaks a local path or file:// address: ${excerpt(text, LOCAL_PATH)}`,
         );
-      for (const match of text.matchAll(TICKET_ID))
-        internalIds.push(`${name}:${index + 1}: ${match[0]} (${excerpt(text, match[0])})`);
     });
+    problems.push(...scanText(name, html));
     for (const { line, value } of addressesOf(html)) {
       if (value === '') continue;
       links++;
@@ -201,12 +198,11 @@ export function checkSite(outDir: string, docsDir: string): SiteReport {
     links,
     bytes,
     problems,
-    internalIds,
   };
 }
 
-function excerpt(text: string, pattern: RegExp | string): string {
-  const at = typeof pattern === 'string' ? text.indexOf(pattern) : text.search(pattern);
+function excerpt(text: string, pattern: RegExp): string {
+  const at = text.search(pattern);
   const start = Math.max(0, at - 30);
   return text.slice(start, start + 90).trim();
 }
@@ -215,14 +211,14 @@ const USAGE = `usage: npm run check:docs-site -- [--site <built site folder>] [-
 
 Checks the built plugin docs site (default folder: build/docs-site at the repository root): only pages and assets of
 docs/plugins/, every relative link, anchor, style, script and image resolves inside it, no link starts with "/", no
-local path or file:// address in the text. Internal ticket ids are listed as notes. Exit codes: 0 ok, 1 problems, 2 bad
+local path or file:// address in the text, no internal ids or references. Exit codes: 0 ok, 1 problems, 2 bad
 arguments.`;
 
 type Write = (text: string) => void;
 
 export function runCheckSiteCli(
   argv: readonly string[],
-  defaults: { readonly docs: string; readonly site: string },
+  defaults: { readonly docs: string; readonly site: string; readonly scanText?: TextScanner },
   stdout: Write = (text) => process.stdout.write(text),
   stderr: Write = (text) => process.stderr.write(text),
 ): number {
@@ -247,15 +243,14 @@ export function runCheckSiteCli(
     if (match[1] === 'docs') docs = resolve(value);
     else site = resolve(value);
   }
-  const report = checkSite(site, docs);
-  for (const note of report.internalIds) stdout(`note: internal id (task 7.38): ${note}\n`);
+  const report = checkSite(site, docs, defaults.scanText);
   if (report.problems.length > 0) {
     stderr(`${report.problems.join('\n')}\n`);
     stderr(`docs site check failed: ${report.problems.length} problem(s)\n`);
     return 1;
   }
   stdout(
-    `docs site: ${report.pages} pages, ${report.files} files, ${report.bytes} bytes, ${report.links} links all resolve; ${report.internalIds.length} internal id(s) noted\n`,
+    `docs site: ${report.pages} pages, ${report.files} files, ${report.bytes} bytes, ${report.links} links all resolve, no internal text\n`,
   );
   return 0;
 }

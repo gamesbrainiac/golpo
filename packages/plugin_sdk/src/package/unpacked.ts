@@ -1,4 +1,4 @@
-// The unpacked package form (REF-119): a directory holding `manifest.json`, the bundle the manifest
+// The unpacked package form: a directory holding `manifest.json`, the bundle the manifest
 // names, the icon when there is one and `signature` when signed, as plain files that a repository
 // or a web folder can serve. The app installs it by fetching exactly those files
 // (packages/golpo_plugin_host/lib/src/install/unpacked_source.dart) and runs the same verifier as

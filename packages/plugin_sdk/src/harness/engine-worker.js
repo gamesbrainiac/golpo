@@ -1,5 +1,5 @@
 // @ts-check
-// The harness engine worker (task REF-111): a worker_threads worker that owns
+// The harness engine worker: a worker_threads worker that owns
 // exactly one EngineSandbox, as the app's plugin worker isolate
 // (packages/golpo_plugin_host/lib/src/runtime/plugin_worker.dart) owns one
 // native sandbox. The call sequence is the app's, step for step:
@@ -14,7 +14,7 @@
 //     the host while async requests are outstanding; a promise with no job
 //     pending and no host request outstanding can never settle (`timeout`).
 // Faults map to the app's reasons (plugin_worker.dart `_faultOf`/`_settled`),
-// and a fault that leaves the sandbox faulted frees it (design D4: never
+// and a fault that leaves the sandbox faulted frees it (never
 // resume an interrupted runtime).
 //
 // Why a worker: a WebAssembly frame uses the host's machine stack as well as
@@ -379,7 +379,7 @@ class Worker {
         );
         return;
       default:
-        // Design D4: never resume a runtime that faulted.
+        // Never resume a runtime that faulted.
         error(faultOf(sb, r, max, entryPoint), sb.fault !== QJS.OK);
     }
   }

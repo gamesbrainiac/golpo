@@ -7,8 +7,8 @@
 //
 // Part 2, the permissions, is built from the types (`PluginDeclaration`, `HostGrants`, the `NotGranted` messages and
 // the doc comments of `host.d.ts`) and from the shared vectors, so the examples of accepted and refused entries are
-// real cases that the app runs too. There is no manifest schema file: the field-by-field manifest reference is
-// `reference/manifest.md` (REF-712).
+// real cases that the app runs too. The field-by-field manifest reference is
+// `reference/manifest.md`.
 //
 // Part 3, the trust levels, is built from the package vectors (how each kind of signature ends up) and the
 // hand-maintained fragment `src/docs/fragments/trust-levels.md` (what the user sees). A test compares the level names with
@@ -357,6 +357,10 @@ const CONSISTENCY_EXAMPLES = [
 /** The settings limits listed under settings, all in the `manifest` group. */
 const SETTINGS_LIMITS = ['maxSettings', 'settingKeyMaxLength', 'settingLabelMaxLength', 'maxOptions', 'optionValueMaxLength', 'stringDefaultMaxLength', 'secretSettingMaxChars'] as const;
 
+/** The description of a shared case as a reader's note: without the names of the test scenarios it comes from. */
+export const noteOf = (item: Pick<VectorCase, 'description'>): string =>
+  item.description.replace(/\s*\(spec: [^)]*\)/g, '').replace(/^Spec "([^"]+)"/, '$1');
+
 const resultText = (item: VectorCase): string => {
   const expected = expectedOf(item);
   if (expected.ok === true) return 'accepted';
@@ -435,14 +439,14 @@ function permissionsPart(layout: Layout, types: TypeProgram, document: LimitsDoc
   const acceptedRows = pickCases(patterns, ACCEPTED_ENTRIES, 'the accepted allowlist entries').map((item) => {
     const expected = expectedOf(item);
     if (expected.ok !== true) throw new GenError(`vector case ${item.name} is no longer accepted: the page lists it as accepted`);
-    return [code(String(item['pattern'])), `accepted as ${code(expected.canonical ?? '')}`, item.description];
+    return [code(String(item['pattern'])), `accepted as ${code(expected.canonical ?? '')}`, noteOf(item)];
   });
   const refusedRows = pickCases(patterns, REFUSED_ENTRIES, 'the refused allowlist entries').map((item) => {
     const expected = expectedOf(item);
     if (expected.ok !== false) throw new GenError(`vector case ${item.name} is no longer refused: the page lists it as refused`);
     const meaning = PATTERN_PROBLEMS[expected.problem ?? ''];
     if (meaning === undefined) throw new GenError(`the allowlist vectors give the problem "${expected.problem}" (case ${item.name}), which gen-limits-page.ts does not explain`);
-    return [code(String(item['pattern'])), `refused: ${meaning}`, item.description];
+    return [code(String(item['pattern'])), `refused: ${meaning}`, noteOf(item)];
   });
   const knownProblems = new Set(patterns.map((item) => expectedOf(item).problem).filter((problem): problem is string => problem !== undefined));
   for (const problem of knownProblems) {
@@ -452,22 +456,22 @@ function permissionsPart(layout: Layout, types: TypeProgram, document: LimitsDoc
     (item['patterns'] as string[]).map((pattern) => code(pattern)).join(', '),
     code(String(item['host'])),
     expectedOf(item).allowed === true ? 'allowed' : 'refused',
-    item.description,
+    noteOf(item),
   ]);
   const fetchVectors = (section: string): readonly VectorCase[] => vectorCases(layout, 'fetch-safety.json', section);
   const redirects = pickCases(fetchVectors('redirectCases'), REDIRECT_EXAMPLES, 'the redirect examples').map((item) => {
     const expected = expectedOf(item);
-    return [code(String(item['location'])), expected.ok === true ? 'followed' : `refused: ${code(expected.code ?? '')} reason ${code(expected.reason ?? '')}`, item.description];
+    return [code(String(item['location'])), expected.ok === true ? 'followed' : `refused: ${code(expected.code ?? '')} reason ${code(expected.reason ?? '')}`, noteOf(item)];
   });
   const addresses = pickCases(fetchVectors('addressCases'), ADDRESS_EXAMPLES, 'the address examples').map((item) => {
     const expected = expectedOf(item);
-    return [(item['addresses'] as string[]).map((address) => code(address)).join(', '), `refused: ${code(expected.code ?? '')} reason ${code(expected.reason ?? '')}`, item.description];
+    return [(item['addresses'] as string[]).map((address) => code(address)).join(', '), `refused: ${code(expected.code ?? '')} reason ${code(expected.reason ?? '')}`, noteOf(item)];
   });
 
   // Sign-in domains.
   const manifestCases = vectorCases(layout, 'manifest.json', 'cases');
-  const signInRows = pickCases(manifestCases, SIGN_IN_EXAMPLES, 'the sign-in examples').map((item) => [item.description, resultText(item)]);
-  const consistencyRows = pickCases(manifestCases, CONSISTENCY_EXAMPLES, 'the permission consistency examples').map((item) => [item.description, resultText(item)]);
+  const signInRows = pickCases(manifestCases, SIGN_IN_EXAMPLES, 'the sign-in examples').map((item) => [noteOf(item), resultText(item)]);
+  const consistencyRows = pickCases(manifestCases, CONSISTENCY_EXAMPLES, 'the permission consistency examples').map((item) => [noteOf(item), resultText(item)]);
 
   const hostAuth = findDeclaration(hostFile, 'HostAuth');
   const authDoc = docOfInterface(types, hostAuth, 'HostAuth', HOST_SOURCE);
@@ -488,7 +492,7 @@ function permissionsPart(layout: Layout, types: TypeProgram, document: LimitsDoc
 
   return [
     '## Permissions',
-    `A manifest asks for what the plugin needs. The app shows every request to the user before installing, and the host refuses everything else. This page lists the requests and the rules the host applies to them. The field-by-field manifest reference is not generated here: no manifest schema file exists yet, and \`reference/manifest.md\` is planned for it. Examples below come from the shared vectors that the app runs too.`,
+    `A manifest asks for what the plugin needs. The app shows every request to the user before installing, and the host refuses everything else. This page lists the requests and the rules the host applies to them. The [manifest reference](manifest.md) lists every manifest field. Examples below come from the shared vectors that the app runs too.`,
     '### Capabilities',
     `A manifest declares at least one capability: ${capabilities.map((name) => code(name)).join(', ')}. Each capability requires entry points, which [the entry points reference](entry-points.md#capabilities) lists. A plugin that declares \`account\` must also set \`permissions.secureStorage\` to \`true\` and list its sign-in domains.`,
     '### What the manifest asks for',

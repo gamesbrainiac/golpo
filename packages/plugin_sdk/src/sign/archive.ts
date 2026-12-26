@@ -1,4 +1,4 @@
-// Signing a `.golpo` archive in place (REF-109): `golpo-plugin sign <file>.golpo`.
+// Signing a `.golpo` archive in place: `golpo-plugin sign <file>.golpo`.
 //
 // The archive is read with the app's strict reader (a package the app would refuse is not signed),
 // its manifest gets the signing key's id when it has none (the same rewrite `sign` does for an

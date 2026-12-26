@@ -1,4 +1,4 @@
-// Compares what a plugin passes to `definePlugin` with its manifest (task REF-104).
+// Compares what a plugin passes to `definePlugin` with its manifest.
 //
 // The types of `definePlugin` follow the declaration in the source, so a declaration that differs from the
 // manifest would type-check one plugin and ship another. The check is pure: it takes the declaration and the

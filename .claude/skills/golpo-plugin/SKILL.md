@@ -37,7 +37,7 @@ Then, in the project, `npm install` puts `@golpoaudio/plugin-sdk` in `node_modul
 
 - **id**: reverse DNS, lowercase letters, digits and single hyphens in dot-separated segments, at least two segments, 3 to 100 characters. A last segment of `setting` is refused (it would collide with secret-setting keychain names). Never change an id between versions.
 - **version**: semantic version. Every changed package needs a higher one.
-- **apiVersion**: the host API as `major.minor`. The SDK supports 1.1. Use `1.0` unless you need a 1.1 feature (the `secret` setting type). The host runs a plugin with the same major and a minor not above its own.
+- **apiVersion**: the host API as `major.minor`. The SDK targets 1.2. Use `1.0` unless you need a later feature: the `secret` setting type (1.1) or the `preparing` detail of `getDownload` (1.2). The host runs a plugin with the same major and a minor not above its own.
 - **capabilities**: only those you implement: `search`, `source`, `account`, `metadata`, `progress-sync`, `texts`. Each requires entry points (section 4).
 - **permissions.network**: the hosts `host.fetch` may reach, and nothing else. Bare host names only: no scheme, port, path, IP address, `localhost` or public suffix. An exact entry does not cover subdomains. `*.cdn.example.org` covers exactly one label below it, not `cdn.example.org` and not deeper. List both when you need both. Requests, redirects and every file URL in a download descriptor must be HTTPS on port 443 and match the list. An empty list means no network.
 - **permissions.secureStorage**: `true` only when the plugin keeps tokens or keys. Required with `account`.
@@ -64,7 +64,7 @@ Combined store-style plugin: `guides/combined.md`.
 
 ## 5. The sandbox
 
-The plugin runs in QuickJS with a fixed set of globals. There is no file system, no `fetch`, `XMLHttpRequest` or sockets, no timers (`setTimeout`), no `eval` or `new Function`, no `require` or dynamic `import()`, no `process`, `Buffer`, `console`, `URL`, `TextEncoder`, `atob`, `crypto`, `performance`. `golpo-plugin build` refuses `eval` and banned imports. Use `host.fetch`, `host.log`, `host.storage`, `host.secureStorage`, `host.settings`, `host.crypto.randomBytes` and `host.crypto.sha256`; never `Math.random` for a secret. Main limits: 2 seconds CPU per call, 30 seconds per call (120 for `acquire`, `getDownload`, `signIn`), 64 MiB heap, 2 MiB per value crossing the boundary, 20 seconds per fetch, 1 MiB plugin storage. Five faults in ten minutes suspend the plugin. Exact numbers: `reference/limits.md`. Full table of what is refused and what to use: `guides/security.md`, section "What the sandbox forbids".
+The plugin runs in QuickJS with a fixed set of globals. There is no file system, no `fetch`, `XMLHttpRequest` or sockets, no timers (`setTimeout`), no `require` or dynamic `import()`, no `process`, `Buffer`, `console`, `URL`, `TextEncoder`, `atob`, `crypto`, `performance`. `golpo-plugin build` refuses `eval`, `new Function` and banned imports; the engine itself does not block `eval`, so never use it. Use `host.fetch`, `host.log`, `host.storage`, `host.secureStorage`, `host.settings`, `host.crypto.randomBytes` and `host.crypto.sha256`; never `Math.random` for a secret. Main limits: 2 seconds CPU per call, 30 seconds per call (120 for `acquire`, `getDownload`, `signIn`), 64 MiB heap, 2 MiB per value crossing the boundary, 20 seconds per fetch, 1 MiB plugin storage. Five faults in ten minutes suspend the plugin. Exact numbers: `reference/limits.md`. Full table of what is refused and what to use: `guides/security.md`, section "What the sandbox forbids".
 
 ## 6. Secrets and spending: hard rules
 
@@ -85,8 +85,8 @@ The harness runs the bundle in the app's own engine with the app's limits and ho
 
 - `fixtures/*.json` (format 1) hold recorded answers to `host.fetch`. Every request the plugin makes needs one, or the call fails with `no-fixture`. Write them by hand or scrub them: no real tokens, cookies, passwords or account data; use obviously fake values.
 - `conformance.json` names the sample queries and ids the suite uses.
-- Write your own tests with `bundlePlugin` and `MockHost` from `@golpoaudio/plugin-sdk` (examples: `docs/plugins/examples/*/test`, `plugins/org.golpo.librivox/test` in the repository). Test the cases conformance cannot reach: errors, paging end, secrets absent from logs.
-- Example plugins to copy from: `org.golpo.librivox` (search and source), `org.golpo.gutenberg` (texts), `org.golpo.openlibrary` (metadata), `org.golpo.mockstore` (account, credits, protected downloads). In the repository they are under `plugins/`.
+- Write your own tests with `bundlePlugin` and `MockHost` from `@golpoaudio/plugin-sdk` (examples: `docs/plugins/examples/*/test` in the Golpo repository, https://github.com/gamesbrainiac/golpo). Test the cases conformance cannot reach: errors, paging end, secrets absent from logs.
+- Example plugins to copy from: `org.golpo.librivox` (search and source), `org.golpo.gutenberg` (texts), `org.golpo.openlibrary` (metadata), `org.golpo.mockstore` (account, credits, protected downloads; DEVELOPMENT ONLY, it talks to a test store). In the repository they are under `plugins/`.
 
 ## 9. Check, conformance, package, sign
 
@@ -98,9 +98,9 @@ golpo-plugin build
 golpo-plugin test --conformance
 ```
 
-`test --conformance` needs no network and exits 0 only when every check passes (1 a check failed, 2 the suite could not run). `--json` prints JSON. `--live <file>` runs against a service on this machine instead of fixtures: only for a local test server (the repository's mock store); do not point it at a real store.
+`test --conformance` needs no network and exits 0 only when every check passes (1 a check failed, 2 the suite could not run). `--json` prints JSON. `--live <file>` is DEVELOPMENT ONLY: it runs against a local test server (the repository's mock store) instead of fixtures; do not point it at a real store.
 
-Sign with a TEST ONLY key you make yourself. The first-party key belongs to the Golpo owner alone: never ask for it, search for it or use a key from the Golpo repository's fixtures. Keep `*.key` out of version control (the template's `.gitignore` already does). In CI pass key contents in `GOLPO_PLUGIN_KEY`, never as an option.
+While you develop, sign with a TEST ONLY key you make yourself. It is for your own devices: the author signs what they publish with their own publisher key, kept private and backed up, because the app pins the key of the first version. Never publish a package signed with a test key. The first-party key belongs to Golpo: never ask for it or search for it. Never sign with a key from the Golpo repository: those are TEST ONLY keys whose private half is public, so anyone can sign with them. Keep `*.key` out of version control (the template's `.gitignore` already does). In CI pass key contents in `GOLPO_PLUGIN_KEY`, never as an option.
 
 ```sh run
 golpo-plugin keygen --out test-only.key
@@ -110,9 +110,9 @@ golpo-plugin verify *.golpo
 
 `verify` exits 0 when the app would accept the package and it is signed. A signed package from your own key is still **unverified**: only a key in the app's own first-party list gives the first-party level, and a plugin you publish never gets it. Unverified means the user sees a warning at install ("I understand the risk" must be ticked) and at every sign-in, and the plugin has the same sandbox and limits as any other. No manifest field or setting hides the warning. Signing still matters: the app pins the key of the first version, and later updates must use the same key. After any change: build, then sign and pack again. Guide: `guides/publishing.md`.
 
-## 10. Install in a development build of the open edition
+## 10. Install in the open edition
 
-This step needs a device or emulator and the app, so it is not run by a test. Golpo has two editions. The store edition installs only the plugins bundled in it and cannot install yours. The open edition can: in the app, open Plugins, then Add plugin, then use "Choose a package file", "Install from link" (HTTPS address of a `.golpo` package, or a repository's latest release) or "Scan a QR code". The app checks the hash, signature and manifest again and shows the consent screen with every permission. In the Golpo repository, `make install-android-open` builds and installs the open edition (`make help` and `docs/flavours.md` list the targets). `make build-android-dev` is a separate development build that also reaches the repository's mock store, for the mock store plugin only.
+This step needs a device or emulator and the app, so it is not run by a test. Golpo has two editions. The store edition installs only the plugins bundled in it and cannot install yours. The open edition can: in the app, open Settings, then Plugins, then Add plugin, then use "Choose a package file" or "Install from link" (HTTPS address of a `.golpo` package or a `manifest.json`, or a repository whose latest release has a package). QR code install does not work yet: the app has no scanner. The app checks the hash, signature and manifest again and shows the consent screen with every permission. There is no public release of the app yet: in the Golpo repository, `make install-android-open` builds and installs the open edition on Android. `make build-android-dev` is DEVELOPMENT ONLY: a build that also reaches the repository's mock store, for the mock store plugin only. Never give it to a listener.
 
 ## 11. Common failures
 

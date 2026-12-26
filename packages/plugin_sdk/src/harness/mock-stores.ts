@@ -1,5 +1,4 @@
-// The mock host's stores (task REF-113, add-reference-plugins spec plugin-sdk
-// "Mock host enforces permissions like the app"): `host.storage`,
+// The mock host's stores: `host.storage`,
 // `host.secureStorage` and `host.settings` with the app's rules, quotas, error
 // codes and reasons, ported from packages/golpo_plugin_host/lib/src/services/
 //
@@ -303,7 +302,7 @@ export interface SettingDeclaration {
 
 /**
  * `host.settings`: the user's value of each declared setting, or its declared default when there is none or it does
- * not fit the declared type. An undeclared key gives null (the spec says undefined; a host result is JSON), even when
+ * not fit the declared type. An undeclared key gives null (a host result is JSON), even when
  * the user store has a value for it. The user's values are set by the test (`setValue`, `setValues`), as the user
  * would in the app's settings screen.
  *

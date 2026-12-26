@@ -7,7 +7,7 @@ targets: "1.2"
 
 The plugin documentation in this folder is licensed under the MIT licence. You can copy, change and redistribute these pages, with or without changes, as long as the copyright notice and the licence text below are kept.
 
-The plugin SDK, `@golpoaudio/plugin-sdk`, is also MIT licensed. Its copy of the licence is `packages/plugin_sdk/LICENSE`, and the licences of the packages it depends on are listed in `packages/plugin_sdk/THIRD_PARTY_NOTICES.md`.
+The plugin SDK, `@golpoaudio/plugin-sdk`, is also MIT licensed. The SDK package holds its own copy in `LICENSE`. It lists the licences of the packages it depends on in `THIRD_PARTY_NOTICES.md`.
 
 Your plugin is yours to license. The SDK does not choose a licence for the plugins you write.
 

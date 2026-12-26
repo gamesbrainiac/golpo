@@ -1,4 +1,4 @@
-// Ed25519 signing keys for `golpo-plugin keygen` and `sign` (REF-108).
+// Ed25519 signing keys for `golpo-plugin keygen` and `sign`.
 //
 // Key id: `ed25519:` + the 32-byte public key in unpadded base64url, exactly as
 // the app derives it (packages/golpo_plugin_host/lib/src/install/publisher_keys.dart).

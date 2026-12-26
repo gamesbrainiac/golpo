@@ -88,7 +88,7 @@
     "fix": "Run `golpo-plugin build` so that the bundle exists, and check that the manifest names the file that the build wrote."
   },
   "package.unpacked-disabled": {
-    "meaning": "The app was asked to install an unpacked plugin from a link, which this version of the app does not allow.",
-    "fix": "Install the plugin from a packed `.golpo` file that `golpo-plugin pack` made."
+    "meaning": "The store edition of the app was asked to install an unpacked plugin. The store edition installs only the plugins that come with it.",
+    "fix": "Install the plugin in the open edition of the app. A packed `.golpo` file does not help in the store edition."
   }
 }

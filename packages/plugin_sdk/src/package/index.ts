@@ -1,4 +1,4 @@
-// Packing and verifying `.golpo` archives (REF-109).
+// Packing and verifying `.golpo` archives.
 export {
   ArchiveError,
   type ArchiveEntry,

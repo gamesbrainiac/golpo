@@ -170,7 +170,7 @@ export async function bundlePlugin(options: BundleOptions): Promise<BundleResult
             file,
             line: use.line,
             column: use.column,
-            message: `${use.what} evaluates code from a string; the Golpo sandbox does not allow it and the plugin may not use it`,
+            message: `${use.what} evaluates code from a string: it cannot be reviewed or signed with the plugin, so a plugin may not use it`,
           });
         }
         for (const use of scan.dynamicLoads) {
@@ -238,7 +238,7 @@ export async function bundlePlugin(options: BundleOptions): Promise<BundleResult
       file,
       line: w.location.line,
       column: w.location.column + 1,
-      message: 'direct `eval` evaluates code from a string; the Golpo sandbox does not allow it and the plugin may not use it',
+      message: 'direct `eval` evaluates code from a string: it cannot be reviewed or signed with the plugin, so a plugin may not use it',
     });
   }
 

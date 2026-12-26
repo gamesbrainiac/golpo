@@ -1,4 +1,4 @@
-// The conformance suite (REF-114): `golpo-plugin test --conformance` and its API.
+// The conformance suite: `golpo-plugin test --conformance` and its API.
 export { CONFORMANCE_CONFIG_FILE, CONFORMANCE_CONFIG_FORMAT, ConformanceConfigError, loadConformanceConfig, parseConformanceConfig } from './config.js';
 export type { ConformanceConfig, ErrorScenario, ExpectedError } from './config.js';
 export { PLUGIN_ERROR_CODES, PLUGIN_REASONS } from './core.js';

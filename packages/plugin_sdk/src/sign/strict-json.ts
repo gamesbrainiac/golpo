@@ -1,5 +1,5 @@
 // Strict reading of manifest bytes, the SDK twin of the host's
-// packages/golpo_core/lib/src/plugins/strict_manifest_reader.dart (REF-108).
+// packages/golpo_core/lib/src/plugins/strict_manifest_reader.dart.
 //
 // The signature covers the canonical form of the manifest. If the SDK accepted
 // input the app reads differently (a duplicate key where one reader keeps the

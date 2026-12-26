@@ -7,32 +7,28 @@ targets: "1.2"
 
 This tutorial takes you from an empty folder to a signed search [plugin](glossary.md#plugin). You install the plugin SDK and create a project with `golpo-plugin init`. Then you read its `search` [entry point](glossary.md#entry-point), test it, build it, make a signing key, pack and sign the package, and verify it.
 
-Every command below is a real command, and the output under it is real output. The tutorial check runs each command in order in a clean folder, with no network, and compares the output with the page. The sample store's answers come from `fixtures/`, never from the network. Run the commands in order in one terminal.
+Run the commands in order in one terminal. The sample store's answers come from `fixtures/`, never from the network. The store at `books.example.org` does not exist.
 
-You need Node.js 22.13 or newer and a checkout of the Golpo repository.
+You need Node.js 22.13 or newer. Until the SDK is on npm you also need git and the [Golpo repository](https://github.com/gamesbrainiac/golpo), to build the SDK package. Step 10 needs more: it installs the plugin in the app.
 
 ## How to read the output
 
-The check compares each command's output with the block under it, line by line. It makes two changes first. It shows the folder you work in as `<work>`, and it ignores white space at the end of a line. A line with `{{name}}` in it matches any text at that place. It is for a value that differs on each run, such as a time or a key id. Your paths and keys will differ from the ones shown.
+The block under a command is what the command prints. `<work>` stands for the folder you work in. A name in double braces, such as `{{name}}`, stands for a value that differs on each run, such as a time or a key id. Your paths and keys will differ from the ones shown.
 
 ## 1. Install the SDK
 
-The SDK is published to npm as `@golpoaudio/plugin-sdk`. From a registry, a project installs it with:
+The SDK is the npm package `@golpoaudio/plugin-sdk`.
+
+**The package is not on npm yet.** Until the first release, `npm install --save-dev @golpoaudio/plugin-sdk` fails. Build the package file from the repository instead:
 
 ```sh
-npm install --save-dev @golpoaudio/plugin-sdk
-```
-
-**The package is not on npm yet.** Until the first release, that command fails. The route that works is to build the package file from the repository, as below. Once the first release is out, the registry command replaces the package-file one, and nothing else in this tutorial changes.
-
-Note: install from source. Build the package file in the repository, in `packages/plugin_sdk/`, and copy it to your working folder:
-
-```sh
-npm run build
+git clone https://github.com/gamesbrainiac/golpo.git
+cd golpo/packages/plugin_sdk
+npm ci
 npm pack
 ```
 
-`npm pack` writes `golpoaudio-plugin-sdk-0.1.0.tgz`. The tutorial check does this for you: it puts the file in the working folder before the first step. The commands below expect the file in the folder where you run them.
+`npm pack` writes `golpoaudio-plugin-sdk-0.1.0.tgz`. Copy that file to an empty folder and go there. The commands below expect the file in the folder where you run them.
 
 The SDK has a command line tool, `golpo-plugin`. A project gets it from the SDK, which it lists as a dependency. Before a project exists, run the tool from the package file. This creates the project in step 2.
 
@@ -176,6 +172,8 @@ public key: {{public-key}}
 key id: ed25519:{{public-key}}
 ```
 
+This key is yours. It is fine for trying things out on your own device. For a plugin that you publish, make one publisher key and keep it: every update must carry the same key.
+
 `keygen` writes the private key to `signing.key` and the key id to `signing.key.pub`. The `.gitignore` that `init` wrote already excludes `*.key`. Keep the private key out of version control. See [publishing](publishing.md#signing-keys) for key custody.
 
 ## 8. Sign and pack
@@ -224,15 +222,19 @@ npx golpo-plugin verify org.example.books-0.1.0.golpo
 
 ## 10. Install it in the app
 
-This step needs an Android device or emulator and a build of the open edition of the app. Golpo has two editions. The store edition installs only the plugins bundled in it, so it cannot install yours. The open edition installs a plugin from a file, a link or a QR code. The steps below describe a build from the Golpo repository.
+Golpo has two editions. The store edition installs only the plugins bundled in it, so it cannot install yours. The open edition installs a plugin from a file or a link.
 
-1. Build and install the open edition: `make install-android-open`. To test against the repository's mock store, build the development build with `make build-android-dev` instead. The mock store README in `tools/mock-store/README.md` says how to run the store and reach it from an emulator.
+There is no public release of the app yet. You build the open edition from the repository. You need an Android device or emulator, and the tools that the repository's README lists.
+
+1. Connect the device, then build and install the open edition. Run `make install-android-open` in the root folder of the repository.
 2. In the app, open Settings, then Plugins, then Add plugin.
-3. Use one of three controls. "Install from link" takes the address of a `.golpo` package, or of a repository whose latest release holds one. "Scan a QR code" shows only when the device can scan. "Choose a package file" picks the `.golpo` file you made in step 8. The ways to host a package are in [publishing](publishing.md#distributing-without-a-registry).
+3. Tap "Choose a package file" and pick the `.golpo` file you made in step 8. Or paste the address of a hosted package and tap "Install from link". The ways to host a package are in [publishing](publishing.md#distributing-without-a-registry).
 
-The app checks the hash, the signature and the manifest rules again. Then it asks the user to confirm the permissions your manifest declares. You signed the package with a test key, so the app shows the plugin as unverified. The confirmation names the risk, and the user must tick "I understand the risk" before the plugin installs. This is correct for a plugin you sign yourself.
+The app checks the hash, the signature and the manifest rules again. Then it asks the user to confirm the permissions your manifest declares. Golpo did not sign the package, so the app shows the plugin as unverified. The confirmation names the risk, and the user must tick "I understand the risk" before the plugin installs. This is correct for a plugin you sign yourself.
 
-This guide does not cover iOS.
+The open edition does not build for iOS yet, so you cannot install your plugin there.
+
+**Development only.** The repository also has a mock store and a development build of the app, `make build-android-dev`. They exist to test a plugin with sign-in and [credits](glossary.md#credit) on an emulator. You do not need them for this tutorial. The development build accepts a test certificate and a private address that the normal app refuses, so never give it to a listener. `tools/mock-store/README.md` in the repository explains both.
 
 ## Next steps
 

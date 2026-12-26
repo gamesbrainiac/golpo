@@ -444,7 +444,7 @@ export function generateErrorsPage(layout: Layout): string {
     frontMatter('Error code reference', catalogue.version),
     '# Error code reference',
     generatedNotice(SOURCE, 'docs:gen:errors'),
-    `The run-time codes come from ${code('types/host.d.ts')} and section 5 of the host API document (${code('packages/golpo_plugin_host/doc/host-api-v1.md')}). The validation codes come from ${code('packages/plugin_sdk/src/manifest/')}.`,
+    `The run-time codes come from ${code('types/host.d.ts')} and from the host API document in the Golpo repository. The validation codes come from the SDK's own validator.`,
     `This page lists every error code in host API ${catalogue.version}, in two families. Run-time codes are the ${code('code')} of a ${code('host.PluginError')}: your plugin throws them and the host reports them when a host call fails. Validation codes are the codes that ${code('golpo-plugin validate')}, ${code('pack')} and ${code('verify')} and the app's installer report about a plugin package. Each code has its meaning, what the host does and how to fix it. The troubleshooting guide (${code('guides/troubleshooting.md')}) has an entry for each code.`,
     '## Run-time error codes',
     `A plugin reports a failure with ${code('throw host.PluginError(code, message, options)')}. See [${code('host.PluginError')}](${HOST_PAGE}#${anchor('host.PluginError')}) for the constructor and its members. The table shows what the host does for each code. The next sections show which reasons you may set and what each reason means.`,
@@ -455,7 +455,7 @@ export function generateErrorsPage(layout: Layout): string {
     `A ${code('reason')} tells apart the causes of one code. The host keeps a reason on an error that your plugin made only when it is in the second column below. It drops every other reason you give. The host also makes the reasons of the second column itself. The reasons in the third column come only from the host: you see them on an error from a host call, and you may rethrow that error.`,
     table(['Code', 'A plugin may set', 'Only the host sets'], whoRows),
     `The doc comment of the constructor in ${code('types/host.d.ts')} says: ${catalogue.docs.constructor.text}`,
-    `This page describes what the host does today. Some plugin specs ask a plugin to throw a reason that the second column does not allow, such as a reason on ${code('rate-limited')} or ${code('network')}. The host does not keep such a reason, so a caller sees the code without it. A thrown ${code('plugin-fault')} is not kept as it is: the host reports a fault with the reason ${code('exception')}. Rely on the code, and on the reasons of the second column.`,
+    `This page describes what the host does today. The host does not keep a reason that the second column does not allow, such as a reason on ${code('rate-limited')} or ${code('network')}. A caller sees the code without it. A thrown ${code('plugin-fault')} is not kept as it is: the host reports a fault with the reason ${code('exception')}. Rely on the code, and on the reasons of the second column.`,
     '### The retry hint',
     `${catalogue.docs.retryOption.text} ${catalogue.docs.retryError.text}`.trim(),
     retryLimits.length === 0

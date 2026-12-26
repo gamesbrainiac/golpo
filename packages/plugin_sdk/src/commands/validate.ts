@@ -10,11 +10,8 @@
 // other error (`package.unreadable`, `package.too-large`) and never throws a
 // stack trace.
 //
-// What `validate` does not do yet, by design of the task plan: it checks the
-// manifest only. The bundle hash and icon (1.7 build, 1.9 verify), the package
-// layout will be added as further
-// checks next to `checkManifestFile` and append to the same `errors` and
-// `warnings` lists, so one run keeps reporting everything at once.
+// `validate` checks the manifest only. `build` writes the bundle hash, and
+// `verify` checks the bundle, the icon and the package layout.
 import { closeSync, openSync, readSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { makeError, type PackageError } from '../manifest/errors.js';

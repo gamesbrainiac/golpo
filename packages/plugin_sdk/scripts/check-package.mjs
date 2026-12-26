@@ -7,13 +7,14 @@
 //   - a file is outside the ALLOWLIST below (every shipped file must match one pattern: no source maps, which point
 //     at a src/ folder that is not shipped; no internal docs);
 //   - the package is larger than the bounds below.
-// `checkContents` also looks inside the files for private-key blocks. `npm run sdk-pack-check` (make sdk-pack-check)
+// `checkContents` also looks inside the files for private-key blocks and for internal text (public-text.mjs). `npm run sdk-pack-check` (make sdk-pack-check)
 // runs both on a real tarball and then installs it into an empty project (scripts/sdk-pack-check.mjs).
 // It needs no network. Run from this package (`npm run check:package`).
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { scanFiles } from './public-text.mjs';
 
 /** Bounds, with room for growth: the package was about 1.2 MB packed and 4 MB unpacked when written. */
 export const MAX_PACKED_BYTES = 4 * 1024 * 1024;
@@ -62,7 +63,7 @@ export const ALLOWLIST = [
 const PRIVATE_KEY_BLOCK = /-----BEGIN [A-Z ]*PRIVATE KEY-----\s*[A-Za-z0-9+/=]{40,}/;
 
 /**
- * Looks inside the listed files under `dir` for private-key blocks. Returns problems.
+ * Looks inside the listed files under `dir` for private-key blocks and internal text. Returns problems.
  * @param {string} dir
  * @param {string[]} paths
  * @returns {string[]}
@@ -79,6 +80,7 @@ export function checkContents(dir, paths) {
     }
     if (PRIVATE_KEY_BLOCK.test(text)) problems.push(`${path} holds a private key block`);
   }
+  problems.push(...scanFiles(dir, paths.filter((path) => existsSync(join(dir, path)))));
   return problems;
 }
 
@@ -125,10 +127,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error(`check:package: FAILED, npm pack --json printed something else:\n${packed.stdout}`);
     process.exit(1);
   }
-  const problems = checkListing(listing);
+  const problems = [...checkListing(listing), ...checkContents(root, listing.files.map((/** @type {{ path: string }} */ f) => f.path))];
   if (problems.length > 0) {
     console.error(`check:package: FAILED\n${problems.map((p) => `  ${p}`).join('\n')}`);
     process.exit(1);
   }
-  console.log(`check:package: ${listing.files.length} files, ${listing.size} bytes packed, ${listing.unpackedSize} unpacked; docs-dist and docs-src are in the package.`);
+  console.log(`check:package: ${listing.files.length} files, ${listing.size} bytes packed, ${listing.unpackedSize} unpacked; docs-dist and docs-src are in the package, no internal text.`);
 }

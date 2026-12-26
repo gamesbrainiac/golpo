@@ -1,4 +1,4 @@
-// The status mapping every entry point of the mock store plugin shares (owner decision of 2026-12-15: a plugin never
+// The status mapping every entry point of the mock store plugin shares (a plugin never
 // throws plugin-fault and sets only the reasons cancelled and not-found): 429 is rate-limited with retryAfterSeconds
 // from Retry-After; 5xx, any other status that the caller does not handle itself and an answer that cannot be read
 // are network with no reason, the detail in the message only.

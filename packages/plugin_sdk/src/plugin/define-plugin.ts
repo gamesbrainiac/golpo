@@ -1,4 +1,4 @@
-// The run-time half of `definePlugin` (task REF-104; the types are `types/entry-points.d.ts`, which
+// The run-time half of `definePlugin` (the types are `types/entry-points.d.ts`, which
 // describes this function to authors).
 //
 // This module is part of every plugin bundle: `golpo-plugin build` substitutes it for the specifier

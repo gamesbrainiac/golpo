@@ -1,4 +1,4 @@
-// `golpo-plugin build [path] [--entry <file>] [--out <file>]` (REF-107).
+// `golpo-plugin build [path] [--entry <file>] [--out <file>]`.
 //
 // Output: success prints the bundle file, its size and SHA-256 and whether the manifest was
 // updated (stdout, exit 0). A failed build prints a header and one line per problem,

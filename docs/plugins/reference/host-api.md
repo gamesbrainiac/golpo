@@ -307,7 +307,7 @@ openSignIn(options: SignInOptions): Promise<SignInResult>
 
 ### `host.auth.callbackUrl`
 
-The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. `golpo-plugin://callback/<plugin id>` in the store flavour, `golpo-open-plugin://callback/<plugin id>` in the open flavour. A string, not a function.
+The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. `golpo-plugin://callback/<plugin id>` in the store edition, `golpo-open-plugin://callback/<plugin id>` in the open edition. A string, not a function.
 
 Type: `string`.
 

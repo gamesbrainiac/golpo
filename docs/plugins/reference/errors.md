@@ -7,7 +7,7 @@ targets: "1.2"
 
 > This page is generated from `packages/plugin_sdk/types/host.d.ts` by `npm run docs:gen:errors`. Do not edit it by hand: change the source and run the command again.
 
-The run-time codes come from `types/host.d.ts` and section 5 of the host API document (`packages/golpo_plugin_host/doc/host-api-v1.md`). The validation codes come from `packages/plugin_sdk/src/manifest/`.
+The run-time codes come from `types/host.d.ts` and from the host API document in the Golpo repository. The validation codes come from the SDK's own validator.
 
 This page lists every error code in host API 1.2, in two families. Run-time codes are the `code` of a `host.PluginError`: your plugin throws them and the host reports them when a host call fails. Validation codes are the codes that `golpo-plugin validate`, `pack` and `verify` and the app's installer report about a plugin package. Each code has its meaning, what the host does and how to fix it. The troubleshooting guide (`guides/troubleshooting.md`) has an entry for each code.
 
@@ -41,7 +41,7 @@ A `reason` tells apart the causes of one code. The host keeps a reason on an err
 
 The doc comment of the constructor in `types/host.d.ts` says: `host.PluginError(code, message?, options?)`: call it with or without `new` and throw the result. Only the reasons a plugin may use are accepted: `cancelled` for `auth-required` and `not-found` for `not-entitled`; any other reason is dropped by the host. A thrown value that is not a `PluginError`, and `plugin-fault`, are reported as a fault with reason `exception`. At run time a `code` that is not a string, a `message` that is neither a string nor `undefined`, or options that are not an object make the constructor throw a `TypeError`.
 
-This page describes what the host does today. Some plugin specs ask a plugin to throw a reason that the second column does not allow, such as a reason on `rate-limited` or `network`. The host does not keep such a reason, so a caller sees the code without it. A thrown `plugin-fault` is not kept as it is: the host reports a fault with the reason `exception`. Rely on the code, and on the reasons of the second column.
+This page describes what the host does today. The host does not keep a reason that the second column does not allow, such as a reason on `rate-limited` or `network`. A caller sees the code without it. A thrown `plugin-fault` is not kept as it is: the host reports a fault with the reason `exception`. Rely on the code, and on the reasons of the second column.
 
 ### The retry hint
 
@@ -125,7 +125,7 @@ The plugin broke the contract or the sandbox limits. It counts toward suspension
 | `cpu-limit` | Host only | The call used more than 2 seconds of CPU |
 | `timeout` | Host only | The call exceeded its wall-clock deadline |
 | `memory-limit` | Host only | The heap limit (64 MiB) was reached |
-| `output-limit` | Host only | A value crossing the bridge is over a limit in section 6.1 (size, depth or array items) |
+| `output-limit` | Host only | A value crossing the bridge is over a limit on its size, depth or array items |
 | `missing-entry-point` | Host only | The bundle does not export a declared entry point |
 | `runtime-error` | Host only | The plugin runtime failed |
 
@@ -164,7 +164,7 @@ These codes come from the package check that the SDK and the Golpo app share. `g
 | `package.bundle-other-host` | The manifest points the bundle at a URL on another site. A plugin must ship its code inside the package. | Set the bundle `file` to the name of a file in the package, and build the plugin with `golpo-plugin build`. | The plugin points to code on another website, which Golpo does not allow. |
 | `package.bundle-path-invalid` | The manifest names the bundle file in a way that is not allowed: a folder path, a path that leaves the package, or an unsupported name. | Use a plain file name with no folder, such as `bundle.js`, for the bundle in the manifest. | The plugin names its code file in a way Golpo does not allow. |
 | `package.bundle-missing` | The bundle file that the manifest names is not in the package or the plugin folder. | Run `golpo-plugin build` so that the bundle exists, and check that the manifest names the file that the build wrote. | The plugin's code file could not be found. |
-| `package.unpacked-disabled` | The app was asked to install an unpacked plugin from a link, which this version of the app does not allow. | Install the plugin from a packed `.golpo` file that `golpo-plugin pack` made. | Installing plugins from links isn't available in this version. |
+| `package.unpacked-disabled` | The store edition of the app was asked to install an unpacked plugin. The store edition installs only the plugins that come with it. | Install the plugin in the open edition of the app. A packed `.golpo` file does not help in the store edition. | Installing plugins from links isn't available in this version. |
 
 ### Problems of a network entry
 

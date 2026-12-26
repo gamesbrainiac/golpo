@@ -1,4 +1,4 @@
-// The allowlist of the SDK package check (task 7.36, scripts/sdk-pack-check.mjs and scripts/check-package.mjs):
+// The allowlist of the SDK package check (scripts/sdk-pack-check.mjs and scripts/check-package.mjs):
 // a tarball with planted bad files is refused, and every offender is named. The tarballs here are built by hand
 // from a temporary folder, so the test needs no network and no build.
 import { spawnSync } from 'node:child_process';
@@ -79,6 +79,21 @@ describe('SDK package allowlist', () => {
     expect(text).toContain('dist/keys/test-key.pem is in the package but looks like a key or certificate file');
     expect(text).toContain('templates/default/signing-key.txt holds a private key block');
     expect(text).toContain('dist/keys/test-key.pem holds a private key block');
+  });
+
+  it('names a file that holds internal text, in compiled code, a page or a template', () => {
+    const { problems } = inspect(
+      tarballOf({
+        'dist/harness/clock.js': '// The clock (task REF-113).\n',
+        'docs-src/guides/search.md': 'This waits for the owner decision.\n',
+        'templates/default/README.md': 'See openspec for the plan.\n',
+      }),
+      join(dir, 'out'),
+    );
+    expect(problems).toHaveLength(3);
+    expect(problems.join('\n')).toContain('dist/harness/clock.js:1: "REF-113" is an internal ticket id');
+    expect(problems.join('\n')).toContain('docs-src/guides/search.md:1: "owner decision" is an internal decision');
+    expect(problems.join('\n')).toContain('templates/default/README.md:1: "openspec" is the name of an internal tool');
   });
 
   it('does not take the key header written as a string literal in code for a key', () => {

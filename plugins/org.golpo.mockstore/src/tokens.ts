@@ -13,7 +13,7 @@
 // replaces by one refresh with the new refresh token; a crash after the second leaves a good pair with an old expiry,
 // which costs one redundant refresh. No order leaves only a spent refresh token.
 //
-// Failure policy (owner decision of 2026-12-15: a plugin never throws plugin-fault and sets only reasons cancelled
+// Failure policy (a plugin never throws plugin-fault and sets only the reasons cancelled
 // and not-found): a refresh the store rejects (400 or 401, e.g. invalid_grant) wipes the three keys and rejects with
 // auth-required and no reason. A transport failure during refresh wipes nothing and propagates as the host made it.
 // No token appears in a log or in any error message.

@@ -1,6 +1,6 @@
 // The app's package verification, ported from
 // packages/golpo_plugin_host/lib/src/install/package_verifier.dart, package_integrity.dart and
-// signature_file.dart (REF-109), run after the archive reader (archive.ts).
+// signature_file.dart, run after the archive reader (archive.ts).
 //
 // Check order, as in the app: strict manifest read, hash declarations, manifest validation
 // (every manifest error is reported at once), signature, then the bundle and icon hashes. The

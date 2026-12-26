@@ -1,4 +1,4 @@
-// `golpo-plugin verify <file.golpo | directory> [--allow-unsigned]` (REF-109, REF-119).
+// `golpo-plugin verify <file.golpo | directory> [--allow-unsigned]`.
 //
 // The app's verdict on a package: the archive is read as hostile input with the app's strict
 // reader (nothing is extracted), then checked in the app's order (strict manifest, hash

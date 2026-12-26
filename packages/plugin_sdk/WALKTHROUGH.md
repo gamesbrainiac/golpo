@@ -3,12 +3,11 @@
 This walkthrough builds a search plugin from an empty folder, with the project that `golpo-plugin init` writes. It
 takes you through `init`, `validate`, `build`, `test --conformance`, `keygen`, `pack --sign` and `verify`.
 
-Every command is in a `sh` block, and the `npm run test:walkthrough` runner executes those commands in order in a clean
-temporary folder. So the commands here are the ones that were run. Nothing needs the network: the sample store's answers
-come from `fixtures/`.
+Run the commands in order, in one terminal. Nothing needs the network: the sample store's answers come from `fixtures/`.
 
-Run the commands in order, in one terminal. `golpo-plugin` is this SDK's `bin/golpo-plugin.js`, put on your PATH under
-that name.
+The commands are written as `golpo-plugin`. In a project that has the SDK installed, write `npx golpo-plugin`. Before you have a
+project, run it from the package file, as the getting-started tutorial shows (`golpo-plugin docs`, or
+<https://nafiulis.me/golpo/>).
 
 ## 1. Check the SDK
 

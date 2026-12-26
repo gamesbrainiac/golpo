@@ -1,4 +1,4 @@
-// `pack`: a plugin directory into a `.golpo` archive (REF-109).
+// `pack`: a plugin directory into a `.golpo` archive.
 //
 // Only the files the layout names are read and written: `manifest.json`, the bundle and the icon
 // the manifest names, and `signature` when there is one. Nothing else in the directory is looked

@@ -1,5 +1,5 @@
-// Project Gutenberg, a demonstration `texts` plugin (design D13). `searchTexts` searches the frozen index (4.8);
-// `getTextDownload` builds one file descriptor from the same index (4.9): no request, no storage.
+// Project Gutenberg, a demonstration `texts` plugin. `searchTexts` searches the frozen index;
+// `getTextDownload` builds one file descriptor from the same index: no request, no storage.
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
 import { definePlugin } from '@golpoaudio/plugin-sdk';
 import type { TextDownloadDescriptor, TextFormat, TextSearchPage } from '@golpoaudio/plugin-sdk/contracts';
@@ -18,7 +18,7 @@ export default definePlugin(
     },
   },
   {
-    // Searches the frozen index: no request, no storage (design D13).
+    // Searches the frozen index: no request, no storage.
     async searchTexts(query: TextSearchQuery, page: PageToken): Promise<TextSearchPage> {
       const settings = await host.settings.all();
       const setting = settings.language;

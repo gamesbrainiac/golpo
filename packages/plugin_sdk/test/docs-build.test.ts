@@ -84,7 +84,8 @@ describe('build of the repository docs', () => {
     const out = join(scratch, 'out');
     buildDocs({ docsDir: realDocs, outDir: out });
     for (const name of filesUnder(out)) {
-      const text = html(out, name);
+      // A link that a reader may follow (`<a href>`) loads nothing by itself; every other address must be local.
+      const text = html(out, name).replace(/<a\s[^>]*>/gi, '<a>');
       expect(text, name).not.toMatch(/(src|href)\s*=\s*["']?(https?:)?\/\//i);
       expect(text, name).not.toMatch(/<script[\s>]/i);
       expect(text, name).not.toMatch(/@import|url\(\s*["']?https?:/i);

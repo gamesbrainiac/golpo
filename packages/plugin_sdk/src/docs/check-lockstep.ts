@@ -10,7 +10,7 @@
 //    base is supplied, that is, in the CI pipeline.
 // 2. Targets. Every page's front matter `targets` must equal the host API version the types declare (the highest key of
 //    `ApiMinorsUpTo` in `types/host.d.ts`, read as the docs generators read it). This part always runs. No page can
-//    yet mark itself as written for an older version, although the host API is now 1.1 (there is no marker to read).
+//    yet mark itself as written for an older version, although the host API is now 1.2 (there is no marker to read).
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,4 +1,4 @@
-// The fixture files of the mock host's `fetch` (task REF-112).
+// The fixture files of the mock host's `fetch`.
 //
 // A fixture directory holds `*.json` files read in name order. Each file is
 //

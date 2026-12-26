@@ -10,7 +10,7 @@ import { validateCommand } from './commands/validate.js';
 import { verifyCommand } from './commands/verify.js';
 import { type CommandContext, keygenCommand, signCommand } from './sign/commands.js';
 
-/** Exit codes: 0 success, 1 the command failed, 2 usage or not-yet-implemented command. */
+/** Exit codes: 0 success, 1 the command failed, 2 usage. */
 export const EXIT_OK = 0;
 export const EXIT_FAILURE = 1;
 export const EXIT_USAGE = 2;

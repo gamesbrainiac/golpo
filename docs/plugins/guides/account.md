@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `account` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs four [entry points](glossary.md#entry-point): `signIn`, `signOut`, `getAccount` and `acquire`.
 
-The guide targets [host API](glossary.md#host-api) 1.1. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
+The guide targets [host API](glossary.md#host-api) 1.2. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md), [host-api.md](../reference/host-api.md) and [limits.md](../reference/limits.md).
 
@@ -23,9 +23,11 @@ A plugin that declares `account` must export all four entry points. The types an
 
 ### What the app does today
 
-The host package contains the sign-in service, the unverified-plugin warning, the credit ledger and the spending confirmation. The app uses them. The Plugins screens install and remove plugins, and sign in and out. A book's screen shows the spending confirmation before `acquire` is called. Settings lists every acquisition.
+The app has the sign-in sheet, the unverified-plugin warning, the credit balance checks and the spending confirmation. The Plugins screens install and remove plugins, and sign in and out. A book's screen shows the spending confirmation before `acquire` is called. Settings lists every acquisition.
 
-The app's repository describes the confirmation, the pending state and the audit record in `docs/acquisition.md`. An Android emulator can reach a store on your own machine. Build the development build with `make build-android-dev`. Then run the repository's mock store, as the mock store README in `tools/mock-store/README.md` describes. A physical device cannot yet. Test `acquire` with the harness and the conformance suite first.
+Test `acquire` with the harness and the conformance suite first. They need no app and no store.
+
+**Development only.** The Golpo repository has a mock store and a development build of the app that can reach it from an Android emulator. `tools/mock-store/README.md` in the repository says how to run both. The development build trusts a certificate made on your machine and reaches a store at a private address. The normal app refuses both. Never give a development build to a listener. A physical device needs a network set-up that this guide does not cover.
 
 ## Entry-point contract
 
@@ -70,18 +72,18 @@ The call waits for the user. Its deadline is paused while the sheet is open, for
 
 #### The callback address
 
-Send `host.auth.callbackUrl` to the store as the OAuth redirect address, exactly as given. It is a string, not a function. It differs by app flavour and by plugin id:
+Send `host.auth.callbackUrl` to the store as the OAuth redirect address, exactly as given. It is a string, not a function. It differs by app edition and by plugin id:
 
-| Flavour of the app | `host.auth.callbackUrl` |
+| Edition of the app | `host.auth.callbackUrl` |
 | --- | --- |
 | Store | `golpo-plugin://callback/<plugin id>` |
 | Open | `golpo-open-plugin://callback/<plugin id>` |
 
-For the example plugin the store flavour gives `golpo-plugin://callback/org.example.account`. Register that address with the store as the redirect address. A store that takes one address needs the address of the flavour you ship to. A store that takes several needs both.
+For the example plugin the store edition gives `golpo-plugin://callback/org.example.account`. Register that address with the store as the redirect address. A store that takes one address needs the address of the open edition, the only edition that can install your plugin. A store that takes several can hold both.
 
-Do not build the address yourself. Read it at run time. The sheet completes only when the page goes to exactly this address, with an optional query or fragment. Another plugin's address, or the other flavour's address, does not complete it.
+Do not build the address yourself. Read it at run time. The sheet completes only when the page goes to exactly this address, with an optional query or fragment. Another plugin's address, or the other edition's address, does not complete it.
 
-This sample reads the address on the SDK harness, which acts as the store flavour:
+This sample reads the address on the SDK harness, which acts as the store edition:
 
 ```ts run entry=redirectAddress manifest=../examples/account/manifest.json
 export async function redirectAddress(): Promise<string> {
@@ -224,7 +226,7 @@ Make no other spend. Do not buy, renew or top up through `host.fetch` from any e
 
 ## Worked example
 
-The example plugin signs in to a sample shop at `shop.example.org`. It lives in `examples/account/` and has its own manifest, fixtures, conformance file and tests:
+The example plugin signs in to a sample shop at `shop.example.org`. It lives in `docs/plugins/examples/account/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo) and has its own manifest, fixtures, conformance file and tests:
 
 ```text
 examples/account/
@@ -260,7 +262,7 @@ Read the plugin in six parts.
 
 **The purchase.** `acquire` checks the method and the token before any request. It sends one purchase request with the token as `idempotency-key`. After a 5xx it does not send the request again, because the outcome is unknown. The next section explains why.
 
-The full reference is the mock-store plugin in `plugins/org.golpo.mockstore/src/`. It adds a check of the library before a retry: a title the account already owns resolves as `owned` without a purchase request. Read `signin.ts`, `tokens.ts`, `account.ts` and `acquire.ts`.
+A fuller example is the mock store plugin, a development-only plugin in `plugins/org.golpo.mockstore/src/` of the repository. It adds a check of the library before a retry: a title the account already owns resolves as `owned` without a purchase request. Read `signin.ts`, `tokens.ts`, `account.ts` and `acquire.ts`.
 
 ### Refreshing an expired token
 
@@ -328,15 +330,15 @@ Each `host.fetch` request needs a fixture in `fixtures/`, or the call fails. A f
 
 A `host.fetch` call with `responseType: 'json'` rejects with `network` reason `invalid-json` for an empty body. Give every fixture of such a request a JSON body, as a real store does.
 
-The conformance suite judges only the calls that `conformance.json` and the fixtures reach. The example has its own tests in `test/account.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK. `MockHost` gives you a mock clock, a fake secure storage that you can seed and read, and an `openSignIn` option that plays the sheet. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Run them with `npx vitest run`. This repository runs them in `npm run test:docs -- guides/account`, together with the samples and the structure check of this page.
+The conformance suite judges only the calls that `conformance.json` and the fixtures reach. The example has its own tests in `test/account.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK. `MockHost` gives you a mock clock, a fake secure storage that you can seed and read, and an `openSignIn` option that plays the sheet. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
 
-A test cannot show the real sheet, the warning or the confirmation. Those belong to the host, and the app does not show them yet.
+A test cannot show the real sheet, the warning or the confirmation. Those belong to the host. Install the plugin in the open edition of the app to see them.
 
 ## Common mistakes
 
 - **Checking no `state`.** Another app can be offered the redirect on Android. Compare `state` before you use the code, and never retry on a mismatch.
 - **Making secrets with `Math.random`.** The sandbox seeds it from the clock. Use `host.crypto.randomBytes`.
-- **Building the redirect address by hand.** The address differs by flavour. Send `host.auth.callbackUrl` as given.
+- **Building the redirect address by hand.** The address differs by edition. Send `host.auth.callbackUrl` as given.
 - **Leaving a sign-in host out of `permissions.network`.** The manifest is refused. Every `permissions.signIn` host must be matched by a network entry.
 - **A `url` on a subdomain.** The host of the `url` must be exactly one entry of `permissions.signIn`.
 - **Keeping tokens outside secure storage.** A token in `host.storage`, a setting or a log can leak. Use `host.secureStorage`.

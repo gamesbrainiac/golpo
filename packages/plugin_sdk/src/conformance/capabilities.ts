@@ -1,4 +1,4 @@
-// The probes and checks of each capability (REF-114). A probe calls the capability's entry points the way the
+// The probes and checks of each capability. A probe calls the capability's entry points the way the
 // app's gateway does (argument shapes of gateway_arguments.dart and plugin_gateway.dart: `search(query, page)`
 // with `null` for the first page, `acquire(id, method, { confirmationToken })`, `pullProgress(since)` with `null`
 // or UTC text); the checks then judge what came back, by the app's validators and error rules.

@@ -3,7 +3,7 @@
 // The security guide (`guides/security.md`) has a section "What the sandbox forbids" with one table. Its header
 // cells are "Forbidden", "Reason" and "Instead". The check fails when the guide or the table is missing, when a row
 // has an empty reason or an empty alternative (or one that only says "none", "n/a" or "-"), and when the table
-// does not cover the five prohibitions the plugin-author-docs spec names: the file system, native code, undeclared
+// does not cover the five required prohibitions: the file system, native code, undeclared
 // network, dynamic code evaluation and timers.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +16,7 @@ export const SECTION = 'What the sandbox forbids';
 
 const COLUMNS = ['forbidden', 'reason', 'instead'] as const;
 
-/** The prohibitions the spec names, each with the words that show a row covers it. */
+/** The required prohibitions, each with the words that show a row covers it. */
 const REQUIRED: readonly { readonly name: string; readonly words: RegExp }[] = [
   { name: 'file system', words: /file system|files?\b/i },
   { name: 'native code', words: /native code/i },
@@ -114,7 +114,7 @@ export function checkGuideText(source: string): { problems: string[]; rows: numb
   }
   for (const required of REQUIRED) {
     if (!rows.some((row) => required.words.test(row.cells[forbiddenAt] ?? ''))) {
-      problems.push(`${GUIDE}: no row for ${required.name}: the spec requires one`);
+      problems.push(`${GUIDE}: no row for ${required.name}: the table needs one`);
     }
   }
   return { problems, rows: rows.length };

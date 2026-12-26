@@ -1,4 +1,4 @@
-// Which resolved addresses `host.fetch` may connect to (task REF-113), ported
+// Which resolved addresses `host.fetch` may connect to, ported
 // from packages/golpo_plugin_host/lib/src/services/address_policy.dart and
 // proven by the `addressCases` of the shared fetch-safety vectors.
 //

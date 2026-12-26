@@ -1,6 +1,6 @@
 // The mock store plugin (org.golpo.mockstore): a reference plugin for the repository's test store, which
-// lives in tools/mock-store/. signIn (src/signin.ts), getAccount (src/account.ts), search (src/search.ts), getDetails (src/details.ts), acquire (src/acquire.ts) and getDownload (src/download.ts) and signOut (src/signout.ts) are implemented; the other entry points reject with a plugin fault until
-// its implementing task lands (REF-503 records the fixtures, REF-504 to REF-513 implement the entry points).
+// lives in tools/mock-store/. DEVELOPMENT ONLY: release builds of the app never include it. Each entry point has its own
+// file: signin.ts, signout.ts, account.ts, search.ts, details.ts, acquire.ts and download.ts.
 // Keep this file, manifest.json and src/golpo-grants.d.ts in step: definePlugin checks the declaration below
 // against the manifest, and the grants file decides which host members the types offer.
 import { definePlugin } from '@golpoaudio/plugin-sdk';

@@ -1,4 +1,4 @@
-// `golpo-plugin docs [--sources]` (REF-724).
+// `golpo-plugin docs [--sources]`.
 //
 // Prints where the plugin author documentation is on this machine, without network access: the absolute path of the
 // entry page of the built HTML (`docs-dist/index.html`), or with `--sources` the folder of the Markdown sources

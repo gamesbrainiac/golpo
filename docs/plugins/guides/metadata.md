@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `metadata` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs one [entry point](glossary.md#entry-point): `lookupMetadata`.
 
-The guide targets [host API](glossary.md#host-api) 1.1. It builds one small plugin, included from `examples/metadata/`, and explains each part. The example follows the first-party Open Library plugin in `plugins/org.golpo.openlibrary/`. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.2. It builds one small plugin, included from `examples/metadata/`, and explains each part. The example follows the Open Library plugin that comes with the app. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [host-api.md](../reference/host-api.md).
 
@@ -97,7 +97,7 @@ For the query "Dracula" by "Bram Stoker", the example scores these records:
 
 ## Worked example
 
-The example plugin looks books up in a sample catalogue at `catalogue.example.org`. It lives in `examples/metadata/` and has its own manifest, fixtures, conformance file and tests:
+The example plugin looks books up in a sample catalogue at `catalogue.example.org`. It lives in `docs/plugins/examples/metadata/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo) and has its own manifest, fixtures, conformance file and tests:
 
 ```text
 examples/metadata/
@@ -111,7 +111,7 @@ examples/metadata/
   test/metadata.test.ts
 ```
 
-The Open Library plugin is split over several files (`src/isbn.ts`, `src/text.ts`, `src/fields.ts` and `src/client.ts`). The docs build can only compile and run one file per sample. So the example is a self-contained copy that keeps the same logic, in one file, against a fictional catalogue with the same record shapes. The real plugin does more in four places. It reads more date formats and language codes. It keeps its cache as a least-recently-used list of 200 entries. It reads `Retry-After` as an HTTP date too. It checks the key of the work record more strictly. Read `plugins/org.golpo.openlibrary/` after this guide for the full version.
+The Open Library plugin is split over several files (`src/isbn.ts`, `src/text.ts`, `src/fields.ts` and `src/client.ts`). This page shows one file. So the example is a shorter copy that keeps the same logic, in one file, against a fictional catalogue with the same record shapes. The real plugin does more in four places. It reads more date formats and language codes. It keeps its cache as a least-recently-used list of 200 entries. It reads `Retry-After` as an HTTP date too. It checks the key of the work record more strictly. For the full version, read `plugins/org.golpo.openlibrary/` in the repository after this guide.
 
 The manifest declares the capability and the one network domain the plugin may reach:
 
@@ -216,7 +216,7 @@ It sends three queries. The first has a valid ISBN. The second has only a title 
 
 The conformance suite cannot check everything. It judges only the calls that `conformance.json` and the fixtures reach. It cannot check the confidence you chose, what you send, or the age of a cache entry. Write your own tests for the rest.
 
-The example has such tests in `test/metadata.test.ts`. They use `bundlePlugin`, `MockHost` and `MockClock` from the SDK, load the bundle in the harness, and call `lookupMetadata` with the fixtures. They check the confidence of both paths and the order of the candidates. They check that absent fields stay absent and which requests were sent. They also check the error codes and the 24-hour cache. Run them with `npx vitest run`. This repository runs them in `npm run test:docs -- guides/metadata`, together with the samples and the structure check of this page.
+The example has such tests in `test/metadata.test.ts`. They use `bundlePlugin`, `MockHost` and `MockClock` from the SDK, load the bundle in the harness, and call `lookupMetadata` with the fixtures. They check the confidence of both paths and the order of the candidates. They check that absent fields stay absent and which requests were sent. They also check the error codes and the 24-hour cache. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
 
 ## Common mistakes
 

@@ -4,7 +4,7 @@
 // packages/golpo_core/lib/src/plugins/manifest_validators.dart and
 // `readManifestBytes` in strict_manifest_reader.dart. It does not include the
 // hash declaration check, the signature or the API compatibility state of the
-// package pipeline (later tasks); `checkApiCompatibility` is exported for them.
+// package pipeline; `checkApiCompatibility` is exported for them.
 import { makeError } from './errors.js';
 import { identityErrors, DEFAULT_VALIDATORS } from './validators.js';
 import { type ManifestParseResult, type ManifestValidator, parseManifestJson } from './parse.js';

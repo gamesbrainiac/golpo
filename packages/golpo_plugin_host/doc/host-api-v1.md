@@ -1597,7 +1597,7 @@ see them in `code` and `reason`, and can rethrow them.
 | `cpu-limit` | The call used more than 2 seconds of CPU |
 | `timeout` | The call exceeded its wall-clock deadline |
 | `memory-limit` | The heap limit (64 MiB) was reached |
-| `output-limit` | A value crossing the bridge is over a limit in section 6.1 (size, depth or array items) |
+| `output-limit` | A value crossing the bridge is over a limit on its size, depth or array items |
 | `missing-entry-point` | The bundle does not export a declared entry point |
 | `runtime-error` | The plugin runtime failed |
 

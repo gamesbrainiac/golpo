@@ -1,4 +1,4 @@
-// The mock host's `host.crypto` (board task PLG-314; plugin-host-api spec "Cryptographic helpers"): secure random
+// The mock host's `host.crypto`: secure random
 // bytes and SHA-256 with the app's rules, ported from
 // packages/golpo_plugin_host/lib/src/services/plugin_crypto_service.dart and proven against it by the shared vectors
 // (tools/plugin-fixtures/vectors/host-services.json `cryptoCases`, which the app runs through the real service).

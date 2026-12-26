@@ -422,7 +422,7 @@ type ItemId = string;
 
 ### `AcquireRequestMethod`
 
-The only acquire method the host sends in API 1.0. Any other value is refused by the host before the plugin is called.
+The only acquire method the host sends. Any other value is refused by the host before the plugin is called.
 
 The values are `credit`.
 

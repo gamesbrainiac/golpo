@@ -1,6 +1,6 @@
 // Sign-in of the mock store plugin: the authorization code flow with PKCE (RFC 7636) through host.auth.openSignIn.
 // The plugin never sees the username or password; tokens go only to host.secureStorage and never to a log.
-// Error policy (owner decision of 2026-12-15): a plugin sets only reason `cancelled` on auth-required, so a failed
+// Error policy: a plugin sets only reason `cancelled` on auth-required, so a failed
 // exchange is an auth-required error with the detail in its message; no message holds the code, verifier, state
 // or a token. Exception (status.ts): a 429 of the exchange is rate-limited with the Retry-After hint and a 5xx is
 // network, because the store refused nothing; every other failed exchange is auth-required.

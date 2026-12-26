@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `source` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs one [entry point](glossary.md#entry-point): `getDownload`.
 
-The guide targets [host API](glossary.md#host-api) 1.1, and marks the parts that need 1.1. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two first-party plugins. `plugins/org.golpo.librivox/` serves free files with no protection. `plugins/org.golpo.mockstore/` serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.2, and marks the parts that need 1.1 or 1.2. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two plugins in the repository. `plugins/org.golpo.librivox/` comes with the app and serves free files with no protection. `plugins/org.golpo.mockstore/` is a development-only plugin for a test store, and serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
@@ -21,7 +21,7 @@ The host calls `getDownload` with the id of one title. You return a [descriptor]
 
 Your plugin never downloads or decrypts a file. Do not fetch the audio bytes in `getDownload`. The host transfers each file, checks it and decrypts it with its own code.
 
-What is built so far: the host side. The host API document and the host tests state how the host checks a descriptor, refreshes it and decrypts with a content key. The app's download manager, which consumes descriptors, comes after the first milestone. This guide describes the host as those documents state it. Behaviour that the app does not exercise yet is marked "not exercised in the app yet".
+The app's download manager does this work: it checks the descriptor, refreshes it when it expires, transfers the files and decrypts them.
 
 ## Entry-point contract
 
@@ -96,7 +96,7 @@ When `expiresAt` is within 60 seconds of the start of a transfer, the host asks 
 
 So every call must return links that work now. Do not cache a descriptor, a licence or a signed link between calls, in `host.storage` or in a variable. A cached answer after `expiresAt` makes the host loop on a stale link. The key and IVs of a purchase can stay the same across calls. Only the signed addresses change.
 
-The host does not wait or retry for you. The [sandbox](glossary.md#sandbox) has no timers, and the host does not space calls. Not exercised in the app yet: the app's download manager does not read `expiresAt` until it lands after the first milestone. The host API document and the host tests state this behaviour.
+The host does not wait or retry for you. The [sandbox](glossary.md#sandbox) has no timers, and the host does not space calls.
 
 ### Keys the user types
 
@@ -158,11 +158,11 @@ One gap remains. Change the route and then restart the app, and a partial file m
 
 `sha256` is the SHA-256 of the file as the server sends it, in lower-case hex. For a protected file that means the encrypted bytes. The host uses it to check the file it downloaded.
 
-Debrid routes of the LibriVox plugin also send no `sha256`. The host checks the size of each file and nothing else, so a provider that serves other bytes of the same length is not detected. The plugin takes every size from the archive's own data, never from the provider. Pass the digest on when your source gives a SHA-256. Convert upper-case hex to lower case first, because the host rejects other forms. Omit `sha256` when the source offers none, or a different hash. The host then checks the size and no digest. The LibriVox plugin does this: the Internet Archive lists MD5 and SHA-1 only, so it sets no `sha256`. Never compute a digest of a file you did not read, and never set a made-up value. A wrong digest makes a good download fail.
+Pass the digest on when your source gives a SHA-256. Convert upper-case hex to lower case first, because the host rejects other forms. Omit `sha256` when the source offers none, or a different hash. The host then checks the size and no digest. The LibriVox plugin does this: the Internet Archive lists MD5 and SHA-1 only, so it sets no `sha256`. Without a digest, a server that sends other bytes of the same length is not detected. Never compute a digest of a file you did not read, and never set a made-up value. A wrong digest makes a good download fail.
 
 ## Worked example
 
-The example plugin serves a sample store at `shop.example.org`. The store gives each owned title a licence: the files, a key and an expiry. The files live on `cdn.example.org`. The example lives in `examples/source/` and has its own manifest, fixtures, conformance file and tests:
+The example plugin serves a sample store at `shop.example.org`. The store gives each owned title a licence: the files, a key and an expiry. The files live on `cdn.example.org`. The example lives in `docs/plugins/examples/source/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo) and has its own manifest, fixtures, conformance file and tests:
 
 ```text
 examples/source/
@@ -176,7 +176,7 @@ examples/source/
   test/source.test.ts
 ```
 
-The example is one file against a fictional store with fixtures only. The first-party plugins do more. LibriVox pairs the recording's sections with archive files from two sources and has no key. The mock store plugin also reads a quality setting, signs requests with a token and builds chapter titles from the public title. Read `plugins/org.golpo.librivox/src/download.ts` and `plugins/org.golpo.mockstore/src/download.ts` after this guide.
+The example is one file against a fictional store with fixtures only. The two plugins in the repository do more. LibriVox pairs the recording's sections with archive files from two sources and has no key. The mock store plugin also reads a quality setting, signs requests with a token and builds chapter titles from the public title. Read `plugins/org.golpo.librivox/src/download.ts` and `plugins/org.golpo.mockstore/src/download.ts` after this guide.
 
 The manifest declares the capability and the two network hosts the plugin may reach:
 
@@ -291,7 +291,7 @@ It downloads the title `dracula`. It then expects five failures: a title the acc
 
 The conformance suite cannot check everything. It does not run a download. It cannot see whether a SHA-256 is right, whether the key opens the file or whether a link works when the host uses it. It cannot check that you cache nothing or that you never log the key. Write your own tests for the rest.
 
-The example has such tests in `test/source.test.ts`. They use `bundlePlugin`, `MockHost` and `MockClock` from the SDK, load the bundle in the harness, and call `getDownload` with the fixtures. The content key tests check the scheme, the 32-byte key, the 16-byte IV of each file and that no key reaches the log. Other tests check the checksum rule, that every call asks the store again, and each error. Run them with `npx vitest run`. This repository runs them in `npm run test:docs -- guides/source`, together with the samples and the structure check of this page.
+The example has such tests in `test/source.test.ts`. They use `bundlePlugin`, `MockHost` and `MockClock` from the SDK, load the bundle in the harness, and call `getDownload` with the fixtures. The content key tests check the scheme, the 32-byte key, the 16-byte IV of each file and that no key reaches the log. Other tests check the checksum rule, that every call asks the store again, and each error. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
 
 ## Common mistakes
 

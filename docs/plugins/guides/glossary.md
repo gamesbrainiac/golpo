@@ -15,7 +15,7 @@ A package that the app installs. A plugin has a manifest, a bundle, an optional 
 
 ### Capability
 
-A named ability that a plugin declares in its manifest. The capabilities of host API 1.1 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
+A named ability that a plugin declares in its manifest. The capabilities of host API 1.2 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
 
 ### Manifest
 
@@ -27,7 +27,7 @@ An object that a plugin returns to tell the host where a file is and how to get 
 
 ### Host API
 
-The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.1. A plugin declares the version it uses in `apiVersion`.
+The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.2. A plugin declares the version it uses in `apiVersion`.
 
 **Host object.** The object named `host` that a plugin uses to reach the network, storage, settings, the log and the sign-in sheet. Each member needs a grant from the manifest. A member that is not granted does not exist.
 
@@ -37,7 +37,7 @@ The engine that runs plugin code, with limits on CPU time, memory and the size o
 
 ### Trust level
 
-How the app classifies an installed package, based on its signature. Golpo has two trust levels: `first-party` and `unverified`. Only a package that a first-party key signed is `first-party`. Every other package is `unverified`.
+How the app classifies an installed package, based on its signature. Golpo has two trust levels: `first-party` and `unverified`. Only a package that a first-party key signed is `first-party`. Every other package is `unverified`: Golpo cannot confirm who made it.
 
 ### Entry point
 
@@ -52,6 +52,8 @@ The unit that a title can cost. A title that costs credits has a whole number of
 The key and the initialisation values that decrypt a downloaded file. A content key has a scheme, such as `aes-256-ctr`, and base64 values of the length that the scheme needs. The host registers the values as secrets.
 
 ## Other terms
+
+**Edition.** One of the two builds of the app. The store edition installs no plugin beyond the ones that come with it. The open edition also installs plugins from a link or a file.
 
 **Bundle.** The JavaScript file that holds the plugin code. The manifest names it in `bundle.file`, and `bundle.sha256` holds its hash. `golpo-plugin build` writes it.
 

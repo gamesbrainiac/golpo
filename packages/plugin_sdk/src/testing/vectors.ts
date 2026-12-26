@@ -1,5 +1,5 @@
-// Loader for the language-neutral vectors in tools/plugin-fixtures/vectors/
-// (REF-105). The Dart host runs the same files; schema: vectors/README.md.
+// Loader for the language-neutral vectors in tools/plugin-fixtures/vectors/.
+// The Dart host runs the same files; schema: vectors/README.md.
 //
 // INTERNAL, test-only: it resolves the files by their path in the monorepo and
 // is not exported from the published package (the vectors are not shipped, so

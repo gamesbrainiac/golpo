@@ -1,4 +1,4 @@
-// The harness runner (task REF-111, add-reference-plugins design D1): runs a
+// The harness runner: runs a
 // plugin bundle in the app's own engine, compiled to WebAssembly from the
 // app's sandbox sources (engine-wasm.js), under the app's limits read from
 // policy/limits.json, with the app's call sequence (engine-worker.js) and
@@ -16,13 +16,13 @@
 //   - wall-clock deadlines of a load and of a call (pluginLoadDeadlineMs,
 //     pluginCallDeadlineMs and the per-entry-point overrides): here, by
 //     terminating the worker, which stops even a stuck engine;
-//   - a fault that leaves the sandbox unusable frees it (design D4) and the
+//   - a fault that leaves the sandbox unusable frees it and the
 //     next call loads the bundle again into a fresh engine, as
 //     PluginRuntime.run does in the app.
 //
 // The host object: the host.log.* members are always installed (as notify
 // members) and delivered to `onLog`; async members named in `hostMembers`
-// are installed and answered by `onHostCall`. Later harness tasks (mock host,
+// are installed and answered by `onHostCall`. Other harness parts (mock host,
 // fixtures, permissions) plug in there.
 import { Worker } from 'node:worker_threads';
 import { getLimits, type Limits } from '../policy/limits.js';

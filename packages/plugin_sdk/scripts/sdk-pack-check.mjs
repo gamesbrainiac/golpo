@@ -2,7 +2,7 @@
 //   1. `npm pack` builds the tarball into a temporary folder (the `prepack` step builds docs-dist/ and docs-src/).
 //   2. The tarball is unpacked and checked with the same rules as `npm run check:package` (scripts/check-package.mjs):
 //      every file must be on its ALLOWLIST, none may look like a secret, a test or a fixture, and no file may hold a
-//      private-key block. Offenders are printed one per line and the check fails.
+//      private-key block or internal text (scripts/public-text.mjs). Offenders are printed one per line and the check fails.
 //   3. The tarball is installed into an empty temporary project, and `golpo-plugin init`, `validate` and `test
 //      --conformance` run there, the way an author who installed the package would run them.
 // Step 3 installs the SDK's two dependencies. It prefers the npm cache; when the cache lacks them and the network is
@@ -89,7 +89,7 @@ function main() {
 
     const { files, problems } = inspectTarball(tarball, join(work, 'unpacked'));
     if (problems.length > 0) return fail(`the tarball has ${problems.length} problem(s):\n${problems.map((p) => `  ${p}`).join('\n')}`);
-    console.log(`sdk-pack-check: ${files.length} files, all on the allowlist, no secrets; ${statSync(tarball).size} bytes packed.`);
+    console.log(`sdk-pack-check: ${files.length} files, all on the allowlist, no secrets, no internal text; ${statSync(tarball).size} bytes packed.`);
 
     // Step 3: install the tarball into an empty project and run the commands an author runs.
     const project = join(work, 'empty-project');

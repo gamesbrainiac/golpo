@@ -1,4 +1,4 @@
-// Shapes shared by the conformance suite (REF-114): a check's result and the report of a run.
+// Shapes shared by the conformance suite: a check's result and the report of a run.
 import type { Capability } from '../manifest/parse.js';
 
 /**

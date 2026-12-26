@@ -1,6 +1,4 @@
-// The mock host (task REF-113, add-reference-plugins design D1, D2; spec
-// plugin-sdk "Mock host enforces permissions like the app"): the `host`
-// object a plugin sees in the harness, built from its manifest the way the
+// The mock host: the `host` object a plugin sees in the harness, built from its manifest the way the
 // app builds it, so that a plugin that passes in the harness behaves the same
 // in the app.
 //
@@ -168,7 +166,7 @@ export interface MockHostOptions {
   readonly settings?: Readonly<Record<string, unknown>>;
   /** The flavour whose `host.auth.callbackUrl` the plugin sees (default `store`). */
   readonly flavour?: 'store' | 'open';
-  /** Answers `host.auth.openSignIn` (later harness tasks); without it the call rejects as "no sheet". */
+  /** Answers `host.auth.openSignIn`; without it the call rejects as "no sheet". */
   readonly openSignIn?: (args: readonly unknown[]) => unknown;
   /**
    * Where `host.crypto.randomBytes` takes its bytes (default: Node's secure generator). Pass a seeded source to make

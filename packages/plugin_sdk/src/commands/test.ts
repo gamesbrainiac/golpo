@@ -1,4 +1,4 @@
-// `golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>] [--live <file>]` (REF-114, --live REF-514).
+// `golpo-plugin test [--conformance] [path] [--json] [--no-build] [--fixtures <dir>] [--config <file>] [--live <file>]`.
 //
 // Runs the conformance suite (src/conformance/) against the plugin: for every capability the manifest declares,
 // checks that the entry points exist, return results the app's validators accept, report failures with

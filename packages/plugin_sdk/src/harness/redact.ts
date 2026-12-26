@@ -1,4 +1,4 @@
-// Secret redaction for recorded fixtures (task REF-112). Record mode writes
+// Secret redaction for recorded fixtures. Record mode writes
 // files that are committed to version control, so nothing that grants access
 // may reach them. What is redacted:
 //

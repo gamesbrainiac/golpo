@@ -13,7 +13,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addressesOf, checkSite } from '../src/docs/check-site.js';
-import { buildDocs } from '../src/docs/site.js';
+import { buildDocs, writeExpandedPages } from '../src/docs/site.js';
+import { scanText } from '../scripts/public-text.mjs';
 
 // The check over the built docs site (the folder `make docs-site` publishes under /golpo/). Each test plants one
 // failure in a copy of the real built site and expects the check to name it.
@@ -61,11 +62,12 @@ beforeEach(() => {
   copyTree(pristine, site);
 });
 
-const problems = (): string[] => [...checkSite(site, docs).problems];
+const scan = (name: string, text: string): string[] => scanText(name, text);
+const problems = (): string[] => [...checkSite(site, docs, scan).problems];
 
 describe('the built docs site', () => {
   it('passes on the real docs, with every page and a landing page that links to each', () => {
-    const report = checkSite(site, docs);
+    const report = checkSite(site, docs, scan);
     expect(report.problems).toEqual([]);
     expect(report.pages).toBeGreaterThanOrEqual(20);
     expect(report.links).toBeGreaterThan(100);
@@ -164,11 +166,22 @@ describe('the built docs site', () => {
     expect(problems().some((p) => p.includes('landing page does not link to guides/troubleshooting.html'))).toBe(true);
   });
 
-  it('reports internal ticket ids without failing', () => {
-    appendFileSync(join(site, 'guides/source.html'), '<p>done in REF-999</p>\n');
-    const report = checkSite(site, docs);
-    expect(report.problems).toEqual([]);
-    expect(report.internalIds.some((n) => n.startsWith('guides/source.html:') && n.includes('REF-999'))).toBe(true);
+  it('fails on an internal ticket id and on internal wording, also when it is entity-escaped', () => {
+    appendFileSync(join(site, 'guides/source.html'), '<p>done in REF-999</p>\n<p>(spec: &quot;Texts guide&quot;)</p>\n');
+    const found = problems().filter((p) => p.startsWith('guides/source.html:'));
+    expect(found).toHaveLength(2);
+    expect(found[0]).toContain('"REF-999" is an internal ticket id');
+    expect(found[1]).toContain('internal specification');
+  });
+
+  it('writes the Markdown pages with every included file in place, for a reader without the repository', () => {
+    const out = join(scratch, 'sources');
+    expect(writeExpandedPages(docs, out)).toEqual([]);
+    expect(filesUnder(out)).toContain('LICENSE.md');
+    expect(filesUnder(out)).not.toContain('publishing-the-sdk.md');
+    const search = readFileSync(join(out, 'guides/search.md'), 'utf8');
+    expect(search).toContain('export default definePlugin(');
+    expect(search).not.toMatch(/^<!-- include:/m);
   });
 
   it('reads quoted, entity-escaped addresses', () => {

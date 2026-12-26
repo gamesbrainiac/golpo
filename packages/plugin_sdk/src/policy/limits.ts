@@ -1,4 +1,4 @@
-// The plugin limits, read from policy/limits.json (REF-105).
+// The plugin limits, read from policy/limits.json.
 //
 // The JSON is generated from packages/golpo_plugin_host/lib/src/policy.dart by
 // `fvm dart run tool/export_limits.dart` (run in packages/golpo_plugin_host)

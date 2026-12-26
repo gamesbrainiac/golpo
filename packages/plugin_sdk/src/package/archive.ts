@@ -1,4 +1,4 @@
-// Reading and writing `.golpo` archives (REF-109).
+// Reading and writing `.golpo` archives.
 //
 // The reader is a port of the app's strict archive reader
 // (packages/golpo_plugin_host/lib/src/install/archive_reader.dart, package_staging.dart):

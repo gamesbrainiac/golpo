@@ -1,4 +1,4 @@
-// JSON as the app's host writes it (task REF-113), for the mock host's quota
+// JSON as the app's host writes it, for the mock host's quota
 // accounting: `host.storage` counts the UTF-8 bytes of a value "as compact
 // JSON", and the app's compact JSON is Dart's `jsonEncode` of the value the
 // runtime decoded from the sandbox's JSON text (plugin_storage_service.dart).

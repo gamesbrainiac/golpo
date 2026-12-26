@@ -163,7 +163,7 @@ export async function forgetSession(): Promise<void> {
 
 Never ask the user for a password in your own words, and never ask a settings field for one. A `secret` setting is for a key the user types, not for a password they sign in with. The `account` capability gives you `host.auth.openSignIn`, which opens a sheet that the host owns. See `guides/account.md` for the full flow. Four rules belong here:
 
-- Send `host.auth.callbackUrl` to the store as the redirect address, as given. Do not build it yourself. It differs between the store and the open flavour of the app.
+- Send `host.auth.callbackUrl` to the store as the redirect address, as given. Do not build it yourself. It differs between the store edition and the open edition of the app.
 - Always send an OAuth `state` and a PKCE challenge. Check `state` before you use the code. On Android another app can register the same custom scheme.
 - Ask `captureCookies` only for the cookie names you need. The host returns those cookies from your sign-in hosts and puts them in your cookie jar.
 - You never see the page, what the user typed or any other cookie.
@@ -300,7 +300,7 @@ For you as an author, this means three things. Report `creditBalance` in every s
 
 ## What the sandbox forbids
 
-Your plugin runs in QuickJS, a small JavaScript engine, with a fixed list of globals. This table lists what the sandbox forbids, why, and what to use instead. Each row is checked: `npm run check:docs-prohibitions` in `packages/plugin_sdk/` fails when a row has no reason or no alternative.
+Your plugin runs in QuickJS, a small JavaScript engine, with a fixed list of globals. This table lists what the sandbox forbids, why, and what to use instead. One row is a rule of the SDK build and not of the engine: see "What the sandbox does not block".
 
 | Forbidden | Reason | Instead |
 | --- | --- | --- |
@@ -308,7 +308,7 @@ Your plugin runs in QuickJS, a small JavaScript engine, with a fixed list of glo
 | Native code: native modules, WebAssembly and any call out of the engine | Only the interpreter runs, inside memory, stack and CPU limits. Native code would run outside them and could not be reviewed. | Write plain JavaScript or TypeScript. Bundle pure JavaScript packages with `golpo-plugin build`. |
 | Undeclared network: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and sockets | The engine has no network. The user consents to each host in `permissions.network` and the host checks every request against that list. | Call `host.fetch` and list the host in `permissions.network`. For live updates, ask again in a later call. |
 | Unsafe requests through `host.fetch`: plain `http`, a port other than 443, an IP address, user info in the URL, a redirect to a host that is not listed, and a name that resolves to a non-public address | These requests would bypass the user's consent or reach the user's own network, such as a router or a cloud metadata service. The host checks every redirect and every resolved address. | Use `https` and the name of a host on your list. A request that fails with `domain-not-allowed` or `address-not-allowed` needs a changed manifest or a different host. |
-| Dynamic code evaluation: `eval`, `new Function` and a string passed to a timer | Code built at run time cannot be reviewed or signed with the plugin. The sandbox keeps the plugin as the code that was signed. | Write the code out. Use `JSON.parse` for data and a `switch` or a table of functions to choose behaviour. `golpo-plugin build` refuses `eval` with the error `build.eval`. |
+| Dynamic code evaluation: `eval`, `new Function` and a string passed to a timer | Code built at run time cannot be reviewed or signed with the plugin. The SDK build refuses it. The engine does not block it. | Write the code out. Use `JSON.parse` for data and a `switch` or a table of functions to choose behaviour. `golpo-plugin build` refuses `eval` with the error `build.eval`. |
 | Timers: `setTimeout`, `setInterval` and `setImmediate` | A call must end within its deadline and CPU budget. A plugin has no work after the call returns, and nothing wakes it. | `await` host calls. `queueMicrotask` exists. To ask the app to try again later, throw `rate-limited` with `retryAfterSeconds`. |
 | Loading code at run time: `require`, `import()`, static `import` in the final bundle, Node.js modules and remote code | The sandbox has no module loader. Remote code is never fetched or trusted. | Import normally in your source. `golpo-plugin build` bundles it. It refuses a Node.js built-in or a URL import with `build.banned-import` and a dynamic `import()` with `build.dynamic-import`. |
 | Node.js, browser and debugging globals: `process`, `Buffer`, `window`, `navigator`, `console`, `print`, `gc` | The engine ships only the ECMAScript built-ins. A smaller surface is easier to review and is the same in every build. | Write logs with `host.log`. Read time with `Date`. Do not use an npm package that needs these globals. |
@@ -338,8 +338,6 @@ Check each item. The command or place that proves it is in the second column.
 
 The publishing guide, `guides/publishing.md`, covers signing and the review checklist. The troubleshooting guide, `guides/troubleshooting.md`, has an entry for each error code.
 
-## Where the documents and the code differ
+## What the sandbox does not block
 
-This guide describes what the code does today. One point differs from the plugin specs:
-
-- The specs say the sandbox blocks dynamic code evaluation at run time. The engine as built still has `eval` and `Function` among its globals. Only `golpo-plugin build` refuses them. Do not rely on the sandbox to stop a bundle that was built another way, and do not use them.
+The engine still has `eval` and `Function` among its globals, and they run. Only `golpo-plugin build` refuses them. Do not use them. Do not rely on the sandbox to stop a bundle that was built another way.

@@ -1,4 +1,4 @@
-// `golpo-plugin pack [path] [--out <file>] [--allow-unsigned] [--sign [--key <file>]] [--unpacked --out <dir>]` (REF-109, REF-119).
+// `golpo-plugin pack [path] [--out <file>] [--allow-unsigned] [--sign [--key <file>]] [--unpacked --out <dir>]`.
 //
 // Writes the plugin's `.golpo` package: `manifest.json`, the bundle, the icon when there is one and
 // the `signature` when there is one, nothing else, in a fixed order with fixed header fields (the

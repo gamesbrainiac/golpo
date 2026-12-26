@@ -120,3 +120,24 @@ export function buildDocs(options: BuildOptions): BuildResult {
   }
   return { ok: true, diagnostics: [], pages };
 }
+
+/**
+ * Writes the Markdown of every page to `outDir`, with the include directives replaced by the files they name. Returns
+ * the problems; when there is one, nothing is written.
+ */
+export function writeExpandedPages(docsDir: string, outDir: string): readonly string[] {
+  const layout: Layout = layoutFor(docsDir);
+  const diag = new Diagnostics();
+  const texts = listPages(layout.docsDir).map((page) => {
+    const abs = join(layout.docsDir, page);
+    const lines = expandIncludes({ label: page, abs, lines: splitLines(readFileSync(abs, 'utf8')) }, layout, diag, [abs]);
+    return { page, text: `${lines.map((line) => line.text).join('\n')}\n` };
+  });
+  if (diag.count > 0) return diag.messages;
+  for (const { page, text } of texts) {
+    const target = join(outDir, page);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, text);
+  }
+  return [];
+}

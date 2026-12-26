@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `texts` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs two [entry points](glossary.md#entry-point): `searchTexts` and `getTextDownload`.
 
-The guide targets [host API](glossary.md#host-api) 1.1. Its worked example is the first-party Project Gutenberg plugin, which the guide includes from `plugins/org.golpo.gutenberg/` by path. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.2. Its worked example is the Project Gutenberg plugin. The code on this page is the plugin's real source, from `plugins/org.golpo.gutenberg/` in the [Golpo repository](https://github.com/gamesbrainiac/golpo). If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
@@ -27,20 +27,20 @@ A text exists in Golpo only as a companion to an audiobook. Each audiobook has a
 
 Golpo does not support ebooks with DRM. The app rejects an EPUB or MOBI that is encrypted or protected. The message says "This book is protected by DRM and cannot be used in Golpo". It never tries to remove or bypass DRM, and it never asks for or stores a key for a text. So a text descriptor cannot carry a [content key](glossary.md#content-key): the host rejects one. Offer only files without DRM. If a catalogue mixes protected and open files, leave the protected ones out of `formats`.
 
-### The first-party example is a demonstration
+### The example is a demonstration
 
 The Project Gutenberg plugin shows how a texts plugin is built. It is not a finished service. Read this before you copy it:
 
-- Its catalogue is a frozen, cut-down copy of the Project Gutenberg catalogue file. It was downloaded once, on 2026-12-16, and shipped inside the plugin. It is never refreshed, and nobody should download it again.
+- Its catalogue is a frozen, cut-down copy of the Project Gutenberg catalogue file. It was downloaded once, on 2026-12-16, and is part of the plugin. It is never refreshed.
 - `searchTexts` searches that copy inside the [sandbox](glossary.md#sandbox) and sends no request. So a title added to Project Gutenberg after that day is not found.
 - `getTextDownload` builds the address of one file on `www.gutenberg.org`. The host's download manager fetches that one file when the user chooses it.
-- Its User-Agent contact address is a placeholder, and the plugin is not shipped for real use.
+- Its User-Agent contact address is a placeholder. Put a real contact address in your own plugin.
 
 A plugin for a live catalogue calls its service with `host.fetch` in `searchTexts` instead of searching a frozen copy. Everything else in this guide applies to both kinds.
 
 ### What the app does today
 
-The host package validates both entry points. It checks every query, page token and result, backs off after a `rate-limited` answer and asks again for a descriptor that is about to expire. The host package tests all of it. The app screens that find a text through plugins are not wired to this yet. A plugin of this kind is ready before the app shows it. This guide describes the behaviour the host has.
+The app calls both entry points. The user finds a text on the Search tab, or on the "Link a text" screen of a book. The app downloads the chosen file and links it to the book. The host checks every query, page token and result, and backs off after a `rate-limited` answer. It asks again for a descriptor that is about to expire.
 
 ## Entry-point contract
 
@@ -125,7 +125,7 @@ When the text lacks the format you were asked for, or the store no longer lists 
 
 ## Worked example
 
-The worked example is the Project Gutenberg plugin. This guide includes its real files, so the page cannot differ from the plugin. The plugin lives in `plugins/org.golpo.gutenberg/` and has this layout:
+The worked example is the Project Gutenberg plugin. In the repository it has this layout:
 
 ```text
 plugins/org.golpo.gutenberg/
@@ -141,7 +141,7 @@ plugins/org.golpo.gutenberg/
   test/
 ```
 
-`src/catalogue/index.generated.ts` is the frozen catalogue. A script wrote it once from the Project Gutenberg catalogue file, and the script refuses to run again. This guide does not show it, because it is one 2 MB line of data. `FILE-HOSTS.md` records the one host that the file addresses use and the address patterns, which a person checked by hand.
+`src/catalogue/index.generated.ts` is the frozen catalogue. This guide does not show it, because it is one 2 MB line of data. `FILE-HOSTS.md` records the one host that the file addresses use and the address patterns, which a person checked by hand.
 
 The manifest declares the capability, the one network host the files come from and two settings:
 
@@ -342,7 +342,7 @@ Each `host.fetch` request must have a fixture in `fixtures/`, or the call fails.
 
 The conformance suite cannot check everything. It judges only the calls that `conformance.json` and the fixtures reach. Write your own tests for the rest.
 
-The Gutenberg plugin has such tests in `test/`. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness, and call `searchTexts` and `getTextDownload`. They check the search, the paging, the settings, the file addresses and the `not-found` error. Run them in that folder with `npm test`. This repository runs the samples and the structure check of this page in `npm run test:docs -- guides/texts`.
+The Gutenberg plugin has such tests in `test/`. They use `bundlePlugin` and `MockHost` from the SDK, load the bundle in the harness, and call `searchTexts` and `getTextDownload`. They check the search, the paging, the settings, the file addresses and the `not-found` error. Run them in that folder with `npm test`. In your own project, add `vitest` and run `npx vitest run`.
 
 ## Common mistakes
 
@@ -358,5 +358,5 @@ The Gutenberg plugin has such tests in `test/`. They use `bundlePlugin` and `Moc
 - **Throwing `plugin-fault` or an `Error`.** The host reports it as a fault with the reason `exception`, and it counts toward suspension. Use `network` with the detail in the message.
 - **Setting a reason the host drops.** A reason on `rate-limited` or `network` is lost. Only `not-found` is kept for a texts plugin.
 - **Waiting for a retry.** The sandbox has no timers. Throw `rate-limited` with `retryAfterSeconds` and return.
-- **Refreshing the frozen catalogue.** The Gutenberg plugin is a demonstration with a catalogue that was downloaded once. Do not download it again, and do not copy that habit: a plugin that must stay current asks its own service at search time.
+- **Copying the frozen catalogue.** The Gutenberg plugin is a demonstration with a catalogue that was downloaded once. A plugin that must stay current asks its own service at search time.
 - **Secrets in messages.** The host hides the secrets it knows. Even so, never put a token or a cookie in an error message or a log.

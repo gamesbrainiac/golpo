@@ -49,7 +49,7 @@ describe('the prohibition check', () => {
 
   it('fails when a required prohibition has no row', () => {
     const { problems } = checkGuideText(guide(good.filter((row) => row !== ROWS.evalRow)));
-    expect(problems).toEqual(['guides/security.md: no row for dynamic code evaluation: the spec requires one']);
+    expect(problems).toEqual(['guides/security.md: no row for dynamic code evaluation: the table needs one']);
   });
 
   it('fails when the section, the table or a column is missing', () => {

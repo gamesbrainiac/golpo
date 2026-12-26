@@ -1,4 +1,4 @@
-// URL rules of the mock host's `fetch` (task REF-112): the checks the app makes
+// URL rules of the mock host's `fetch`: the checks the app makes
 // on the first URL and on every redirect target (secure_http_client.dart
 // `_checkFirstUrl` / `_checkRedirectTarget`), on top of the SDK's port of the
 // allowlist (manifest/allowlist.ts: `checkedUrlHost`, `DomainAllowlist`), which

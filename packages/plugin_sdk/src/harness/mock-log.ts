@@ -1,4 +1,4 @@
-// The mock host's `host.log` (task REF-113): the entries a plugin writes, as
+// The mock host's `host.log`: the entries a plugin writes, as
 // the app records them, captured for the test author.
 //
 // The engine's shim already applies its own bounds and reports them as flags

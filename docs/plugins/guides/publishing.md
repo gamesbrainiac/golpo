@@ -7,7 +7,7 @@ targets: "1.2"
 
 This guide takes a finished [plugin](glossary.md#plugin) to your listeners. It covers the package, the signing key, versions, API version compatibility, updates and where to host the package. It ends with a review checklist you can run before each release.
 
-There is no plugin registry in v1. You publish from your own repository or web address, and listeners paste that address into Golpo. Every command here is `golpo-plugin`, the CLI of the plugin SDK. The CLI is not on your `PATH` until the SDK is installed. Use the `scripts` that `golpo-plugin init` wrote into `package.json`, or call the CLI by its path.
+There is no plugin registry. You publish from your own repository or web address, and listeners paste that address into Golpo. Every command here is `golpo-plugin`, the CLI of the plugin SDK. The CLI is not on your `PATH` until the SDK is installed. In a project that has the SDK installed, write `npx golpo-plugin`, or use the `scripts` that `golpo-plugin init` wrote into `package.json`.
 
 ## The package
 
@@ -35,6 +35,8 @@ golpo-plugin verify org.example.books-0.1.0.golpo
 
 ## Signing keys
 
+Sign what you publish with your own publisher key. The Golpo repository holds some TEST ONLY keys for its own tests. Their private halves are public, so a signature made with one proves nothing. Never sign your plugin with a key you found there.
+
 You sign with an Ed25519 key. Create one once for each plugin author, not for each plugin:
 
 ```sh run
@@ -61,7 +63,7 @@ golpo-plugin pack --sign --key publisher.key
 
 ### What a signature gives you
 
-A signature tells the app who published each update. It does not make your plugin first-party. Golpo gives the first-party [trust level](glossary.md#trust-level) only to keys in its own keyring, which the Golpo owner holds. A plugin you sign with your own key is unverified, and so is an unsigned plugin. See [limits, permissions and trust levels](../reference/limits.md) for what the user sees at install and at sign-in for each trust level.
+A signature tells the app who published each update. It does not make your plugin first-party. Golpo gives the first-party [trust level](glossary.md#trust-level) only to keys in its own keyring. A plugin you sign with your own key is unverified, and so is an unsigned plugin. See [limits, permissions and trust levels](../reference/limits.md) for what the user sees at install and at sign-in for each trust level.
 
 Your key still matters. The app pins the key of the first version that a user installs. Later updates must carry the same key. An unsigned package never replaces a signed plugin.
 
@@ -80,18 +82,59 @@ Raise the major number when you remove a [capability](glossary.md#capability) or
 
 ## API version compatibility
 
-`apiVersion` in `manifest.json` names the [host API](glossary.md#host-api) that your plugin targets, as `major.minor`. This SDK targets `1.2`. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.
+This section says which versions of the app run your plugin, and how that can change.
 
-The app handles an incompatible plugin in two ways:
+### What the app supports today
+
+The app supports [host API](glossary.md#host-api) 1.0, 1.1 and 1.2. This SDK targets 1.2. `apiVersion` in `manifest.json` names the version that your plugin needs, as `major.minor`. The app runs a plugin when both of these are true:
+
+- Its major number equals the app's major number.
+- Its minor number is not higher than the app's minor number.
+
+The plugin gets the version it declares. A plugin that declares `1.0` still reads `1.0` in `host.apiVersion` on an app that supports 1.2. Declare the lowest version that has everything you use. Then more versions of the app can run your plugin.
+
+### What a new minor version changes
+
+A new minor version only adds optional things. It does not remove or change what is there. A plugin that declares an earlier minor does not see the additions.
+
+- API 1.1 added the `secret` setting type and `host.settings.secret`.
+- API 1.2 added the `preparing` detail of a `rate-limited` answer from `getDownload`.
+
+You learn about a new minor from a new SDK release. The release has the types of that minor, and its documentation names the version at the top of each page. The reference marks each addition with "Since API", such as "Since API 1.2". The version of the SDK package is a separate number and does not name a host API version.
+
+### What a new major version means
+
+Removing something, or changing what it means, needs a new major version. The app supports one major version at a time. When the app moves to a new major, it stops running plugins that declare the old one. You then port the plugin and publish an update.
+
+### What happens to an incompatible plugin
 
 - A newer API than the app supports is refused at install with `package.api-too-new`. The user sees "This plugin needs a newer version of Golpo. Update the app to use it."
+- A major number below the app's is refused at install with `package.api-unsupported`.
 - An installed plugin that an app update no longer supports stays installed, disabled, with the status "Needs update". Its data is kept until the user updates or removes it.
 
-A major number below the host's is `package.api-unsupported`. Both codes are in the [error reference](../reference/errors.md).
+Both codes are in the [error reference](../reference/errors.md).
 
-`golpo-plugin validate` prints a warning, and still exits 0, when `apiVersion` is a newer minor than the SDK targets: "types for API version 1.9 are unavailable". `pack` and `verify` do not check `apiVersion` against the host. The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 and the message "plugin declares API 2.0, which is newer; host supports API 1.1". It does so when the plugin declares a newer API. Run it before every release.
+### What unverified means for your plugin
 
-The [entry points](glossary.md#entry-point) and host members of each API minor are in the [host API reference](../reference/host-api.md) and the [entry point reference](../reference/entry-points.md).
+Every plugin that Golpo did not sign is `unverified`, whether you sign it or not. It means that Golpo cannot confirm who made the plugin. It says nothing about the quality of your code. You cannot get the first-party [trust level](glossary.md#trust-level) for your plugin.
+
+An unverified plugin can be installed only in the open edition of the app. The store edition contains only its bundled plugins. It has no install from a link, a file or a QR code.
+
+In the open edition the user sees these things:
+
+- The badge "Unverified" wherever the app names your plugin.
+- A warning at install: "Unverified plugin — Golpo cannot confirm who made this". The user must tick "I understand the risk" before Install works.
+- A warning before every sign-in, when your plugin has the `account` [capability](glossary.md#capability).
+
+The [sandbox](glossary.md#sandbox), the limits and the permissions are the same as for a first-party plugin. [Limits, permissions and trust levels](../reference/limits.md#trust-levels) has the full wording.
+
+### Check the version before a release
+
+`golpo-plugin validate` prints a warning, and still exits 0, when `apiVersion` is a newer minor than the SDK targets: "types for API version 1.9 are unavailable". `pack` and `verify` do not check `apiVersion` against the host.
+
+The conformance suite does. `golpo-plugin test --conformance` stops with exit code 2 when the plugin declares a newer API. The message is "plugin declares API 2.0, which is newer; host supports API 1.2". Run it before every release.
+
+The [entry points](glossary.md#entry-point) and host members are in the [host API reference](../reference/host-api.md) and the [entry point reference](../reference/entry-points.md).
 
 ## Updating a plugin
 
@@ -138,7 +181,11 @@ Ask for fewer permissions than you think you need. Every added permission is a p
 
 You choose where the package lives. In every case the app checks the package itself: the hash, the signature and the manifest rules. Trust never comes from the address.
 
-The open edition of the app has the install screens for links, QR codes, files and repository addresses. Settings, then Plugins, then Add plugin offers "Install from link", "Scan a QR code" and "Choose a package file". Test the flows below on a build of the open edition.
+Only the open edition of the app installs plugins. Settings, then Plugins, then Add plugin offers "Install from link" and "Choose a package file". The link can be a package, a `manifest.json` or a repository address. Test the flows below in the open edition.
+
+**QR codes do not work yet.** The app has no scanner, so it shows no control for one. Give your listeners a link.
+
+**There is no public release of the app yet.** To install a plugin today, someone must build the open edition from the [Golpo repository](https://github.com/gamesbrainiac/golpo). [Getting started](getting-started.md#10-install-it-in-the-app) shows how. The open edition builds for Android only.
 
 ### From a GitHub repository
 
@@ -154,19 +201,19 @@ The app remembers the address as the plugin's source. It tells the user at insta
 
 ### From a link
 
-You can host the `.golpo` file at any HTTPS address. Listeners paste that address, or scan a QR code that holds it. The app follows up to 5 redirects, requires HTTPS at every step and refuses private and loopback addresses. A link to a package that moves is fine, as long as every hop uses HTTPS.
+You can host the `.golpo` file at any HTTPS address. Listeners paste that address. The app follows up to 5 redirects, requires HTTPS at every step and refuses private and loopback addresses. A link to a package that moves is fine, as long as every hop uses HTTPS.
 
 A plugin that a user opened from a file has no update source. Updates must be installed by hand.
 
 ### Store builds
 
-Store builds of Golpo contain only the bundled plugins. They install no plugin from a link, a repository, a QR code or a file, and they make no request to look for plugins. Your plugin reaches listeners only in the open flavour of the app. Tell your listeners which build to use.
+Store builds of Golpo contain only the bundled plugins. They install no plugin from a link, a repository, a QR code or a file, and they make no request to look for plugins. Your plugin reaches listeners only in the open edition of the app. Tell your listeners which edition to use.
 
 ## Publishing as two plain files
 
 You can skip the `.golpo` archive. Publish `manifest.json` and the bundle as two plain files in the same web directory, or attach both to one release. The app fetches the bundle from beside the manifest.
 
-The app side is not built yet. Installing from a link to a `manifest.json`, or from a `manifest.json` file, is planned behaviour. Test it on your own device build before you rely on it.
+The open edition installs this form from a link to `manifest.json`. It can also install it from a file. The user picks `manifest.json` with "Choose a package file", and the app then asks for the bundle file. It takes only those two files, so this route fails for a signed plugin and for a plugin with an icon. Give those listeners a link or a `.golpo` package.
 
 `pack --unpacked` writes the two files for you. Run `build` first. The command needs an output folder that does not exist or is empty, and its parent folder must exist. It fills in `bundle.sha256` when the manifest has none, checks the files as the app would, and writes nothing when a check fails. The folder `unpacked` receives the files:
 
@@ -222,7 +269,7 @@ signed by key id: ed25519:{{key}}
 
 Publish `signature` beside the manifest too. A signature that does not verify fails the install. Your own key still gives the unverified [trust level](glossary.md#trust-level), as for a package.
 
-Store builds of Golpo do not offer this install path. They install only the bundled plugins, so listeners need the open flavour of the app.
+Store builds of Golpo do not offer this install path. They install only the bundled plugins, so listeners need the open edition of the app.
 
 ## Review checklist
 
