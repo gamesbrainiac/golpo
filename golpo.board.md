@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-206: { model: sonnet, role: builder }
   plg-124: { model: sonnet, role: builder }
   srd-346: { model: opus, role: builder }
   srd-345: { model: sonnet, role: builder }
@@ -15605,17 +15606,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
-status: backlog
+status: doing
+agent: opn-206
+lease: 2026-12-26T13:38:49Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T12:53:49Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- assets passes for naming, a missing checksum entry and the maintenance-release notes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T12:53:49Z opn-206: claimed
 
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
 status: backlog
