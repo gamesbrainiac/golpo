@@ -18117,12 +18117,16 @@ Log:
 - 2026-12-26T05:57:52Z dbr-707: heartbeat
 
 ### FND-728 The open-source licences page lists native code too, QuickJS first
-status: backlog
+status: done
+agent: fnd-728
 group: bootstrap-foundation
-updated: 2026-12-26T04:54:07Z
+updated: 2026-12-26T06:13:58Z
 
 Log:
 - 2026-12-26T04:54:07Z lead: added by lead
+- 2026-12-26T06:13:57Z fnd-728: claimed
+- 2026-12-26T06:13:58Z fnd-728: licence notices page: QuickJS, Android libs, plugins; gate green, commit 25652c38
+- 2026-12-26T06:13:58Z fnd-728: done
 
 ### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
 status: backlog
