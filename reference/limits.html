@@ -240,7 +240,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <h4 id="pluginstacklimitbytes"><code>pluginStackLimitBytes</code></h4>
 <p>Value: 512 KiB (524288 bytes). JavaScript stack of one plugin runtime.</p>
 <h4 id="maxhostcallsinflight"><code>maxHostCallsInFlight</code></h4>
-<p>Value: 64. Most host requests one call may have outstanding: sent and not yet answered. Beyond it the promise is rejected with reason <code>host-call-limit</code>.</p>
+<p>Value: 64. Most host requests one call may have outstanding: sent and not yet answered. Beyond it the promise is rejected with reason <code>host-call-limit</code>. Await every host request: when the entry point returns, requests without an answer are cancelled, and some may never have started.</p>
 <h4 id="pluginmaxjobsperrun"><code>pluginMaxJobsPerRun</code></h4>
 <p>Value: 1048576. Most pending promise jobs the sandbox runs in one turn.</p>
 <h4 id="maxworkererrorchars"><code>maxWorkerErrorChars</code></h4>
