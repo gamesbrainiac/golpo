@@ -709,6 +709,7 @@ agents:
   srd-332: { model: sonnet, role: builder }
   dbr-708: { model: sonnet, role: builder }
   fnd-707: { model: sonnet, role: builder }
+  plg-220: { model: opus, role: builder }
   plg-214: { model: opus, role: builder }
 ---
 
@@ -18207,4 +18208,12 @@ Log:
 - 2026-12-26T06:36:20Z lead: added by lead
 - 2026-12-26T06:46:19Z dbr-708: claimed
 - 2026-12-26T06:52:28Z dbr-708: done
+
+### PLG-220 A plugin's host calls cannot stall the picture: hashing and other computing host calls leave the UI isolate or are bounded
+status: backlog
+group: add-plugin-runtime
+updated: 2026-12-26T06:54:23Z
+
+Log:
+- 2026-12-26T06:54:23Z lead: added by lead
 
