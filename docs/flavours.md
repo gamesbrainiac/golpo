@@ -19,7 +19,9 @@ The ids and the label come from `tools/versions.env` (`APP_ID`, `APP_ID_OPEN`) a
 (`productFlavors`). The flavour is fixed when the app is compiled: no setting, plugin or server answer can change it.
 
 The iOS bundle id is the base id for both flavours today. **Planned, not built:** the open flavour's bundle id
-(`.open`), its Live Activity extension id and its Xcode configurations and scheme (task 1.5 of `add-open-distribution`).
+(`.open`) and its Xcode configurations and scheme (task 1.5 of `add-open-distribution`). The Live Activity extension's id
+is `me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX).LiveActivity`; the build setting is empty today, and the open
+configurations set it to `.open`.
 
 ## Build defines
 
@@ -136,7 +138,7 @@ capability-gated host API, the unverified-plugin warning and the confirmation be
 
 - an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
 - About showing where the open edition was installed from and how it updates;
-- iOS bundle ids, schemes and the Live Activity extension id of the open edition (task 1.5);
+- the iOS bundle id, scheme and configurations of the open edition (task 1.5);
 - the artefact guard that scans builds for open-only code and for the releases repository address, and the build
   check that builds both flavours before a push (task 1.12);
 - release signing, the public releases repository, the unsigned IPA and the AltStore source. Today only debug builds

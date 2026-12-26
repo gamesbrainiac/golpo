@@ -12,6 +12,9 @@ import WebKit
     // a background relaunch by the system, so it can deliver what happened
     // while the app was not running (add-search-and-downloads task 3.17).
     BackgroundTransferEngine.shared.activate()
+    #if DEBUG
+      LiveActivitySample.runIfRequested()
+    #endif
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

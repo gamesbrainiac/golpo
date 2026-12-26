@@ -701,6 +701,12 @@ agents:
   dbr-707: { model: sonnet, role: builder }
   lib-321: { model: sonnet, role: builder }
   srd-328: { model: opus, role: builder }
+  lib-322: { model: sonnet, role: builder }
+  plg-110: { model: sonnet, role: builder }
+  fnd-728: { model: sonnet, role: builder }
+  fnd-704: { model: sonnet, role: builder }
+  fnd-502: { model: sonnet, role: builder }
+  plg-214: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -5570,17 +5576,23 @@ Log:
 - 2026-12-09T20:59:36Z plg-109: done
 
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
-status: backlog
+status: doing
+agent: plg-110
+lease: 2026-12-26T07:07:46Z
 depends: PLG-109
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
+updated: 2026-12-26T06:22:46Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd packages/golpo_plugin_host && dart test test/fuzz/package_fuzz_test.dart --tags fuzz runs 10,000 cases cleanly
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T06:22:46Z plg-110: claimed
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
 status: done
@@ -6142,17 +6154,23 @@ Log:
 - 2026-12-10T05:47:02Z plg-213: done
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
-status: backlog
+status: doing
+agent: plg-214
+lease: 2026-12-26T07:11:57Z
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
+updated: 2026-12-26T06:26:57Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
 Acceptance:
 - [ ] cd app && flutter test integration_test/plugin_isolation_playback_test.dart on Android emulator and iOS simulator
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T06:26:57Z plg-214: claimed
 
 ### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
@@ -9962,24 +9980,31 @@ Log:
 - 2026-12-25T10:32:31Z srd-327: done
 
 ### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
-status: doing
+status: done
 agent: srd-328
-lease: 2026-12-26T06:00:25Z
 depends: SRD-326, SRD-317
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-26T05:15:25Z
+updated: 2026-12-26T06:37:39Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.28. Model tier: opus.
 
 Acceptance:
-- [ ] `make build-ios` builds the extension on macOS and `xcodebuild test -scheme GolpoDownloadsActivity` passes its lock screen view-model tests
-- [ ] `make check` passes
+- [x] `make build-ios` builds the extension on macOS and `xcodebuild test -scheme GolpoDownloadsActivity` passes its lock screen view-model tests
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T04:52:22Z srd-328: claimed
 - 2026-12-26T05:15:25Z srd-328: heartbeat
+- 2026-12-26T06:24:00Z srd-328: heartbeat
+- 2026-12-26T06:32:40Z srd-328: claimed
+- 2026-12-26T06:32:40Z srd-328: checked acceptance item 2
+- 2026-12-26T06:32:40Z srd-328: extension, app-side controller and text checks in 2990c8f6; gate green; acceptance 1 left open: its xcodebuild test scheme was replaced by make test-ios-rules, lead to decide
+- 2026-12-26T06:37:38Z srd-328: heartbeat
+- 2026-12-26T06:37:38Z srd-328: checked acceptance item 1
+- 2026-12-26T06:37:39Z srd-328: Lead: item 1 is met through make test-ios-rules (75 checks) and make build-ios-store; no separate Xcode test scheme, the verify line is reworded
+- 2026-12-26T06:37:39Z srd-328: done
 
 ### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
 status: done
@@ -18130,10 +18155,21 @@ Log:
 - 2026-12-26T06:13:58Z fnd-728: done
 
 ### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
-status: backlog
+status: doing
+agent: lib-322
+lease: 2026-12-26T07:03:44Z
 group: add-library
-updated: 2026-12-26T05:21:28Z
+updated: 2026-12-26T06:18:44Z
 
 Log:
 - 2026-12-26T05:21:28Z lead: added by lead
+- 2026-12-26T06:18:44Z lib-322: claimed
+
+### DBR-708 "Almost ready" also when no check saw 99%
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-26T06:36:20Z
+
+Log:
+- 2026-12-26T06:36:20Z lead: added by lead
 
