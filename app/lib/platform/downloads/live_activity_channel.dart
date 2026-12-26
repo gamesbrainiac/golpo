@@ -40,6 +40,7 @@ import 'package:flutter/services.dart';
 import 'package:golpo/features/downloads/download_rate_tracker.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
+import 'package:golpo/features/downloads/outside_app_text.dart';
 import 'package:golpo/platform/downloads/download_progress_surface.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -112,7 +113,7 @@ final class LiveActivityState {
 
   /// The channel map `DownloadActivityState(channel:)` reads.
   Map<String, Object?> toChannel() => {
-    'title': title,
+    'title': OutsideAppText.title(title),
     'phase': phase.name,
     'bytesDone': bytesDone,
     'totalBytes': totalBytes,

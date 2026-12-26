@@ -95,6 +95,6 @@ void main() {
         'Play Dracula',
         'Sign in to continue Dracula',
       );
-    }, tags: ['wip']);
+    });
   });
 }

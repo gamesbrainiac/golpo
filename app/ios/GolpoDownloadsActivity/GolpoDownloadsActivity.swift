@@ -39,12 +39,10 @@ struct DownloadLiveActivity: Widget {
           Ring(text: text, size: 18)
           if text.state.phase == .downloading { PercentLabel(text: text).font(.caption2) }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text.spoken)
+        .spokenAs(text)
       } minimal: {
         Ring(text: text, size: 22)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(text.spoken)
+          .spokenAs(text)
       }
       .keylineTint(text.tint)
     }
@@ -99,8 +97,17 @@ struct LockScreenView: View {
     // The system cuts a lock screen activity at 160 points: text grows up to
     // the size that still fits, VoiceOver has all of it.
     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(text.spoken)
+    .spokenAs(text)
+  }
+}
+
+extension View {
+  /// One element for VoiceOver: the label names the status and the title, the value says the
+  /// progress in words ("42 percent, 12 minutes left"), so the percent is never a bare number.
+  func spokenAs(_ text: DownloadActivityText) -> some View {
+    accessibilityElement(children: .ignore)
+      .accessibilityLabel(text.spokenLabel)
+      .accessibilityValue(text.spokenValue)
   }
 }
 

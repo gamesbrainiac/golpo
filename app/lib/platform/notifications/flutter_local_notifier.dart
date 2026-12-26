@@ -34,7 +34,7 @@ void notificationBackgroundResponse(fln.NotificationResponse response) {
 fln.AndroidNotificationAction androidActionOf(LocalNotificationAction action) =>
     fln.AndroidNotificationAction(
       action.id,
-      action.label,
+      action.spokenLabel ?? action.label,
       showsUserInterface: action.opensApp,
     );
 
@@ -61,6 +61,9 @@ fln.AndroidNotificationDetails androidDetailsOf(
     importance: low ? fln.Importance.low : fln.Importance.defaultImportance,
     priority: low ? fln.Priority.low : fln.Priority.defaultPriority,
     ongoing: notification.ongoing,
+    visibility: notification.publicOnLockScreen
+        ? fln.NotificationVisibility.public
+        : null,
     onlyAlertOnce: true,
     silent: notification.silent,
     groupKey: notification.groupKey,

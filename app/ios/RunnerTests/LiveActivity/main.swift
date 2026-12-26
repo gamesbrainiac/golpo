@@ -83,6 +83,39 @@ expect(
   text(.downloading, done: mb, total: 1_000 * mb).spoken.contains("1 megabyte of 1 gigabyte"),
   true, "one of a unit is spoken in the singular")
 
+// MARK: Spoken label and value (SRD-330)
+
+expect(downloading.spokenLabel, "Downloading, Dracula", "label names status and title")
+expect(
+  downloading.spokenValue, "42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued",
+  "value says the progress in words")
+expect(text(.finished, queued: 0).spokenValue, "", "finished: no value")
+expect(text(.finished, queued: 0).spoken, "Ready to play, Dracula", "finished: label alone")
+expect(
+  text(.needsAttention, queued: 0).spokenValue, "Open Golpo to continue", "attention value")
+// Whatever the state, no spoken text holds a bare number as a percent sign or a unit letters.
+for phase in DownloadActivityState.Phase.allCases {
+  let t = text(phase)
+  for said in [t.spokenLabel, t.spokenValue, t.spoken] {
+    expect(said.contains("%") || said.contains(" MB") || said.contains(" GB"), false, "\(phase) spoken '\(said)'")
+  }
+}
+// Every text of every phase for a hostile title is clean: nothing from the title but its words.
+let hostileState = DownloadActivityState(
+  title: "Dracula\n\u{202E}https://cdn.example/x?token=SENTINEL /var/mobile/SENTINEL/p a@b.com",
+  phase: .downloading, bytesDone: 5, totalBytes: 10, secondsLeft: 60, queued: 1)
+for phase in DownloadActivityState.Phase.allCases {
+  let t = DownloadActivityText(
+    state: DownloadActivityState(
+      title: hostileState.title, phase: phase, bytesDone: 5, totalBytes: 10, secondsLeft: 60, queued: 1))
+  for said in [t.status, t.detail, t.spoken, t.spokenLabel, t.spokenValue, t.queued ?? "", t.percent ?? ""] {
+    for bad in ["SENTINEL", "example", "/var", "@", "://", "\u{202E}", "\n"] {
+      expect(said.contains(bad), false, "\(phase): '\(bad)' in '\(said)'")
+    }
+  }
+}
+expect(hostileState.title, "Dracula", "the hostile title is only its own word")
+
 // MARK: Percent and limits
 
 func percent(_ done: Int64, _ total: Int64) -> Int? {
@@ -111,6 +144,16 @@ for (title, want) in [
   ("Dracula\n\u{202E}Two\t", "Dracula Two"),
   ("https://cdn.example/x", "Audiobook"),
   ("   ", "Audiobook"),
+  // SRD-330: an address, a host, an e-mail or a path in a title never shows.
+  ("Dracula cdn.example.com/a/b", "Dracula"),
+  ("tb-cdn.st", "Audiobook"),
+  ("192.168.1.5:8080", "Audiobook"),
+  ("Dracula me@example.com", "Dracula"),
+  ("/var/mobile/Containers/x/part", "Audiobook"),
+  ("Dracula ~/Library/x", "Dracula"),
+  ("Mr.Hyde", "Mr.Hyde"),
+  ("Vol.2: The End", "Vol.2: The End"),
+  ("Drac\u{202E}ula", "Dracula"),
 ] {
   expect(DownloadActivityState.safeTitle(title), want, "title \(title.debugDescription)")
 }

@@ -8,6 +8,7 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
 
 - **Part A (checks 1 to 20) is Android only.** It checks the Android background engine (WorkManager and a `dataSync` foreground service) and its queue-summary notification.
 - **Part B (checks 21 to 24) is iOS.** The iOS background transfer engine (SRD-317) has its own device checklist in `docs/ios-transfer-engine.md` (12 steps); check 21 points to it. The widget extension is built (task 3.28) and real downloads now drive it (task 3.32, the `golpo/live_activity` channel), so check 22 can run, and check 24 still shows the extension with a made-up download. The island's buttons come with task 3.31, so check 23 **cannot run yet**.
+- **Part B2 (checks 25 to 28)** is the lock screen and screen reader pass: 25 and 26 are Android, 27 and 28 are iOS.
 - Part C is the closing "restore the device" list.
 
 ## Before you start
@@ -277,6 +278,39 @@ Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 nee
       - `paused` says "Paused" with a pause sign, `needsAttention` says "Needs attention" and "Open Golpo to continue", `finished` says "Ready to play", `unknownSize` shows no bar and no percent;
       - VoiceOver on: the lock screen activity is read as one sentence, "Downloading, Beacon Second Reader, 64 percent, 135 megabytes of 210 megabytes, 12 minutes left, 2 queued";
       - Settings > Golpo > Live Activities off, then the sample again: nothing is shown and the app opens as usual.
+    - Result: ______________________
+
+## Part B2. What shows on a locked screen, and what a screen reader says (task 3.30)
+
+What is shown outside the app is one rule (`app/lib/features/downloads/outside_app_text.dart`): titles, counts, sizes, a percent, a time left and Golpo's own fixed words, nothing else. The phone tests (`notification_privacy_test.dart`, the Kotlin and Swift rule checks) prove the texts; only a real device shows what the system does with them. Checks 25 and 26 are Android (Tab S8), checks 27 and 28 are iOS.
+
+25. **Android lock screen shows titles and counts, and nothing private.**
+    - Scenario: `No private content on the lock screen`.
+    - Device and OS: Android 16 (Tab S8), screen lock on, "Notifications on lock screen" set to "Show conversations, default and silent" (the default), and once with "Hide sensitive content".
+    - Set-up: be signed in to a plugin with an account (for example Premiumize in the Debrid plugin). Queue the Beacon book and two more. Let one other book finish while the screen is off, and sign the account out to get a "needs attention" notification.
+    - Steps: lock the screen; wake it without unlocking; read the progress, finished and needs-attention notifications.
+    - Expect: the title, percent, "210 MB of 500 MB", "12 min left" and "2 queued"; the finished one says "<title> is ready"; the attention one is Golpo's own sentence ("Sign in to the source to continue."). No account name, e-mail, plugin name inside a message, address, file path or credit count anywhere. With "Hide sensitive content" nothing is lost or blanked wrongly: the notifications are public by design (titles only), so they show in both modes.
+    - Result: ______________________
+
+26. **Android: TalkBack reads the notification as one sentence and each button names its title.**
+    - Scenario: `Notification actions are accessible`.
+    - Device and OS: Android 16 (Tab S8) with TalkBack on.
+    - Steps: start the Beacon book, background the app, pull the shade. Swipe through the progress notification and its buttons. Pause it from the shade, then swipe again. Let a book finish and swipe to its "Play" button; sign out an account to get "Sign in".
+    - Expect: when the notification first appears TalkBack announces "Downloading Beacon Second Reader, 42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued" (the notification's ticker; later updates do not announce again). The buttons read "Pause Beacon Second Reader" (cut after about 24 characters on the button, for example "Pause Beacon Second Rea…"), "Cancel …", then "Resume …" after a pause; "Play …"; "Sign in to continue …". If TalkBack says only "Pause", the system dropped the button text and this check fails. Percent is spoken as words, never as "42 percent sign" or "M B".
+    - Result: ______________________
+
+27. **iOS: lock screen Live Activity and notifications hold titles and counts only.**
+    - Scenario: `No private content on the lock screen`.
+    - Device and OS: iPhone on iOS 17 or later, Face ID or passcode on, Settings > Notifications > Golpo > Show Previews "When Unlocked" and once "Always".
+    - Steps: start the Beacon book with an account signed in; lock the phone. Read the Live Activity. Let a book finish and read its banner.
+    - Expect: the Live Activity shows the title, bar, percent, sizes, time left and "2 queued" only. The banner says "<title> is ready". With "When Unlocked" iOS hides the banner text itself (that is the system's own privacy setting and is fine). Nothing else (no address, account, plugin text) at any setting.
+    - Result: ______________________
+
+28. **iOS: VoiceOver reads the Live Activity as a label and a value.**
+    - Scenario: `Notification actions are accessible`.
+    - Device and OS: iPhone on iOS 17 or later with VoiceOver on.
+    - Steps: start the Beacon book, lock the phone, touch the Live Activity on the lock screen; also in the Dynamic Island (compact and minimal) on a Dynamic Island phone.
+    - Expect: label "Downloading, Beacon Second Reader", value "42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued". The finished notification's "Play" button reads "Play" (iOS fixes a button's text when the app starts, so it cannot name the title; its notification does). Android names the title in the button; iOS cannot.
     - Result: ______________________
 
 ## Part C. Restore the device

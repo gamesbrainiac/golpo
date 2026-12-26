@@ -73,6 +73,10 @@ struct DownloadActivityState: Codable, Hashable {
   // word that is, or holds, a link or a `name=value` pair is dropped.
   private static let linkLike =
     #"(?i)\S*(?:[a-z][a-z0-9+.-]*://|www\.|[?&#]\S*=|\b(?:token|key|apikey|api_key|auth\w*|sig\w*|bearer)\s*[=:])\S*"#
+  // An e-mail, a host name (a well-known top-level name, or a port or a path), an IPv4 address and a
+  // file path: the patterns of `OutsideAppText` (`outside_app_text.dart`).
+  private static let addressLike =
+    #"(?i)\S+@\S+\.\S+|\S*\b(?:[a-z0-9-]+\.)+(?:com|net|org|io|app|dev|info|biz|co|me|tv|xyz|ru|cn|uk|de|fr|nl|eu|st|ws|tk|pw|su|ai|gg|vip|pro|club|fun|live|space|store|shop|tech|win|work|world|zone|jp|br|au|ca|es|pl|se|ch|cz|us|cc|to|ly|site|online|top|cloud|link|click|download|stream)\b\S*|\S*\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d{2,5}|/)\S*|\S*\b\d{1,3}(?:\.\d{1,3}){3}\b\S*|(?:^|\s)(?:~|\.{1,2})?/[^\s/]+/\S*|\b[a-z]:\\\S*"#
   // Bidi marks, overrides and isolates (`DownloadsText.plain`).
   private static let bidi = "[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]"
   private static let control = "[\\u0000-\\u001F\\u007F-\\u009F]"
@@ -84,6 +88,7 @@ struct DownloadActivityState: Codable, Hashable {
     var out = replace(text, control, " ")
     out = replace(out, bidi, "")
     out = replace(out, linkLike, "")
+    out = replace(out, addressLike, " ")
     out = replace(out, "\\s+", " ").trimmingCharacters(in: .whitespaces)
     if out.isEmpty { return fallbackTitle }
     let scalars = out.unicodeScalars
