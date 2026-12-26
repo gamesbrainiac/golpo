@@ -63,6 +63,27 @@ function commandFor(file, pkg) {
   ];
 }
 
+/**
+ * A test that dies without its result line (a native crash, an abort) leaves the journal of its case behind:
+ * `build/fuzz/<name>-current-seed.txt` (written by fuzz_support.dart before every case) and, for some tests, files
+ * `<name>-current-*` with the input of that case. Returns what a crash report needs: the seed and those files.
+ */
+function crashJournal(pkg, since) {
+  const dir = join(pkg, 'build/fuzz');
+  if (!existsSync(dir)) return [];
+  const found = [];
+  for (const name of readdirSync(dir).sort()) {
+    const m = /^(.+)-current-seed\.txt$/.exec(name);
+    if (!m) continue;
+    const st = statSync(join(dir, name), { throwIfNoEntry: false });
+    if (!st || st.mtimeMs < since - 1000) continue; // left by an older run
+    const seed = readFileSync(join(dir, name), 'utf8').trim();
+    const files = readdirSync(dir).filter((f) => f.startsWith(`${m[1]}-current-`) && f !== name).map((f) => join(dir, f));
+    found.push({ name: m[1], seed, files });
+  }
+  return found;
+}
+
 /** Ends the running test with everything it started: it has a process group of its own, which Ctrl-C does not reach. */
 let endRunning = () => {};
 
@@ -120,7 +141,8 @@ function runOne(file, minutes, seedBase, graceSeconds) {
       else if (result.status !== 'PASS' || result.failures > 0) why = `${result.failures} failing case(s)`;
       else if (code !== 0) why = `exit ${code}`;
       else if (result.cases === 0) why = 'ran no case';
-      done({ file, seconds, result, failures, why, tail: lines.slice(-30), seedBase });
+      const died = why && !result && !timedOut ? crashJournal(pkg, started) : [];
+      done({ file, seconds, result, failures, why, tail: lines.slice(-30), seedBase, died });
     });
   });
 }
@@ -155,6 +177,10 @@ async function main() {
       console.log(`FAIL ${rel}: ${o.why}${r ? ` (cases=${r.cases} seeds=${r.first}..${r.last} duration=${r.duration}s)` : ` (seeds from ${o.seedBase}, ${o.seconds}s)`}`);
       for (const f of o.failures.slice(0, 10)) console.log(`     ${f}`);
       if (!o.result) for (const l of o.tail.slice(-12)) console.log(`     ${l}`);
+      for (const d of o.died) {
+        console.log(`     the process died while running seed ${d.seed} of ${d.name} (replay: FUZZ_SEED=${d.seed})`);
+        for (const f of d.files) console.log(`     case file: ${relative(root, f)}`);
+      }
       console.log(`     replay one case: cd ${relative(root, packageOf(o.file)) || '.'} && FUZZ_SEED=<seed> fvm dart test ${relative(packageOf(o.file), o.file)} --tags fuzz`);
     } else {
       const r = o.result;
