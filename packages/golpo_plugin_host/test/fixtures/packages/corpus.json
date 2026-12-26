@@ -302,6 +302,21 @@
       "expectedCode": "package.unreadable"
     },
     {
+      "file": "corpus/deflate-bytes-after-stream.golpo",
+      "description": "bundle whose deflate stream ends before its declared compressed size (one byte left over)",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/deflate-stream-cut.golpo",
+      "description": "bundle whose deflate stream is missing its last byte",
+      "expectedCode": "package.unreadable"
+    },
+    {
+      "file": "corpus/deflate-empty-file.golpo",
+      "description": "bundle with no deflate stream at all (no compressed bytes)",
+      "expectedCode": "package.unreadable"
+    },
+    {
       "file": "corpus/truncated-archive-half.golpo",
       "description": "a valid package cut in half",
       "expectedCode": "package.unreadable"

@@ -1086,6 +1086,41 @@ Future<List<_Hostile>> _corpus(_Keys k) async {
       ),
     ),
   );
+  // Task 1.23 (app) and 1.24 (SDK): the reader checks where the deflate stream
+  // ends against the declared compressed size; both readers run these.
+  List<int> bundleStream() => deflateRaw(_dataOf(signed, 'plugin.js'));
+  void addDeflateEnd(String name, String description, List<int> stream) => add(
+    name,
+    description,
+    PackageErrorCode.packageUnreadable,
+    _zip(
+      _replace(
+        signed,
+        'plugin.js',
+        ZipEntry(
+          'plugin.js',
+          _dataOf(signed, 'plugin.js'),
+          compressedData: stream,
+        ),
+      ),
+    ),
+  );
+  addDeflateEnd(
+    'deflate-bytes-after-stream',
+    'bundle whose deflate stream ends before its declared compressed size '
+        '(one byte left over)',
+    [...bundleStream(), 0],
+  );
+  addDeflateEnd(
+    'deflate-stream-cut',
+    'bundle whose deflate stream is missing its last byte',
+    bundleStream().sublist(0, bundleStream().length - 1),
+  );
+  addDeflateEnd(
+    'deflate-empty-file',
+    'bundle with no deflate stream at all (no compressed bytes)',
+    const <int>[],
+  );
   final whole = archive();
   add(
     'truncated-archive-half',
