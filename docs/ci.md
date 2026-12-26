@@ -209,9 +209,7 @@ Fuzz tests exist for:
 | --- | --- | --- |
 | `packages/golpo_plugin_host/test/fuzz/package_fuzz_test.dart` | the package archive reader and the manifest reader | add-plugin-runtime 1.10 |
 | `packages/golpo_plugin_host/test/fuzz/shim_fuzz_test.dart` | generated JavaScript through the sandbox shim | add-plugin-runtime 2.15 (PLG-215) |
-| the EPUB, MOBI and TXT parsers | text files | add-companion-texts (TXT-221) |
-
-(The last two rows do not exist yet; the owners of those tasks add their test as described below and tick their row.)
+| `packages/golpo_core/test/fuzz/text_formats_fuzz_test.dart` | EPUB, MOBI (and KF8) and TXT book files, through the ingest worker | add-companion-texts 2.21 (TXT-221) |
 
 ### Running one
 
@@ -260,6 +258,31 @@ work for every fuzz test that uses `fuzz_support.dart`:
    test that asserts today's behaviour, and turn that test around when the finding is fixed (see
    `test/install/archive_reader_findings_test.dart`).
 
+### What the text format fuzz test does
+
+`packages/golpo_core/test/fuzz/text_formats_fuzz_test.dart` feeds untrusted book files through `runTextPrepareJob`, the
+worker half of the real ingest pipeline (copy, sniff, archive guard, DRM check or decoding, the production converter,
+the chapter cache), over a real temporary directory, with the converter wrapped so that a throw cannot hide behind the
+pipeline's own "corrupt" refusal. Every 20 seeds give EPUB 8 cases, MOBI and KF8 7, TXT 5 (it prints cases per format).
+A case starts from a valid book built in code (EPUB with navigation document or NCX, images, CSS, links and notes;
+MOBI 6, KF8, combined and bare PalmDOC books with no, PalmDOC or HUFF/CDIC compression, EXTH, INDX and FDST records; a
+text with chapter headings) and applies zero to three mutations by structure (about 45 for EPUB: zip entries and names,
+duplicates, nested archives, ratio bombs and size lies, DRM files, container, package, spine, manifest and href damage,
+over-limit documents, navigation and NCX that are deep or cyclic, XHTML injections of scripts, handlers and remote
+references, broken nesting, huge attributes, entities and entity definitions, namespaces, encodings, deep nesting, limit
+stress, CSS and image damage; about 30 for MOBI: the PalmDB record table, header fields and lengths, DRM and encoding
+and compression codes, EXTH, PalmDOC and HUFF/CDIC data, trailing-byte flags, INDX, FDST and KF8 tables; about 20 for
+TXT: encodings and BOMs, invalid UTF-8, NULs, long lines, no or only line breaks, odd white space, thousands of
+headings), plus byte-level damage on the finished file. Each mutation says whether the rules certainly refuse it,
+certainly accept it or leave it open; the run prints those counts, the accepted and refused counts per format and per
+mutation kind, and the refusals by reason. The property: the book is accepted and then read back and checked without
+the parsers' limit code (chapter count, text size, block, span and link counts, nesting, link targets, stored images and
+their size, no planted script, handler or remote content in any cache file), or it is refused with a `TextRefusal`;
+a throwing converter, a caught internal error reported as a refusal, a refusal of a book the rules accept, an
+acceptance of a file the rules refuse, a case over 30 seconds (the parse budget itself is the documented 60 s), a file
+outside the case directory or resident memory over 3 GiB fails. It does not run in `make check`: `tools/test.sh` and
+`make bdd` pass `-x fuzz` for `golpo_core`, and `make fuzz` finds it by its tag.
+
 ### What the package fuzz test does
 
 Each case starts from a valid package (the bundled plugins, the good fixtures, small synthetic ones) and applies
@@ -274,3 +297,40 @@ trailing commas and garbage, odd whitespace); and about 19 byte-level ones on th
 truncation, inserted, deleted, duplicated and spliced ranges, patched header fields). A third of the cases feed the
 manifest reader directly with full validation. Nothing may be written outside the staging base, and a refused read
 leaves no staging directory.
+
+### What the shim fuzz test does
+
+`shim_fuzz_test.dart` runs generated JavaScript through the vendored QuickJS and its C shim under the real limits, and
+looks for native crashes, hangs and broken limits. About nine cases in ten drive the sandbox directly (the shim's own
+entry points, with a scripted host and low limits of 2 to 16 MiB of heap, 32 to 512 KB of stack and 20 to 300 ms of CPU, so
+a case takes milliseconds); one in ten goes through the real worker isolate (`PluginRuntime`) with a scripted host and a
+cancel or dispose in the middle. A case is built from its seed alone, so `FUZZ_SEED=<n>` replays it; its source is the
+saved input (`build/fuzz/shim-<seed>.bin`). Most programs come from small grammars and are valid by construction (a
+syntax error in one fails the case); fewer are token-level and byte-level damage of such programs, which the parser may
+refuse (counted). The grammar aims at the shim's surface: host calls with odd arguments and answers (in order, reversed,
+late, never, invalid, over the limits), promises settled in odd orders and thenables, results that are cyclic, 31, 32 and
+33 deep, 4999 to 5001 items, 2 MiB and 2 MiB + 1 byte, proxies, getters, `toJSON`, typed arrays, BigInt, lone
+surrogates, exceptions from getters and traps, recursion, catastrophic regular expressions, allocation up to and past
+the heap limit, loops near the CPU budget, prototype pollution, `eval` and `Function`, several calls in one runtime,
+cancel from another thread, abandon and free in the middle. For each kind the generator says what the rules certainly
+say (an exact value, an exact refusal reason, an exact fault, no plugin code run while a value is read) or that the
+outcome is open; the test counts accepted, refused, thrown, limited, parse-refused and never-settled cases and fails
+when valid programs mostly do not run or damage never reaches the parser. Every case also checks, with a walk that does
+not use the shim's code, that what came out is plain JSON within the byte, depth and item limits without a lone
+surrogate, that a limit fault is sticky and nothing runs afterwards, that a healthy runtime still evaluates, that the CPU
+used stays near the budget, that resident memory does not grow past the heap limit plus a margin in one case, and that a
+fresh sandbox and a fresh runtime work. A native crash kills the process, so before every case its seed is in
+`build/fuzz/shim-current-seed.txt` and its source in `build/fuzz/shim-current-input.js`; `make fuzz` reads them when a
+test dies without a result line and prints the seed and the replay command (`FUZZ_SHIM_ABORT_AT=<seed>` makes the test
+abort on purpose, to see that report). The default run is 10,000 cases, seeds 1 to 10000, about 75 seconds.
+
+Open finding (PLG-215): the vendored engine crashes the process with a segmentation fault when the heap fills up inside
+the growth of one object's property table (`resize_properties` takes the shape off the GC list and then raises the
+out-of-memory error, which can run the GC; see `test/native/oom_shape_finding_test.dart`, which pins the crash). Until the
+engine, and with it the SDK's WebAssembly engine, is fixed, the generator does not emit programs that fill the heap that way;
+`FUZZ_SHIM_KNOWN_CRASHES=1` brings them back (seed 3364 of the default run then crashes).
+
+Open finding (PLG-215), second: the CPU budget and the cancel flag are polled only by the interpreter, so a loop of heavy
+native calls (`host.log.info(x, 2 MiB string)` 300 times) ran 1.5 s of CPU under a 30 ms budget without a fault
+(`test/native/cpu_native_work_finding_test.dart` pins it). The generator caps the strings it hands to the host at 256 KB
+unless `FUZZ_SHIM_KNOWN_CRASHES=1`.

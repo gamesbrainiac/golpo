@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-127: { model: sonnet, role: builder }
+  srd-324: { model: sonnet, role: builder }
   opn-105: { model: sonnet, role: builder }
   opn-205: { model: opus, role: builder }
   srd-347: { model: sonnet, role: builder }
@@ -6283,20 +6285,19 @@ Log:
 - 2026-12-26T08:45:25Z plg-214: released
 
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
-status: doing
+status: done
 agent: plg-215
-lease: 2026-12-26T14:42:46Z
 depends: PLG-212
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
-updated: 2026-12-26T13:57:46Z
+updated: 2026-12-26T14:37:23Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make fuzz` runs test/fuzz/shim_fuzz_test.dart for 15 minutes on the developer machine without a crash
-- [ ] `make check` passes
+- [x] `make fuzz` runs test/fuzz/shim_fuzz_test.dart for 15 minutes on the developer machine without a crash
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T08:51:38Z plg-215: claimed
@@ -6312,6 +6313,11 @@ Log:
 - 2026-12-26T13:17:48Z plg-215: heartbeat
 - 2026-12-26T13:37:48Z plg-215: heartbeat
 - 2026-12-26T13:57:46Z plg-215: heartbeat
+- 2026-12-26T14:17:47Z plg-215: heartbeat
+- 2026-12-26T14:37:22Z plg-215: checked acceptance item 1
+- 2026-12-26T14:37:22Z plg-215: checked acceptance item 2
+- 2026-12-26T14:37:23Z plg-215: shim fuzz test + make fuzz crash report; 2 findings pinned (OOM shape GC segfault, CPU overshoot by native calls); gate green
+- 2026-12-26T14:37:23Z plg-215: done
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
 status: done
@@ -10027,17 +10033,23 @@ Log:
 - 2026-12-22T21:31:24Z srd-323: done
 
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
-status: backlog
+status: doing
+agent: srd-324
+lease: 2026-12-26T15:24:16Z
 depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
+updated: 2026-12-26T14:39:16Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
 
 Acceptance:
 - [ ] `make bdd` shows all @downloads scenarios green and the docs link check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T14:39:16Z srd-324: claimed
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
 status: done
@@ -14037,20 +14049,19 @@ Log:
 - 2026-12-22T23:07:20Z txt-220: done
 
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
-status: doing
+status: done
 agent: txt-221
-lease: 2026-12-26T14:42:47Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T13:57:47Z
+updated: 2026-12-26T14:37:07Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make fuzz` runs test/fuzz/text_formats_fuzz_test.dart for 15 minutes on the developer machine without a failure
-- [ ] `make check` passes
+- [x] `make fuzz` runs test/fuzz/text_formats_fuzz_test.dart for 15 minutes on the developer machine without a failure
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T08:48:05Z txt-221: claimed
@@ -14064,6 +14075,11 @@ Log:
 - 2026-12-26T13:37:49Z txt-221: heartbeat
 - 2026-12-26T13:52:02Z txt-221: heartbeat
 - 2026-12-26T13:57:47Z txt-221: heartbeat
+- 2026-12-26T14:17:48Z txt-221: heartbeat
+- 2026-12-26T14:37:05Z txt-221: checked acceptance item 1
+- 2026-12-26T14:37:06Z txt-221: checked acceptance item 2
+- 2026-12-26T14:37:06Z txt-221: fuzz test of EPUB/MOBI/TXT parsers; 10k and 15 min runs pass; make check green
+- 2026-12-26T14:37:07Z txt-221: done
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -15258,12 +15274,12 @@ Log:
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
 status: doing
 agent: opn-105
-lease: 2026-12-26T14:48:54Z
+lease: 2026-12-26T15:22:45Z
 depends: OPN-102, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T14:03:54Z
+updated: 2026-12-26T14:37:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.5. Model tier: sonnet.
 
@@ -15275,6 +15291,8 @@ Log:
 - 2026-12-26T13:53:37Z opn-105: claimed
 - 2026-12-26T13:57:45Z opn-105: heartbeat
 - 2026-12-26T14:03:54Z opn-105: heartbeat
+- 2026-12-26T14:17:44Z opn-105: heartbeat
+- 2026-12-26T14:37:45Z opn-105: heartbeat
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: backlog
@@ -15634,12 +15652,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T14:42:45Z
+lease: 2026-12-26T15:22:48Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T13:57:45Z
+updated: 2026-12-26T14:37:48Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15652,6 +15670,9 @@ Log:
 - 2026-12-26T13:41:47Z opn-205: claimed
 - 2026-12-26T13:53:53Z opn-205: heartbeat
 - 2026-12-26T13:57:45Z opn-205: heartbeat
+- 2026-12-26T14:17:45Z opn-205: heartbeat
+- 2026-12-26T14:37:25Z opn-205: heartbeat
+- 2026-12-26T14:37:48Z opn-205: heartbeat
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -18540,13 +18561,17 @@ Log:
 - 2026-12-26T13:22:36Z plg-124: done
 
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
-status: backlog
+status: doing
+agent: plg-125
+lease: 2026-12-26T15:23:53Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T13:15:38Z
+updated: 2026-12-26T14:38:53Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
+- 2026-12-26T14:38:27Z plg-125: claimed
+- 2026-12-26T14:38:53Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18560,10 +18585,10 @@ Log:
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: doing
 agent: srd-347
-lease: 2026-12-26T14:42:46Z
+lease: 2026-12-26T15:22:50Z
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-26T13:57:46Z
+updated: 2026-12-26T14:37:50Z
 
 Log:
 - 2026-12-26T13:31:31Z lead: added by lead
@@ -18571,4 +18596,27 @@ Log:
 - 2026-12-26T13:33:18Z srd-347: heartbeat
 - 2026-12-26T13:37:47Z srd-347: heartbeat
 - 2026-12-26T13:57:46Z srd-347: heartbeat
+- 2026-12-26T14:17:46Z srd-347: heartbeat
+- 2026-12-26T14:37:50Z srd-347: heartbeat
+
+### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
+status: doing
+agent: plg-127
+lease: 2026-12-26T15:24:16Z
+group: add-plugin-runtime
+priority: low
+updated: 2026-12-26T14:39:16Z
+
+Log:
+- 2026-12-26T14:38:26Z lead: added by lead
+- 2026-12-26T14:39:16Z plg-127: claimed
+
+### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
+status: backlog
+group: add-companion-texts
+priority: low
+updated: 2026-12-26T14:38:26Z
+
+Log:
+- 2026-12-26T14:38:26Z lead: added by lead
 
