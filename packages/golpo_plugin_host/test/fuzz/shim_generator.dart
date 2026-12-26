@@ -30,6 +30,11 @@ import 'package_mutators.dart' show Rng;
 /// object's property table, programs that fill the heap that way are not
 /// generated. `FUZZ_SHIM_KNOWN_CRASHES=1` brings them back (to check a fix of
 /// the engine, or to see the crash).
+///
+/// The same switch brings back big strings (up to 4 MiB) handed to the host in
+/// loops: FINDING PLG-215 (test/native/cpu_native_work_finding_test.dart), the
+/// CPU budget and the cancel flag are only polled by the interpreter, so a
+/// loop of heavy native calls runs far past them.
 final bool includeKnownCrashes =
     Platform.environment['FUZZ_SHIM_KNOWN_CRASHES'] == '1';
 
@@ -1625,7 +1630,7 @@ class _Grammar {
       case 13:
         return '__wide(${r.pick([0, 1, 100, 4999, 5000, 5001, 10000, 100000])}, ${r.pick(['0', '"x"', 'null', '[]', '{}'])})';
       case 14:
-        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick([1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22])})";
+        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick(includeKnownCrashes ? [1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22] : [1, 100, 65536, 1 << 18])})";
       case 15:
         return safe(r, 3).js;
       case 16:

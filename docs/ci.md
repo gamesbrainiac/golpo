@@ -279,3 +279,8 @@ the growth of one object's property table (`resize_properties` takes the shape o
 out-of-memory error, which can run the GC; see `test/native/oom_shape_finding_test.dart`, which pins the crash). Until the
 engine, and with it the SDK's WebAssembly engine, is fixed, the generator does not emit programs that fill the heap that way;
 `FUZZ_SHIM_KNOWN_CRASHES=1` brings them back (seed 3364 of the default run then crashes).
+
+Open finding (PLG-215), second: the CPU budget and the cancel flag are polled only by the interpreter, so a loop of heavy
+native calls (`host.log.info(x, 2 MiB string)` 300 times) ran 1.5 s of CPU under a 30 ms budget without a fault
+(`test/native/cpu_native_work_finding_test.dart` pins it). The generator caps the strings it hands to the host at 256 KB
+unless `FUZZ_SHIM_KNOWN_CRASHES=1`.
