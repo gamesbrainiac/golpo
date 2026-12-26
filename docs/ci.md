@@ -324,13 +324,13 @@ fresh sandbox and a fresh runtime work. A native crash kills the process, so bef
 test dies without a result line and prints the seed and the replay command (`FUZZ_SHIM_ABORT_AT=<seed>` makes the test
 abort on purpose, to see that report). The default run is 10,000 cases, seeds 1 to 10000, about 75 seconds.
 
-Open finding (PLG-215): the vendored engine crashes the process with a segmentation fault when the heap fills up inside
-the growth of one object's property table (`resize_properties` takes the shape off the GC list and then raises the
-out-of-memory error, which can run the GC; see `test/native/oom_shape_finding_test.dart`, which pins the crash). Until the
-engine, and with it the SDK's WebAssembly engine, is fixed, the generator does not emit programs that fill the heap that way;
-`FUZZ_SHIM_KNOWN_CRASHES=1` brings them back (seed 3364 of the default run then crashes).
+Fixed finding (PLG-215, task 1.25): the vendored engine crashed the process with a segmentation fault when the heap filled up
+inside the growth of one object's property table (`resize_properties` took the shape off the GC list and then raised the
+out-of-memory error, which can run the GC). Local patch `tools/quickjs/patches/0002-oom-shape-gc-list.patch` (with the audit of
+every similar place in its header) fixes it; `test/native/oom_shape_test.dart` proves a sweep of heap limits from 1 to 8 MiB ends in
+the memory fault, and the generator emits those programs again.
 
 Open finding (PLG-215), second: the CPU budget and the cancel flag are polled only by the interpreter, so a loop of heavy
 native calls (`host.log.info(x, 2 MiB string)` 300 times) ran 1.5 s of CPU under a 30 ms budget without a fault
-(`test/native/cpu_native_work_finding_test.dart` pins it). The generator caps the strings it hands to the host at 256 KB
+(`test/native/cpu_native_work_finding_test.dart` pins it; task 1.26). The generator caps the strings it hands to the host at 256 KB
 unless `FUZZ_SHIM_KNOWN_CRASHES=1`.

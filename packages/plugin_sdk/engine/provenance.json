@@ -42,17 +42,18 @@
   "sources": {
     "packages/golpo_plugin_host/native/golpo_qjs.c": "c55620b874a901bf869a958f1fe1f79767b3ea52688fd59d727c7a40652989c3",
     "packages/golpo_plugin_host/native/golpo_qjs.h": "89cbed4b267e1ac16cba48ee621b1eb537f92542fca826822cd9cc5cb5dda186",
-    "packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c": "295d65572184b267437de5a77c4b73e8b3a1a20dc927e05c3be03109f8cf0cff",
+    "packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c": "b99aed64a09ff7b2aaf0a23357d3a1bbf7a81794fd324917d245efe516a10e2a",
     "packages/golpo_plugin_host/native/quickjs/quickjs.h": "4253a92cc5513e42d4ba48f453fe76cf93c7611d227aac2b490bef0f686cde28",
-    "packages/golpo_plugin_host/native/quickjs/VERSION": "0a1f6cad9dcc850a091268b8f91e7be71a800d6a6a4da5abf80d2254fdb3891f",
+    "packages/golpo_plugin_host/native/quickjs/VERSION": "004160b2ce0a9c5fb8fd95c32bc746861400a91561b4787b1f68d52decc1ab3b",
     "tools/quickjs/patches/0001-uncatchable-stack-overflow.patch": "966d5529956163c110d0e9e773ec7c82bba7e92e3c8279e921dd2246865ae7f9",
+    "tools/quickjs/patches/0002-oom-shape-gc-list.patch": "b08f82c9b26f4df08dcbde1d6c500c15d90a57132e3d9cbec18ad0ce367ce107",
     "packages/plugin_sdk/engine/src/golpo_qjs_wasm.c": "2a2f41c4519cd29226271014d0f468d2a2306966faee72a9dbac7dbcc987f280",
     "packages/plugin_sdk/scripts/build-engine.sh": "b5e1d3d30ed00bf97c9b9c9db173e9ba85984673117ef783cca26b4934a2575c"
   },
   "wasm": {
     "file": "engine/golpo_qjs.wasm",
-    "bytes": 968772,
-    "sha256": "cb126786f157a63f0c6af415b3bf9474f03a7d9ad9eb8a9ca2edbf5fd3707549"
+    "bytes": 968745,
+    "sha256": "941ebff389fca43e58a54d0b0ac7b9ea40b9989539db0ffcd35fb6e981c19c57"
   },
   "reproducible": "Two builds from the same sources and image give byte-identical output (verified when this file was introduced): the compile runs in the pinned image with fixed paths, no debug info, no timestamps."
 }
