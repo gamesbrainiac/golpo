@@ -380,6 +380,14 @@ else
   status=1
 fi
 
+# make push-report (FND-707): CODEOWNERS guard, guardrail files, weakened thresholds, removed tests, subjects, base and head; fixture repositories only.
+if node --test "$REPO_ROOT/tools/push-report/test/codeowners.test.mjs" "$REPO_ROOT/tools/push-report/test/run.test.mjs"; then
+  echo "push report (node --test): PASS"
+else
+  echo "push report (node --test): FAIL"
+  status=1
+fi
+
 # Toolchain doctor (FND-302): fake binaries on a temporary PATH, no real toolchain needed.
 if bash "$REPO_ROOT/tools/doctor/test/doctor_test.sh"; then
   echo "toolchain doctor: PASS"

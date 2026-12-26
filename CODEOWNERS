@@ -1,0 +1,42 @@
+# Guardrail files: the files that decide whether a change is allowed in. THIS FILE IS THE SINGLE SOURCE of that list.
+#
+# `make push-report` (tools/push-report/, bootstrap-foundation task 7.7) reads it, and shows the owner every changed
+# guardrail file with the push. NOTHING IS ENFORCED BY THIS FILE: it does not block a push or a merge, and the owner
+# decided on 2026-12-26 that the list does not hold a push up either. GitHub reads CODEOWNERS too, but the repository has
+# no branch protection that requires a review by a code owner, so the owner login below only marks who the files belong to.
+#
+# Format: one pattern per line, then the owner, then `# what it protects` (the report prints that text for the owner).
+#   /path/file       one file          /dir/       a folder and everything in it          /dir/**   the same
+#   /packages/*/f    `*` is one folder name or file name; a pattern with no `/` in it matches at any depth
+# A guard test (tools/push-report/test/codeowners.test.mjs) fails when a pattern matches no tracked file, so a path that
+# was renamed or deleted cannot stay here unnoticed.
+#
+# A file that does not exist yet: begin the comment with `[not yet]`, for example
+#   /lefthook.yml  @gamesbrainiac  # [not yet] what it protects
+# The guard skips that line. Once the file exists, drop `[not yet]` (the guard then keeps the path honest).
+
+# Hooks (built by FND-502; the lead renames or adds the real path here when it lands)
+/lefthook.yml            @gamesbrainiac  # [not yet] the git hooks that run on commit
+/.githooks/              @gamesbrainiac  # [not yet] the git hooks that run on commit
+
+# Pipeline and the local gates
+/.github/                @gamesbrainiac  # what runs on GitHub, and with which permissions
+/tools/ci/               @gamesbrainiac  # the toolchain install and the rule that no torrent or debrid test runs on hosted CI
+/tools/guardrails/       @gamesbrainiac  # the guard scripts, their exceptions and the test-removal detector
+/tools/check.sh          @gamesbrainiac  # the local gate: which steps make check runs
+/tools/build-check/      @gamesbrainiac  # the build check before a push
+/tools/push-report/      @gamesbrainiac  # this report
+/CODEOWNERS              @gamesbrainiac  # the list of guardrail files itself
+
+# Analysis, coverage, traceability, licences
+/analysis_options.yaml   @gamesbrainiac  # the analyzer and lint rules of the whole workspace
+/app/analysis_options.yaml @gamesbrainiac  # the analyzer and lint rules of the app
+/packages/*/analysis_options.yaml @gamesbrainiac  # the analyzer and lint rules of each package
+/tools/coverage/thresholds.json @gamesbrainiac  # [not yet] the lowest test coverage each package may have
+/tools/trace/*.mjs       @gamesbrainiac  # the check that every spec scenario has a test
+/tools/trace/in-progress.txt @gamesbrainiac  # the list of capabilities the trace check enforces
+/tools/audit/allowed-licences.txt @gamesbrainiac  # the licences and named dependencies the audit accepts
+
+# Plugin safety
+/packages/golpo_core/lib/src/plugins/domain_allowlist.dart @gamesbrainiac  # which network hosts a plugin may reach (app side)
+/packages/plugin_sdk/src/manifest/allowlist.ts @gamesbrainiac  # which network hosts a plugin may reach (SDK side)
