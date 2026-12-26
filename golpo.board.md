@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-308: { model: sonnet, role: builder }
   ply-709: { model: sonnet, role: builder }
   opn-122: { model: opus, role: builder }
   opn-212: { model: sonnet, role: builder }
@@ -16292,17 +16293,23 @@ Log:
 - 2026-12-26T16:18:45Z opn-307: done
 
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
-status: backlog
+status: doing
+agent: opn-308
+lease: 2026-12-27T00:05:55Z
 depends: OPN-302, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-26T23:20:55Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- entitlements` passes and the listed entitlements match the entitlement files
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T23:20:55Z opn-308: claimed
 
 ### OPN-309 Add the background audio, lock-screen controls and background download checklist for the open build to `docs/playback-device-checklist.md`
 status: backlog
