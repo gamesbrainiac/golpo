@@ -92,7 +92,7 @@
 - [x] 5.13 Apply `quality` and `marketplace` settings to store requests and check defaults and that no confirmation or Wi-Fi setting is declared (verify: cd plugins/org.golpo.mockstore && npx vitest run test/settings.test.ts; model: sonnet; depends: 5.12, add-plugin-runtime/6.5)
 - [x] 5.14 Run the conformance suite for search, source and account against the live mock store started as plain Node in CI (`make mock-store-node`) (verify: the plugin-mock-store CI job runs npx golpo-plugin test --conformance against the plain Node service and passes; model: sonnet; depends: 5.13, 4.16, 1.14)
 - [x] 5.15 Serve the development-signed package and its unpacked form from the mock store's package endpoint and exclude the plugin from release bundles (verify: make bundle-plugins RELEASE=1 output contains no org.golpo.mockstore and `curl --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 -o /tmp/p.golpo https://mock-store.golpo.test:8443/plugins/org.golpo.mockstore.golpo && npx golpo-plugin verify --allow-unsigned /tmp/p.golpo` succeeds; model: sonnet; depends: 5.14, 4.13, 4.15)
-- [ ] 5.16 Turn the @plugin-mock-store step definitions green except the journey scenarios (verify: make bdd shows, with their `@wip` tags removed, every @plugin-mock-store scenario green other than those tagged @e2e; model: sonnet; depends: 5.15)
+- [x] 5.16 Turn the @plugin-mock-store step definitions green except the journey scenarios (verify: make bdd shows, with their `@wip` tags removed, every @plugin-mock-store scenario green other than those tagged @e2e; model: sonnet; depends: 5.15)
 
 ## 6. End-to-end journeys in CI
 

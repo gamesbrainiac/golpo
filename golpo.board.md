@@ -11887,17 +11887,25 @@ Log:
 - 2026-12-25T13:13:15Z ref-515: done
 
 ### REF-516 Turn the @plugin-mock-store step definitions green except the journey scenarios
-status: backlog
+status: done
+agent: ref-516
 depends: REF-515
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, mock-store reference plugin (`plugins/org.golpo.mockstore/`)
+updated: 2026-12-26T03:38:59Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 5.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows, with their `@wip` tags removed, every @plugin-mock-store scenario green other than those tagged @e2e
-- [ ] `make check` passes
+- [x] make bdd shows, with their `@wip` tags removed, every @plugin-mock-store scenario green other than those tagged @e2e
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T03:38:58Z ref-516: claimed
+- 2026-12-26T03:38:58Z ref-516: checked acceptance item 1
+- 2026-12-26T03:38:59Z ref-516: checked acceptance item 2
+- 2026-12-26T03:38:59Z ref-516: done
 
 ### REF-601 Write `features/plugin-mock-store/journey.feature` and `features/plugin-librivox/journey.feature` (tagged @e2e) mirroring the journey and fault scenarios of the specs with failing step definitions
 status: done
