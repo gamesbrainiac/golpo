@@ -1079,17 +1079,26 @@ Log:
 - 2026-12-26T00:18:07Z fnd-301: done
 
 ### FND-302 Implement the toolchain doctor in `tools/doctor/` and call it from `make setup`
-status: backlog
+status: done
+agent: fnd-302
 depends: FND-301
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-26T00:51:19Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Version mismatch" scenario passes against a fake Flutter binary
-- [ ] `make check` passes
+- [x] "Version mismatch" scenario passes against a fake Flutter binary
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T00:51:13Z fnd-302: claimed
+- 2026-12-26T00:51:17Z fnd-302: checked acceptance item 1
+- 2026-12-26T00:51:18Z fnd-302: checked acceptance item 2
+- 2026-12-26T00:51:18Z fnd-302: toolchain doctor tools/doctor, called first by make setup; Version mismatch green; gate 5 PASS
+- 2026-12-26T00:51:19Z fnd-302: done
 
 ### FND-303 Write the `Containerfile` with the pinned Flutter, Android SDK, JDK, Node, lefthook and gitleaks, running as a non-root user
 status: done
