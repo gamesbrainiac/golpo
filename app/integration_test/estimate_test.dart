@@ -8,8 +8,9 @@
 // its worker isolate, chapter matcher, word index, correction point store),
 // the real playback engine and providers, the real reader with auto-scroll,
 // marker and paragraph actions, and the real backup export and import. Only
-// the platform parts are fakes: the audio backend with its clock, the file
-// picker, the plugin host and connectivity.
+// the platform parts are fakes: the audio backend with its clock, the audio
+// session and media controls (none), the file picker, the plugin host and
+// connectivity.
 //
 // The file is under `integration_test/` as the task names it, but it is a
 // plain widget test (fake time, no real sleeps, no emulator, no simulator).
@@ -47,7 +48,7 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
@@ -229,6 +230,12 @@ final class _Run {
       ).where((o) => o.origin != libraryFileSystemProvider),
       libraryFileSystemProvider.overrideWithValue(const IoImportFileSystem()),
       autoScrollClockProvider.overrideWithValue(() => sim),
+      // No platform audio session or media controls, as on the host. On a
+      // device both exist and answer through the real event loop, which
+      // [command] never turns: play would wait for the audio focus, and every
+      // later command behind it (test/e2e/simulated_time_platform_test.dart).
+      audioSessionPortProvider.overrideWithValue(null),
+      mediaSessionConnectorProvider.overrideWithValue((_) async => null),
       textFilePickerProvider.overrideWithValue(picker ?? FakeTextFilePicker()),
       companionTextOptionsProvider.overrideWithValue(
         CompanionTextOptions(freeSpaceBytes: () async => null),
@@ -432,6 +439,48 @@ final class _Run {
     return null;
   }
 
+  /// Whether the painted marker is on the page, not only on a row that is
+  /// built above or below it.
+  bool get markerOnPage {
+    final marker = find.byKey(readerMarkerKey);
+    if (marker.evaluate().isEmpty) return false;
+    final page = tester.getRect(find.byType(ReaderView));
+    final y = tester.getRect(marker).center.dy;
+    return y >= page.top && y <= page.bottom;
+  }
+
+  /// The text chapter and block at the top of the page: the place the reader
+  /// saves. The estimate is put lower down the page (30 percent), so this is
+  /// often an earlier paragraph; how much earlier depends on the window and
+  /// the font.
+  (int, int) topOfPage() {
+    final reader = find.byType(ReaderView);
+    final page = tester.getRect(reader);
+    (int, int)? top;
+    var topY = double.infinity;
+    for (var c = 0; c < _blockWords.length; c++) {
+      for (var b = 0; b < _blockWords[c].length; b++) {
+        final row = find.descendant(of: reader, matching: paragraph(c, b));
+        if (row.evaluate().isEmpty) continue;
+        final rect = tester.getRect(row.first);
+        if (rect.bottom <= page.top + 0.5 || rect.top >= topY) continue;
+        topY = rect.top;
+        top = (c, b);
+      }
+    }
+    return top!;
+  }
+
+  /// The reader saved the place that is at the top of the page now.
+  Future<void> expectPlaceSaved(String step) async {
+    await settle(6); // the reader's and the saver's debounce
+    expect(
+      [for (final r in await reading()) (r.$2, r.$3)],
+      [topOfPage()],
+      reason: '$step: the saved place is the top of the page',
+    );
+  }
+
   /// The reader's scroll offset.
   double scrollOffset() => tester
       .state<ScrollableState>(
@@ -497,7 +546,7 @@ final class _Run {
   /// [chapter] (exactly: every step lands on a seek or a whole simulated
   /// second), the hand rule over [anchors] gives [word] and [block], and the
   /// reader shows exactly that: "Audio is about here" on one paragraph and
-  /// the painted marker beside the same paragraph.
+  /// the painted marker beside the same paragraph, on the page.
   Future<void> expectAt(
     int chapter,
     int block, {
@@ -509,7 +558,7 @@ final class _Run {
     // chapter loads and landings take real time: wait for the label and the marker
     for (
       var i = 0;
-      i < 40 && (_labelNodes().isEmpty || markerRow() == null);
+      i < 40 && (_labelNodes().isEmpty || markerRow() == null || !markerOnPage);
       i++
     ) {
       await settle(1);
@@ -524,6 +573,7 @@ final class _Run {
     );
     expect(labelled(), (chapter, block), reason: '$step: "$readerMarkerLabel"');
     expect(markerRow(), (chapter, block), reason: '$step: the painted marker');
+    expect(markerOnPage, isTrue, reason: '$step: the marker is on the page');
   }
 }
 
@@ -762,9 +812,22 @@ void main() {
     );
     expect(run.backend.speed, 1.0);
 
-    // ---- restart: the same database file, a new process
+    // ---- restart: the same database file, a new process. The stored place
+    // is changed in between, so that only a new save can make it right again.
+    await run.expectPlaceSaved('before the restart');
     await run.close();
-    await run.open();
+    run.db = await run.openDatabase();
+    await run.real(
+      () => run.db
+          .update(run.db.textReadingPositions)
+          .write(
+            const TextReadingPositionsCompanion(
+              blockIndex: Value(1),
+              charOffset: Value(0),
+            ),
+          ),
+    );
+    await run.open(reuseDatabase: true);
     await tester.tap(find.byKey(miniPlayerOpenKey));
     await run.settle();
     if (find.byKey(playerTabTextKey).evaluate().isNotEmpty) {
@@ -780,11 +843,7 @@ void main() {
       step: 'after the restart',
     );
     expect((await run.points()).single.wordOffset, 248);
-    expect(
-      [for (final r in await run.reading()) (r.$2, r.$3)],
-      [(0, 6)],
-      reason: 'the reader saved its place again, at the estimated paragraph',
-    );
+    await run.expectPlaceSaved('after the restart');
 
     // ---- backup. Rules asserted (design D12, the backup exclusion lists and
     // the `companionTexts` section's documentation): the section carries

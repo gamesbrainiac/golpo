@@ -4,8 +4,8 @@ Feature: Store and open artefacts are built
 
   @wip @OPN-414
   Scenario: All artefacts built
-    When the build jobs finish
-    Then the workflow holds store and open artefacts for both platforms
+    When the build steps finish
+    Then the release run holds store and open artefacts for both platforms
 
   @wip @OPN-414
   Scenario: Store artefact not public

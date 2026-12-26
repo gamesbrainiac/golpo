@@ -73,7 +73,7 @@ The device's serial number is never printed.
 | Journey | What it does | Real | Not real |
 |---|---|---|---|
 | `playback` | import a book, play, next chapter, sleep timer, bookmark, restart, resume | screens on the display, import, tag reading, files, database | the sound and its clock, the file picker |
-| `estimate` | the reading position follows an hour of audio, corrections, backup and restore | text conversion, database, files | sound, time (simulated), the display |
+| `estimate` | the reading position follows an hour of audio, corrections, backup and restore | text conversion, database, files | sound, audio focus and media controls, time (simulated), the display |
 | `text-reader-perf` | a 5 MB book and a 100,000 word chapter within loosened budgets | text conversion, files, layout and paint work on this processor | the display; it is a debug build, so the numbers show a stall, not a slow frame |
 | `incoming-files` | the channel for shared files answers | the Android side of the channel | the share itself |
 | `sign-in-web-view` | a plugin's sign-in page: callback, cookie, wipe | the system web view and its cookie store | the site: a page served inside the test copy |
@@ -111,3 +111,7 @@ Write it in `app/integration_test/` as a normal widget test whose `main` declare
 `app/integration_test/e2e/journeys.dart` and `tools/e2e-android/journeys.mjs`, and give it a host wrapper in
 `app/test/e2e/` when it can run there. Files it reads from the repository go into `tools/e2e-android/fixtures.mjs`: a
 device has no checkout.
+
+A journey with `simulatedTime: true` must replace every platform part whose answer it waits for, the audio session and
+the media controls included. The device answers through the real event loop, and that stands still while the test only
+pumps simulated time, so the step would wait for ever.

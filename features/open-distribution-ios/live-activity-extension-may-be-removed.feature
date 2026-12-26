@@ -4,5 +4,5 @@ Feature: Live Activity extension may be removed
 
   @wip @OPN-312
   Scenario: Build tested without extension
-    When CI builds a simulator build of the app with the extension target removed
+    When the iOS build check builds a simulator app with the extension target removed
     Then the app launches and the extension-absent journey passes

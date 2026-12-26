@@ -10,4 +10,4 @@ Feature: Artefact checksums
   @wip @OPN-414
   Scenario: Post-upload mismatch
     When a downloaded asset's hash differs from the file
-    Then the workflow fails and the release stays unpublished
+    Then the publish run fails and the release stays unpublished

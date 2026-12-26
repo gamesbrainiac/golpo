@@ -55,7 +55,11 @@ const failure = async (promise: Promise<unknown>): Promise<PluginFault> => {
 
 describe('an unfinished recording', () => {
   it('is left out of search results (empty or null link) and the finished one stays', async () => {
-    const { engine } = await load([[`${FEED}&limit=20&title=pride`, { books: [finished, unfinished, nullLink] }]]);
+    const archive = 'https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22pride%22%20OR%20creator%3A%22pride%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json';
+    const { engine } = await load([
+      [`${FEED}&limit=20&title=%5Epride`, { books: [finished, unfinished, nullLink] }],
+      [archive, { response: { numFound: 0, start: 0, docs: [] } }],
+    ]);
     const page: any = await engine.call('search', [{ text: 'pride' }, null]);
     expect(page.items.map((i: { id: string }) => i.id)).toEqual(['100']);
     expect(page.nextPage ?? null).toBeNull();

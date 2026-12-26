@@ -60,7 +60,7 @@ The CLI SHALL create a new plugin project from a template containing a manifest,
 - **THEN** the build fails and reports the bundle size and the limit
 
 ### Requirement: Manifest validation matches the app
-`golpo-plugin validate` SHALL apply the same manifest rules, error codes and one-pass error reporting as the app's package validation, verified against a shared set of valid and invalid manifest vectors that both implementations run in CI.
+`golpo-plugin validate` SHALL apply the same manifest rules, error codes and one-pass error reporting as the app's package validation, verified against a shared set of valid and invalid manifest vectors that both implementations run in `make check`.
 
 #### Scenario: Same errors as the app
 - **WHEN** a manifest with an invalid `id` and a missing `version` is validated
@@ -68,7 +68,7 @@ The CLI SHALL create a new plugin project from a template containing a manifest,
 
 #### Scenario: Shared vectors stay in sync
 - **WHEN** a vector is added to the shared set and one implementation disagrees
-- **THEN** CI fails for that implementation
+- **THEN** the gate fails for that implementation
 
 ### Requirement: Pack, sign and verify
 `golpo-plugin pack` SHALL produce a package that satisfies the app's package layout, and `golpo-plugin sign` SHALL add an ed25519 signature over the canonical manifest. `golpo-plugin verify` SHALL check layout, hash and signature and report the app's error codes. A package produced by the CLI SHALL pass the app's validation.
@@ -161,7 +161,7 @@ The mock host SHALL enforce the manifest's network allowlist, the HTTPS rule, re
 - **THEN** it is `undefined`
 
 ### Requirement: Conformance suite per capability
-The SDK SHALL provide a conformance suite that runs against a plugin for each declared capability, checking entry-point presence, argument and result validation, error-taxonomy use, limits behaviour and item stability. Every first-party plugin SHALL pass it in CI.
+The SDK SHALL provide a conformance suite that runs against a plugin for each declared capability, checking entry-point presence, argument and result validation, error-taxonomy use, limits behaviour and item stability. Every first-party plugin SHALL pass it in `make check`.
 
 #### Scenario: Passing plugin
 - **WHEN** a plugin declaring `search` returns valid pages, stable ids and valid errors

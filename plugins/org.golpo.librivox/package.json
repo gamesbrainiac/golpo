@@ -1,6 +1,6 @@
 {
   "name": "org.golpo.librivox",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "scripts": {
     "validate": "golpo-plugin validate",

@@ -100,3 +100,16 @@ Keep the traffic polite: plain GET only, at least 2 seconds between requests, an
 into an audio download server. The synthetic entries are written by hand and are not re-recorded.
 The fixtures are checked by `packages/plugin_sdk/test/librivox-plugin.test.ts`, which fails on a secret
 name, a non-HTTPS or non-allowlisted URL, a missing case, or a file over 50 KB.
+
+## Search by part of a title (task 7.7, 2026-12-26)
+
+- `search-partial.json`: answers recorded from the public APIs on 2026-12-26 (20 requests): the feed's `title=^...`
+  (starts with) for "Purcell", "purcell ode", "Pleasant Grove" and "misérables"/"miserables" (trimmed to the fields the plugin
+  reads, at most 4 records), the not-found answers for the exact `title=Purcell`, `^grove`, `^A Pleasant Grove`, `^purcell xyz`
+  and `author=^Stok`, the 500 of `title=^dracula&author=Stoker`, and archive.org's advanced search for "miserables" and
+  "dracula stoker" (documents trimmed to `call_number`, `title`, `creator`). HAND-BUILT: the `call_number` of two of the three "grove"
+  documents (recorded: titles and identifiers only; the id 21095 of "A Pleasant Grove" is recorded).
+- `search-archive.json`: HAND-BUILT answers from archive.org for the older synthetic queries (empty lists; "bram stoker" reuses
+  the documents recorded for "dracula stoker"), because the plugin now also asks archive.org when the feed gave under a page.
+- The request URLs of `search.json`, `paged.json`, `malformed.json` and `offline.json` were edited from `title=X` to `title=%5EX`
+  (the plugin now sends starts-with); their bodies are unchanged, and the real answer to `^dracula` was not recorded.

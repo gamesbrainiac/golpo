@@ -137,8 +137,8 @@ capability-gated host API, the unverified-plugin warning and the confirmation be
 - an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
 - About showing where the open edition was installed from and how it updates;
 - iOS bundle ids, schemes and the Live Activity extension id of the open edition (task 1.5);
-- the artefact guard that scans builds for open-only code and for the releases repository address, and the build matrix
-  that runs both flavours on every pull request;
+- the artefact guard that scans builds for open-only code and for the releases repository address, and the build
+  check that builds both flavours before a push (task 1.12);
 - release signing, the public releases repository, the unsigned IPA and the AltStore source. Today only debug builds
   exist, and the release build type is signed with the debug key.
 

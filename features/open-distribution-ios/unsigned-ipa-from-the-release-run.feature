@@ -1,10 +1,10 @@
 @open-distribution-ios @tooling
-Feature: Unsigned IPA from CI
-  Mirrors the requirement "Unsigned IPA from CI" of the open-distribution-ios spec.
+Feature: Unsigned IPA from the release run
+  Mirrors the requirement "Unsigned IPA from the release run" of the open-distribution-ios spec.
 
   @wip @OPN-312
   Scenario: IPA is produced
-    When the release pipeline builds iOS
+    When the release run builds iOS
     Then it produces `golpo-open-<version>.ipa` that contains no signing identity or provisioning profile
 
   @wip @OPN-312

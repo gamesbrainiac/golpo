@@ -4,10 +4,10 @@ Feature: Build verification
 
   @wip @FND-704
   Scenario: iOS build break
-    When a pull request touching `app/ios` breaks the iOS build
-    Then the iOS job fails
+    When a change touching `app/ios` breaks the iOS build
+    Then the build check fails and names iOS
 
   @wip @FND-704
-  Scenario: iOS job skipped for unrelated change
-    When a pull request changes only documentation
-    Then the iOS job is skipped
+  Scenario: iOS build skipped for unrelated change
+    When a change touches only documentation
+    Then the build check reports the iOS build as skipped

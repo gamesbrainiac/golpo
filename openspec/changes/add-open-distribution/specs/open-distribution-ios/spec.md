@@ -6,11 +6,11 @@ Defines how the open flavour reaches iOS users: an unsigned IPA and an AltStore 
 
 ## ADDED Requirements
 
-### Requirement: Unsigned IPA from CI
-The release pipeline SHALL build the open flavour on CircleCI's macOS executor as an unsigned IPA containing the app and its extensions, ready to be signed by the user's tool (AltStore). The IPA SHALL carry the open bundle id and the shared version number.
+### Requirement: Unsigned IPA from the release run
+The release run SHALL build the open flavour on a Mac as an unsigned IPA containing the app and its extensions, ready to be signed by the user's tool (AltStore). The IPA SHALL carry the open bundle id and the shared version number.
 
 #### Scenario: IPA is produced
-- **WHEN** the release pipeline builds iOS
+- **WHEN** the release run builds iOS
 - **THEN** it produces `golpo-open-<version>.ipa` that contains no signing identity or provisioning profile
 
 #### Scenario: Wrong bundle id
@@ -48,7 +48,7 @@ The source SHALL contain the app name, bundle id, developer name, description, i
 - **THEN** the release check fails and names the field
 
 ### Requirement: Source is validated against a pinned schema
-CI SHALL validate the generated source against a JSON schema of the AltStore source format kept in the repository at a pinned version. A source that does not validate SHALL NOT be published.
+The release run SHALL validate the generated source against a JSON schema of the AltStore source format kept in the repository at a pinned version. A source that does not validate SHALL NOT be published.
 
 #### Scenario: Valid source
 - **WHEN** the generated source is validated
@@ -63,7 +63,7 @@ CI SHALL validate the generated source against a JSON schema of the AltStore sou
 - **THEN** the change is flagged for owner review
 
 ### Requirement: Source matches the published IPA
-Before publishing, the pipeline SHALL check that each version entry's size and download URL correspond to a real asset, and that the IPA checksum is listed in `SHA256SUMS`. Older entries SHALL be preserved unless a release is withdrawn.
+Before publishing, the publish run SHALL check that each version entry's size and download URL correspond to a real asset, and that the IPA checksum is listed in `SHA256SUMS`. Older entries SHALL be preserved unless a release is withdrawn.
 
 #### Scenario: Size mismatch
 - **WHEN** an entry's size differs from the asset size
@@ -96,7 +96,7 @@ The app SHALL work when the signing tool removes the Live Activity widget extens
 - **THEN** downloads start and finish normally and no error appears
 
 #### Scenario: Build tested without extension
-- **WHEN** CI builds a simulator build of the app with the extension target removed
+- **WHEN** the iOS build check builds a simulator app with the extension target removed
 - **THEN** the app launches and the extension-absent journey passes
 
 ### Requirement: Entitlements that sideloading cannot grant degrade gracefully

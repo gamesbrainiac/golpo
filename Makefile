@@ -146,6 +146,17 @@ audit: ## Licence audit (offline) and vulnerability audit (network) of every dep
 	node tools/audit/vuln-audit.mjs || status=1; \
 	exit $$status
 
+# Third-party notices on the app's licences page (tools/audit/notices.mjs). `notices` regenerates the two committed
+# assets from the repository (fast, offline); `notices-refresh` also re-reads the Android libraries from Gradle (slow;
+# needs one `make build-android-store` first) and is what `make audit` asks for when a build.gradle(.kts) or pubspec.lock changed.
+.PHONY: notices notices-refresh
+notices: ## Regenerate the third-party notice assets of the licences page (app/assets/licences)
+	node tools/audit/notices.mjs --write
+
+notices-refresh: ## Re-read the Android libraries from Gradle (slow), then regenerate the notice assets
+	node tools/audit/android-libraries.mjs
+	node tools/audit/notices.mjs --write
+
 trace: ## Check spec scenarios have feature scenarios
 	node tools/trace/trace.mjs
 

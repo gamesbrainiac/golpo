@@ -446,7 +446,7 @@ checked on a real phone or tablet yet. Specifically still to do:
 - The **device checklist** of the companion-texts change (rotation, a large book, a screen reader on
   TalkBack and VoiceOver, offline reading, background audio while reading), and the end-to-end journey on
   an emulator and a simulator.
-- The **nightly fuzz job** for the EPUB, MOBI and TXT parsers is not set up; the parsers are covered by the
+- The **fuzz tests** for the EPUB, MOBI and TXT parsers are not written; the parsers are covered by the
   hostile-corpus and limit tests only.
 - **Real-world books.** The converters are tested on generated books and a few public domain samples; EPUBs
   and MOBIs produced by other tools (many Kindle conversions, publisher EPUBs with unusual structure) may

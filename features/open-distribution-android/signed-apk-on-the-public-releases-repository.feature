@@ -9,5 +9,5 @@ Feature: Signed APK on the public releases repository
 
   @wip @OPN-214
   Scenario: No binaries in the code repository
-    When the release workflow completes
+    When the release run completes
     Then no APK is attached to any release of the private code repository

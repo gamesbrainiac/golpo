@@ -337,7 +337,8 @@ When(/^the device is offline and the same search ran 5 minutes ago$/, async func
 Then(/^the cached results are returned$/, function () {
   const s = lv(this);
   assert.deepEqual(assertResolved(this), s.cachedFirst);
-  assert.equal(fetchCalls(s).length, 1, 'the repeat search was answered from the cache, without a request');
+  // Task 7.7: the first search made two requests (the feed and archive.org's search); the repeat made none.
+  assert.equal(fetchCalls(s).length, 2, 'the repeat search was answered from the cache, without a request');
 });
 
 When(/^the device is offline and there is no cached result$/, async function () {

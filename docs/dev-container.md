@@ -135,8 +135,8 @@ runner in `packages/golpo_bdd`), which are reported as host-only.
 | app `flutter test` | over 55 min and not finished |
 
 `make container-check` did **not** finish within a 90 minute limit: format and analyze passed,
-the `app` tests were still running. Expect well over two hours under emulation; on a native
-amd64 machine it is the CI path. What fails besides slowness: tests with CPU budgets
+the `app` tests were still running. Expect well over two hours under emulation; a native
+amd64 machine has not been measured. What fails besides slowness: tests with CPU budgets
 (`cpu-limit` instead of `output-limit`), a 100 MB range-transfer test (30 s timeout), a
 write-only descriptor `pread` that returns EINVAL on Linux where macOS returns EBADF, the gzip
 "concatenated members" test, and `policy_test.dart` cases that expect exit 1 from `xargs` (GNU

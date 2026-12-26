@@ -107,6 +107,14 @@ void _serveBook(HttpsHarness https, List<int> audio) {
       'books': [_record],
     },
   );
+  // The plugin also asks archive.org's search for words inside a title when the feed gave fewer than a page (task 7.7).
+  serveJson(
+    https,
+    'https://archive.org/advancedsearch.php',
+    (_) => {
+      'response': {'numFound': 0, 'start': 0, 'docs': <Object>[]},
+    },
+  );
   serveJson(
     https,
     'https://archive.org/metadata/$_item',

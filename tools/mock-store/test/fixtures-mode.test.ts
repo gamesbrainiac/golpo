@@ -25,7 +25,7 @@ const repo = resolve(here, '../../..');
 const hasOpenssl = spawnSync('openssl', ['version']).status === 0;
 if (!hasOpenssl) console.warn('SKIPPED: openssl is not installed, so the fixtures-mode TLS tests cannot run');
 
-const SEARCH = '/api/feed/audiobooks?format=json&extended=1&limit=20&title=dracula';
+const SEARCH = '/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Edracula';
 
 /** A self-signed end-entity certificate (not a CA) for `names`, written to `dir/<stem>.pem` and `.key`. */
 function leaf(dir: string, stem: string, names: readonly string[]): { cert: string; key: string } {
@@ -140,7 +140,7 @@ describe('recorded fixtures as served', () => {
 
   it('matches the query as a set', () => {
     const a = set.lookup(new URL(`https://librivox.org${SEARCH}`));
-    const b = set.lookup(new URL('https://librivox.org/api/feed/audiobooks?title=dracula&limit=20&extended=1&format=json'));
+    const b = set.lookup(new URL('https://librivox.org/api/feed/audiobooks?title=%5Edracula&limit=20&extended=1&format=json'));
     expect(a).toBeDefined();
     expect(b).toBe(a);
     expect(requestKey(new URL('https://ARCHIVE.org/x?b=2&a=1'))).toBe('archive.org/x?a=1&b=2');
@@ -226,7 +226,7 @@ describe.skipIf(!hasOpenssl)('fixtures mode over TLS', () => {
 
   it('answers 404 for an unrecorded request and 405 for anything but GET and HEAD', async () => {
     const { url } = await fixturesApp();
-    const missing = await request(portOf(url), '/api/feed/audiobooks?format=json&title=nothing-recorded', { servername: 'librivox.org', ca: trustFixtures });
+    const missing = await request(portOf(url), '/api/feed/audiobooks?format=json&title=%5Enothing-recorded', { servername: 'librivox.org', ca: trustFixtures });
     expect(missing.status).toBe(404);
     const post = await request(portOf(url), SEARCH, { servername: 'librivox.org', ca: trustFixtures, method: 'POST' });
     expect(post.status).toBe(405);
@@ -235,7 +235,7 @@ describe.skipIf(!hasOpenssl)('fixtures mode over TLS', () => {
 
   it('serves the recorded 429 with its Retry-After', async () => {
     const { url } = await fixturesApp();
-    const r = await request(portOf(url), '/api/feed/audiobooks?format=json&extended=1&limit=20&title=rate-limited-30', {
+    const r = await request(portOf(url), '/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Erate-limited-30', {
       servername: 'librivox.org',
       ca: trustFixtures,
     });
@@ -246,7 +246,7 @@ describe.skipIf(!hasOpenssl)('fixtures mode over TLS', () => {
   it('closes the connection for a request recorded only as offline', async () => {
     const { url } = await fixturesApp();
     await expect(
-      request(portOf(url), '/api/feed/audiobooks?format=json&extended=1&limit=20&title=uncached-offline', { servername: 'librivox.org', ca: trustFixtures }),
+      request(portOf(url), '/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Euncached-offline', { servername: 'librivox.org', ca: trustFixtures }),
     ).rejects.toThrow(/socket hang up|ECONNRESET/);
   });
 

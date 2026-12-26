@@ -398,7 +398,7 @@ truncated archive.
 
 ## What is not built yet
 
-- The nightly fuzz job for the three parsers (task 2.21).
+- The fuzz tests for the three parsers (task 2.21, `make fuzz`, run on the developer machine).
 - The end-to-end journey on a device, the fault-injection tests and the device checklist
   (tasks 5.1 to 5.5): none of this page has been checked on a real device yet.
 - Not planned: fixed-layout EPUB, MathML, audio and video overlays, scripting, a web view, search

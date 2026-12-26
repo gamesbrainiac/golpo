@@ -1,7 +1,7 @@
 @mock-store @tooling
 Feature: Runs with podman only
   The mock store is built from a Containerfile and started with podman or from
-  kube YAML; CI runs no podman and starts it as plain Node. Docker is never used.
+  kube YAML; GitHub Actions runs no podman and starts it as plain Node. Docker is never used.
 
   @wip @REF-403
   Scenario: Start with podman
@@ -18,9 +18,9 @@ Feature: Runs with podman only
     And the service listens on the documented port
     And the seeded catalogue can be queried
 
-  Scenario: Plain Node on the macOS runner
+  Scenario: Plain Node without podman
     Given no mock store is running
-    When an end-to-end job runs "make mock-store-node" on CircleCI
+    When a hosted job or a developer runs "make mock-store-node"
     Then the service starts without podman and answers its health endpoint within 10 seconds
     And the seeded catalogue can be queried
 

@@ -2,42 +2,42 @@
 
 ## Purpose
 
-Defines the release pipeline: a tag-driven CircleCI workflow that builds the store and open artefacts only after every gate passes, produces changelog, checksums and signed provenance, ends with a plan the owner publishes by triggering a separate pipeline, publishes atomically to the public releases repository and can withdraw a release.
+Defines the release pipeline: a release run (`make release-prepare`) that builds the store and open artefacts of a tag only after every gate passes, produces the changelog and ends with a plan, and a publish run (`make release-publish`) that only the owner starts, which signs, adds checksums and signed provenance and publishes atomically to the public releases repository and can withdraw a release.
 
 ## ADDED Requirements
 
 ### Requirement: Tag-driven release
-A release SHALL start only when a tag matching `v<major>.<minor>.<patch>` or `v<major>.<minor>.<patch>-rc.<n>` is pushed to the code repository. Pushes and pull requests SHALL NOT publish anything.
+A release SHALL start only when a tag matching `v<major>.<minor>.<patch>` or `v<major>.<minor>.<patch>-rc.<n>` of the code repository is named to the release run. A push, a tag or a pull request SHALL NOT start a release or publish anything by itself.
 
-#### Scenario: Release tag starts the workflow
-- **WHEN** tag `v1.4.0` is pushed
-- **THEN** the release workflow starts for that tag
+#### Scenario: Release run for a tag
+- **WHEN** the release run is started for tag `v1.4.0`
+- **THEN** it checks out and prepares exactly that tag
 
 #### Scenario: Malformed tag
-- **WHEN** a tag `release-1.4` is pushed
-- **THEN** the release workflow does not run
+- **WHEN** the release run is started for tag `release-1.4`
+- **THEN** it refuses the tag and builds nothing
 
 #### Scenario: Tag not on the default branch
 - **WHEN** a release tag points to a commit that is not on the default branch
-- **THEN** the workflow fails before building
+- **THEN** the release run fails before building
 
 ### Requirement: Version consistency
 The tag, the application version in `pubspec.yaml`, the changelog heading and the computed version code SHALL agree. A mismatch SHALL stop the release before any artefact is built.
 
 #### Scenario: Tag and pubspec agree
-- **WHEN** tag `v1.4.0` is pushed and `pubspec.yaml` says 1.4.0
+- **WHEN** the release run is started for tag `v1.4.0` and `pubspec.yaml` says 1.4.0
 - **THEN** the version check passes
 
 #### Scenario: Mismatch
 - **WHEN** the tag says 1.4.0 and `pubspec.yaml` says 1.3.9
-- **THEN** the workflow fails with a message naming both values and builds nothing
+- **THEN** the release run fails with a message naming both values and builds nothing
 
 ### Requirement: Gates must pass before any artefact is published
-The workflow SHALL run the same quality gates as pull requests (format, analysis, tests, coverage, audit, secret scan) plus the full BDD suite, the traceability check and the flavour guard test on the tagged commit. A failing gate SHALL prevent publication.
+The release run SHALL run the full local gate (format, analysis, tests, the full BDD suite, traceability) plus coverage, the audit, the secret scan and the flavour guard test on the tagged commit. The test suites SHALL run on the developer machine, never on a hosted service. A failing gate SHALL prevent publication.
 
 #### Scenario: All gates green
 - **WHEN** every gate passes
-- **THEN** the workflow proceeds to build artefacts
+- **THEN** the release run proceeds to build artefacts
 
 #### Scenario: BDD scenario fails
 - **WHEN** one BDD scenario fails on the tagged commit
@@ -45,10 +45,10 @@ The workflow SHALL run the same quality gates as pull requests (format, analysis
 
 #### Scenario: Deferred scenarios
 - **WHEN** a scenario of a released capability is marked work in progress
-- **THEN** the workflow fails
+- **THEN** the release run fails
 
 ### Requirement: Changelog from Conventional Commits
-The workflow SHALL generate the changelog and release notes from Conventional Commit messages since the previous release tag, grouping features, fixes, performance work and breaking changes, and omitting chore and test commits. A commit that does not follow the convention SHALL fail the release.
+The release run SHALL generate the changelog and release notes from Conventional Commit messages since the previous release tag, grouping features, fixes, performance work and breaking changes, and omitting chore and test commits. A commit that does not follow the convention SHALL fail the release.
 
 #### Scenario: Grouped notes
 - **WHEN** commits include `feat:`, `fix:` and `chore:` messages
@@ -63,11 +63,11 @@ The workflow SHALL generate the changelog and release notes from Conventional Co
 - **THEN** the changelog step fails naming the commit
 
 ### Requirement: Store and open artefacts are built
-For each tag the workflow SHALL build the store Android bundle and store iOS archive as private workflow artefacts, and the open signed APKs and unsigned IPA for public release. Store artefacts SHALL NOT be published to the public releases repository.
+For each tag the release run SHALL build the store Android bundle and store iOS archive as private files, and the open signed APKs and unsigned IPA for public release. Store artefacts SHALL NOT be published to the public releases repository.
 
 #### Scenario: All artefacts built
-- **WHEN** the build jobs finish
-- **THEN** the workflow holds store and open artefacts for both platforms
+- **WHEN** the build steps finish
+- **THEN** the release run holds store and open artefacts for both platforms
 
 #### Scenario: Store artefact not public
 - **WHEN** the publish step runs
@@ -77,19 +77,19 @@ For each tag the workflow SHALL build the store Android bundle and store iOS arc
 - **WHEN** the iOS build fails
 - **THEN** nothing is published, including the Android assets
 
-### Requirement: Android release builds run on the pinned CI container
-Android release builds SHALL run in CircleCI's container executor from the pinned base image with the pinned toolchain (the same pin files as development; podman is for local builds only) and never with docker. iOS builds SHALL run on CircleCI's macOS executor outside containers.
+### Requirement: Release builds use the pinned toolchain
+Android and iOS release builds SHALL use the toolchain versions of the repository's pin files (the same as development) and SHALL stop when an installed tool differs from its pin. No release step SHALL use docker.
 
-#### Scenario: Build image is the pinned one
-- **WHEN** the Android release job starts
-- **THEN** it runs on the pinned executor image digest with the toolchain versions of the repository's pin files
+#### Scenario: Toolchain is the pinned one
+- **WHEN** a release build starts with a tool whose version differs from the repository's pin files
+- **THEN** the build stops and names the tool, its version and the pinned version
 
 #### Scenario: Docker is rejected
-- **WHEN** a release workflow step invokes `docker`
+- **WHEN** a release step invokes `docker`
 - **THEN** the docker guard test fails
 
 ### Requirement: Artefact checksums
-The workflow SHALL produce a `SHA256SUMS` file, computed after the APKs are signed, covering every public asset and SHALL verify each asset against it after upload to the release.
+The publish run SHALL produce a `SHA256SUMS` file, computed after the APKs are signed, covering every public asset and SHALL verify each asset against it after upload to the release.
 
 #### Scenario: Checksums cover all assets
 - **WHEN** the file is read
@@ -97,10 +97,10 @@ The workflow SHALL produce a `SHA256SUMS` file, computed after the APKs are sign
 
 #### Scenario: Post-upload mismatch
 - **WHEN** a downloaded asset's hash differs from the file
-- **THEN** the workflow fails and the release stays unpublished
+- **THEN** the publish run fails and the release stays unpublished
 
 ### Requirement: Signed provenance
-The workflow SHALL produce a provenance file naming the commit, tag, pipeline run, builder identity (executor image digest and the hashes of the toolchain pin files) and the hash of every asset, and SHALL sign the provenance file and `SHA256SUMS` with the release signing key, publishing the public key and signature files with the release.
+The publish run SHALL produce a provenance file naming the commit, tag, release run, builder identity (the toolchain versions and the hashes of the pin files) and the hash of every asset, and SHALL sign the provenance file and `SHA256SUMS` with the release signing key, publishing the public key and signature files with the release.
 
 #### Scenario: Provenance names the commit
 - **WHEN** the provenance file is read
@@ -115,7 +115,7 @@ The workflow SHALL produce a provenance file naming the commit, tag, pipeline ru
 - **THEN** signature verification fails
 
 ### Requirement: Seam for hosted attestations
-A release SHALL ship SHA-256 checksums and signatures only: no hosted build attestation is produced for now (owner decision of 2026-12-23). The publish job SHALL call one attestation hook between signing and publishing, `tools/release/attest.mjs` exporting `attest(assets)`, which returns no records in this version, so that a hosted attestation can be added later without changing the pipeline's shape.
+A release SHALL ship SHA-256 checksums and signatures only: no hosted build attestation is produced for now (owner decision of 2026-12-23). The publish run SHALL call one attestation hook between signing and publishing, `tools/release/attest.mjs` exporting `attest(assets)`, which returns no records in this version, so that a hosted attestation can be added later without changing the pipeline's shape.
 
 #### Scenario: Release ships checksums and signatures only
 - **WHEN** a release runs
@@ -130,18 +130,18 @@ A release SHALL ship SHA-256 checksums and signatures only: no hosted build atte
 - **THEN** nothing is published and the failure names the asset
 
 ### Requirement: Manual publish step
-Publishing SHALL require the human owner to trigger a separate publish pipeline, with parameters naming the tag and the release run, after reading the plan summary, and to approve its approval job. The release run SHALL end after the build and prepare jobs, and the publish pipeline SHALL refuse any actor other than the owner before any secret is attached.
+Publishing SHALL require the human owner to start a separate publish run for the tag after reading the plan summary, and to confirm it by typing the tag. The release run SHALL end after the build and plan steps, and the publish run SHALL refuse any account other than the owner's before it reads any secret.
 
 #### Scenario: Release run ends before publishing
 - **WHEN** the builds and checks succeed
 - **THEN** the release run ends with a plan summary and publishes nothing
 
 #### Scenario: Owner does not publish
-- **WHEN** the owner never triggers the publish pipeline
+- **WHEN** the owner never starts the publish run
 - **THEN** nothing is published
 
 #### Scenario: Other actor refused
-- **WHEN** an actor other than the owner triggers the publish pipeline
+- **WHEN** an account other than the owner's starts the publish run
 - **THEN** the run fails before reading any secret
 
 #### Scenario: Plan summary
@@ -149,10 +149,10 @@ Publishing SHALL require the human owner to trigger a separate publish pipeline,
 - **THEN** the summary lists version, asset names, hashes of the unsigned build outputs and the changelog, and says the final checksums are computed after signing
 
 ### Requirement: Secrets are scoped and never logged
-Signing keys, passwords and the releases-repository token SHALL exist only as secrets of a CircleCI context attached only to the publish job of the publish pipeline, SHALL be available only to the steps that need them, SHALL be masked in logs, and the token SHALL be limited to the releases repository. Pipelines from forked pull requests SHALL NOT receive any secret.
+Signing keys, passwords and the releases-repository token SHALL be held only by the owner, SHALL NOT be stored in the repository or on a hosted CI service, SHALL be read only by the steps of the publish and withdrawal runs that need them, SHALL be masked in logs, and the token SHALL be limited to the releases repository.
 
 #### Scenario: Secrets only in the publish run
-- **WHEN** a build job runs in the release run
+- **WHEN** a build step runs in the release run
 - **THEN** it cannot read the signing key or the token
 
 #### Scenario: Token scope
@@ -160,7 +160,7 @@ Signing keys, passwords and the releases-repository token SHALL exist only as se
 - **THEN** the request is refused
 
 #### Scenario: Secret scan of logs
-- **WHEN** the workflow logs are scanned
+- **WHEN** the logs of a release and a publish run are scanned
 - **THEN** no secret value appears
 
 ### Requirement: Atomic publication
@@ -179,7 +179,7 @@ Publication SHALL create the release as a draft, upload all assets, verify them,
 - **THEN** the release is returned to draft and the source is left unchanged
 
 ### Requirement: Rollback by withdrawal
-The owner SHALL be able to withdraw a version by one documented command or workflow: the release is returned to draft, its entry is removed from the source, and the previous stable release becomes the latest. Installed copies are not removed.
+The owner SHALL be able to withdraw a version by one documented command: the release is returned to draft, its entry is removed from the source, and the previous stable release becomes the latest. Installed copies are not removed.
 
 #### Scenario: Withdraw a release
 - **WHEN** the owner withdraws version 1.4.0
@@ -198,14 +198,14 @@ The owner SHALL be able to withdraw a version by one documented command or workf
 - **THEN** it does not announce version 1.4.0
 
 ### Requirement: Dry run
-The workflow SHALL support a dry run, introduced with the first workflow, that performs every step except publication, against a pre-release tag or a manually triggered pipeline with the `dry_run` parameter, and reports what would be published.
+The release run SHALL support a dry run, from its first step on, against a pre-release tag or a branch without a tag, that performs every step except signing and publication and reports what would be published.
 
 #### Scenario: Dry run publishes nothing
 - **WHEN** a dry run completes
 - **THEN** the releases repository is unchanged and the summary lists the planned assets
 
 ### Requirement: Release documentation
-`docs/releasing.md` SHALL explain how to cut a release, approve it, verify it, withdraw it, rotate the signing key and recover from a failed run, and every command in it SHALL run as written against a dry run.
+`docs/releasing.md` SHALL explain how to cut a release, publish it, verify it, withdraw it, rotate the signing key and recover from a failed run, and every command in it SHALL run as written against a dry run.
 
 #### Scenario: Documented dry run
 - **WHEN** the documented dry-run commands are executed

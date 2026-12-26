@@ -4,7 +4,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=one-malformed-record"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Eone-malformed-record"
       },
       "response": {
         "status": 200,
@@ -211,7 +211,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=html-error-page"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Ehtml-error-page"
       },
       "response": {
         "status": 200,
@@ -224,7 +224,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=rate-limited-30"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Erate-limited-30"
       },
       "response": {
         "status": 429,
@@ -238,7 +238,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=server-error"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Eserver-error"
       },
       "response": {
         "status": 500,

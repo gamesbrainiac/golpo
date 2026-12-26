@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -34,6 +34,16 @@ How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
   `fetching`, `finalising`); never a message, a link, an id, a time estimate or a key. Cancel removes the entry and
   leaves the provider's copy in the listener's account. No notification names or counts a preparing download. The app
   polls only while it runs; when it is closed the provider keeps preparing and the app asks again when it opens.
+- **"Almost ready" (0.2.6).** Once a transfer has reached 99% of its fetch (Premiumize's message names peers; TorBox's
+  state is `downloading`), or the provider says it is copying the files (Premiumize "File n of m uploaded", TorBox
+  `uploading`), every later answer without a fetch figure carries the stage `finalising`, so the row reads "Sent to
+  {provider}. Almost ready." and not "Waiting for it to prepare the files". Recorded on the tablet on 2026-12-26: a
+  Premiumize transfer ran 0 to 99.8% ("0.30 KB/s from 0 peer, 69 MB of 69.1 MB") and then spent about 45 seconds on
+  a second step before `finished`; the text of that step was not recorded. The plugin remembers that the fetch is over in
+  its own storage, in the record that already holds the provider's transfer id (`reached: true`; nothing else is added), so
+  it survives an app restart and goes with the record when the transfer is forgotten or fails. The app cannot do this
+  alone: the entry keeps the last answer, not the highest figure, and a schema change is not allowed. A transfer that has
+  reached this point is never called stalled. A fetch figure that comes later (a second fetch of its own) is shown.
 - **No fallback to archive.org.** A provider route never returns an archive.org file link. A missing or rejected key,
   a full plan, a failed transfer or an offline provider is an error the user sees; the user switches the route to
   "LibriVox (archive.org)" to download directly.
@@ -62,6 +72,36 @@ How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
   whether it is written plainly, percent-encoded, form-encoded, base64, base64url or hex. An error message that holds
   the key in any of those forms is replaced by a short fixed one (`src/debrid/key-forms.ts`).
 - Provider links last 50 minutes (`expiresAt`); the app asks for fresh ones when it needs them.
+
+## Search (0.2.6)
+
+The LibriVox feed's `title=` is an **exact** match, so "purcell" and "purcell ode" found nothing although "Purcell Ode
+and Other Poems" exists. What the public APIs can do (recorded 2026-12-26, 20 requests, fixtures in
+`fixtures/search-partial.json`):
+
+- The feed answers `title=^Purcell` (starts with, any case, accents ignored). It cannot search inside a title, its
+  `author=` is an exact surname only, and `title=^x` together with `author=y` answers 500 (so that pair keeps the exact
+  title). Its titles often lack the leading article ("Pleasant Grove"), so "A Pleasant Grove" finds nothing there.
+- archive.org's advanced search, limited to `collection:librivoxaudio`, finds words anywhere in a title or in the
+  creator, ignoring case and accents. An item's `call_number` is its LibriVox id. archive.org is already on the plugin's
+  list of hosts, so no host was added. Everything in that collection is a finished recording, so unfinished ones stay hidden.
+
+A first page sends at most 3 requests (the same cap and 10 minute cache as before; one request before, two for
+"first last"): the feed with `title=^<query>`; once more without the leading article when that finds nothing and the query
+starts with one; and archive.org's search for the query's words (each in the title or the creator) when the feed
+gave fewer than a page. Later pages continue the feed only. Results are ordered exact title, starts with, every word
+in the title, then the author's books, without a repeat of an id; items that come from archive.org carry no narrators or
+duration.
+
+**When archive.org is down.** Title search depends on archive.org as well as the LibriVox feed. If the archive.org request
+fails (offline, timeout, 429, 5xx, 404 or an answer that is not a search answer) and the feed already found at least one
+finished recording, the search returns the feed's books in the normal order and writes one warning to the plugin's activity
+log (no query, no address); it is not an error, and the contract has no way to tell the app the list is partial. If the
+feed found nothing visible, the error stays (an empty list is never shown when the plugin could not really look). Nothing
+of the partial result is cached: the response cache stores each request's own answer only after it succeeded, so the failed
+archive.org request leaves no entry and the next search asks archive.org again (the feed's answer, which was complete, is
+reused for up to 10 minutes). A failing feed request behaves as before. No fixed spacing between the requests of one
+call is added; load is limited by the cap and the cache.
 
 ## Debrid hosts (`add-librivox-debrid`, design D8)
 

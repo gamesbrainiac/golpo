@@ -25,6 +25,24 @@ unit test file that mentions such a feature. A test that fails only on Linux doe
 app works on the Android tablet and on the iPhone. Device tests, the iOS and Android builds and the release pipeline
 are not on GitHub either.
 
+## When the local checks run
+
+The lead runs these on the developer's Mac. A target with a task number in the last column does not exist yet.
+
+| When | What | Task |
+| --- | --- | --- |
+| before every push | the full `make check` | built |
+| before every push | `make audit`: licences and known vulnerabilities of every dependency | built |
+| before every push | `make build-check`: both apps build, iOS only when an iOS-relevant path changed | bootstrap-foundation 7.4 |
+| before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | bootstrap-foundation 7.7 |
+| before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
+| before a release | `make coverage`, `make fuzz`, `make e2e-ios`, `make record-fixtures` | bootstrap-foundation 5.6, add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
+| a release | `make release-prepare`; then only the owner signs and publishes | add-open-distribution group 4 |
+
+The owner gives the word for every push to `main`. Nothing runs on a schedule. Still open with the owner: whether iOS
+builds or release builds also run on GitHub, and whether pull requests from outsiders get automatic checks; until then
+the answer is no.
+
 ## The guard
 
 `tools/ci/no-torrent-tests.mjs` reads every workflow under `.github/workflows` and every local action under

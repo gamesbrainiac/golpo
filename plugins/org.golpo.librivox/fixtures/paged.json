@@ -4,7 +4,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=synthetic-paged"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Esynthetic-paged"
       },
       "response": {
         "status": 200,
@@ -402,7 +402,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=synthetic-paged&offset=20"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Esynthetic-paged&offset=20"
       },
       "response": {
         "status": 200,
@@ -477,7 +477,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=Bram%20Stoker"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5EBram%20Stoker"
       },
       "response": {
         "status": 404,

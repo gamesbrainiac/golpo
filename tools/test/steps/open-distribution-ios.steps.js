@@ -15,7 +15,7 @@ const stub = (text, pattern) => Given(new RegExp(pattern), () => {
   throw new Error(`pending (OPN-312): ${text}`);
 });
 
-stub("the release pipeline builds iOS", "^the release pipeline builds iOS$");
+stub("the release run builds iOS", "^the release run builds iOS$");
 stub("it produces `golpo-open-<version>.ipa` that contains no signing identity or provisioning profile", "^it produces `golpo-open-<version>\\.ipa` that contains no signing identity or provisioning profile$");
 stub("the IPA's bundle id does not end in `.open`", "^the IPA's bundle id does not end in `\\.open`$");
 stub("the release check fails", "^the release check fails$");
@@ -36,7 +36,7 @@ stub("release 1.5.0 is added", "^release 1\\.5\\.0 is added$");
 stub("the entries for earlier non-withdrawn versions remain", "^the entries for earlier non-withdrawn versions remain$");
 stub("a reader follows the guide", "^a reader follows the guide$");
 stub("it states the 7-day refresh, the active app limit and what happens when a refresh is missed", "^it states the 7-day refresh, the active app limit and what happens when a refresh is missed$");
-stub("CI builds a simulator build of the app with the extension target removed", "^CI builds a simulator build of the app with the extension target removed$");
+stub("the iOS build check builds a simulator app with the extension target removed", "^the iOS build check builds a simulator app with the extension target removed$");
 stub("the app launches and the extension-absent journey passes", "^the app launches and the extension-absent journey passes$");
 stub("the install guide is read", "^the install guide is read$");
 stub("it lists each feature unavailable or reduced when sideloaded and why", "^it lists each feature unavailable or reduced when sideloaded and why$");

@@ -4,7 +4,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=dracula"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Edracula"
       },
       "response": {
         "status": 200,
@@ -361,7 +361,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=zzz-no-such-recording"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Ezzz-no-such-recording"
       },
       "response": {
         "status": 404,
@@ -378,7 +378,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=frankenstein"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Efrankenstein"
       },
       "response": {
         "status": 404,
@@ -395,7 +395,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=dracula&offset=20"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Edracula&offset=20"
       },
       "response": {
         "status": 404,
