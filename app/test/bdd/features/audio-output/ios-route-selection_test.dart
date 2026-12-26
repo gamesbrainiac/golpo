@@ -10,7 +10,7 @@ import './../../../steps/the_user_chooses_to_change_to_a_bluetooth_or_airplay_ou
 import './../../../steps/the_system_route_picker_is_presented_and_golpo_shows_no_row_of_its_own_for_them.dart';
 import './../../../steps/the_app_runs_on_ios_and_a_cast_speaker_is_found.dart';
 import './../../../steps/the_picker_is_open.dart';
-import './../../../steps/golpo_lists_the_cast_speaker_as_its_own_row.dart';
+import './../../../steps/golpo_lists_no_cast_row_starts_no_search_for_cast_devices_and_asks_for_no_local_network_access.dart';
 
 void main() {
   group('''Route selection on iOS''', () {
@@ -21,10 +21,12 @@ void main() {
         tester,
       );
     }, tags: ['owner-run']);
-    testWidgets('''iOS Cast row''', (tester) async {
+    testWidgets('''iOS never offers Cast''', (tester) async {
       await theAppRunsOnIosAndACastSpeakerIsFound(tester);
       await thePickerIsOpen(tester);
-      await golpoListsTheCastSpeakerAsItsOwnRow(tester);
+      await golpoListsNoCastRowStartsNoSearchForCastDevicesAndAsksForNoLocalNetworkAccess(
+        tester,
+      );
     });
   });
 }

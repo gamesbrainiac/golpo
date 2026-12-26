@@ -12,7 +12,7 @@ Feature: Play on picker
   Scenario: Open the picker on iOS
     Given iOS playing on AirPods with a Cast speaker "Kitchen" available
     When the user taps the Output control
-    Then "Play on" lists AirPods as current, "This phone", "Kitchen" and a button that opens the system picker
+    Then "Play on" lists AirPods as current, "This phone" and a button that opens the system picker, and no row for "Kitchen"
 
   Scenario: Device appears on Android
     Given Android and the picker is open

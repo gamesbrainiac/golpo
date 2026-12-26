@@ -17,8 +17,8 @@ import 'package:material_ui/material_ui.dart' show WidgetBuilder;
 // the coordinator, the system volume and the iOS system route picker. Nothing
 // here runs until the picker opens.
 
-/// The platform whose rules the rows follow: iOS lists the current route,
-/// "This phone" and Cast; everything else lists every local output.
+/// The platform whose rules the rows follow: iOS lists the current route and
+/// "This phone" (never Cast); everything else lists every local output.
 final outputPlatformProvider = Provider<OutputPlatform>(
   (ref) => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
       ? OutputPlatform.ios
@@ -26,8 +26,8 @@ final outputPlatformProvider = Provider<OutputPlatform>(
 );
 
 /// The Cast client: the Google Cast framework behind a platform channel on
-/// Android (task 7.8), null elsewhere (iOS arrives with task 7.17). Tests
-/// override it with a `FakeCastClient`.
+/// Android (task 7.8), null elsewhere: there is no Cast on iOS. Tests override
+/// it with a `FakeCastClient`.
 final castClientProvider = Provider<CastClient?>((ref) {
   if (kIsWeb || !Platform.isAndroid) return null;
   final client = ChannelCastClient();
@@ -76,7 +76,11 @@ final outputCoordinatorProvider = FutureProvider.autoDispose<OutputCoordinator>(
     // Cast discovery lives exactly as long as the picker's model: it starts
     // only when the Nearby devices permission has been answered with yes
     // (after the explanation) and stops when the picker closes.
-    final cast = ref.watch(castClientProvider);
+    // Where the platform offers no Cast (iOS) the client is never touched, even
+    // if one is provided: no search, no row, no local network access.
+    final cast = ref.watch(outputPlatformProvider).offersCast
+        ? ref.watch(castClientProvider)
+        : null;
     if (cast != null) {
       final discovery = CastDiscoveryController(
         client: cast,

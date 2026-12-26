@@ -711,7 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
-  opn-122: { model: sonnet, role: builder }
+  ply-709: { model: sonnet, role: builder }
+  opn-122: { model: opus, role: builder }
   opn-212: { model: sonnet, role: builder }
   opn-306: { model: sonnet, role: builder }
   ply-722: { model: sonnet, role: builder }
@@ -5310,17 +5311,24 @@ Log:
 - 2026-12-18T18:49:29Z ply-708: done
 
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
-status: backlog
+status: doing
+agent: ply-709
+lease: 2026-12-26T23:44:46Z
 depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
 group: add-playback
 priority: low
 tags: model:opus, audio output
+updated: 2026-12-26T22:59:46Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (remote control, volume, reconnect and end-session scenarios green with a fake Cast client)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T22:51:34Z ply-709: claimed
+- 2026-12-26T22:59:46Z ply-709: heartbeat
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: done
@@ -8591,14 +8599,12 @@ Log:
 - 2026-12-19T16:20:23Z plg-701: done
 
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
-status: doing
-agent: plg-702
-lease: 2026-12-26T23:02:43Z
+status: ready
 depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-26T22:36:52Z
+updated: 2026-12-26T22:40:02Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
@@ -8620,6 +8626,8 @@ Log:
 - 2026-12-26T21:57:44Z plg-702: heartbeat
 - 2026-12-26T22:17:43Z plg-702: heartbeat
 - 2026-12-26T22:36:52Z plg-702: Final gate passed; waiting for the lead's two device runs.
+- 2026-12-26T22:40:01Z plg-702: Merged on main (586a4395), gate 1 five PASS. NOT done: the lead still has to run ONLY=plugin-journey make e2e-ios and make e2e-android. Released only to free the WIP slot; do not start it again.
+- 2026-12-26T22:40:02Z plg-702: released
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
@@ -15688,12 +15696,12 @@ Log:
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
 status: doing
 agent: opn-117
-lease: 2026-12-26T23:14:19Z
+lease: 2026-12-26T23:42:48Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T22:29:19Z
+updated: 2026-12-26T22:57:48Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.17. Model tier: sonnet.
 
@@ -15712,6 +15720,11 @@ Log:
 - 2026-12-26T22:17:48Z opn-117: heartbeat
 - 2026-12-26T22:20:17Z opn-117: heartbeat
 - 2026-12-26T22:29:19Z opn-117: heartbeat
+- 2026-12-26T22:38:23Z opn-117: heartbeat
+- 2026-12-26T22:39:50Z opn-117: heartbeat
+- 2026-12-26T22:47:28Z opn-117: heartbeat
+- 2026-12-26T22:56:50Z opn-117: heartbeat
+- 2026-12-26T22:57:48Z opn-117: heartbeat
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
 status: done
@@ -16033,12 +16046,12 @@ Log:
 ### OPN-212 Write `docs/installing-open.md` Android section: download, checksum and fingerprint verification, unknown sources and how to revoke it, side-by-side, third-party updater asset pattern
 status: doing
 agent: opn-212
-lease: 2026-12-26T23:02:50Z
+lease: 2026-12-26T23:43:12Z
 depends: OPN-206, OPN-207
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for android
-updated: 2026-12-26T22:17:50Z
+updated: 2026-12-26T22:58:12Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.12. Model tier: haiku.
 
@@ -16050,6 +16063,8 @@ Log:
 - 2026-12-26T21:58:07Z opn-212: claimed
 - 2026-12-26T22:06:43Z opn-212: heartbeat
 - 2026-12-26T22:17:50Z opn-212: heartbeat
+- 2026-12-26T22:39:52Z opn-212: heartbeat
+- 2026-12-26T22:58:12Z opn-212: heartbeat
 
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
 status: done
@@ -16222,12 +16237,12 @@ Log:
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: doing
 agent: opn-306
-lease: 2026-12-26T23:02:49Z
+lease: 2026-12-26T23:42:59Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-26T22:17:49Z
+updated: 2026-12-26T22:57:59Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
@@ -16240,6 +16255,8 @@ Log:
 - 2026-12-26T21:57:54Z opn-306: heartbeat
 - 2026-12-26T22:07:51Z opn-306: heartbeat
 - 2026-12-26T22:17:49Z opn-306: heartbeat
+- 2026-12-26T22:39:51Z opn-306: heartbeat
+- 2026-12-26T22:57:59Z opn-306: heartbeat
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -19034,10 +19051,10 @@ Log:
 ### PLG-128 Stop a plugin inside one long engine built-in: poll budget and cancel in the engine's long loops (task 1.28)
 status: doing
 agent: plg-128
-lease: 2026-12-26T23:18:07Z
+lease: 2026-12-26T23:42:44Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T22:33:07Z
+updated: 2026-12-26T22:57:44Z
 
 Log:
 - 2026-12-26T20:36:30Z lead: added by lead
@@ -19053,14 +19070,15 @@ Log:
 - 2026-12-26T22:17:45Z plg-128: heartbeat
 - 2026-12-26T22:22:56Z plg-128: heartbeat
 - 2026-12-26T22:33:07Z plg-128: heartbeat
+- 2026-12-26T22:39:47Z plg-128: heartbeat
+- 2026-12-26T22:57:44Z plg-128: heartbeat
 
 ### PLY-722 Take Cast on iOS out of the spec, design, scenarios, documents and app (task 7.22)
-status: doing
+status: done
 agent: ply-722
-lease: 2026-12-26T23:18:24Z
 group: add-playback
 priority: high
-updated: 2026-12-26T22:33:24Z
+updated: 2026-12-26T22:48:07Z
 
 Log:
 - 2026-12-26T21:03:01Z lead: added by lead
@@ -19074,13 +19092,20 @@ Log:
 - 2026-12-26T22:17:46Z ply-722: heartbeat
 - 2026-12-26T22:21:15Z ply-722: heartbeat
 - 2026-12-26T22:33:24Z ply-722: heartbeat
+- 2026-12-26T22:39:48Z ply-722: heartbeat
+- 2026-12-26T22:48:07Z ply-722: No Cast on iOS: OutputPlatform.offersCast decides, spec/design/features/docs agree, tests added, gate green
+- 2026-12-26T22:48:07Z ply-722: done
 
 ### OPN-122 Plan the store edition that installs any plugin and starts without plugins: OpenSpec change open-store-plugins (task 1.22)
-status: backlog
+status: doing
+agent: opn-122
+lease: 2026-12-26T23:43:19Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T22:16:35Z
+updated: 2026-12-26T22:58:19Z
 
 Log:
 - 2026-12-26T22:16:35Z lead: added by lead
+- 2026-12-26T22:51:35Z opn-122: claimed
+- 2026-12-26T22:58:19Z opn-122: heartbeat
 

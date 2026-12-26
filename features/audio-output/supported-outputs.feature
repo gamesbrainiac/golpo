@@ -1,7 +1,7 @@
 @audio-output @domain
 Feature: Supported outputs
   Audio plays on the phone speaker, wired headphones, any connected Bluetooth device,
-  AirPlay speakers on iOS and Cast speakers. Every output has a kind.
+  AirPlay speakers on iOS and Cast speakers on Android. Every output has a kind.
 
   Scenario: Wired headphones
     Given USB-C headphones are plugged in
