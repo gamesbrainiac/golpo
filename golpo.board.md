@@ -695,6 +695,7 @@ agents:
   fnd-723: { model: sonnet, role: builder }
   fnd-725: { model: haiku, role: builder }
   fnd-722: { model: sonnet, role: builder }
+  fnd-726: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -17879,29 +17880,35 @@ Log:
 - 2026-12-26T03:27:59Z dbr-706: done
 
 ### FND-721 make e2e-android: device journeys on the tablet with a separate test copy of the app
-status: doing
+status: done
 agent: fnd-721
-lease: 2026-12-26T03:40:05Z
 group: bootstrap-foundation
-updated: 2026-12-26T02:55:05Z
+updated: 2026-12-26T04:02:28Z
 
 Log:
 - 2026-12-26T02:22:29Z lead: added by lead
 - 2026-12-26T02:36:48Z fnd-721: claimed
 - 2026-12-26T02:55:05Z fnd-721: heartbeat
+- 2026-12-26T03:58:09Z fnd-721: heartbeat
+- 2026-12-26T04:02:28Z fnd-721: make e2e-android built; gate green; lead does the first device run
+- 2026-12-26T04:02:28Z fnd-721: done
 
 ### FND-722 Record approved licences by name; fix the cross-spawn advisory
 status: doing
 agent: fnd-722
-lease: 2026-12-26T04:29:59Z
+lease: 2026-12-26T05:26:40Z
 group: bootstrap-foundation
-updated: 2026-12-26T03:44:59Z
+updated: 2026-12-26T04:41:40Z
 
 Log:
 - 2026-12-26T02:22:29Z lead: added by lead
 - 2026-12-26T03:39:16Z fnd-722: claimed
 - 2026-12-26T03:44:28Z fnd-722: heartbeat
 - 2026-12-26T03:44:59Z fnd-722: heartbeat
+- 2026-12-26T04:02:16Z fnd-722: heartbeat
+- 2026-12-26T04:16:04Z fnd-722: heartbeat
+- 2026-12-26T04:25:59Z fnd-722: heartbeat
+- 2026-12-26T04:41:40Z fnd-722: heartbeat
 
 ### FND-723 Remove CircleCI; GitHub Actions workflow with a guard against torrent and debrid tests
 status: done
@@ -17934,22 +17941,39 @@ Log:
 - 2026-12-26T03:07:50Z lead: added by lead
 
 ### FND-725 Hide the progress sync promise in the app until the feature is connected
-status: doing
+status: done
 agent: fnd-725
-lease: 2026-12-26T04:19:14Z
 group: bootstrap-foundation
-updated: 2026-12-26T03:34:14Z
+updated: 2026-12-26T04:32:34Z
 
 Log:
 - 2026-12-26T03:07:51Z lead: added by lead
 - 2026-12-26T03:32:26Z fnd-725: claimed
 - 2026-12-26T03:34:14Z fnd-725: heartbeat
+- 2026-12-26T04:32:34Z fnd-725: progress sync hidden behind progressSyncAvailable=false; detail, list, install and update screens; tests with value true
+- 2026-12-26T04:32:34Z fnd-725: done
 
 ### FND-726 Re-plan the open tasks that still name CircleCI
-status: backlog
+status: doing
+agent: fnd-726
+lease: 2026-12-26T04:59:51Z
 group: bootstrap-foundation
-updated: 2026-12-26T03:55:00Z
+updated: 2026-12-26T04:14:51Z
 
 Log:
 - 2026-12-26T03:55:00Z lead: added by lead
+- 2026-12-26T04:02:14Z fnd-726: claimed
+- 2026-12-26T04:14:51Z fnd-726: heartbeat
+
+### FND-727 The estimate journey hangs on the tablet: the pause command never returns after opening a book
+status: doing
+agent: fnd-727
+lease: 2026-12-26T05:12:13Z
+group: bootstrap-foundation
+updated: 2026-12-26T04:27:13Z
+
+Log:
+- 2026-12-26T04:09:33Z lead: added by lead
+- 2026-12-26T04:11:17Z fnd-727: claimed
+- 2026-12-26T04:27:13Z fnd-727: heartbeat
 
