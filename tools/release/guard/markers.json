@@ -29,6 +29,11 @@
     { "id": "about-direct-install", "text": "Installed directly from a downloaded file.", "proves": "About talks about installing outside a store", "source": "app/lib/features/settings/about/install_source_text.dart" },
     { "id": "about-releases-page", "text": "published on the releases page", "proves": "About names the releases page as the update path", "source": "app/lib/features/settings/about/install_source_text.dart" },
     { "id": "about-altstore", "text": "AltStore source address: ", "proves": "About shows the AltStore source address", "source": "app/lib/features/settings/about/install_source_text.dart" },
+    { "id": "update-checker-code", "text": "UpdateChecker", "proves": "the code that asks the releases repository for the newest version is compiled in", "source": "app/lib/features/updates/update_checker.dart" },
+    { "id": "update-banner-code", "text": "UpdateBanner", "proves": "the banner that announces a newer version is compiled in", "source": "app/lib/features/updates/update_banner.dart" },
+    { "id": "update-download-name", "text": "golpo-open-", "proves": "the Download link to the open edition's APK is compiled in", "source": "app/lib/features/updates/update_download.dart" },
+    { "id": "update-transport-code", "text": "SecureReleasesTransport", "platforms": ["android"], "proves": "the HTTPS transport of the update check is compiled in (Android only: iOS has no update check)", "source": "app/lib/features/updates/releases_transport.dart" },
+    { "id": "update-settings-ui", "text": "Asks GitHub for the newest version", "platforms": ["android"], "proves": "About offers the Check for updates switch and its explanation (Android only)", "source": "app/lib/features/updates/update_text.dart" },
     { "id": "installer-lookup-native", "text": "me.nafiulis.golpo/install_source", "in": "dex", "platforms": ["android"], "proves": "the Kotlin lookup of which app installed this one (src/open) is compiled in", "source": "app/android/app/src/open/kotlin/me/nafiulis/golpo/InstallSourceChannel.kt" }
   ],
   "addresses": [

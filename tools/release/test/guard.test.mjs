@@ -48,6 +48,32 @@ describe('right builds', () => {
       assert.match(r.text, /ok .*all \d+ open-only markers/);
     });
   }
+  it('an open iOS build without the Android-only update markers passes', () => {
+    const androidOnly = list.markers.filter((m) => !m.platforms.includes('ios')).map((m) => m.text);
+    assert.ok(androidOnly.length >= 2, 'the updater has Android-only markers');
+    assert.ok(androidOnly.includes('SecureReleasesTransport'));
+    const texts = openTexts('ios');
+    for (const t of androidOnly) assert.ok(!texts.includes(t));
+    for (const build of [folder(appFiles('open')), file(zip(ipaFiles('open')), 'ipa')]) {
+      const r = open(build);
+      assert.equal(r.code, 0, r.text);
+    }
+  });
+  it('an open Android build without an Android-only update marker fails and names it', () => {
+    const r = open(file(zip(apkFiles('open', { texts: (abi) => openTexts().filter((t) => t !== 'SecureReleasesTransport') }))));
+    assert.equal(r.code, 1, r.text);
+    assert.match(r.text, /MISSING .*\[update-transport-code\]/);
+  });
+  it('a store build that holds an updater marker fails and names it', () => {
+    for (const id of ['update-checker-code', 'update-banner-code', 'update-download-name', 'update-transport-code', 'update-settings-ui']) {
+      const m = list.markers.find((x) => x.id === id);
+      for (const build of [file(zip(apkFiles('store', { texts: () => [m.text] }))), file(zip(ipaFiles('store', { texts: [m.text] })), 'ipa')]) {
+        const r = store(build);
+        assert.equal(r.code, 1, r.text);
+        assert.ok(r.text.includes(`[${id}] ${JSON.stringify(m.text)}`), r.text);
+      }
+    }
+  });
   it('prints one line for every ABI', () => {
     const r = open(file(zip(apkFiles('open'))));
     for (const abi of ABIS) assert.match(r.text, new RegExp(`${abi} lib/${abi}/libapp\\.so: \\d+ open-only texts`));
