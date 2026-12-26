@@ -52,11 +52,11 @@ The container SHALL be able to produce a debug Android APK from the working tree
 The repository SHALL document and script the iOS simulator build for a macOS host with Xcode, outside containers.
 
 #### Scenario: Building for the simulator
-- **WHEN** `make build-ios` runs on a macOS host with the pinned Xcode
+- **WHEN** `make build-ios-store` runs on a macOS host with the pinned Xcode
 - **THEN** an unsigned simulator build of the app is produced
 
 #### Scenario: Non-macOS host
-- **WHEN** `make build-ios` runs on Linux
+- **WHEN** `make build-ios-store` runs on Linux
 - **THEN** it exits non-zero with a message that iOS builds need macOS
 
 ### Requirement: Onboarding documentation
