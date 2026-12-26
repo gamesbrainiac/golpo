@@ -15430,12 +15430,12 @@ Log:
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: doing
 agent: opn-203
-lease: 2026-12-26T08:48:39Z
+lease: 2026-12-26T08:57:04Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T08:03:39Z
+updated: 2026-12-26T08:12:04Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -15452,6 +15452,7 @@ Log:
 - 2026-12-26T07:55:33Z opn-203: heartbeat
 - 2026-12-26T07:57:47Z opn-203: heartbeat
 - 2026-12-26T08:03:39Z opn-203: heartbeat
+- 2026-12-26T08:12:04Z opn-203: heartbeat
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
