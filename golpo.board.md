@@ -18243,11 +18243,10 @@ Log:
 - 2026-12-26T06:13:58Z fnd-728: done
 
 ### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
-status: doing
+status: done
 agent: lib-322
-lease: 2026-12-26T08:42:46Z
 group: add-library
-updated: 2026-12-26T07:57:46Z
+updated: 2026-12-26T08:10:12Z
 
 Log:
 - 2026-12-26T05:21:28Z lead: added by lead
@@ -18257,6 +18256,8 @@ Log:
 - 2026-12-26T07:17:46Z lib-322: heartbeat
 - 2026-12-26T07:38:42Z lib-322: heartbeat
 - 2026-12-26T07:57:46Z lib-322: heartbeat
+- 2026-12-26T08:10:11Z lib-322: rows, contents, nav labels fit at Android 2.0; AOSP scaler table; gate green except main's LibriVox vitest quota flake
+- 2026-12-26T08:10:12Z lib-322: done
 
 ### DBR-708 "Almost ready" also when no check saw 99%
 status: done
