@@ -43,6 +43,10 @@ GoRouter buildRouter({
   return GoRouter(
     initialLocation: initialLocation,
     navigatorKey: navigatorKey,
+    // The iOS Live Activity's tap address (task 3.47) is kept from Flutter by the
+    // scene delegate; should one still arrive as a route it lands on Downloads.
+    redirect: (context, state) =>
+        state.uri.scheme == 'golpo-activity' ? AppRoutes.downloads : null,
     routes: [
       GoRoute(
         path: playerRoutePath,

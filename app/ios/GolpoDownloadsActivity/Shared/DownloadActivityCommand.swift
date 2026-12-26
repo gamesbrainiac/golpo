@@ -16,8 +16,7 @@ struct DownloadActivityCommand: Equatable, Hashable {
     case confirmCancel
     /// Plays the finished book.
     case play
-    /// Opens the Downloads tab (no sender yet: a tap on the activity needs a URL scheme, which
-    /// the app deliberately does not register).
+    /// Opens the Downloads tab: a tap on the activity (`DownloadActivityLink`).
     case openDownloads
 
     /// Whether the command names an entry.
@@ -57,6 +56,28 @@ struct DownloadActivityCommand: Equatable, Hashable {
     var map: [String: Any] = ["command": kind.rawValue]
     if let id = entryId { map["entryId"] = id }
     return map
+  }
+}
+
+/// The one address a tap on the Live Activity opens (task 3.47): set with `widgetURL` on the lock
+/// screen and every island presentation. The system hands a widget's URL to the containing app;
+/// the app registers no URL scheme for it (no `CFBundleURLTypes`; the sign-in guard test stays
+/// green), so nothing else on the phone can open it. The app accepts exactly this string: no
+/// query, fragment, path, user, port or other case. Foundation only.
+enum DownloadActivityLink {
+  static let address = "golpo-activity://downloads"
+  static let url = URL(string: address)!
+
+  static func isOpenDownloads(_ url: URL) -> Bool {
+    url.absoluteString == address
+  }
+
+  /// What the scene delegate does with the URLs of one open or launch: whether to submit
+  /// `openDownloads`, and whether to keep them from Flutter's own deep-link handling (only when
+  /// every one of them is ours, so any other URL goes on exactly as before).
+  static func decide(_ urls: [URL]) -> (opensDownloads: Bool, keepFromFlutter: Bool) {
+    let ours = urls.filter(isOpenDownloads)
+    return (!ours.isEmpty, !ours.isEmpty && ours.count == urls.count)
   }
 }
 
