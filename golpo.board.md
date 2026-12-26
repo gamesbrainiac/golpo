@@ -18015,3 +18015,11 @@ updated: 2026-12-26T04:54:07Z
 Log:
 - 2026-12-26T04:54:07Z lead: added by lead
 
+### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
+status: backlog
+group: add-library
+updated: 2026-12-26T05:21:28Z
+
+Log:
+- 2026-12-26T05:21:28Z lead: added by lead
+
