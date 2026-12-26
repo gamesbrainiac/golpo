@@ -185,7 +185,7 @@ Fuzz tests exist for:
 | `packages/golpo_plugin_host/test/fuzz/shim_fuzz_test.dart` | generated JavaScript through the sandbox shim | add-plugin-runtime 2.15 (PLG-215) |
 | the EPUB, MOBI and TXT parsers | text files | add-companion-texts (TXT-221) |
 
-(The last two rows do not exist yet; the owners of those tasks add their test as described below and tick their row.)
+(The last row does not exist yet; the owner of that task adds the test as described below and ticks the row.)
 
 ### Running one
 
@@ -247,3 +247,35 @@ trailing commas and garbage, odd whitespace); and about 19 byte-level ones on th
 truncation, inserted, deleted, duplicated and spliced ranges, patched header fields). A third of the cases feed the
 manifest reader directly with full validation. Nothing may be written outside the staging base, and a refused read
 leaves no staging directory.
+
+### What the shim fuzz test does
+
+`shim_fuzz_test.dart` runs generated JavaScript through the vendored QuickJS and its C shim under the real limits, and
+looks for native crashes, hangs and broken limits. About nine cases in ten drive the sandbox directly (the shim's own
+entry points, with a scripted host and low limits of 2 to 16 MiB of heap, 32 to 512 KB of stack and 20 to 300 ms of CPU, so
+a case takes milliseconds); one in ten goes through the real worker isolate (`PluginRuntime`) with a scripted host and a
+cancel or dispose in the middle. A case is built from its seed alone, so `FUZZ_SEED=<n>` replays it; its source is the
+saved input (`build/fuzz/shim-<seed>.bin`). Most programs come from small grammars and are valid by construction (a
+syntax error in one fails the case); fewer are token-level and byte-level damage of such programs, which the parser may
+refuse (counted). The grammar aims at the shim's surface: host calls with odd arguments and answers (in order, reversed,
+late, never, invalid, over the limits), promises settled in odd orders and thenables, results that are cyclic, 31, 32 and
+33 deep, 4999 to 5001 items, 2 MiB and 2 MiB + 1 byte, proxies, getters, `toJSON`, typed arrays, BigInt, lone
+surrogates, exceptions from getters and traps, recursion, catastrophic regular expressions, allocation up to and past
+the heap limit, loops near the CPU budget, prototype pollution, `eval` and `Function`, several calls in one runtime,
+cancel from another thread, abandon and free in the middle. For each kind the generator says what the rules certainly
+say (an exact value, an exact refusal reason, an exact fault, no plugin code run while a value is read) or that the
+outcome is open; the test counts accepted, refused, thrown, limited, parse-refused and never-settled cases and fails
+when valid programs mostly do not run or damage never reaches the parser. Every case also checks, with a walk that does
+not use the shim's code, that what came out is plain JSON within the byte, depth and item limits without a lone
+surrogate, that a limit fault is sticky and nothing runs afterwards, that a healthy runtime still evaluates, that the CPU
+used stays near the budget, that resident memory does not grow past the heap limit plus a margin in one case, and that a
+fresh sandbox and a fresh runtime work. A native crash kills the process, so before every case its seed is in
+`build/fuzz/shim-current-seed.txt` and its source in `build/fuzz/shim-current-input.js`; `make fuzz` reads them when a
+test dies without a result line and prints the seed and the replay command (`FUZZ_SHIM_ABORT_AT=<seed>` makes the test
+abort on purpose, to see that report). The default run is 10,000 cases, seeds 1 to 10000, about 75 seconds.
+
+Open finding (PLG-215): the vendored engine crashes the process with a segmentation fault when the heap fills up inside
+the growth of one object's property table (`resize_properties` takes the shape off the GC list and then raises the
+out-of-memory error, which can run the GC; see `test/native/oom_shape_finding_test.dart`, which pins the crash). Until the
+engine, and with it the SDK's WebAssembly engine, is fixed, the generator does not emit programs that fill the heap that way;
+`FUZZ_SHIM_KNOWN_CRASHES=1` brings them back (seed 3364 of the default run then crashes).

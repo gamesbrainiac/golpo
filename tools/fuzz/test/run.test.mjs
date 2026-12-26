@@ -118,6 +118,14 @@ test('a test that prints no result line is a failure, with the end of its output
   assert.match(make(tree(['crash'])).out, /Unhandled exception: boom/);
 });
 
+test('a test that dies mid-case (a native crash) is reported with the seed it was running and its input', () => {
+  const { status, out } = make(tree(['died']), { env: { FUZZ_SEED_BASE: '1000' } });
+  assert.equal(status, 1, out);
+  assert.match(summary(out), /FAIL .*: exit null and no FUZZ-RESULT line/); // killed by SIGABRT: no exit code
+  assert.match(summary(out), /the process died while running seed 1041 of died \(replay: FUZZ_SEED=1041\)/);
+  assert.match(summary(out), /case file: .*died-current-input\.js/);
+});
+
 test('a PASS line with a non-zero exit, and a run of zero cases, are failures', () => {
   assert.match(summary(make(tree(['passbutexit'])).out), /FAIL .*: exit 3/);
   assert.match(summary(make(tree(['nocases'])).out), /FAIL .*: ran no case/);

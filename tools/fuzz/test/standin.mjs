@@ -1,6 +1,6 @@
 // A pretend fuzz test for run.test.mjs: behaves as its file name says, prints what `make fuzz` reads.
 import { spawn } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 
 const [file] = process.argv.slice(2);
@@ -33,6 +33,13 @@ switch (mode) {
   case 'crash':
     console.error('Unhandled exception: boom');
     process.exitCode = 3;
+    break;
+  case 'died':
+    // Like a native crash: the journal of the case in progress stays, the process dies without a result line.
+    mkdirSync('build/fuzz', { recursive: true });
+    writeFileSync('build/fuzz/died-current-seed.txt', String(base + 41));
+    writeFileSync('build/fuzz/died-current-input.js', 'function search() {}');
+    process.kill(process.pid, 'SIGABRT');
     break;
   case 'hang': {
     const child = spawn('sleep', ['300'], { stdio: 'ignore' });
