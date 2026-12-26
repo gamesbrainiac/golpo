@@ -1930,7 +1930,7 @@ class _Grammar {
         return r.pick([
           'queueMicrotask(function () { ${r.pick(['throw 1', 'for (;;) {}', '__hits++', 'return 1', 'queueMicrotask(function () { throw 2 })'])} }); return ${value(1)};',
           'for (var i = 0; i < ${r.pick([10, 1000, 100000])}; i++) queueMicrotask(function () {}); return 1;',
-          'function again() { queueMicrotask(again) } again(); return 1;',
+          '{ function again() { queueMicrotask(again) } again(); } return 1;',
           'queueMicrotask(function () { return new Promise(function () {}) }); return 1;',
           'queueMicrotask(${value(0)}); return 1;',
           'queueMicrotask(function () { new Array(1e9).fill(1) }); return 1;',
