@@ -2,17 +2,15 @@
 
 Tools for writing plugins for the Golpo audiobook app: types, a test harness and the `golpo-plugin` command.
 
-**This package is not on npm yet.** Until the first release, build the package file from the
-[Golpo repository](https://github.com/gamesbrainiac/golpo) and install that file:
+Create a plugin project, then install its dependencies:
 
 ```sh
-git clone https://github.com/gamesbrainiac/golpo.git
-cd golpo/packages/plugin_sdk
-npm ci
-npm pack      # writes golpoaudio-plugin-sdk-0.1.0.tgz
+npx --yes --package @golpoaudio/plugin-sdk golpo-plugin init books --id org.example.books --name "Example Books"
+cd books
+npm install
 ```
 
-Then, in your project, run `npm install --save-dev <path to the .tgz file>`. It needs Node.js 22.13 or newer.
+In a project you already have, run `npm install --save-dev @golpoaudio/plugin-sdk`. It needs Node.js 22.13 or newer.
 
 The commands are `init`, `validate`, `build`, `test`, `keygen`, `sign`, `pack`, `verify` and `docs`. `golpo-plugin <command> --help`
 prints the options of each. Exit codes: 0 success, 1 the command failed, 2 usage error or the command could not run.
