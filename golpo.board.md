@@ -687,6 +687,7 @@ agents:
   fnd-720: { model: haiku, role: builder }
   ref-738: { model: opus, role: builder }
   lib-316: { model: sonnet, role: builder }
+  txt-222: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1596,25 +1597,28 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
-status: doing
+status: done
 agent: fnd-507
-lease: 2026-12-26T02:21:29Z
 depends: FND-501
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
-updated: 2026-12-26T01:36:29Z
+updated: 2026-12-26T01:46:26Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Disallowed licence" scenario passes against a fixture dependency tree
-- [ ] `make check` passes
+- [x] "Disallowed licence" scenario passes against a fixture dependency tree
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T00:35:45Z fnd-507: claimed
 - 2026-12-26T01:36:16Z fnd-507: heartbeat
 - 2026-12-26T01:36:29Z fnd-507: heartbeat
+- 2026-12-26T01:46:26Z fnd-507: checked acceptance item 1
+- 2026-12-26T01:46:26Z fnd-507: checked acceptance item 2
+- 2026-12-26T01:46:26Z fnd-507: audit scripts and make audit; gate 5 PASS
+- 2026-12-26T01:46:26Z fnd-507: done
 
 ### FND-508 Add the test-removal and skip-marker detector
 status: done
@@ -13747,17 +13751,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
-status: backlog
+status: doing
+agent: txt-222
+lease: 2026-12-26T02:37:03Z
 depends: TXT-218, TXT-219, TXT-220, TXT-216
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-26T01:52:03Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.22. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows every @text-reader scenario green and the docs link check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T01:52:03Z txt-222: claimed
 
 ### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
 status: done
