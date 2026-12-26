@@ -66,8 +66,9 @@ build-ios:
 build-ios-%:
 	tools/ios/build.sh "$*"
 
-test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors (macOS swiftc; no simulator)
+test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors and the Live Activity's text checks (macOS swiftc; no simulator)
 	app/ios/RunnerTests/TransferRules/run.sh
+	app/ios/RunnerTests/LiveActivity/run.sh
 
 ios-smoke: ## Run the opt-in "Building for the simulator" scenario (a real Xcode build, minutes; macOS)
 	GOLPO_IOS_SCENARIOS=1 npm --prefix tools test -- --name "Building for the simulator"
