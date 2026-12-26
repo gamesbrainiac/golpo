@@ -40,7 +40,7 @@ void main() {
       await aDownloadRuns(tester);
       await downloadsContinue(tester);
       await theDownloadsTabShowsAOnelineHint(tester, 'Notifications are off');
-    }, tags: ['wip']);
+    });
     testWidgets('''Notification is labelled''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aScreenReaderReadsTheNotificationActions(tester);

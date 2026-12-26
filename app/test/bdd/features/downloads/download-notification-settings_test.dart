@@ -83,7 +83,7 @@ void main() {
         tester,
         'Notifications are off',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Notification actions are accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await aDownloadNotificationAndItsActionsAreInspected(tester);
