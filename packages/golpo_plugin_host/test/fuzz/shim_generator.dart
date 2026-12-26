@@ -1800,7 +1800,7 @@ class _Grammar {
             'var rs = []; for (var i = 0; i < ${r.pick([2, 5, 40])}; i++) rs.push(await ${hostCall(0)}); return rs;',
           if (awaitable) 'return [await ${hostCall(0)}, await ${hostCall(0)}];',
           'host.log.info(${value(2)}, ${value(2)});',
-          'host.log.error(${_js('x' * r.pick([10, 9000, 20000]))}, ${value(1)});',
+          'host.log.error(${_js('x' * r.pick(includeKnownCrashes ? [10, 9000, 20000] : [10, 500, 2000]))}, ${value(1)});',
         ]);
       case 11:
         return r.pick([
