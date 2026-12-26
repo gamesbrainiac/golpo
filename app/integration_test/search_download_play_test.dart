@@ -38,6 +38,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/app.dart';
 import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
+import 'package:golpo/features/downloads/transfer_engine_selection.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
@@ -201,6 +202,10 @@ void main() {
                   storageRoot: AppStorageRoot(root.path),
                 ),
           ),
+          // The journey chooses the Dart engine on purpose (the native engine
+          // is on by default on Android, task 3.45, and takes only port 443
+          // behind the system's own name lookup).
+          nativeTransferEngineBuilderProvider.overrideWithValue(null),
           downloadsOptionsProvider.overrideWithValue(
             DownloadsOptions(
               transferPolicy: SecureTransferPolicy(

@@ -19,6 +19,9 @@ public final class EngineHookPlugin implements FlutterPlugin {
     public interface Registrar {
         /** Registers the app's channels on an engine's messenger. */
         void registerEngineChannels(BinaryMessenger messenger);
+
+        /** The engine of this messenger is being destroyed: its listeners are gone. */
+        default void unregisterEngineChannels(BinaryMessenger messenger) {}
     }
 
     @Override
@@ -30,5 +33,10 @@ public final class EngineHookPlugin implements FlutterPlugin {
     }
 
     @Override
-    public void onDetachedFromEngine(FlutterPluginBinding binding) {}
+    public void onDetachedFromEngine(FlutterPluginBinding binding) {
+        Context app = binding.getApplicationContext();
+        if (app instanceof Registrar) {
+            ((Registrar) app).unregisterEngineChannels(binding.getBinaryMessenger());
+        }
+    }
 }

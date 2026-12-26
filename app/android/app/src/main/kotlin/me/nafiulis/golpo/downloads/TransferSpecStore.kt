@@ -19,9 +19,10 @@ import javax.crypto.spec.GCMParameterSpec
  * storage, not the database"), so nothing of a request goes into
  * WorkManager's database: its input data holds the transfer id only, and
  * the request is stored here, AES-256-GCM encrypted with a non-exportable
- * Android Keystore key, in `noBackupFilesDir` (never in a backup). A
- * request is deleted when its transfer ends, is paused, cancelled or
- * acknowledged; on load it is validated again exactly like a `start` call.
+ * Android Keystore key, in `noBackupFilesDir` (never in a backup). Held are
+ * the running file of an entry and the ones handed over behind it (task
+ * 3.46). A request is deleted when its transfer ends; all of an entry's when
+ * it is paused, cancelled or acknowledged or one of its files fails; on load it is validated again exactly like a `start` call.
  */
 class TransferSpecStore internal constructor(
     private val dir: File,
@@ -67,6 +68,24 @@ class TransferSpecStore internal constructor(
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** The ordinals of [entryId] with a stored request, in order. */
+    fun ordinals(entryId: String): List<Int> =
+        names().filter { it.first == entryId }.map { it.second }.sorted()
+
+    /** The entries with a stored request. */
+    fun entries(): Set<String> = names().map { it.first }.toSet()
+
+    private fun names(): List<Pair<String, Int>> = (dir.list() ?: emptyArray())
+        .filter { it.endsWith(".bin") }
+        .mapNotNull { splitId(it.removeSuffix(".bin").replaceFirst('.', '/')) }
+
+    /** Deletes every request of [entryId] (stopped, cancelled, or one of its files failed). */
+    @Synchronized
+    fun deleteEntry(entryId: String) {
+        // An entry id has no dot, so the prefix names this entry only.
+        for (name in dir.list() ?: return) if (name.startsWith("$entryId.")) File(dir, name).delete()
     }
 
     @Synchronized

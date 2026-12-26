@@ -11,6 +11,8 @@ object NativeTransferLimits {
     const val MAX_FILE_BYTES = 4294967296L
     const val MAX_UNKNOWN_SIZE_BYTES = 104857600L
     const val MAX_ENTRY_ID_LENGTH = 64
+    const val MAX_TOTAL_BYTES = 21474836480L
+    const val STORAGE_MARGIN_PERCENT = 10L
     const val MAX_TRANSFER_RETRIES = 5
     const val TRANSFER_RETRY_BASE_MS = 2_000L
     const val TRANSFER_RETRY_MAX_DELAY_MS = 60_000L
@@ -269,6 +271,9 @@ data class TransferSpec(
      * sets) and in a build that is not debuggable.
      */
     val devHosts: AddressExemption? = null,
+    /** The bytes of all files of the entry, and of those before this one; both 0 when not told. */
+    val entryBytes: Long = 0,
+    val bytesBefore: Long = 0,
 ) {
     val id: String get() = "$entryId/$ordinal"
 
@@ -295,6 +300,8 @@ data class TransferSpec(
             if (title != other.title) add("title")
             if (unmeteredOnly != other.unmeteredOnly) add("unmeteredOnly")
             if (devHosts != other.devHosts) add("devHosts")
+            if (entryBytes != other.entryBytes) add("entryBytes")
+            if (bytesBefore != other.bytesBefore) add("bytesBefore")
         }
     }
 
@@ -312,6 +319,8 @@ data class TransferSpec(
         "allowlist" to allowlist.patterns.map { it.toString() },
         "title" to title,
         "unmeteredOnly" to unmeteredOnly,
+        "entryBytes" to entryBytes,
+        "bytesBefore" to bytesBefore,
     ) + (devHosts?.toMap() ?: emptyMap())
 
     companion object {
@@ -361,6 +370,13 @@ data class TransferSpec(
             val allowlist = Allowlist.parse(
                 rawAllowlist.map { it as? String ?: throw InvalidTransferSpec("bad allowlist entry") },
             ) ?: throw InvalidTransferSpec("allowlist not in normal form")
+            val entryBytes = (args["entryBytes"] as? Number)?.toLong() ?: 0
+            val bytesBefore = (args["bytesBefore"] as? Number)?.toLong() ?: 0
+            if (entryBytes < 0 || entryBytes > NativeTransferLimits.MAX_TOTAL_BYTES ||
+                bytesBefore < 0 || (bytesBefore > 0 && bytesBefore + expected > entryBytes)
+            ) {
+                throw InvalidTransferSpec("entry sizes out of range")
+            }
             val title = (args["title"] as? String ?: "").take(NativeTransferLimits.TITLE_MAX_LENGTH)
             return TransferSpec(
                 entryId = entryId,
@@ -376,6 +392,8 @@ data class TransferSpec(
                 title = title,
                 unmeteredOnly = args["unmeteredOnly"] as? Boolean ?: true,
                 devHosts = DevHostExemptions.parse(args, devHostsAllowed),
+                entryBytes = entryBytes,
+                bytesBefore = bytesBefore,
             )
         }
     }

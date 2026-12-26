@@ -5,13 +5,15 @@
 /// service while the app is in the background; on iOS the background
 /// `URLSession` engine ([IosTransferEngine]), so the system moves the bytes
 /// also while the app is suspended or not running. Everywhere else (hosts,
-/// every test) and in every build without the flag: none, and the
-/// composition uses the Dart `HttpRangeEngine` in the foreground.
+/// every host test), on iOS without the flag and on Android built with the
+/// flag off: none, and the composition uses the Dart `HttpRangeEngine` in
+/// the foreground.
 ///
 /// The platform is read from `dart:io` ([Platform.isAndroid],
 /// [Platform.isIOS]), never from `defaultTargetPlatform`, which widget tests
-/// set to Android: tests keep the Dart engine unless they override this
-/// provider.
+/// set to Android. Host tests run on macOS or Linux, so they keep the Dart
+/// engine unless they override this provider; a device journey that must use
+/// the Dart engine overrides it with `null`.
 library;
 
 import 'dart:io';
@@ -28,10 +30,11 @@ import 'package:golpo/platform/downloads/ios_transfer_engine.dart';
 /// never waiting for the answer; the iOS engine asks nothing (iOS asks at
 /// the first download through the `DownloadNotifier`, task 3.26).
 ///
-/// OFF by default until it is proven on a device (SRD-316 failed on the
-/// owner's tablet; SRD-317 has not run on an iPhone): only a build with
-/// `--dart-define=GOLPO_NATIVE_TRANSFER=1` (or `=true`) uses it; every other
-/// build keeps the Dart engine. One flag for both platforms.
+/// The rule is [useNativeTransferEngine], the only place that reads the
+/// flag: ON by default on Android (owner decision of 2026-12-26, task 3.45;
+/// `--dart-define=GOLPO_NATIVE_TRANSFER=0` or `=false` builds without it);
+/// on iOS OFF unless built with `=1` or `=true` (the engine has not run on
+/// an iPhone yet). One flag for both platforms.
 final nativeTransferEngineBuilderProvider =
     Provider<NativeTransferEngineBuilder?>((ref) {
       final android = !kIsWeb && Platform.isAndroid;
@@ -52,10 +55,23 @@ final nativeTransferEngineBuilderProvider =
 /// The build's `GOLPO_NATIVE_TRANSFER` define (empty when not given).
 const nativeTransferFlag = String.fromEnvironment('GOLPO_NATIVE_TRANSFER');
 
-/// Whether the native engine runs: on Android or iOS, and only when [flag]
-/// is `1` or `true`.
+/// Whether the native engine runs; the one rule, with the platform passed in
+/// so it is tested for both platforms on any host.
+///
+/// - Android: on for an empty [flag] and for `1` or `true`; off only for `0`
+///   or `false`. Any other value (a typo such as `off` or `TRUE`) counts as
+///   not given, so the engine stays on: the default wins unless the build
+///   says "no" in one of the two exact ways.
+/// - iOS: on only for `1` or `true`; every other value, empty or not, is off.
+/// - Any other platform: never.
 bool useNativeTransferEngine({
   required String flag,
   bool android = false,
   bool ios = false,
-}) => (android || ios) && (flag == '1' || flag == 'true');
+}) {
+  final off = flag == '0' || flag == 'false';
+  final on = flag == '1' || flag == 'true';
+  if (android) return !off;
+  if (ios) return on;
+  return false;
+}
