@@ -83,7 +83,11 @@ void main() {
           .listen(late.add);
       addTearDown(sub.cancel);
       await engine.start(cancelled);
-      expect(await known(), contains(cancelled.id));
+      // Long enough for the worker to run and to fail its first name lookup.
+      // Not asked with recoveredTransfers: that question stops every
+      // transfer (SRD-346), so nothing would be left to cancel.
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(late, isEmpty, reason: 'it is still running');
       await engine.cancel(cancelled.id);
       await Future<void>.delayed(const Duration(seconds: 2));
       expect(await known(), isNot(contains(cancelled.id)));

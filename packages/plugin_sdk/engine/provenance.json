@@ -40,7 +40,7 @@
     "pluginStackLimitBytes": 524288
   },
   "sources": {
-    "packages/golpo_plugin_host/native/golpo_qjs.c": "c55620b874a901bf869a958f1fe1f79767b3ea52688fd59d727c7a40652989c3",
+    "packages/golpo_plugin_host/native/golpo_qjs.c": "0451721602c8112b150cb01bed045a7bab31c577470adb4d55178899c9507959",
     "packages/golpo_plugin_host/native/golpo_qjs.h": "89cbed4b267e1ac16cba48ee621b1eb537f92542fca826822cd9cc5cb5dda186",
     "packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c": "b99aed64a09ff7b2aaf0a23357d3a1bbf7a81794fd324917d245efe516a10e2a",
     "packages/golpo_plugin_host/native/quickjs/quickjs.h": "4253a92cc5513e42d4ba48f453fe76cf93c7611d227aac2b490bef0f686cde28",
@@ -52,8 +52,8 @@
   },
   "wasm": {
     "file": "engine/golpo_qjs.wasm",
-    "bytes": 968745,
-    "sha256": "941ebff389fca43e58a54d0b0ac7b9ea40b9989539db0ffcd35fb6e981c19c57"
+    "bytes": 969319,
+    "sha256": "e9a27a51033f1608b48bb9d23b0b46a8134fc85c41c092abf68cadef0bb755af"
   },
   "reproducible": "Two builds from the same sources and image give byte-identical output (verified when this file was introduced): the compile runs in the pinned image with fixed paths, no debug info, no timestamps."
 }

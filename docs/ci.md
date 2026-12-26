@@ -384,7 +384,14 @@ out-of-memory error, which can run the GC). Local patch `tools/quickjs/patches/0
 every similar place in its header) fixes it; `test/native/oom_shape_test.dart` proves a sweep of heap limits from 1 to 8 MiB ends in
 the memory fault, and the generator emits those programs again.
 
-Open finding (PLG-215), second: the CPU budget and the cancel flag are polled only by the interpreter, so a loop of heavy
-native calls (`host.log.info(x, 2 MiB string)` 300 times) ran 1.5 s of CPU under a 30 ms budget without a fault
-(`test/native/cpu_native_work_finding_test.dart` pins it; task 1.26). The generator caps the strings it hands to the host at 64 KB
-unless `FUZZ_SHIM_KNOWN_CRASHES=1`.
+Fixed finding (PLG-215, task 1.26): the CPU budget and the cancel flag were polled only by the interpreter, every few thousand
+instructions, so a loop whose every iteration was one heavy call (`host.log.info(x, 'x'.repeat(2097150))` 300 times) ran 1.5 s of
+CPU under a 30 ms budget without a fault. Every native function a plugin can call now goes through `guarded_native` in
+`native/golpo_qjs.c`, which checks both on entry and on exit and raises the same sticky, uncatchable fault as the interpreter;
+`test/native/native_call_limits_test.dart` (one budget and one cancel test per family) and `native_entry_guard_test.dart` (no
+function is registered around the guard) prove it. The generator no longer caps the strings it hands to the host, and the
+`FUZZ_SHIM_KNOWN_CRASHES` switch is gone.
+
+Still open (not covered by 1.26): one call to a long-running engine built-in is not polled inside (a `sort` of a million numbers
+without a comparator, `Array.prototype.reverse` on a sparse array of length 2^32 - 1, `padEnd` or `repeat` of hundreds of MiB), so
+a single call can still run past the budget until the engine returns; the loop around it is stopped at its next host call.
