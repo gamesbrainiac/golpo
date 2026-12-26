@@ -14,7 +14,6 @@ Feature: Background transfer and notifications screen
     Then one notification states the reason
     And tapping its body opens the Downloads tab
 
-  @wip @SRD-318
   Scenario: Permission denied
     Given notification permission is denied
     When a download runs

@@ -32,7 +32,6 @@ Feature: Download notification settings
     Then the permission prompt is shown once
     And no permission prompt was shown at launch
 
-  @wip
   Scenario: Permission denied shows the settings link
     Given notification permission is denied
     When the Downloads tab opens

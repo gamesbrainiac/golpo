@@ -2,9 +2,10 @@
 Feature: Background transfer and notifications device
   Transfers continue in the background on a real device.
 
-  # SRD-316 built the Android engine (WorkManager, dataSync foreground service);
-  # this stays deferred until the owner runs the device checklist on the tablet.
-  @owner-run @wip @SRD-316
+  # The Android engine (WorkManager, dataSync foreground service) is built; this
+  # scenario is owner-run (docs/downloads-device-checklist.md, background
+  # checks). The tablet runs of 2026-12-26 are written up in docs/downloads.md.
+  @owner-run
   Scenario: Backgrounded app continues
     Given a download is running on the device
     When the user leaves the app during the download
