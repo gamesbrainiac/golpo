@@ -53,8 +53,12 @@ export function brokenLinks(root, documents) {
   return broken;
 }
 
-/** The commands to run for the changed documents, besides the link check. */
-export function plan(documents) {
+/**
+ * The commands to run for the changed documents, besides the link check: name, command, folder, extra
+ * environment. Only the plugin docs check gets GOLPO_DOCS_BASE: the scenarios run that same check in
+ * throwaway folders without git, where the variable makes it fail.
+ */
+export function plan(documents, base = 'main') {
   const steps = [
     ['trace', ['node', 'tools/trace/trace.mjs']],
     ['podman-only guard', ['sh', 'tools/guardrails/no-docker.sh']],
@@ -67,7 +71,7 @@ export function plan(documents) {
     steps.push(['store safe-mode test', ['fvm', 'dart', 'test', 'test/install/safe_mode_test.dart'], 'packages/golpo_plugin_host']);
   }
   if (documents.some((d) => d.startsWith('docs/plugins/'))) {
-    steps.push(['plugin docs checks', ['npm', 'run', 'check:docs'], 'packages/plugin_sdk']);
+    steps.push(['plugin docs checks', ['npm', 'run', 'check:docs'], 'packages/plugin_sdk', { GOLPO_DOCS_BASE: base }]);
     steps.push(['SDK tests', ['npm', 'test'], 'packages/plugin_sdk']);
     steps.push(['plugin docs scenarios', ['npm', 'test', '--', '--tags', '@plugin-author-docs and not @wip'], 'tools']);
   }
@@ -100,7 +104,7 @@ function main(argv) {
     return 2;
   }
   console.log(`check-docs: ${documents.length} document(s) changed:\n  ${documents.join('\n  ')}`);
-  const steps = plan(documents);
+  const steps = plan(documents, base);
   if (argv.includes('--plan')) {
     for (const [name] of [['links'], ...steps]) console.log(`would run: ${name}`);
     return 0;
@@ -112,10 +116,10 @@ function main(argv) {
   const broken = brokenLinks(root, [...new Set(all)]);
   for (const b of broken) console.error(`broken link in ${b}`);
   results.push([broken.length === 0, 'links']);
-  for (const [name, [command, ...args], cwd] of steps) {
+  for (const [name, [command, ...args], cwd, extra] of steps) {
     console.log(`\n== ${name}`);
     const r = spawnSync(command, args, {
-      cwd: join(root, cwd ?? '.'), stdio: 'inherit', env: { GOLPO_DOCS_BASE: base, ...process.env },
+      cwd: join(root, cwd ?? '.'), stdio: 'inherit', env: { ...process.env, ...extra },
     });
     if (r.error) console.error(`check-docs: could not run ${command}: ${r.error.message}`);
     results.push([r.status === 0, name]);

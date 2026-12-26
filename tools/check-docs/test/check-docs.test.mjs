@@ -49,6 +49,11 @@ test('the plugin and safe-mode checks run only for their documents', () => {
   assert.ok(names(['docs/store-safe-mode.md']).includes('store safe-mode test'));
 });
 
+test('only the plugin docs check is told what to compare with', () => {
+  const withBase = plan(['docs/plugins/README.md'], 'abc').filter(([, , , extra]) => extra);
+  assert.deepEqual(withBase.map(([name, , , extra]) => [name, extra]), [['plugin docs checks', { GOLPO_DOCS_BASE: 'abc' }]]);
+});
+
 test('a committed documentation change is accepted', (t) => {
   const { put, git, run } = repo(t);
   put('docs/a.md', 'b\n');
