@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ply-706: { model: sonnet, role: builder }
+  opn-307: { model: sonnet, role: builder }
   plg-127: { model: sonnet, role: builder }
   srd-324: { model: sonnet, role: builder }
   opn-105: { model: sonnet, role: builder }
@@ -5189,17 +5191,23 @@ Log:
 - 2026-12-17T13:48:34Z ply-705: moved to done
 
 ### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
-status: backlog
+status: doing
+agent: ply-706
+lease: 2026-12-26T16:03:01Z
 depends: PLY-704, PLY-705
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-26T15:18:01Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/route_picker_view_test.dart` passes (platform-view widget test) and `cd app && flutter build ios --debug --no-codesign` succeeds; owner-run: the button opens the system picker on an iPhone
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T15:18:01Z ply-706: claimed
 
 ### PLY-707 Implement automatic switch on connect, pause on disconnect for wired, Bluetooth and lost Cast speaker, and position and speed retention on switch
 status: done
@@ -15962,17 +15970,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
-status: backlog
+status: doing
+agent: opn-307
+lease: 2026-12-26T16:03:00Z
 depends: OPN-301, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-26T15:18:00Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/live_activity_absent_test.dart` passes and a simulator build with the extension target removed passes the extension-absent journey on the macOS developer host
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T15:18:00Z opn-307: claimed
 
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
 status: backlog
