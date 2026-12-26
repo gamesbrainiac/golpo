@@ -1,0 +1,83 @@
+[
+  {
+    "name": "stable-releases",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "stable-releases.latest.json",
+    "app": "available:1.5.0",
+    "structure": "ok",
+    "appAssetsPresent": true
+  },
+  {
+    "name": "prerelease-newer-than-stable",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "prerelease-newer-than-stable.latest.json",
+    "app": "available:1.5.0",
+    "structure": "ok",
+    "appAssetsPresent": true
+  },
+  {
+    "name": "only-a-prerelease",
+    "installed": "1.4.0",
+    "status": 404,
+    "file": "only-a-prerelease.latest.json",
+    "app": "noRelease",
+    "structure": "ok",
+    "appAssetsPresent": true
+  },
+  {
+    "name": "prerelease-marked-as-latest",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "prerelease-marked-as-latest.latest.json",
+    "app": "upToDate",
+    "structure": "broken",
+    "appAssetsPresent": true
+  },
+  {
+    "name": "draft-left-behind",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "draft-left-behind.latest.json",
+    "app": "upToDate",
+    "structure": "broken",
+    "appAssetsPresent": true
+  },
+  {
+    "name": "two-releases-for-one-tag",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "two-releases-for-one-tag.latest.json",
+    "app": "available:1.5.0",
+    "structure": "broken",
+    "appAssetsPresent": true
+  },
+  {
+    "name": "renamed-asset",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "renamed-asset.latest.json",
+    "app": "available:1.5.0",
+    "structure": "broken",
+    "appAssetsPresent": false
+  },
+  {
+    "name": "missing-asset",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "missing-asset.latest.json",
+    "app": "available:1.5.0",
+    "structure": "broken",
+    "appAssetsPresent": false
+  },
+  {
+    "name": "older-stable-published-later",
+    "installed": "1.4.0",
+    "status": 200,
+    "file": "older-stable-published-later.latest.json",
+    "app": "available:1.4.1",
+    "structure": "broken",
+    "appAssetsPresent": true
+  }
+]
