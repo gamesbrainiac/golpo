@@ -43,6 +43,18 @@ final class _FakeConverter implements TextConverter {
     requests.add(request);
     if (!entered.isCompleted) entered.complete();
     onEnter?.call();
+    if (mode == _Mode.loop) {
+      // Writes nothing, before or after the stop: the in-process worker
+      // returns as soon as the budget runs out and the pipeline then deletes
+      // staging, so a write still in flight would race that delete. What
+      // staging holds to clean up is the copied original.
+      while (!isCancelled()) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      sawCancel = true;
+      cancelSeen.complete();
+      return const TextConversionRefused(TextRefusal.corrupt, 'stopped');
+    }
     // Something lands in the cache before any failure, so cleanup is real.
     await _writeFile(fileSystem, '${request.cacheDirectory}/0.json', '[]');
     switch (mode) {
@@ -63,11 +75,7 @@ final class _FakeConverter implements TextConverter {
         await release.future;
         sawCancel = isCancelled();
       case _Mode.loop:
-        while (!isCancelled()) {
-          await Future<void>.delayed(const Duration(milliseconds: 5));
-        }
-        sawCancel = true;
-        cancelSeen.complete();
+        break; // returned above
     }
     for (var i = 1; i < chapters; i++) {
       await _writeFile(fileSystem, '${request.cacheDirectory}/$i.json', '[]');

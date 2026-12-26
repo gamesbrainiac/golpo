@@ -305,8 +305,12 @@ void main() {
         last as TransferFailed;
         expect(last.kind, TransferFailureKind.tooMuchData);
         expect(last.detail, contains('byte ${mib + 1}'));
+        // A chunk that crosses the limit is refused whole, so a read that
+        // arrives in one piece larger than the limit (the socket decides the
+        // chunk size, and under load it can) leaves nothing appended and no
+        // recorded length at all: that is within the limit, not a failure.
         expect(
-          rig.files.maxLength[rig.partFile('much.bin')],
+          rig.files.maxLength[rig.partFile('much.bin')] ?? 0,
           lessThanOrEqualTo(mib),
         );
         expect(File(rig.partFile('much.bin')).existsSync(), isFalse);
