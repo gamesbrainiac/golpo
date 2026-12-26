@@ -13,8 +13,10 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/add/install_source_controls.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
+import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -75,6 +77,7 @@ Future<List<ConsentDecision>> _pump(
   double textScale = 1,
   Size size = const Size(390, 844),
   bool dark = true,
+  bool showProgressSync = progressSyncAvailable,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -103,6 +106,7 @@ Future<List<ConsentDecision>> _pump(
                   useSafeArea: true,
                   builder: (_) => ConsentSheet(
                     request: request,
+                    showProgressSync: showProgressSync,
                     onAccept: () => accepted = true,
                   ),
                 );
@@ -143,6 +147,51 @@ const _slow = Timeout(Duration(minutes: 6));
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+  group('progress sync is not promised', () {
+    testWidgets('beside other capabilities the sheet leaves it out', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _request(capabilities: const ['search', 'progress-sync']),
+      );
+      await _scrollTo(tester, find.text('Search its catalogue'));
+      expect(find.text('Search its catalogue'), findsOneWidget);
+      expect(find.textContaining('save your listening progress'), findsNothing);
+      expect(find.text('No features available yet'), findsNothing);
+      // The domains it reaches stay listed.
+      await _scrollTo(tester, find.text('api.mockstore.test'));
+      expect(find.text('api.mockstore.test'), findsOneWidget);
+    });
+
+    testWidgets('as the only capability the sheet says no features yet', (
+      tester,
+    ) async {
+      await _pump(tester, _request(capabilities: const ['progress-sync']));
+      await _scrollTo(tester, find.text('No features available yet'));
+      expect(find.text('No features available yet'), findsOneWidget);
+      expect(find.text(noCapabilitiesLine), findsNothing);
+      expect(find.textContaining('save your listening progress'), findsNothing);
+      await _scrollTo(tester, find.text('api.mockstore.test'));
+      expect(find.text('api.mockstore.test'), findsOneWidget);
+    });
+
+    testWidgets('the line comes back when the app shows progress sync', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _request(capabilities: const ['search', 'progress-sync']),
+        showProgressSync: true,
+      );
+      const line =
+          'Progress sync: save your listening progress with its service';
+      await _scrollTo(tester, find.text(line));
+      expect(find.text(line), findsOneWidget);
+      expect(find.text('Search its catalogue'), findsOneWidget);
+    });
+  });
+
   group('what the sheet lists', () {
     testWidgets('capabilities, domains, sign-in domain and secure storage', (
       tester,

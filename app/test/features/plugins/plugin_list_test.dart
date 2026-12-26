@@ -9,6 +9,7 @@ import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart'
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/shell/destinations.dart';
@@ -154,6 +155,7 @@ Future<ListHost> _open(
   WidgetTester tester,
   void Function(ListHost host) setUp, {
   bool settle = true,
+  bool? progressSyncShown,
 }) async {
   final host = ListHost();
   addTearDown(host.changes.close);
@@ -161,7 +163,11 @@ Future<ListHost> _open(
   await pumpGolpoApp(
     tester,
     location: pluginsLocation,
-    overrides: [pluginHostPortProvider.overrideWithValue(host)],
+    overrides: [
+      pluginHostPortProvider.overrideWithValue(host),
+      if (progressSyncShown != null)
+        progressSyncShownProvider.overrideWithValue(progressSyncShown),
+    ],
     settle: settle,
   );
   return host;
@@ -359,6 +365,12 @@ void main() {
     testWidgets('capability chips show in a fixed order with their labels', (
       tester,
     ) async {
+      // Progress sync has no chip while the app does not show it (see
+      // progress_sync_visibility.dart); the other five keep their order.
+      final shown = [
+        for (final c in PluginCapability.values)
+          if (c != PluginCapability.progressSync) c,
+      ];
       await _open(tester, (h) {
         h.put(
           'a',
@@ -373,7 +385,7 @@ void main() {
         );
       });
       final labels = [
-        for (final c in PluginCapability.values)
+        for (final c in shown)
           (tester.getTopLeft(find.byKey(pluginChipKey('a', c))), c),
       ];
       final order =
@@ -384,17 +396,49 @@ void main() {
               ))
               .map((e) => e.$2)
               .toList();
-      expect(order, PluginCapability.values);
-      for (final text in [
-        'Search',
-        'Source',
-        'Account',
-        'Metadata',
-        'Progress sync',
-        'Texts',
-      ]) {
+      expect(order, shown);
+      for (final text in ['Search', 'Source', 'Account', 'Metadata', 'Texts']) {
         expect(_within('a', find.text(text)), findsOneWidget, reason: text);
       }
+      expect(_within('a', find.text('Progress sync')), findsNothing);
+    });
+
+    testWidgets(
+      'a plugin whose only capability is progress sync has no chips',
+      (tester) async {
+        await _open(
+          tester,
+          (h) => h.put('a', capabilities: {PluginCapability.progressSync}),
+        );
+        expect(_row('a'), findsOneWidget);
+        expect(
+          find.byKey(pluginChipKey('a', PluginCapability.progressSync)),
+          findsNothing,
+        );
+        expect(_within('a', find.text('Progress sync')), findsNothing);
+        expect(
+          find.textContaining('save your listening progress'),
+          findsNothing,
+        );
+      },
+    );
+
+    testWidgets('progress sync gets its chip once the app shows it', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        (h) => h.put(
+          'a',
+          capabilities: {
+            PluginCapability.search,
+            PluginCapability.progressSync,
+          },
+        ),
+        progressSyncShown: true,
+      );
+      expect(_within('a', find.text('Progress sync')), findsOneWidget);
+      expect(_within('a', find.text('Search')), findsOneWidget);
     });
 
     testWidgets('a plugin with no capabilities shows no chips', (tester) async {

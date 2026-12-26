@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -23,17 +25,21 @@ ValueKey<String> accessSignInDomainKey(String domain) =>
 /// it keeps tokens in secure storage. A plugin with no network access says
 /// so. Domains are shown exactly as the host validated them (ASCII or
 /// punycode) and never cut; a long list simply makes the page longer.
-class PluginAccessSection extends StatelessWidget {
+class PluginAccessSection extends ConsumerWidget {
   const PluginAccessSection({super.key, required this.plugin});
 
   final InstalledPluginView plugin;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final p = plugin;
-    final capabilities = orderedCapabilities(p.capabilities);
+    final progressSyncShown = ref.watch(progressSyncShownProvider);
+    final capabilities = [
+      for (final c in orderedCapabilities(p.capabilities))
+        if (isCapabilityShown(c, progressSyncShown: progressSyncShown)) c,
+    ];
     final muted = theme.textTheme.bodySmall?.copyWith(color: palette.muted);
 
     return DecoratedBox(
@@ -51,7 +57,9 @@ class PluginAccessSection extends StatelessWidget {
               _Line(
                 icon: Icons.info_outline,
                 child: Text(
-                  noCapabilitiesLine,
+                  p.capabilities.isEmpty
+                      ? noCapabilitiesLine
+                      : noFeaturesYetLine,
                   style: theme.textTheme.bodyMedium,
                 ),
               ),

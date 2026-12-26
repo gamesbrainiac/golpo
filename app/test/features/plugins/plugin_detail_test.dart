@@ -12,6 +12,7 @@ import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
 import 'package:golpo/features/plugins/detail/plugin_sign_out_dialog.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -259,6 +260,7 @@ Future<DetailHost> _open(
   PluginAccountLauncher? launcher,
   bool settle = true,
   String? location,
+  bool? progressSyncShown,
 }) async {
   final host = DetailHost();
   addTearDown(() async {
@@ -274,6 +276,8 @@ Future<DetailHost> _open(
       pluginHostPortProvider.overrideWithValue(host),
       pluginLogPortProvider.overrideWithValue(_EmptyLogPort()),
       pluginDetailNowProvider.overrideWithValue(() => _now),
+      if (progressSyncShown != null)
+        progressSyncShownProvider.overrideWithValue(progressSyncShown),
       pluginAccountLauncherProvider.overrideWithValue(launcher),
     ],
     settle: settle,
@@ -1097,7 +1101,7 @@ void main() {
       expect(tops, orderedEquals([...tops]..sort()), reason: 'in this order');
     });
 
-    testWidgets('every capability has its own line', (tester) async {
+    testWidgets('every shown capability has its own line', (tester) async {
       await _open(
         tester,
         (h) => h.put('a', capabilities: PluginCapability.values.toSet()),
@@ -1108,8 +1112,80 @@ void main() {
         findsOneWidget,
       );
       for (final c in PluginCapability.values) {
+        if (c == PluginCapability.progressSync) continue;
         expect(_text(capabilityAccessLine(c)), findsOneWidget, reason: c.name);
       }
+    });
+
+    testWidgets('progress sync is not promised beside other capabilities', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        (h) => h.put(
+          'a',
+          capabilities: {
+            PluginCapability.search,
+            PluginCapability.progressSync,
+          },
+          network: ['api.example.test'],
+        ),
+      );
+      await _scrollTo(tester, find.byKey(accessSectionKey));
+      expect(
+        _text(capabilityAccessLine(PluginCapability.search)),
+        findsOneWidget,
+      );
+      expect(
+        _text(capabilityAccessLine(PluginCapability.progressSync)),
+        findsNothing,
+      );
+      expect(find.textContaining('save your listening progress'), findsNothing);
+      // The domain it reaches stays visible.
+      expect(find.byKey(accessDomainKey('api.example.test')), findsOneWidget);
+    });
+
+    testWidgets('progress sync as the only capability leaves no empty group', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        (h) => h.put(
+          'a',
+          capabilities: {PluginCapability.progressSync},
+          network: ['api.example.test'],
+        ),
+      );
+      await _scrollTo(tester, find.byKey(accessSectionKey));
+      expect(_text(noFeaturesYetLine), findsOneWidget);
+      expect(_text(noCapabilitiesLine), findsNothing);
+      expect(find.textContaining('save your listening progress'), findsNothing);
+      expect(find.byKey(accessDomainKey('api.example.test')), findsOneWidget);
+    });
+
+    testWidgets('progress sync shows its line once the app shows it', (
+      tester,
+    ) async {
+      await _open(
+        tester,
+        (h) => h.put(
+          'a',
+          capabilities: {
+            PluginCapability.search,
+            PluginCapability.progressSync,
+          },
+        ),
+        progressSyncShown: true,
+      );
+      await _scrollTo(tester, find.byKey(accessSectionKey));
+      expect(
+        _text(capabilityAccessLine(PluginCapability.progressSync)),
+        findsOneWidget,
+      );
+      expect(
+        _text(capabilityAccessLine(PluginCapability.search)),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a plugin with no capabilities says so', (tester) async {

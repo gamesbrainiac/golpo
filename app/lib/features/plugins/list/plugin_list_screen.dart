@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/plugins/update/link_update_port.dart';
@@ -310,6 +311,7 @@ class _Loaded extends ConsumerWidget {
                   updateAvailable:
                       updates[p.pluginId]?.updateAvailable ?? false,
                   busy: busy.contains(p.pluginId),
+                  showProgressSync: ref.watch(progressSyncShownProvider),
                   onOpen: () =>
                       unawaited(context.push(pluginDetailLocation(p.pluginId))),
                   onToggle: (on) => unawaited(_toggle(context, ref, p, on)),

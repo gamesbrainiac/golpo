@@ -18,6 +18,7 @@ library;
 import 'package:golpo/features/plugins/add/consent_parts.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -67,7 +68,11 @@ class PermissionDiffSheet extends StatefulWidget {
     required this.onAccept,
     this.armDelay = consentArmDelay,
     this.closeAfter,
+    this.showProgressSync = progressSyncAvailable,
   });
+
+  /// Whether progress sync is listed (see `progress_sync_visibility`).
+  final bool showProgressSync;
 
   /// An update request ([ConsentRequest.update] is set).
   final ConsentRequest request;
@@ -119,11 +124,16 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
     Navigator.of(context).pop();
   }
 
+  /// Whether the sheet lists [c]; progress sync only while it is shown.
+  bool _shown(PluginCapability c) =>
+      isCapabilityShown(c, progressSyncShown: widget.showProgressSync);
+
   List<Widget> _added() {
     final d = _diff;
     return [
       for (final c in d.addedCapabilities)
-        ConsentLine('New: ${capabilityAccessLine(c)}', icon: Icons.add),
+        if (_shown(c))
+          ConsentLine('New: ${capabilityAccessLine(c)}', icon: Icons.add),
       for (final domain in d.addedNetworkDomains)
         ConsentLine(diffNewNetworkLine(domain), icon: Icons.add),
       for (final domain in d.addedSignInDomains)
@@ -137,7 +147,11 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
     final d = _diff;
     return [
       for (final c in d.removedCapabilities)
-        ConsentLine('Removed: ${capabilityAccessLine(c)}', icon: Icons.remove),
+        if (_shown(c))
+          ConsentLine(
+            'Removed: ${capabilityAccessLine(c)}',
+            icon: Icons.remove,
+          ),
       for (final domain in d.removedNetworkDomains)
         ConsentLine(diffRemovedNetworkLine(domain), icon: Icons.remove),
       for (final domain in d.removedSignInDomains)
@@ -153,7 +167,7 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
     final r = widget.request;
     return [
       for (final c in r.capabilities)
-        if (!d.addedCapabilities.contains(c))
+        if (!d.addedCapabilities.contains(c) && _shown(c))
           ConsentLine(capabilityAccessLine(c)),
       for (final domain in r.networkDomains)
         if (!d.addedNetworkDomains.contains(domain))

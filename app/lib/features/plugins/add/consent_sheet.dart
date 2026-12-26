@@ -16,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/add/consent_parts.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/update/permission_diff_sheet.dart';
 import 'package:golpo/shell/root_navigator.dart';
@@ -111,10 +112,14 @@ class ConsentSheetController {
     required this.navigatorKey,
     this.armDelay = consentArmDelay,
     this.timeout = installConsentTimeout,
+    this.showProgressSync = progressSyncAvailable,
   });
 
   final GlobalKey<NavigatorState>? Function() navigatorKey;
   final Duration armDelay;
+
+  /// Whether the sheets list progress sync (see `progress_sync_visibility`).
+  final bool showProgressSync;
 
   /// When the host gives up waiting; the sheet closes then as well.
   final Duration timeout;
@@ -139,12 +144,14 @@ class ConsentSheetController {
                 request: request,
                 armDelay: armDelay,
                 closeAfter: timeout,
+                showProgressSync: showProgressSync,
                 onAccept: () => accepted = true,
               )
             : ConsentSheet(
                 request: request,
                 armDelay: armDelay,
                 closeAfter: timeout,
+                showProgressSync: showProgressSync,
                 onAccept: () => accepted = true,
               ),
       );
@@ -159,6 +166,7 @@ class ConsentSheetController {
 final consentSheetControllerProvider = Provider<ConsentSheetController>(
   (ref) => ConsentSheetController(
     navigatorKey: () => ref.read(rootNavigatorKeyProvider),
+    showProgressSync: ref.read(progressSyncShownProvider),
   ),
 );
 
@@ -171,6 +179,7 @@ class ConsentSheet extends StatefulWidget {
     required this.onAccept,
     this.armDelay = consentArmDelay,
     this.closeAfter,
+    this.showProgressSync = progressSyncAvailable,
   });
 
   final ConsentRequest request;
@@ -179,6 +188,9 @@ class ConsentSheet extends StatefulWidget {
 
   /// Closes the sheet (declining) after this long, when set.
   final Duration? closeAfter;
+
+  /// Whether progress sync is listed (see `progress_sync_visibility`).
+  final bool showProgressSync;
 
   @override
   State<ConsentSheet> createState() => _ConsentSheetState();
@@ -189,6 +201,12 @@ class _ConsentSheetState extends State<ConsentSheet>
   bool _riskAccepted = false;
 
   ConsentRequest get _request => widget.request;
+
+  /// The declared capabilities the sheet lists, in the request's order.
+  List<PluginCapability> get shownCapabilities => [
+    for (final c in widget.request.capabilities)
+      if (isCapabilityShown(c, progressSyncShown: widget.showProgressSync)) c,
+  ];
 
   @override
   Duration get guardArmDelay => widget.armDelay;
@@ -288,8 +306,11 @@ class _ConsentSheetState extends State<ConsentSheet>
                     child: Text(request.description),
                   ),
                 heading(accessHeading),
-                if (request.capabilities.isEmpty) line(noCapabilitiesLine),
-                for (final capability in request.capabilities)
+                if (request.capabilities.isEmpty)
+                  line(noCapabilitiesLine)
+                else if (shownCapabilities.isEmpty)
+                  line(noFeaturesYetLine),
+                for (final capability in shownCapabilities)
                   line(capabilityAccessLine(capability)),
                 if (domains.isEmpty)
                   line(noNetworkAccessLine, icon: Icons.public_off)

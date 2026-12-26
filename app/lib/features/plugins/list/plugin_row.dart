@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/update/link_update_text.dart';
 import 'package:golpo/theme/golpo_palette.dart';
@@ -64,9 +65,13 @@ class PluginRow extends StatelessWidget {
     required this.onToggle,
     this.alert,
     this.updateAvailable = false,
+    this.showProgressSync = progressSyncAvailable,
   });
 
   final InstalledPluginView plugin;
+
+  /// Whether the progress sync chip is shown (see `progress_sync_visibility`).
+  final bool showProgressSync;
 
   /// A newer version was found for this link-installed plugin (task 6.14).
   final bool updateAvailable;
@@ -84,6 +89,10 @@ class PluginRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = plugin;
+    final shownCapabilities = [
+      for (final c in orderedCapabilities(p.capabilities))
+        if (isCapabilityShown(c, progressSyncShown: showProgressSync)) c,
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(
         vertical: GolpoSpacing.lg,
@@ -112,13 +121,13 @@ class PluginRow extends StatelessWidget {
                   onOpen: onOpen,
                   updateAvailable: updateAvailable,
                 ),
-                if (p.capabilities.isNotEmpty) ...[
+                if (shownCapabilities.isNotEmpty) ...[
                   const SizedBox(height: GolpoSpacing.md),
                   Wrap(
                     spacing: GolpoSpacing.sm,
                     runSpacing: GolpoSpacing.sm,
                     children: [
-                      for (final c in orderedCapabilities(p.capabilities))
+                      for (final c in shownCapabilities)
                         CapabilityChip(
                           key: pluginChipKey(p.pluginId, c),
                           capability: c,

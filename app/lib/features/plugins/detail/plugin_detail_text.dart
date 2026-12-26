@@ -106,6 +106,10 @@ const networkHeading = 'Connects to these websites';
 const secureStorageLine = 'Stores sign-in tokens securely on this device';
 const noCapabilitiesLine = 'This plugin does not declare any capabilities.';
 
+/// Under "What this plugin can access" for a plugin whose only declared
+/// capability is one the app does not show yet (progress sync).
+const noFeaturesYetLine = 'No features available yet';
+
 /// "Signs in at login.mockstore.test".
 String signInDomainLine(String domain) => 'Signs in at $domain';
 

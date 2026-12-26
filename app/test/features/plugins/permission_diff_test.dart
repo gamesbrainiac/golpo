@@ -4,6 +4,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
+import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/update/permission_diff_sheet.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -89,13 +90,17 @@ Future<List<ConsentDecision>> _pump(
   double textScale = 1,
   Size size = const Size(390, 844),
   bool dark = true,
+  bool showProgressSync = progressSyncAvailable,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final decisions = <ConsentDecision>[];
   final key = GlobalKey<NavigatorState>();
-  final controller = ConsentSheetController(navigatorKey: () => key);
+  final controller = ConsentSheetController(
+    navigatorKey: () => key,
+    showProgressSync: showProgressSync,
+  );
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: key,
@@ -129,6 +134,68 @@ bool _enabled(WidgetTester tester, Key key) =>
     tester.widget<ButtonStyleButton>(find.byKey(key)).onPressed != null;
 
 void main() {
+  group('progress sync on an update', () {
+    const line =
+        'New: Progress sync: save your listening progress with its service';
+
+    testWidgets('an update that only adds it asks for nothing new', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _update(
+          after: _manifest(
+            version: '1.1.0',
+            capabilities: const ['search', 'progress-sync'],
+          ),
+        ),
+      );
+      expect(find.byKey(diffSheetKey), findsOneWidget);
+      expect(find.text(line), findsNothing);
+      expect(find.textContaining('save your listening progress'), findsNothing);
+      expect(find.byKey(diffAddedKey), findsNothing);
+      expect(find.text(diffNothingNewLine), findsOneWidget);
+    });
+
+    testWidgets('beside other new access, only the other access is listed', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _update(
+          after: _manifest(
+            version: '1.1.0',
+            capabilities: const ['search', 'account', 'progress-sync'],
+          ),
+        ),
+      );
+      expect(
+        find.text(
+          'New: Sign in to your account and use credits with your confirmation',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('save your listening progress'), findsNothing);
+    });
+
+    testWidgets('the line comes back when the app shows progress sync', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _update(
+          after: _manifest(
+            version: '1.1.0',
+            capabilities: const ['search', 'progress-sync'],
+          ),
+        ),
+        showProgressSync: true,
+      );
+      expect(find.text(line), findsOneWidget);
+      expect(find.text(diffNothingNewLine), findsNothing);
+    });
+  });
+
   testWidgets('shows what is new, the title and the versions', (tester) async {
     await _pump(tester, _update());
     expect(find.byKey(diffSheetKey), findsOneWidget);
