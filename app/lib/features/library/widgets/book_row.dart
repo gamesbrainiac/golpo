@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/features/library/widgets/book_cover.dart';
+import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -29,20 +30,98 @@ final class BookFinished extends BookProgress {
   const BookFinished();
 }
 
-/// The height a [BookRow] or [FolderRow] needs at the text scale of [context]:
-/// its padding, the taller of the cover and the two lines of text, and the
-/// divider. A list of fixed-height cells (`AdaptiveColumnList`) gives its cells
-/// at least this.
-double libraryRowContentHeight(BuildContext context) {
+/// The height a [BookRow] or [FolderRow] needs at the text scale of [context]
+/// in a column [columnWidth] wide: its padding, the taller of the cover and
+/// the lines of text, and the divider. A list of fixed-height cells
+/// (`AdaptiveColumnList`) gives its cells at least this.
+///
+/// Where a title has so little room that the status goes under it
+/// ([bookRowStacksStatus]) the title may take two lines and the text is four
+/// lines, so every cell of that column is as high as four.
+double libraryRowContentHeight(BuildContext context, double columnWidth) {
   final text = Theme.of(context).textTheme;
+  final stacked = _titleRoomIsNarrow(
+    context,
+    columnWidth - libraryRowActionsWidth,
+    _statusMaxWidth,
+  );
   final lines =
       lineHeightOf(context, text.titleSmall) +
       libraryRowLineGap +
-      lineHeightOf(context, text.bodySmall);
+      lineHeightOf(context, text.bodySmall) +
+      (stacked
+          ? lineHeightOf(context, text.titleSmall) +
+                libraryRowLineGap +
+                lineHeightOf(context, text.bodySmall)
+          : 0);
   return 2 * GolpoSpacing.md +
       (lines > libraryRowCoverSize ? lines : libraryRowCoverSize) +
       1;
 }
+
+/// How many characters of a title a row must be able to show before the
+/// status moves under the title.
+const libraryRowMinTitleCharacters = 12;
+
+/// The width of the actions (the menu) beside a row in a column.
+const libraryRowActionsWidth = 48.0;
+
+/// The widest the trailing status of a row gets before it wraps.
+const _statusMaxWidth = 96.0;
+
+/// A reference title of [libraryRowMinTitleCharacters] ordinary characters.
+const _referenceTitle = 'abcdefghijkl';
+
+/// Whether a row [rowWidth] wide (without its actions) leaves less room for
+/// the title, beside a status [statusWidth] wide, than the reference title of
+/// twelve characters needs.
+bool _titleRoomIsNarrow(
+  BuildContext context,
+  double rowWidth,
+  double statusWidth,
+) {
+  // At the default text size the columns are as designed.
+  if (ShellLayout.textGrowthOf(MediaQuery.textScalerOf(context)) <= 1) {
+    return false;
+  }
+  final text = Theme.of(context).textTheme;
+  return _titleRoom(rowWidth, statusWidth) <
+      textWidthOf(context, _referenceTitle, text.titleSmall);
+}
+
+double _titleRoom(double rowWidth, double statusWidth) =>
+    rowWidth -
+    2 * GolpoSpacing.screenPadding -
+    libraryRowCoverSize -
+    2 * GolpoSpacing.xl -
+    statusWidth;
+
+/// Whether the status of a row moves under its title: the title is cut and
+/// would keep fewer than [libraryRowMinTitleCharacters] characters on its line
+/// beside the status, in a row [rowWidth] wide. The title then takes up to two
+/// lines.
+bool bookRowStacksStatus(
+  BuildContext context, {
+  required double rowWidth,
+  required String title,
+  required String status,
+}) {
+  final text = Theme.of(context).textTheme;
+  final statusWidth = textWidthOf(context, status, _statusStyle(text, null));
+  final room = _titleRoom(
+    rowWidth,
+    statusWidth > _statusMaxWidth ? _statusMaxWidth : statusWidth,
+  );
+  if (!_titleRoomIsNarrow(context, rowWidth, _statusMaxWidth)) return false;
+  final kept = charactersThatFit(context, title, text.titleSmall, room);
+  return kept <
+      (title.length < libraryRowMinTitleCharacters
+          ? title.length
+          : libraryRowMinTitleCharacters);
+}
+
+TextStyle? _statusStyle(TextTheme text, GolpoPalette? palette) => text.bodySmall
+    ?.copyWith(fontWeight: FontWeight.w600, color: palette?.textSecondary);
 
 /// The space between the title and the subtitle of a row.
 const libraryRowLineGap = 3.0;
@@ -126,48 +205,72 @@ class BookRow extends StatelessWidget {
                     horizontal: GolpoSpacing.screenPadding,
                     vertical: GolpoSpacing.md,
                   ),
-                  child: Row(
-                    children: [
-                      BookCover(title: title, imageBytes: imageBytes),
-                      const SizedBox(width: GolpoSpacing.xl),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.titleSmall,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final stacked = bookRowStacksStatus(
+                        context,
+                        rowWidth:
+                            constraints.maxWidth +
+                            2 * GolpoSpacing.screenPadding,
+                        title: title,
+                        status: status,
+                      );
+                      final statusText = Text(
+                        status,
+                        textWidthBasis: TextWidthBasis.longestLine,
+                        style: _statusStyle(theme.textTheme, palette),
+                      );
+                      return Row(
+                        children: [
+                          BookCover(title: title, imageBytes: imageBytes),
+                          const SizedBox(width: GolpoSpacing.xl),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  maxLines: stacked ? 2 : 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                // A title with no room for twelve characters
+                                // gives the status the line under it.
+                                if (stacked) ...[
+                                  const SizedBox(height: libraryRowLineGap),
+                                  FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: AlignmentDirectional.centerStart,
+                                    child: statusText,
+                                  ),
+                                ],
+                                if (subtitle.isNotEmpty) ...[
+                                  const SizedBox(height: libraryRowLineGap),
+                                  Text(
+                                    subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ],
+                              ],
                             ),
-                            if (subtitle.isNotEmpty) ...[
-                              const SizedBox(height: libraryRowLineGap),
-                              Text(
-                                subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: GolpoSpacing.xl),
-                      ConstrainedBox(
-                        // Wraps to two lines before it pushes the title (and
-                        // the drag handle beside the row) out of the row.
-                        constraints: const BoxConstraints(maxWidth: 96),
-                        child: Text(
-                          status,
-                          textWidthBasis: TextWidthBasis.longestLine,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: palette.textSecondary,
                           ),
-                        ),
-                      ),
-                    ],
+                          if (!stacked) ...[
+                            const SizedBox(width: GolpoSpacing.xl),
+                            ConstrainedBox(
+                              // Wraps to two lines before it pushes the title
+                              // (and the drag handle beside the row) out.
+                              constraints: const BoxConstraints(
+                                maxWidth: _statusMaxWidth,
+                              ),
+                              child: statusText,
+                            ),
+                          ],
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),

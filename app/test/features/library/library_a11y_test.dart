@@ -44,6 +44,11 @@ import '../../support/shell_harness.dart';
 import '../../theme/font_loader.dart';
 
 const _phone = Size(360, 640);
+
+/// The same width, tall enough for the whole list: at 200% a row of a 360 pt
+/// column takes up to four lines of text (LIB-322), so the five rows of the
+/// seed do not fit in 640 points and a lazy list builds only the first.
+const _tallPhone = Size(360, 1400);
 const _themes = [('dark', Brightness.dark), ('light', Brightness.light)];
 
 /// The three window shapes of the sweep, all at 200% text.
@@ -306,7 +311,7 @@ void main() {
       ) async {
         final handle = tester.ensureSemantics();
         await _seed();
-        await _pump(tester, brightness);
+        await _pump(tester, brightness, size: _tallPhone);
         await _audit(tester, 'list');
 
         String rowLabel(String title) =>
@@ -404,7 +409,7 @@ void main() {
       ) async {
         final handle = tester.ensureSemantics();
         await _seed();
-        await _pump(tester, brightness);
+        await _pump(tester, brightness, size: _tallPhone);
         await _openMenu(tester, 'Gone');
         // "Move down" and "Move to bottom" are dimmed on the last row.
         await _audit(
@@ -560,7 +565,7 @@ void main() {
       ) async {
         final handle = tester.ensureSemantics();
         await _seed();
-        await _pump(tester, brightness);
+        await _pump(tester, brightness, size: _tallPhone);
         await _openMenu(tester, 'Dune');
         await _tapMenu(tester, rowDeleteKey);
         expect(find.byKey(deleteConfirmationKey), findsOneWidget);

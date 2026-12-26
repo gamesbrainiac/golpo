@@ -64,6 +64,9 @@ class GolpoNavigationBar extends StatelessWidget {
   }
 }
 
+/// The most the bottom bar's labels scale with the system text size.
+const double _maxLabelScale = 1.3;
+
 class _Item extends StatelessWidget {
   const _Item({
     required this.destination,
@@ -128,11 +131,22 @@ class _Item extends StatelessWidget {
                     color: color,
                   ),
                   const SizedBox(height: 4),
-                  // Shrinks a long label at large text scales, never clips it.
+                  // Like Material's own navigation bar, the label grows to 1.3
+                  // times and no further: four items 90 points wide cannot
+                  // hold "Downloads" at Android's 2.0 without it touching
+                  // "Settings". A screen reader still says the full label.
+                  // A long label still shrinks to fit, it is never clipped.
                   Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(destination.label, style: label, maxLines: 1),
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: _maxLabelScale,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          destination.label,
+                          style: label,
+                          maxLines: 1,
+                        ),
+                      ),
                     ),
                   ),
                 ],

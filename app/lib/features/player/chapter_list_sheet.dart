@@ -7,6 +7,7 @@ import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/player_sheet.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,9 +69,14 @@ class _ChapterListSheetState extends ConsumerState<ChapterListSheet> {
     final engine = ref.watch(playbackEngineProvider).value;
     final chapters = state?.timeline?.chapters ?? const <PlayableChapter>[];
     final current = state?.chapterIndex;
-    final rowHeight = math.max(
+    // The two lines of text in a row are what sets its height: Android
+    // grows a 64 point row by far less than the 16 and 12 point text in it.
+    final rowHeight = fixedRowExtent(
+      context,
       chapterRowHeight,
-      MediaQuery.textScalerOf(context).scale(chapterRowHeight),
+      lineHeightOf(context, theme.textTheme.bodyLarge) +
+          lineHeightOf(context, theme.textTheme.bodySmall) +
+          2 * GolpoSpacing.md,
     );
     final maxHeight = playerSheetMaxHeight(context);
 
@@ -99,16 +105,20 @@ class _ChapterListSheetState extends ConsumerState<ChapterListSheet> {
           Flexible(
             child: chapters.isEmpty
                 ? const SizedBox.shrink()
-                : _list(
-                    chapters: chapters,
-                    current: current,
-                    palette: palette,
-                    rowHeight: rowHeight,
-                    viewport: math.min(
-                      maxHeight - 2 * rowHeight,
-                      rowHeight * chapters.length,
+                // The list is as high as the sheet leaves it, which is known
+                // here and not before the title is laid out.
+                : LayoutBuilder(
+                    builder: (context, constraints) => _list(
+                      chapters: chapters,
+                      current: current,
+                      palette: palette,
+                      rowHeight: rowHeight,
+                      viewport: math.min(
+                        constraints.maxHeight,
+                        rowHeight * chapters.length,
+                      ),
+                      engine: engine,
                     ),
-                    engine: engine,
                   ),
           ),
         ],
