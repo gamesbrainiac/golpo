@@ -248,6 +248,15 @@ class _ReaderViewState extends State<ReaderView> {
   /// built), instead of the block's top at the top of the view.
   ({double fraction, double anchor})? _landPlace;
 
+  /// Counts the landings; the corrections after layout belong to one of them,
+  /// and those of a landing that another replaced stop. Two of them in one
+  /// frame would both correct the same layout and land beside the place.
+  int _landingRun = 0;
+
+  /// Whether the newest landing is not corrected yet: the rows measured now
+  /// may still be those of the layout before it.
+  bool _landingOpen = false;
+
   /// Counts the times the user took the text over, so an automatic scroll
   /// can tell it was interrupted.
   int _userEpoch = 0;
@@ -436,7 +445,7 @@ class _ReaderViewState extends State<ReaderView> {
       }
     }
     setState(() {});
-    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLanding());
+    _correctAfterLayout();
   }
 
   /// How many times the landing is corrected once the rows have been laid out
@@ -447,8 +456,14 @@ class _ReaderViewState extends State<ReaderView> {
   /// estimate) only costs one more pass.
   static const _landingPasses = 4;
 
-  void _afterLanding([int pass = 1]) {
-    if (!mounted) return;
+  void _correctAfterLayout() {
+    final run = ++_landingRun;
+    _landingOpen = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLanding(run, 1));
+  }
+
+  void _afterLanding(int run, int pass) {
+    if (!mounted || run != _landingRun) return;
     final landedAt = _intraChar;
     var jumped = false;
     if (_scroll.hasClients) {
@@ -470,17 +485,18 @@ class _ReaderViewState extends State<ReaderView> {
     if (jumped && pass < _landingPasses) {
       // The rows move on the next layout only: measure again then.
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _afterLanding(pass + 1),
+        (_) => _afterLanding(run, pass + 1),
       );
       return;
     }
+    _landingOpen = false;
     _intraChar = 0;
     _landPlace = null;
     // After a jump the rows move on the next layout only: read the top line
     // then, so the line start remembered is the one the next turn will see.
     if (jumped) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _rememberAnchor(landedAt);
+        if (mounted && run == _landingRun) _rememberAnchor(landedAt);
       });
     } else {
       _rememberAnchor(landedAt);
@@ -542,7 +558,7 @@ class _ReaderViewState extends State<ReaderView> {
       if (position is ScrollPositionWithSingleContext) position.goIdle();
       position.correctPixels(0);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _afterLanding());
+    _correctAfterLayout();
   }
 
   // -------------------------------------------------------------- residency
@@ -820,7 +836,9 @@ class _ReaderViewState extends State<ReaderView> {
     if (count == 0) return ReaderPlacement.unavailable;
     final b = block.clamp(0, count - 1);
     final g = _starts[c] + b;
-    final offset = _scroll.hasClients
+    // While a landing is not laid out yet, the rows are not where they will
+    // be: land on the place instead of scrolling from the old layout.
+    final offset = _scroll.hasClients && !_landingOpen
         ? _placeOffset(g, fraction, anchor)
         : null;
     if (offset != null) {
