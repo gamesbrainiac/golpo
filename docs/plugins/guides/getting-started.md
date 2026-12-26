@@ -9,7 +9,7 @@ This tutorial takes you from an empty folder to a signed search [plugin](glossar
 
 Run the commands in order in one terminal. The sample store's answers come from `fixtures/`, never from the network. The store at `books.example.org` does not exist.
 
-You need Node.js 22.13 or newer. Until the SDK is on npm you also need git and the [Golpo repository](https://github.com/gamesbrainiac/golpo), to build the SDK package. Step 10 needs more: it installs the plugin in the app.
+You need Node.js 22.13 or newer. Step 10 needs more: it builds the app from the [Golpo repository](https://github.com/gamesbrainiac/golpo) and installs the plugin in it.
 
 ## How to read the output
 
@@ -17,25 +17,14 @@ The block under a command is what the command prints. `<work>` stands for the fo
 
 ## 1. Install the SDK
 
-The SDK is the npm package `@golpoaudio/plugin-sdk`.
+The SDK is the npm package `@golpoaudio/plugin-sdk`. It has a command line tool, `golpo-plugin`. A project gets the tool from the SDK, which it lists as a dependency. Before a project exists, `npx` downloads the SDK and runs the tool. This creates the project in step 2, so there is nothing to install yet. Go to an empty folder.
 
-**The package is not on npm yet.** Until the first release, `npm install --save-dev @golpoaudio/plugin-sdk` fails. Build the package file from the repository instead:
-
-```sh
-git clone https://github.com/gamesbrainiac/golpo.git
-cd golpo/packages/plugin_sdk
-npm ci
-npm pack
-```
-
-`npm pack` writes `golpoaudio-plugin-sdk-0.1.0.tgz`. Copy that file to an empty folder and go there. The commands below expect the file in the folder where you run them.
-
-The SDK has a command line tool, `golpo-plugin`. A project gets it from the SDK, which it lists as a dependency. Before a project exists, run the tool from the package file. This creates the project in step 2.
+To use an SDK you built yourself, run `npm ci` and `npm pack` in `packages/plugin_sdk/` of the [Golpo repository](https://github.com/gamesbrainiac/golpo). Then write the path of the `.tgz` file in place of `@golpoaudio/plugin-sdk` in the commands below.
 
 ## 2. Create the project
 
 ```sh run
-npx --yes --package ./golpoaudio-plugin-sdk-0.1.0.tgz golpo-plugin init books --id org.example.books --name "Example Books"
+npx --yes --package @golpoaudio/plugin-sdk golpo-plugin init books --id org.example.books --name "Example Books"
 ```
 
 ```text output
@@ -60,18 +49,18 @@ Next, in that directory:
   npm run test       # runs the conformance suite offline
 ```
 
-`--id` is the plugin's id and `--name` is its display name. The two `SKILL.md` files are the same skill for an AI agent that helps you write the plugin, one folder for each agent tool. The project holds no path of your machine. It names the SDK as a dependency, so you can move it or share it. Go into the folder and install the SDK from the package file:
+`--id` is the plugin's id and `--name` is its display name. The two `SKILL.md` files are the same skill for an AI agent that helps you write the plugin, one folder for each agent tool. The project holds no path of your machine. It names the SDK as a dependency, so you can move it or share it. Go into the folder and install the SDK:
 
 ```sh run
 cd books
-npm install --save-dev ../golpoaudio-plugin-sdk-0.1.0.tgz
+npm install --save-dev @golpoaudio/plugin-sdk
 ```
 
 ```text output
 added {{count}} packages in {{time}}
 ```
 
-Because the SDK comes from a file, npm records the path of that file in `package.json`. Until the first release, edit that path if you move the file. Now `golpo-plugin` is in the project:
+Now `golpo-plugin` is in the project:
 
 ```sh run
 npx golpo-plugin --version
@@ -232,7 +221,7 @@ There is no public release of the app yet. You build the open edition from the r
 
 The app checks the hash, the signature and the manifest rules again. Then it asks the user to confirm the permissions your manifest declares. Golpo did not sign the package, so the app shows the plugin as unverified. The confirmation names the risk, and the user must tick "I understand the risk" before the plugin installs. This is correct for a plugin you sign yourself.
 
-The open edition does not build for iOS yet, so you cannot install your plugin there.
+The open edition cannot be installed on an iPhone yet, so you cannot install your plugin there.
 
 **Development only.** The repository also has a mock store and a development build of the app, `make build-android-dev`. They exist to test a plugin with sign-in and [credits](glossary.md#credit) on an emulator. You do not need them for this tutorial. The development build accepts a test certificate and a private address that the normal app refuses, so never give it to a listener. `tools/mock-store/README.md` in the repository explains both.
 
