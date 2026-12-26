@@ -421,8 +421,10 @@ function listFiles(dir, skipDirs = ['node_modules', '.git', 'build', 'dist', '.d
   for (const name of readdirSync(dir)) {
     if (skipDirs.includes(name)) continue;
     const p = join(dir, name);
+    // Local git worktrees (git-ignored, never on a CI checkout) are other copies of this repository.
+    if (p.endsWith(join('.claude', 'worktrees'))) continue;
     const st = statSync(p);
-    if (st.isDirectory()) out.push(...listFiles(p, skipDirs));
+    if (st.isDirectory()) for (const file of listFiles(p, skipDirs)) out.push(file);
     else out.push(p);
   }
   return out;
