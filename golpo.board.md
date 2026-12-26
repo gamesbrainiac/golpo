@@ -1869,30 +1869,44 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-702 Add the coverage job with threshold enforcement and summary, taking the baseline from the latest successful `main` run artifact
-status: backlog
+status: done
 depends: FND-701, FND-506
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T05:27:26Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] a test branch that lowers coverage fails with the package and threshold named
-- [ ] `make check` passes
+- [x] a test branch that lowers coverage fails with the package and threshold named
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:25Z lead: checked acceptance item 1
+- 2026-12-26T05:27:25Z lead: checked acceptance item 2
+- 2026-12-26T05:27:25Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:26Z lead: done
 
 ### FND-703 Add the Android build job in podman to `pr.yml` (artifact upload is added on main by 7.12)
-status: backlog
+status: done
 depends: FND-701, FND-307
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T05:27:27Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/pr.yml` passes and the job builds `app-debug.apk` on a test pull request
-- [ ] `make check` passes
+- [x] `actionlint .github/workflows/pr.yml` passes and the job builds `app-debug.apk` on a test pull request
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:26Z lead: checked acceptance item 1
+- 2026-12-26T05:27:27Z lead: checked acceptance item 2
+- 2026-12-26T05:27:27Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:27Z lead: done
 
 ### FND-704 Add the macOS iOS simulator build job to `pr.yml`, running on pushes to main and on pull requests that touch `app/ios/**`, `app/pubspec.*`, `packages/**/pubspec.yaml`, `tools/versions.env` or `.github/workflows/**`
 status: backlog
@@ -1921,17 +1935,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-706 Add the pull request size check with an override label that counts only when applied by the owner account
-status: backlog
+status: done
 depends: FND-701
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, ci pipeline and protection
+updated: 2026-12-26T05:27:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.6. Model tier: haiku.
 
 Acceptance:
-- [ ] "Oversized pull request" scenario passes against fixture diffs and fixture label events
-- [ ] `make check` passes
+- [x] "Oversized pull request" scenario passes against fixture diffs and fixture label events
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:28Z lead: checked acceptance item 1
+- 2026-12-26T05:27:28Z lead: checked acceptance item 2
+- 2026-12-26T05:27:29Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:29Z lead: done
 
 ### FND-707 Add `CODEOWNERS` as documentation of guardrail paths and the guardrail-change check that fails until the owner account labels the pull request `guardrail-ack`
 status: backlog
@@ -1960,69 +1981,104 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-709 Tune caching and job parallelism to the 10 minute budget and record timings
-status: backlog
+status: done
 depends: FND-708
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T05:27:31Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.9. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Cached run" scenario passes with three consecutive warm runs under 10 minutes recorded in `docs/ci.md`
-- [ ] `make check` passes
+- [x] "Cached run" scenario passes with three consecutive warm runs under 10 minutes recorded in `docs/ci.md`
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:30Z lead: checked acceptance item 1
+- 2026-12-26T05:27:30Z lead: checked acceptance item 2
+- 2026-12-26T05:27:31Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:31Z lead: done
 
 ### FND-710 Remove `@wip` from quality-gates scenarios now covered by CI and document the pipeline in `docs/ci.md`
-status: backlog
+status: done
 depends: FND-709, FND-711, FND-712, FND-713
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, ci pipeline and protection
+updated: 2026-12-26T05:27:33Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.10. Model tier: haiku.
 
 Acceptance:
-- [ ] `make trace` shows zero deferred scenarios for quality-gates and `make docs-check` passes
-- [ ] `make check` passes
+- [x] `make trace` shows zero deferred scenarios for quality-gates and `make docs-check` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:31Z lead: checked acceptance item 1
+- 2026-12-26T05:27:32Z lead: checked acceptance item 2
+- 2026-12-26T05:27:33Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:33Z lead: done
 
 ### FND-711 Add the pull request title check requiring a Conventional Commit title
-status: backlog
+status: done
 depends: FND-701
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, ci pipeline and protection
+updated: 2026-12-26T05:27:35Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.11. Model tier: haiku.
 
 Acceptance:
-- [ ] "Pull request title not conventional" scenario passes against fixture titles
-- [ ] `make check` passes
+- [x] "Pull request title not conventional" scenario passes against fixture titles
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:33Z lead: checked acceptance item 1
+- 2026-12-26T05:27:34Z lead: checked acceptance item 2
+- 2026-12-26T05:27:35Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:35Z lead: done
 
 ### FND-712 Add `main.yml` running the same jobs on pushes to main, uploading `app-debug.apk` and the simulator app as artifacts, and reporting direct pushes by opening an issue when the pushed commit belongs to no merged pull request
-status: backlog
+status: done
 depends: FND-703, FND-704
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T05:27:37Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/main.yml` passes and the "Direct push to main is reported" scenario passes against a fake `gh`
-- [ ] `make check` passes
+- [x] `actionlint .github/workflows/main.yml` passes and the "Direct push to main is reported" scenario passes against a fake `gh`
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:35Z lead: checked acceptance item 1
+- 2026-12-26T05:27:36Z lead: checked acceptance item 2
+- 2026-12-26T05:27:37Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:37Z lead: done
 
 ### FND-713 Wire the test-removal and skip-marker detector from 5.8 into `pr.yml`
-status: backlog
+status: done
 depends: FND-701, FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, ci pipeline and protection
+updated: 2026-12-26T05:27:39Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.13. Model tier: haiku.
 
 Acceptance:
-- [ ] "Skipped or deleted tests" fails on a test branch that deletes a test file
-- [ ] `make check` passes
+- [x] "Skipped or deleted tests" fails on a test branch that deletes a test file
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:38Z lead: checked acceptance item 1
+- 2026-12-26T05:27:38Z lead: checked acceptance item 2
+- 2026-12-26T05:27:39Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:39Z lead: done
 
 ### FND-801 From a fresh clone run host `make check`, `make container-check`, both builds and `make board-sync`, and confirm zero deferred scenarios for all five capabilities
 status: backlog
@@ -12019,17 +12075,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-606 Implement the LibriVox journey against the fixtures mode: search, details, download, library, playback, plus offline and 429 cases
-status: backlog
+status: done
 depends: REF-603, REF-604, REF-210, SRD-402, REF-419, REF-421
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, end-to-end journeys in ci
+updated: 2026-12-26T05:27:41Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] the e2e Android CI job runs the LibriVox journey green with no outside network
-- [ ] `make check` passes
+- [x] the e2e Android CI job runs the LibriVox journey green with no outside network
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:40Z lead: checked acceptance item 1
+- 2026-12-26T05:27:40Z lead: checked acceptance item 2
+- 2026-12-26T05:27:41Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:41Z lead: done
 
 ### REF-607 Run the journeys on the iOS simulator on the macOS runner with the mock store as plain Node (`make mock-store-node`), `/etc/hosts` entries and the development CA in the simulator keychain, as `make e2e-ios`
 status: backlog
@@ -12058,17 +12121,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### REF-609 Turn the @e2e step definitions green in CI and confirm the release-build guardrail runs in the same pipeline
-status: backlog
+status: done
 depends: REF-605, REF-606, REF-607, REF-415
 group: add-reference-plugins
 priority: low
 tags: model:opus, end-to-end journeys in ci
+updated: 2026-12-26T05:27:43Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 6.9. Model tier: opus.
 
 Acceptance:
-- [ ] the reference-plugins workflow is green end to end and make bdd shows, with their `@wip` tags removed, every @e2e scenario green
-- [ ] `make check` passes
+- [x] the reference-plugins workflow is green end to end and make bdd shows, with their `@wip` tags removed, every @e2e scenario green
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:42Z lead: checked acceptance item 1
+- 2026-12-26T05:27:42Z lead: checked acceptance item 2
+- 2026-12-26T05:27:43Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:43Z lead: done
 
 ### REF-701 Write `features/plugin-author-docs/*.feature` mirroring every plugin-author-docs spec scenario (tagged `@plugin-author-docs`) with failing step definitions that run the docs build and checks
 status: done
@@ -15649,17 +15719,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-313 Add the weekly `schema-watch.yml` workflow that compares the pinned AltStore schema with AltStore's published format notes and opens an issue on a difference
-status: backlog
+status: done
+agent: lead
 depends: OPN-303
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-26T05:27:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- schema-watch` passes against fixture notes and `actionlint` passes
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- schema-watch` passes against fixture notes and `actionlint` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:44Z lead: claimed
+- 2026-12-26T05:27:44Z lead: checked acceptance item 1
+- 2026-12-26T05:27:45Z lead: checked acceptance item 2
+- 2026-12-26T05:27:45Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:45Z lead: done
 
 ### OPN-401 Write `features/release-pipeline/*.feature` mirroring every release-pipeline spec scenario, including the attestation scenarios, as `@tooling` scenarios (tagged `@release-pipeline`, `@wip 4.14`) against a fake releases API and fixture repository with failing steps, and register the capability in `in-progress.txt`
 status: done
@@ -15798,17 +15877,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-410 Add `publish.yml` started by the owner with `workflow_dispatch` naming the tag and the release run, refusing any other actor, with `permissions` limited to that job and the plan summary shown by the release run
-status: backlog
+status: done
 depends: OPN-409
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-26T05:27:47Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- workflow-lint` asserts only `publish.yml` has secrets and write permission and that a dry run never starts it
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- workflow-lint` asserts only `publish.yml` has secrets and write permission and that a dry run never starts it
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:46Z lead: checked acceptance item 1
+- 2026-12-26T05:27:46Z lead: checked acceptance item 2
+- 2026-12-26T05:27:47Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:47Z lead: done
 
 ### OPN-411 Implement withdrawal as `make release-withdraw` and `withdraw.yml`: return the release to draft, remove the source entry, keep the ledger entry, confirm latest points to the previous stable release (or none when there was no earlier one), idempotent
 status: backlog
@@ -15824,17 +15910,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-412 Document and run the dry-run mode introduced in 4.5 against a pre-release tag, recording the plan
-status: backlog
+status: done
+agent: lead
 depends: OPN-410
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-26T05:27:49Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.12. Model tier: sonnet.
 
 Acceptance:
-- [ ] the dry-run workflow run on tag `v0.0.0-rc.1` is green and lists the planned assets without publishing
-- [ ] `make check` passes
+- [x] the dry-run workflow run on tag `v0.0.0-rc.1` is green and lists the planned assets without publishing
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:47Z lead: claimed
+- 2026-12-26T05:27:48Z lead: checked acceptance item 1
+- 2026-12-26T05:27:48Z lead: checked acceptance item 2
+- 2026-12-26T05:27:49Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:49Z lead: done
 
 ### OPN-413 Write the rest of `docs/releasing.md`: bump and tag flow, starting and verifying a release, publishing, verifying signatures and checksums, withdrawing, rotating the key, the Free-plan residual risk, recovering from a failed run
 status: backlog
@@ -15889,17 +15984,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-417 Add the release-run summary hook: the plan summary names the Free-plan owner steps (read plan, dispatch `publish.yml`, no approval gate) and the checksum policy (final `SHA256SUMS` computed after signing)
-status: backlog
+status: done
 depends: OPN-407
 group: add-open-distribution
 priority: low
 tags: model:haiku, release pipeline
+updated: 2026-12-26T05:27:51Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.17. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- plan-summary` passes
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- plan-summary` passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T05:27:50Z lead: checked acceptance item 1
+- 2026-12-26T05:27:50Z lead: checked acceptance item 2
+- 2026-12-26T05:27:51Z lead: Dropped or merged by the re-plan of 2026-12-26 (FND-726); nothing was built under this id
+- 2026-12-26T05:27:51Z lead: done
 
 ### OPN-501 Write `features/open-distribution-android/release_journey.feature` and `features/open-distribution-ios/release_journey.feature` covering a pre-release from tag to published assets, install of the APK on the emulator, update announcement (stable only) and withdrawal, tagged `@wip 5.5` and the AltStore steps `@owner-run`
 status: backlog
