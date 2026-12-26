@@ -6285,12 +6285,12 @@ Log:
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
 status: doing
 agent: plg-215
-lease: 2026-12-26T14:22:48Z
+lease: 2026-12-26T14:42:46Z
 depends: PLG-212
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
-updated: 2026-12-26T13:37:48Z
+updated: 2026-12-26T13:57:46Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
@@ -6311,6 +6311,7 @@ Log:
 - 2026-12-26T13:15:07Z plg-215: heartbeat
 - 2026-12-26T13:17:48Z plg-215: heartbeat
 - 2026-12-26T13:37:48Z plg-215: heartbeat
+- 2026-12-26T13:57:46Z plg-215: heartbeat
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
 status: done
@@ -14038,12 +14039,12 @@ Log:
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
 status: doing
 agent: txt-221
-lease: 2026-12-26T14:37:02Z
+lease: 2026-12-26T14:42:47Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T13:52:02Z
+updated: 2026-12-26T13:57:47Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
@@ -14062,6 +14063,7 @@ Log:
 - 2026-12-26T13:17:49Z txt-221: heartbeat
 - 2026-12-26T13:37:49Z txt-221: heartbeat
 - 2026-12-26T13:52:02Z txt-221: heartbeat
+- 2026-12-26T13:57:47Z txt-221: heartbeat
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -15256,12 +15258,12 @@ Log:
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
 status: doing
 agent: opn-105
-lease: 2026-12-26T14:38:37Z
+lease: 2026-12-26T14:42:45Z
 depends: OPN-102, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T13:53:37Z
+updated: 2026-12-26T13:57:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.5. Model tier: sonnet.
 
@@ -15271,6 +15273,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T13:53:37Z opn-105: claimed
+- 2026-12-26T13:57:45Z opn-105: heartbeat
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: backlog
@@ -15630,12 +15633,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T14:26:47Z
+lease: 2026-12-26T14:42:45Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T13:41:47Z
+updated: 2026-12-26T13:57:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15646,6 +15649,8 @@ Acceptance:
 Log:
 - 2026-12-26T13:39:53Z opn-205: claimed
 - 2026-12-26T13:41:47Z opn-205: claimed
+- 2026-12-26T13:53:53Z opn-205: heartbeat
+- 2026-12-26T13:57:45Z opn-205: heartbeat
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -18496,10 +18501,10 @@ Log:
 ### SRD-346 Android: a download of many files goes on after the app is swiped away; one foreground service for the queue (task 3.46)
 status: doing
 agent: srd-346
-lease: 2026-12-26T14:22:44Z
+lease: 2026-12-26T14:42:44Z
 group: add-search-and-downloads
 priority: urgent
-updated: 2026-12-26T13:37:44Z
+updated: 2026-12-26T13:59:40Z
 
 Log:
 - 2026-12-26T12:24:51Z lead: added by lead
@@ -18511,6 +18516,8 @@ Log:
 - 2026-12-26T13:08:11Z srd-346: heartbeat
 - 2026-12-26T13:17:45Z srd-346: heartbeat
 - 2026-12-26T13:37:44Z srd-346: heartbeat
+- 2026-12-26T13:57:44Z srd-346: heartbeat
+- 2026-12-26T13:59:40Z srd-346: Final gate green (5 PASS) on 1a7c4190 (feature 5054345a, fix 3b7fdde2, with SRD-345 as 6747fa5a). Lead's tablet swipe and kill -9 runs pass. D13/checklist additions from the kill run left to the lead.
 
 ### PLG-124 SDK package reader refuses bytes after the deflate stream, as the app does (task 1.24)
 status: done
@@ -18550,14 +18557,15 @@ Log:
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: doing
 agent: srd-347
-lease: 2026-12-26T14:22:47Z
+lease: 2026-12-26T14:42:46Z
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-26T13:37:47Z
+updated: 2026-12-26T13:57:46Z
 
 Log:
 - 2026-12-26T13:31:31Z lead: added by lead
 - 2026-12-26T13:31:31Z srd-347: claimed
 - 2026-12-26T13:33:18Z srd-347: heartbeat
 - 2026-12-26T13:37:47Z srd-347: heartbeat
+- 2026-12-26T13:57:46Z srd-347: heartbeat
 
