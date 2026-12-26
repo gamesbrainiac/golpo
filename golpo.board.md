@@ -18001,3 +18001,11 @@ updated: 2026-12-26T04:47:18Z
 Log:
 - 2026-12-26T04:47:18Z lead: added by lead
 
+### FND-728 The open-source licences page lists native code too, QuickJS first
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T04:54:07Z
+
+Log:
+- 2026-12-26T04:54:07Z lead: added by lead
+
