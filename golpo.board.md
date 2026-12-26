@@ -685,6 +685,8 @@ agents:
   ref-737: { model: sonnet, role: builder }
   fnd-507: { model: sonnet, role: builder }
   fnd-720: { model: haiku, role: builder }
+  ref-738: { model: opus, role: builder }
+  lib-316: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1596,12 +1598,12 @@ Acceptance:
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
 status: doing
 agent: fnd-507
-lease: 2026-12-26T01:20:45Z
+lease: 2026-12-26T02:21:29Z
 depends: FND-501
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
-updated: 2026-12-26T00:35:45Z
+updated: 2026-12-26T01:36:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.7. Model tier: sonnet.
 
@@ -1611,6 +1613,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T00:35:45Z fnd-507: claimed
+- 2026-12-26T01:36:16Z fnd-507: heartbeat
+- 2026-12-26T01:36:29Z fnd-507: heartbeat
 
 ### FND-508 Add the test-removal and skip-marker detector
 status: done
@@ -3252,17 +3256,24 @@ Log:
 - 2026-12-19T19:54:16Z lib-315: done
 
 ### LIB-316 Run an accessibility sweep over the Library tab (44pt targets, labels, 200% text scale, landscape) and fix findings
-status: backlog
+status: doing
+agent: lib-316
+lease: 2026-12-26T02:17:10Z
 depends: LIB-313, LIB-314, LIB-315, LIB-319
 group: add-library
 priority: low
 tags: model:sonnet, library organization
+updated: 2026-12-26T01:32:10Z
 
 OpenSpec: `openspec/changes/add-library/tasks.md` task 3.16. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make check` a11y test target passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T01:31:38Z lib-316: claimed
+- 2026-12-26T01:32:10Z lib-316: heartbeat
 
 ### LIB-317 Write `features/library-organization/*.feature` for the requirements from "Search the library" to "Landscape layouts" (tagged @library-organization, each scenario also `@wip <id of the implementing task>`) with failing step definitions
 status: done
@@ -16802,18 +16813,19 @@ Log:
 - 2026-12-23T18:07:15Z fnd-312: done
 
 ### FND-716 Apply owner decisions to plan text: no emulator in CI, no hosted attestations; model haiku
-status: doing
+status: done
 agent: fnd-716
-lease: 2026-12-26T02:02:50Z
 depends: FND-715
 group: bootstrap-foundation
-updated: 2026-12-26T01:17:50Z
+updated: 2026-12-26T01:37:30Z
 
 Log:
 - 2026-12-23T17:28:42Z lead: added by lead
 - 2026-12-26T00:17:23Z fnd-716: claimed
 - 2026-12-26T00:24:16Z fnd-716: heartbeat
 - 2026-12-26T01:17:50Z fnd-716: heartbeat
+- 2026-12-26T01:37:30Z fnd-716: gate green (5 PASS); commit 6025c049
+- 2026-12-26T01:37:30Z fnd-716: done
 
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
 status: done
