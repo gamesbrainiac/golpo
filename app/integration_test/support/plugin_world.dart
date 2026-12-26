@@ -18,6 +18,7 @@ import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
 import 'package:golpo/platform/plugin_trust/first_party_keys_loader.dart';
 import 'package:golpo/platform/plugin_trust/revocation_list_loader.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
+import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
@@ -105,4 +106,16 @@ Future<void> until(
     );
     await tester.pump(const Duration(milliseconds: 50));
   }
+}
+
+/// Taps the tab [name] once it takes taps: on iOS a page or dialog that is
+/// still closing swallows them, and the tap would be lost.
+Future<void> tapTab(WidgetTester tester, String name) async {
+  final tab = find.byKey(navItemKey(name));
+  await until(
+    tester,
+    'the tab "$name" can be tapped',
+    () => tab.hitTestable().evaluate().isNotEmpty,
+  );
+  await tester.tap(tab);
 }

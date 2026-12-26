@@ -60,7 +60,6 @@ import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/features/updates/update_providers.dart'
     show updateReleasesRepoProvider;
 import 'package:golpo/platform/storage_root.dart';
-import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
@@ -393,23 +392,11 @@ void main() {
         if (r.path == '/v1/search') r,
     ];
 
-    /// Taps a tab once it takes taps: on iOS a page or dialog that is still
-    /// closing swallows them, and the tap would be lost.
-    Future<void> tapTab(String name) async {
-      final tab = find.byKey(navItemKey(name));
-      await until(
-        tester,
-        'the tab "$name" can be tapped',
-        () => tab.hitTestable().evaluate().isNotEmpty,
-      );
-      await tester.tap(tab);
-    }
-
     /// Types [text] in Search; true when the plugin's result is shown, false
     /// when the search ended without one. (No word of a real title, or the
     /// app's Gutenberg plugin finds it in its catalogue.)
     Future<bool> search(String text) async {
-      await tapTab('Search');
+      await tapTab(tester, 'Search');
       await shown('the Search tab', find.byKey(searchFieldKey));
       // The tap opens the keyboard again: `enterText` alone does nothing in a
       // field that had it before and lost it.
@@ -432,12 +419,12 @@ void main() {
     }
 
     Future<void> backToSettings() async {
-      await tapTab('Settings');
+      await tapTab(tester, 'Settings');
       await rest();
     }
 
     // ---- install from a file
-    await tester.tap(find.byKey(navItemKey('Settings')));
+    await tapTab(tester, 'Settings');
     await rest();
     await scrollTo(pluginsRowKey, find.byType(SettingsScreen));
     await tapKey(pluginsRowKey);
