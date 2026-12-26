@@ -11,12 +11,12 @@ You do not need to be a developer. The few commands in it are optional checks.
 
 ## 1. What the open edition is
 
-Golpo comes in two editions. They are the same app with different rules:
+Golpo comes in two editions. They are built from the same code. What differs is where you get them and how they live on your phone:
 
 | | Store edition | Open edition |
 |---|---|---|
 | Where it comes from | An app store | A file you download and install yourself |
-| Plugins | The built-in ones only | The built-in ones, plus plugins you add from a file or a link |
+| App on your phone | Its own app, with its own library | Its own app, with its own library, next to the store edition if you have it |
 | App name on your phone | Golpo | Golpo Open |
 | Updates | Through the store | Through the app's own update check, or an updater app you choose |
 
