@@ -17760,3 +17760,19 @@ updated: 2026-12-25T18:33:39Z
 Log:
 - 2026-12-25T18:33:39Z lead: added by lead
 
+### FND-719 Make the two load-sensitive golpo_core tests that turned unrelated gates red deterministic
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T00:42:32Z
+
+Log:
+- 2026-12-26T00:42:32Z lead: added by lead
+
+### FND-720 make trace and make bdd fail on a scenario without a layer tag
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T00:42:33Z
+
+Log:
+- 2026-12-26T00:42:33Z lead: added by lead
+
