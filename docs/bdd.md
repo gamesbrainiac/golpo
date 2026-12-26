@@ -13,8 +13,9 @@ Both are part of `make check`. This page describes how they work today. The auth
 
 ## The three layers
 
-A feature file carries exactly one layer tag on its `Feature:` line (a tag line above `Feature:` applies to every scenario in the file). The tag says
-which suite executes it.
+Every scenario needs a layer tag, and `make trace` and `make bdd` fail on a scenario that has none. Put the tag on its `Feature:` line (a tag line above
+`Feature:` applies to every scenario in the file) or on the scenario itself. `@owner-run` and `@wip` scenarios need one too. The tag says which suite executes
+it (for a deferred scenario, which suite will run it once it is real).
 
 | Layer tag | What it tests | Where the steps live | Runner |
 | --- | --- | --- | --- |
@@ -90,7 +91,7 @@ them in `shouldSkip` (`packages/golpo_bdd/lib/src/runner.dart`); the two must be
 
 | Tag | Where | Effect |
 | --- | --- | --- |
-| `@domain`, `@widget`, `@tooling` | `Feature:` line | Layer: picks the suite that runs the scenarios (see above). |
+| `@domain`, `@widget`, `@tooling` | `Feature:` line or scenario | Layer: picks the suite that runs the scenarios (see above). Required on every scenario, inherited from the Feature or not; a scenario with none is an error. |
 | `@wip @ABC-123` | scenario or feature | Deferred. The scenario is not executed and is listed under its task id. The task id is the one that will implement it. `@wip` alone is an error. `@wip ABC-123` (without the second `@`) is read the same way by the trace parser, but write `@wip @ABC-123`: plain Gherkin cannot carry a bare argument. `@wip` wins over the other deferral tags. |
 | `@host` | scenario or feature | Runs on the host. When `GOLPO_IN_CONTAINER=1` (set inside the dev container) it is skipped and reported as `host-skipped`. Use it for scenarios that need podman, macOS or a toolchain the container does not have. |
 | `@owner-run` | scenario or feature | Never executed by `make bdd` or CI; listed as `owner-run`. Use it for scenarios that need a real device or a person. |
@@ -194,7 +195,7 @@ scenario that is meant to have no spec counterpart carries `@extra`. A feature f
 | --- | --- | --- |
 | `Missing feature scenarios:` with `<capability>: <name>`, `requirement`, `spec: <path>:<line>` and `expected under: features/<capability>/` | 1 | A spec scenario has no feature scenario. Add it, usually first as `@wip @ABC-123`, with the exact name of the spec heading, in a file under the folder shown. If the spec was renamed, rename the feature scenario to match. |
 | `Duplicate scenario names (error):` (kind `spec` or `feature`) | 1 | Two scenarios of one capability normalise to the same name. Rename one (a spec name goes through the spec). |
-| `@wip without a task id (error):` | 1 | Write `@wip @ABC-123` using the task id that will implement the scenario. |
+| `Feature tag errors (error; ...):` with `<file>:<line>: <scenario> (<message>)`; `make bdd` prints `Tag errors:` with `<file>:<line>: <scenario>: <message>` | 1 | Either message is about one scenario. `no layer tag: add @domain, @widget or @tooling to the scenario or its Feature`: add the layer the scenario runs in, on the scenario or on its Feature line (`@owner-run` is no exemption). `@wip needs a task id`: write `@wip @ABC-123` using the task id that will implement the scenario. |
 | `@wip in an archived capability (error, remove the tag or finish the work):` | 1 | A capability with an archived spec is finished work and cannot carry deferred scenarios. Make the scenario real or remove it. |
 | `Warnings:` `orphan feature scenario ...` | 0 | Rename the scenario to its spec name, add the scenario to the spec, or tag it `@extra`. |
 | `Warnings:` `feature directory matches no capability: ...` | 0 | Rename the folder to the capability name. |
@@ -202,7 +203,7 @@ scenario that is meant to have no spec counterpart carries `@extra`. A feature f
 | `trace: tools/trace/in-progress.txt:<n>: expected "<change>:<capability>", got "..."` | 2 | A malformed line in `in-progress.txt`. |
 | `trace: tools/trace/in-progress.txt:<n>: spec file openspec/changes/<change>/specs/<capability>/spec.md does not exist` | 2 | A listed capability has no spec file: fix the line. |
 
-The last line of a run is `OK: ...` or `FAIL: ...` with the totals (enforced, not yet enforced, covered, deferred, owner-run, host-only, missing, orphans, duplicates, wip errors). `--json` prints the
+The last line of a run is `OK: ...` or `FAIL: ...` with the totals (enforced, not yet enforced, covered, deferred, owner-run, host-only, missing, orphans, duplicates, tag errors). `--json` prints the
 whole report as JSON.
 
 A usage error is exit 2, for example:

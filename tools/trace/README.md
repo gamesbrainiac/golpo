@@ -23,7 +23,7 @@ or features are errors.
 Options: `--root <dir>` (default: ancestor holding `golpo.board.md`, else cwd),
 `--json`.
 
-Exit codes: 0 covered; 1 missing scenarios, duplicates, `@wip` without a task id or `@wip` in an archived capability; 2 usage or
+Exit codes: 0 covered; 1 missing scenarios, duplicates, a feature tag error (`@wip` without a task id, or a scenario with no layer tag; the rule is in `tools/bdd/tags.mjs`) or `@wip` in an archived capability; 2 usage or
 configuration error (bad option, malformed `in-progress.txt`, listed spec
 missing).
 

@@ -23,6 +23,25 @@ export function fromStrings(strings) {
   return names.filter((n) => n !== id).map((name) => ({ name, value: name === 'wip' ? id : null }));
 }
 
+// Layer tags: the suite that executes a scenario. A layer tag on the scenario or on its
+// Feature line counts (both are in the tags a parser hands over). Every scenario needs one,
+// @owner-run ones included. Two layer tags on one scenario are not an error (not checked).
+export const LAYER_TAGS = ['domain', 'widget', 'tooling'];
+
+/** The layer error for a scenario's tags ([{name, value}]), or null when one is present. */
+export function layerError(tags) {
+  if (tags.some((t) => LAYER_TAGS.includes(t.name))) return null;
+  return `no layer tag: add @domain, @widget or @tooling to the scenario or its Feature`;
+}
+
+/**
+ * Every tag error of a scenario's tags, as messages (empty when the tags are valid). The
+ * feature-file tag rules live here and nowhere else: make trace and make bdd both call it.
+ */
+export function featureTagErrors(tags) {
+  return [classify(tags).error, layerError(tags)].filter(Boolean);
+}
+
 /** True when the environment says tests run inside the container. */
 export function inContainer(env = process.env) {
   return env.GOLPO_IN_CONTAINER === '1';

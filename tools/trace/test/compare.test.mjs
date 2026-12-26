@@ -2,7 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compare } from '../compare.mjs';
 
-const sc = (name, extra = {}) => ({ name, line: 1, requirement: 'R', section: 'ADDED Requirements', tags: [], ...extra });
+// Scenarios carry a layer tag by default: the tag rules fail a scenario without one.
+const LAYER = { name: 'domain', value: null };
+const sc = (name, extra = {}) => ({ name, line: 1, requirement: 'R', section: 'ADDED Requirements', tags: [LAYER], ...extra });
 const spec = (capability, names, change = null) => ({ capability, change, path: `${capability}.md`, scenarios: names.map((n) => sc(n)) });
 const feat = (capability, scenarios) => ({ path: `features/${capability}/a.feature`, capability, scenarios });
 
@@ -38,7 +40,7 @@ test('removed scenarios are ignored', () => {
 test('orphans warn, @extra exempt, unknown dirs warn, exit ok', () => {
   const r = compare({
     specs: [spec('a', ['One'])],
-    features: [feat('a', [sc('One'), sc('Stray'), sc('Bonus', { tags: [{ name: 'extra', value: null }] })]), feat('zzz', [sc('X')])],
+    features: [feat('a', [sc('One'), sc('Stray'), sc('Bonus', { tags: [LAYER, { name: 'extra', value: null }] })]), feat('zzz', [sc('X')])],
   });
   assert.equal(r.ok, true);
   assert.deepEqual(r.orphans.map((o) => o.name), ['Stray']);
@@ -57,7 +59,7 @@ test('duplicates are errors', () => {
 test('@wip counts as covered and is listed as deferred', () => {
   const r = compare({
     specs: [spec('a', ['One'], 'chg')],
-    features: [feat('a', [sc('One', { tags: [{ name: 'wip', value: 'FND-207' }] })])],
+    features: [feat('a', [sc('One', { tags: [LAYER, { name: 'wip', value: 'FND-207' }] })])],
     inProgress: [{ change: 'chg', capability: 'a' }],
   });
   assert.equal(r.ok, true);
@@ -68,16 +70,17 @@ test('@wip counts as covered and is listed as deferred', () => {
 test('@wip without a task id fails and names the scenario', () => {
   const r = compare({
     specs: [spec('a', ['One'])],
-    features: [feat('a', [sc('One', { tags: [{ name: 'wip', value: null }], line: 7 })])],
+    features: [feat('a', [sc('One', { tags: [LAYER, { name: 'wip', value: null }], line: 7 })])],
   });
   assert.equal(r.ok, false);
-  assert.equal(r.wipErrors.length, 1);
-  assert.equal(r.wipErrors[0].line, 7);
-  assert.equal(r.wipErrors[0].path, 'features/a/a.feature');
+  assert.equal(r.tagErrors.length, 1);
+  assert.equal(r.tagErrors[0].line, 7);
+  assert.equal(r.tagErrors[0].path, 'features/a/a.feature');
+  assert.match(r.tagErrors[0].message, /task id/);
 });
 
 test('@wip in an archived capability fails; in an in-progress one it is fine', () => {
-  const wip = [{ name: 'wip', value: 'FND-9' }];
+  const wip = [LAYER, { name: 'wip', value: 'FND-9' }];
   const archived = compare({ specs: [spec('a', ['One'])], features: [feat('a', [sc('One', { tags: wip })])] });
   assert.equal(archived.ok, false);
   assert.deepEqual(archived.archivedWip.map((x) => x.name), ['One']);
@@ -93,9 +96,26 @@ test('@wip in an archived capability fails; in an in-progress one it is fine', (
 test('@host and @owner-run count as covered and are listed', () => {
   const r = compare({
     specs: [spec('a', ['One', 'Two'])],
-    features: [feat('a', [sc('One', { tags: [{ name: 'host', value: null }] }), sc('Two', { tags: [{ name: 'owner-run', value: null }] })])],
+    features: [feat('a', [sc('One', { tags: [LAYER, { name: 'host', value: null }] }), sc('Two', { tags: [LAYER, { name: 'owner-run', value: null }] })])],
   });
   assert.equal(r.ok, true);
   assert.equal(r.totals.covered, 2);
   assert.deepEqual([r.totals.hostOnly, r.totals.ownerRun], [1, 1]);
+});
+
+test('a scenario with no layer tag fails, owner-run ones included, and names the line', () => {
+  const r = compare({
+    specs: [spec('a', ['One', 'Two'])],
+    features: [feat('a', [sc('One', { tags: [], line: 4 }), sc('Two', { tags: [{ name: 'owner-run', value: null }], line: 9 })])],
+  });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.tagErrors.map((e) => [e.name, e.line]), [['One', 4], ['Two', 9]]);
+  assert.match(r.tagErrors[0].message, /no layer tag/);
+});
+
+test('a layer tag on the scenario satisfies the rule for every layer', () => {
+  for (const layer of ['domain', 'widget', 'tooling']) {
+    const r = compare({ specs: [spec('a', ['One'])], features: [feat('a', [sc('One', { tags: [{ name: layer, value: null }] })])] });
+    assert.equal(r.ok, true, layer);
+  }
 });

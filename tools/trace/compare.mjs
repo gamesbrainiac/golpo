@@ -1,6 +1,6 @@
 import { normaliseName } from './normalise.mjs';
 import { isRemoved } from './parse-spec.mjs';
-import { classify } from '../bdd/tags.mjs';
+import { classify, featureTagErrors } from '../bdd/tags.mjs';
 
 /**
  * Pure traceability comparison.
@@ -22,7 +22,7 @@ export function compare({ specs, features, inProgress = [] }) {
 
   const report = {
     capabilities: [], missing: [], duplicates: [], orphans: [], deferred: [],
-    notEnforced: [], unknownFeatureDirs: [], wipErrors: [], archivedWip: [], ownerRun: [], hostOnly: [], ok: true,
+    notEnforced: [], unknownFeatureDirs: [], tagErrors: [], archivedWip: [], ownerRun: [], hostOnly: [], ok: true,
   };
 
   // Tag rules (tools/bdd/tags.mjs) apply to every feature scenario, enforced or not.
@@ -31,8 +31,8 @@ export function compare({ specs, features, inProgress = [] }) {
     for (const sc of f.scenarios) {
       const c = classify(sc.tags);
       const at = { capability: f.capability, name: sc.name, path: f.path, line: sc.line };
-      if (c.error) report.wipErrors.push({ ...at, message: c.error });
-      else if (c.kind === 'deferred' && archivedCaps.has(f.capability)) report.archivedWip.push({ ...at, taskId: c.taskId });
+      for (const message of featureTagErrors(sc.tags)) report.tagErrors.push({ ...at, message });
+      if (c.kind === 'deferred' && !c.error && archivedCaps.has(f.capability)) report.archivedWip.push({ ...at, taskId: c.taskId });
       else if (c.kind === 'owner-run') report.ownerRun.push(at);
       if (sc.tags.some((t) => t.name === 'host')) report.hostOnly.push(at);
     }
@@ -114,10 +114,10 @@ export function compare({ specs, features, inProgress = [] }) {
     specScenarios: sum('specScenarios'), covered: sum('covered'), deferred: sum('deferred'),
     missing: sum('missing'), orphans: sum('orphans'), duplicates: report.duplicates.length,
     ownerRun: report.ownerRun.length, hostOnly: report.hostOnly.length,
-    wipErrors: report.wipErrors.length, archivedWip: report.archivedWip.length,
+    tagErrors: report.tagErrors.length, archivedWip: report.archivedWip.length,
   };
   report.ok = report.totals.missing === 0 && report.totals.duplicates === 0 &&
-    report.totals.wipErrors === 0 && report.totals.archivedWip === 0;
+    report.totals.tagErrors === 0 && report.totals.archivedWip === 0;
   return report;
 }
 

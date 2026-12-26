@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, fromStrings, inContainer } from '../tags.mjs';
+import { classify, featureTagErrors, fromStrings, inContainer, layerError } from '../tags.mjs';
 
 const tags = (...s) => fromStrings(s);
 
@@ -43,4 +43,15 @@ test('inContainer reads GOLPO_IN_CONTAINER=1 only', () => {
   assert.equal(inContainer({ GOLPO_IN_CONTAINER: '1' }), true);
   assert.equal(inContainer({ GOLPO_IN_CONTAINER: '0' }), false);
   assert.equal(inContainer({}), false);
+});
+
+test('a scenario needs one of the layer tags, on itself or inherited from its Feature', () => {
+  for (const layer of ['domain', 'widget', 'tooling']) {
+    assert.deepEqual(featureTagErrors(tags(`@${layer}`)), [], layer);
+  }
+  assert.match(layerError(tags('@host')), /no layer tag/);
+  assert.match(featureTagErrors(tags('@owner-run'))[0], /no layer tag/); // @owner-run is no exemption
+  assert.deepEqual(featureTagErrors(tags('@owner-run', '@domain')), []);
+  assert.deepEqual(featureTagErrors(tags('@wip'))[0], '@wip needs a task id, e.g. "@wip @FND-208"');
+  assert.equal(featureTagErrors(tags('@wip')).length, 2); // a bad @wip and no layer are reported separately
 });

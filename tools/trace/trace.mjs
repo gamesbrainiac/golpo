@@ -8,8 +8,8 @@
 //
 // Exit codes:
 //   0  every enforced capability is covered (warnings and deferred do not matter)
-//   1  missing feature scenarios, duplicate scenario names, @wip without a task id,
-//      or @wip in an archived capability
+//   1  missing feature scenarios, duplicate scenario names, a feature tag error
+//      (@wip without a task id, or a scenario with no layer tag), or @wip in an archived capability
 //   2  usage or configuration error (bad option, malformed in-progress.txt,
 //      listed spec file missing)
 import { existsSync, readFileSync } from 'node:fs';
@@ -83,9 +83,9 @@ function render(r) {
     out.push('', 'Duplicate scenario names (error):');
     for (const d of r.duplicates) out.push(`  ${d.capability}: ${d.name} (${d.kind}) ${d.path}:${d.line}`);
   }
-  if (r.wipErrors.length) {
-    out.push('', '@wip without a task id (error):');
-    for (const e of r.wipErrors) out.push(`  ${e.path}:${e.line}: ${e.name} (${e.message})`);
+  if (r.tagErrors.length) {
+    out.push('', 'Feature tag errors (error; @wip needs a task id, every scenario needs a layer tag):');
+    for (const e of r.tagErrors) out.push(`  ${e.path}:${e.line}: ${e.name} (${e.message})`);
   }
   if (r.archivedWip.length) {
     out.push('', '@wip in an archived capability (error, remove the tag or finish the work):');
@@ -115,7 +115,7 @@ function render(r) {
   const t = r.totals;
   out.push('', `${r.ok ? 'OK' : 'FAIL'}: ${t.enforcedCapabilities} enforced, ${t.notEnforcedCapabilities} not yet enforced; ` +
     `${t.covered}/${t.specScenarios} covered, ${t.deferred} deferred, ${t.ownerRun} owner-run, ${t.hostOnly} host-only, ${t.missing} missing, ` +
-    `${t.orphans} orphans, ${t.duplicates} duplicates, ${t.wipErrors + t.archivedWip} wip errors`);
+    `${t.orphans} orphans, ${t.duplicates} duplicates, ${t.tagErrors + t.archivedWip} tag errors`);
   return out.join('\n');
 }
 

@@ -23,7 +23,7 @@
 // (@host while GOLPO_IN_CONTAINER=1). None of them is executed.
 //
 // Exit status: 1 when any scenario is failed, pending, undefined or ambiguous, a
-// suite could not run, or a feature carries @wip without a task id.
+// suite could not run, or a feature has a tag error (@wip without a task id, or no layer tag).
 //
 // Environment overrides (used by the tooling tests, not needed day to day):
 //   GOLPO_BDD_ROOT            directory whose features/ is read and whose
@@ -38,7 +38,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { classify, fromStrings, inContainer } from './tags.mjs';
+import { classify, featureTagErrors, fromStrings, inContainer } from './tags.mjs';
 import { findFeatureFiles, readFeatureFile } from '../trace/parse-feature.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -116,14 +116,13 @@ function stepsByLine(path) {
   return steps;
 }
 
-/** Fails fast on tag mistakes in any feature file: `@wip` needs a task id. */
+/** Fails fast on tag mistakes in any feature file (tools/bdd/tags.mjs: `@wip` needs a task id, a layer tag is needed). */
 function tagErrors() {
   const errors = [];
   for (const file of findFeatureFiles(ROOT)) {
     const feature = readFeatureFile(file);
     for (const sc of feature.scenarios) {
-      const c = classify(sc.tags);
-      if (c.error) errors.push(`${relative(ROOT, file)}:${sc.line}: ${sc.name}: ${c.error}`);
+      for (const message of featureTagErrors(sc.tags)) errors.push(`${relative(ROOT, file)}:${sc.line}: ${sc.name}: ${message}`);
     }
   }
   return errors;
