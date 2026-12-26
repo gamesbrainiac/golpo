@@ -276,6 +276,14 @@ else
   status=1
 fi
 
+# Release assets of the open edition (OPN-206): asset names, SHA256SUMS made and checked, release notes with the fingerprint.
+if node --test "$REPO_ROOT/tools/release/test/assets.test.mjs"; then
+  echo "release assets (node --test): PASS"
+else
+  echo "release assets (node --test): FAIL"
+  status=1
+fi
+
 # AltStore source schema pin and validator (OPN-303): in-process unit tests.
 if node --test "$REPO_ROOT/tools/release/test/schema-pin.test.mjs" "$REPO_ROOT/tools/release/test/schema-validate.test.mjs"; then
   echo "AltStore source schema pin and validator (node --test): PASS"

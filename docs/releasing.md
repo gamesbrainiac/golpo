@@ -34,8 +34,8 @@ never uses `--split-per-abi`, which would give each ABI a different version code
 key (`app/android/app/build.gradle.kts`), which every developer machine has. The folder is git-ignored, the file names
 start with `PLACEHOLDER-DEBUG-SIGNED-` so they can never match a release asset name, and `README-NOT-PUBLISHABLE.txt`
 beside them says the same with the SHA-256 of each file. The command never creates, asks for or stores a release key.
-**Planned, not built:** the real signing by the owner (task 2.5), asset names, `SHA256SUMS` and release notes (task 2.6),
-the key custody runbook (task 2.7).
+**Planned, not built:** the real signing by the owner (task 2.5) and the key custody runbook (task 2.7). Asset names, `SHA256SUMS` and the
+release notes are built (next section), against signed APKs that do not exist yet.
 
 A run empties `build/release/android-open/` first. A refusal, a failed build or a failed check leaves it empty, so an
 older APK can never pass for the result of a failed run.
@@ -97,6 +97,27 @@ fails when any of these is gone or renamed:
   manifest `meta-data`) and `MainActivity`;
 - every platform channel name of the Kotlin sources (`me.nafiulis.golpo/<name>`);
 - the native libraries above, per ABI (QuickJS and SQLite are loaded by Dart FFI, not by Java, so R8 does not touch them).
+
+## Asset names, SHA256SUMS and release notes (task 2.6)
+
+`tools/release/assets.mjs` (no dependency; run by the owner on the Mac, nothing here publishes):
+
+```sh no-check
+node tools/release/assets.mjs sums  --dir <folder of the four signed APKs> --version 1.4.0   # writes <folder>/SHA256SUMS
+node tools/release/assets.mjs check --dir <folder> --version 1.4.0                           # the folder against its SHA256SUMS
+node tools/release/assets.mjs notes --version 1.4.0 [--changes <text file, one change per line>] [--out notes.md]
+```
+
+- The four names are `golpo-open-<version>-universal.apk`, `-arm64-v8a.apk`, `-armeabi-v7a.apk` and `-x86_64.apk`
+  (`assetName`, `apkNames`; `stageAssets` copies four signed files to them).
+- `sums` refuses a folder with a missing APK, an unexpected file, a `PLACEHOLDER-DEBUG-SIGNED-` file or
+  `README-NOT-PUBLISHABLE.txt`, and unless the release-mode APK check (certificate of
+  `tools/release/signing-fingerprint.txt`) says publishable. `SHA256SUMS` lists the four APKs, the IPA, `provenance.json`
+  and `golpo-release.pub` when present, never itself or a `.sig`. It is read by `shasum -a 256 -c` and `sha256sum -c`.
+- `check` refuses a missing, extra, renamed or changed file, an APK left out of the list, a malformed line and a placeholder.
+- `notes` writes plain-English notes (what is new, or "Maintenance release"; which file to take; how to check it; the
+  fingerprint in the `AB:CD:...` form; the guide link). It refuses while the fingerprint file is missing, empty or malformed,
+  and a change line holding a ticket number or only a commit hash.
 
 ## Looking at a placeholder build on a device
 
