@@ -19,8 +19,10 @@
 // left out, so what the listener plays in another app goes on.
 //
 // "busy core" is a plain isolate that only counts, with no plugin and none of
-// the app's code in it. It is not judged: it tells how much of a difference is
-// the price of one busy processor core on this device.
+// the app's code in it: one busy processor core costs frames on a tablet,
+// whoever keeps it busy, and a plugin may do that until its limit ends it.
+// The frames of the runaways that compute are held against it; what they lose
+// beyond that is lost by work of the app. `judgeRunaways` has the rules.
 //
 // Two checks at the end show that the measuring works on THIS device: the UI
 // isolate is blocked on purpose, then the player's playback thread. If either
@@ -388,7 +390,17 @@ void main() {
       if (i > 2 && gained < .01) break;
     }
 
+    Future<Smoothness> busyCore(String name) async {
+      final spinning = await Isolate.spawn(_countForEver, null);
+      try {
+        return await control(name);
+      } finally {
+        spinning.kill(priority: Isolate.immediate);
+      }
+    }
+
     final before = await control('control before');
+    final busyBefore = await busyCore('busy core before');
     final measured = <String, Smoothness>{
       for (final kind in Runaway.values) kind.name: await runaway(kind),
     };
@@ -405,10 +417,8 @@ void main() {
         }, killed: true),
       ),
     );
+    final busyAfter = await busyCore('busy core after');
     final after = await control('control after');
-    final spinning = await Isolate.spawn(_countForEver, null);
-    final busyCore = await control('busy core');
-    spinning.kill(priority: Isolate.immediate);
     await picture('scrolling');
 
     // ---- can this device's figures be believed?
@@ -466,10 +476,15 @@ void main() {
     await picture('paused');
 
     // ---- the verdict, over everything at once
-    final worstControl = before.worse(after);
     final worse = [
-      for (final MapEntry(:key, :value) in measured.entries)
-        for (final p in value.problemsAgainst(worstControl)) '$key: $p',
+      ...notComparable('the idle scene', (before, after)),
+      ...notComparable('the busy core', (busyBefore, busyAfter)),
+      ...judgeRunaways(
+        measured,
+        waiting: {Runaway.hostCalls.name},
+        controls: (before, after),
+        busyCores: (busyBefore, busyAfter),
+      ),
     ];
     final problems = [
       ...meter.stops,
@@ -479,17 +494,10 @@ void main() {
           (silent.audioLoss < const Duration(milliseconds: 500) ||
               silent.underruns == 0))
         'the measuring did not see the blocked player: $silent',
-      if (_onDevice &&
-          (before.missedShare - after.missedShare).abs() > missedShareAllowance)
-        'the two controls differ too much to compare with: $before; $after',
       if (_onDevice) ...worse,
     ];
     debugPrint(
       'ISOLATION sound ${probe.seesGaps ? 'measured' : 'NOT measured here'}',
-    );
-    debugPrint(
-      'ISOLATION a busy core alone (not judged): '
-      '${busyCore.problemsAgainst(worstControl)}',
     );
     if (!_onDevice) debugPrint('ISOLATION not judged on the host: $worse');
     debugPrint(

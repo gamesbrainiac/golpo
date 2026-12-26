@@ -16,6 +16,7 @@
 //
 // Every figure is judged against a CONTROL, the same scene without a runaway
 // plugin ([problemsAgainst]): in a debug build no absolute figure means much.
+// [judgeRunaways] says which control each runaway is held against.
 library;
 
 import 'dart:math';
@@ -134,6 +135,46 @@ final class Smoothness {
     longestInterval: _later(longestInterval, other.longestInterval),
   );
 
+  /// The smoother figure of two for the frames, the sound of this one.
+  Smoothness _smootherFrames(Smoothness other) => _withFrames(
+    min(missedShare, other.missedShare),
+    p90 < other.p90 ? p90 : other.p90,
+    longestInterval < other.longestInterval
+        ? longestInterval
+        : other.longestInterval,
+  );
+
+  /// This one's sound, and for the frames the worse figure of the two.
+  Smoothness _roughenedBy(Smoothness other) => _withFrames(
+    max(missedShare, other.missedShare),
+    _later(p90, other.p90),
+    _later(longestInterval, other.longestInterval),
+  );
+
+  Smoothness _withFrames(double missed, Duration p90, Duration longest) =>
+      Smoothness(
+        audioLoss: audioLoss,
+        underruns: underruns,
+        alwaysPlaying: alwaysPlaying,
+        frames: frames,
+        missedShare: missed,
+        p90: p90,
+        longestInterval: longest,
+      );
+
+  /// What no comparison excuses; empty when nothing is.
+  List<String> get problemsAnyway => [
+    if (missedShare > missedShareLimit)
+      'dropped frames: ${_percent(missedShare)}, '
+          'never more than ${_percent(missedShareLimit)}',
+    if (p90 > frameLimit)
+      'slow frames: 90th percentile ${_ms(p90)}, '
+          'never more than ${_ms(frameLimit)}',
+    if (longestInterval > stallAllowance)
+      'frozen screen: ${_ms(longestInterval)} without a picture, '
+          'never more than ${_ms(stallAllowance)}',
+  ];
+
   /// What is worse here than in [control] by more than the allowance; empty
   /// when nothing is.
   List<String> problemsAgainst(Smoothness control) => [
@@ -176,6 +217,51 @@ const stallAllowance = Duration(milliseconds: 250);
 
 /// Five frames in a hundred.
 const missedShareAllowance = .05;
+
+/// Half the pictures the display could show. The worst phase without a fault
+/// measured on the tablet lost 37.9 %, the one with a fault 96.3 %.
+const missedShareLimit = .5;
+
+/// Two frames at 60 Hz. The worst phase without a fault had 14.6 ms, the one
+/// with a fault 58.9 ms.
+const frameLimit = Duration(microseconds: 33400);
+
+/// What is wrong with [runaways] (by name).
+///
+/// A plugin may keep one processor core busy until its limit ends it, and on
+/// a phone or tablet that alone costs frames, whoever does it. So the frames
+/// of a runaway are held against [busyCores], a plain counting isolate
+/// without any plugin: what is lost beyond that is lost by work of the app.
+/// The smoother of the two counts, so that heat cannot favour the plugin.
+/// The runaways named in [waiting] mostly wait for the host: their frames are
+/// held against the idle [controls], and so is the sound of every runaway.
+/// [Smoothness.problemsAnyway] holds for all of them.
+List<String> judgeRunaways(
+  Map<String, Smoothness> runaways, {
+  required Set<String> waiting,
+  required (Smoothness, Smoothness) controls,
+  required (Smoothness, Smoothness) busyCores,
+}) {
+  final idle = controls.$1.worse(controls.$2);
+  final busy = idle._roughenedBy(busyCores.$1._smootherFrames(busyCores.$2));
+  return [
+    for (final MapEntry(:key, :value) in runaways.entries)
+      for (final p in {
+        ...value.problemsAgainst(waiting.contains(key) ? idle : busy),
+        ...value.problemsAnyway,
+      })
+        '$key: $p',
+  ];
+}
+
+/// Why a run cannot be judged: two measurements of the same scene, one before
+/// and one after the runaways, that differ too much. Empty when it can.
+List<String> notComparable(String scene, (Smoothness, Smoothness) measured) => [
+  if ((measured.$1.missedShare - measured.$2.missedShare).abs() >
+      missedShareAllowance)
+    'not comparable: $scene dropped ${_percent(measured.$1.missedShare)} '
+        'before and ${_percent(measured.$2.missedShare)} after',
+];
 
 /// The usual time between two frames of [frames], for `Smoothness.of`.
 Duration usualInterval(List<FrameSample> frames) {

@@ -90,20 +90,34 @@ hand with [downloads-device-checklist.md](downloads-device-checklist.md).
 ### Reading `plugin-isolation`
 
 It takes five to seven minutes. Its figures are the lines starting with `ISOLATION` in
-`build/e2e-android/plugin-isolation.log`: some for the warm-up (a debug app is slower in its first half minute), one for
-each runaway, one for each of the two controls (the same scene without a runaway) and, last, the verdict. The endless
-loop and the unbounded memory end after two seconds or less, so they are repeated until they have as many frames as a
-control. `busy core` is a plain counting isolate without any plugin; it is not judged, it shows what one busy processor
-core costs on this device. A runaway fails when it is worse than the worse control by more than 100 ms of lost
-sound, one empty output, 5 in 100 frames dropped, one frame (16.7 ms) at the 90th percentile, or 250 ms without a
-picture. The plugin-sandbox spec names no figure for frames; these are the ones of the `text-reader-perf` journey.
+`build/e2e-android/plugin-isolation.log`: some for the warm-up (a debug app is slower in its first minute), two for each
+of the two comparisons below, one for each runaway and, last, the verdict. The endless loop and the unbounded memory end
+after two seconds or less, so they are repeated until they have as many frames as a comparison.
+
+What is compared, and why (`judgeRunaways` in `app/integration_test/support/smoothness.dart`):
+
+- **Sound**, for every runaway, with the **idle control**: the same scene without a runaway.
+- **Frames of `hostCalls`**, a plugin that mostly waits, with the idle control too.
+- **Frames of the plugins that compute** (`loop`, `memory`, `hashing`, `wedged worker`) with the **busy core**: the same
+  scene while a plain counting isolate, without any plugin, keeps one processor core busy. A plugin may keep a core busy
+  until its limit ends it, and on a tablet that costs frames whoever does it (37.9 % dropped, 19 % idle). Frames lost
+  beyond that are lost by work of the app itself. The smoother of the two busy core measurements counts.
+- **Always**: more than half of the frames dropped, more than two frames of 60 Hz (33.4 ms) at the 90th percentile, or
+  250 ms without a picture fails, whatever the comparisons show.
+
+A runaway fails when it is worse than its comparison by more than 100 ms of lost sound, one empty output, 5 in 100
+frames dropped, one frame (16.7 ms) at the 90th percentile, or 250 ms without a picture. Both comparisons are measured
+before and after the runaways; when the two differ by more than 5 in 100 frames the run counts for nothing and fails.
+The plugin-sandbox spec names no figure for frames; these are the ones of the `text-reader-perf` journey. The price of
+this rule: work of the app on the UI thread that costs less than the difference between a plugin and the busy core goes
+unseen, so read the lines of the plugins that compute also against the idle control and against earlier runs
+(`app/test/e2e/fixtures/plugin_isolation_runs.txt`).
 
 | The verdict says | It means |
 |---|---|
 | `no problem` | no runaway cost sound or frames beyond that, and the measuring was seen to work on this device |
-| `<runaway>: audio gap`, `dropped frames`, `slow frames` or `frozen screen` | an isolation fault, if a second run says the same; compare the lines of the two controls first: far apart means the device was busy or hot |
-| the same, and `busy core` shows the same difference | the price of a busy core, not work of the app on the UI thread |
-| `the two controls differ too much` | the device was busy or hot, or not warm yet: run it again |
+| `<runaway>: audio gap`, `dropped frames`, `slow frames` or `frozen screen` | an isolation fault, if a second run says the same |
+| `not comparable: ...` | the device was busy or hot, or not warm yet: run it again |
 | `the measuring did not see the blocked UI` or `... player` | the run proves nothing: the journey blocks each on purpose at the end, and that must show |
 
 A failure with no verdict line is about the plugin (the wrong error, a worker still running) or about
