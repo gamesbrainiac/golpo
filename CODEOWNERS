@@ -49,6 +49,7 @@
 /tools/release/signing-command.mjs @gamesbrainiac  # what both signing steps share: how a password is asked for and forgotten
 /tools/release/sign-release.sh @gamesbrainiac  # the start of the signing step for checksums and provenance
 /tools/release/sign-release.mjs @gamesbrainiac  # that signing step: it receives the passphrase and opens the release signing key
+/tools/release/release-key.mjs @gamesbrainiac  # how the release signing key is made and encrypted
 /tools/release/release-signature.mjs @gamesbrainiac  # the signature format and the check of a signature
 /tools/release/provenance.mjs @gamesbrainiac  # what the provenance says, and the check of a whole release folder
 /tools/release/golpo-release.pub @gamesbrainiac  # [not yet] which key counts as the release signing key; the owner writes it once

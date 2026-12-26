@@ -15678,17 +15678,23 @@ Log:
 - 2026-12-25T06:17:08Z opn-116: done
 
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
-status: backlog
+status: doing
+agent: opn-117
+lease: 2026-12-26T22:02:13Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-26T21:17:13Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- isolation` passes on fixture manifests and fails on a shared user id
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T21:17:13Z opn-117: claimed
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
 status: done
@@ -18946,12 +18952,11 @@ Log:
 - 2026-12-26T14:38:26Z lead: added by lead
 
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
-status: doing
+status: done
 agent: opn-418
-lease: 2026-12-26T21:42:43Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T20:57:43Z
+updated: 2026-12-26T21:13:16Z
 
 Log:
 - 2026-12-26T19:23:47Z lead: added by lead
@@ -18963,6 +18968,9 @@ Log:
 - 2026-12-26T20:37:45Z opn-418: heartbeat
 - 2026-12-26T20:47:46Z opn-418: heartbeat
 - 2026-12-26T20:57:43Z opn-418: heartbeat
+- 2026-12-26T21:09:57Z opn-418: heartbeat
+- 2026-12-26T21:13:16Z opn-418: Key guide covers both release keys; sign-release.sh new-key; rehearsal runs both; gate green on 0ba3aa67, release tests green after merging main (a714e991)
+- 2026-12-26T21:13:16Z opn-418: done
 
 ### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
 status: doing

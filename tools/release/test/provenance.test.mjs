@@ -1,14 +1,16 @@
 // Task 4.4: provenance.json, its signature and the one of SHA256SUMS (`npm test -- provenance`). Throwaway keys and random
 // passphrases, made at run time in a temp folder; the published key is the one of a throwaway repository.
 import assert from 'node:assert/strict';
-import { appendFileSync, cpSync, existsSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { createPrivateKey, generateKeyPairSync } from 'node:crypto';
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, hostname, userInfo } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { after, afterEach, describe, it } from 'node:test';
 import { apkNames, releaseNotes } from '../assets.mjs';
 import { PIN_FILES, ProvenanceError, TOOLCHAIN, parseIdentity, parseProvenance } from '../provenance.mjs';
-import { PUBLIC_KEY_FILE, PUBLIC_KEY_NAME, SIGNED_FILES, keyFingerprint, namespaceOf, parsePublicKey, publicKeyLine, readPublishedKey, verifyCommand } from '../release-signature.mjs';
+import { encryptKey } from '../release-key.mjs';
+import { PUBLIC_KEY_FILE, PUBLIC_KEY_NAME, SIGNED_FILES, keyFingerprint, namespaceOf, parsePublicKey, publicKeyLine, rawPublicKey, readPublishedKey, verifyCommand } from '../release-signature.mjs';
 import { REAL_ROOT } from './android-open-fixture.mjs';
 import { RUN, TAG, VERSION, createReadyFixture, createReleaseFixture, makeKey } from './provenance-fixture.mjs';
 import { git, leaksIn, randomPassword } from './sign-apk-fixture.mjs';
@@ -409,20 +411,147 @@ exit [lindex [wait] 3]
   });
 });
 
-const openssl = spawnSync('openssl', ['version'], { encoding: 'utf8' }).stdout ?? '';
-describe('the documented way to make the key', { ...TIMEOUT, skip: !/^OpenSSL [3-9]/.test(openssl) && 'needs OpenSSL 3 or newer (Homebrew); the openssl of macOS has no ed25519' }, () => {
-  it('gives a file this command opens', () => {
-    const f = keep(createReleaseFixture());
-    const file = join(f.base, 'keys/made.key');
-    const passphrase = randomPassword();
-    const docs = readFileSync(join(REAL_ROOT, 'docs/releasing.md'), 'utf8');
-    const command = 'openssl genpkey -algorithm ed25519 | openssl pkcs8 -topk8 -v2 aes-256-cbc -scrypt -out ';
-    assert.ok(docs.includes(command));
-    const made = spawnSync('sh', ['-c', `umask 077; ${command} "$0" -passout env:P`, file], { encoding: 'utf8', env: { ...process.env, P: passphrase } });
-    assert.equal(made.status, 0, made.stderr);
+describe('new-key', TIMEOUT, () => {
+  const f = keep(createReleaseFixture());
+  const keys = join(f.base, 'made');
+  mkdirSync(keys, { mode: 0o700 });
+  const args = (file, { name = 'Golpo Open', extra = ['--passphrase-stdin'] } = {}) => [f.script, 'new-key', '--key', file, '--name', name, ...extra];
+  const run = (file, lines, options) => {
+    const r = spawnSync('bash', args(file, options), { cwd: f.base, encoding: 'utf8', input: lines.map((l) => `${l}\n`).join(''), env: f.env });
+    return { code: r.status, out: r.stdout + r.stderr };
+  };
+  /** The key in the file as makeKey gives it, needles included. */
+  const opened = (file, passphrase) => {
+    const key = createPrivateKey({ key: readFileSync(file), passphrase });
+    const seed = Buffer.from(key.export({ format: 'jwk' }).d, 'base64url');
+    return { file, passphrase, raw: rawPublicKey(key), needles: [
+      ['passphrase', Buffer.from(passphrase)], ['private key (bytes)', seed], ['private key (hex)', Buffer.from(seed.toString('hex'))],
+      ['private key (base64)', Buffer.from(seed.toString('base64').slice(0, 40))], ['private key (PEM line)', Buffer.from(key.export({ type: 'pkcs8', format: 'pem' }).split('\n')[1])],
+    ] };
+  };
+  const refused = (file, lines, pattern, { code = 1, ...options } = {}) => {
+    const before = readdirSync(keys);
+    const r = run(file, lines, options);
+    assert.equal(r.code, code, r.out);
+    assert.match(r.out, pattern);
+    assert.deepEqual(readdirSync(keys), before, 'no file is left');
+    for (const l of lines) assert.ok(!r.out.includes(l), 'what was typed is not repeated');
+  };
+  const passphrase = randomPassword();
+
+  it('makes a file that only its owner reads, that public-key opens, and shows nothing but the public half', () => {
+    const file = join(keys, 'a.key');
+    const r = run(file, [passphrase, passphrase]);
+    assert.equal(r.code, 0, r.out);
+    assert.equal(statSync(file).mode & 0o777, 0o600);
+    const key = opened(file, passphrase);
+    assert.ok(r.out.includes(keyFingerprint(key.raw)));
+    assertNoLeak(f, r.out, { keys: [key] });
+    const line = spawnSync('bash', [f.script, 'public-key', '--key', file, '--passphrase-stdin'], { cwd: f.base, encoding: 'utf8', input: `${passphrase}\n`, env: f.env });
+    assert.equal(line.stdout, publicKeyLine(key.raw), 'standard output is the line alone');
+    assert.deepEqual(parsePublicKey(line.stdout).raw, key.raw);
+  });
+  it('derives the key of the file with scrypt, and every file is another one', () => {
+    const { privateKey } = generateKeyPairSync('ed25519');
+    const [one, two] = [encryptKey(privateKey, Buffer.from(passphrase)), encryptKey(privateKey, Buffer.from(passphrase))];
+    assert.notEqual(one, two);
+    const bytes = Buffer.from(one.split('\n').slice(1, -2).join(''), 'base64');
+    assert.ok(bytes.includes(Buffer.from('06092b06010401da47040b', 'hex')), 'scrypt');
+    assert.ok(bytes.includes(Buffer.from('02024000020108020110', 'hex')), 'N 16384, r 8, p 16');
+    assert.ok(bytes.includes(Buffer.from('060960864801650304012a', 'hex')), 'AES-256-CBC');
+    for (const wrong of ['', `${passphrase}x`]) assert.throws(() => createPrivateKey({ key: one, passphrase: wrong }));
+  });
+  it('is a standard file: OpenSSL 3 opens it', { skip: !/^OpenSSL [3-9]/.test(spawnSync('openssl', ['version'], { encoding: 'utf8' }).stdout ?? '') && 'needs OpenSSL 3 or newer; the openssl of macOS has no ed25519' }, () => {
+    const file = join(keys, 'a.key');
+    const r = spawnSync('openssl', ['pkey', '-in', file, '-passin', 'env:P', '-pubout', '-outform', 'DER'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, P: passphrase } });
+    assert.equal(r.status, 0, r.stderr.toString());
+    assert.deepEqual(r.stdout.subarray(-32), opened(file, passphrase).raw);
+  });
+  it('refuses an existing file, a dangling link, a folder that is missing, open to others or in a repository', () => {
+    const file = join(keys, 'a.key');
+    const before = readFileSync(file);
+    refused(file, [passphrase, passphrase], /exists already: a key file is never overwritten/);
+    assert.deepEqual(readFileSync(file), before);
+    symlinkSync(join(f.base, 'elsewhere.key'), join(keys, 'link.key'));
+    refused(join(keys, 'link.key'), [passphrase, passphrase], /exists already/);
+    assert.ok(!existsSync(join(f.base, 'elsewhere.key')));
+    refused(join(f.base, 'none/a.key'), [passphrase, passphrase], /the folder .* does not exist/);
+    refused('/golpo-release.key', [passphrase, passphrase], /the folder \/ for the key file belongs to another user|is open to others/);
+    const open = join(f.base, 'open');
+    mkdirSync(open);
+    chmodSync(open, 0o755);
+    refused(join(open, 'a.key'), [passphrase, passphrase], /is open to others \(mode 755\): chmod 700 it/);
+    const inside = join(f.root, 'build/keys');
+    mkdirSync(inside, { recursive: true, mode: 0o700 });
+    refused(join(inside, 'a.key'), [passphrase, passphrase], /inside a git working tree/);
+    symlinkSync(inside, join(f.base, 'way-in'));
+    refused(join(f.base, 'way-in/a.key'), [passphrase, passphrase], /inside a git working tree/);
+    assert.deepEqual([readdirSync(open), readdirSync(inside)], [[], []]);
+  });
+  it('refuses two different passphrases, a short one, one line only, an argument, a strange name and no terminal', () => {
+    const file = join(keys, 'b.key');
+    refused(file, [passphrase, randomPassword()], /the two passphrases are different; no key was made/);
+    refused(file, ['fifteen-letters', 'fifteen-letters'], /shorter than 16 characters; no key was made/);
+    refused(file, [passphrase], /no passphrase was given/);
+    refused(file, [], /no passphrase was given/);
+    refused(file, [], /a passphrase is never an argument/, { extra: ['--passphrase=abc'], code: 2 });
+    refused(file, [], /no terminal to ask for the passphrase on/, { extra: [], code: 2 });
+    refused(file, [], /the name is 1 to 60 letters/, { name: '-----BEGIN', code: 2 });
+    refused(file, [], /--name needs a value/, { name: '', code: 2 });
+  });
+  it('marks a TEST ONLY key, whose public line never counts as published', () => {
+    const file = join(keys, 'marked.key');
+    assert.equal(run(file, [passphrase, passphrase], { name: 'TEST ONLY key' }).code, 0);
     const r = f.sign({ passphrase, args: [f.script, 'public-key', '--key', file, '--passphrase-stdin'] });
     assert.equal(r.code, 0, r.out);
-    assert.ok(parsePublicKey(r.out.trimEnd().split('\n').at(-1)).raw);
+    assert.match(parsePublicKey(r.out).problem, /TEST ONLY/);
+  });
+  it('stopped by a signal at any moment: either a whole key and success, or no file', async () => {
+    const file = join(keys, 'signal.key');
+    for (const delay of [0, 50, 200, 400, 700, 1000, 1300]) {
+      const child = spawn('bash', args(file), { cwd: f.base, env: f.env });
+      let out = '';
+      await new Promise((ready) => {
+        for (const s of [child.stdout, child.stderr]) s.on('data', (d) => (out += d, out.includes('New passphrase') && ready()));
+        child.on('close', ready);
+      });
+      child.stdin.on('error', () => {});
+      child.stdin.end(`${passphrase}\n${passphrase}\n`);
+      const closed = new Promise((r) => child.on('close', r));
+      await new Promise((r) => setTimeout(r, delay));
+      child.kill('SIGTERM');
+      const code = await closed;
+      if (out.includes(': made ')) opened(file, passphrase);
+      else {
+        assert.equal(code, 143, out);
+        assert.ok(!existsSync(file), out);
+      }
+      rmSync(file, { force: true });
+    }
+  });
+  it('on a terminal: asks again after a difference, shows nothing of what is typed, and ctrl-C makes no key', { skip: !existsSync('/usr/bin/expect') && 'needs /usr/bin/expect (part of macOS)' }, () => {
+    const typed = (answers, file) => {
+      const program = `set answers $env(ANSWERS)
+unset env(ANSWERS)
+set timeout 60
+spawn -noecho bash ${args(file, { name: 'Golpo', extra: [] }).join(' ')}
+foreach a $answers { expect -re "(type\\\\)|again): "; send -- [subst -nocommands -novariables $a] }
+expect eof
+exit [lindex [wait] 3]
+`;
+      const r = spawnSync('/usr/bin/expect', ['-c', program], { cwd: f.base, encoding: 'utf8', env: { ...f.env, ANSWERS: answers.map((a) => `{${a}}`).join(' ') } });
+      return { code: r.status, out: r.stdout + r.stderr };
+    };
+    const file = join(keys, 'typed.key');
+    const stopped = typed([`${passphrase}\\r`, 'abc\\003'], file);
+    assert.equal(stopped.code, 130, stopped.out);
+    assert.match(stopped.out, /stopped at the passphrase; no key was made/);
+    assert.ok(!existsSync(file));
+    const r = typed([`${passphrase}\\r`, 'mistake\\r', `${passphrase}\\r`, `${passphrase}\\r`], file);
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /the two passphrases are different, once more from the start/);
+    assert.doesNotMatch(r.out, /mistake/);
+    assertNoLeak(f, r.out, { keys: [opened(file, passphrase)] });
   });
 });
 
