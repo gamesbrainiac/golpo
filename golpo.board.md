@@ -2079,12 +2079,12 @@ Log:
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: doing
 agent: fnd-708
-lease: 2026-12-26T18:22:44Z
+lease: 2026-12-26T18:23:43Z
 depends: FND-723
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T17:37:44Z
+updated: 2026-12-26T17:38:43Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.8. Model tier: sonnet.
 
@@ -2097,6 +2097,7 @@ Log:
 - 2026-12-26T16:57:45Z fnd-708: heartbeat
 - 2026-12-26T17:17:45Z fnd-708: heartbeat
 - 2026-12-26T17:37:44Z fnd-708: heartbeat
+- 2026-12-26T17:38:43Z fnd-708: heartbeat
 
 ### FND-709 Tune caching and job parallelism to the 10 minute budget and record timings
 status: done
@@ -10357,12 +10358,12 @@ Log:
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: doing
 agent: srd-401
-lease: 2026-12-26T18:22:45Z
+lease: 2026-12-26T18:23:45Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-26T17:37:45Z
+updated: 2026-12-26T17:38:45Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -10375,6 +10376,7 @@ Log:
 - 2026-12-26T17:17:47Z srd-401: heartbeat
 - 2026-12-26T17:19:34Z srd-401: heartbeat
 - 2026-12-26T17:37:45Z srd-401: heartbeat
+- 2026-12-26T17:38:45Z srd-401: heartbeat
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: backlog
@@ -15785,12 +15787,12 @@ Log:
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
 status: doing
 agent: opn-207
-lease: 2026-12-26T18:22:46Z
+lease: 2026-12-26T18:23:46Z
 depends: OPN-205, FND-503
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T17:37:46Z
+updated: 2026-12-26T17:38:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.7. Model tier: sonnet.
 
@@ -15802,6 +15804,7 @@ Log:
 - 2026-12-26T17:22:09Z opn-207: claimed
 - 2026-12-26T17:32:48Z opn-207: heartbeat
 - 2026-12-26T17:37:46Z opn-207: heartbeat
+- 2026-12-26T17:38:46Z opn-207: heartbeat
 
 ### OPN-208 Implement `UpdateChecker` in `app/lib/features/updates/` with the releases lookup, ETag, 24-hour throttle, semantic version comparison, pre-release exclusion, a no-release (404) state and offline and rate-limit states
 status: done
@@ -15912,12 +15915,12 @@ Acceptance:
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
 status: doing
 agent: opn-213
-lease: 2026-12-26T18:22:43Z
+lease: 2026-12-26T18:23:43Z
 depends: OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T17:37:43Z
+updated: 2026-12-26T17:38:43Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -15932,6 +15935,7 @@ Log:
 - 2026-12-26T16:57:44Z opn-213: heartbeat
 - 2026-12-26T17:17:44Z opn-213: heartbeat
 - 2026-12-26T17:37:43Z opn-213: heartbeat
+- 2026-12-26T17:38:43Z opn-213: heartbeat
 
 ### OPN-214 Remove the `@wip 2.14` tags from the @open-distribution-android scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
@@ -16031,12 +16035,12 @@ Log:
 ### OPN-305 Add source validation and consistency checks (schema validation, size equals asset size, URL resolves to an asset, IPA hash listed in `SHA256SUMS`) as `make release-check-source`
 status: doing
 agent: opn-305
-lease: 2026-12-26T18:22:44Z
+lease: 2026-12-26T18:23:44Z
 depends: OPN-304, OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T17:37:44Z
+updated: 2026-12-26T17:38:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.5. Model tier: sonnet.
 
@@ -16050,6 +16054,7 @@ Log:
 - 2026-12-26T16:57:46Z opn-305: heartbeat
 - 2026-12-26T17:17:46Z opn-305: heartbeat
 - 2026-12-26T17:37:44Z opn-305: heartbeat
+- 2026-12-26T17:38:44Z opn-305: heartbeat
 
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: backlog
@@ -18713,13 +18718,16 @@ Log:
 - 2026-12-26T17:37:27Z plg-125: done
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
-status: backlog
+status: doing
+agent: plg-126
+lease: 2026-12-26T18:23:54Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T13:15:39Z
+updated: 2026-12-26T17:38:54Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
+- 2026-12-26T17:38:54Z plg-126: claimed
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
