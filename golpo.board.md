@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-106: { model: sonnet, role: builder }
   opn-302: { model: sonnet, role: builder }
   opn-111: { model: sonnet, role: builder }
   opn-404: { model: sonnet, role: builder }
@@ -15375,17 +15376,23 @@ Log:
 - 2026-12-26T15:09:16Z opn-105: done
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
-status: backlog
+status: doing
+agent: opn-106
+lease: 2026-12-26T19:43:51Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:haiku, build flavours
+updated: 2026-12-26T18:58:51Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- icon-sets` passes and fails when a density is removed
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T18:58:51Z opn-106: claimed
 
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
 status: done
