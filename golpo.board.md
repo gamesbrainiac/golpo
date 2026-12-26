@@ -10035,12 +10035,12 @@ Log:
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: doing
 agent: srd-324
-lease: 2026-12-26T15:24:16Z
+lease: 2026-12-26T15:35:11Z
 depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T14:39:16Z
+updated: 2026-12-26T14:50:11Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
 
@@ -10050,6 +10050,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T14:39:16Z srd-324: claimed
+- 2026-12-26T14:50:11Z srd-324: heartbeat
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
 status: done
@@ -15652,12 +15653,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T15:22:48Z
+lease: 2026-12-26T15:25:12Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T14:37:48Z
+updated: 2026-12-26T14:40:12Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15673,6 +15674,7 @@ Log:
 - 2026-12-26T14:17:45Z opn-205: heartbeat
 - 2026-12-26T14:37:25Z opn-205: heartbeat
 - 2026-12-26T14:37:48Z opn-205: heartbeat
+- 2026-12-26T14:40:12Z opn-205: heartbeat
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -18563,15 +18565,16 @@ Log:
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: doing
 agent: plg-125
-lease: 2026-12-26T15:23:53Z
+lease: 2026-12-26T15:32:54Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T14:38:53Z
+updated: 2026-12-26T14:47:54Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
 - 2026-12-26T14:38:27Z plg-125: claimed
 - 2026-12-26T14:38:53Z plg-125: heartbeat
+- 2026-12-26T14:47:54Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18602,14 +18605,15 @@ Log:
 ### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
 status: doing
 agent: plg-127
-lease: 2026-12-26T15:24:16Z
+lease: 2026-12-26T15:41:39Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T14:39:16Z
+updated: 2026-12-26T14:56:39Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
 - 2026-12-26T14:39:16Z plg-127: claimed
+- 2026-12-26T14:56:39Z plg-127: heartbeat
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
 status: backlog
