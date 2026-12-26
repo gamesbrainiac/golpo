@@ -393,11 +393,23 @@ void main() {
         if (r.path == '/v1/search') r,
     ];
 
+    /// Taps a tab once it takes taps: on iOS a page or dialog that is still
+    /// closing swallows them, and the tap would be lost.
+    Future<void> tapTab(String name) async {
+      final tab = find.byKey(navItemKey(name));
+      await until(
+        tester,
+        'the tab "$name" can be tapped',
+        () => tab.hitTestable().evaluate().isNotEmpty,
+      );
+      await tester.tap(tab);
+    }
+
     /// Types [text] in Search; true when the plugin's result is shown, false
     /// when the search ended without one. (No word of a real title, or the
     /// app's Gutenberg plugin finds it in its catalogue.)
     Future<bool> search(String text) async {
-      await tester.tap(find.byKey(navItemKey('Search')));
+      await tapTab('Search');
       await shown('the Search tab', find.byKey(searchFieldKey));
       // The tap opens the keyboard again: `enterText` alone does nothing in a
       // field that had it before and lost it.
@@ -420,7 +432,7 @@ void main() {
     }
 
     Future<void> backToSettings() async {
-      await tester.tap(find.byKey(navItemKey('Settings')));
+      await tapTab('Settings');
       await rest();
     }
 
