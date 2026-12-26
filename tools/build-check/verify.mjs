@@ -83,6 +83,17 @@ function findAapt(env) {
   return null;
 }
 
+/** SHA-256 of every legacy launcher picture of an edition's Android sources (main = store, open = open), from the source tree. */
+function editionIconHashes(root, edition) {
+  const res = join(root, 'app/android/app/src', edition === 'open' ? 'open' : 'main', 'res');
+  const out = new Set();
+  if (!existsSync(res)) return out;
+  for (const dir of readdirSync(res).filter((d) => d.startsWith('mipmap-'))) {
+    for (const f of readdirSync(join(res, dir)).filter((n) => /^ic_launcher.*\.png$/.test(n))) out.add(sha(readFileSync(join(res, dir, f))));
+  }
+  return out;
+}
+
 /** Checks a debug APK of `flavour` ('store' or 'open'), or a release APK with `release: true` (the full development-trust scan). */
 export function verifyAndroid({ apk, flavour, root, env = process.env, release = false, defaultIcons = FLUTTER_DEFAULT_ICON_HASHES }) {
   const problems = [];
@@ -135,6 +146,11 @@ export function verifyAndroid({ apk, flavour, root, env = process.env, release =
   const icons = release && named.length ? [...new Set(named)] : [...entries].filter((e) => /^res\/mipmap-[^/]+\/ic_launcher[^/]*\.(png|xml)$/.test(e));
   if (icons.length === 0) problems.push('the APK has no launcher icon (res/mipmap-*/ic_launcher*, or none named by the manifest)');
   for (const icon of icons) if (icon.endsWith('.png') && defaultIcons.has(sha(read(icon)))) problems.push(`${icon} is the Flutter default icon`);
+  // Each edition has its own icon (OPN-106): the open build must not carry the store picture, nor the store build the open one.
+  const other = editionIconHashes(root, flavour === 'open' ? 'store' : 'open');
+  for (const icon of icons) {
+    if (icon.endsWith('.png') && other.has(sha(read(icon)))) problems.push(`${icon} is the ${flavour === 'open' ? 'store' : 'open'} edition's icon, not the ${flavour} edition's`);
+  }
 
   return { problems, notes, bytes };
 }

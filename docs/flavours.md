@@ -171,13 +171,13 @@ Built today:
   in the system browser. The app downloads and installs nothing itself.
 - The Backup section of Settings says the two editions keep separate libraries and that a backup is how to move
   between them. The store build's text names no download channel.
+- The open edition has its own launcher icon, the Golpo logo with a badge (a disc with a plus) at the lower left, on Android and iOS (`tools/brand/README.md`).
 
 What must never differ, and does not: the plugin sandbox and its limits, the permission and consent model, the
 capability-gated host API, the unverified-plugin warning and the confirmation before any credit spend.
 
 **Planned, not built** (tasks of `add-open-distribution`):
 
-- an icon variant with a badge for the open edition (`app/android/app/src/open/` holds only a README today);
 - About showing where the open edition was installed from and how it updates;
 - the artefact guard that scans builds for open-only code and for the releases repository address, and the build
   check that builds both flavours before a push (task 1.12);
