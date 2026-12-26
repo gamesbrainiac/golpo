@@ -1529,8 +1529,8 @@ class _Grammar {
           '-0',
           '1e21',
           '5e-324',
-          '2**53',
-          '0.1+0.2',
+          '(2**53)',
+          '(0.1+0.2)',
           'Number.MAX_VALUE',
         ]);
       case 5:
@@ -1601,7 +1601,7 @@ class _Grammar {
         return r.pick([
           '1n',
           '-5n',
-          '2n ** 100n',
+          '(2n ** 100n)',
           'BigInt(1e15)',
           'BigInt.asUintN(64, -1n)',
         ]);
@@ -1901,7 +1901,7 @@ class _Grammar {
         ]);
       case 17:
         return r.pick([
-          'function* g() { yield 1; yield ${value(1)}; } return Array.from(g());',
+          '{ function* g() { yield 1; yield ${value(1)}; } return Array.from(g()); }',
           'var it = ${value(1)}[Symbol.iterator](); return it.next();',
           'return Array.from({length: ${r.pick([3, 100, 5001])}}, function (_, i) { return i });',
           'var o = {[Symbol.iterator]: function () { return {next: function () { return {done: false, value: 1} }} }}; return [...o];',
