@@ -308,6 +308,76 @@ void main() {
       });
     });
 
+    group("a hand-over whose first report carries the old file's clock", () {
+      // What just_audio sends on iOS when a file ends by itself: the new
+      // index with the position and time of the old file's last report, and a
+      // corrected report a few milliseconds later.
+      late DateTime oldReport;
+
+      Future<void> playToTheEndOfTheFirstFile() async {
+        start();
+        await backend.load(_sources);
+        await backend.play();
+        await _settle();
+        oldReport = player.playbackEvent.updateTime;
+        clock.advance(const Duration(milliseconds: 9990));
+        positions.clear();
+        indexes.clear();
+      }
+
+      void handOver() => player.emit(
+        PlaybackEvent(
+          processingState: ProcessingState.ready,
+          updateTime: oldReport,
+          currentIndex: 1,
+          // Long enough that the fake, which believes the clock, stays in it.
+          duration: _s(60),
+        ),
+      );
+
+      test('starts the new file at its beginning', () async {
+        await playToTheEndOfTheFirstFile();
+        final atHandOver = <Duration>[];
+        backend.currentIndexes.listen((_) => atHandOver.add(backend.position));
+        handOver();
+        await _settle();
+        expect(player.position, greaterThan(_s(9)), reason: 'the old clock');
+        expect(indexes, [1]);
+        expect(atHandOver, [Duration.zero]);
+        expect(backend.position, Duration.zero);
+      });
+
+      test('counts on by itself until a correct report arrives', () async {
+        await playToTheEndOfTheFirstFile();
+        await backend.setSpeed(2);
+        await _settle();
+        handOver();
+        await _settle();
+        clock.advance(_s(2));
+        expect(backend.position, _s(4));
+        expect(positions.last, lessThan(_s(4)));
+        player.emit(
+          player.playbackEvent.copyWith(
+            updateTime: clock.now(),
+            updatePosition: const Duration(milliseconds: 4100),
+          ),
+        );
+        await _settle();
+        expect(backend.position, const Duration(milliseconds: 4100));
+        clock.advance(_s(1));
+        expect(backend.position, const Duration(milliseconds: 6100));
+      });
+
+      test('a seek afterwards goes where it was asked to', () async {
+        await playToTheEndOfTheFirstFile();
+        handOver();
+        await _settle();
+        await backend.seek(1, _s(12));
+        await _settle();
+        expect(backend.position, _s(12));
+      });
+    });
+
     group('positions', () {
       test('every 200 ms while sounding, never while paused', () async {
         start();

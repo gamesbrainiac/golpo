@@ -73,7 +73,11 @@ const int justAudioAbortCode = 10000000;
 /// **Positions** are read from the player and emitted every
 /// [positionInterval] of wall time on the injected [Clock] while sound is
 /// produced, plus once after each load and seek; equal values in a row are
-/// not repeated. Durations are reported per file from the player's events
+/// not repeated. When a file ends by itself, just_audio's first report of the
+/// next file on iOS still carries the old file's clock, which would place the
+/// new file as far in as the old one lasted; until a correct report arrives
+/// (milliseconds later) the position is counted here from the hand-over.
+/// Durations are reported per file from the player's events
 /// (the current file; just_audio prepares later files lazily) and again
 /// when the player corrects them.
 final class JustAudioBackend implements UpdatableAudioBackend {
@@ -145,6 +149,13 @@ final class JustAudioBackend implements UpdatableAudioBackend {
   int? _expectedIndex;
   DateTime _expectedUntil = DateTime(0);
 
+  /// The clock ([PlaybackEvent.updateTime]) of the player's latest event.
+  DateTime? _lastReport;
+
+  /// Set while the current file was entered by a report that still carried
+  /// the previous file's clock: that clock, and when the file was entered.
+  ({DateTime report, DateTime enteredAt})? _staleHandOver;
+
   /// How long events naming another file than a seek's target are ignored.
   static const Duration staleIndexWindow = Duration(seconds: 1);
 
@@ -165,7 +176,7 @@ final class JustAudioBackend implements UpdatableAudioBackend {
     final player = _player;
     if (_sources.isEmpty || player == null) return Duration.zero;
     if (_pendingLoad != null) return _pendingPosition;
-    return _clamp(_index, player.position);
+    return _clamp(_index, _positionInFile(player));
   }
 
   @override
@@ -225,6 +236,7 @@ final class JustAudioBackend implements UpdatableAudioBackend {
     // now, so a play() issued after this call still counts.
     if (player.playing) unawaited(_quietly(player.pause));
     _expectedIndex = null;
+    _staleHandOver = null;
     _sources = paths;
     _index = index;
     if (fresh) _known.clear();
@@ -414,6 +426,7 @@ final class JustAudioBackend implements UpdatableAudioBackend {
       return;
     }
     final gen = _generation;
+    _staleHandOver = null;
     final wasCompleted = _status.phase == BackendPhase.completed;
     _seeking++;
     try {
@@ -543,13 +556,27 @@ final class JustAudioBackend implements UpdatableAudioBackend {
     }
   }
 
+  /// The player's position, or the time since the hand-over while its report
+  /// still counts from the previous file's clock.
+  Duration _positionInFile(AudioPlayerPort player) {
+    final stale = _staleHandOver;
+    if (stale == null || player.playbackEvent.updateTime != stale.report) {
+      return player.position;
+    }
+    return _status.isSounding
+        ? _clock.now().difference(stale.enteredAt) * _speed
+        : Duration.zero;
+  }
+
   /// Reconciles from the player's current values (the event that triggered
   /// this may be stale).
   void _onPlayerEvent() {
     final player = _player;
     if (_disposed || player == null || _sources.isEmpty) return;
-    if (_pendingLoad != null) return;
     final event = player.playbackEvent;
+    final lastReport = _lastReport;
+    _lastReport = event.updateTime;
+    if (_pendingLoad != null) return;
     final state = event.processingState;
     if (event.errorCode != null && state == ProcessingState.idle) {
       if (_status.phase != BackendPhase.failed) {
@@ -574,6 +601,10 @@ final class JustAudioBackend implements UpdatableAudioBackend {
         at != null &&
         at != _index &&
         at < _sources.length) {
+      _staleHandOver =
+          lastReport != null && !event.updateTime.isAfter(lastReport)
+          ? (report: event.updateTime, enteredAt: _clock.now())
+          : null;
       _index = at;
       _indexes.add(at);
       _lastEmittedPosition = null;
