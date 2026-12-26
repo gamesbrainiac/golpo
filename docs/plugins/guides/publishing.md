@@ -80,7 +80,7 @@ Raise the major number when you remove a [capability](glossary.md#capability) or
 
 ## API version compatibility
 
-`apiVersion` in `manifest.json` names the [host API](glossary.md#host-api) that your plugin targets, as `major.minor`. This SDK targets `1.1`. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.
+`apiVersion` in `manifest.json` names the [host API](glossary.md#host-api) that your plugin targets, as `major.minor`. This SDK targets `1.2`. The app accepts a plugin when its major number equals the host's major number and its minor number is not higher than the host's.
 
 The app handles an incompatible plugin in two ways:
 
