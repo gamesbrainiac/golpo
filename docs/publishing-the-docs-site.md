@@ -22,8 +22,8 @@ make docs-site
 2. Adds an empty `.nojekyll` file, so GitHub Pages serves the files as they are.
 3. Runs `npm run check:docs-site`, the check over the built folder: only pages and assets of `docs/plugins/` are in it;
    every relative link, anchor, style, script and image resolves inside it; no link starts with `/`; no absolute local
-   path or `file://` address is in the text. It prints a `note:` line for each internal ticket id it finds (those are
-   task 7.38, they do not fail the build).
+   path or `file://` address is in the text. It also fails on internal text, such as a ticket id or the name of a plan
+   (the rules are in `packages/plugin_sdk/scripts/public-text.mjs`).
 4. Prints the page, file and link counts.
 
 Two builds of the same commit give identical bytes (`packages/plugin_sdk/test/docs-site.test.ts` checks this), so a
