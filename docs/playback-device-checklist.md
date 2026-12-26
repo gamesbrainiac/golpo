@@ -1649,7 +1649,7 @@ outputs` report read failures.
 About 20 minutes, one person, one iPhone. Part B has 136 checks and nobody will
 run them all on a phone. This run takes the ones that matter for the open build
 (Golpo Open) and puts them in the order you do them in one sitting. Where a step
-says "as check N", do that check's Steps and Expect from Part B. Nothing here has
+says "Part B check N", do that check's Steps and Expect from Part B. Nothing here has
 been run on a real iPhone yet: write what you see, not what you expect.
 
 What you need:
@@ -1678,18 +1678,18 @@ what you saw. A fail goes on the board as a task.
    and not the last, at 1x. Expect: sound, and the player shows the chapter you
    chose. Write down its title and number.
    Result: [ ] pass  [ ] fail  iOS, date, notes:
-2. **Screen locked for 5 minutes.** As check 1, but wait 5 minutes with the
+2. **Screen locked for 5 minutes.** As Part B check 1, but wait 5 minutes with the
    screen locked, then wake it. Expect: no break, stutter or stop, and the
    position on the lock screen kept moving.
    Result: [ ] pass  [ ] fail  iOS, date, notes:
-3. **Another app.** As check 2: use Settings or a browser for a minute, then go
+3. **Another app.** As Part B check 2: use Settings or a browser for a minute, then go
    back. Expect: the sound never stopped and the position matches what you heard.
    Result: [ ] pass  [ ] fail  iOS, date, notes:
 4. **Lock screen and Control Centre.** With the Book playing, look at the lock
    screen, then open Control Centre. Expect: the right title and chapter, a
-   scrubber, and the buttons as in check 22. Press pause, wait a minute (the card
-   stays, as in Part B check 27), press play. Drag the scrubber to about 20:00 (as check
-   26). Press forward and rewind. Expect: each one does what it says, and what
+   scrubber, and the buttons as in Part B check 22. Press pause, wait a minute (the card
+   stays, as in Part B check 27), press play. Drag the scrubber to about 20:00 (as Part B
+   check 26). Press forward and rewind. Expect: each one does what it says, and what
    the card shows matches what you hear.
    Result: [ ] pass  [ ] fail  iOS, date, notes:
 5. **A file ends by itself while the phone is locked.** In Golpo, drag the
@@ -1698,8 +1698,8 @@ what you saw. A fail goes on the board as a task.
    by itself, the iPhone could report the new file's position wrongly, so the app
    showed the chapter after the one that was playing; this was fixed but has only
    been seen on a simulator. Expect: the next chapter (the one right after your
-   note, not the one after that) starts from its beginning with no gap (as check
-   66), and the lock screen shows that chapter's title. Wake the phone: the app
+   note, not the one after that) starts from its beginning with no gap (as Part B
+   check 66), and the lock screen shows that chapter's title. Wake the phone: the app
    shows the same chapter, and its time counts up from near 0:00.
    Result: [ ] pass  [ ] fail  iOS, date, notes:
 6. **Close and reopen.** Let it play a little more, then pause, swipe Golpo away
@@ -1751,7 +1751,7 @@ what you saw. A fail goes on the board as a task.
       --dart-define=GOLPO_NATIVE_TRANSFER=1
     ```
 
-    Then do check 9 again with this build. Expect: the download goes on with the phone locked and
+    Then do check 9 of this run again with this build. Expect: the download goes on with the phone locked and
     when Golpo is in the app switcher, and a swipe away may let it go on too. For
     the full 12 steps of this engine, use the list at the end of
     [ios-transfer-engine.md](ios-transfer-engine.md).
