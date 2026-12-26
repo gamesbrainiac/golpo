@@ -208,6 +208,34 @@ Importing a library backup SHALL NOT install, enable or remove a plugin in eithe
 - **WHEN** a backup made in an installation with plugins is imported into a store edition with none
 - **THEN** the library, progress and bookmarks appear and no plugin is installed
 
+### Requirement: Reporting a problem with a plugin
+In both editions the plugin detail screen SHALL offer "Report a problem with this plugin" for every installed plugin. It SHALL show the address it is about to open and, after the user agrees, open Golpo's public GitHub issues page in the system browser with a title and text that hold only the plugin's name and version. The app SHALL send nothing itself. The prefilled text SHALL hold no setting, key, account, library, device or edition detail.
+
+#### Scenario: Report opens the issues page
+- **WHEN** the user taps "Report a problem with this plugin" for "Example Books" 1.2.0 and then Open
+- **THEN** the system browser opens a new issue at `https://github.com/gamesbrainiac/golpo/issues/new` that names "Example Books" and 1.2.0
+
+#### Scenario: Report holds nothing about the person
+- **GIVEN** a signed-in plugin with a stored key and changed settings
+- **WHEN** the report address is made
+- **THEN** it holds the plugin's name and version and fixed text, and nothing else
+
+#### Scenario: Cancelling a report
+- **WHEN** the user taps Cancel where the address is shown
+- **THEN** no browser is opened and nothing is requested
+
+#### Scenario: Hostile plugin name in a report
+- **WHEN** the plugin's name holds `&body=`, a line break, a backtick, `@someone` and a direction-changing character
+- **THEN** the address has only the parameters title and body, and the name appears shortened to its limit as plain text that mentions nobody
+
+#### Scenario: No browser for a report
+- **WHEN** the address cannot be opened
+- **THEN** the screen says "GitHub could not be opened" and shows the address of the issues page as text that can be copied
+
+#### Scenario: Report button is accessible
+- **WHEN** a screen reader traverses the detail screen at 200% text size
+- **THEN** it announces "Report a problem with this plugin, opens GitHub in your browser" as a button with a 44 pt target
+
 ### Requirement: Ids of the first-party plugins are reserved
 In both editions the host SHALL refuse a package from any source whose id is the id of a plugin in the app's bundled index, placeholder entries included, unless the package is signed by the first-party key. The refusal SHALL come before the consent screen.
 

@@ -128,7 +128,7 @@ Both apply to both editions, because the host has no edition.
 
 ### D8. The open edition
 
-It keeps its built-in plugins, "Restore built-in plugins", its About line and its updater. The decision does not ask for a change and none of its texts change. Three things reach it because the code is shared: the refusal of a stranger's package with a Golpo plugin id, the wipe before a fresh install, and the hint in Library and Search when the user has removed every plugin. A removed built-in plugin is shown by its name and no longer by its id.
+It keeps its built-in plugins, "Restore built-in plugins", its About line and its updater. The decision does not ask for a change and none of its texts change. It gets the report button (D15). Three more things reach it because the code is shared: the refusal of a stranger's package with a Golpo plugin id, the wipe before a fresh install, and the hint in Library and Search when the user has removed every plugin. A removed built-in plugin is shown by its name and no longer by its id.
 
 ### D9. The store review position
 
@@ -164,9 +164,9 @@ Read on 2026-12-26 as plain page reads. The owner has decided and was told of th
 
 **Likely not a problem.** Google Play: the plugins are JavaScript in an interpreter with no direct Android access, which the policy exempts by name. The second quote still makes Golpo answerable for what a plugin does.
 
-**What may reduce the risk.** The offered plugins are in the binary and reviewed with it. Consent names every web site and permission. Nothing in the app lists, advertises or links to plugins by others. The About text and the review notes say plainly that plugins can be added and how, with a test plugin for the reviewer. Golpo can disable a harmful plugin with its signed revocation list, in an app update. An in-app way to report a plugin would answer part of 4.7.1 (task 6.1, if the owner agrees). The store edition keeps no update check and names no other channel.
+**What may reduce the risk.** The offered plugins are in the binary and reviewed with it. Consent names every web site and permission. Nothing in the app lists, advertises or links to plugins by others. The About text and the review notes say plainly that plugins can be added and how, with a test plugin for the reviewer. Golpo can disable a harmful plugin with its signed revocation list, in an app update. The report button (D15) answers part of 4.7.1. The store edition keeps no update check and names no other channel.
 
-**Unknown.** How a reviewer weighs 2.5.2 against 4.7 for an app like this; whether the host API counts as "native platform APIs" (4.7.2); whether pasted links count as "offered"; which age rating Apple's questions lead to. No precedent was looked for, and none is claimed. Both texts change, so task 6.3 reads them again just before a submission.
+**Unknown.** How a reviewer weighs 2.5.2 against 4.7 for an app like this; whether the host API counts as "native platform APIs" (4.7.2); whether pasted links count as "offered"; which age rating Apple's questions lead to. No precedent was looked for, and none is claimed. Both texts change, so task 8.2 reads them again just before a submission.
 
 If Apple refuses, the open edition through AltStore is not affected, and nothing is changed without the owner (D12, question 1).
 
@@ -185,17 +185,19 @@ The new board prefix is `OSP` (`tools/board/prefixes.json`).
 | 3.6 (AltStore texts) | **changes**: the description may not say that only this edition installs plugins |
 | 1.12 (build check for both editions) | **goes on**: it calls `make guard-flavours` and `make flavour-parity`, whose contents change under it |
 | 1.17 (isolation check) | **goes on**, unaffected |
-| 4.5 to 4.9 and the rest of groups 4 and 5 | **go on**; they take their defines from `tools/lib/flavour.sh`. No store edition may be submitted before group 6 here is done; the first open release (5.2) does not wait |
+| 4.5 to 4.9 and the rest of groups 4 and 5 | **go on**; they take their defines from `tools/lib/flavour.sh`. No store edition may be submitted before task 8.2 here is done; the first open release (5.2) does not wait |
 | dropped | none |
 
 Outside that change: `add-reference-plugins` 2.11 (signing with the owner's key) is needed before any release build of either edition can run plugins at all. The mock store journeys (6.4, 6.5, 6.7 there) use the open edition and are unaffected.
 
-### D12. Questions for the owner
+### D12. Open questions for the owner
+
+Two questions of the first draft are answered (owner decisions of 2026-12-27, `openspec/config.yaml`) and built by this change: the Gutenberg contact (D14) and the report button (D15).
+
+Two are left for the time of the store submission. No task waits for them.
 
 1. **If Apple refuses the iPhone app because people can add plugins from anywhere, what then?** Recommended: submit it the way you decided. If Apple refuses, we stop and show you their words, and you choose. The likely fallback is an iPhone store version that offers only the three Golpo plugins, while Android and Golpo Open stay as they are.
-2. **Project Gutenberg will be missing from the finished app until it has a contact address.** The plugin tells the Gutenberg web site who to contact, and today that is a made-up address, so finished builds leave the plugin out and would offer only LibriVox and Open Library. Which address may we use? Recommended: the public Golpo page on GitHub, not your personal email. The plugin's access rules are then reviewed once more.
-3. **Where may people report a bad plugin?** Apple asks for such a way. Recommended: a "Report a problem with this plugin" button that opens the public issues page of Golpo on GitHub, which you or a helper reads.
-4. **Which age rating will you choose in the stores?** You fill in that questionnaire. Recommended: answer it as an app that can show content by others that you have not checked, even if the rating comes out higher; a rating that looks too low is one more reason to refuse the app.
+2. **Which age rating will you choose in the stores?** You fill in that questionnaire. Recommended: answer it as an app that can show content by others that you have not checked, even if the rating comes out higher; a rating that looks too low is one more reason to refuse the app.
 
 ### D13. Inventory: every place that states or enforces the old rule
 
@@ -225,25 +227,64 @@ Found with a search for the constant, its define, "safe mode", "bundled", "built
 | `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, and the tests `tools/android/test/build_android_test.sh`, `tools/ios/test/build_ios_test.sh`, `tools/e2e-android/test/run.test.mjs`, `tools/e2e-ios/test/run.test.mjs`, `tools/release/test/make-ipa-command.test.mjs`, `tools/release/test/release-android-open.test.mjs` | 4.3 |
 | `tools/check-docs/check-docs.mjs` and its test, `docs/store-safe-mode.md` | 4.3 |
 | `docs/plugins/guides/` (`publishing.md`, `getting-started.md`, `troubleshooting.md`, `glossary.md`, `account.md`), `docs/plugins/reference/` (`errors.md`, `limits.md`, generated), `packages/plugin_sdk/README.md`, `src/docs/limit-descriptions.ts`, `src/docs/fragments/trust-levels.md`, `skills/golpo-plugin/SKILL.md` with its copies in `.claude/skills/` and `.agents/skills/`, `tools/test/steps/plugin-author-docs.steps.js`, `features/plugin-author-docs/authoring-guidance.feature` | 5.1, 5.2 |
+| `plugins/org.golpo.gutenberg/` (`src/contact.ts`, `POLICY.md`, `README.md`, `FILE-HOSTS.md`, `manifest.json`, `package.json`, `test/generator.test.ts`), `tools/guardrails/gutenberg-contact.sh` and its test, `tools/test/steps/plugin-gutenberg.steps.js`, `add-companion-texts` design D13: the placeholder contact, not the old edition rule | 6.1 to 6.4 |
 | `README.md`, `docs/flavours.md`, `docs/device-tests.md`, `docs/dev-container.md`, `docs/platform-config.md`, `docs/downloads-device-checklist.md`, `docs/librivox-debrid-device-checklist.md` | 5.3 |
 | `packages/golpo_plugin_host/doc/trust-and-policy.md`, `doc/host-api-v1.md`, `tool/check_trust_doc.dart`, `test/trust/trust_doc_test.dart`; `add-plugin-runtime` `design.md` D10, D11, W8 and the risk list | 5.4 |
 | `openspec/config.yaml` (context lines on the two flavours, manifest links, distribution, "Store builds install bundled plugins only", the parity decision of 2026-12-25), the specs, designs and proposals of `add-plugin-runtime`, `add-open-distribution`, `add-reference-plugins`, `add-companion-texts` | 5.5 |
 
 Read and right as they are: `docs/plugins/guides/security.md`, `docs/plugins/reference/host-api.md` and `packages/plugin_sdk/types/host.d.ts` (they describe the two callback addresses), `docs/first-party-key.md`, `docs/releasing.md`, `tools/build-check/verify.mjs` (the packages stay in both builds), `app/android/app/src/open/README.md`. Ticked tasks in `tasks.md` files are history and stay.
 
+### D14. Project Gutenberg's contact
+
+Owner decision of 2026-12-27: the contact is `https://github.com/gamesbrainiac/golpo`, never a personal email address. Today `plugins/org.golpo.gutenberg/src/contact.ts` holds a made-up `.invalid` address, and `tools/guardrails/gutenberg-contact.sh` makes release builds leave the plugin out.
+
+A real contact is accepted only when the "Owner sign-off" section of `plugins/org.golpo.gutenberg/POLICY.md` has an equal `Contact:` line, and that file says that no tool or agent may write there. The owner's decision names the address but is not that signature. So the work has three steps, and `main` passes its checks after each:
+
+1. An agent brings the review up to date (task 6.2). It re-reads the pages that `POLICY.md` quotes and corrects what is out of date: "No Gutenberg plugin code exists yet", the weekly snapshot (the catalogue is frozen), and the questions already answered. It lists what is left for the owner, among them the name "Project Gutenberg" as a trademark and that Gutenberg blocks applications "that do not respond to our inquiries", so somebody must read the GitHub page. The test that forbids any `Contact:` line changes to: a line, if there is one, is exactly this address.
+2. The owner reads it and writes the `Contact:` line and a new date by hand (task 6.3).
+3. An agent changes the contact, raises the plugin's version from 0.1.0 to 0.2.0 and rebuilds the bundle (task 6.4). A new version is needed because the packed code changes, and the same version with other content is refused as an update.
+
+What the guard demands afterwards: the committed contact is `real`, not only "allowed"; its test fails if it becomes a placeholder again. An email address, or an address that is not `https` or has a user part, is refused even with an equal line. The placeholder rule itself stays, tested on fixtures.
+
+The committed index still marks the plugin as a placeholder after this, because it is signed with the TEST ONLY key like the other two. Finished builds carry all three only with the owner's signing key (`add-reference-plugins` 2.11). This applies to both editions: finished builds of the open edition then have Project Gutenberg built in. Until step 3, a finished store edition offers two plugins; the screens take the list from the index and need no change.
+
+### D15. "Report a problem with this plugin"
+
+Owner decision of 2026-12-27. The button is on the plugin detail screen (`app/lib/features/plugins/detail/`), for every installed plugin, Golpo's own included.
+
+**Both editions.** A stranger's plugin can misbehave in either, the owner's words name no edition, and one screen is simpler to test. It is the only new button in the open edition.
+
+**The way out.** It uses the existing `ExternalLinkLauncher` (`externalLinkLauncherProvider`) and the existing sheet that shows the full address with Open and Cancel. Under the button: "Opens GitHub in your browser. You need a GitHub account, and reports are public."
+
+**The address** is the constant `https://github.com/gamesbrainiac/golpo/issues/new` with `title` and `body`:
+
+- title: "Problem with plugin: `<name>` `<version>`"
+- body: "Plugin: `<name>`", "Version: `<version>`", then "What went wrong?" and "Please leave out passwords, keys and other private details."
+
+Nothing else goes in: no id of an installation, no settings, keys, account, library, device, app version or edition. The function that builds the address takes two strings, name and version, so it has no access to anything more.
+
+**What GitHub learns, and when.** The app sends nothing. But the name and version are part of the address, so GitHub receives them when the browser opens the page, before anything is posted. "Nothing is sent until the person posts it" is true of the report, not of these two values. That is why the sheet shows the whole address first.
+
+**The name is untrusted.** It comes from the plugin's manifest (at most 40 characters). For the address, control characters, line breaks, direction marks and backticks are removed, name and version are cut to limits kept in the policy file, and both stand inside backticks, so GitHub shows them as plain text and an `@name` notifies nobody. The query is percent-encoded by `Uri`, so a name cannot add a parameter. Spaces must become `%20` or whatever form `UrlLauncherExternalLinkLauncher.isLaunchable` accepts, because it launches only an address equal to its own resolved form.
+
+**The page and the store edition.** Checked on 2026-12-27: the repository is public, issues are on, and there is no issue template, so the page is GitHub's plain form with our text. Without a GitHub login the browser shows GitHub's sign-in page first and then returns. The text names no edition, download or other store. The repository's front page, one tap further, does describe the open edition; the button therefore opens the new-issue form and never the front page. If an issue template or contact links are added later, they must not send people to the open edition; task 7.2 adds a test for `.github/ISSUE_TEMPLATE`. The guard's address check looks for the releases repository `gamesbrainiac/golpo-releases`, which this address does not contain.
+
+This answers a part of Apple's 4.7.1 ("a mechanism to report content and timely responses to concerns"). The timely responses are up to whoever reads the issues.
+
 ## Risks / Trade-offs
 
 - [Apple refuses the app] → D9; the owner chooses the next step; two commits bring the gates back; the open edition is not affected.
 - [A sign-in hangs because Dart and Gradle disagree on the callback scheme] → one commit, one test comparing both, a required argument instead of a default.
-- [A new user finds no way to books] → hints in Library and Search, the offered list one tap away; task 6.5 tries it on a device.
-- [Release builds offer two plugins, not three] → question 2 to the owner; the screens take the list from the index and need no change.
+- [A new user finds no way to books] → hints in Library and Search, the offered list one tap away; task 8.4 tries it on a device.
+- [Project Gutenberg stays out of finished builds until the owner signs] → D14; the other two are offered meanwhile.
+- [Reports are public and need a GitHub account] → said under the button; a person without an account cannot report from the app.
 - [The parity run gets longer] → it is outside `make check`; the task reports the time.
 - [Old spec text and new spec text side by side] → D10 and task 5.5.
 
 ## Migration Plan
 
-Order: host support, screens, switch the store edition to `offer`, open the routes with guard and parity, one constant, documents, review preparation. `main` works after every task. Rollback of the plugin decision: revert tasks 3.3 and 3.2, in that order (and first 4.3 and 4.2 if they are in). No data migration in either direction.
+Order: host support, screens, switch the store edition to `offer`, open the routes with guard and parity, one constant, documents, Gutenberg contact and report button (independent of the rest), closing. `main` works after every task. Rollback of the plugin decision: revert tasks 3.3 and 3.2, in that order (and first 4.3 and 4.2 if they are in). No data migration in either direction.
 
 ## Open Questions
 
-The four questions of D12, and assumptions A1 and A2 until the owner confirms them. No task except 6.1 waits for an answer.
+The two questions of D12, both for the time of the store submission, and assumptions A1 and A2, which the owner has not answered. No task waits for them. Task 6.3 needs the owner's hand, not an answer.
