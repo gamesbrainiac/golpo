@@ -6,6 +6,8 @@ import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
+import 'package:material_ui/material_ui.dart'
+    show BuildContext, Semantics, SizedBox, ValueKey, Widget;
 
 import 'play_on_fakes.dart';
 
@@ -67,6 +69,17 @@ class TestPlayer {
   int systemPickerOpens = 0;
 }
 
+/// Key of [fakeRoutePickerView], the stand-in for the native view.
+const fakeRoutePickerViewKey = ValueKey('fake-route-picker-view');
+
+/// The stand-in for the invisible `AVRoutePickerView`: a transparent box that
+/// would swallow no touch in a test, with a semantics label of its own so a
+/// test sees whether the button leaks it to the accessibility tree.
+Widget fakeRoutePickerView(BuildContext context) => Semantics(
+  label: 'native view',
+  child: const SizedBox.expand(key: fakeRoutePickerViewKey),
+);
+
 TestPlayer? _current;
 
 /// The playback fakes of the running test, created on first use.
@@ -98,6 +111,7 @@ List<Override> playerOverrides() {
     systemVolumePortProvider.overrideWithValue(player.volume),
     nearbyDevicesPermissionPortProvider.overrideWithValue(player.nearby),
     outputPlatformProvider.overrideWithValue(player.platform),
+    routePickerViewBuilderProvider.overrideWithValue(fakeRoutePickerView),
     systemRoutePickerOpenerProvider.overrideWithValue(() async {
       player.systemPickerOpens++;
       return false;
