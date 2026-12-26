@@ -11,11 +11,14 @@
 @Timeout(Duration(seconds: 30))
 library;
 
+import 'dart:async';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
 import 'package:golpo/features/player/text/auto_scroll/text_auto_scroll.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
+import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_placement.dart';
@@ -313,6 +316,49 @@ void main() {
       expect(r.indicatorText(tester), 'Estimated position  On');
       expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
       expect(r.markerFraction(tester), closeTo(0.3, 0.15));
+    });
+
+    testWidgets('"Listen from this chapter": the text waits for the audio and '
+        'does not go to where the audio comes from (TXT-501)', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.readChapter(tester, 4);
+      final there = r.offset(tester);
+      // The real player takes a while; the old position goes on meanwhile.
+      final seek = Completer<void>();
+      r.engine.seekTakes = seek.future;
+      await tester.tap(find.byKey(listenFromChapterKey));
+      await r.tick(tester, 4);
+      expect(r.engine.chapterSeeks, [4]);
+      expect(r.audioChapter, 1);
+      expect(r.title(tester), 'Title 4');
+      expect(r.offset(tester), there);
+      seek.complete();
+      await r.settle(tester);
+      await r.tick(tester, 2);
+      expect(r.audioChapter, 4);
+      expect(r.title(tester), 'Title 4');
+      expect(r.markerBlock(tester), r.global(4, r.estimatedBlock));
+      expect(r.indicatorText(tester), 'Estimated position  On');
+      // Following goes on from there.
+      r.seekTo(30 * 60 * 1000);
+      await r.tick(tester, 4);
+      expect(r.markerFraction(tester), closeTo(0.3, 0.15));
+    });
+
+    testWidgets('"Listen from this chapter" that fails: the text follows the '
+        'audio where it still is', (tester) async {
+      final r = await openAutoScroll(tester);
+      await r.readChapter(tester, 4);
+      final seek = Completer<void>();
+      r.engine.seekTakes = seek.future;
+      await tester.tap(find.byKey(listenFromChapterKey));
+      await r.tick(tester, 2);
+      seek.completeError(StateError('no player'));
+      await r.settle(tester);
+      await r.tick(tester, 3);
+      expect(r.audioChapter, 1);
+      expect(r.title(tester), 'Title 1');
+      expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
     });
 
     testWidgets('the saved place is not scrolled away from', (tester) async {

@@ -95,12 +95,16 @@ final class FakeListenFromPort implements ListenFromPort {
   /// Every `seekToChapter` index.
   final chapterSeeks = <int>[];
 
+  /// What a seek waits for before the audio moves, as the real player's does.
+  Future<void>? seekTakes;
+
   @override
   Future<String?> loadedBookId() async => bookId;
 
   @override
   Future<String?> seekToChapter(int index) async {
     chapterSeeks.add(index);
+    await seekTakes;
     onSeek?.call(index);
     return 'Chapter ${index + 1} of $chapters, Audio $index';
   }
@@ -126,6 +130,9 @@ final class FakeParagraphPort implements ParagraphActionsPort {
   /// Every `seekInChapter` call, in order.
   final seeks = <(int, int)>[];
 
+  /// What a seek waits for before the audio moves, as the real player's does.
+  Future<void>? seekTakes;
+
   @override
   Future<String?> loadedBookId() async => bookId;
 
@@ -136,6 +143,7 @@ final class FakeParagraphPort implements ParagraphActionsPort {
   @override
   Future<void> seekInChapter(int index, int ms) async {
     seeks.add((index, ms));
+    await seekTakes;
     onSeek?.call(index, ms);
   }
 }

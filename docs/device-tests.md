@@ -51,7 +51,7 @@ notification of its own. Both go with it.
   the test copy from its own window and cannot show anything else.
 - **Real services.** The plugin journeys get made-up answers from a server inside the test copy. No journey uses a
   torrent, a magnet link or a debrid provider.
-- **What you are listening to.** The two journeys that play sound play it at volume zero and do not ask Android for
+- **What you are listening to.** The three journeys that play sound play it at volume zero and do not ask Android for
   the audio, so another app plays on.
 
 The device's serial number is never printed.
@@ -81,12 +81,26 @@ The device's serial number is never printed.
 | `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
 | `search-download-play` | type a title in Search, open the result, download it, play it to the end | all of the above, the download manager, and **sound**: the downloaded MP3 is decoded and played at volume zero | the internet; the background engine (the app's other engine moves the bytes); audio focus and media notification |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
+| `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
 | `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
 
 **Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a
 name that the device's own name lookup knows. Nothing on the device may listen on port 443, and the development mock
 store's name would need the tablet's Wi-Fi DNS setting changed. Until there is a way that loosens no rule, check it by
 hand with [downloads-device-checklist.md](downloads-device-checklist.md).
+
+### Reading `companion-text`
+
+It takes about a minute. In place of `www.gutenberg.org` a server inside the test copy answers, with the redirect that
+the real site was seen to give. The EPUB is not a recording: `make-dracula-shortened.mjs` in
+`packages/golpo_core/test/fixtures/companion/` writes it with the novel's 27 chapters and headings and made-up text. So
+the journey does not show that Project Gutenberg's own file is converted and matched.
+
+`build/e2e-android/companion-text.log` has one line starting with `JOURNEY` for each step that was reached: `search`,
+`choose`, `linked`, `matched`, `reading`, `followed`, `browsing`, `listening`, `followed again`. The first one missing is
+the step that failed. From `reading` on a line says which audio chapter plays, which chapter the heading of the Text tab
+names and which paragraph has the marker "Audio is about here"; `gave up waiting:` says the same for the moment the
+journey stopped, and `companion-text-stuck.png` shows it.
 
 ### Reading `plugin-isolation`
 

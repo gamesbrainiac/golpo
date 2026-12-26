@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { isAllowed, LISTENER_IDS, TEST_ID } from '../adb.mjs';
 import { collectFixtures, repoRoot } from '../fixtures.mjs';
 import { JOURNEYS } from '../journeys.mjs';
+import { draculaShortened, HEADINGS } from '../../../packages/golpo_core/test/fixtures/companion/make-dracula-shortened.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = mkdtempSync(join(tmpdir(), 'golpo-e2e-test-'));
@@ -299,6 +300,13 @@ test('the script and the app name the same journeys in the same order, and the s
 
 test('the fixtures hold the files the journeys read, and nothing private', () => {
   const names = Object.keys(collectFixtures());
-  for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
+  for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
   assert.ok(names.every((n) => /^(app\/(assets\/fonts|android\/app\/src\/main\/res\/xml)|packages\/[a-z_]+\/test\/fixtures)\//.test(n)));
+});
+
+test('the shortened Dracula is what its script writes, and says that it is not a Gutenberg file', () => {
+  assert.equal(HEADINGS.length, 27);
+  const file = readFileSync(join(repoRoot, 'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub'));
+  assert.ok(file.equals(draculaShortened()));
+  assert.ok(file.includes('It does not come from Project Gutenberg.'));
 });

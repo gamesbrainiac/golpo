@@ -399,8 +399,9 @@ truncated archive.
 ## What is not built yet
 
 - The fuzz tests for the three parsers (task 2.21, `make fuzz`, run on the developer machine).
-- The end-to-end journey on a device, the fault-injection tests and the device checklist
-  (tasks 5.1 to 5.5): none of this page has been checked on a real device yet.
+- The end-to-end journey on the iOS simulator (task 5.2), the fault-injection tests and the device
+  checklist (tasks 5.3 to 5.5). The journey itself is `companion-text` of `make e2e-android`
+  ([device-tests.md](device-tests.md)); the host runs it in `make check`.
 - Not planned: fixed-layout EPUB, MathML, audio and video overlays, scripting, a web view, search
   inside a book, annotations, a dictionary, sentence-level alignment or a speech model, text bytes in
   a backup, and any DRM handling.

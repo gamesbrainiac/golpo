@@ -570,6 +570,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   Future<void> _listenFrom(int audioChapter) async {
     if (_listening) return;
     _listening = true;
+    var moved = false;
     try {
       final port = ref.read(listenFromPortProvider);
       final announce = announcerFor(context);
@@ -577,13 +578,15 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       if (!mounted) return;
       // The reader only shows the playing book's text; never move another.
       if (loaded != widget.bookId) return;
+      _autoScroll.sendingAudio(audioChapter, 0);
       _follow.listenFromChapter(audioChapter);
-      _autoScroll.refollowed();
       final text = await port.seekToChapter(audioChapter);
+      moved = true;
       if (text != null) announce(text);
     } on Object catch (e) {
       logCompanionTextProblem('Listen from this chapter failed', e);
     } finally {
+      _autoScroll.audioSent(failed: !moved);
       _listening = false;
     }
   }
@@ -780,6 +783,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   Future<void> _listenFromHere(TextLocation place) async {
     if (_listening) return;
     _listening = true;
+    var moved = false;
     try {
       final port = ref.read(paragraphActionsPortProvider);
       final announce = announcerFor(context);
@@ -811,13 +815,15 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       // Following is set BEFORE the audio moves, as for "Listen from this
       // chapter": the audio chapter change that may follow issues no second
       // jump, and the next sample lands at the new estimate once.
+      _autoScroll.sendingAudio(audio, ms);
       _follow.listenFromChapter(audio);
-      _autoScroll.refollowed();
       await port.seekInChapter(audio, ms);
+      moved = true;
       announce(listenAnnouncement);
     } on Object catch (e) {
       logCompanionTextProblem('Listen from about here failed', e);
     } finally {
+      _autoScroll.audioSent(failed: !moved);
       _listening = false;
     }
   }

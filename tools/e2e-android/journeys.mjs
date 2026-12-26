@@ -10,5 +10,6 @@ export const JOURNEYS = [
   { name: 'plugin-sandbox', minutes: 5 },
   { name: 'search-download-play', minutes: 5 },
   { name: 'background-engine', minutes: 5 },
+  { name: 'companion-text', minutes: 5 },
   { name: 'plugin-isolation', minutes: 12, profile: true },
 ];
