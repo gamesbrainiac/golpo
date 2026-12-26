@@ -15258,12 +15258,12 @@ Log:
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
 status: doing
 agent: opn-105
-lease: 2026-12-26T14:42:45Z
+lease: 2026-12-26T14:48:54Z
 depends: OPN-102, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T13:57:45Z
+updated: 2026-12-26T14:03:54Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.5. Model tier: sonnet.
 
@@ -15274,6 +15274,7 @@ Acceptance:
 Log:
 - 2026-12-26T13:53:37Z opn-105: claimed
 - 2026-12-26T13:57:45Z opn-105: heartbeat
+- 2026-12-26T14:03:54Z opn-105: heartbeat
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: backlog
