@@ -16804,15 +16804,16 @@ Log:
 ### FND-716 Apply owner decisions to plan text: no emulator in CI, no hosted attestations; model haiku
 status: doing
 agent: fnd-716
-lease: 2026-12-26T01:09:16Z
+lease: 2026-12-26T02:02:50Z
 depends: FND-715
 group: bootstrap-foundation
-updated: 2026-12-26T00:24:16Z
+updated: 2026-12-26T01:17:50Z
 
 Log:
 - 2026-12-23T17:28:42Z lead: added by lead
 - 2026-12-26T00:17:23Z fnd-716: claimed
 - 2026-12-26T00:24:16Z fnd-716: heartbeat
+- 2026-12-26T01:17:50Z fnd-716: heartbeat
 
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
 status: done
