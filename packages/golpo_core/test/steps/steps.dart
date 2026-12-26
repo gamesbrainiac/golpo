@@ -27,6 +27,7 @@ import 'library_persistence_steps.dart';
 import 'playback_background_steps.dart';
 import 'playback_engine_steps.dart';
 import 'registry.dart';
+import 'search_to_listen_steps.dart';
 import 'sleep_timer_steps.dart';
 import 'text_reader_steps.dart';
 import 'unified_search_steps.dart';
@@ -56,5 +57,6 @@ StepRegistry buildDomainRegistry() {
   registerDownloadsPlaybackSteps(registry);
   registerDownloadsPreparingEntrySteps(registry);
   registerTextReaderSteps(registry);
+  registerSearchToListenSteps(registry);
   return registry;
 }

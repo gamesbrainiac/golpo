@@ -9,6 +9,7 @@ tags:
   perf:
   playback-background:
   playback-engine:
+  search-to-listen:
   security:
   sleep-timer:
   # Fuzz tests (test/fuzz/): never part of the normal run. tools/test.sh passes `-x fuzz`;
