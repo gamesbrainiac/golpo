@@ -1,0 +1,4 @@
+// The open edition's identity (add-open-distribution D3): its own bundle ids, so it installs beside the
+// store edition, and its own name. Included by Debug-open.xcconfig and Release-open.xcconfig.
+GOLPO_BUNDLE_ID_SUFFIX = .open
+GOLPO_DISPLAY_NAME = Golpo Open

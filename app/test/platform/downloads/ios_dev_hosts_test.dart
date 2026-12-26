@@ -111,7 +111,7 @@ List<String> _devHostNames({required bool fixtures}) {
 /// text, several per name (one per target and the project).
 List<(String, String)> _configurations(String project) => [
   for (final m in RegExp(
-    r'isa = XCBuildConfiguration;(.*?)\n\t\t\tname = (\w+);',
+    r'isa = XCBuildConfiguration;(.*?)\n\t\t\tname = "?([\w-]+)"?;',
     dotAll: true,
   ).allMatches(project))
     (m.group(2)!, m.group(1)!),
@@ -322,9 +322,19 @@ void main() {
         'condition', () {
       final project = _read('app/ios/Runner.xcodeproj/project.pbxproj');
       final configs = _configurations(project);
-      expect(configs.map((c) => c.$1).toSet(), {'Debug', 'Release', 'Profile'});
+      expect(configs.map((c) => c.$1).toSet(), {
+        'Debug',
+        'Release',
+        'Profile',
+        'Debug-store',
+        'Release-store',
+        'Debug-open',
+        'Release-open',
+      });
       var debugRunner = 0;
-      for (final (name, settings) in configs) {
+      for (final (fullName, settings) in configs) {
+        // Debug-open and Release-store behave as Debug and Release.
+        final name = fullName.split('-').first;
         final conditions = RegExp(
           r'SWIFT_ACTIVE_COMPILATION_CONDITIONS = ([^;]*);',
         ).firstMatch(settings)?.group(1);
@@ -347,7 +357,7 @@ void main() {
           expect(settings, isNot(contains(word)), reason: '$name: $word');
         }
       }
-      expect(debugRunner, 1);
+      expect(debugRunner, 3, reason: 'Debug, Debug-store and Debug-open');
     });
 
     test('Release.xcconfig and Info.plist name neither the CA nor the '
