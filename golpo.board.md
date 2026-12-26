@@ -16771,14 +16771,15 @@ Log:
 ### FND-716 Apply owner decisions to plan text: no emulator in CI, no hosted attestations; model haiku
 status: doing
 agent: fnd-716
-lease: 2026-12-26T01:02:23Z
+lease: 2026-12-26T01:09:16Z
 depends: FND-715
 group: bootstrap-foundation
-updated: 2026-12-26T00:17:23Z
+updated: 2026-12-26T00:24:16Z
 
 Log:
 - 2026-12-23T17:28:42Z lead: added by lead
 - 2026-12-26T00:17:23Z fnd-716: claimed
+- 2026-12-26T00:24:16Z fnd-716: heartbeat
 
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
 status: done
@@ -17715,13 +17716,17 @@ Log:
 - 2026-12-26T00:18:10Z ref-735: done
 
 ### REF-736 Make the SDK package publishable (not published): pack check, registry install commands, owner runbook
-status: backlog
+status: done
+agent: ref-736
 depends: REF-734,REF-735,DBR-705
 group: add-reference-plugins
-updated: 2026-12-25T18:33:38Z
+updated: 2026-12-26T00:27:14Z
 
 Log:
 - 2026-12-25T18:33:38Z lead: added by lead
+- 2026-12-26T00:27:13Z ref-736: claimed
+- 2026-12-26T00:27:14Z ref-736: publishable SDK, make sdk-pack-check, runbook
+- 2026-12-26T00:27:14Z ref-736: done
 
 ### REF-737 Plugin documentation site for GitHub Pages, built from docs/plugins only
 status: backlog
