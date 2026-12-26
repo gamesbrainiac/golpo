@@ -15579,17 +15579,25 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-310 Show the refresh note in the open iOS About and the "updates arrive through AltStore" text without any network request
-status: backlog
+status: done
+agent: opn-310
 depends: OPN-301, OPN-108
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
+updated: 2026-12-26T03:21:55Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.10. Model tier: haiku.
 
 Acceptance:
-- [ ] cd app && flutter test test/features/about/ios_open_about_test.dart passes with goldens and semantics
-- [ ] `make check` passes
+- [x] cd app && flutter test test/features/about/ios_open_about_test.dart passes with goldens and semantics
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T03:21:53Z opn-310: claimed
+- 2026-12-26T03:21:54Z opn-310: checked acceptance item 1
+- 2026-12-26T03:21:54Z opn-310: checked acceptance item 2
+- 2026-12-26T03:21:55Z opn-310: done
 
 ### OPN-311 Write `docs/installing-open.md` iOS section: adding the source, install, trust, refresh, app limits, removed extension, unavailable features, CarPlay, SideStore note
 status: backlog
@@ -17798,22 +17806,28 @@ Log:
 - 2026-12-26T00:27:14Z ref-736: done
 
 ### REF-737 Plugin documentation site for GitHub Pages, built from docs/plugins only
-status: backlog
+status: done
+agent: ref-737
 depends: REF-734,REF-735
 group: add-reference-plugins
-updated: 2026-12-25T18:33:39Z
+updated: 2026-12-26T03:21:56Z
 
 Log:
 - 2026-12-25T18:33:39Z lead: added by lead
+- 2026-12-26T03:21:55Z ref-737: claimed
+- 2026-12-26T03:21:56Z ref-737: done
 
 ### REF-738 Public read-through of the SDK and plugin docs, compatibility statement, internal-id guardrail
-status: backlog
+status: done
+agent: ref-738
 depends: REF-736,REF-737
 group: add-reference-plugins
-updated: 2026-12-25T18:33:39Z
+updated: 2026-12-26T03:21:57Z
 
 Log:
 - 2026-12-25T18:33:39Z lead: added by lead
+- 2026-12-26T03:21:56Z ref-738: claimed
+- 2026-12-26T03:21:57Z ref-738: done
 
 ### FND-719 Make the two load-sensitive golpo_core tests that turned unrelated gates red deterministic
 status: done
