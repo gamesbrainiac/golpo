@@ -95,7 +95,12 @@ class _LibrarySortButtonState extends ConsumerState<LibrarySortButton> {
             value: sort,
             checked: sort == current,
             height: _target,
-            child: Text(librarySortLabel(sort)),
+            // Both groups are read with the name of the group, so the filter's
+            // "All" is not mistaken for a sort.
+            child: Text(
+              librarySortLabel(sort),
+              semanticsLabel: 'Sort by ${librarySortLabel(sort)}',
+            ),
           ),
         const PopupMenuDivider(),
         for (final option in LibraryStatusFilter.values)
@@ -103,7 +108,10 @@ class _LibrarySortButtonState extends ConsumerState<LibrarySortButton> {
             value: option,
             checked: option == filter,
             height: _target,
-            child: Text(libraryFilterLabel(option)),
+            child: Text(
+              libraryFilterLabel(option),
+              semanticsLabel: 'Filter: ${libraryFilterLabel(option)}',
+            ),
           ),
         const PopupMenuDivider(),
         const PopupMenuItem<Object>(

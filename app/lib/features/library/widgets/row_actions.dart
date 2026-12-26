@@ -70,7 +70,7 @@ const rowDragHandleKey = ValueKey('row-drag-handle');
 /// a book with missing files (see [onLocate]) gets "Find the file" and
 /// "Remove from library" instead, and the other item actions join as their
 /// tasks land.
-class RowWithActions extends StatelessWidget {
+class RowWithActions extends StatefulWidget {
   const RowWithActions({
     super.key,
     required this.title,
@@ -147,8 +147,42 @@ class RowWithActions extends StatelessWidget {
   final Widget child;
 
   @override
+  State<RowWithActions> createState() => _RowWithActionsState();
+}
+
+class _RowWithActionsState extends State<RowWithActions> {
+  /// Holds the focus while the menu and what it opens are on screen, so the
+  /// route that closes gives it back (a touch alone never focuses the
+  /// button) and a dialog from the menu returns to this row.
+  final _menuFocus = FocusNode(
+    debugLabel: 'row actions menu',
+    skipTraversal: true,
+  );
+
+  @override
+  void dispose() {
+    _menuFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (selected case final isSelected?) {
+    final title = widget.title;
+    final onDelete = widget.onDelete;
+    final onDetails = widget.onDetails;
+    final onEdit = widget.onEdit;
+    final onAddToQueue = widget.onAddToQueue;
+    final onLocate = widget.onLocate;
+    final onReview = widget.onReview;
+    final onFind = widget.onFind;
+    final onMarkFinished = widget.onMarkFinished;
+    final onMarkUnfinished = widget.onMarkUnfinished;
+    final onReset = widget.onReset;
+    final organize = widget.organize;
+    final onSelect = widget.onSelect;
+    final onToggleSelected = widget.onToggleSelected;
+    final child = widget.child;
+    if (widget.selected case final isSelected?) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -186,122 +220,126 @@ class RowWithActions extends StatelessWidget {
               ),
             ),
           ),
-        PopupMenuButton<void>(
-          key: rowActionsKey,
-          tooltip: 'Actions for $title',
-          icon: const Icon(Icons.more_vert),
-          iconSize: 24,
-          constraints: const BoxConstraints(minWidth: 160),
-          itemBuilder: (context) => [
-            if (onDetails != null)
-              _item(
-                key: rowDetailsKey,
-                onTap: onDetails!,
-                label: 'Details of $title',
-                text: 'Details',
-              ),
-            if (onAddToQueue != null)
-              _item(
-                key: rowAddToQueueKey,
-                onTap: onAddToQueue!,
-                label: 'Add $title to queue',
-                text: 'Add to queue',
-              ),
-            if (onSelect != null)
-              _item(
-                key: rowSelectKey,
-                onTap: onSelect!,
-                label: 'Select $title',
-                text: 'Select',
-              ),
-            if (onEdit != null)
-              _item(
-                key: rowEditKey,
-                onTap: onEdit!,
-                label: 'Edit details of $title',
-                text: 'Edit details',
-              ),
-            if (onReview != null)
-              _item(
-                key: rowReviewKey,
-                onTap: onReview!,
-                label: 'Review details of $title',
-                text: 'Review details',
-              ),
-            if (onFind != null)
-              _item(
-                key: rowFindKey,
-                onTap: onFind!,
-                label: 'Find details online for $title',
-                text: 'Find details online',
-              ),
-            if (organize case final o?) ...[
-              _item(
-                key: rowMoveToKey,
-                onTap: o.onMoveTo,
-                label: moveToLabel(title),
-                text: moveToText,
-              ),
-              if (o.reorderable) ...[
-                _order(rowMoveUpKey, o, ReorderStep.up, moveUpText),
-                _order(rowMoveDownKey, o, ReorderStep.down, moveDownText),
-                _order(rowMoveTopKey, o, ReorderStep.top, moveToTopText),
-                _order(
-                  rowMoveBottomKey,
-                  o,
-                  ReorderStep.bottom,
-                  moveToBottomText,
+        Focus(
+          focusNode: _menuFocus,
+          child: PopupMenuButton<void>(
+            key: rowActionsKey,
+            onOpened: _menuFocus.requestFocus,
+            tooltip: 'Actions for $title',
+            icon: const Icon(Icons.more_vert),
+            iconSize: 24,
+            constraints: const BoxConstraints(minWidth: 160),
+            itemBuilder: (context) => [
+              if (onDetails != null)
+                _item(
+                  key: rowDetailsKey,
+                  onTap: onDetails,
+                  label: 'Details of $title',
+                  text: 'Details',
+                ),
+              if (onAddToQueue != null)
+                _item(
+                  key: rowAddToQueueKey,
+                  onTap: onAddToQueue,
+                  label: 'Add $title to queue',
+                  text: 'Add to queue',
+                ),
+              if (onSelect != null)
+                _item(
+                  key: rowSelectKey,
+                  onTap: onSelect,
+                  label: 'Select $title',
+                  text: 'Select',
+                ),
+              if (onEdit != null)
+                _item(
+                  key: rowEditKey,
+                  onTap: onEdit,
+                  label: 'Edit details of $title',
+                  text: 'Edit details',
+                ),
+              if (onReview != null)
+                _item(
+                  key: rowReviewKey,
+                  onTap: onReview,
+                  label: 'Review details of $title',
+                  text: 'Review details',
+                ),
+              if (onFind != null)
+                _item(
+                  key: rowFindKey,
+                  onTap: onFind,
+                  label: 'Find details online for $title',
+                  text: 'Find details online',
+                ),
+              if (organize case final o?) ...[
+                _item(
+                  key: rowMoveToKey,
+                  onTap: o.onMoveTo,
+                  label: moveToLabel(title),
+                  text: moveToText,
+                ),
+                if (o.reorderable) ...[
+                  _order(rowMoveUpKey, o, ReorderStep.up, moveUpText),
+                  _order(rowMoveDownKey, o, ReorderStep.down, moveDownText),
+                  _order(rowMoveTopKey, o, ReorderStep.top, moveToTopText),
+                  _order(
+                    rowMoveBottomKey,
+                    o,
+                    ReorderStep.bottom,
+                    moveToBottomText,
+                  ),
+                ] else
+                  const PopupMenuItem<void>(
+                    key: rowReorderHintKey,
+                    enabled: false,
+                    height: 48,
+                    child: Text(reorderHintText),
+                  ),
+              ],
+              if (onMarkFinished != null)
+                _item(
+                  key: rowMarkFinishedKey,
+                  onTap: onMarkFinished,
+                  label: 'Mark $title finished',
+                  text: 'Mark finished',
+                ),
+              if (onMarkUnfinished != null)
+                _item(
+                  key: rowMarkUnfinishedKey,
+                  onTap: onMarkUnfinished,
+                  label: 'Mark $title unfinished',
+                  text: 'Mark unfinished',
+                ),
+              if (onReset != null)
+                _item(
+                  key: rowResetKey,
+                  onTap: onReset,
+                  label: 'Reset progress of $title',
+                  text: 'Reset progress',
+                ),
+              if (onLocate != null) ...[
+                _item(
+                  key: rowLocateKey,
+                  onTap: onLocate,
+                  label: 'Find the file for $title',
+                  text: 'Find the file',
+                ),
+                _item(
+                  key: rowRemoveKey,
+                  onTap: onDelete,
+                  label: 'Remove $title from library',
+                  text: 'Remove from library',
                 ),
               ] else
-                const PopupMenuItem<void>(
-                  key: rowReorderHintKey,
-                  enabled: false,
-                  height: 48,
-                  child: Text(reorderHintText),
+                _item(
+                  key: rowDeleteKey,
+                  onTap: onDelete,
+                  label: 'Delete $title',
+                  text: 'Delete',
                 ),
             ],
-            if (onMarkFinished != null)
-              _item(
-                key: rowMarkFinishedKey,
-                onTap: onMarkFinished!,
-                label: 'Mark $title finished',
-                text: 'Mark finished',
-              ),
-            if (onMarkUnfinished != null)
-              _item(
-                key: rowMarkUnfinishedKey,
-                onTap: onMarkUnfinished!,
-                label: 'Mark $title unfinished',
-                text: 'Mark unfinished',
-              ),
-            if (onReset != null)
-              _item(
-                key: rowResetKey,
-                onTap: onReset!,
-                label: 'Reset progress of $title',
-                text: 'Reset progress',
-              ),
-            if (onLocate != null) ...[
-              _item(
-                key: rowLocateKey,
-                onTap: onLocate!,
-                label: 'Find the file for $title',
-                text: 'Find the file',
-              ),
-              _item(
-                key: rowRemoveKey,
-                onTap: onDelete,
-                label: 'Remove $title from library',
-                text: 'Remove from library',
-              ),
-            ] else
-              _item(
-                key: rowDeleteKey,
-                onTap: onDelete,
-                label: 'Delete $title',
-                text: 'Delete',
-              ),
-          ],
+          ),
         ),
       ],
     );
@@ -320,7 +358,7 @@ class RowWithActions extends StatelessWidget {
       onTap: enabled ? () => organize.onStep!(step) : null,
       height: 48,
       child: Semantics(
-        label: orderActionLabel(text, title),
+        label: orderActionLabel(text, widget.title),
         excludeSemantics: true,
         child: Text(text),
       ),

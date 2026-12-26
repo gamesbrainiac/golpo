@@ -25,7 +25,7 @@ const _target = Size(48, 48);
 const _shortWindowHeight = 500.0;
 
 /// The count and the bulk actions of selection mode, above the list.
-class SelectionBar extends ConsumerWidget {
+class SelectionBar extends ConsumerStatefulWidget {
   const SelectionBar({
     super.key,
     required this.parentId,
@@ -44,7 +44,30 @@ class SelectionBar extends ConsumerWidget {
   final double? maxHeight;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SelectionBar> createState() => _SelectionBarState();
+}
+
+class _SelectionBarState extends ConsumerState<SelectionBar> {
+  /// One node per action that opens a dialog or sheet. The pressed button
+  /// takes the focus first, so when the dialog closes the route gives it back
+  /// (a touch alone never focuses a button).
+  final _focus = <Key, FocusNode>{};
+
+  FocusNode _nodeFor(Key key) =>
+      _focus.putIfAbsent(key, () => FocusNode(debugLabel: 'selection $key'));
+
+  @override
+  void dispose() {
+    for (final node in _focus.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parentId = widget.parentId;
+    final items = widget.items;
     final selection = ref.watch(librarySelectionProvider(parentId));
     final notifier = ref.read(librarySelectionProvider(parentId).notifier);
     final theme = Theme.of(context);
@@ -60,16 +83,25 @@ class SelectionBar extends ConsumerWidget {
       IconData icon,
       String label,
       VoidCallback? onPressed,
-    ) => TextButton.icon(
-      key: key,
-      style: TextButton.styleFrom(
-        minimumSize: _target,
-        tapTargetSize: MaterialTapTargetSize.padded,
-      ),
-      onPressed: onPressed,
-      icon: Icon(icon),
-      label: Text(label),
-    );
+    ) {
+      final node = _nodeFor(key);
+      return TextButton.icon(
+        key: key,
+        focusNode: node,
+        style: TextButton.styleFrom(
+          minimumSize: _target,
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+        onPressed: onPressed == null
+            ? null
+            : () {
+                node.requestFocus();
+                onPressed();
+              },
+        icon: Icon(icon),
+        label: Text(label),
+      );
+    }
 
     final countText = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -139,7 +171,7 @@ class SelectionBar extends ConsumerWidget {
     // inside a share of the window so the list keeps room.
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: maxHeight ?? MediaQuery.sizeOf(context).height * 0.4,
+        maxHeight: widget.maxHeight ?? MediaQuery.sizeOf(context).height * 0.4,
       ),
       child: SingleChildScrollView(
         child: Container(

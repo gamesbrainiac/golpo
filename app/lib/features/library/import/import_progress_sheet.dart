@@ -239,9 +239,17 @@ class _ImportProgressPanelState extends ConsumerState<ImportProgressPanel> {
                         : '$percent percent complete',
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    [?percent == null ? null : '$percent%', ?bytes].join(' · '),
-                    style: theme.textTheme.bodyMedium,
+                  // The bar above says the percent; this line says the bytes.
+                  ExcludeSemantics(
+                    excluding: bytes == null,
+                    child: Text(
+                      [
+                        ?percent == null ? null : '$percent%',
+                        ?bytes,
+                      ].join(' · '),
+                      semanticsLabel: bytes,
+                      style: theme.textTheme.bodyMedium,
+                    ),
                   ),
                   if (state.duplicate != null && !state.cancelling) ...[
                     const SizedBox(height: 8),

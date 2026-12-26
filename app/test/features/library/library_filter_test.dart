@@ -178,7 +178,11 @@ void main() {
       tester.getSemantics(
         find.widgetWithText(CheckedPopupMenuItem<Object>, 'In progress'),
       ),
-      isSemantics(label: 'In progress', isChecked: true, hasCheckedState: true),
+      isSemantics(
+        label: 'Filter: In progress',
+        isChecked: true,
+        hasCheckedState: true,
+      ),
     );
     for (final label in ['All', 'In progress', 'Not started', 'Finished']) {
       final item = find.widgetWithText(CheckedPopupMenuItem<Object>, label);

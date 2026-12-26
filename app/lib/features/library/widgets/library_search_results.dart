@@ -118,8 +118,9 @@ class _Result extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(
-          height: libraryRowHeight,
+        // At least a row high, and as high as large text makes the row.
+        ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: libraryRowHeight),
           child: LibraryRow(item: hit.item),
         ),
       ],
