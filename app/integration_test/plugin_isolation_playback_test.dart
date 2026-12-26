@@ -6,7 +6,7 @@
 // other: an endless loop, unbounded memory, two floods of host calls, and a
 // worker wedged so that only a kill ends it. Before, between and after them
 // the same scene without a runaway is measured (the CONTROL). Judged is the
-// difference, because these are debug builds. The controls start once the app
+// difference, because these are debug or profile builds. The controls start once the app
 // is warm (its code compiled, its pictures cached), and a runaway that its
 // limit ends early is repeated until it has as many frames as a control: `support/smoothness.dart` says
 // what is measured and `support/audio_probe.dart` where the position is from.
@@ -20,9 +20,8 @@
 //
 // "busy core" is a plain isolate that only counts, with no plugin and none of
 // the app's code in it: one busy processor core costs frames on a tablet,
-// whoever keeps it busy, and a plugin may do that until its limit ends it.
-// The frames of the runaways that compute are held against it; what they lose
-// beyond that is lost by work of the app. `judgeRunaways` has the rules.
+// whoever keeps it busy. It is printed and not judged: every runaway is held
+// against the idle control.
 //
 // Two checks at the end show that the measuring works on THIS device: the UI
 // isolate is blocked on purpose, then the player's playback thread. If either
@@ -46,6 +45,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:flutter/foundation.dart' show kProfileMode;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -327,6 +327,7 @@ void main() {
     }
 
     // ---- measure
+    debugPrint('ISOLATION build: ${kProfileMode ? 'profile' : 'debug'}');
     final meter = SmoothnessMeter(
       tester,
       scrolling: find.byKey(libraryListKey),
@@ -400,7 +401,7 @@ void main() {
     }
 
     final before = await control('control before');
-    final busyBefore = await busyCore('busy core before');
+    await busyCore('busy core before');
     final measured = <String, Smoothness>{
       for (final kind in Runaway.values) kind.name: await runaway(kind),
     };
@@ -417,7 +418,7 @@ void main() {
         }, killed: true),
       ),
     );
-    final busyAfter = await busyCore('busy core after');
+    await busyCore('busy core after');
     final after = await control('control after');
     await picture('scrolling');
 
@@ -478,13 +479,7 @@ void main() {
     // ---- the verdict, over everything at once
     final worse = [
       ...notComparable('the idle scene', (before, after)),
-      ...notComparable('the busy core', (busyBefore, busyAfter)),
-      ...judgeRunaways(
-        measured,
-        waiting: {Runaway.hostCalls.name},
-        controls: (before, after),
-        busyCores: (busyBefore, busyAfter),
-      ),
+      ...judgeRunaways(measured, (before, after)),
     ];
     final problems = [
       ...meter.stops,

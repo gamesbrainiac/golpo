@@ -91,7 +91,7 @@ The container builds (podman) follow the same pattern: `make container-build-and
 
 Gradle has a third product flavour, `e2e`: the separate copy of the app that `make e2e-android` installs for the
 device journeys and removes afterwards ([device-tests.md](device-tests.md)). Its id is `me.nafiulis.golpo.e2e` and its
-label "Golpo test". It exists only in a debug build that passes `GOLPO_E2E=true`, which only
+label "Golpo test". It exists only in a debug or profile build that passes `GOLPO_E2E=true`, which only
 `tools/e2e-android/build.sh` does: every other build has no `e2e` variant at all, and a build with the define has no
 `store` or `open` one. It is compiled with the store edition's defines. `tools/lib/flavour.sh` does not know it, so no
 `build-*`, `install-*` or `run-*` target accepts the name, and the edition checks and the parity run cover `store` and

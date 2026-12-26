@@ -27,6 +27,7 @@ refused to run and 130 after Ctrl-C.
 | `DEVICE=<serial>` | which device, when several are attached (`adb devices` lists them) |
 | `ONLY=playback,estimate` | only these journeys |
 | `KEEP=1` | leave the test copy installed, to look at it afterwards |
+| `MODE=profile` | a profile build instead of a debug build, for the journeys that measure (only `plugin-isolation` so far) |
 
 It runs on your own machine only and refuses to start where `CI` is set. **Never use** `flutter test
 integration_test/...`, `flutter drive` or `flutter run` for these files with your device attached: they install under the
@@ -57,7 +58,7 @@ The device's serial number is never printed.
 
 ### How that is enforced
 
-1. Gradle makes the test copy only when `tools/e2e-android/build.sh` asks for it, in debug builds only, and such a
+1. Gradle makes the test copy only when `tools/e2e-android/build.sh` asks for it, never in release builds, and such a
    build cannot make a store or open APK.
 2. The command reads the application id from the built APK itself and refuses anything but the test copy's.
 3. Every `adb` call goes through one function (`tools/e2e-android/adb.mjs`) that knows the few calls the command may
@@ -80,7 +81,7 @@ The device's serial number is never printed.
 | `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
 | `search-download-play` | type a title in Search, open the result, download it, play it to the end | all of the above, the download manager, and **sound**: the downloaded MP3 is decoded and played at volume zero | the internet; the background engine (the app's other engine moves the bytes); audio focus and media notification |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
-| `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); it is a debug build, so runs are compared with a control (below) |
+| `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
 
 **Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a
 name that the device's own name lookup knows. Nothing on the device may listen on port 443, and the development mock
@@ -89,32 +90,32 @@ hand with [downloads-device-checklist.md](downloads-device-checklist.md).
 
 ### Reading `plugin-isolation`
 
-It takes five to seven minutes. Its figures are the lines starting with `ISOLATION` in
-`build/e2e-android/plugin-isolation.log`: some for the warm-up (a debug app is slower in its first minute), two for each
-of the two comparisons below, one for each runaway and, last, the verdict. The endless loop and the unbounded memory end
-after two seconds or less, so they are repeated until they have as many frames as a comparison.
+It takes six to eight minutes. Its figures are the lines starting with `ISOLATION` in
+`build/e2e-android/plugin-isolation.log`: some for the warm-up (a debug app is slower in its first minute), two for the
+idle control (the same scene without a runaway), two for a busy core, one for each runaway and, last, the verdict. The
+endless loop and the unbounded memory end after two seconds or less, so they are repeated until they have as many frames
+as a control.
 
-What is compared, and why (`judgeRunaways` in `app/integration_test/support/smoothness.dart`). **The busy core rule is
-provisional**: the plugin-sandbox spec still says that a plugin must not delay frame rendering at all, the figure for
-the busy core is not known to be steady, and the owner has not decided on it. A pass under this rule does not show that
-the spec's requirement is met.
+A runaway fails when it is worse than the worse idle control by more than 100 ms of lost sound, one empty output, 5 in
+100 frames dropped, one frame (16.7 ms) at the 90th percentile, or 250 ms without a picture. It also fails, whatever the
+control shows, with more than half of the frames dropped, more than 33.4 ms at the 90th percentile or 250 ms without a
+picture. The plugin-sandbox spec names no figure for frames; these are the ones of the `text-reader-perf` journey. Two
+controls more than 5 in 100 frames apart make the run fail as not comparable.
 
-- **Sound**, for every runaway, with the **idle control**: the same scene without a runaway.
-- **Frames of `hostCalls`**, a plugin that mostly waits, with the idle control too.
-- **Frames of the plugins that compute** (`loop`, `memory`, `hashing`, `wedged worker`) with the **busy core**: the same
-  scene while a plain counting isolate, without any plugin, keeps one processor core busy. A plugin may keep a core busy
-  until its limit ends it, and on a tablet that costs frames whoever does it (37.9 % dropped, 19 % idle). Frames lost
-  beyond that are lost by work of the app itself. The smoother of the two busy core measurements counts.
-- **Always**: more than half of the frames dropped, more than two frames of 60 Hz (33.4 ms) at the 90th percentile, or
-  250 ms without a picture fails, whatever the comparisons show.
+`busy core` is a plain counting isolate without any plugin. It is printed and not judged: it shows that one busy
+processor core costs frames on this device whoever keeps it busy, but its figure is not steady enough to compare with.
+In debug builds the plugins that compute (`loop`, `memory`, `hashing`, `wedged worker`) drop 3 to 11 in 100 frames more
+than the idle control, so **the verdict may be a failure there**; that is known and not decided (task 2.20).
 
-A runaway fails when it is worse than its comparison by more than 100 ms of lost sound, one empty output, 5 in 100
-frames dropped, one frame (16.7 ms) at the 90th percentile, or 250 ms without a picture. Both comparisons are measured
-before and after the runaways; when the two differ by more than 5 in 100 frames the run counts for nothing and fails.
-The plugin-sandbox spec names no figure for frames; these are the ones of the `text-reader-perf` journey. The price of
-this rule: work of the app on the UI thread that costs less than the difference between a plugin and the busy core goes
-unseen, so read the lines of the plugins that compute also against the idle control and against earlier runs
-(`app/test/e2e/fixtures/plugin_isolation_runs.txt`).
+Nobody uses a debug build. For figures close to a release run
+
+```sh no-check
+MODE=profile ONLY=plugin-isolation make e2e-android
+```
+
+A profile build has the app's code compiled and without its debug checks. What differs from a release: the package stays
+debuggable, because the command reads its files with `run-as`, so Android itself runs the player's Java code less
+optimised. The journey saves no pictures there, because the framework hands out the drawn layers in debug builds only.
 
 | The verdict says | It means |
 |---|---|

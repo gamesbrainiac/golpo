@@ -3,6 +3,8 @@
 //
 //   DEVICE=<serial>   which device, when several are attached
 //   ONLY=a,b          only these journeys (tools/e2e-android/journeys.mjs)
+//   MODE=profile      a profile build: compiled code, as fast as a release; only the journeys marked
+//                     `profile` in journeys.mjs, which are the ones that measure
 //   KEEP=1            leave the test copy installed (make e2e-android-clean removes it)
 //   --clean           only remove a test copy an interrupted run left behind
 //
@@ -20,7 +22,8 @@ import { JOURNEYS } from './journeys.mjs';
 
 const env = process.env;
 const say = (line) => console.log(line);
-const BUILT_APK = env.E2E_APK ?? join(repoRoot, 'app/build/app/outputs/flutter-apk/app-e2e-debug.apk');
+const MODE = env.MODE || 'debug';
+const BUILT_APK = env.E2E_APK ?? join(repoRoot, `app/build/app/outputs/flutter-apk/app-e2e-${MODE}.apk`);
 const OUT = env.E2E_OUT ?? join(repoRoot, 'build/e2e-android');
 const POLL_MS = Number(env.E2E_POLL_MS ?? 2000);
 
@@ -39,10 +42,15 @@ function tools() {
 }
 
 function chosenJourneys() {
+  if (MODE !== 'debug' && MODE !== 'profile') throw new E2eError(`refused: MODE is debug or profile, not ${MODE}`, 2);
   const only = (env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean);
   const unknown = only.filter((n) => !JOURNEYS.some((j) => j.name === n));
   if (unknown.length > 0) throw new E2eError(`refused: no journey named ${unknown.join(', ')}; there are ${JOURNEYS.map((j) => j.name).join(', ')}`, 2);
-  return only.length > 0 ? JOURNEYS.filter((j) => only.includes(j.name)) : JOURNEYS;
+  const chosen = only.length > 0 ? JOURNEYS.filter((j) => only.includes(j.name)) : JOURNEYS;
+  if (MODE === 'debug') return chosen;
+  const debugOnly = chosen.filter((j) => !j.profile).map((j) => j.name);
+  if (only.length > 0 && debugOnly.length > 0) throw new E2eError(`refused: ${debugOnly.join(', ')} not made for MODE=profile`, 2);
+  return chosen.filter((j) => j.profile);
 }
 
 const sleep = (ms, signal) =>
@@ -123,8 +131,8 @@ async function main(signal) {
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
-  say('building the test copy');
-  const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-android/build.sh'), [], { signal, inherit: true });
+  say(`building the test copy (${MODE})`);
+  const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-android/build.sh'), [], { signal, inherit: true, env: { ...env, MODE } });
   if (built.status !== 0 || !existsSync(BUILT_APK)) throw new E2eError('the test copy could not be built (see above)');
   // Its own copy, so nothing can put another APK in its place between the check and the install.
   const apk = join(OUT, 'golpo-test.apk');

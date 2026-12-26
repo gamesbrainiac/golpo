@@ -16,7 +16,6 @@
 //
 // Every figure is judged against a CONTROL, the same scene without a runaway
 // plugin ([problemsAgainst]): in a debug build no absolute figure means much.
-// [judgeRunaways] says which control each runaway is held against.
 library;
 
 import 'dart:math';
@@ -135,33 +134,6 @@ final class Smoothness {
     longestInterval: _later(longestInterval, other.longestInterval),
   );
 
-  /// The smoother figure of two for the frames, the sound of this one.
-  Smoothness _smootherFrames(Smoothness other) => _withFrames(
-    min(missedShare, other.missedShare),
-    p90 < other.p90 ? p90 : other.p90,
-    longestInterval < other.longestInterval
-        ? longestInterval
-        : other.longestInterval,
-  );
-
-  /// This one's sound, and for the frames the worse figure of the two.
-  Smoothness _roughenedBy(Smoothness other) => _withFrames(
-    max(missedShare, other.missedShare),
-    _later(p90, other.p90),
-    _later(longestInterval, other.longestInterval),
-  );
-
-  Smoothness _withFrames(double missed, Duration p90, Duration longest) =>
-      Smoothness(
-        audioLoss: audioLoss,
-        underruns: underruns,
-        alwaysPlaying: alwaysPlaying,
-        frames: frames,
-        missedShare: missed,
-        p90: p90,
-        longestInterval: longest,
-      );
-
   /// What no comparison excuses; empty when nothing is.
   List<String> get problemsAnyway => [
     if (missedShare > missedShareLimit)
@@ -226,33 +198,20 @@ const missedShareLimit = .5;
 /// with a fault 58.9 ms.
 const frameLimit = Duration(microseconds: 33400);
 
-/// What is wrong with [runaways] (by name).
+/// What is wrong with [runaways] (by name), each held against the worse figure
+/// of the two idle [controls]; [Smoothness.problemsAnyway] holds besides.
 ///
-/// PROVISIONAL: the plugin-sandbox spec allows a plugin no delay of the frames
-/// at all. Holding computing plugins against a busy core is a proposal.
-///
-/// A plugin may keep one processor core busy until its limit ends it, and on
-/// a phone or tablet that alone costs frames, whoever does it. So the frames
-/// of a runaway are held against [busyCores], a plain counting isolate
-/// without any plugin: what is lost beyond that is lost by work of the app.
-/// The smoother of the two counts, so that heat cannot favour the plugin.
-/// The runaways named in [waiting] mostly wait for the host: their frames are
-/// held against the idle [controls], and so is the sound of every runaway.
-/// [Smoothness.problemsAnyway] holds for all of them.
+/// A busy processor core costs frames on the tablet whoever keeps it busy, but
+/// how many differs too much from run to run (35 to 42 % dropped) to be a
+/// yardstick for a plugin, so nothing is excused for it.
 List<String> judgeRunaways(
-  Map<String, Smoothness> runaways, {
-  required Set<String> waiting,
-  required (Smoothness, Smoothness) controls,
-  required (Smoothness, Smoothness) busyCores,
-}) {
+  Map<String, Smoothness> runaways,
+  (Smoothness, Smoothness) controls,
+) {
   final idle = controls.$1.worse(controls.$2);
-  final busy = idle._roughenedBy(busyCores.$1._smootherFrames(busyCores.$2));
   return [
     for (final MapEntry(:key, :value) in runaways.entries)
-      for (final p in {
-        ...value.problemsAgainst(waiting.contains(key) ? idle : busy),
-        ...value.problemsAnyway,
-      })
+      for (final p in {...value.problemsAgainst(idle), ...value.problemsAnyway})
         '$key: $p',
   ];
 }

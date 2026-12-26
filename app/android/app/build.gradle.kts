@@ -63,14 +63,15 @@ if (dartDefines["GOLPO_DEV_HOSTS"] == "true" && golpoDevCaPem == null) {
 
 // The device-test copy (bootstrap-foundation task 7.21; docs/device-tests.md). `make e2e-android` is the
 // only build that passes GOLPO_E2E=true, and that define selects what exists at all: with it, only the
-// variant e2eDebug is there (so it can never produce a store or open APK); without it, no e2e variant is
-// (so no other build, and no release or profile build ever, can produce the test copy).
+// variants e2eDebug and e2eProfile are there (so it can never produce a store or open APK); without it, no
+// e2e variant is (so no other build, and no release build ever, can produce the test copy). Flutter's profile
+// build type starts from the debug one and stays debuggable, which `run-as` in tools/e2e-android needs.
 val golpoE2e: Boolean = dartDefines["GOLPO_E2E"] == "true"
 
 androidComponents {
     beforeVariants { variant ->
         val isE2e = variant.productFlavors.any { it.second == "e2e" }
-        if (isE2e != golpoE2e || (isE2e && variant.buildType != "debug")) variant.enable = false
+        if (isE2e != golpoE2e || (isE2e && variant.buildType !in listOf("debug", "profile"))) variant.enable = false
     }
 }
 
@@ -152,7 +153,7 @@ android {
             applicationIdSuffix = ".open"
             resValue("string", "app_name", "Golpo Open")
         }
-        // Not an edition: the device-test copy, debug only and only with GOLPO_E2E (golpoE2e above). Its
+        // Not an edition: the device-test copy, never a release and only with GOLPO_E2E (golpoE2e above). Its
         // own full id and label, and a callback scheme of its own, so while it is installed no sign-in
         // of a real Golpo can be answered by it. Everything else keyed on the id follows
         // ${applicationId} or the package name at run time.
