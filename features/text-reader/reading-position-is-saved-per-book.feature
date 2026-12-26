@@ -13,7 +13,6 @@ Feature: Reading position is saved per book
     When each book's reading position is restored
     Then each restores its own
 
-  @wip @TXT-211
   Scenario: Position after replacing the text
     Given a book whose link is replaced by another text
     When the new link is saved

@@ -12,6 +12,8 @@ limits, the user flows and the security rules. The requirements are in
 describes the code (see "Where the code differs from the design" at the end).
 
 Other pages cover neighbouring parts and are not repeated here:
+[text-reader.md](text-reader.md) (what each format's converter understands, drops and refuses,
+the internal text model, the chapter cache and links to the web),
 [chapter-matching.md](chapter-matching.md) (which text chapter goes with which audio chapter,
 following the audio, the estimated position, correction points and auto-scroll),
 [search.md](search.md) (the text sections of unified search),
@@ -170,9 +172,10 @@ or escape never reaches the model. Lengths become steps: one em is 16 px, a perc
 600 px, and the steps are clamped. The reader keeps its own font, size and line spacing; the book's
 indent, alignment and spacing are applied on top of them.
 
-Footnotes: a note reference shows the note's first blocks in place (at most 8 blocks and 4,000
-characters; a longer note is followed as a jump). A link to a place that does not exist is plain
-text. An image keeps its alternative text; the reader says "Illustration" when there is none, and an
+Footnotes: a note reference is an internal link that the reader follows as a jump, with Back (the
+model can also produce a note's first blocks, at most 8 blocks and 4,000 characters, for showing in
+place, but the reader does not use it yet). A link to a place that does not exist is plain text.
+An image keeps its alternative text; the reader says "Illustration" when there is none, and an
 image that cannot be kept is replaced by its alternative text.
 
 ### MOBI
@@ -395,9 +398,7 @@ truncated archive.
 
 ## What is not built yet
 
-- The nightly fuzz job for the three parsers (task 2.21), the performance tests (2.19), the reader
-  accessibility pass (2.18) and the estimate accessibility pass (3.24), and the integration test of
-  the estimate (3.25).
+- The nightly fuzz job for the three parsers (task 2.21).
 - The end-to-end journey on a device, the fault-injection tests and the device checklist
   (tasks 5.1 to 5.5): none of this page has been checked on a real device yet.
 - Not planned: fixed-layout EPUB, MathML, audio and video overlays, scripting, a web view, search

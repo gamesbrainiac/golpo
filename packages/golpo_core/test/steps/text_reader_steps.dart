@@ -1,10 +1,12 @@
-/// Step definitions for the `text-reader` domain features. Every step throws
-/// until the task named by its scenario's `@wip` tag (TXT-203 to TXT-223)
-/// implements it. The fixtures are in `../support/text_reader_fixtures.dart`.
+/// Step definitions for the `text-reader` domain features. Every step is
+/// implemented. The two large-book performance scenarios are `@owner-run` (see
+/// their feature file). The fixtures are in
+/// `../support/text_reader_fixtures.dart`.
 library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:golpo_bdd/performance_budget.dart';
@@ -14,12 +16,15 @@ import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:image/image.dart' as img;
 import 'package:test/test.dart';
 
+import '../bdd/runner.dart' show findRepoRoot;
 import '../support/companion_link_world.dart';
 import '../support/epub_convert_support.dart';
 import '../support/follow_rig.dart';
 import '../support/mobi_fixtures.dart' show buildMobi;
 import '../support/model_walk.dart';
 import '../support/text_reader_fixtures.dart';
+import '../support/word_index_support.dart'
+    show CachingTextConverter, paragraph, sampleWordDocument, words;
 import 'library_storage_steps.dart' show runUnderNetworkGuard;
 import 'registry.dart';
 
@@ -171,6 +176,96 @@ final class _LargeLink {
   late CompanionLinkWorld world;
 }
 
+// ---- TXT-219: large-book performance, on the host (owner-run scenarios) ----
+
+const _perfKey = 'textReader.perf';
+
+/// The 5 MB book and the 100,000 word chapter of the performance scenarios.
+/// The scenarios are `@owner-run` (the spec names the reference device and
+/// the gate never runs them): this is the host half, the same sizes as
+/// `app/integration_test/text_reader_perf_test.dart`, which holds the frame
+/// numbers.
+final class _Perf {
+  late CompanionLinkWorld world;
+  late String textId;
+  late CompanionTextOpener opener;
+  OpenedCompanionText? text;
+  Duration firstScreen = Duration.zero;
+  int paragraphs = 0;
+  int words = 0;
+}
+
+_Perf _perf(ScenarioContext ctx) {
+  final perf = ctx.state[_perfKey] as _Perf?;
+  if (perf == null) throw StateError('no performance book was given');
+  return perf;
+}
+
+/// An EPUB of 120 chapters whose archive is at least 5 MB: pseudo random
+/// words so that deflate does not shrink it far below its text.
+Uint8List _bigEpub() {
+  final random = Random(7);
+  const letters = 'abcdefghijklmnopqrstuvwxyz';
+  final vocabulary = [
+    for (var i = 0; i < 6000; i++)
+      String.fromCharCodes([
+        for (var j = 0; j < 3 + random.nextInt(8); j++)
+          letters.codeUnitAt(random.nextInt(26)),
+      ]),
+  ];
+  var paragraphs = 40;
+  for (var attempt = 0; attempt < 4; attempt++) {
+    final bytes = epubWithChapters({
+      for (var c = 0; c < 120; c++)
+        'c${c + 1}':
+            '<?xml version="1.0" encoding="utf-8"?>'
+            '<html xmlns="http://www.w3.org/1999/xhtml"><head><title>t'
+            '</title></head><body><h2>Chapter ${c + 1}</h2>'
+            '${[
+              for (var p = 0; p < paragraphs; p++) '<p>${[for (var w = 0; w < 60; w++) vocabulary[random.nextInt(vocabulary.length)]].join(' ')}</p>',
+            ].join()}'
+            '</body></html>',
+    });
+    if (bytes.length >= 5 * 1000 * 1000) return bytes;
+    paragraphs = (paragraphs * 5 * 1000 * 1000 * 1.05 / bytes.length).ceil();
+  }
+  throw StateError('could not reach 5 MB');
+}
+
+// ---- TXT-211: the position after a replace ----
+
+const _replaceKey = 'textReader.replace';
+
+final class _Replace {
+  final world = CompanionLinkWorld.create();
+  late final store = ReadingPositionStore(database: world.db);
+  late String bookId;
+  late String textId;
+  late TextManifest manifest;
+  WordIndex? index;
+  OpenedCompanionText? text;
+}
+
+/// A second book of the same three chapters shape, with equal paragraphs, so
+/// that an estimate in its second chapter is a known paragraph: four
+/// paragraphs of 20 words.
+TextDocument _replacementDocument() => TextDocument(
+  converterVersion: currentConverterVersion(TextFormat.epub),
+  title: 'The Replacement',
+  chapters: [
+    TextChapter(
+      id: 'c0',
+      title: 'Chapter 1',
+      blocks: [paragraph(words('a', 20)), paragraph(words('b', 20))],
+    ),
+    TextChapter(
+      id: 'c1',
+      title: 'Chapter 2',
+      blocks: [for (var p = 0; p < 4; p++) paragraph(words('p$p-', 20))],
+    ),
+  ],
+);
+
 const _rebuildKey = 'textReader.rebuild';
 
 final class _Rebuild {
@@ -233,7 +328,10 @@ _PositionWorld _positions(ScenarioContext ctx) {
   return ctx.state['textReader.positions'] = w;
 }
 
-Never _pending(String step) => throw UnimplementedError(step);
+/// A step ran without the step before it that sets up its state: a mistake in
+/// the feature file, not an unimplemented step.
+Never _missingSetup(String step) =>
+    throw StateError('"$step" ran before the step that prepares it');
 
 const _appearanceStoreKey = 'textReader.appearanceStore';
 const _appearanceOtherBookKey = 'textReader.appearanceOtherBook';
@@ -480,10 +578,23 @@ void registerTextReaderSteps(StepRegistry registry) {
       expect(first.last, isA<TextImageBlock>());
       expect((first.last as TextImageBlock).altText, 'Page art');
     })
-    ..define(
-      'a 5 MB EPUB with 120 chapters already linked',
-      (ctx, args) => _pending('a 5 MB EPUB with 120 chapters already linked'),
-    )
+    ..define('a 5 MB EPUB with 120 chapters already linked', (ctx, args) async {
+      final perf = _Perf()
+        ..world = CompanionLinkWorld.create(
+          realConverter: productionTextConverter(),
+        );
+      addTearDown(perf.world.dispose);
+      final bytes = _bigEpub();
+      expect(bytes.length, greaterThanOrEqualTo(5 * 1000 * 1000));
+      final bookId = await perf.world.addBook('Large');
+      final linked = await perf.world.service
+          .link(await perf.world.pick('large.epub', bytes), bookId: bookId)
+          .outcome;
+      expect(linked, isA<CompanionLinked>(), reason: '$linked');
+      perf.textId = (linked as CompanionLinked).link.id;
+      perf.opener = perf.world.newOpener();
+      ctx.state[_perfKey] = perf;
+    })
     ..define('the Text tab opens', (ctx, args) async {
       // The follow scenarios (TXT-310) open the Text tab on the follow rig.
       final follow = FollowRig.maybeOf(ctx);
@@ -492,8 +603,24 @@ void registerTextReaderSteps(StepRegistry registry) {
         follow.controller.textOpened();
         return;
       }
+      final perf = ctx.state[_perfKey] as _Perf?;
+      if (perf != null) {
+        // From the call of open to the first chapter's blocks in memory:
+        // everything of the first screen except drawing it.
+        final watch = Stopwatch()..start();
+        final outcome = await perf.opener.open(perf.textId);
+        expect(outcome, isA<CompanionTextOpened>(), reason: '$outcome');
+        final text = (outcome as CompanionTextOpened).text;
+        expect(text.rebuilt, isFalse, reason: 'the cache is complete');
+        final first = await text.loadChapter(0);
+        perf.firstScreen = watch.elapsed;
+        expect(first!.blocks.whereType<ParagraphBlock>(), isNotEmpty);
+        expect(text.manifest.chapters, hasLength(120));
+        perf.text = text;
+        return;
+      }
       final r = ctx.state[_rebuildKey] as _Rebuild?;
-      if (r == null) _pending('the Text tab opens');
+      if (r == null) _missingSetup('the Text tab opens');
       r.opened = await r.opener.open(
         r.textId,
         onRebuildProgress: (p) {
@@ -502,23 +629,88 @@ void registerTextReaderSteps(StepRegistry registry) {
         },
       );
     })
-    ..define(
-      'the first screen is shown within 1 second',
-      (ctx, args) => _pending('the first screen is shown within 1 second'),
-    )
-    ..define(
-      'a chapter of 100,000 words in the Text tab',
-      (ctx, args) => _pending('a chapter of 100,000 words in the Text tab'),
-    )
-    ..define(
-      'the user scrolls through the chapter',
-      (ctx, args) => _pending('the user scrolls through the chapter'),
-    )
-    ..define(
-      'no frame exceeds the frame budget in the performance test',
-      (ctx, args) =>
-          _pending('no frame exceeds the frame budget in the performance test'),
-    )
+    ..define('the first screen is shown within 1 second', (ctx, args) {
+      final perf = _perf(ctx);
+      expect(
+        perf.firstScreen,
+        lessThan(budget(const Duration(seconds: 1))),
+        reason: 'open and read of the first chapter of a 5 MB book',
+      );
+    })
+    ..define('a chapter of 100,000 words in the Text tab', (ctx, args) async {
+      final random = Random(5);
+      final chapter = TextChapter(
+        id: 'c0',
+        title: 'The long chapter',
+        blocks: [
+          for (var p = 0; p < 2000; p++)
+            paragraph(
+              [for (var w = 0; w < 50; w++) 'w${random.nextInt(9000)}']
+                  .join(' '),
+            ),
+        ],
+      );
+      final perf = _Perf()
+        ..world = CompanionLinkWorld.create(
+          realConverter: CachingTextConverter(
+            TextDocument(
+              converterVersion: currentConverterVersion(TextFormat.epub),
+              title: 'The long chapter',
+              chapters: [chapter],
+            ),
+            version: currentConverterVersion(TextFormat.epub),
+          ),
+        );
+      addTearDown(perf.world.dispose);
+      final bookId = await perf.world.addBook('Long');
+      final linked = await perf.world.service
+          .link(
+            await perf.world.pick(
+              'b.epub',
+              perf.world.fixture('sample-book.epub'),
+            ),
+            bookId: bookId,
+          )
+          .outcome;
+      expect(linked, isA<CompanionLinked>(), reason: '$linked');
+      perf.textId = (linked as CompanionLinked).link.id;
+      perf.opener = perf.world.newOpener();
+      ctx.state[_perfKey] = perf;
+    })
+    ..define('the user scrolls through the chapter', (ctx, args) async {
+      // The host half of a scroll: the chapter is read from the cache once and
+      // every block is reachable. The frames are the next step.
+      final perf = _perf(ctx);
+      final opened = await perf.opener.open(perf.textId) as CompanionTextOpened;
+      final chapter = (await opened.text.loadChapter(0))!;
+      for (final block in chapter.blocks.whereType<ParagraphBlock>()) {
+        perf.paragraphs++;
+        perf.words += block.plainText.split(' ').length;
+      }
+      expect(perf.paragraphs, 2000);
+      expect(perf.words, 100000);
+    })
+    ..define('no frame exceeds the frame budget in the performance test', (
+      ctx,
+      args,
+    ) async {
+      // The frames are timed by the performance test of the app (a widget
+      // test: it needs the Flutter engine, which a domain step does not
+      // have), so this step runs that test and reads its verdict.
+      final root = findRepoRoot().path;
+      final fvm = File('$root/.fvmrc').existsSync();
+      final run = await Process.run(fvm ? 'fvm' : 'flutter', [
+        if (fvm) 'flutter',
+        'test',
+        '--no-pub',
+        'test/features/player/text/text_reader_perf_test.dart',
+      ], workingDirectory: '$root/app');
+      final out = '${run.stdout}${run.stderr}';
+      final lines = out.split('\n').where((l) => l.contains('PERF')).join('\n');
+      stdout.writeln(lines);
+      expect(run.exitCode, 0, reason: '$lines\n$out');
+      expect(lines, contains('PERF scroll'));
+    })
     ..define('a large book is being linked', (ctx, args) async {
       final run = _LargeLink();
       ctx.state[_sizedRunKey] = run;
@@ -538,7 +730,7 @@ void registerTextReaderSteps(StepRegistry registry) {
     })
     ..define('the conversion runs', (ctx, args) async {
       final run = ctx.state[_sizedRunKey] as _LargeLink?;
-      if (run == null) _pending('the conversion runs');
+      if (run == null) _missingSetup('the conversion runs');
       // The production composition: the converters run in a worker isolate.
       final root = run.world.storage;
       final pipeline = TextIngestPipeline(
@@ -572,7 +764,7 @@ void registerTextReaderSteps(StepRegistry registry) {
     })
     ..define('the card shows conversion progress', (ctx, args) {
       final run = ctx.state[_sizedRunKey] as _LargeLink?;
-      if (run == null) _pending('the card shows conversion progress');
+      if (run == null) _missingSetup('the card shows conversion progress');
       expect(run.fractions.toSet().length, greaterThan(5));
       for (var i = 1; i < run.fractions.length; i++) {
         expect(run.fractions[i], greaterThanOrEqualTo(run.fractions[i - 1]));
@@ -582,7 +774,7 @@ void registerTextReaderSteps(StepRegistry registry) {
     })
     ..define('playback is not interrupted', (ctx, args) {
       final run = ctx.state[_sizedRunKey] as _LargeLink?;
-      if (run == null) _pending('playback is not interrupted');
+      if (run == null) _missingSetup('playback is not interrupted');
       // The calling isolate kept running during the conversion: its timer
       // fired and never stalled for a second. The number of ticks is not
       // asserted: it only measures how long the conversion took, and a
@@ -624,7 +816,7 @@ void registerTextReaderSteps(StepRegistry registry) {
     )
     ..define('the cache is rebuilt from the stored file', (ctx, args) async {
       final r = ctx.state[_rebuildKey] as _Rebuild?;
-      if (r == null) _pending('the cache is rebuilt from the stored file');
+      if (r == null) _missingSetup('the cache is rebuilt from the stored file');
       final opened = r.opened;
       expect(opened, isA<CompanionTextOpened>(), reason: '$opened');
       final text = (opened! as CompanionTextOpened).text;
@@ -635,7 +827,7 @@ void registerTextReaderSteps(StepRegistry registry) {
     })
     ..define('a progress indicator is shown', (ctx, args) {
       final r = ctx.state[_rebuildKey] as _Rebuild?;
-      if (r == null) _pending('a progress indicator is shown');
+      if (r == null) _missingSetup('a progress indicator is shown');
       expect(r.progress, isNotEmpty);
       for (var i = 1; i < r.progress.length; i++) {
         expect(r.progress[i], greaterThanOrEqualTo(r.progress[i - 1]));
@@ -801,24 +993,108 @@ void registerTextReaderSteps(StepRegistry registry) {
         const TextLocation(chapterIndex: 1, blockIndex: 3, charOffset: 7),
       );
     })
-    ..define(
-      'a book whose link is replaced by another text',
-      (ctx, args) => _pending('a book whose link is replaced by another text'),
-    )
-    ..define(
-      'the new link is saved',
-      (ctx, args) => _pending('the new link is saved'),
-    )
+    ..define('a book whose link is replaced by another text', (
+      ctx,
+      args,
+    ) async {
+      final r = _Replace();
+      addTearDown(r.world.dispose);
+      ctx.state[_replaceKey] = r;
+      final version = currentConverterVersion(TextFormat.epub);
+      r.world.switchable.real = CachingTextConverter(
+        sampleWordDocument(version: version),
+        version: version,
+      );
+      r.bookId = await r.world.addBook('Dracula');
+      final first = await r.world.service
+          .link(
+            await r.world.pick('a.epub', r.world.fixture('sample-book.epub')),
+            bookId: r.bookId,
+          )
+          .outcome;
+      expect(first, isA<CompanionLinked>(), reason: '$first');
+      final oldId = (first as CompanionLinked).link.id;
+      // The reader had got to the third block of the second chapter.
+      const saved = TextLocation(chapterIndex: 1, blockIndex: 2);
+      expect(await r.store.write(r.bookId, oldId, saved), isTrue);
+      expect(await r.store.read(r.bookId, oldId), saved);
+    })
+    ..define('the new link is saved', (ctx, args) async {
+      final r = ctx.state[_replaceKey]! as _Replace;
+      final version = currentConverterVersion(TextFormat.epub);
+      r.world.switchable.real = CachingTextConverter(
+        _replacementDocument(),
+        version: version,
+      );
+      final outcome = await r.world.service
+          .link(
+            await r.world.pick('b.epub', _sampleEpubNovel()),
+            bookId: r.bookId,
+            replace: true,
+          )
+          .outcome;
+      expect(outcome, isA<CompanionLinked>(), reason: '$outcome');
+      r.textId = (outcome as CompanionLinked).link.id;
+      final opened =
+          await r.world.newOpener().open(r.textId) as CompanionTextOpened;
+      r.text = opened.text;
+      r.manifest = opened.text.manifest;
+      r.index = await opened.text.wordIndex();
+    })
     ..define(
       'the reading position is the estimated paragraph of the matching chapter of the audio position',
-      (ctx, args) => _pending(
-        'the reading position is the estimated paragraph of the matching chapter of the audio position',
-      ),
+      (ctx, args) async {
+        final r = ctx.state[_replaceKey]! as _Replace;
+        // The old text's place is not carried over: the saved row is gone and
+        // a restore gives the start.
+        expect(await r.store.read(r.bookId, r.textId), isNull);
+        expect(
+          await r.store.restore(r.bookId, r.textId, manifest: r.manifest),
+          TextLocation.start,
+        );
+        // The estimate: the audio chapter "Chapter 2" matches the second text
+        // chapter (four equal paragraphs); 62 percent through it is word 50 of
+        // 80, which is in the third paragraph.
+        final estimate = buildChapterEstimate(
+          index: r.index,
+          origin: AudioChapterOrigin.metadata,
+          durationMs: 600000,
+          textChapter: 1,
+        );
+        expect(estimate.hasEstimate, isTrue);
+        final at = estimate.at(372000);
+        expect(at, isNotNull);
+        expect(at!.chapter, 1);
+        expect(at.block, 2);
+      },
     )
-    ..define(
-      'it is the beginning when there is no estimate',
-      (ctx, args) => _pending('it is the beginning when there is no estimate'),
-    )
+    ..define('it is the beginning when there is no estimate', (
+      ctx,
+      args,
+    ) async {
+      final r = ctx.state[_replaceKey]! as _Replace;
+      // A text that has no matching chapter (or no word index) gives no
+      // estimate, and the position is the beginning.
+      final unmatched = buildChapterEstimate(
+        index: r.index,
+        origin: AudioChapterOrigin.metadata,
+        durationMs: 600000,
+        textChapter: null,
+      );
+      expect(unmatched.hasEstimate, isFalse);
+      expect(unmatched.at(372000), isNull);
+      final noIndex = buildChapterEstimate(
+        index: null,
+        origin: AudioChapterOrigin.metadata,
+        durationMs: 600000,
+        textChapter: 1,
+      );
+      expect(noIndex.hasEstimate, isFalse);
+      expect(
+        await r.store.restore(r.bookId, r.textId, manifest: r.manifest),
+        TextLocation.start,
+      );
+    })
     ..define('a TXT containing {string} through {string}', (ctx, args) {
       ctx.state['txtText'] = chapterHeadingsTxt();
       ctx.state['txtTitles'] = [args[0]! as String, args[1]! as String];
