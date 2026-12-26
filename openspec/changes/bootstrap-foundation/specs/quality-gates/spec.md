@@ -29,7 +29,7 @@ On push the hooks SHALL run `make check` for the affected packages and block the
 - **THEN** the push is blocked and the failing test is named
 
 ### Requirement: CI runs the same gates
-Every push, including every pull request branch and main, SHALL trigger a CircleCI pipeline that runs `make check` on native Linux in CircleCI's own container with the pinned toolchain (podman is for local runs only and CI runs no docker command and builds no image), and the pipeline SHALL fail if any gate fails.
+Every push to main SHALL trigger a GitHub Actions run, in a container with the pinned toolchain (CI runs no docker or podman command and builds no image), of the checks that include no test about BitTorrent, torrent links or debrid providers (format, analysis, traceability, plugin documentation, the plugin SDK and the mock store), and the run SHALL fail if any of them fails. The full `make check` runs on the developer's machine; no hosted service runs a torrent or debrid related test.
 
 #### Scenario: Pull request with analysis warning
 - **WHEN** a pull request introduces a static analysis warning

@@ -61,7 +61,7 @@ make help                   # every target
 
 `make check` is the gate every change passes. It takes about 17 minutes on a recent Apple-silicon Mac.
 
-The same check runs in a container with `make container-check` (podman; see [`docs/dev-container.md`](docs/dev-container.md)), and on CircleCI for every push (see [`docs/ci.md`](docs/ci.md)).
+The same check runs in a container with `make container-check` (podman; see [`docs/dev-container.md`](docs/dev-container.md)), and a small set of checks runs on GitHub Actions for every push to `main` (see [`docs/ci.md`](docs/ci.md)).
 
 Release builds refuse the built-in plugins until they are signed with the project's first-party key, which is not in this repository. Debug builds use a key marked TEST ONLY.
 

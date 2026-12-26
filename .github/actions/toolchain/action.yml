@@ -1,0 +1,71 @@
+# Installs the pinned toolchain in the job's Debian container (tools/ci/install-toolchain.sh:
+# versions from tools/versions.env, every download SHA-256 verified) and puts it on PATH.
+# Runs as root; the jobs then run every project command as the non-root user `golpo`.
+name: Pinned toolchain
+description: Install the pinned Flutter and Node, optionally the project's dependencies
+inputs:
+  packages:
+    description: Extra Debian packages to install
+    default: ""
+  dependencies:
+    description: "true: resolve every Dart and npm dependency (tools/ci/prepare.sh)"
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: toolchain
+      with:
+        path: |
+          /opt/flutter
+          /opt/node
+        key: toolchain-v1-${{ runner.arch }}-${{ hashFiles('tools/versions.env', 'tools/container/checksums.txt') }}
+    - name: Install the pinned toolchain
+      shell: bash
+      run: |
+        sh tools/ci/install-toolchain.sh
+        echo /home/golpo/.pub-cache/bin >> "$GITHUB_PATH"
+        echo /opt/flutter/bin/cache/dart-sdk/bin >> "$GITHUB_PATH"
+        echo /opt/flutter/bin >> "$GITHUB_PATH"
+        echo /opt/node/bin >> "$GITHUB_PATH"
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: steps.toolchain.outputs.cache-hit != 'true'
+      with:
+        path: |
+          /opt/flutter
+          /opt/node
+        key: ${{ steps.toolchain.outputs.cache-primary-key }}
+    - name: Install extra packages
+      if: inputs.packages != ''
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        apt-get update
+        # shellcheck disable=SC2086 # a space-separated list from this repository's own workflow
+        apt-get install -y --no-install-recommends $PACKAGES
+    - name: Give the checkout to the non-root user
+      shell: bash
+      run: chown -R golpo:golpo "$GITHUB_WORKSPACE" /home/golpo /opt/flutter
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.dependencies == 'true'
+      id: deps
+      with:
+        path: |
+          /home/golpo/.pub-cache
+          /home/golpo/.npm
+        key: deps-v1-${{ runner.arch }}-${{ hashFiles('pubspec.lock', '**/package-lock.json') }}
+        restore-keys: deps-v1-${{ runner.arch }}-
+    - name: Resolve dependencies
+      if: inputs.dependencies == 'true'
+      shell: bash
+      run: |
+        chown -R golpo:golpo /home/golpo
+        runuser -u golpo -- env HOME=/home/golpo sh tools/ci/prepare.sh
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.dependencies == 'true' && steps.deps.outputs.cache-hit != 'true'
+      with:
+        path: |
+          /home/golpo/.pub-cache
+          /home/golpo/.npm
+        key: ${{ steps.deps.outputs.cache-primary-key }}

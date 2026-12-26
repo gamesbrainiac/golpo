@@ -49,8 +49,8 @@ against a fresh store (the script starts one). CI: the `plugin-mock-store` job.
 
 ## Plain Node (`make mock-store-node`)
 
-The same sources and seed as the container, run by Node directly. CircleCI uses this on every job that needs the
-store (the Linux container executor and the macOS executor run no podman); so can you, without podman.
+The same sources and seed as the container, run by Node directly. The GitHub Actions `mock-store` job uses
+this (the hosted container runs no podman); so can you, without podman.
 
 ```sh
 make mock-store-node        # PKI if missing, plugin package, start in the background, wait up to 10 s for /healthz
@@ -71,7 +71,7 @@ make mock-store-node-stop   # stop the process this checkout started
   signals only that pid, and only while the process still runs `src/main.ts`; it never kills by name.
 - Health check (the name needs `--resolve` unless the environment resolves it, see Development names):
   `curl -s --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 https://mock-store.golpo.test:8443/healthz`.
-- CI: the `mock-store` job in `.circleci/config.yml` runs `make mock-store-node`, the health check,
+- CI: the `mock-store` job in `.github/workflows/ci.yml` runs `make mock-store-node`, the health check,
   `npm --prefix tools/mock-store test` (the service contract tests, every endpoint and every fault) and the stop target.
 
 ## Running in a container (podman only)
@@ -718,7 +718,7 @@ protected download and playback all worked. What it needed beyond the commands a
   prints nothing (the answer is REFUSED).
 - **Not tested on an emulator.** The responder and the store were checked from the Mac only (`dig`, `curl`). Android's
   "Private DNS" setting, or a browser's own DNS-over-HTTPS, can bypass the emulator's DNS server: leave them off.
-- No CI path: CircleCI runs no emulator.
+- No CI path: no hosted CI service runs an emulator.
 
 ## Chosen wire format (shared with `tools/test/support/mock-store.js`, `WIRE` and `SEED`)
 

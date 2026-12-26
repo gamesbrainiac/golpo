@@ -11,7 +11,7 @@
 # Runs against the git repository it is invoked in. Without a git repository (the dev container works
 # on a copy of the tree with no .git) it scans every file under the script's repository root instead
 # (skipping .git, node_modules, .dart_tool, build and .gradle), so it can never pass without scanning.
-# It scans .circleci/ like every other tracked path.
+# It scans .github/ (the workflows) like every other tracked path.
 # Usage: sh tools/guardrails/no-docker.sh      (exit 0 clean, 1 offenders, 2 git error)
 set -eu
 

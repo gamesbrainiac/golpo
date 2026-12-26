@@ -546,7 +546,7 @@ void main() {
       final setters = <String>[];
       final candidates = [
         File('${root.path}/Makefile'),
-        File('${root.path}/.circleci/config.yml'),
+        File('${root.path}/.github/workflows/ci.yml'),
         ...Directory('${root.path}/tools')
             .listSync(recursive: true)
             .whereType<File>()

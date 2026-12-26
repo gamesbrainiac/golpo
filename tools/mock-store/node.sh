@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs the mock store as plain Node (task REF-422): same sources and seed as the container, no podman, no
-# image. Used by every CircleCI job that needs the store (Linux container and macOS executors) and by
+# image. Used by the GitHub Actions `mock-store` job and by
 # developers without podman.
 #
 #   sh tools/mock-store/node.sh start   make mock-store-node       start in the background, wait for health
@@ -34,7 +34,7 @@ die() {
 }
 
 # True when $1 is a running process whose command line runs the mock store's src/main.ts. Reads /proc where it
-# exists, because a slim Linux image (the CircleCI container) has no ps; falls back to ps (macOS).
+# exists, because a slim Linux image (the hosted CI container) has no ps; falls back to ps (macOS).
 is_ours() {
   [ -n "$1" ] || return 1
   if [ -r "/proc/$1/cmdline" ]; then

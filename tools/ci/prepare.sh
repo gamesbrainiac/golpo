@@ -1,5 +1,5 @@
 #!/bin/sh
-# Resolves dependencies for `make check` in CI, as the non-root user: `flutter pub get` for the
+# Resolves dependencies for the GitHub Actions jobs (.github/actions/toolchain), as the non-root user: `flutter pub get` for the
 # workspace and `npm ci` for every package-lock.json (same set the dev container's entry script
 # installs). Run from the repository root.
 # Usage: sh tools/ci/prepare.sh

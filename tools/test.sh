@@ -417,11 +417,11 @@ else
   status=1
 fi
 
-# CircleCI config (FND-714): static checks, no network, no account.
-if node --test "$REPO_ROOT/tools/ci/test/circleci-config.test.mjs"; then
-  echo "circleci config (node --test): PASS"
+# Hosted CI guard (FND-723): no workflow may run a torrent or debrid related test; fixture workflows, no network.
+if node --test "$REPO_ROOT/tools/ci/test/no-torrent-tests.test.mjs"; then
+  echo "ci workflow guard (node --test): PASS"
 else
-  echo "circleci config (node --test): FAIL"
+  echo "ci workflow guard (node --test): FAIL"
   status=1
 fi
 

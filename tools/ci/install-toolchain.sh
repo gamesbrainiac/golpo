@@ -1,5 +1,6 @@
 #!/bin/sh
-# Installs the pinned toolchain `make check` needs on a plain Debian 12 container, for CI.
+# Installs the pinned Flutter and Node on a plain Debian 12 container, for the GitHub Actions jobs
+# (.github/actions/toolchain; the full `make check` runs locally).
 # CI does not use podman (owner decision 2026-12-23: podman is for local runs); this script is the
 # CI counterpart of the Containerfile and uses the same inputs: tools/versions.env for every
 # version and tools/container/fetch.sh + checksums.txt for every download (SHA-256 verified).

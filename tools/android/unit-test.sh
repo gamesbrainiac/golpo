@@ -2,7 +2,7 @@
 # Kotlin unit tests of the Android app for BOTH build flavours (`gradlew :app:testStoreDebugUnitTest
 # :app:testOpenDebugUnitTest`, add-open-distribution task 1.3), one suite of `make check`
 # (tools/test.sh). Owner decision 2026-12-23: they run when an Android SDK and a JDK are present and
-# are skipped with ONE printed notice otherwise (exit 0; CircleCI's container has neither).
+# are skipped with ONE printed notice otherwise (exit 0; the hosted CI container has neither).
 # Present: runs Gradle once for both flavours (--continue, so a failure in one still runs the other),
 # reads each flavour's JUnit XML reports, prints the count per flavour, the failures and the names of
 # failed tests; exits non-zero on any failure, on a Gradle failure and when ZERO tests ran in either.

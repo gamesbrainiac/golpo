@@ -74,7 +74,7 @@ about 4.2 GB, and a build needs roughly 15 GB free in the podman machine at its 
 | `make android-smoke` | Runs the opt-in `@host` scenario "Building the APK" (`GOLPO_ANDROID_SCENARIOS=1`: a real `make build-android-store`; `GOLPO_ANDROID_SCENARIOS=container`: a real `make container-build-android-store`). Skipped, with a message, in every normal gate. The fast proof is `tools/android/test/build_android_test.sh` (fake `flutter`) and `tools/container/test/run_test.sh` (fake podman). |
 | `make build-ios-store`, `make build-ios-open` | Not container targets; macOS with Xcode only. Run `tools/ios/build.sh <flavour>`: an unsigned iOS simulator debug build (`flutter build ios --simulator --debug --no-codesign` with the flavour's defines, pinned toolchain). `--flavor` needs an Xcode scheme per flavour (add-open-distribution task 1.5): until `app/ios/Runner.xcodeproj/xcshareddata/xcschemes/<flavour>.xcscheme` exists the store build runs through the Runner scheme (the same app as before, base bundle id) and the open build exits 14; once the scheme exists `--flavor <flavour>` is passed. `make build-ios` or an unknown flavour fails (exit 2) with the list of valid flavours; no signing, no provisioning, no simulator boot, no install. On any other host it exits 10 at once ("iOS builds need macOS"), also in the container. Other exit codes: 11 Xcode missing or licence not accepted, 12 no iOS simulator SDK, 13 CocoaPods needed (only when `app/ios/Podfile` exists) but missing, 20 `.app` missing, 21 not a simulator build for this host's architecture, 22 `MinimumOSVersion` differs from `IOS_MIN_VERSION`, 23 the Xcode project or Podfile differs from it. The app is at `IOS_SIM_APP_PATH` and the minimum iOS version is `IOS_MIN_VERSION`, both in `tools/versions.env`. Prints bundle id, minimum iOS, size and path. |
 | `make ios-smoke` | Runs the opt-in `@host` scenario "Building for the simulator" (`GOLPO_IOS_SCENARIOS=1`, a real build, minutes, macOS). Skipped, with a message, in every normal gate. "Non-macOS host" always runs (for real on Linux, with a fake `uname` on macOS). The fast proof is `tools/ios/test/build_ios_test.sh` (fake `flutter`, `uname` and Xcode tools). |
-| Kotlin unit tests (in `make check`) | `tools/android/unit-test.sh` runs `./gradlew --continue :app:testStoreDebugUnitTest :app:testOpenDebugUnitTest` (the download engine's JVM tests, `app/android/app/src/test/`, for both build flavours; the count is printed per flavour and zero tests in either fails) as a suite of the test stage when an Android SDK (same lookup as `make build-android-store`) and a JDK are present, prints the test count and the names of failed tests, and fails on any failure or when zero tests ran. Without SDK or JDK (CircleCI's container today) it prints one `SKIPPED` line and passes. It uses `--no-daemon` (no 8 GB daemon outlives a gate; gates run side by side), `--offline` only when `~/.gradle/caches/modules-2` is warm (one online retry otherwise), and copies the git-ignored `gradlew` and wrapper jar from Flutter's cache when a clean worktree lacks them. Manual run: `bash tools/android/unit-test.sh`. Fast proof: `tools/android/test/unit_test_test.sh` (fake `gradlew`). |
+| Kotlin unit tests (in `make check`) | `tools/android/unit-test.sh` runs `./gradlew --continue :app:testStoreDebugUnitTest :app:testOpenDebugUnitTest` (the download engine's JVM tests, `app/android/app/src/test/`, for both build flavours; the count is printed per flavour and zero tests in either fails) as a suite of the test stage when an Android SDK (same lookup as `make build-android-store`) and a JDK are present, prints the test count and the names of failed tests, and fails on any failure or when zero tests ran. Without SDK or JDK (the GitHub Actions container today) it prints one `SKIPPED` line and passes. It uses `--no-daemon` (no 8 GB daemon outlives a gate; gates run side by side), `--offline` only when `~/.gradle/caches/modules-2` is warm (one online retry otherwise), and copies the git-ignored `gradlew` and wrapper jar from Flutter's cache when a clean worktree lacks them. Manual run: `bash tools/android/unit-test.sh`. Fast proof: `tools/android/test/unit_test_test.sh` (fake `gradlew`). |
 | `make container-<target>` | `make <target>` inside the container, for example `make container-format`, `make container-test`. |
 | `make container-shell` | A bash shell in the container on a copy of the working tree. |
 | `make container-smoke` | Runs the `@host` scenario "Containerised check on a clean host" (a real `make container-check` limited to the `trace` step, with builds forbidden). It is opt-in (`GOLPO_CONTAINER_SCENARIOS=1`) and skipped, with a message, in every normal `make check`/`make bdd`, because each run needs a work volume and dependency install. Run it on demand locally; enable it in CI on a native amd64 runner. |
@@ -149,30 +149,22 @@ pre-commit hook does), so its emulation crash does not affect the targets. A C c
 the image because `golpo_plugin_host` compiles quickjs-ng in a Dart build hook (clang is what
 `native_toolchain_c` looks for on Linux).
 
-## CI: CircleCI runs `make check` on every push (FND-714)
+## CI: GitHub Actions runs a small set; `make check` stays local
 
-Owner decisions of 2026-12-23: CircleCI runs the check on every push, in CircleCI's own container;
-podman is for local runs only. CI therefore does not use podman or this image at all.
-`.circleci/config.yml` has one workflow, `push` (no branch or tag filter), and one job, `check`.
-
-**What runs on a push.** The job starts in a container from the Debian base digest the
-Containerfile uses (`resource_class: large`: 4 vCPU, 8 GB; change that one line to resize; check
-your plan for the credit rate). It installs git, checks out, runs `tools/ci/install-toolchain.sh`
-as root (pinned Node and Flutter through `tools/container/fetch.sh` and `checksums.txt`, versions
-from `tools/versions.env`, clang, `/bin/sh` as bash, user `golpo` uid 1000; no JDK, Android SDK,
-gitleaks or lefthook because `make check` does not use them), runs `tools/ci/prepare.sh`
-(`flutter pub get`, `npm ci` per lock file) and then `make check` as `golpo` with
-`GOLPO_IN_CONTAINER=1`. No secrets, contexts, registry login or tokens. The `docker:` key in the
-file names CircleCI's executor; no docker command is ever run (the no-docker guard scans
-`.circleci/` and passes that key).
-
-**Cache.** Toolchain (`/opt/flutter`, `/opt/node`) keyed on `tools/versions.env` and
-`checksums.txt`; pub and npm caches keyed on `pubspec.lock`.
+Owner decisions of 2026-12-23 and 2026-12-26: CI does not use podman or this image at all. The full `make check`
+runs locally; GitHub Actions runs only format, analysis, traceability, the plugin docs, the SDK and the mock store
+(`.github/workflows/ci.yml`, described in [`ci.md`](ci.md)). Each job starts in a container from the Debian base
+digest the Containerfile uses, runs `tools/ci/install-toolchain.sh` as root (pinned Node and Flutter through
+`tools/container/fetch.sh` and `checksums.txt`, versions from `tools/versions.env`, clang, `/bin/sh` as bash, user
+`golpo` uid 1000; no JDK, Android SDK, gitleaks or lefthook because these jobs do not use them) and the project
+commands as `golpo` with `GOLPO_IN_CONTAINER=1`. No secrets and no tokens beyond a read-only one; no docker command is
+ever run. The toolchain (`/opt/flutter`, `/opt/node`) is cached on `tools/versions.env` and `checksums.txt`, the pub
+and npm caches on `pubspec.lock` and the lock files.
 
 **Keeping CI and the image in step.** `tools/ci/test/toolchain_test.sh` asserts that the install
 script holds no version number, downloads only through `fetch.sh` and installs only apt packages
-the Containerfile also installs; `tools/ci/test/circleci-config.test.mjs` checks the config
-(and runs `circleci config validate` when the CLI is installed).
+the Containerfile also installs; `tools/ci/test/no-torrent-tests.test.mjs` checks the workflow against the owner's
+rule that no torrent or debrid related test runs on a hosted service.
 
 **Goldens are compared on macOS only.** The golden PNGs are recorded on macOS and checked on
 macOS (the lead gate); Linux renders text and edges differently (2 to 5 percent of pixels), so
@@ -181,7 +173,7 @@ that SKIPS the comparison when the host is not macOS and prints one line per tes
 `goldens: comparison skipped on linux (recorded and checked on macOS)`. Nothing else is relaxed:
 semantics, sizes, overflow checks and pumps in those tests still run, `--update-goldens` still
 writes files, and there is no pixel tolerance. `app/test/support/golden_policy_test.dart` tests the
-choice. So a green CI run says nothing about pixels: look at the macOS gate for that.
+choice. So a green run on GitHub says nothing about pixels: look at the macOS gate for that.
 
 **Offline npm scenarios.** "Scaffold a search plugin" and "Tutorial commands run" install the
 Plugin SDK offline from the npm cache. `tools/ci/warm-npm-cache.sh` (run by `make setup` and
@@ -190,21 +182,16 @@ Plugin SDK offline from the npm cache. `tools/ci/warm-npm-cache.sh` (run by `mak
 `sh tools/ci/test/offline-cache-proof.sh` proves it against an empty cache (needs network once,
 so it is not part of `make check`).
 
-**Reading a failed run.** Open the `check` job: the "make check" step has the whole output, the
-"Result lines" step the `PASS|FAIL <stage>` lines. Artifacts: `check/check.log` and
-`check/bdd-results.json`. A failure naming a CPU budget, a timeout or "Couldn't resolve native
+**Reading a failed run.** Open the failed job on GitHub: the step output has the whole log and the "Result lines"
+step of `static` the `PASS|FAIL <stage>` lines. A failure naming a CPU budget, a timeout or "Couldn't resolve native
 function 'sqlite3_initialize'" may be load sensitivity: rerun once.
-
-**Owner's first-run checklist.** Connect the repository in CircleCI (use the existing config; no
-variables or contexts are needed), push a branch, open the `check` job. Expect the first run
-(cold caches) to take the longest; record the duration here once it is green.
 
 ### Performance budgets: exact on the reference machine, one allowance on CI
 
 Owner decision of 2026-12-23: "Performance budgets in tests are exact on the reference development
 machine (the lead gate) and get one allowance of 50 percent on CI (`CI` set in the environment),
 applied through one shared helper per language so the number lives in one place. No per-test CI
-factors." CircleCI sets `CI=true` and its shared cores are slower, so a budget a test asserts on a
+factors." A hosted CI service sets `CI=true` and its shared cores are slower, so a budget a test asserts on a
 measured time (wall or CPU) is the reference value on a developer machine and 1.5 times it on CI.
 
 - **Dart** (`packages/golpo_bdd/lib/performance_budget.dart`, import

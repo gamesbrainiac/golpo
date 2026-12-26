@@ -1,0 +1,189 @@
+# GitHub Actions: a SMALL set of checks on every push to main. The full `make check` runs locally.
+#
+# OWNER RULE (2026-12-26): no test that has to do with BitTorrent, torrent links or debrid providers
+# runs on a hosted CI service, ever. That is why `make check`, `make bdd`, `make flavour-parity`, the
+# app and core test suites and the LibriVox plugin's tests are NOT here: they contain such tests.
+# Add a job only for suites that are free of them; tests run by the SDK job are filtered by content.
+# tools/ci/no-torrent-tests.mjs (run by tools/test.sh) fails when a command here is not on its
+# allowlist; docs/ci.md says how to add a job.
+#
+# Every job runs in the same digest-pinned Debian container as the podman development image and
+# installs the pinned toolchain with tools/ci/install-toolchain.sh. Project commands run as the
+# non-root user `golpo`. No secrets are used; the token can only read the repository.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GOLPO_IN_CONTAINER: "1"
+  LANG: C.UTF-8
+  LC_ALL: C.UTF-8
+  FLUTTER_ROOT: /opt/flutter
+  PUB_CACHE: /home/golpo/.pub-cache
+  NPM_CONFIG_CACHE: /home/golpo/.npm
+  NPM_CONFIG_UPDATE_NOTIFIER: "false"
+  NPM_CONFIG_FUND: "false"
+  DART_SUPPRESS_ANALYTICS: "true"
+  FLUTTER_SUPPRESS_ANALYTICS: "true"
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    container:
+      # Debian 12 slim by digest: the Containerfile's base image.
+      image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    timeout-minutes: 45
+    steps:
+      - name: Install git for the checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+        with:
+          dependencies: "true"
+      - name: Format, analysis and traceability (no tests)
+        run: |
+          mkdir -p /tmp/golpo-ci && chown golpo:golpo /tmp/golpo-ci
+          runuser -u golpo -- env HOME=/home/golpo GOLPO_CHECK_STEPS=format,analyze,trace make check 2>&1 | tee /tmp/golpo-ci/check.log
+      - name: Result lines
+        if: always()
+        run: |
+          grep -aE '^(PASS|FAIL) (format|analyze|test|bdd|trace)$|^Total:' /tmp/golpo-ci/check.log | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: static
+          path: /tmp/golpo-ci
+          if-no-files-found: ignore
+          retention-days: 14
+
+  docs:
+    runs-on: ubuntu-24.04
+    container:
+      # Debian 12 slim by digest: the Containerfile's base image.
+      image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    timeout-minutes: 40
+    env:
+      GOLPO_CHROME: /usr/bin/chromium
+    steps:
+      - name: Install git for the checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+        with:
+          packages: chromium fonts-liberation
+      - name: Install the SDK dependencies
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk ci --no-audit --no-fund --loglevel=error
+      - name: Build the docs and run every docs check
+        run: runuser -u golpo -- env HOME=/home/golpo GOLPO_DOCS_BASE=origin/main sh -c 'cd packages/plugin_sdk && npm run docs:build && npm run check:docs'
+      - name: Offline package check
+        run: runuser -u golpo -- env HOME=/home/golpo sh -c 'cd packages/plugin_sdk && npm run check:package && node bin/golpo-plugin.js docs && node bin/golpo-plugin.js docs --sources'
+
+  sdk:
+    runs-on: ubuntu-24.04
+    container:
+      # Debian 12 slim by digest: the Containerfile's base image.
+      image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    timeout-minutes: 40
+    steps:
+      - name: Install git for the checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - name: Install the SDK dependencies
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk ci --no-audit --no-fund --loglevel=error
+      - name: Lint
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run lint
+      - name: Type check
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run typecheck
+      - name: Public suffix list snapshot
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run check:psl
+      - name: Engine snapshot
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run check:engine
+      - name: Unit tests, without any file that mentions torrents or debrid providers
+        run: |
+          skip=$(cd packages/plugin_sdk && grep -rliE 'torrent|magnet:|btih|debrid|torbox|premiumize|librivox' test | sort)
+          echo "not run here (owner rule), run locally by make check:"; echo "$skip"
+          args=$(echo "$skip" | sed 's/^/--exclude /' | tr '\n' ' ')
+          runuser -u golpo -- env HOME=/home/golpo sh -c "cd packages/plugin_sdk && npx tsc -p tsconfig.build.json && npx vitest run $args"
+      - name: Warm the npm cache for the offline template install
+        run: runuser -u golpo -- env HOME=/home/golpo sh tools/ci/warm-npm-cache.sh
+      - name: Walkthrough
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run test:walkthrough
+      - name: Tutorial
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run test:tutorial
+      - name: Pack check (offline)
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix packages/plugin_sdk run check:package
+
+  mock-store:
+    runs-on: ubuntu-24.04
+    container:
+      # Debian 12 slim by digest: the Containerfile's base image.
+      image: debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
+    timeout-minutes: 30
+    steps:
+      - name: Install git for the checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+        with:
+          packages: openssl
+      - name: Install the dependencies
+        run: |
+          for d in packages/plugin_sdk plugins/org.golpo.mockstore tools/mock-store; do
+            runuser -u golpo -- env HOME=/home/golpo npm --prefix "$d" ci --no-audit --no-fund --loglevel=error
+          done
+      - name: Start the mock store as plain Node and check its health
+        run: |
+          runuser -u golpo -- env HOME=/home/golpo make mock-store-node
+          runuser -u golpo -- env HOME=/home/golpo curl -fsS --cacert tools/mock-store/pki/ca.pem --resolve mock-store.golpo.test:8443:127.0.0.1 https://mock-store.golpo.test:8443/healthz
+      - name: Service contract tests
+        run: runuser -u golpo -- env HOME=/home/golpo npm --prefix tools/mock-store test
+      - name: Conformance of the reference plugin against the live store
+        # The conformance script starts and stops a store of its own on the same port.
+        run: |
+          runuser -u golpo -- env HOME=/home/golpo make mock-store-node-stop
+          runuser -u golpo -- env HOME=/home/golpo make mock-store-conformance
+      - name: Stop the mock store
+        if: always()
+        run: runuser -u golpo -- env HOME=/home/golpo make mock-store-node-stop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mock-store-log
+          path: build/mock-store-node.log
+          if-no-files-found: ignore
+          retention-days: 14
