@@ -250,6 +250,18 @@ release-android-open: ## PLACEHOLDER release APKs of the open edition (universal
 	tools/release/build-android-open.sh "$(TAG)" $(LEDGER)
 # --- OPN-203: placeholder release APKs of the open edition (end) ---
 
+# --- OPN-305: release check of the AltStore source (start) ---
+# add-open-distribution task 3.5. Reads files, never writes, never publishes. The one request it makes is the look at
+# AltStore's published format notes (10 s timeout, generic client name); a difference or no answer is a warning only.
+# TAG=v1.4.0 [SOURCE=<source.json>] [ASSETS=<release assets dir>] [ART=<icon and screenshots dir>]
+SOURCE ?= build/release/altstore/source.json
+ASSETS ?= build/release/assets
+.PHONY: release-check-source
+release-check-source: ## Check the AltStore source against the pinned schema and the release assets (size, URL, IPA hash), warn on changed format notes: TAG=v1.4.0 [SOURCE=] [ASSETS=] [ART=]
+	@test -n "$(TAG)" || { echo "release-check-source: give TAG=v<version> (for example TAG=v1.4.0)" >&2; exit 2; }
+	@node tools/release/source-check.mjs --source "$(SOURCE)" --assets "$(ASSETS)" --version "$(patsubst v%,%,$(TAG))" $(if $(ART),--art "$(ART)") --notes-url official
+# --- OPN-305: release check of the AltStore source (end) ---
+
 # --- mock store containers (REF-403, podman only) BEGIN ---
 .PHONY: mock-store-dns mock-store-dns-stop mock-store-emulator-up mock-store-emulator-down mock-store-node mock-store-node-stop mock-store-conformance mock-store-plugin mock-store-up mock-store-kube mock-store-down
 

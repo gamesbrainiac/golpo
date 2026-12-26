@@ -314,6 +314,14 @@ else
   status=1
 fi
 
+# AltStore source release check (OPN-305): every check with a good source and one fault, notes against a localhost server.
+if node --test "$REPO_ROOT/tools/release/test/source-check.test.mjs"; then
+  echo "AltStore source release check (node --test): PASS"
+else
+  echo "AltStore source release check (node --test): FAIL"
+  status=1
+fi
+
 # App icons (FND-724): generated files match the drawing, sizes, no alpha on iOS, no Flutter default left.
 if node --test "$REPO_ROOT/tools/brand/test/brand.test.mjs"; then
   echo "app icons (node --test): PASS"
