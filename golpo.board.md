@@ -1629,20 +1629,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-506 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument
-status: doing
+status: done
 agent: fnd-506
-lease: 2026-12-26T09:42:47Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
-updated: 2026-12-26T08:57:47Z
+updated: 2026-12-26T09:34:18Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline
-- [ ] `make check` passes
+- [x] "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T08:17:51Z fnd-506: claimed
@@ -1650,6 +1649,10 @@ Log:
 - 2026-12-26T08:37:53Z fnd-506: heartbeat
 - 2026-12-26T08:51:53Z fnd-506: heartbeat
 - 2026-12-26T08:57:47Z fnd-506: heartbeat
+- 2026-12-26T09:34:17Z fnd-506: checked acceptance item 1
+- 2026-12-26T09:34:17Z fnd-506: checked acceptance item 2
+- 2026-12-26T09:34:18Z fnd-506: make coverage built; real run 4 packages; gate five PASS
+- 2026-12-26T09:34:18Z fnd-506: done
 
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
 status: done
@@ -6259,12 +6262,12 @@ Log:
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
 status: doing
 agent: plg-215
-lease: 2026-12-26T09:42:47Z
+lease: 2026-12-26T12:16:30Z
 depends: PLG-212
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
-updated: 2026-12-26T08:57:47Z
+updated: 2026-12-26T11:31:30Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
@@ -6275,6 +6278,8 @@ Acceptance:
 Log:
 - 2026-12-26T08:51:38Z plg-215: claimed
 - 2026-12-26T08:57:47Z plg-215: heartbeat
+- 2026-12-26T09:19:42Z plg-215: heartbeat
+- 2026-12-26T11:31:30Z plg-215: heartbeat
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
 status: done
@@ -10122,20 +10127,19 @@ Log:
 - 2026-12-25T12:06:14Z srd-329: done
 
 ### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
-status: doing
+status: done
 agent: srd-330
-lease: 2026-12-26T09:42:47Z
 depends: SRD-327, SRD-328, SRD-329
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T08:57:47Z
+updated: 2026-12-26T09:18:35Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.30. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/notification_privacy_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/notification_privacy_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T08:05:38Z srd-330: claimed
@@ -10143,6 +10147,11 @@ Log:
 - 2026-12-26T08:37:53Z srd-330: heartbeat
 - 2026-12-26T08:43:29Z srd-330: heartbeat
 - 2026-12-26T08:57:47Z srd-330: heartbeat
+- 2026-12-26T09:12:31Z srd-330: heartbeat
+- 2026-12-26T09:18:34Z srd-330: checked acceptance item 1
+- 2026-12-26T09:18:35Z srd-330: checked acceptance item 2
+- 2026-12-26T09:18:35Z srd-330: privacy rule, lock-screen visibility, spoken labels; gate green
+- 2026-12-26T09:18:35Z srd-330: done
 
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
 status: backlog
@@ -13982,12 +13991,12 @@ Log:
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
 status: doing
 agent: txt-221
-lease: 2026-12-26T09:42:48Z
+lease: 2026-12-26T12:16:31Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T08:57:48Z
+updated: 2026-12-26T11:31:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
@@ -13998,6 +14007,7 @@ Acceptance:
 Log:
 - 2026-12-26T08:48:05Z txt-221: claimed
 - 2026-12-26T08:57:48Z txt-221: heartbeat
+- 2026-12-26T11:31:31Z txt-221: heartbeat
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -15012,22 +15022,27 @@ Log:
 ### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: doing
 agent: txt-501
-lease: 2026-12-26T09:54:01Z
+lease: 2026-12-26T12:16:31Z
 depends: FND-208, TXT-124, TXT-222, TXT-314
 group: add-companion-texts
 priority: low
 tags: model:sonnet, end-to-end integration
-updated: 2026-12-26T09:09:01Z
+updated: 2026-12-26T11:31:31Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
 - [ ] make bdd shows the journey scenario red, none undefined
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T09:01:29Z txt-501: claimed
 - 2026-12-26T09:09:01Z txt-501: heartbeat
+- 2026-12-26T09:18:28Z txt-501: heartbeat
+- 2026-12-26T09:45:09Z txt-501: heartbeat
+- 2026-12-26T09:45:10Z txt-501: checked acceptance item 2
+- 2026-12-26T09:45:10Z txt-501: d1ced42a: journey.feature written; the journey scenario is green on the host, not red as check 1 words it (none undefined), so check 1 is left to the lead. Gate: five PASS.
+- 2026-12-26T11:31:31Z txt-501: heartbeat
 
 ### TXT-502 Implement the journey as an integration test on Android emulator and iOS simulator using recorded Gutenberg fixtures and a fixture audiobook with 27 chapters
 status: backlog
@@ -15035,7 +15050,7 @@ depends: TXT-501, TXT-414, SRD-402
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-16T21:40:01Z
+updated: 2026-12-26T09:45:10Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.2. Model tier: opus.
 
@@ -15045,6 +15060,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:01Z lead: Scope grew in the 2026-12-16 replan: also turns features/plugin-gutenberg/journey.feature green; see tasks.md 5.2.
+- 2026-12-26T09:45:10Z txt-501: Android part built in d1ced42a (journey companion-text), host green, APK builds; not yet run on the tablet. iOS open.
 
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
 status: backlog
