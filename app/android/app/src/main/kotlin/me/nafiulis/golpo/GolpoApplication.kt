@@ -91,6 +91,10 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
         registerActivityChannelsUnavailable(messenger)
     }
 
+    override fun unregisterEngineChannels(messenger: BinaryMessenger) {
+        DownloadsChannel.unregister(messenger, this)
+    }
+
     private fun onNotice(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "startedWithoutActivity" -> result.success(!activityCreated)

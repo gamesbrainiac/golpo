@@ -777,11 +777,17 @@ void main() {
   });
 
   group('selection', () {
-    test('the native engine is off unless the build enables it', () {
-      expect(useNativeTransferEngine(ios: true, flag: ''), isFalse);
-      expect(useNativeTransferEngine(ios: true, flag: '0'), isFalse);
-      expect(useNativeTransferEngine(ios: true, flag: '1'), isTrue);
-      expect(useNativeTransferEngine(ios: true, flag: 'true'), isTrue);
+    test('iOS: the native engine is on only for 1 or true (task 3.45)', () {
+      for (final flag in ['1', 'true']) {
+        expect(useNativeTransferEngine(ios: true, flag: flag), isTrue);
+      }
+      for (final flag in ['', '0', 'false', 'off', 'TRUE', '2']) {
+        expect(
+          useNativeTransferEngine(ios: true, flag: flag),
+          isFalse,
+          reason: 'flag "$flag"',
+        );
+      }
       expect(useNativeTransferEngine(flag: '1'), isFalse);
       expect(nativeTransferFlag, isEmpty, reason: 'tests build without it');
     });

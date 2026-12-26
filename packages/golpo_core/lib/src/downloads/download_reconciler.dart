@@ -23,7 +23,10 @@
 ///   adopted as `downloaded` (verified next). A report is acknowledged only
 ///   after the repair is written, so a death in between re-reports it and
 ///   finds the file already adopted: adoption happens exactly once.
-/// * `pending`: the stored byte count becomes the part file's real length;
+/// * `pending` with a report of the engine that it finished and a part file
+///   of the whole size: it was handed over ahead and fetched while the app
+///   was not there (task 3.46); adopted as `downloaded` like the above.
+/// * any other `pending`: the stored byte count becomes the part file's real length;
 ///   no part file means zero bytes and no validators; a part file longer
 ///   than the file is deleted and the file starts from zero. None of these
 ///   is a failure.
@@ -222,8 +225,28 @@ final class DownloadReconciler {
         var state = file.state;
         var attempts = file.attempts;
 
+        final report = finished[id];
+        // Handed over ahead (task 3.46): the engine began it by itself, so
+        // the row never left `pending`. Every byte must be there; a report
+        // for bytes since deleted changes nothing.
+        if (state == DownloadFileState.pending &&
+            report != null &&
+            file.sizeBytes > 0 &&
+            partLength == file.sizeBytes) {
+          patches.add(
+            DownloadFilePatch(
+              file.ordinal,
+              state: _move(
+                _move(state, FileEvent.begin),
+                FileEvent.transferred,
+              ),
+              bytesDone: file.sizeBytes,
+            ),
+          );
+          adopted.add(id);
+          continue;
+        }
         if (state == DownloadFileState.transferring) {
-          final report = finished[id];
           final unknownSize = unknownSizeAllowed(
             entry,
             files.length,

@@ -17,8 +17,9 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Whether the Android queue-summary notification runs (task 3.27): on
-/// Android with the native engine only (`GOLPO_NATIVE_TRANSFER`, off by
-/// default). The platform is read from `dart:io`, as the engine selection
+/// Android with the native engine only (the rule of
+/// [useNativeTransferEngine]: on by default, off with
+/// `GOLPO_NATIVE_TRANSFER=0`). The platform is read from `dart:io`, as the engine selection
 /// does, so widget tests never start it unless they override this.
 final androidProgressNotificationEnabledProvider = Provider<bool>(
   (ref) =>
