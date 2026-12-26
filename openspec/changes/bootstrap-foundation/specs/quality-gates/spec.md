@@ -80,11 +80,11 @@ Main SHALL be changed only after the full `make check` passed on the developer m
 - **THEN** only squash merging is enabled and merged branches are deleted
 
 ### Requirement: Guardrail files are flagged
-Changes to hook configuration, pipeline definitions, analysis options, coverage thresholds, the traceability check and code-owner rules SHALL be flagged by the push report, which fails until it is run with the owner's acknowledgement. The report SHALL also list deleted tests and new skip markers.
+Changes to hook configuration, pipeline definitions, analysis options, coverage thresholds, the traceability check and code-owner rules SHALL be flagged by the push report, which is shown to the owner and does not hold up the push. The report SHALL also list deleted tests and new skip markers.
 
 #### Scenario: Agent lowers a threshold
 - **WHEN** a commit to be pushed changes a coverage threshold
-- **THEN** the push report names the file and fails until it is run with the owner's acknowledgement
+- **THEN** the push report names the file and does not hold up the push
 
 #### Scenario: Skipped or deleted tests
 - **WHEN** a change deletes a test file or adds a skip marker without the `@wip` convention

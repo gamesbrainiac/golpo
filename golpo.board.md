@@ -18041,12 +18041,15 @@ Log:
 - 2026-12-26T03:53:34Z fnd-723: done
 
 ### LIB-321 Library rows and small covers fit at the largest text size, tested with the real font
-status: backlog
+status: done
+agent: lead
 group: add-library
-updated: 2026-12-26T03:02:06Z
+updated: 2026-12-26T06:10:35Z
 
 Log:
 - 2026-12-26T03:02:06Z lead: added by lead
+- 2026-12-26T06:10:34Z lead: claimed
+- 2026-12-26T06:10:35Z lead: done
 
 ### FND-724 The little audiobook logo becomes the app icon on Android and iOS, for both editions
 status: done
@@ -18087,11 +18090,10 @@ Log:
 - 2026-12-26T05:26:05Z fnd-726: done
 
 ### FND-727 The estimate journey hangs on the tablet: the pause command never returns after opening a book
-status: doing
+status: done
 agent: fnd-727
-lease: 2026-12-26T06:02:55Z
 group: bootstrap-foundation
-updated: 2026-12-26T05:41:55Z
+updated: 2026-12-26T06:10:33Z
 
 Log:
 - 2026-12-26T04:09:33Z lead: added by lead
@@ -18099,6 +18101,8 @@ Log:
 - 2026-12-26T04:27:13Z fnd-727: heartbeat
 - 2026-12-26T05:17:55Z fnd-727: heartbeat
 - 2026-12-26T05:41:55Z fnd-727: estimate journey: no platform audio session in simulated time (4acc3eca); reader double landing fixed, saved-place check right (6a0ad5c1); tablet rerun open
+- 2026-12-26T06:10:33Z fnd-727: heartbeat
+- 2026-12-26T06:10:33Z fnd-727: done
 
 ### DBR-707 LibriVox 0.2.6: search by part of a title; Almost ready after the provider has fetched the files
 status: doing

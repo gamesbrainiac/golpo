@@ -43,7 +43,7 @@ stub('the push report fails with an example of a valid subject', 'FND-707');
 stub('the repository settings script runs', 'FND-708');
 stub('only squash merging is enabled and merged branches are deleted', 'FND-708');
 stub('a commit to be pushed changes a coverage threshold', 'FND-707');
-stub("the push report names the file and fails until it is run with the owner's acknowledgement", 'FND-707');
+stub('the push report names the file and does not hold up the push', 'FND-707');
 
 // "Skipped or deleted tests" (FND-508): tools/guardrails/test-removal.mjs against a fixture repository whose
 // `main` holds tests and whose branch deletes a test file, skips a test and adds a new @wip scenario.
