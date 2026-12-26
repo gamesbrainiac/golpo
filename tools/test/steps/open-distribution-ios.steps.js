@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,7 +19,6 @@ const stub = (text, pattern) => Given(new RegExp(pattern), () => {
 stub("the release run builds iOS", "^the release run builds iOS$");
 stub("it produces `golpo-open-<version>.ipa` that contains no signing identity or provisioning profile", "^it produces `golpo-open-<version>\\.ipa` that contains no signing identity or provisioning profile$");
 stub("the IPA's bundle id does not end in `.open`", "^the IPA's bundle id does not end in `\\.open`$");
-stub("the release check fails", "^the release check fails$");
 stub("the source address is requested after a release", "^the source address is requested after a release$");
 stub("it returns valid JSON over HTTPS without authentication", "^it returns valid JSON over HTTPS without authentication$");
 stub("a pre-release (`-rc.n`) is published", "^a pre-release \\(`-rc\\.n`\\) is published$");
@@ -29,9 +29,6 @@ stub("the source is read after release 1.4.0", "^the source is read after releas
 stub("its newest entry has version, date, size equal to the IPA size, a download URL, minimum iOS 16.1 and notes", "^its newest entry has version, date, size equal to the IPA size, a download URL, minimum iOS 16\\.1 and notes$");
 stub("the source's permission list is read", "^the source's permission list is read$");
 stub("it names each privacy usage and entitlement the app declares, in plain language", "^it names each privacy usage and entitlement the app declares, in plain language$");
-stub("a generated source lacks any required field", "^a generated source lacks any required field$");
-stub("the release check fails and names the field", "^the release check fails and names the field$");
-stub("an entry's size differs from the asset size", "^an entry's size differs from the asset size$");
 stub("release 1.5.0 is added", "^release 1\\.5\\.0 is added$");
 stub("the entries for earlier non-withdrawn versions remain", "^the entries for earlier non-withdrawn versions remain$");
 stub("a reader follows the guide", "^a reader follows the guide$");
@@ -122,4 +119,49 @@ Then('the change is flagged for owner review', function () {
   this.assertFailed();
   this.assertOutputContains('without an owner-approved marker');
   assert.match(this.result.stderr, /owner reviews the change/);
+});
+
+// OPN-305: `make release-check-source` (tools/release/source-check.mjs) on a fixture release.
+const CHECK = join(repoRoot, 'tools/release/source-check.mjs');
+const IPA_BYTES = Buffer.from('fixture ipa bytes, 27 bytes');
+const releaseSource = () => {
+  const source = exampleSource();
+  source.apps[0].versions[0].size = IPA_BYTES.length;
+  return source;
+};
+function releaseCheck(world, edit) {
+  const source = releaseSource();
+  edit(source);
+  world.scratch = mkdtempSync(join(tmpdir(), 'golpo-release-check-'));
+  const assets = join(world.scratch, 'assets');
+  const art = join(world.scratch, 'art');
+  mkdirSync(assets);
+  mkdirSync(art);
+  writeFileSync(join(assets, 'golpo-open-1.4.0.ipa'), IPA_BYTES);
+  writeFileSync(join(assets, 'SHA256SUMS'), `${createHash('sha256').update(IPA_BYTES).digest('hex')}  golpo-open-1.4.0.ipa\n`);
+  for (const f of ['icon.png', 'one.png']) writeFileSync(join(art, f), 'png');
+  const file = join(world.scratch, 'source.json');
+  writeFileSync(file, JSON.stringify(source));
+  world.createFixtureRepo();
+  const args = [CHECK, '--source', file, '--assets', assets, '--version', '1.4.0', '--art', art];
+  // the same release with an untouched source passes, so a failure below is the edit's and nothing else
+  const good = join(world.scratch, 'good.json');
+  writeFileSync(good, JSON.stringify(releaseSource()));
+  world.run(process.execPath, [CHECK, '--source', good, '--assets', assets, '--version', '1.4.0', '--art', art]);
+  assert.equal(world.result.code, 0, `the unedited fixture must pass first\n${world.result.stdout}${world.result.stderr}`);
+  world.run(process.execPath, args);
+}
+When("an entry's size differs from the asset size", function () {
+  releaseCheck(this, (source) => { source.apps[0].versions[0].size = IPA_BYTES.length + 1; });
+});
+Then('the release check fails', function () {
+  this.assertFailed();
+  this.assertOutputContains('  FAIL  ');
+});
+When('a generated source lacks any required field', function () {
+  releaseCheck(this, (source) => { delete source.apps[0].versions[0].size; });
+});
+Then('the release check fails and names the field', function () {
+  this.assertFailed();
+  this.assertOutputContains('schema $.apps[0].versions[0].size: is required but missing');
 });

@@ -25,57 +25,26 @@
 //
 // ORDER: everything that can be refused without the password is refused before it is asked for.
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readSync, closeSync, readdirSync, realpathSync, renameSync, rmSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { FINGERPRINT_FILE, SHIPPED_ABIS, UNIVERSAL, checkAndroidOpen, fileName, findBuildTool, readPublishedFingerprint } from './android-open-check.mjs';
 import { assetName } from './assets.mjs';
 import { readRecord, sha256File, sourceState } from './build-record.mjs';
+import { checkSecretFile, checkSecretSource, isTracked, parseCommandLine, path, refuse, runSigningCommand, signalPoint, withSecret } from './signing-command.mjs';
 import { VersionError, computeVersion } from './version.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const ABIS = [UNIVERSAL, ...SHIPPED_ABIS];
-const MAX_PASSWORD = 1024;
-const PROMPT_ATTEMPTS = 3;
 const USAGE = 'usage: sign-apk.sh <tag> --keystore FILE [--alias NAME] [--in DIR] [--out DIR] [--password-stdin]';
 
-/** A refusal or a failure with a text that is safe to print. */
-export class SignError extends Error {
-  constructor(message, code = 1) {
-    super(message);
-    this.code = code;
-  }
-}
-const refuse = (message, code) => {
-  throw new SignError(message, code);
-};
 const colons = (hex) => hex.match(/../g).join(':').toUpperCase();
 
 // ------------------------------------------------------------------------------------------------ arguments
 
-export function parseArgs(argv) {
-  const opts = { passwordStdin: false };
-  const valued = { '--keystore': 'keystore', '--alias': 'alias', '--in': 'in', '--out': 'out' };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--password-stdin') opts.passwordStdin = true;
-    else if (a in valued) {
-      if (!argv[i + 1]) refuse(`${a} needs a value\n${USAGE}`, 2);
-      opts[valued[a]] = argv[++i];
-    } else if (a.startsWith('-')) {
-      // the value is never repeated: it may be a password typed by mistake
-      const option = a.split('=')[0];
-      if (/pass/i.test(option)) refuse(`${option}: a password is never an argument (other programs can read arguments, and the shell keeps them in its history). If you typed the real password, change it. Leave the option out and type the password when asked.`, 2);
-      refuse(`unknown option ${option}\n${USAGE}`, 2);
-    } else if (opts.tag === undefined) opts.tag = a;
-    else refuse(`one tag only (a second word was given)\n${USAGE}`, 2);
-  }
-  if (!opts.tag || !opts.keystore) refuse(USAGE, 2);
-  return opts;
-}
-
-const path = (text) => resolve(text.startsWith('~/') ? join(homedir(), text.slice(2)) : text);
+export const parseArgs = (argv) => parseCommandLine(argv, {
+  valued: { '--keystore': 'keystore', '--alias': 'alias', '--in': 'in', '--out': 'out' }, required: ['tag', 'keystore'], secret: 'password', usage: USAGE,
+});
 
 // ---------------------------------------------------------------------------- refusals that need no password
 
@@ -85,8 +54,7 @@ function publishedFingerprint(root) {
     refuse(`${FINGERPRINT_FILE} ${published.state === 'absent' ? 'does not exist' : 'is empty'}: publish the certificate's fingerprint there first (docs/releasing.md); nothing can be signed as a release without it`);
   }
   if (published.state !== 'ok') refuse(`${FINGERPRINT_FILE} does not hold a SHA-256 fingerprint (64 hex digits)`);
-  const tracked = spawnSync('git', ['-C', root, 'ls-files', '--error-unmatch', FINGERPRINT_FILE], { stdio: 'ignore' }).status === 0;
-  if (!tracked) refuse(`${FINGERPRINT_FILE} is not committed`);
+  if (!isTracked(root, FINGERPRINT_FILE)) refuse(`${FINGERPRINT_FILE} is not committed`);
   return published.fingerprint;
 }
 
@@ -105,15 +73,7 @@ function recordOfThisSource({ root, dir, version }) {
 
 /** The keystore file itself: an encrypted PKCS12 file of this user, private, outside every git working tree. */
 function checkKeystoreFile(file) {
-  if (!existsSync(file) || !statSync(file).isFile()) refuse(`the keystore ${file} is not a file`);
-  const real = realpathSync(file);
-  const { mode, uid } = statSync(real);
-  if (uid !== process.getuid()) refuse('the keystore belongs to another user');
-  if (mode & 0o077) refuse(`the keystore can be read by others (mode ${(mode & 0o777).toString(8)}): chmod 600 it`);
-  if (/test[ _.-]*only/i.test(basename(real))) refuse('the keystore is marked TEST ONLY; a release is never signed with it');
-  if (spawnSync('git', ['-C', dirname(real), 'rev-parse', '--is-inside-work-tree'], { encoding: 'utf8' }).stdout.trim() === 'true') {
-    refuse('the keystore lies inside a git working tree: keep it outside every repository');
-  }
+  const real = checkSecretFile(file, 'keystore');
   const head = Buffer.alloc(4);
   const fd = openSync(real, 'r');
   readSync(fd, head, 0, 4, 0);
@@ -122,73 +82,6 @@ function checkKeystoreFile(file) {
   if (magic === 'feedfeed' || magic === 'cececece') refuse('the keystore has the old JKS or JCEKS format, whose encryption is weak: convert it to PKCS12 (keytool -importkeystore -deststoretype PKCS12)');
   if (head[0] !== 0x30) refuse('the keystore is not a PKCS12 file');
   return real;
-}
-
-// -------------------------------------------------------------------------------------------- the password
-
-/**
- * Reads one line of bytes into a fresh buffer that ends with a newline. With a `prompt` the input is a terminal: it goes
- * into raw mode (keys, no echo) BEFORE the prompt appears, so that not even the first key is shown.
- */
-function readSecret(input, { prompt }) {
-  const raw = prompt !== undefined;
-  return new Promise((resolvePromise, reject) => {
-    const typed = Buffer.alloc(MAX_PASSWORD);
-    let length = 0;
-    const finish = (error) => {
-      input.off('data', onData);
-      input.off('end', onEnd);
-      if (raw) {
-        input.setRawMode(false);
-        process.stdout.write('\n');
-      }
-      input.pause();
-      input.unref?.();
-      if (error) {
-        typed.fill(0);
-        reject(error);
-        return;
-      }
-      const secret = Buffer.alloc(length + 1);
-      typed.copy(secret, 0, 0, length);
-      secret[length] = 0x0a;
-      typed.fill(0);
-      resolvePromise(secret);
-    };
-    const onData = (chunk) => {
-      for (const byte of chunk) {
-        if (byte === 0x0a || byte === 0x0d) {
-          chunk.fill(0);
-          finish(length === 0 ? new SignError('no password was given') : null);
-          return;
-        }
-        if (raw && (byte === 0x03 || byte === 0x04)) {
-          chunk.fill(0);
-          finish(new SignError('stopped at the password; nothing was signed', 130));
-          return;
-        }
-        if (raw && (byte === 0x7f || byte === 0x08)) {
-          // one character back: a UTF-8 character is its first byte and the 10xxxxxx bytes after it
-          while (length > 0 && (typed[--length] & 0xc0) === 0x80);
-        } else if (raw && byte === 0x15) length = 0; // ctrl-U: the whole line
-        else if (length === MAX_PASSWORD) {
-          chunk.fill(0);
-          finish(new SignError(`the password is longer than ${MAX_PASSWORD} bytes`));
-          return;
-        } else typed[length++] = byte;
-      }
-      chunk.fill(0);
-    };
-    const onEnd = () => finish(length === 0 ? new SignError('no password was given') : null);
-    input.on('data', onData);
-    input.on('end', onEnd);
-    if (raw) {
-      input.setRawMode(true);
-      process.stdout.write(prompt);
-    }
-    input.ref?.();
-    input.resume();
-  });
 }
 
 // ------------------------------------------------------------------------------------- keytool and apksigner
@@ -301,11 +194,6 @@ function removeLeftovers(parent) {
   }
 }
 
-/** Lets a signal that arrived during a synchronous check be handled before the next step. */
-const signalPoint = async () => {
-  for (let i = 0; i < 2; i++) await new Promise((r) => setImmediate(r));
-};
-
 async function sign(argv, state, say) {
   const opts = parseArgs(argv);
   const root = resolve(here, '../..');
@@ -320,9 +208,7 @@ async function sign(argv, state, say) {
   const out = path(opts.out ?? join(root, 'build/release/android-open-signed', version.name));
 
   // everything that needs no password
-  if (opts.passwordStdin ? process.stdin.isTTY : !process.stdin.isTTY) {
-    refuse(opts.passwordStdin ? '--password-stdin on a terminal would show the password: leave the option out' : 'no terminal to ask for the password on (a calling script gives it with --password-stdin)', 2);
-  }
+  checkSecretSource(opts.passwordStdin, 'password');
   const apksigner = findBuildTool('apksigner');
   if (!apksigner) refuse('apksigner was not found in the Android build-tools (set ANDROID_HOME)');
   if (spawnSync('keytool', ['-help'], { stdio: 'ignore' }).status !== 0) refuse('keytool was not found: install the JDK the Android build uses');
@@ -356,16 +242,9 @@ async function sign(argv, state, say) {
   await signalPoint();
 
   // from here on with the password
-  let opened = null;
-  for (let attempt = 1; !opened; attempt++) {
-    state.secret = await readSecret(process.stdin, opts.passwordStdin ? {} : { prompt: 'Keystore password (nothing is shown while you type): ' });
-    opened = await openKeystore(state, keystore, state.secret);
-    if (!opened) {
-      state.secret.fill(0);
-      if (opts.passwordStdin || attempt === PROMPT_ATTEMPTS) refuse('the keystore password is wrong');
-      say('the password is wrong, once more');
-    }
-  }
+  const opened = await withSecret(state, {
+    fromStdin: opts.passwordStdin, secret: 'password', prompt: 'Keystore password (nothing is shown while you type): ', wrong: 'the keystore password is wrong', say,
+  }, (secret) => openKeystore(state, keystore, secret));
   const key = chooseKey(opened, { alias: opts.alias, published, debugFingerprint });
   say(`the key's certificate is the published one, SHA-256 ${colons(key.sha256)}`);
   for (const f of files) {
@@ -397,37 +276,20 @@ async function sign(argv, state, say) {
   for (const f of after.files) process.stdout.write(`  ${f.file}\n    ${f.size} bytes  SHA-256 ${f.sha256}\n`);
 }
 
-async function main(argv) {
+function main(argv) {
   const state = { work: null, tmp: null, child: null, secret: null };
-  const say = (text) => process.stdout.write(`sign-apk: ${text}\n`);
-  const cleanup = () => {
-    state.secret?.fill(0);
-    state.child?.kill('SIGKILL');
-    if (state.work) rmSync(state.work, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
-    state.work = null;
-  };
-  process.on('exit', cleanup);
-  for (const [signal, number] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) {
-    process.on(signal, () => {
-      cleanup();
-      try {
-        process.stderr.write(`sign-apk: stopped (${signal}); no signed file was left\n`);
-      } finally {
-        process.exit(128 + number);
-      }
-    });
-  }
-  try {
-    await sign(argv, state, say);
-    return 0;
-  } catch (e) {
-    // an unexpected error is named by its code only: its text could hold anything
-    process.stderr.write(e instanceof SignError ? `sign-apk: ${e.message}\n` : `sign-apk: unexpected failure (${e?.code ?? e?.name ?? 'error'})\n`);
-    if (state.work) process.stderr.write('sign-apk: no signed file was left\n');
-    return e instanceof SignError ? e.code : 1;
-  } finally {
-    cleanup();
-  }
+  return runSigningCommand({
+    name: 'sign-apk',
+    nothingLeft: 'no signed file was left',
+    state,
+    started: () => state.work !== null,
+    cleanup: () => {
+      state.child?.kill('SIGKILL');
+      if (state.work) rmSync(state.work, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+      state.work = null;
+    },
+    run: (say) => sign(argv, state, say),
+  });
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) process.exitCode = await main(process.argv.slice(2));

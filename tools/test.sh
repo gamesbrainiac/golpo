@@ -290,6 +290,14 @@ else
   status=1
 fi
 
+# The release key (OPN-207): the secret scan finds planted keystores, and the owner's runbook works with a throwaway TEST ONLY key.
+if node --test "$REPO_ROOT/tools/release/test/keystore-scan.test.mjs" "$REPO_ROOT/tools/release/test/release-key-runbook.test.mjs"; then
+  echo "release key runbook and keystore scan (node --test): PASS"
+else
+  echo "release key runbook and keystore scan (node --test): FAIL"
+  status=1
+fi
+
 # Release assets of the open edition (OPN-206): asset names, SHA256SUMS made and checked, release notes with the fingerprint.
 if node --test "$REPO_ROOT/tools/release/test/assets.test.mjs"; then
   echo "release assets (node --test): PASS"
@@ -319,6 +327,14 @@ if node --test "$REPO_ROOT/tools/release/test/guard.test.mjs"; then
   echo "artefact guard (node --test): PASS"
 else
   echo "artefact guard (node --test): FAIL"
+  status=1
+fi
+
+# AltStore source release check (OPN-305): every check with a good source and one fault, notes against a localhost server.
+if node --test "$REPO_ROOT/tools/release/test/source-check.test.mjs"; then
+  echo "AltStore source release check (node --test): PASS"
+else
+  echo "AltStore source release check (node --test): FAIL"
   status=1
 fi
 

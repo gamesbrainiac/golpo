@@ -12,7 +12,6 @@ Feature: Source content
     When the source's permission list is read
     Then it names each privacy usage and entitlement the app declares, in plain language
 
-  @wip @OPN-312
   Scenario: Required field missing
     When a generated source lacks any required field
     Then the release check fails and names the field

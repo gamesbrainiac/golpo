@@ -86,6 +86,12 @@ push-report: ## What the owner should look at before a push (guardrail files, re
 test-tools-push-report: ## Test make push-report against fixture repositories
 	node --test tools/push-report/test/*.test.mjs
 
+# add-open-distribution 2.7 (OPN-207): the commit hook's secret scan (gitleaks and keystores) over the commits about to be pushed.
+# BASE=<ref> (default origin/main), HEAD=<commit> (default HEAD); ALL=1 the whole history (about half a minute). Reads git only.
+.PHONY: secret-scan
+secret-scan: ## Look for secrets and keystores in the commits BASE..HEAD (default origin/main..HEAD), or in the whole history with ALL=1; run before a push
+	@bash tools/hooks/secret-scan.sh $(if $(ALL),--all,--range "$(or $(BASE),origin/main)..$(or $(HEAD),HEAD)")
+
 # bootstrap-foundation 5.6 (FND-506): line coverage of the Dart and Flutter packages. Developer machine only (the suites hold torrent and
 # debrid tests; it refuses to run on CI) and in no workflow and not in `make check`. BASELINE=<file> (default tools/coverage/baseline.json).
 .PHONY: coverage coverage-baseline test-tools-coverage
@@ -262,6 +268,18 @@ endif
 release-android-open: ## PLACEHOLDER release APKs of the open edition (universal + 3 ABIs, debug key) in build/release/android-open: TAG=v1.4.0 [LEDGER=<checksums dir>]
 	tools/release/build-android-open.sh "$(TAG)" $(LEDGER)
 # --- OPN-203: placeholder release APKs of the open edition (end) ---
+
+# --- OPN-305: release check of the AltStore source (start) ---
+# add-open-distribution task 3.5. Reads files, never writes, never publishes. The one request it makes is the look at
+# AltStore's published format notes (10 s timeout, generic client name); a difference or no answer is a warning only.
+# TAG=v1.4.0 [SOURCE=<source.json>] [ASSETS=<release assets dir>] [ART=<icon and screenshots dir>]
+SOURCE ?= build/release/altstore/source.json
+ASSETS ?= build/release/assets
+.PHONY: release-check-source
+release-check-source: ## Check the AltStore source against the pinned schema and the release assets (size, URL, IPA hash), warn on changed format notes: TAG=v1.4.0 [SOURCE=] [ASSETS=] [ART=]
+	@test -n "$(TAG)" || { echo "release-check-source: give TAG=v<version> (for example TAG=v1.4.0)" >&2; exit 2; }
+	@node tools/release/source-check.mjs --source "$(SOURCE)" --assets "$(ASSETS)" --version "$(patsubst v%,%,$(TAG))" $(if $(ART),--art "$(ART)") --notes-url official
+# --- OPN-305: release check of the AltStore source (end) ---
 
 # --- mock store containers (REF-403, podman only) BEGIN ---
 .PHONY: mock-store-dns mock-store-dns-stop mock-store-emulator-up mock-store-emulator-down mock-store-node mock-store-node-stop mock-store-conformance mock-store-plugin mock-store-up mock-store-kube mock-store-down

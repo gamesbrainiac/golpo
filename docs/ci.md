@@ -35,6 +35,7 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before every push | `make audit`: licences and known vulnerabilities of every dependency | built |
 | before every push | `make build-check`: the Android and iPhone apps are built and checked, each only when a changed path can reach it | built |
 | before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | built |
+| before every push | `make secret-scan`: secrets and keystores in the commits to be pushed, also those a skipped hook, a cherry-pick or a merge let through; it exits 1 on a finding, and then nothing is pushed | built |
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
 | before a release | `make coverage`: line coverage of the Dart and Flutter packages against `tools/coverage/thresholds.json` and the baseline | built |
 | before a release | `make fuzz`, `make e2e-ios`, `make record-fixtures` | add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
@@ -187,7 +188,7 @@ The first line says how many commits and whether there is anything to look at. T
 
 - **Guardrail files that changed**: the files named in `CODEOWNERS` (hooks, `.github/`, `tools/ci/`, `tools/guardrails/`
   with the development-trust guard, analysis options, coverage thresholds, the trace check and its list, the licence list,
-  `tools/check.sh`, `tools/build-check/`, the plugin network allowlists), each with a few words on what it protects and
+  `tools/check.sh`, `tools/build-check/`, the plugin network allowlists, the signing files of `tools/release/`), each with a few words on what it protects and
   how many lines changed. A file marked `WEAKENED` carries the reason underneath. It is marked only where that can be told
   reliably: a threshold number that went down or was removed; a lint rule removed or turned off, an analyzer error lowered
   or set to `ignore`, a new `exclude` or a strict flag turned off in an analysis options file; a new entry in
