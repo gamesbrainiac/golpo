@@ -31,7 +31,7 @@ The SDK is not on a package registry yet. Until it is, the getting-started guide
 
 ## Two editions
 
-The app builds in two editions from the same code. They install side by side and keep separate data; a backup moves a library from one to the other. See [`docs/flavours.md`](docs/flavours.md).
+The app builds in two editions from the same code. They install side by side and keep separate data; a backup moves a library from one to the other. See [`docs/flavours.md`](docs/flavours.md). How a listener will install the open edition on Android, outside a store, is in [`docs/installing-open.md`](docs/installing-open.md); no release exists yet.
 
 | Edition | Application id | Plugins |
 |---|---|---|
