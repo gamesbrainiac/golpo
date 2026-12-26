@@ -8,8 +8,9 @@
 // its worker isolate, chapter matcher, word index, correction point store),
 // the real playback engine and providers, the real reader with auto-scroll,
 // marker and paragraph actions, and the real backup export and import. Only
-// the platform parts are fakes: the audio backend with its clock, the file
-// picker, the plugin host and connectivity.
+// the platform parts are fakes: the audio backend with its clock, the audio
+// session and media controls (none), the file picker, the plugin host and
+// connectivity.
 //
 // The file is under `integration_test/` as the task names it, but it is a
 // plain widget test (fake time, no real sleeps, no emulator, no simulator).
@@ -229,6 +230,12 @@ final class _Run {
       ).where((o) => o.origin != libraryFileSystemProvider),
       libraryFileSystemProvider.overrideWithValue(const IoImportFileSystem()),
       autoScrollClockProvider.overrideWithValue(() => sim),
+      // No platform audio session or media controls, as on the host. On a
+      // device both exist and answer through the real event loop, which
+      // [command] never turns: play would wait for the audio focus, and every
+      // later command behind it (test/e2e/simulated_time_platform_test.dart).
+      audioSessionPortProvider.overrideWithValue(null),
+      mediaSessionConnectorProvider.overrideWithValue((_) async => null),
       textFilePickerProvider.overrideWithValue(picker ?? FakeTextFilePicker()),
       companionTextOptionsProvider.overrideWithValue(
         CompanionTextOptions(freeSpaceBytes: () async => null),
