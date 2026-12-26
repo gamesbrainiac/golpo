@@ -15,8 +15,9 @@
 /// act through the [DownloadsController], the same path as the Downloads
 /// tab, so the database and the engine always agree.
 ///
-/// Used only with the native Android engine (`GOLPO_NATIVE_TRANSFER`); the
-/// Dart engine runs in the foreground and posts no progress notification.
+/// Used only with the native Android engine (on by default on Android;
+/// `GOLPO_NATIVE_TRANSFER=0` builds without it); the Dart engine runs in the
+/// foreground and posts no progress notification.
 ///
 /// Text rule: titles and counts only (the lock screen shows them). Nothing
 /// here ever reads a URL; the native side drops anything link-like again.

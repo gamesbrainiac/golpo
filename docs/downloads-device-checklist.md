@@ -28,22 +28,23 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
 
 ### A1. Build, install and the engine's self-test
 
-1. **Build and install with the Android background engine on.**
+1. **Build and install with the Android background engine (the default).**
    - Scenario: `Backgrounded app continues` (set-up for checks 3 and 4).
    - Device and OS: Galaxy Tab S8, Android 16.
-   - The engine is **off by default**. Only a build made with `--dart-define=GOLPO_NATIVE_TRANSFER=1` uses it (the Dart flag is read in `app/lib/features/downloads/transfer_engine_selection.dart`); every other build downloads with the Dart engine in the foreground and posts no progress notification. There is no make target that turns it on for the store or open build, so use one of these (debug builds only; the self-test below needs a debuggable build):
-     - Hot-reload session, store build: `make run-android-store ARGS="--dart-define=GOLPO_NATIVE_TRANSFER=1"`. Open build: `make run-android-open ARGS="--dart-define=GOLPO_NATIVE_TRANSFER=1"`. The session ends when the app is killed (checks 4 and 13 do that), so for those use the APK route.
+   - The engine is **on by default on Android** (owner decision of 2026-12-26, task 3.45). Every Android build uses it, with no flag, unless it is built with `--dart-define=GOLPO_NATIVE_TRANSFER=0` (or `=false`), which downloads with the Dart engine in the foreground and posts no progress notification. The one rule is `useNativeTransferEngine` in `app/lib/features/downloads/transfer_engine_selection.dart`. (iOS is the other way round: on only with `=1` or `=true`.) So a plain build is the build to test here, and release builds of both editions have the engine too (`make release-android-open`, the store release).
+   - **Build WITHOUT the engine** (to compare, or to check that the Dart engine still works): add `--dart-define=GOLPO_NATIVE_TRANSFER=0` to any command below, for example `make run-android-store ARGS="--dart-define=GOLPO_NATIVE_TRANSFER=0"`. A value that is neither `0` nor `false` (a typo such as `off`) leaves the engine ON.
+   - Debug builds, so the self-test below has a debuggable build:
+     - Hot-reload session, store build: `make run-android-store`. Open build: `make run-android-open`. The session ends when the app is killed (checks 4 and 13 do that), so for those use the APK route.
      - APK route, store build:
        ```
        cd app && fvm flutter build apk --debug --flavor store \
-         --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true \
-         --dart-define=GOLPO_NATIVE_TRANSFER=1
+         --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true
        adb install -r build/app/outputs/flutter-apk/app-store-debug.apk
        ```
        Open build: the same with `--flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=<RELEASES_REPO from tools/versions.env>`, and the file `app-open-debug.apk`.
-     - Do not use `make build-android-dev` for this: it turns the engine on, but it is the open build wired to the local mock store, not to real hosts.
+     - Do not use `make build-android-dev` for this: it is the open build wired to the local mock store, not to real hosts.
    - Steps: install, open the app once, start any download from the LibriVox plugin.
-   - Expect: `adb logcat -s GolpoTransfer` shows `<entryId>/<n>: worker started (attempt 1)` and `<entryId>/<n>: foreground service started`. A build without the flag shows neither, and no notification appears.
+   - Expect: `adb logcat -s GolpoTransfer` shows `<entryId>/<n>: worker started (attempt 1), <count> file(s) stored` and `<entryId>/<n>: foreground service started`, each ONCE for the whole title; every later file logs `<entryId>/<n>: next file, foreground service held`. Soon after the start `<entryId>: files 1 to 20 handed over` and so on up to the last file. A build made with `GOLPO_NATIVE_TRANSFER=0` shows neither, and no notification appears.
    - Result: ______________________
 
 2. **The engine's self-test.**
@@ -79,13 +80,25 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
    - Device and OS: Galaxy Tab S8, Android 16, build from check 1.
    - Set-up: Wi-Fi on, notification permission allowed.
    - Steps: download "Beacon Second Reader". When it is at about 10%, press Home. Open another app for two minutes. Pull down the notification shade.
-   - Expect: the transfer goes on (percent grows in the shade; the log shows `<id>: foreground service started` and no `worker stopped`), and the notification shows the title and the percent. Come back: the Downloads tab shows more progress than when you left.
+   - Expect: the transfer goes on past many files (percent grows in the shade; the log shows `<id>: foreground service started` once, then `next file, foreground service held` for each file, no `no foreground service` and no `worker stopped`), and the notification shows the title and the percent. Come back: the Downloads tab shows more progress than when you left.
    - Result: ______________________
 
 4. **The app swiped away from recents.**
    - Scenario: `Native finish while app was dead`
-   - Steps: start the Beacon download, at about 30% press Recents and swipe the app away. Keep the Wi-Fi on and wait about a minute watching the shade, then wait until the tablet has finished the file it was on. Open the app again.
-   - Expect: the notification stays and its percent keeps moving while the app is gone. After you reopen the app, nothing is lost and no file is fetched twice: the entry continues, and a file that finished meanwhile is verified and recorded exactly once.
+   - What should happen: the remaining files were handed to Android at the start, so all of them download without the app (task 3.46). Verifying and adding the book to the library wait for the next start.
+   - Steps: start the Beacon download. At about 5% press Home, then Recents, and swipe the app away. Watch the shade and `adb logcat -s GolpoTransfer` until the log says `worker done`. Look at the shade again. Then open the app.
+   - Expect while the app is gone:
+     - on a device that keeps the process (the log goes on without a gap): `next file, foreground service held` for each file, and the notification stays;
+     - on the Tab S8 the swipe ends the process at once. The notification goes with it. Within about a minute Android runs the work again: `<entryId>/<n>: worker started (attempt 2), <count> file(s) stored`, then probably `<entryId>/<n>: no foreground service: ForegroundServiceStartNotAllowedException...` at each file (allowed: Android refuses a new service from the background, the files go on as ordinary work, which Android may stop with `worker stopped (reason 3)` and run again a little later). The file cut off goes on from its bytes: `start: part has <bytes> of <bytes>`;
+     - one file after the other to the last: `<id>: completed, <bytes> bytes`, then `<entryId>/67: worker done, nothing left for this title`;
+     - the percent in the notification is the whole title's: it never falls back to zero at a new file. When nothing runs any more the notification is gone; none is left standing with an old percent.
+   - Expect after you open the app: `recovered: finished <entryId>/<n>, ...` lists the files done meanwhile, no `worker started` follows if all were done, and the book is in the library shortly after. Nothing is fetched twice: `adb logcat -d -s GolpoTransfer | grep -o '[^ ]*: completed' | sort | uniq -d` prints nothing.
+   - If you open the app before the end: `stop requested`, `recovered: finished ...`, then a new `worker started` at the first file not finished, and it goes on.
+   - Then the same with the process killed (task 3.46). Start another download of the book, press Home, and in a debug build run `adb shell run-as $PKG kill -9 $(adb shell pidof $PKG)`. Do not open the app. Expect:
+     - within a few minutes `worker started (attempt 2), <count> file(s) stored`. Then either `foreground service started` or a line with `no foreground service: ...`. `foreground service held` never appears after a refusal, unless `foreground service started` came in between;
+     - when Android cuts the network: `<id>: network failure without the app; the title is kept and tried again later`, `worker ends and runs again`, then, after a wait that starts at about 10 s and grows, `worker started (attempt <n>)` and `start: part has <bytes> of <bytes>` with the bytes it had. The notification is gone during the wait;
+     - in the end `worker done, nothing left for this title` after the last file. It gives up only after 10 runs in a row without a new byte, or 50 in all;
+     - no `stopped by the foreground time limit`, also when the system log says `FGS (dataSync) timed out` before `worker started`.
    - Result: ______________________
 
 5. **Restart recovery: process killed mid-file.**
@@ -160,7 +173,7 @@ To read the notification from a computer: `adb shell dumpsys notification --nore
 15. **Pause with the app swiped away.**
     - Scenario: `Pause from the notification`
     - Steps: start the Beacon download. Swipe the app away from Recents and check that the notification still moves. Tap "Pause" on it.
-    - Expect: the log line `queue button pause: paused N transfer(s) without the app` (N is the number of files transferring), and the notification shows "Paused". The transfers stay stopped (they are not restarted by the system). Open the app: the entries show **Paused** (not Active), with their saved progress. "Resume" in the notification, with no app running, opens the app instead (the log shows `queue button resume: kept for the app`); then tap Resume on the row, or in the notification once the app is up.
+    - Expect: the log line `queue button pause: paused N transfer(s) without the app` (N is the number of titles stopped, each with all its files), and the notification shows "Paused". The transfers stay stopped (they are not restarted by the system), also when Android ends the process before you open the app. Open the app: the entries show **Paused** (not Active), with their saved progress. "Resume" in the notification, with no app running, opens the app instead (the log shows `queue button resume: kept for the app`); then tap Resume on the row, or in the notification once the app is up.
     - Result: ______________________
 
 16. **Cancel opens the app's own confirmation.**
@@ -198,7 +211,7 @@ Android 15 limits a `dataSync` foreground service to about six hours a day. The 
 2. The worker logs `<id>: worker stopped (reason -128)`, the engine remembers that the limit is used up (a flag in the app's private preferences, kept across processes), tells the app, and logs `<id>: stopped by the foreground time limit; resumes as plain work`.
 3. WorkManager runs the work again. The request and part file were kept, so it continues from the part file. Because a second `dataSync` service is not allowed until the user opens the app, the worker does not ask for the foreground: it logs `<id>: worker started (attempt 2)` then `<id>: no foreground service: time limit used up until the app is opened`, and transfers as ordinary background work.
 4. The notification text gets the extra words "Continues when Android allows".
-5. Opening the app (it returns to the foreground) clears the flag and the words, and the next worker is promoted to the foreground service again (`foreground service started`).
+5. Opening the app (it returns to the foreground) clears the flag and the words, and at its next file the worker is promoted to the foreground service again (`foreground service started`).
 
 **Commands** (taken from the implementer's report of SRD-327, from Google's testing instructions for the time limit; **not run by the agent who wrote this page, and not verified here**). Run them on an Android 15 or later device, with `PKG` set:
 ```
@@ -221,7 +234,7 @@ adb shell device_config delete activity_manager data_sync_fgs_timeout_duration
       - the log lines of items 2 and 3 above, in that order;
       - the notification now carries the text "Continues when Android allows" next to the usual line;
       - the transfer keeps moving as ordinary work (the percent still grows, possibly more slowly or in bursts) and is not Paused in the Downloads tab;
-      - when you open the app the words "Continues when Android allows" go and the next log shows `foreground service started` again.
+      - when you open the app the words "Continues when Android allows" go and at the next file the log shows `foreground service started` again.
     - Result: ______________________
 
 ## Part B. iOS
@@ -339,7 +352,7 @@ Do this when you finish, even after a failed check. Each line says which check c
 - **Wi-Fi and mobile data (checks 9, 10):** turn Wi-Fi on again; turn off mobile data if you turned it on only for the check.
 - **Self-test files (check 2):** the trigger is renamed to `golpo-transfer-selftest.done`; remove it with `adb shell run-as $PKG rm -f files/golpo-transfer-selftest files/golpo-transfer-selftest.done`.
 - **Downloaded test books and queued entries:** cancel what is left in the Downloads tab (confirm each), and delete the Beacon book from the library if you do not want it.
-- **The debug build:** uninstall it (`adb uninstall $PKG`) if the tablet should go back to a release build. The engine flag exists only in the build you installed, so nothing else turns it off.
+- **The debug build:** uninstall it (`adb uninstall $PKG`) if the tablet should go back to a release build. The engine setting lives in the build you installed (on by default, off only with `GOLPO_NATIVE_TRANSFER=0`), so nothing else changes it.
 - **iOS (Part B):** turn Live Activities and notifications back to what they were for Golpo in Settings; delete the test downloads.
 
 ## When you finish

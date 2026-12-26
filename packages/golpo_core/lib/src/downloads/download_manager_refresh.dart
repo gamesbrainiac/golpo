@@ -13,6 +13,9 @@
 //   the lane and is dropped unless the same refresh is still the entry's
 //   work (a pause, cancel, policy hold or dispose forgets it and abandons
 //   the call).
+// * Files handed over ahead (task 3.46) hold links of the old descriptor and
+//   may be written to while a refresh deletes their part files, so they are
+//   stopped before every refresh and handed over again after it.
 // * An accepted refresh that moves a file with partial bytes to another
 //   registrable domain (add-librivox-debrid design D3) resets that file to
 //   byte 0 with no validators and deletes its part file before the next
@@ -40,6 +43,7 @@ extension _DescriptorRefresh on DownloadManager {
         ? await _store.find(entry.id)
         : await _store.update(entry.id, entry: entryPatch);
     if (record == null) return true;
+    await _stopTransfers(entry.id, null);
     _beginRefresh(record, descriptor);
     return true;
   }
@@ -77,6 +81,7 @@ extension _DescriptorRefresh on DownloadManager {
       ],
     );
     _forget(transfer.entryId);
+    await _stopTransfers(transfer.entryId, null);
     refresher.markStale(transfer.entryId);
     _beginRefresh(updated, descriptor);
     return true;

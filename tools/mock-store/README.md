@@ -700,8 +700,9 @@ protected download and playback all worked. What it needed beyond the commands a
   cannot reach its connectivity check, treats the network as offline and never starts the background download
   ("CONNECTIVITY" unsatisfied). Delete both settings afterwards to restore the defaults.
 - A second `-dns-server` does not help: Android then asks the other server for the store's name too and fails.
-- The development build turns on the native download engine (`GOLPO_NATIVE_TRANSFER=1`), because only that
-  engine has the development exemption; with the default Dart engine the download is refused as not safe.
+- The development build names the native download engine (`GOLPO_NATIVE_TRANSFER=1`; it is also the Android
+  default since task 3.45), because only that engine has the development exemption; with the Dart engine
+  (a build with `GOLPO_NATIVE_TRANSFER=0`) the download is refused as not safe.
 - While the emulator uses this responder, other plugins (LibriVox and the rest) cannot reach their sites.
 
 
