@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-111: { model: sonnet, role: builder }
   opn-404: { model: sonnet, role: builder }
   opn-207: { model: sonnet, role: builder }
   srd-401: { model: sonnet, role: builder }
@@ -15487,17 +15488,23 @@ Log:
 - 2026-12-25T02:41:25Z opn-110: done
 
 ### OPN-111 Implement the artefact guard in `tools/release/guard/` with the marker list, the releases-address scan and the open-code presence check
-status: backlog
+status: doing
+agent: opn-111
+lease: 2026-12-26T18:53:53Z
 depends: OPN-104, OPN-105, PLG-527
 group: add-open-distribution
 priority: low
 tags: model:opus, build flavours
+updated: 2026-12-26T18:08:53Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.11. Model tier: opus.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- guard passes on fixture artefacts for clean store, complete open and a leaking store
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T18:08:53Z opn-111: claimed
 
 ### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
 status: backlog
