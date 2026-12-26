@@ -38,8 +38,8 @@ import { requireCli } from '../support/sdk.js';
 // org.golpo.mockstore through the plugin SDK's harness (see ../support/mock-store-plugin.js for the plugin
 // location, the build, the sign-in script, the fixture inputs and CASES, the per-scenario inputs): with no
 // plugin under plugins/org.golpo.mockstore they fail with "mock store plugin not found", which is why the
-// scenarios are deferred (@wip @REF-5xx) until the plugin tasks make them pass (REF-516 removes the last
-// tags). The journey scenarios (@e2e, REF-601) are not here. Patterns are regular expressions because
+// scenarios ran as deferred (@wip) until the plugin tasks made them pass. The journey scenarios (@e2e) are not here.
+// Patterns are regular expressions because
 // several texts hold braces and quotes. This is the plugin; the mock store service has its own steps.
 
 const cli = (args, options = {}) => spawnSync(process.execPath, [requireCli(), ...args], { encoding: 'utf8', ...options });

@@ -19,7 +19,6 @@ Feature: Per-plugin settings
     When the user opens the plugin's settings and taps Get with a credit
     Then no credit-confirmation option is listed and the host shows its spend confirmation before acquire is called
 
-  @wip @REF-516
   Scenario: Settings screen is accessible
     Given the mock store plugin is loaded on the harness
     When a screen reader user opens the plugin's settings
