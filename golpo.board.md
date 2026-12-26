@@ -5578,12 +5578,12 @@ Log:
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
 status: doing
 agent: plg-110
-lease: 2026-12-26T07:07:46Z
+lease: 2026-12-26T07:29:03Z
 depends: PLG-109
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
-updated: 2026-12-26T06:22:46Z
+updated: 2026-12-26T06:44:03Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
 
@@ -5593,6 +5593,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T06:22:46Z plg-110: claimed
+- 2026-12-26T06:43:53Z plg-110: heartbeat
+- 2026-12-26T06:44:03Z plg-110: heartbeat
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
 status: done
@@ -6156,12 +6158,12 @@ Log:
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
 status: doing
 agent: plg-214
-lease: 2026-12-26T07:11:57Z
+lease: 2026-12-26T07:29:00Z
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-26T06:26:57Z
+updated: 2026-12-26T06:44:00Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
@@ -6171,6 +6173,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T06:26:57Z plg-214: claimed
+- 2026-12-26T06:44:00Z plg-214: heartbeat
 
 ### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
