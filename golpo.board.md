@@ -18484,10 +18484,10 @@ Log:
 - 2026-12-26T12:22:44Z plg-123: done
 
 ### SRD-345 Turn the native background transfer engine on by default on Android; iOS stays behind the flag (task 3.45)
-status: ready
+status: done
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-26T12:25:49Z
+updated: 2026-12-26T14:00:21Z
 
 Log:
 - 2026-12-26T11:36:58Z lead: added by lead
@@ -18497,14 +18497,14 @@ Log:
 - 2026-12-26T12:22:16Z srd-345: Android native engine default on: rule in useNativeTransferEngine, docs/checklist updated, gate 5 PASS, build-android-host ok; awaiting lead tablet checks (branch worktree-agent-af7fa76a333aaac84, commit ad76feba)
 - 2026-12-26T12:24:51Z srd-345: Lead tablet checks: rule works, resume after reopen and force-stop, pause, resume, cancel question ok; HELD until SRD-346: after a swipe only the file in flight finishes
 - 2026-12-26T12:25:49Z srd-345: released
+- 2026-12-26T14:00:21Z srd-345: done
 
 ### SRD-346 Android: a download of many files goes on after the app is swiped away; one foreground service for the queue (task 3.46)
-status: doing
+status: done
 agent: srd-346
-lease: 2026-12-26T14:42:44Z
 group: add-search-and-downloads
 priority: urgent
-updated: 2026-12-26T13:59:40Z
+updated: 2026-12-26T14:00:21Z
 
 Log:
 - 2026-12-26T12:24:51Z lead: added by lead
@@ -18518,6 +18518,8 @@ Log:
 - 2026-12-26T13:37:44Z srd-346: heartbeat
 - 2026-12-26T13:57:44Z srd-346: heartbeat
 - 2026-12-26T13:59:40Z srd-346: Final gate green (5 PASS) on 1a7c4190 (feature 5054345a, fix 3b7fdde2, with SRD-345 as 6747fa5a). Lead's tablet swipe and kill -9 runs pass. D13/checklist additions from the kill run left to the lead.
+- 2026-12-26T14:00:21Z srd-346: Lead: swipe, kill and cancel runs pass on the tablet (1a7c4190); merged
+- 2026-12-26T14:00:21Z srd-346: done
 
 ### PLG-124 SDK package reader refuses bytes after the deflate stream, as the app does (task 1.24)
 status: done
