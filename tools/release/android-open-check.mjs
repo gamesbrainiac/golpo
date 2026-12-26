@@ -38,6 +38,8 @@ export const PLACEHOLDER_PREFIX = 'PLACEHOLDER-DEBUG-SIGNED-';
 /** The published certificate fingerprint (SHA-256), committed by the owner when the signing key exists; relative to the repository. */
 export const FINGERPRINT_FILE = 'tools/release/signing-fingerprint.txt';
 export const NOTE_NAME = 'README-NOT-PUBLISHABLE.txt';
+/** What the placeholder build was made from, beside the files (tools/release/build-record.mjs, read by the signing step). */
+export const RECORD_NAME = 'BUILD-RECORD.json';
 /** Native libraries every ABI directory must hold: the Dart snapshot, the engine, QuickJS (plugin sandbox) and SQLite. */
 export const REQUIRED_NATIVE = Object.freeze(['libapp.so', 'libflutter.so', 'libquickjs.so', 'libsqlite3.so']);
 /** Looked up by name at run time (reflection, WorkManager's stored worker name, manifest meta-data), so R8 must keep them. */
@@ -411,7 +413,7 @@ function main(argv) {
   const root = resolve(opts.root ?? join(here, '../..'));
   const dir = resolve(opts.dir);
   const apks = [UNIVERSAL, ...SHIPPED_ABIS].map((abi) => ({ abi, file: join(dir, fileName(opts.name, abi)) }));
-  const stray = existsSync(dir) ? readdirSync(dir).filter((n) => !apks.some((a) => basename(a.file) === n) && n !== NOTE_NAME) : [];
+  const stray = existsSync(dir) ? readdirSync(dir).filter((n) => !apks.some((a) => basename(a.file) === n) && n !== NOTE_NAME && n !== RECORD_NAME) : [];
   const { problems, notes, files } = checkAndroidOpen({ apks, version: { name: opts.name, code: opts.code }, root });
   for (const s of stray) problems.push(`${s}: an unexpected file in ${dir}`);
   for (const n of notes) process.stdout.write(`  ok    ${n}\n`);

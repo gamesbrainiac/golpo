@@ -276,6 +276,14 @@ else
   status=1
 fi
 
+# Signing step of the open APKs (OPN-205): throwaway keys made at run time with keytool, a fake apksigner, no real build.
+if node --test "$REPO_ROOT/tools/release/test/sign-apk.test.mjs"; then
+  echo "release sign-apk (node --test): PASS"
+else
+  echo "release sign-apk (node --test): FAIL"
+  status=1
+fi
+
 # AltStore source schema pin and validator (OPN-303): in-process unit tests.
 if node --test "$REPO_ROOT/tools/release/test/schema-pin.test.mjs" "$REPO_ROOT/tools/release/test/schema-validate.test.mjs"; then
   echo "AltStore source schema pin and validator (node --test): PASS"

@@ -34,8 +34,11 @@ never uses `--split-per-abi`, which would give each ABI a different version code
 key (`app/android/app/build.gradle.kts`), which every developer machine has. The folder is git-ignored, the file names
 start with `PLACEHOLDER-DEBUG-SIGNED-` so they can never match a release asset name, and `README-NOT-PUBLISHABLE.txt`
 beside them says the same with the SHA-256 of each file. The command never creates, asks for or stores a release key.
-**Planned, not built:** the real signing by the owner (task 2.5), asset names, `SHA256SUMS` and release notes (task 2.6),
+The real signing is described under "Signing" below (task 2.5). **Planned, not built:** asset names, `SHA256SUMS` and release notes (task 2.6),
 the key custody runbook (task 2.7).
+
+`BUILD-RECORD.json` beside them names the source commit, whether the source was clean before and after the build, and the
+SHA-256 of each file. The signing step needs it: a build from a source with uncommitted changes can be tried, not signed.
 
 A run empties `build/release/android-open/` first. A refusal, a failed build or a failed check leaves it empty, so an
 older APK can never pass for the result of a failed run.
@@ -97,6 +100,48 @@ fails when any of these is gone or renamed:
   manifest `meta-data`) and `MainActivity`;
 - every platform channel name of the Kotlin sources (`me.nafiulis.golpo/<name>`);
 - the native libraries above, per ABI (QuickJS and SQLite are loaded by Dart FFI, not by Java, so R8 does not touch them).
+
+## Signing (task 2.5): only the owner, on the owner's Mac
+
+```sh no-check
+tools/release/sign-apk.sh v1.4.0 --keystore /path/to/the/keystore.p12
+```
+
+The script takes the placeholder build of `make release-android-open`, asks for the keystore password (nothing is shown
+while typing; three attempts), and writes `golpo-open-<version>-<abi>.apk` to `build/release/android-open-signed/<version>/`.
+It publishes nothing. The release key does not exist yet: the owner creates it, and how is the custody runbook
+(**planned, not built**, task 2.7). The key must be a **PKCS12** keystore: that file is itself encrypted with the password,
+and the key inside must have the same password (`keytool` does this for PKCS12). Wait for the prompt before typing: the
+terminal shows what is typed before it.
+
+What it does, in this order: refuse what can be refused without the password (next list); copy the four files into a
+private folder, compare them with the build record and run the placeholder check on the copies; ask for the password;
+compare the key's certificate with `tools/release/signing-fingerprint.txt`; sign with `apksigner`, which also aligns
+(schemes v2 and v3; no v1, which nothing from Android 8 on reads); check that every signed file holds exactly the contents
+of its placeholder, carries v2 and v3 of one signer, and passes the check above in `release` mode; only then move the
+folder into place. After a failure or a signal no signed file is left.
+
+It refuses:
+
+- a missing, empty, malformed or uncommitted `tools/release/signing-fingerprint.txt`, and a key whose certificate is another;
+- the Android debug key, and a keystore, alias or certificate marked `TEST ONLY`;
+- a source with uncommitted changes, another commit than the build's, a build without a record or of another version;
+- a missing, altered or unsigned placeholder file, and an output folder that exists (it never overwrites signed files);
+- a keystore that others can read (`chmod 600` it), that lies inside any git working tree, or that is not PKCS12;
+- a password given as an argument.
+
+**Where the key and the password go.** The key is never decrypted to disk: `apksigner` opens the encrypted keystore itself.
+(macOS has no tmpfs, and none is needed.) The password goes from the terminal into the memory of the script and through a
+pipe to `keytool` and `apksigner`; it is in no argument, no environment variable, no file, no log and no shell history. The
+script turns core dumps off, gives those two tools a small environment of their own, never prints their output, and
+overwrites its copy of the password when the files are signed. Of the key, only the certificate's fingerprint is printed.
+
+**Where they could still be seen:** in the memory of the script and of the two Java programs for the seconds they run (by
+an administrator or a debugger on the same Mac; macOS encrypts swap), by a program that records the keyboard (Terminal's
+"Secure Keyboard Entry" helps), on the clipboard when the password is pasted, and by changed copies of this script,
+`node`, `java` or `apksigner`. `ps` and the shell history show the path of the keystore and `ps` shows its alias, neither
+of which is secret. `--password-stdin` reads the password from standard input, for the tests and a calling script; do not
+use it with `echo` by hand, that puts the password into the shell history.
 
 ## Looking at a placeholder build on a device
 
