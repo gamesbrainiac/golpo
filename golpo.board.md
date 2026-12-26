@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-121: { model: sonnet, role: builder }
+  opn-117: { model: sonnet, role: builder }
+  opn-210: { model: sonnet, role: builder }
   opn-418: { model: sonnet, role: builder }
   opn-106: { model: sonnet, role: builder }
   opn-302: { model: sonnet, role: builder }
@@ -15907,17 +15910,23 @@ Log:
 - 2026-12-25T21:48:23Z opn-209: done
 
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
-status: backlog
+status: doing
+agent: opn-210
+lease: 2026-12-26T20:37:07Z
 depends: OPN-209, OPN-111
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T19:52:07Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] the guard test fails when `UpdateChecker` is reachable from the store entry point
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T19:52:07Z opn-210: claimed
 
 ### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
 status: done
@@ -18801,10 +18810,10 @@ Log:
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: doing
 agent: plg-126
-lease: 2026-12-26T20:28:49Z
+lease: 2026-12-26T20:36:54Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T19:43:49Z
+updated: 2026-12-26T19:51:54Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18827,6 +18836,7 @@ Log:
 - 2026-12-26T19:35:45Z plg-126: heartbeat
 - 2026-12-26T19:37:44Z plg-126: heartbeat
 - 2026-12-26T19:43:49Z plg-126: heartbeat
+- 2026-12-26T19:51:54Z plg-126: heartbeat
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
@@ -18891,4 +18901,13 @@ Log:
 - 2026-12-26T19:23:47Z opn-418: claimed
 - 2026-12-26T19:37:48Z opn-418: heartbeat
 - 2026-12-26T19:41:07Z opn-418: heartbeat
+
+### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
+status: backlog
+group: add-open-distribution
+priority: high
+updated: 2026-12-26T19:52:06Z
+
+Log:
+- 2026-12-26T19:52:06Z lead: added by lead
 

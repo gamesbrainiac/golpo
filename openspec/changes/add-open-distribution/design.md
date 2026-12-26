@@ -58,7 +58,7 @@ TestFlight builds go through Apple review and TestFlight rules, which is the sto
 - [GitHub rate limits or outage break update checks] → ETag, daily throttle, silent failure with manual retry.
 - [Non-atomic publication] → draft-first order and compensating steps (D7), tested with fault injection in `@tooling` scenarios.
 - [Version code collisions between flavours] → one rule, one script, tested.
-- [Public repository leaks private information] → release assets built from the private repo carry no source maps or debug symbols uploaded; the guard scans for private repository names.
+- [Public repository leaks private information] → no source maps or debug symbols are uploaded with a release. The code repository has been public since 2026-12-25, so there is no private repository name left for the guard to look for.
 
 ## Migration Plan
 
