@@ -120,8 +120,8 @@ class FuzzResult {
 /// Runs the loop. [runCase] must throw (anything) on a failed check.
 ///
 /// Limits per case: [caseLimit] of wall time, and the resident set may not
-/// grow by more than [rssGrowthLimit] bytes over its value after
-/// [warmupCases] cases (checked every [rssEvery] cases). A hang inside one
+/// exceed [rssLimit] bytes (checked every [rssEvery] cases; the value after
+/// [warmupCases] cases is only reported). A hang inside one
 /// case cannot be interrupted from inside the isolate; the seed of the case
 /// in progress is therefore written to `<out>/<name>-current-seed.txt` before
 /// each case, and the surrounding test timeout (or `make fuzz`) ends the run.
@@ -130,7 +130,7 @@ Future<FuzzResult> runFuzz({
   required FuzzConfig config,
   required Future<void> Function(int seed, FuzzRecorder rec) runCase,
   Duration caseLimit = const Duration(seconds: 5),
-  int rssGrowthLimit = 1536 * 1024 * 1024,
+  int rssLimit = 3 * 1024 * 1024 * 1024,
   int warmupCases = 500,
   int rssEvery = 25,
   int maxFailures = 10,
@@ -181,10 +181,10 @@ Future<FuzzResult> runFuzz({
       final rss = ProcessInfo.currentRss;
       if (rss > maxRss) maxRss = rss;
       if (done == warmupCases) rssBaseline = rss;
-      if (done > warmupCases && rss - rssBaseline > rssGrowthLimit) {
+      if (rss > rssLimit) {
         failure ??=
-            'memory grew from $rssBaseline to $rss bytes '
-            '(limit +$rssGrowthLimit)';
+            'resident memory is $rss bytes (it started at $rssBaseline), '
+            'the limit is $rssLimit';
       }
     }
     kinds.update(

@@ -133,7 +133,7 @@ work for every fuzz test that uses `fuzz_support.dart`:
    FuzzConfig.fromEnvironment(), runCase: (seed, rec) async {...})`. A case is built only from its seed (so a replay is
    exact), sets `rec.input` (the bytes to save) as early as it can, sets `rec.kind` and `rec.outcome` (the tables of
    mutation kinds and accepted-versus-refused it prints), and throws on any failed check. The loop adds a 5 second
-   limit per case, a bound on memory growth, the `FUZZ-RESULT` line the runner reads, and the saved input. In another
+   limit per case, a bound on resident memory, the `FUZZ-RESULT` line the runner reads, and the saved input. In another
    package copy that one file; do not make a package depend on another package's tests.
 5. Give the test its own timeout: `test(..., timeout: Timeout(budget + 10 minutes))`, because the default is 30 seconds.
 6. For every case check the property, not only "no crash": the code under test accepts or raises its own documented
