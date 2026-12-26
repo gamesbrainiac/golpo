@@ -19,8 +19,14 @@ enum OutputPlatform {
   android,
 
   /// iOS and iPadOS: Bluetooth and AirPlay go through the system picker, so
-  /// Golpo lists only the current route, "This phone" and Cast speakers.
-  ios,
+  /// Golpo lists only the current route and "This phone". There is no Cast on
+  /// iOS (owner decision of 2026-12-26: AirPlay is enough).
+  ios;
+
+  /// Whether Golpo searches for Cast speakers and lists them. This is the one
+  /// place that decides it: the coordinator drops any transport it is given
+  /// where this is false and the app starts no discovery there.
+  bool get offersCast => this == OutputPlatform.android;
 }
 
 /// One local output as the platform reports it.
@@ -183,8 +189,9 @@ abstract interface class OutputCoordinator {
 /// Kind mapping: a local output keeps the kind the platform gave it, except
 /// that AirPlay is dropped on Android (nothing there can offer it) and a
 /// remote receiver is always [OutputKind.cast]. On iOS the rows are the
-/// current local output, "This phone" and the Cast speakers; on Android every
-/// local output and the Cast speakers.
+/// current local output and "This phone", never a Cast speaker (see
+/// [OutputPlatform.offersCast]); on Android every local output and the Cast
+/// speakers.
 ///
 /// Choosing a remote row is [OutputSwitchOutcome.failed] until the remote
 /// backend swap (the `RemoteAudioBackend` tasks) lands: this class only lists
@@ -207,13 +214,16 @@ abstract interface class OutputCoordinator {
 ///   there the platform's becoming-noisy signal (`oldDeviceUnavailable`,
 ///   handled by `AudioSessionController`) is the only disconnect signal.
 final class DefaultOutputCoordinator implements OutputCoordinator {
-  /// Creates a coordinator; [remote] is null where Cast is not built.
+  /// Creates a coordinator; [remote] is ignored where the platform does not
+  /// offer Cast ([OutputPlatform.offersCast]) and is null where Cast is not
+  /// built.
   DefaultOutputCoordinator({
     required this.platform,
     required this.local,
-    this.remote,
+    RemoteTransport? remote,
     LastOutputMemory? memory,
-  }) : _memory = memory ?? LastOutputMemory();
+  }) : remote = platform.offersCast ? remote : null,
+       _memory = memory ?? LastOutputMemory();
 
   @override
   final OutputPlatform platform;
@@ -221,7 +231,7 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
   /// The platform's local outputs.
   final LocalOutputPort local;
 
-  /// The Cast transport, or null where Cast is not built.
+  /// The Cast transport, or null where Cast is not built or not offered.
   final RemoteTransport? remote;
 
   final LastOutputMemory _memory;

@@ -10,7 +10,7 @@ import 'package:golpo_core/golpo_core.dart';
 /// Dart to native: `startDiscovery` (`appId`; answers `scanning` or
 /// `unavailable`), `stopDiscovery`. Native to Dart: `devices` (a list of
 /// `{id, name}` maps, the receivers found now, sent on every change while
-/// discovery runs). A platform without the channel (iOS until task 7.17, the
+/// discovery runs). A platform without the channel (iOS, which has no Cast, and the
 /// host) or a failure answers `unavailable`, never an error. The session calls
 /// ([connect] and the rest) are sent as channel calls too and answered by the
 /// Cast session task (7.9); until then the platform replies "not implemented"

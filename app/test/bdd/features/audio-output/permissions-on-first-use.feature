@@ -1,8 +1,9 @@
 # Generated copy of features/audio-output/permissions-on-first-use.feature - do not edit; run tools/bdd/sync-features.sh
 @audio-output @widget
 Feature: Permissions on first use
-  Local network and Nearby devices access are asked for only when the picker first opens
-  or Cast is chosen, after an explanation, and the picker keeps working when denied.
+  Nearby devices access (Android) is asked for only when the picker first opens or Cast
+  is chosen, after an explanation, and the picker keeps working when denied. iOS never
+  asks for local network access.
 
   @wip
   Scenario: No prompt at launch
