@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  fnd-708: { model: sonnet, role: builder }
   opn-213: { model: sonnet, role: builder }
   ply-706: { model: sonnet, role: builder }
   opn-307: { model: sonnet, role: builder }
@@ -2064,17 +2065,23 @@ Log:
 - 2026-12-26T09:00:29Z fnd-707: done
 
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
-status: backlog
+status: doing
+agent: fnd-708
+lease: 2026-12-26T17:25:46Z
 depends: FND-723
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T16:40:46Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.8. Model tier: sonnet.
 
 Acceptance:
 - [ ] `bash tools/ci/repo-settings.sh --dry-run` prints the `gh api` calls and the "Squash merge only" scenario passes against a fake `gh`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T16:40:46Z fnd-708: claimed
 
 ### FND-709 Tune caching and job parallelism to the 10 minute budget and record timings
 status: done
@@ -5192,20 +5199,19 @@ Log:
 - 2026-12-17T13:48:34Z ply-705: moved to done
 
 ### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
-status: doing
+status: done
 agent: ply-706
-lease: 2026-12-26T17:02:48Z
 depends: PLY-704, PLY-705
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-26T16:17:48Z
+updated: 2026-12-26T16:40:15Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd app && flutter test test/platform/route_picker_view_test.dart` passes (platform-view widget test) and `cd app && flutter build ios --debug --no-codesign` succeeds; owner-run: the button opens the system picker on an iPhone
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/platform/route_picker_view_test.dart` passes (platform-view widget test) and `cd app && flutter build ios --debug --no-codesign` succeeds; owner-run: the button opens the system picker on an iPhone
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T15:18:01Z ply-706: claimed
@@ -5216,6 +5222,11 @@ Log:
 - 2026-12-26T15:42:43Z ply-706: heartbeat
 - 2026-12-26T15:57:49Z ply-706: heartbeat
 - 2026-12-26T16:17:48Z ply-706: heartbeat
+- 2026-12-26T16:37:45Z ply-706: heartbeat
+- 2026-12-26T16:40:14Z ply-706: checked acceptance item 1
+- 2026-12-26T16:40:14Z ply-706: checked acceptance item 2
+- 2026-12-26T16:40:15Z ply-706: AirPlay and Bluetooth button: AVRoutePickerView platform view over the Flutter button; gate green
+- 2026-12-26T16:40:15Z ply-706: done
 
 ### PLY-707 Implement automatic switch on connect, pause on disconnect for wired, Bluetooth and lost Cast speaker, and position and speed retention on switch
 status: done
@@ -10051,12 +10062,12 @@ Log:
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: doing
 agent: srd-324
-lease: 2026-12-26T17:02:45Z
+lease: 2026-12-26T17:22:43Z
 depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T16:17:45Z
+updated: 2026-12-26T16:37:43Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
 
@@ -10074,6 +10085,7 @@ Log:
 - 2026-12-26T15:43:24Z srd-324: heartbeat
 - 2026-12-26T15:57:46Z srd-324: heartbeat
 - 2026-12-26T16:17:45Z srd-324: heartbeat
+- 2026-12-26T16:37:43Z srd-324: heartbeat
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
 status: done
@@ -15680,12 +15692,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T17:02:43Z
+lease: 2026-12-26T17:22:42Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T16:17:43Z
+updated: 2026-12-26T16:37:42Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15709,6 +15721,7 @@ Log:
 - 2026-12-26T15:42:39Z opn-205: heartbeat
 - 2026-12-26T15:57:43Z opn-205: heartbeat
 - 2026-12-26T16:17:43Z opn-205: heartbeat
+- 2026-12-26T16:37:42Z opn-205: heartbeat
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -15858,12 +15871,12 @@ Acceptance:
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
 status: doing
 agent: opn-213
-lease: 2026-12-26T17:18:07Z
+lease: 2026-12-26T17:22:45Z
 depends: OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T16:33:07Z
+updated: 2026-12-26T16:37:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -15873,6 +15886,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T16:33:07Z opn-213: claimed
+- 2026-12-26T16:37:10Z opn-213: heartbeat
+- 2026-12-26T16:37:45Z opn-213: heartbeat
 
 ### OPN-214 Remove the `@wip 2.14` tags from the @open-distribution-android scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
@@ -18620,10 +18635,10 @@ Log:
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: doing
 agent: plg-125
-lease: 2026-12-26T17:02:44Z
+lease: 2026-12-26T17:22:43Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T16:17:44Z
+updated: 2026-12-26T16:37:43Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
@@ -18638,6 +18653,7 @@ Log:
 - 2026-12-26T15:57:45Z plg-125: heartbeat
 - 2026-12-26T16:10:14Z plg-125: heartbeat
 - 2026-12-26T16:17:44Z plg-125: heartbeat
+- 2026-12-26T16:37:43Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18670,10 +18686,10 @@ Log:
 ### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
 status: doing
 agent: plg-127
-lease: 2026-12-26T17:02:46Z
+lease: 2026-12-26T17:22:44Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T16:17:46Z
+updated: 2026-12-26T16:37:44Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
@@ -18686,6 +18702,7 @@ Log:
 - 2026-12-26T15:42:41Z plg-127: heartbeat
 - 2026-12-26T15:57:47Z plg-127: heartbeat
 - 2026-12-26T16:17:46Z plg-127: heartbeat
+- 2026-12-26T16:37:44Z plg-127: heartbeat
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
 status: backlog
