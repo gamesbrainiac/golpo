@@ -8575,12 +8575,12 @@ Log:
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
 status: doing
 agent: plg-702
-lease: 2026-12-26T21:10:51Z
+lease: 2026-12-26T21:13:58Z
 depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-26T20:25:51Z
+updated: 2026-12-26T20:28:58Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
@@ -8591,6 +8591,7 @@ Acceptance:
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
 - 2026-12-26T20:25:51Z plg-702: claimed
+- 2026-12-26T20:28:58Z plg-702: heartbeat
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
@@ -18831,12 +18832,11 @@ Log:
 - 2026-12-26T17:37:27Z plg-125: done
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
-status: doing
+status: done
 agent: plg-126
-lease: 2026-12-26T21:02:42Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T20:17:42Z
+updated: 2026-12-26T20:35:02Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18863,6 +18863,8 @@ Log:
 - 2026-12-26T19:57:45Z plg-126: heartbeat
 - 2026-12-26T19:59:58Z plg-126: heartbeat
 - 2026-12-26T20:17:42Z plg-126: heartbeat
+- 2026-12-26T20:35:01Z plg-126: guard on entry/exit of every native fn in shim (guarded_native); engine rebuilt; fuzz 10k + 72k cases clean; gate2 green except golpo_core (unrelated tmp-file test), reruns green
+- 2026-12-26T20:35:02Z plg-126: done
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
