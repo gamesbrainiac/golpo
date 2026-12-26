@@ -32,10 +32,14 @@ struct DownloadActivityState: Codable, Hashable {
   let secondsLeft: Int?
   /// Titles waiting behind the current one.
   let queued: Int
+  /// The queue entry the title belongs to: what the buttons act on, never drawn. Nil when none was
+  /// sent or it is not a well-formed id (`DownloadActivityCommand.isValidEntryId`): the buttons
+  /// are then not offered, so a button can never act on an entry other than the one shown.
+  let entryId: String?
 
   init(
     title: String, phase: Phase, bytesDone: Int64 = 0, totalBytes: Int64 = 0,
-    secondsLeft: Int? = nil, queued: Int = 0
+    secondsLeft: Int? = nil, queued: Int = 0, entryId: String? = nil
   ) {
     let total = min(max(totalBytes, 0), Self.maxBytes)
     let done = min(max(bytesDone, 0), Self.maxBytes)
@@ -45,10 +49,11 @@ struct DownloadActivityState: Codable, Hashable {
     self.bytesDone = total > 0 ? min(done, total) : done
     self.secondsLeft = secondsLeft.map { min(max($0, 0), Self.maxSeconds) }
     self.queued = min(max(queued, 0), Self.maxQueued)
+    self.entryId = entryId.flatMap { DownloadActivityCommand.isValidEntryId($0) ? $0 : nil }
   }
 
   /// Reads the map Dart sends (task 3.32): `title`, `phase` (a `Phase` name),
-  /// `bytesDone`, `totalBytes`, `secondsLeft`, `queued`. Nil when the title or
+  /// `bytesDone`, `totalBytes`, `secondsLeft`, `queued`, `entryId`. Nil when the title or
   /// the phase is missing or unknown; other keys are ignored.
   init?(channel map: [String: Any]) {
     guard let title = map["title"] as? String,
@@ -59,7 +64,8 @@ struct DownloadActivityState: Codable, Hashable {
       bytesDone: (map["bytesDone"] as? NSNumber)?.int64Value ?? 0,
       totalBytes: (map["totalBytes"] as? NSNumber)?.int64Value ?? 0,
       secondsLeft: (map["secondsLeft"] as? NSNumber)?.intValue,
-      queued: (map["queued"] as? NSNumber)?.intValue ?? 0)
+      queued: (map["queued"] as? NSNumber)?.intValue ?? 0,
+      entryId: map["entryId"] as? String)
   }
 
   /// 0 to 100, rounded down as in the Downloads tab; nil when the size is not

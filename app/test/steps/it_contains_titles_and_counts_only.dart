@@ -33,6 +33,8 @@ Future<void> itContainsTitlesAndCountsOnly(WidgetTester tester) async {
     'totalBytes',
     'secondsLeft',
     'queued',
+    // The opaque id the island's buttons act on (task 3.31), never drawn.
+    'entryId',
   });
   expect(
     w.summaryMap['text'],

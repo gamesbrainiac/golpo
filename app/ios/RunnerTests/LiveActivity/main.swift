@@ -258,6 +258,133 @@ expect(A.available.wire, "available", "wire available")
 expect(A.disabled.wire, "disabled", "wire disabled")
 expect(A.extensionMissing.wire, "unsupported", "no extension counts as unsupported")
 
+// MARK: Presentations (task 3.31)
+
+typealias Cmd = DownloadActivityCommand
+typealias Action = DownloadActivityAction
+
+func presentation(
+  _ phase: DownloadActivityState.Phase, os: Int, entry: String? = "entry-1", title: String = "Dracula",
+  stale: Bool = false, total: Int64 = 500 * mb
+) -> DownloadActivityPresentation {
+  DownloadActivityPresentation(
+    text: DownloadActivityText(
+      state: DownloadActivityState(
+        title: title, phase: phase, bytesDone: 320 * mb, totalBytes: total, secondsLeft: 600,
+        queued: 2, entryId: entry), stale: stale),
+    osMajorVersion: os)
+}
+
+// Which buttons, in which state, on which iOS version.
+let wantedButtons: [DownloadActivityState.Phase: [Action]] = [
+  .downloading: [.pause, .cancel], .paused: [.resume, .cancel], .needsAttention: [],
+  .finished: [.play],
+]
+for (phase, want) in wantedButtons {
+  expect(presentation(phase, os: 17).actions, want, "iOS 17 \(phase) buttons")
+  expect(presentation(phase, os: 18).actions, want, "iOS 18 \(phase) buttons")
+  expect(presentation(phase, os: 16).actions, [], "iOS 16.x \(phase): no buttons")
+  expect(presentation(phase, os: 16).actionsHint, nil, "iOS 16.x \(phase): no actions announced")
+  expect(presentation(phase, os: 17, entry: nil).actions, [], "\(phase): no entry, no buttons")
+}
+expect(presentation(.downloading, os: 17, entry: "../x").actions, [], "a bad entry id: no buttons")
+expect(presentation(.downloading, os: 16).buttonsAvailable, false, "16 has no buttons")
+expect(presentation(.downloading, os: 17).buttonsAvailable, true, "17 has buttons")
+
+// Labels name the title; the same words in the hint VoiceOver reads for the whole activity.
+let dl = presentation(.downloading, os: 17)
+expect(dl.label(for: .pause), "Pause Dracula", "pause label")
+expect(dl.label(for: .cancel), "Cancel Dracula", "cancel label")
+expect(presentation(.paused, os: 17).label(for: .resume), "Resume Dracula", "resume label")
+expect(presentation(.finished, os: 17).label(for: .play), "Play Dracula", "play label")
+expect(dl.actionsHint, "Actions: Pause Dracula, Cancel Dracula", "actions announced")
+for phase in DownloadActivityState.Phase.allCases {
+  let p = presentation(phase, os: 17)
+  for action in p.actions {
+    expect(p.label(for: action).hasSuffix(" Dracula"), true, "\(phase) \(action): label names the title")
+    expect(p.hint(for: action).isEmpty, false, "\(phase) \(action): has a hint")
+  }
+}
+// The title in a label is the filtered one.
+expect(
+  presentation(.downloading, os: 17, title: "Dracula https://cdn.example/x?token=1").label(for: .pause),
+  "Pause Dracula", "a link in the title never reaches a label")
+expect(
+  presentation(.downloading, os: 17).actionsHint?.contains("entry-1"), false, "the id is never spoken")
+
+// A press carries the entry that was drawn; Cancel only asks.
+expect(dl.command(for: .pause), Cmd(kind: .pause, entryId: "entry-1"), "pause command")
+expect(dl.command(for: .cancel), Cmd(kind: .confirmCancel, entryId: "entry-1"), "cancel only asks")
+expect(Action.cancel.commandKind == .confirmCancel, true, "cancel never maps to a cancelling command")
+expect(dl.command(for: .play), nil, "no play while downloading")
+expect(dl.command(for: .resume), nil, "no resume while downloading")
+expect(presentation(.downloading, os: 16).command(for: .pause), nil, "no command on iOS 16")
+expect(presentation(.finished, os: 17).command(for: .play), Cmd(kind: .play, entryId: "entry-1"), "play command")
+expect(Action.cancel.opensApp && Action.play.opensApp, true, "cancel and play open the app")
+expect(Action.pause.opensApp || Action.resume.opensApp, false, "pause and resume do not")
+
+// Compact and minimal: the percent is beside the ring only while downloading with a known size.
+expect(presentation(.downloading, os: 17).compactPercent, "64%", "compact: 64%")
+expect(presentation(.downloading, os: 16).compactPercent, "64%", "compact is the same on iOS 16")
+expect(presentation(.downloading, os: 17, total: 0).compactPercent, nil, "unknown size: no percent")
+expect(presentation(.paused, os: 17).compactPercent, nil, "paused: the ring carries a sign instead")
+expect(presentation(.finished, os: 17).compactPercent, nil, "finished: a check mark")
+
+// Words in the expanded presentation: title, queued, bar, bytes, time left.
+let ex = presentation(.downloading, os: 17).text
+expect(ex.state.title, "Dracula", "expanded title")
+expect(ex.queued, "2 queued", "expanded queued")
+expect(ex.fraction, 0.64, "expanded bar")
+expect(ex.detail, "320 MB of 500 MB · 10 min left", "expanded bytes and time left")
+
+// The finished state: "ready to play", an alert that expands the island, a brief stay.
+expect(presentation(.finished, os: 17).finishedAlert?.title, "Ready to play", "finished alert title")
+expect(presentation(.finished, os: 17).finishedAlert?.body, "Dracula", "finished alert body")
+expect(presentation(.downloading, os: 17).finishedAlert == nil, true, "no alert while downloading")
+expect(DownloadActivityPresentation.finishedLinger, 5, "the finished state stays 5 seconds")
+expect(DownloadActivityPresentation.firstVersionWithButtons, 17, "buttons from iOS 17")
+
+// Commands: ids are validated, the same rule as Dart's.
+for good in ["a", "entry-1", "A_b-9", String(repeating: "x", count: 64)] {
+  expect(Cmd.isValidEntryId(good), true, "id '\(good.prefix(8))' is valid")
+}
+for bad in ["", " ", "a b", "a/b", "../x", "a.b", "é", "a\nb", String(repeating: "x", count: 65), "a;b", "pending:1"] {
+  expect(Cmd.isValidEntryId(bad), false, "id '\(bad.prefix(8))' is refused")
+}
+expect(Cmd(kind: .pause, entryId: nil) == nil, true, "pause needs an entry")
+expect(Cmd(kind: .play, entryId: "a b") == nil, true, "play needs a good id")
+expect(Cmd(kind: .openDownloads, entryId: "x")?.entryId, nil, "openDownloads drops an id")
+expect(Cmd(kind: .confirmCancel, entryId: "e1")?.wire["command"] as? String, "confirmCancel", "wire command")
+expect(Cmd(kind: .confirmCancel, entryId: "e1")?.wire["entryId"] as? String, "e1", "wire entry")
+expect(DownloadActivityState(title: "A", phase: .downloading, entryId: "a/b").entryId, nil, "state drops a bad id")
+expect(
+  DownloadActivityState(channel: ["title": "A", "phase": "downloading", "entryId": "e-1"])?.entryId, "e-1",
+  "state reads the id from the channel")
+expect(
+  DownloadActivityState(channel: ["title": "A", "phase": "downloading", "entryId": 5])?.entryId, nil,
+  "a non-text id is dropped")
+if case .start(let withId)? = C.parse(method: "start", arguments: ["title": "A", "phase": "paused", "entryId": "e9"]) {
+  expect(withId.entryId, "e9", "start carries the entry id")
+} else {
+  failures.append("start with an entry id is read")
+}
+expect(C.parse(method: "takeCommands", arguments: nil) == .takeCommands, true, "takeCommands is a call")
+
+// The hub keeps commands until Dart listens, oldest dropped past its limit, then forwards.
+let hub = DownloadActivityCommandHub()
+for i in 0..<12 { hub.submit(Cmd(kind: .pause, entryId: "e\(i)")!) }
+var forwarded: [Cmd] = []
+let kept = hub.attach { forwarded.append($0) }
+expect(kept.count, DownloadActivityCommandHub.limit, "the hub keeps at most its limit")
+expect(kept.first?.entryId, "e4", "the oldest are dropped")
+expect(kept.last?.entryId, "e11", "the newest is kept")
+hub.submit(Cmd(kind: .play, entryId: "z")!)
+expect(forwarded, [Cmd(kind: .play, entryId: "z")!], "after attach commands go straight through")
+expect(hub.attach { _ in }.isEmpty, true, "kept commands are taken once")
+hub.detach()
+hub.submit(Cmd(kind: .resume, entryId: "r")!)
+expect(hub.attach { _ in }.count, 1, "after detach commands are kept again")
+
 if failures.isEmpty {
   print("live activity: PASS (\(checks) checks)")
 } else {

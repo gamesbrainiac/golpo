@@ -4,11 +4,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/download_notifier_providers.dart';
 import 'package:golpo/features/downloads/downloads_composition.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_providers.dart';
+import 'package:golpo/features/downloads/downloads_row.dart';
+import 'package:golpo/features/library/book_launcher_provider.dart';
+import 'package:golpo/features/player/player_navigation.dart';
 import 'package:golpo/platform/downloads/live_activity_channel.dart';
+import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 /// Whether the iOS Live Activity runs (task 3.32): on iOS only. The platform
@@ -41,11 +47,33 @@ final liveActivityProvider = FutureProvider<LiveActivityBridge?>((ref) async {
   if (!ref.watch(liveActivityEnabledProvider)) return null;
   final queue = await ref.watch(liveActivityQueueProvider.future);
   final switches = await ref.watch(downloadNotificationSettingsProvider.future);
+  final navigatorKey = ref.read(rootNavigatorKeyProvider);
+  GoRouter? router() {
+    final context = navigatorKey.currentContext;
+    return context == null || !context.mounted
+        ? null
+        : GoRouter.maybeOf(context);
+  }
+
   final bridge = LiveActivityBridge(
     controller: queue,
     platform: ref.watch(liveActivityPlatformProvider),
     clock: ref.read(downloadsClockProvider),
     progressOn: () => switches.isOn(DownloadNotificationType.progress),
+    // The island's Cancel opens the Downloads tab and the tab's own question
+    // ("Cancel Dracula?"); nothing is cancelled unless the user confirms.
+    confirmCancel: (title) async {
+      final context = navigatorKey.currentContext;
+      if (context == null || !context.mounted) return false;
+      GoRouter.maybeOf(context)?.go(AppRoutes.downloads);
+      return confirmCancelDownload(context, title);
+    },
+    play: (bookId) async {
+      final result = await ref.read(bookLauncherProvider).resume(bookId);
+      final r = router();
+      if (result == BookLaunchResult.opened && r != null) showPlayerRoute(r);
+    },
+    openDownloads: () async => router()?.go(AppRoutes.downloads),
     foreground:
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.hidden &&
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused,
