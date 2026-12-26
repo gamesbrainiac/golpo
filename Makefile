@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android check-play-services android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check check-docs sdk-pack-check docs-site
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android brand-icons build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android check-play-services android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check check-docs sdk-pack-check docs-site
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -29,6 +29,9 @@ run: ## Run the app (extra flags via ARGS=...)
 # tools/lib/flavour.sh passes --flavor and the agreeing defines. A target without a flavour
 # (build-android, build-ios, install-android, run-android, container-build-android) or with an unknown
 # one (build-android-beta) fails with the list of valid flavours and builds nothing.
+brand-icons: ## Regenerate every app icon file from docs/brand/logo.svg (needs Chrome or Chromium; see tools/brand/README.md)
+	node tools/brand/generate.mjs
+
 build-android-store: ## Debug APK of the store flavour ($(APP_ID)); prints its path ($(APK_DEBUG_PATH_STORE))
 	tools/android/build.sh store
 

@@ -284,6 +284,14 @@ else
   status=1
 fi
 
+# App icons (FND-724): generated files match the drawing, sizes, no alpha on iOS, no Flutter default left.
+if node --test "$REPO_ROOT/tools/brand/test/brand.test.mjs"; then
+  echo "app icons (node --test): PASS"
+else
+  echo "app icons (node --test): FAIL"
+  status=1
+fi
+
 # Performance budgets use the one shared CI-allowance helper (static check).
 if node --test "$REPO_ROOT/tools/guardrails/test/performance-budget-usage.test.mjs"; then
   echo "performance budget usage (node --test): PASS"
