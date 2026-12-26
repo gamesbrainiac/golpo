@@ -41,7 +41,7 @@ export const RULES = Object.freeze([
   [/^tools\/(lib|quickjs|psl)\//, BOTH, 'shared build scripts and native sources'],
   [/^tools\/(versions\.env|bundle-plugins\.sh)$/, BOTH, 'pinned versions and the plugin bundler'],
   [
-    /^tools\/(analyze\.sh|audit|bdd|bench|board|brand|build-check|check\.sh|check-docs|ci|container|cucumber\.cjs|docs-check|doctor|e2e-android|fake-range-server|flavour-parity|format\.sh|guardrails|hooks|mock-store|package-lock\.json|package\.json|plugin-fixtures|plugin-fixtures\.sh|push-report|release|run\.sh|setup\.sh|test|test-watch|test\.sh|trace)(\/|$)/,
+    /^tools\/(analyze\.sh|audit|bdd|bench|board|brand|build-check|check\.sh|check-docs|ci|container|cucumber\.cjs|docs-check|doctor|e2e-android|fake-range-server|flavour-parity|format\.sh|fuzz|guardrails|hooks|mock-store|package-lock\.json|package\.json|plugin-fixtures|plugin-fixtures\.sh|push-report|release|run\.sh|setup\.sh|test|test-watch|test\.sh|trace)(\/|$)/,
     NONE,
     'tooling that checks, documents or releases',
   ],
