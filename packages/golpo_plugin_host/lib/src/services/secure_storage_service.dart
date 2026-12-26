@@ -345,9 +345,12 @@ final class PluginSecureStorageService implements HostDispatcher {
   }
 
   String _value(Object? value) {
-    if (value is! String || _hasLoneSurrogate(value)) {
-      throw SecureStorageErrors.invalidValue;
+    if (value is! String) throw SecureStorageErrors.invalidValue;
+    // Refused from its length, without scanning it.
+    if (value.length > maxSecureStorageValueBytes) {
+      throw SecureStorageErrors.valueTooLarge;
     }
+    if (_hasLoneSurrogate(value)) throw SecureStorageErrors.invalidValue;
     // At most 3 UTF-8 bytes per UTF-16 unit: skip encoding short values.
     if (value.length * 3 > maxSecureStorageValueBytes &&
         utf8.encode(value).length > maxSecureStorageValueBytes) {

@@ -26,7 +26,7 @@ watched() {
     bash -c 'source "$1/tools/lib/toolchain.sh"; shift; "$@"' bash "$REPO_ROOT" "$@"
 }
 
-if watched golpo_core dart_cmd test --reporter json packages/golpo_core; then
+if watched golpo_core dart_cmd test -x fuzz --reporter json packages/golpo_core; then
   echo "golpo_core (dart test): PASS"
 else
   echo "golpo_core (dart test): FAIL"
@@ -34,7 +34,7 @@ else
 fi
 
 for package in golpo_bdd golpo_plugin_host; do
-  if watched "$package" dart_cmd test --reporter json "packages/$package"; then
+  if watched "$package" dart_cmd test -x fuzz --reporter json "packages/$package"; then
     echo "$package (dart test): PASS"
   else
     echo "$package (dart test): FAIL"
@@ -337,6 +337,15 @@ if node --test "$REPO_ROOT/tools/guardrails/test/playback-device-checklist.test.
   echo "playback device checklist (node --test): PASS"
 else
   echo "playback device checklist (node --test): FAIL"
+  status=1
+fi
+
+# make fuzz (add-plugin-runtime 1.10): discovery, budget, seeds and every failure path against stand-in fuzz tests. The fuzz tests
+# themselves are not run here (tagged `fuzz`, excluded above).
+if node --test "$REPO_ROOT/tools/fuzz/test/run.test.mjs"; then
+  echo "make fuzz runner (node --test): PASS"
+else
+  echo "make fuzz runner (node --test): FAIL"
   status=1
 fi
 

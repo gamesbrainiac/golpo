@@ -349,7 +349,12 @@ void main() {
     for (final c in _section(doc, 'cryptoCases')) {
       test(c['name'], () async {
         final router = HostServiceRouter()
-          ..addAll(PluginCryptoService().hostMembers);
+          ..addAll(PluginCryptoService().hostMembers)
+          // In the app the plugin's worker computes this one.
+          ..addAll({
+            'crypto.sha256': (r) async =>
+                PluginCryptoService.sha256Call(r.args),
+          });
         final steps = (c['steps']! as List).cast<Map<String, Object?>>();
         for (final (i, step) in steps.indexed) {
           final got = await _dispatch(

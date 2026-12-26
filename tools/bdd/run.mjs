@@ -142,7 +142,8 @@ function runDomain() {
 
 function runDomainPackage(pkg) {
   const out = join(tmp, `domain-${basename(pkg)}.json`);
-  const r = toolchain('dart', ['test', pkg], REPO, { GOLPO_BDD_RESULTS: out });
+  // -x fuzz: fuzz tests (tagged `fuzz`) run only under make fuzz (add-plugin-runtime 1.10).
+  const r = toolchain('dart', ['test', '-x', 'fuzz', pkg], REPO, { GOLPO_BDD_RESULTS: out });
   if (!existsSync(out)) {
     return { error: `domain suite (${pkg}) did not produce results (exit ${r.status})\n${tail(r.stdout + r.stderr)}`, results: [] };
   }

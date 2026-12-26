@@ -11,6 +11,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
+import '../runtime/host_work.dart';
 import 'redaction.dart';
 import 'secret_registry.dart';
 
@@ -209,13 +210,18 @@ final class PluginLogStore implements PluginLogSink {
     if (rows.isEmpty && dropped.isEmpty) return;
     // Secrets registered after an entry was added (the same call may log a
     // value before returning it in a descriptor) are hidden before storage.
+    // A full batch takes a while, so the picture gets its turns in between.
+    final share = UiShare();
     for (var i = 0; i < rows.length; i++) {
-      try {
-        rows[i] = _prepare(rows[i].entry, rows[i].time);
-      } on Object {
-        // Keep the row as it was redacted when it was added.
-      }
+      share.run(() {
+        try {
+          rows[i] = _prepare(rows[i].entry, rows[i].time);
+        } on Object {
+          // Keep the row as it was redacted when it was added.
+        }
+      });
     }
+    if (!share.isIdle) await share.idle;
     final now = _clock.now();
     final notices = [
       for (final MapEntry(:key, :value) in dropped.entries)

@@ -23,7 +23,7 @@ const program = (path, text) => (writeFileSync(path, text), chmodSync(path, 0o75
 program(join(sdk, 'platform-tools/adb'), `#!/bin/sh\nexec "${process.execPath}" "${join(here, 'fake-adb.mjs')}" "$@"\n`);
 // The pretend APK is a text file holding its application id.
 program(join(sdk, 'build-tools/36.0.0/aapt2'), `#!/bin/sh\nfor f; do :; done\nif grep -q unreadable "$f"; then exit 1; fi\necho "package: name='$(cat "$f")' versionCode='1'"\n`);
-program(join(root, 'build.sh'), '#!/bin/sh\necho "pretend build"\nexit "${FAKE_BUILD_STATUS:-0}"\n');
+program(join(root, 'build.sh'), '#!/bin/sh\necho "pretend build ${MODE:-unset}"\nexit "${FAKE_BUILD_STATUS:-0}"\n');
 
 /** Every call of every run: [{ name, calls }]. */
 const everyRun = [];
@@ -37,7 +37,7 @@ async function e2e(name, { apkId = TEST_ID, fake = {}, env = {}, args = [], left
   writeFileSync(join(state, 'app.apk'), apkId);
   if (left) writeFileSync(join(state, 'installed'), '');
   const base = { ...process.env };
-  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'ANDROID_SERIAL', 'ANDROID_SDK_ROOT']) delete base[key];
+  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'MODE', 'ANDROID_SERIAL', 'ANDROID_SDK_ROOT']) delete base[key];
   const child = spawn(process.execPath, [join(here, '../run.mjs'), ...args], {
     env: {
       ...base,
@@ -87,6 +87,16 @@ test('a good run: one PASS line per journey, logs and pictures, the test copy re
   assert.equal(line.at(-1), 'shell dumpsys package me.nafiulis.golpo.open');
 });
 
+test('MODE=profile: the build is told, only the journeys made for it run, the test copy is removed', async () => {
+  const r = await e2e('profile', { env: { MODE: 'profile', ONLY: '' } });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /pretend build profile/);
+  assert.deepEqual([...r.output.matchAll(/^PASS (\S+)/gm)].map((m) => m[1]), JOURNEYS.filter((j) => j.profile).map((j) => j.name));
+  assert.match(r.output, /after: me\.nafiulis\.golpo: unchanged/);
+  assert.equal(r.installed, false);
+  assert.match((await e2e('debug by default', { env: { MODE: '' } })).output, /pretend build debug/);
+});
+
 test('before Android 13 there is no notification permission to give', async () => {
   const r = await e2e('old Android', { fake: { sdk: 31 } });
   assert.equal(r.status, 0, r.output);
@@ -106,6 +116,9 @@ test('refused with nothing but the device list read', async (t) => {
     ['an id that only starts like the test copy', { apkId: `${TEST_ID}.x` }, /not the test copy/],
     ['an unreadable APK', { apkId: 'unreadable' }, /could not be read/],
     ['a CI service', { env: { CI: 'true' } }, /never run on a CI service/],
+    ['an unknown MODE', { env: { MODE: 'release' } }, /MODE is debug or profile, not release/],
+    ['a debug journey with MODE=profile', { env: { MODE: 'profile' } }, /playback, estimate not made for MODE=profile/],
+    ['the listener\'s id in a profile APK', { apkId: 'me.nafiulis.golpo', env: { MODE: 'profile', ONLY: 'plugin-isolation' } }, /not the test copy/],
     ['an unknown journey', { env: { ONLY: 'nope' } }, /no journey named nope/],
   ]) {
     await t.test(name, async () => {
@@ -253,12 +266,12 @@ test('the allowlist refuses everything else, word for word', () => {
 
 const gradle = readFileSync(join(repoRoot, 'app/android/app/build.gradle.kts'), 'utf8');
 
-test('the test copy has its own id, name and callback scheme, and exists only for this tool in debug builds', () => {
+test('the test copy has its own id, name and callback scheme, and exists only for this tool and never in release builds', () => {
   const flavour = /create\("e2e"\) \{([^}]*)\}/.exec(gradle)[1];
   assert.match(flavour, new RegExp(`applicationId = "${TEST_ID.replaceAll('.', '\\.')}"`));
   assert.match(flavour, /resValue\("string", "app_name", "Golpo test"\)/);
   assert.match(flavour, /"golpo-e2e-plugin"/);
-  assert.match(gradle, /if \(isE2e != golpoE2e \|\| \(isE2e && variant\.buildType != "debug"\)\) variant\.enable = false/);
+  assert.match(gradle, /if \(isE2e != golpoE2e \|\| \(isE2e && variant\.buildType !in listOf\("debug", "profile"\)\)\) variant\.enable = false/);
   assert.match(gradle, /val golpoE2e: Boolean = dartDefines\["GOLPO_E2E"\] == "true"/);
   assert.ok(!LISTENER_IDS.includes(TEST_ID));
 });

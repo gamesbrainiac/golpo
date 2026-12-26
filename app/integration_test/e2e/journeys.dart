@@ -7,6 +7,7 @@ import '../background_engine_test.dart' as background_engine;
 import '../estimate_test.dart' as estimate;
 import '../incoming_files_test.dart' as incoming_files;
 import '../playback_journey_test.dart' as playback;
+import '../plugin_isolation_playback_test.dart' as plugin_isolation;
 import '../plugin_sandbox_test.dart' as plugin_sandbox;
 import '../search_download_play_test.dart' as search_download_play;
 import '../sign_in_web_view_test.dart' as sign_in_web_view;
@@ -34,4 +35,5 @@ const journeys = <String, Journey>{
   'plugin-sandbox': Journey(plugin_sandbox.main),
   'search-download-play': Journey(search_download_play.main),
   'background-engine': Journey(background_engine.main),
+  'plugin-isolation': Journey(plugin_isolation.main),
 };

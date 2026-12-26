@@ -134,14 +134,24 @@ android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle buil
 
 # Device journeys in a separate test copy of the app (bootstrap-foundation 7.21; docs/device-tests.md). Never on CI.
 .PHONY: e2e-android e2e-android-clean test-tools-e2e
-e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; DEVICE=<serial> ONLY=a,b KEEP=1
-	@DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" node tools/e2e-android/run.mjs
+e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; DEVICE=<serial> ONLY=a,b KEEP=1 MODE=profile
+	@DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" node tools/e2e-android/run.mjs
 
 e2e-android-clean: ## Remove a test copy ("Golpo test") an interrupted make e2e-android left on the device
 	@DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean
 
 test-tools-e2e: ## Test make e2e-android against a fake adb (no device, no build)
 	node --test tools/e2e-android/test/run.test.mjs
+
+# Fuzz tests (add-plugin-runtime 1.10; docs/ci.md, "Fuzz tests"): every Dart test tagged `fuzz`, each under a time budget with
+# fresh seeds. Developer machine only, before a release and after a change to a parser or the sandbox shim; not in make check.
+.PHONY: fuzz test-tools-fuzz
+FUZZ_MINUTES ?= 15
+fuzz: ## Run every fuzz test of the repository for FUZZ_MINUTES each (default 15) with fresh seeds; prints cases, seeds, PASS or FAIL
+	@FUZZ_MINUTES="$(FUZZ_MINUTES)" node tools/fuzz/run.mjs
+
+test-tools-fuzz: ## Test make fuzz against stand-in fuzz tests (no Dart, no fuzzing)
+	node --test tools/fuzz/test/run.test.mjs
 
 test-tools-android: ## Test the Android install and cold-start bench scripts against a fake adb
 	tools/android/test/install_android_test.sh

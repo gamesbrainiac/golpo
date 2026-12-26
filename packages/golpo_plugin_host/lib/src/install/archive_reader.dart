@@ -22,7 +22,8 @@
 /// * methods: stored (0) and deflate (8) only. Encrypted entries (flag bits 0,
 ///   6 and 13, or the AES extra field), data descriptors (flag bit 3), zip64
 ///   (extra field 0x0001, saturated sizes, offsets or counts) and any other
-///   flag bit are refused. Data descriptors are refused although many tools
+///   flag bit are refused, except bits 1 and 2 (the deflate level, which
+///   changes nothing for a reader) and bit 11 (a UTF-8 name). Data descriptors are refused although many tools
 ///   can emit them: the design leaves them open and with them the sizes in
 ///   the headers are not authoritative, so the stricter choice is made here;
 ///   the SDK pack tool (add-reference-plugins) writes plain headers;

@@ -62,6 +62,7 @@ import '../services/host_api.dart';
 import '../services/plugin_errors.dart';
 import '../services/sign_in_callback.dart';
 import 'host_bridge.dart';
+import 'host_work.dart';
 import 'plugin_worker.dart';
 import 'runtime_errors.dart';
 import 'runtime_state.dart';
@@ -240,6 +241,10 @@ final class PluginRuntime {
   /// pattern rules only.
   final SecretRegistry? secrets;
   final SecretRedactor _redactor;
+
+  /// This plugin's share of the main isolate, for its host requests and log
+  /// entries.
+  final _uiShare = UiShare();
 
   /// The clock deadlines and graces are measured on.
   final WatchdogClock clock;
@@ -535,11 +540,15 @@ final class PluginRuntime {
     });
     _notify((o) => o.callStarted(call.id, entryPoint));
     try {
-      return await _complete(conn, call, argsJson);
+      final value = await _complete(conn, call, argsJson);
+      await _logged();
+      return value;
     } on PluginFault catch (failure, stack) {
       // The error taxonomy: a deliberate host.PluginError with a non-fault
       // code is not a fault (not reported, never counted). Every text of the
       // outcome is redacted, before it is cut.
+      final discarded = !identical(_worker, conn);
+      await _logged();
       final outcome = normalizePluginFailure(failure, redact: _redactText);
       if (outcome is! PluginFault) throw outcome;
       final fault = outcome;
@@ -550,13 +559,19 @@ final class PluginRuntime {
             callId: call.id,
             entryPoint: entryPoint,
             fault: fault,
-            runtimeDiscarded: !identical(_worker, conn),
+            runtimeDiscarded: discarded,
             workerAbandoned: call.abandoned,
           ),
         );
       }
       Error.throwWithStackTrace(fault, stack);
     }
+  }
+
+  /// Waits until the call's log entries have reached the sink, so a plugin
+  /// that logs too much waits for its own entries before its next call.
+  Future<void> _logged() async {
+    if (!_uiShare.isIdle) await _uiShare.idle;
   }
 
   /// [text] (plugin-supplied, or host text quoting it) with this plugin's
@@ -601,16 +616,25 @@ final class PluginRuntime {
       case ResultReply(:final json):
         Object? value;
         try {
-          value = json == null ? null : jsonDecode(json);
+          value = switch (json) {
+            null => null,
+            _ when json.length <= hostInlineWorkChars => jsonDecode(json),
+            _ => await _decodeLargeResult(bundle.pluginId, json),
+          };
         } on FormatException {
           final error = PluginFault(
             PluginFaultReason.runtimeError,
             entryPoint: entryPoint,
             message: 'protocol violation: the result is not JSON',
           );
+          if (!identical(_worker, conn)) throw const PluginRuntimeDisposed();
           _lose(conn, error);
           conn.kill();
           throw cancelled ?? error;
+        }
+        // Disposed or lost while a large result was decoded.
+        if (!identical(_worker, conn)) {
+          throw cancelled ?? const PluginRuntimeDisposed();
         }
         _moveTo(PluginRuntimeState.ready);
         if (cancelled != null) {
@@ -803,7 +827,8 @@ final class PluginRuntime {
   // call is "waiting for the user" while any op in flight holds one. Rules:
   //
   // - The deadline is frozen only while the call waits for the user and
-  //   every op in flight is paused: another host request in flight means
+  //   every op in flight is paused: another host request in flight (also
+  //   one the worker computes itself) means
   //   the plugin is still working, and that time counts. Plugin code runs
   //   only when a call starts or a host request settles (the sandbox has no
   //   timers), so code that runs while the deadline is frozen is bounded by
@@ -881,7 +906,9 @@ final class PluginRuntime {
     }
     final deadline = call.deadline;
     if (deadline == null) return;
-    if (waiting && call.ops.values.every((op) => op.waits.isNotEmpty)) {
+    if (waiting &&
+        !call.working &&
+        call.ops.values.every((op) => op.waits.isNotEmpty)) {
       deadline.pause();
     } else {
       deadline.resume();
@@ -905,6 +932,13 @@ final class PluginRuntime {
         _onHostRequest(conn, msg);
       case LogMessage():
         _onLog(msg);
+      case WorkingMessage():
+        final call = _active;
+        if (call == null || msg.id != call.id) {
+          throw const FormatException('working for a call not in flight');
+        }
+        call.working = msg.busy;
+        _syncUserWait(call);
       default:
         throw FormatException('unexpected ${msg.type} message');
     }
@@ -925,15 +959,6 @@ final class PluginRuntime {
     if (call.ops.length >= maxHostCallsInFlight) {
       throw const FormatException('too many host requests in flight');
     }
-    final Object? args;
-    try {
-      args = jsonDecode(m.argsJson);
-    } on FormatException {
-      throw const FormatException('host arguments are not JSON');
-    }
-    if (args is! List<Object?>) {
-      throw const FormatException('host arguments are not an array');
-    }
     // Cancelled: the worker drops the request when it sees the cancel.
     if (call.cancelOutcome != null) return;
     final op = _HostOp(m.id);
@@ -941,6 +966,61 @@ final class PluginRuntime {
     // An unpaused request in flight: the deadline runs.
     _syncUserWait(call);
     _notify((o) => o.hostWaitStarted(call.id, m.id, m.member));
+    _uiShare.run(() => _serve(conn, call, op, m));
+  }
+
+  /// Decodes the arguments of host request [op] and dispatches it, in turn.
+  /// Large arguments are decoded in another isolate; the turn waits for
+  /// them, so requests reach the services in the order they were made.
+  FutureOr<void> _serve(
+    _WorkerConnection conn,
+    _ActiveCall call,
+    _HostOp op,
+    HostRequestMessage m,
+  ) {
+    if (!identical(call.ops[op.id], op)) return null; // aborted meanwhile
+    if (m.argsJson.length > hostInlineWorkChars) {
+      return _serveLarge(conn, call, op, m);
+    }
+    try {
+      _dispatch(conn, call, op, m, decodeHostArguments(m.member, m.argsJson));
+    } on FormatException catch (e) {
+      conn.violated(e);
+    }
+  }
+
+  Future<void> _serveLarge(
+    _WorkerConnection conn,
+    _ActiveCall call,
+    _HostOp op,
+    HostRequestMessage m,
+  ) async {
+    final List<Object?> args;
+    try {
+      args = await _decodeLargeArguments(
+        bundle.pluginId,
+        m.member,
+        m.argsJson,
+        op.cancellation,
+      );
+    } on FormatException catch (e) {
+      conn.violated(e);
+      return;
+    } on Object catch (e) {
+      _answer(conn, call, op, _hostError(call, op, e));
+      return;
+    }
+    if (!identical(call.ops[op.id], op)) return;
+    _dispatch(conn, call, op, m, args);
+  }
+
+  void _dispatch(
+    _WorkerConnection conn,
+    _ActiveCall call,
+    _HostOp op,
+    HostRequestMessage m,
+    List<Object?> args,
+  ) {
     final request = HostRequest(
       pluginId: bundle.pluginId,
       callId: call.id,
@@ -993,7 +1073,7 @@ final class PluginRuntime {
   WorkerMessage _hostResult(_ActiveCall call, _HostOp op, Object? value) {
     final String json;
     try {
-      json = jsonEncode([value]);
+      json = value is EncodedHostResult ? value.json : jsonEncode([value]);
     } on Object {
       return HostErrorMessage(
         op.id,
@@ -1097,13 +1177,37 @@ final class PluginRuntime {
             callId: m.id == 0 ? null : m.id,
             entryPoint: entryPoint,
           );
-    try {
-      sink.add(entry);
-    } on Object catch (e, st) {
-      Zone.current.handleUncaughtError(e, st);
-    }
+    // Redacting an entry takes time, and a call may write many at once.
+    _uiShare.run(() {
+      try {
+        sink.add(entry);
+      } on Object catch (e, st) {
+        Zone.current.handleUncaughtError(e, st);
+      }
+    });
   }
 }
+
+// Top-level: the closures sent to the isolate capture only their text.
+Future<List<Object?>> _decodeLargeArguments(
+  String pluginId,
+  String member,
+  String json,
+  HostCallCancellation cancellation,
+) => runOffUi(
+  pluginId,
+  _argumentDecoder(member, json),
+  cancellation: cancellation,
+);
+
+Future<Object?> _decodeLargeResult(String pluginId, String json) =>
+    runOffUi(pluginId, _resultDecoder(json));
+
+List<Object?> Function() _argumentDecoder(String member, String json) =>
+    () => decodeHostArguments(member, json, prepare: true);
+
+Object? Function() _resultDecoder(String json) =>
+    () => jsonDecode(json);
 
 String _bounded(String s, int max) => s.length <= max ? s : s.substring(0, max);
 
@@ -1117,6 +1221,9 @@ final class _ActiveCall {
   /// Host requests dispatched and not yet answered or aborted.
   final ops = <int, _HostOp>{};
   int logs = 0;
+
+  /// Whether the worker is computing host calls itself ([WorkingMessage]).
+  bool working = false;
 
   /// Set by [PluginRuntime.cancel]: the outcome the call ends with.
   PluginRuntimeException? cancelOutcome;
@@ -1333,16 +1440,21 @@ final class _WorkerConnection {
           } else if (!_closing) {
             throw const FormatException('reply to no request');
           }
-        case HostRequestMessage() || LogMessage():
+        case HostRequestMessage() || LogMessage() || WorkingMessage():
           if (!_closing) _onEvent(this, msg);
         default:
           throw FormatException('unexpected ${msg.type} from the worker');
       }
     } on FormatException catch (e) {
-      if (_closing) return;
-      _died('protocol violation: ${e.message}');
-      kill();
+      violated(e);
     }
+  }
+
+  /// The worker broke the protocol: it is killed.
+  void violated(FormatException e) {
+    if (_closing || _exited.isCompleted) return;
+    _died('protocol violation: ${e.message}');
+    kill();
   }
 
   /// Fails every pending request with [error]; with [handshake] also the

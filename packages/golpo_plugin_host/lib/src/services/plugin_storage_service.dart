@@ -35,6 +35,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
+import '../runtime/host_work.dart';
 import 'host_service_router.dart';
 
 /// The key-value store of every plugin.
@@ -51,7 +52,13 @@ final class PluginStorageService {
   Map<String, HostMemberHandler> get hostMembers => {
     'storage.get': (r) async {
       final key = _args(r, 1)[0];
-      return get(r.pluginId, key);
+      final text = await _read(r.pluginId, key);
+      if (text == null) return null;
+      return _guard(
+        () => text.length <= hostInlineWorkChars
+            ? _decode(text)
+            : _decodeLarge(r.pluginId, text, r.cancellation),
+      );
     },
     'storage.set': (r) async {
       final args = _args(r, 2);
@@ -70,6 +77,12 @@ final class PluginStorageService {
 
   /// The value stored under [key] for [pluginId], a fresh copy, or null.
   Future<Object?> get(String pluginId, Object? key) async {
+    final text = await _read(pluginId, key);
+    return text == null ? null : _guard(() => _decode(text));
+  }
+
+  /// The JSON text stored under [key], or null.
+  Future<String?> _read(String pluginId, Object? key) async {
     final k = _checkKey(key);
     return _guard(() async {
       final rows = await _db
@@ -79,7 +92,7 @@ final class PluginStorageService {
           )
           .get();
       if (rows.isEmpty) return null;
-      return jsonDecode(rows.single.read<String>('value'));
+      return rows.single.read<String>('value');
     });
   }
 
@@ -87,11 +100,13 @@ final class PluginStorageService {
   /// storage would exceed its quota; nothing changes then.
   Future<void> set(String pluginId, Object? key, Object? value) async {
     final k = _checkKey(key);
-    final json = _encode(value);
+    final encoded = value is EncodedStorageValue
+        ? value
+        : EncodedStorageValue(value);
+    final json = encoded.json;
+    if (json == null) throw _invalid('the value is not a JSON value');
     final size =
-        utf8.encode(k).length +
-        utf8.encode(json).length +
-        storageEntryOverheadBytes;
+        utf8.encode(k).length + encoded.bytes + storageEntryOverheadBytes;
     // Cheap refusal before touching the database.
     if (size > pluginStorageQuotaBytes) throw _quota();
     await _guard(() async {
@@ -247,9 +262,38 @@ bool _hasLoneSurrogate(String s) {
   return false;
 }
 
-String _encode(Object? value) {
-  if (!_isJson(value, 0)) throw _invalid('the value is not a JSON value');
-  return jsonEncode(value);
+Future<Object?> _decode(String text) async => jsonDecode(text);
+
+// Top-level: the closure sent to the isolate captures only [text].
+Future<Object?> _decodeLarge(
+  String pluginId,
+  String text,
+  HostCallCancellation cancellation,
+) => runOffUi(pluginId, _encodedResult(text), cancellation: cancellation);
+
+EncodedHostResult Function() _encodedResult(String text) =>
+    () => EncodedHostResult(jsonDecode(text));
+
+/// The arguments of `storage.set` with the value already encoded.
+List<Object?> prepareStorageSet(List<Object?> args) =>
+    args.length == 2 ? [args[0], EncodedStorageValue(args[1])] : args;
+
+/// A value in the form it is stored in. Plugin data is plain JSON, so a
+/// plugin cannot pass one itself.
+final class EncodedStorageValue {
+  factory EncodedStorageValue(Object? value) {
+    if (!_isJson(value, 0)) return const EncodedStorageValue._(null, 0);
+    final json = jsonEncode(value);
+    return EncodedStorageValue._(json, utf8.encode(json).length);
+  }
+
+  const EncodedStorageValue._(this.json, this.bytes);
+
+  /// The compact JSON text, or null when the value is not a JSON value.
+  final String? json;
+
+  /// The UTF-8 bytes of [json].
+  final int bytes;
 }
 
 bool _isJson(Object? v, int depth) {

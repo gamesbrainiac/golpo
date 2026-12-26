@@ -1,0 +1,101 @@
+# The figures of `plugin-isolation` on the owner's tablet (SM-X700, debug build),
+# 2026-12-26, as the journey printed them. Used by smoothness_judgement_test.dart.
+
+== before the fix (7b65082c)
+control before   audio loss 11.5 ms, underruns 0; 851 frames, dropped 32.7 %, p90 11.7 ms, longest without a picture 130.8 ms
+loop             audio loss 8.8 ms, underruns 0; 313 frames, dropped 34.5 %, p90 12.0 ms, longest without a picture 149.7 ms
+memory           audio loss 10.1 ms, underruns 0; 365 frames, dropped 26.0 %, p90 10.1 ms, longest without a picture 78.3 ms
+hostCalls        audio loss 10.7 ms, underruns 0; 2950 frames, dropped 20.6 %, p90 7.0 ms, longest without a picture 68.3 ms
+hashing          audio loss 9.7 ms, underruns 0; 90 frames, dropped 96.3 %, p90 58.9 ms, longest without a picture 366.7 ms
+wedged worker    audio loss 11.6 ms, underruns 0; 3902 frames, dropped 25.3 %, p90 8.2 ms, longest without a picture 83.7 ms
+control after    audio loss 10.8 ms, underruns 0; 1028 frames, dropped 19.6 %, p90 6.5 ms, longest without a picture 65.5 ms
+UI blocked       audio loss 10.5 ms, underruns 0; 345 frames, dropped 30.2 %, p90 6.5 ms, longest without a picture 605.7 ms
+player blocked   audio loss 1937.6 ms, underruns 1; 506 frames, dropped 19.0 %, p90 6.1 ms, longest without a picture 53.2 ms
+
+== after 1 (cbe51c51)
+control before   audio loss 11.4 ms, underruns 0; 883 frames, dropped 30.1 %, p90 10.6 ms, longest without a picture 131.6 ms
+loop             audio loss 10.2 ms, underruns 0; 304 frames, dropped 36.5 %, p90 12.5 ms, longest without a picture 119.3 ms
+memory           audio loss 10.6 ms, underruns 0; 341 frames, dropped 31.0 %, p90 11.7 ms, longest without a picture 78.0 ms
+hostCalls        audio loss 13.8 ms, underruns 0; 2960 frames, dropped 20.6 %, p90 7.4 ms, longest without a picture 95.5 ms
+hashing          audio loss 11.0 ms, underruns 0; 2505 frames, dropped 27.6 %, p90 10.3 ms, longest without a picture 106.9 ms
+wedged worker    audio loss 11.2 ms, underruns 0; 3845 frames, dropped 26.8 %, p90 8.5 ms, longest without a picture 126.8 ms
+control after    audio loss 9.9 ms, underruns 0; 1026 frames, dropped 20.2 %, p90 6.6 ms, longest without a picture 64.7 ms
+UI blocked       audio loss 9.0 ms, underruns 0; 330 frames, dropped 32.8 %, p90 6.6 ms, longest without a picture 612.5 ms
+player blocked   audio loss 1901.8 ms, underruns 1; 510 frames, dropped 19.8 %, p90 7.1 ms, longest without a picture 56.0 ms
+
+== after 2 (cbe51c51)
+control before   audio loss 10.6 ms, underruns 0; 893 frames, dropped 31.3 %, p90 11.1 ms, longest without a picture 112.3 ms
+loop             audio loss 10.2 ms, underruns 0; 317 frames, dropped 34.2 %, p90 10.9 ms, longest without a picture 139.9 ms
+memory           audio loss 10.7 ms, underruns 0; 362 frames, dropped 26.6 %, p90 10.1 ms, longest without a picture 106.0 ms
+hostCalls        audio loss 11.1 ms, underruns 0; 2981 frames, dropped 20.1 %, p90 7.0 ms, longest without a picture 109.4 ms
+hashing          audio loss 11.4 ms, underruns 0; 2514 frames, dropped 27.3 %, p90 9.8 ms, longest without a picture 101.4 ms
+wedged worker    audio loss 11.8 ms, underruns 0; 3907 frames, dropped 26.4 %, p90 8.7 ms, longest without a picture 101.4 ms
+control after    audio loss 10.9 ms, underruns 0; 1031 frames, dropped 20.1 %, p90 6.1 ms, longest without a picture 67.5 ms
+UI blocked       audio loss 9.8 ms, underruns 0; 335 frames, dropped 33.1 %, p90 7.6 ms, longest without a picture 612.5 ms
+player blocked   audio loss 2003.1 ms, underruns 1; 503 frames, dropped 19.9 %, p90 6.2 ms, longest without a picture 51.1 ms
+
+== after 3 (cbe51c51)
+control before   audio loss 11.4 ms, underruns 0; 895 frames, dropped 31.8 %, p90 11.8 ms, longest without a picture 158.6 ms
+loop             audio loss 13.6 ms, underruns 0; 319 frames, dropped 35.2 %, p90 11.9 ms, longest without a picture 143.1 ms
+memory           audio loss 11.1 ms, underruns 0; 355 frames, dropped 28.7 %, p90 9.9 ms, longest without a picture 89.7 ms
+hostCalls        audio loss 11.6 ms, underruns 0; 2967 frames, dropped 20.3 %, p90 6.4 ms, longest without a picture 67.0 ms
+hashing          audio loss 11.1 ms, underruns 0; 2554 frames, dropped 27.9 %, p90 9.8 ms, longest without a picture 142.8 ms
+wedged worker    audio loss 11.8 ms, underruns 0; 3874 frames, dropped 27.0 %, p90 8.7 ms, longest without a picture 107.0 ms
+control after    audio loss 10.7 ms, underruns 0; 1025 frames, dropped 20.1 %, p90 6.2 ms, longest without a picture 58.3 ms
+UI blocked       audio loss 10.6 ms, underruns 0; 336 frames, dropped 32.8 %, p90 6.6 ms, longest without a picture 618.3 ms
+player blocked   audio loss 1914.0 ms, underruns 1; 507 frames, dropped 19.5 %, p90 5.8 ms, longest without a picture 49.3 ms
+
+== after 4, warmed up (081df170)
+warm-up 1        audio loss 10.5 ms, underruns 0; 865 frames, dropped 30.2 %, p90 11.6 ms, longest without a picture 151.3 ms
+warm-up 2        audio loss 10.6 ms, underruns 0; 974 frames, dropped 24.7 %, p90 9.6 ms, longest without a picture 92.2 ms
+warm-up 3        audio loss 10.3 ms, underruns 0; 972 frames, dropped 23.2 %, p90 8.6 ms, longest without a picture 83.5 ms
+warm-up 4        audio loss 10.9 ms, underruns 0; 1022 frames, dropped 20.9 %, p90 7.3 ms, longest without a picture 64.9 ms
+warm-up 5        audio loss 10.0 ms, underruns 0; 1026 frames, dropped 19.8 %, p90 7.3 ms, longest without a picture 73.9 ms
+warm-up 6        audio loss 9.9 ms, underruns 0; 1035 frames, dropped 19.4 %, p90 6.8 ms, longest without a picture 85.7 ms
+control before   audio loss 9.9 ms, underruns 0; 1035 frames, dropped 19.1 %, p90 6.7 ms, longest without a picture 72.5 ms
+loop             audio loss 9.9 ms, underruns 0; 877 frames, dropped 30.4 %, p90 10.7 ms, longest without a picture 89.5 ms
+memory           audio loss 10.7 ms, underruns 0; 936 frames, dropped 25.6 %, p90 7.7 ms, longest without a picture 81.0 ms
+hostCalls        audio loss 10.6 ms, underruns 0; 3036 frames, dropped 17.2 %, p90 5.8 ms, longest without a picture 53.4 ms
+hashing          audio loss 11.0 ms, underruns 0; 2651 frames, dropped 24.3 %, p90 9.3 ms, longest without a picture 96.9 ms
+wedged worker    audio loss 11.1 ms, underruns 0; 3895 frames, dropped 25.0 %, p90 7.9 ms, longest without a picture 97.2 ms
+control after    audio loss 10.5 ms, underruns 0; 1038 frames, dropped 19.0 %, p90 5.9 ms, longest without a picture 86.4 ms
+busy core        audio loss 9.7 ms, underruns 0; 747 frames, dropped 37.9 %, p90 14.6 ms, longest without a picture 127.2 ms
+UI blocked       audio loss 9.2 ms, underruns 0; 321 frames, dropped 35.5 %, p90 7.7 ms, longest without a picture 606.1 ms
+player blocked   audio loss 1897.8 ms, underruns 1; 493 frames, dropped 20.6 %, p90 5.6 ms, longest without a picture 62.4 ms
+
+== after 5, warmed up (adbf1dee)
+warm-up 1        audio loss 10.0 ms, underruns 0; 871 frames, dropped 30.7 %, p90 11.1 ms, longest without a picture 103.6 ms
+warm-up 2        audio loss 10.1 ms, underruns 0; 964 frames, dropped 25.7 %, p90 9.0 ms, longest without a picture 81.1 ms
+warm-up 3        audio loss 10.5 ms, underruns 0; 1021 frames, dropped 22.0 %, p90 7.6 ms, longest without a picture 102.3 ms
+warm-up 4        audio loss 10.3 ms, underruns 0; 1023 frames, dropped 20.5 %, p90 6.8 ms, longest without a picture 65.0 ms
+warm-up 5        audio loss 10.4 ms, underruns 0; 1034 frames, dropped 19.2 %, p90 6.8 ms, longest without a picture 84.8 ms
+warm-up 6        audio loss 11.4 ms, underruns 0; 1043 frames, dropped 20.3 %, p90 6.3 ms, longest without a picture 117.1 ms
+control before   audio loss 10.6 ms, underruns 0; 1036 frames, dropped 18.7 %, p90 6.4 ms, longest without a picture 64.3 ms
+busy core before audio loss 11.6 ms, underruns 0; 676 frames, dropped 41.7 %, p90 17.9 ms, longest without a picture 145.6 ms
+loop             audio loss 11.0 ms, underruns 0; 904 frames, dropped 30.3 %, p90 9.3 ms, longest without a picture 105.4 ms
+memory           audio loss 10.1 ms, underruns 0; 961 frames, dropped 26.0 %, p90 7.5 ms, longest without a picture 66.3 ms
+hostCalls        audio loss 10.4 ms, underruns 0; 3010 frames, dropped 17.9 %, p90 5.1 ms, longest without a picture 96.6 ms
+hashing          audio loss 10.3 ms, underruns 0; 2661 frames, dropped 23.9 %, p90 7.6 ms, longest without a picture 108.8 ms
+wedged worker    audio loss 10.8 ms, underruns 0; 3958 frames, dropped 24.7 %, p90 7.5 ms, longest without a picture 137.0 ms
+busy core after  audio loss 10.5 ms, underruns 0; 741 frames, dropped 36.7 %, p90 12.3 ms, longest without a picture 147.5 ms
+control after    audio loss 10.2 ms, underruns 0; 1015 frames, dropped 20.9 %, p90 6.4 ms, longest without a picture 67.2 ms
+UI blocked       audio loss 10.9 ms, underruns 0; 316 frames, dropped 36.2 %, p90 7.2 ms, longest without a picture 610.5 ms
+player blocked   audio loss 1941.7 ms, underruns 1; 500 frames, dropped 20.5 %, p90 5.8 ms, longest without a picture 59.6 ms
+
+== after 6, warmed up (adbf1dee)
+warm-up 1        audio loss 9.7 ms, underruns 0; 859 frames, dropped 30.6 %, p90 11.9 ms, longest without a picture 129.9 ms
+warm-up 2        audio loss 11.6 ms, underruns 0; 954 frames, dropped 24.6 %, p90 9.4 ms, longest without a picture 103.5 ms
+warm-up 3        audio loss 9.9 ms, underruns 0; 991 frames, dropped 21.5 %, p90 8.4 ms, longest without a picture 97.2 ms
+warm-up 4        audio loss 10.5 ms, underruns 0; 1027 frames, dropped 19.8 %, p90 7.6 ms, longest without a picture 62.9 ms
+warm-up 5        audio loss 10.2 ms, underruns 0; 1024 frames, dropped 19.3 %, p90 7.4 ms, longest without a picture 99.1 ms
+control before   audio loss 9.6 ms, underruns 0; 1048 frames, dropped 18.8 %, p90 6.7 ms, longest without a picture 71.3 ms
+busy core before audio loss 11.3 ms, underruns 0; 700 frames, dropped 40.3 %, p90 16.4 ms, longest without a picture 135.0 ms
+loop             audio loss 10.5 ms, underruns 0; 989 frames, dropped 25.5 %, p90 7.7 ms, longest without a picture 99.3 ms
+memory           audio loss 10.7 ms, underruns 0; 970 frames, dropped 24.1 %, p90 7.0 ms, longest without a picture 85.8 ms
+hostCalls        audio loss 11.2 ms, underruns 0; 3093 frames, dropped 16.5 %, p90 5.0 ms, longest without a picture 71.9 ms
+hashing          audio loss 10.9 ms, underruns 0; 2729 frames, dropped 22.8 %, p90 7.4 ms, longest without a picture 153.3 ms
+wedged worker    audio loss 11.9 ms, underruns 0; 3930 frames, dropped 23.3 %, p90 8.5 ms, longest without a picture 124.4 ms
+busy core after  audio loss 10.2 ms, underruns 0; 749 frames, dropped 35.5 %, p90 13.5 ms, longest without a picture 122.9 ms
+control after    audio loss 14.8 ms, underruns 0; 1032 frames, dropped 20.1 %, p90 5.8 ms, longest without a picture 116.3 ms
+UI blocked       audio loss 11.1 ms, underruns 0; 330 frames, dropped 32.4 %, p90 6.2 ms, longest without a picture 620.0 ms
+player blocked   audio loss 1880.6 ms, underruns 1; 496 frames, dropped 21.3 %, p90 6.2 ms, longest without a picture 62.8 ms

@@ -37,7 +37,8 @@ class E2eWindow : ContentProvider() {
                     }
                 }
 
-                override fun onActivityStarted(activity: Activity) {}
+                // By now the activity has its engine; not yet when it is created.
+                override fun onActivityStarted(activity: Activity) = E2eAudioProbe.register()
 
                 override fun onActivityResumed(activity: Activity) {}
 
