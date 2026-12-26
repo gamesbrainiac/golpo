@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-302: { model: sonnet, role: builder }
   opn-111: { model: sonnet, role: builder }
   opn-404: { model: sonnet, role: builder }
   opn-207: { model: sonnet, role: builder }
@@ -15491,12 +15492,12 @@ Log:
 ### OPN-111 Implement the artefact guard in `tools/release/guard/` with the marker list, the releases-address scan and the open-code presence check
 status: doing
 agent: opn-111
-lease: 2026-12-26T19:02:46Z
+lease: 2026-12-26T19:08:28Z
 depends: OPN-104, OPN-105, PLG-527
 group: add-open-distribution
 priority: low
 tags: model:opus, build flavours
-updated: 2026-12-26T18:17:46Z
+updated: 2026-12-26T18:23:28Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.11. Model tier: opus.
 
@@ -15507,6 +15508,7 @@ Acceptance:
 Log:
 - 2026-12-26T18:08:53Z opn-111: claimed
 - 2026-12-26T18:17:46Z opn-111: heartbeat
+- 2026-12-26T18:23:28Z opn-111: heartbeat
 
 ### OPN-112 Add the store and open build-and-test matrix to `pr.yml`: Android for both flavours on every pull request, iOS for both flavours on main and on pull requests touching iOS-relevant paths, running the guard on the built artefacts and reporting each flavour separately
 status: backlog
@@ -15995,17 +15997,23 @@ Log:
 - 2026-12-25T00:29:06Z opn-301: done
 
 ### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
-status: backlog
+status: doing
+agent: opn-302
+lease: 2026-12-26T19:15:26Z
 depends: OPN-301, OPN-105, OPN-202
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-26T18:30:26Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- make-ipa` passes on a fixture app bundle and `make release-ios-open` on the macOS developer host produces an IPA that passes the checks
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T18:30:26Z opn-302: claimed
 
 ### OPN-303 Commit the pinned AltStore source JSON schema to `tools/release/schema/altstore-source.schema.json` with a schema-pin change detector
 status: done
@@ -18755,10 +18763,10 @@ Log:
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: doing
 agent: plg-126
-lease: 2026-12-26T19:02:44Z
+lease: 2026-12-26T19:13:06Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T18:17:44Z
+updated: 2026-12-26T18:28:06Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18767,6 +18775,7 @@ Log:
 - 2026-12-26T18:03:31Z plg-126: heartbeat
 - 2026-12-26T18:14:10Z plg-126: heartbeat
 - 2026-12-26T18:17:44Z plg-126: heartbeat
+- 2026-12-26T18:28:06Z plg-126: heartbeat
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
