@@ -32,16 +32,19 @@ export function readVersions(root) {
   return out;
 }
 
-function devMarkers(root) {
-  const markers = MARKERS.filter((m) => DEBUG_SAFE_MARKERS.has(m.id));
+function devMarkers(root, release) {
+  const markers = release ? [...MARKERS] : MARKERS.filter((m) => DEBUG_SAFE_MARKERS.has(m.id));
   const ca = join(root, 'tools/mock-store/pki/ca.pem');
   return existsSync(ca) ? markers.concat(caMarkers(readFileSync(ca, 'utf8'))) : markers;
 }
 
-/** The findings of the development-trust scan that matter in a debug build (the debug kernel is expected). */
-function devFindings(artefact, root) {
-  const r = scanArtefact(artefact, { markers: devMarkers(root) });
-  return r.findings.filter((f) => f.marker.id !== 'debug-kernel').map((f) => `${f.file}: ${f.marker.what}`);
+/**
+ * The findings of the development-trust scan that matter in a debug build (the debug kernel is expected). For a release
+ * build (`release`) every marker of the guard counts, the debug kernel included.
+ */
+function devFindings(artefact, root, release = false) {
+  const r = scanArtefact(artefact, { markers: devMarkers(root, release) });
+  return r.findings.filter((f) => release || f.marker.id !== 'debug-kernel').map((f) => `${f.file}: ${f.marker.what}`);
 }
 
 /** The committed plugin bundle: { name: bytes } of app/assets/plugins. */
@@ -80,8 +83,8 @@ function findAapt(env) {
   return null;
 }
 
-/** Checks a debug APK of `flavour` ('store' or 'open'). */
-export function verifyAndroid({ apk, flavour, root, env = process.env, defaultIcons = FLUTTER_DEFAULT_ICON_HASHES }) {
+/** Checks a debug APK of `flavour` ('store' or 'open'), or a release APK with `release: true` (the full development-trust scan). */
+export function verifyAndroid({ apk, flavour, root, env = process.env, release = false, defaultIcons = FLUTTER_DEFAULT_ICON_HASHES }) {
   const problems = [];
   const notes = [];
   if (!existsSync(apk)) return { problems: [`the build left no APK at ${apk}`], notes, bytes: 0 };
@@ -95,11 +98,13 @@ export function verifyAndroid({ apk, flavour, root, env = process.env, defaultIc
   const read = (name) => spawnSync('unzip', ['-p', apk, name], { maxBuffer: 1 << 29 }).stdout;
 
   // application id and label
+  let badgingText = '';
   const aapt = findAapt(env);
   if (!aapt) {
     problems.push('cannot read the application id and label: no aapt2 in an Android build-tools folder (set ANDROID_HOME)');
   } else {
     const badging = spawnSync(aapt, ['dump', 'badging', apk], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    badgingText = badging.stdout ?? '';
     const id = /^package: name='([^']*)'/m.exec(badging.stdout ?? '')?.[1];
     const label = /^application-label:'([^']*)'/m.exec(badging.stdout ?? '')?.[1];
     if (!id) problems.push(`aapt could not read the application id of the APK (${(badging.stderr ?? '').trim() || 'no output'})`);
@@ -119,14 +124,16 @@ export function verifyAndroid({ apk, flavour, root, env = process.env, defaultIc
   // development certificate and debug-only trust
   if (entries.has('res/raw/golpo_dev_ca.pem') && read('res/raw/golpo_dev_ca.pem').length > 0) problems.push('res/raw/golpo_dev_ca.pem holds a development certificate');
   try {
-    problems.push(...devFindings(apk, root).map((f) => `development trust: ${f}`));
+    problems.push(...devFindings(apk, root, release).map((f) => `development trust: ${f}`));
   } catch (e) {
     problems.push(`the development-trust scan could not run: ${e.message}`);
   }
 
   // icons
-  const icons = [...entries].filter((e) => /^res\/mipmap-[^/]+\/ic_launcher[^/]*\.(png|xml)$/.test(e));
-  if (icons.length === 0) problems.push('the APK has no launcher icon (res/mipmap-*/ic_launcher*)');
+  // A release build shortens resource paths (res/1a.png), so its icons are the ones the manifest names (aapt badging).
+  const named = [...badgingText.matchAll(/^application-icon-\d+:'([^']*)'/gm)].map((m) => m[1]).filter((e) => entries.has(e));
+  const icons = release && named.length ? [...new Set(named)] : [...entries].filter((e) => /^res\/mipmap-[^/]+\/ic_launcher[^/]*\.(png|xml)$/.test(e));
+  if (icons.length === 0) problems.push('the APK has no launcher icon (res/mipmap-*/ic_launcher*, or none named by the manifest)');
   for (const icon of icons) if (icon.endsWith('.png') && defaultIcons.has(sha(read(icon)))) problems.push(`${icon} is the Flutter default icon`);
 
   return { problems, notes, bytes };

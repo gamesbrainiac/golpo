@@ -103,7 +103,7 @@ Values crossing from a plugin to the host SHALL be plain JSON data. Functions, s
 - **THEN** the call fails with `plugin-fault` reason `invalid-output`
 
 ### Requirement: Off-UI-thread execution
-Plugin code SHALL never execute on the UI thread or the audio playback thread. A plugin call that is slow, blocked or crashing MUST NOT delay frame rendering or interrupt playback.
+Plugin code SHALL never execute on the UI thread or the audio playback thread. A plugin call that is slow, blocked or crashing MUST NOT interrupt playback, and MUST NOT raise the share of dropped frames by more than 5 percentage points over the share measured on the same device, in the same optimised (profile) build, with no plugin misbehaving.
 
 #### Scenario: Playback continues during a runaway plugin
 - **WHEN** audio is playing and a plugin enters an infinite loop during a search

@@ -53,6 +53,7 @@ const exampleHosts = [
   'archive.org',
   'librivox.org',
   'gutenberg.org',
+  'www.gutenberg.org',
   'openlibrary.org',
   'covers.openlibrary.org',
 ];

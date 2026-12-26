@@ -170,6 +170,8 @@ object QueueNotifications {
                 setSound(null, null)
                 enableVibration(false)
                 setShowBadge(false)
+                // Titles, counts and fixed words only: fine on a locked screen.
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             },
         )
     }
@@ -185,6 +187,8 @@ object QueueNotifications {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openApp(context, null, null, 0))
         if (content.text.isNotEmpty()) builder.setContentText(content.text)
+        // Read once by a screen reader when the notification first appears (updates do not alert again).
+        if (content.spoken.isNotEmpty()) builder.setTicker(content.spoken)
         if (content.showProgress) builder.setProgress(100, content.progress, content.indeterminate)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)

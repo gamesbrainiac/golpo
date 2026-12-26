@@ -86,6 +86,18 @@ push-report: ## What the owner should look at before a push (guardrail files, re
 test-tools-push-report: ## Test make push-report against fixture repositories
 	node --test tools/push-report/test/*.test.mjs
 
+# bootstrap-foundation 5.6 (FND-506): line coverage of the Dart and Flutter packages. Developer machine only (the suites hold torrent and
+# debrid tests; it refuses to run on CI) and in no workflow and not in `make check`. BASELINE=<file> (default tools/coverage/baseline.json).
+.PHONY: coverage coverage-baseline test-tools-coverage
+coverage: ## Line coverage against tools/coverage/thresholds.json and the baseline (developer machine only, slow); BASELINE=<file>
+	@node tools/coverage/run.mjs $(if $(BASELINE),--baseline $(BASELINE))
+
+coverage-baseline: ## Rewrite tools/coverage/baseline.json from a fresh coverage run (the lead commits it with a release)
+	@node tools/coverage/run.mjs --write-baseline
+
+test-tools-coverage: ## Test make coverage against fixture lcov files (no suite runs)
+	node --test tools/coverage/test/*.test.mjs
+
 test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors and the Live Activity's text checks (macOS swiftc; no simulator)
 	app/ios/RunnerTests/TransferRules/run.sh
 	app/ios/RunnerTests/LiveActivity/run.sh
@@ -229,6 +241,14 @@ bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gut
 guard-dev-trust: ## Build the store and open release APKs and fail if either holds development trust (minutes)
 	tools/guardrails/no-dev-trust.sh --build-android
 # --- REF-415: release-build guardrail, no development trust (end) ---
+
+# --- OPN-203: placeholder release APKs of the open edition (start) ---
+# add-open-distribution task 2.3; docs/releasing.md. Builds natively, signs with the DEBUG key as a placeholder,
+# never tags, pushes or publishes. TAG is the version source (v1.4.0, v1.5.0-rc.1); LEDGER= a checksums/ directory.
+.PHONY: release-android-open
+release-android-open: ## PLACEHOLDER release APKs of the open edition (universal + 3 ABIs, debug key) in build/release/android-open: TAG=v1.4.0 [LEDGER=<checksums dir>]
+	tools/release/build-android-open.sh "$(TAG)" $(LEDGER)
+# --- OPN-203: placeholder release APKs of the open edition (end) ---
 
 # --- mock store containers (REF-403, podman only) BEGIN ---
 .PHONY: mock-store-dns mock-store-dns-stop mock-store-emulator-up mock-store-emulator-down mock-store-node mock-store-node-stop mock-store-conformance mock-store-plugin mock-store-up mock-store-kube mock-store-down

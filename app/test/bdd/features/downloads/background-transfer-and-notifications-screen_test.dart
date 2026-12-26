@@ -45,6 +45,6 @@ void main() {
       await aScreenReaderIsOn(tester);
       await aScreenReaderReadsTheNotificationActions(tester);
       await eachActionHasATextLabelSuchAs(tester, 'Pause Dracula');
-    }, tags: ['wip']);
+    });
   });
 }

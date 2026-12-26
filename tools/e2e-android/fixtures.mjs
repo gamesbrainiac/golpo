@@ -16,6 +16,7 @@ export const FIXTURES = [
   'app/assets/fonts/Inter.ttf',
   'app/android/app/src/main/res/xml',
   'packages/golpo_core/test/fixtures/audio',
+  'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub',
   'packages/golpo_plugin_host/test/fixtures/tls',
 ];
 

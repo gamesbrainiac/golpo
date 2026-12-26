@@ -1,0 +1,8 @@
+{
+  "packages": [
+    { "name": "golpo_core", "dir": "packages/golpo_core", "runner": "dart" },
+    { "name": "app", "dir": "app", "runner": "flutter" }
+  ],
+  "notMeasured": [{ "name": "plugin_sdk", "why": "fixture: no coverage package" }],
+  "exclude": [{ "glob": "**/*.g.dart", "why": "generated" }]
+}
