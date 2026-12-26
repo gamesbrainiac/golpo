@@ -66,8 +66,7 @@ Re-apply after a quickjs-ng upgrade (tools/quickjs/update.sh does it
 automatically), from the repository root:
   git apply tools/quickjs/patches/0002-oom-shape-gc-list.patch
 Guarded by packages/golpo_plugin_host/test/native/oom_shape_test.dart
-(behaviour over a sweep of heap limits, plus `git apply --check --reverse` of
-this file) and by the SDK engine check (the amalgam is hashed in
+(behaviour over a sweep of heap limits, plus tools/quickjs/check-patches.sh) and by the SDK engine check (the amalgam is hashed in
 packages/plugin_sdk/engine/provenance.json; the wasm is rebuilt from the same
 source). Drop it when upstream fixes resize_properties.
 

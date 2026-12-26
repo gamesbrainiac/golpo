@@ -22,7 +22,7 @@ Re-apply after a quickjs-ng upgrade (tools/quickjs/update.sh does it
 automatically), from the repository root:
   git apply tools/quickjs/patches/0001-uncatchable-stack-overflow.patch
 Guarded by packages/golpo_plugin_host/test/native/stack_overflow_test.dart
-(behaviour, plus `git apply --check --reverse` of this file) and by the
+(behaviour, plus tools/quickjs/check-patches.sh) and by the
 shim, which calls JS_SetStackOverflowHandler and so no longer builds
 without the patch.
 
