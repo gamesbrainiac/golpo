@@ -38,24 +38,3 @@ When(/^the mock store fails its health check$/, function () {
 Then(/^the job fails with the service log attached and does not run the journey$/, function () {
   pending('REF-604', 'assert the job failed, uploaded the service log and skipped the journey steps');
 });
-
-// Plugin management journey (task PLG-701); the implementing task is PLG-702.
-When(/^the integration test installs the conformance fixture plugin from a file and accepts the consent screen$/, function () {
-  pending('PLG-702', 'install the conformance fixture plugin from a file and accept consent in the integration test');
-});
-
-When(/^the test enables the plugin and runs a gateway search that the plugin answers$/, function () {
-  pending('PLG-702', 'enable the plugin and run a gateway search answered by the fixture plugin');
-});
-
-When(/^the test disables the plugin, installs the fixture update that asks for a new permission and approves the permission diff$/, function () {
-  pending('PLG-702', 'disable the plugin, install the update with a new permission and approve the diff');
-});
-
-When(/^the test removes the plugin$/, function () {
-  pending('PLG-702', 'remove the plugin through the app');
-});
-
-Then(/^the search showed the plugin's results, the update applied only after approval, and the removal left no plugin data behind$/, function () {
-  pending('PLG-702', 'assert the search results, the approval-gated update and the data-free removal');
-});

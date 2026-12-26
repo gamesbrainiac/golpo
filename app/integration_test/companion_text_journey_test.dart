@@ -68,7 +68,6 @@ import 'package:golpo/features/updates/update_providers.dart'
 import 'package:golpo/platform/audio/audio_player_port.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo/platform/storage_root.dart';
-import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
@@ -298,7 +297,7 @@ void main() {
     });
 
     // ---- search for a text
-    await tester.tap(find.byKey(navItemKey('Search')));
+    await tapTab(tester, 'Search');
     await until(
       tester,
       'the Search tab',
@@ -358,7 +357,7 @@ void main() {
     _saw('linked: ${link!.format.name}, ebook ${link!.pluginItemId}, one file');
 
     // ---- the card: 27 of 27
-    await tester.tap(find.byKey(navItemKey('Library')));
+    await tapTab(tester, 'Library');
     final row = find.ancestor(
       of: find.text(_bookTitle),
       matching: find.byType(BookRow),

@@ -1,6 +1,6 @@
-// The device journeys by name, in the order `make e2e-android` runs them. The
-// script holds the same list (tools/e2e-android/journeys.mjs) and its test
-// compares the two.
+// The device journeys by name, in the order `make e2e-android` and `make
+// e2e-ios` run them. The scripts share the same list (tools/e2e-android/journeys.mjs), which
+// also says what cannot run on which platform; its test compares the two.
 library;
 
 import '../background_engine_test.dart' as background_engine;
@@ -9,6 +9,7 @@ import '../estimate_test.dart' as estimate;
 import '../incoming_files_test.dart' as incoming_files;
 import '../playback_journey_test.dart' as playback;
 import '../plugin_isolation_playback_test.dart' as plugin_isolation;
+import '../plugin_journey_test.dart' as plugin_journey;
 import '../plugin_sandbox_test.dart' as plugin_sandbox;
 import '../search_download_play_test.dart' as search_download_play;
 import '../sign_in_web_view_test.dart' as sign_in_web_view;
@@ -34,6 +35,7 @@ const journeys = <String, Journey>{
   'incoming-files': Journey(incoming_files.main),
   'sign-in-web-view': Journey(sign_in_web_view.main),
   'plugin-sandbox': Journey(plugin_sandbox.main),
+  'plugin-journey': Journey(plugin_journey.main),
   'search-download-play': Journey(search_download_play.main),
   'background-engine': Journey(background_engine.main),
   'companion-text': Journey(companion_text.main),

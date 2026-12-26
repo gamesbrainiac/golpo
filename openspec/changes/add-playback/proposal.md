@@ -35,5 +35,5 @@ None.
 
 - New: `packages/golpo_core/lib/playback/`, `app/lib/features/player/`, `app/lib/features/sleep_timer/`, `app/lib/features/bookmarks/`, `app/android/` and `app/ios/` audio session configuration, `features/playback-engine/` `app/lib/features/audio_output/`, `app/lib/platform/cast/` and the other feature directories including `features/audio-output/`.
 - Depends on `add-library` for books, files, chapters, duration, saved position, folders and the settings store; adds Drift tables for bookmarks and playback settings.
-- New dependencies: just_audio, audio_service, audio_session, a shake-detection plugin, the Google Cast SDKs for Android and iOS and a Dart HTTP server for local file serving.
+- New dependencies: just_audio, audio_service, audio_session, a shake-detection plugin, the Google Cast SDK for Android (none on iOS) and a Dart HTTP server for local file serving.
 - Requires device or emulator audio for manual checks; automated tests use a fake audio backend.

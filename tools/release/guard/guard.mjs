@@ -26,6 +26,7 @@ import { gunzipSync } from 'node:zlib';
 import { readZipBytes } from '../../audit/zip.mjs';
 import { readVersions } from '../../build-check/verify.mjs';
 import { RELEASES_REPOSITORY } from '../altstore.mjs';
+import { collector, sharedSchemes } from './isolation.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(here, '../../..');
@@ -218,12 +219,13 @@ function readTop(path) {
  * Checks one file. Returns { kind, platform, snapshots: [{ file, abi, found }], findings: [{ type, where, abi?, marker?, text }] }
  * with type 'leak', 'missing', 'edition' or 'list'. Throws CannotCheck when the file cannot be judged.
  */
-export function checkArtefact(path, flavour, { list = readList(), root = REPO_ROOT } = {}) {
+export function checkArtefact(path, flavour, { list = readList(), root = REPO_ROOT, isolation = true, env = process.env } = {}) {
   if (!FLAVOURS.includes(flavour)) throw new Error(`unknown flavour ${JSON.stringify(flavour)}`);
   const top = readTop(path);
   const files = top.folder ? [...top.files] : top.files;
   const names = top.names ?? files.map((f) => f.name);
   const layout = layoutOf(names, Boolean(top.folder));
+  const iso = isolation ? collector(layout) : null; // the isolation check, isolation.mjs (task 1.17); `isolation: false` is for tests of the markers alone
   const onThisPlatform = (m) => m.platforms.includes(layout.platform);
   // Everything open-only counts as a leak, also a marker listed for the other platform.
   const openOnly = [...list.markers, ...list.addresses, ...list.inNoBuild];
@@ -244,6 +246,7 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
     const native = layout.native?.exec(name);
     if (native) abiFolders.set(native[1], abiFolders.get(native[1]) || native[2] === 'libapp.so');
     if (layout.identity.test(name)) identity = bytes;
+    iso?.offer(name, bytes);
 
     if (native?.[2] === 'libapp.so' || layout.snapshot?.test(name)) {
       for (const { abi, bytes: code } of readSnapshots(bytes, name)) {
@@ -294,13 +297,22 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
     }
     for (const m of required) if (m.in === 'dex' && !dexFound.has(m.id)) findings.push({ type: 'missing', marker: m, where: 'classes*.dex', text: 'not in the Kotlin code' });
   }
-  return { kind: layout.kind, platform: layout.platform, snapshots, findings, files: fileCount, required: required.length };
+  let isolated = { schemes: new Set(), notes: [] };
+  if (iso) {
+    try {
+      isolated = iso.check({ path, edition: flavour, ids: { store: ids.APP_ID, open: ids.APP_ID_OPEN }, root, env });
+    } catch (error) {
+      cannot(`the isolation check cannot read it: ${error.message}`);
+    }
+    findings.push(...isolated.findings);
+  }
+  return { kind: layout.kind, platform: layout.platform, snapshots, findings, files: fileCount, required: required.length, isolation: isolated };
 }
 
 // ------------------------------------------------------------------------------------------------------- the CLI
 
 const USAGE = 'usage: guard.mjs --flavour store|open FILE... [--flavour store|open FILE...]   (FILE: an APK, AAB, IPA or .app of a release build)';
-const HEAD = { leak: 'LEAK', missing: 'MISSING', edition: 'WRONG EDITION', list: 'MARKER LIST' };
+const HEAD = { leak: 'LEAK', missing: 'MISSING', edition: 'WRONG EDITION', list: 'MARKER LIST', isolation: 'NOT ISOLATED' };
 
 /** The CLI. Returns the exit code. */
 export function main(argv, { out = (l) => process.stdout.write(`${l}\n`), err = (l) => process.stderr.write(`${l}\n`), ...options } = {}) {
@@ -322,6 +334,7 @@ export function main(argv, { out = (l) => process.stdout.write(`${l}\n`), err = 
   if (jobs.length === 0) return usage('no file given');
 
   let code = 0;
+  const schemes = {}; // platform -> { store, open }: the custom URL schemes of each, to compare the editions in one run
   for (const { path, flavour: f } of jobs) {
     let r;
     try {
@@ -331,6 +344,8 @@ export function main(argv, { out = (l) => process.stdout.write(`${l}\n`), err = 
       code = 2;
       continue;
     }
+    for (const note of r.isolation.notes) out(`flavour-guard: isolation ${path} (${r.kind}, ${f}): ${note}`);
+    for (const x of r.isolation.schemes) ((schemes[r.platform] ??= {})[f] ??= { path, set: new Set() }).set.add(x);
     for (const s of r.snapshots) {
       const ids = [...s.found.keys()];
       out(`flavour-guard: ${path} (${r.kind}, ${f}) ${s.abi} ${s.file}: ${ids.length} open-only text${ids.length === 1 ? '' : 's'}${ids.length ? `: ${ids.join(', ')}` : ''}`);
@@ -346,6 +361,13 @@ export function main(argv, { out = (l) => process.stdout.write(`${l}\n`), err = 
     }
     err(`flavour-guard: FAIL ${path}: not a right ${f} build (${r.findings.length} finding${r.findings.length === 1 ? '' : 's'})`);
     code = Math.max(code, 1);
+  }
+  for (const both of Object.values(schemes)) {
+    if (!both.store || !both.open) continue;
+    for (const x of sharedSchemes(both.store.set, both.open.set)) {
+      err(`flavour-guard: ${HEAD.isolation} ${both.store.path} and ${both.open.path}: ${x.where}: ${x.text}`);
+      code = Math.max(code, 1);
+    }
   }
   return code;
 }

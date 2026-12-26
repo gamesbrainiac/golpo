@@ -149,14 +149,14 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the rows stay the current route, This phone and Cast', (
+    testWidgets('the rows are the current route and This phone, never Cast', (
       tester,
     ) async {
       iPhone(tester);
       await openPlayOnPicker(tester);
       expectRow('AirPods', OutputKind.bluetooth, current: true);
       expectRow('This phone', OutputKind.phoneSpeaker, current: false);
-      expectRow('Kitchen', OutputKind.cast, current: false);
+      expect(find.text('Kitchen'), findsNothing);
     });
 
     for (final brightness in [Brightness.light, Brightness.dark]) {

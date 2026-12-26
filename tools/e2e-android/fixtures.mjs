@@ -2,6 +2,7 @@
 // ONLY certificate keys, fonts), written as ONE JSON file of path to base64 into the asset folder of the
 // test copy (`e2e` in app/android/app/build.gradle.kts). A phone has no checkout, so the journeys unpack
 // it and run inside that copy of the tree (app/integration_test/e2e/runner.dart). Only the test copy has it.
+// `make e2e-ios` writes the same file into the test copy's folder on the simulator.
 //
 //   node tools/e2e-android/fixtures.mjs [OUTPUT_FILE]
 import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ export const FIXTURES = [
   'app/android/app/src/main/res/xml',
   'packages/golpo_core/test/fixtures/audio',
   'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub',
+  'packages/golpo_plugin_host/test/fixtures/conformance',
   'packages/golpo_plugin_host/test/fixtures/tls',
 ];
 

@@ -202,8 +202,9 @@ Devices (write which one you used):
 - **iPhone** an iPhone on iOS 16.1 or later (the project minimum); write the
   exact version.
 - **Cast** a Chromecast or Google Cast speaker on the same Wi-Fi, if one is at
-  hand. Cast is otherwise verified only against a simulated receiver, and its
-  checks are then recorded as "simulated only".
+  hand. Cast is an Android feature (the iPhone has no Cast: it offers AirPlay
+  through the system route picker). It is otherwise verified only against a
+  simulated receiver, and its checks are then recorded as "simulated only".
 - Accessories as a check names them: wired headphones (USB-C or an adapter),
   Bluetooth earbuds with a media button, AirPods, a second phone to call from.
 
@@ -1045,10 +1046,10 @@ holds for that part.
 #### Check 87. Scenario: Open the picker on iOS
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
-- Device: iPhone with AirPods and a Cast speaker.
+- Device: iPhone with AirPods, with a Cast speaker on the same Wi-Fi.
 - Set up: Playing on AirPods.
 - Steps: Tap the Output control.
-- Expect: "Play on" lists AirPods as current, "This phone", the Cast speaker and a button that opens the system picker.
+- Expect: "Play on" lists AirPods as current, "This phone" and a button that opens the system picker, and no row for the Cast speaker (there is no Cast on iOS). iOS asks for nothing: no local network prompt.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
 #### Check 88. Scenario: Device appears on Android
@@ -1093,21 +1094,12 @@ holds for that part.
 - Capability: audio-output
 - Status: Device only (`@owner-run`): the widget test shows the button and the native view over it, never the system picker.
 - Device: iPhone, light and dark appearance, once with VoiceOver on, once with Switch Control, once with the largest text size and once in landscape.
-- Set up: Playing; Bluetooth or AirPlay devices nearby (AirPods or a Bluetooth speaker, an AirPlay speaker or Apple TV on the same Wi-Fi). Note whether iOS asked for anything (it must not: no local network prompt from this button).
+- Set up: Playing; Bluetooth or AirPlay devices nearby (AirPods or a Bluetooth speaker, an AirPlay speaker or Apple TV on the same Wi-Fi). Note whether iOS asked for anything (it must not: there is no local network prompt on iOS, from this button or anywhere in Golpo).
 - Steps: Open "Play on". Touch the "AirPlay and Bluetooth" button with a finger. Pick a device in the system list, then close the list. Repeat with VoiceOver: swipe to the button, double-tap. Repeat with Switch Control: select the button.
 - Expect: The button shows one icon and the words "AirPlay and Bluetooth" in readable colours, at least as tall as a finger; VoiceOver reads "AirPlay and Bluetooth, button" once (no second, unnamed element next to it); the system route picker opens each time and Golpo shows no row of its own for the AirPlay or Bluetooth devices; the audio does not stop or stutter when the list opens or closes; after picking a device the current row of the sheet changes to it without reopening; at the largest text size and in landscape the volume control and rows are still reachable.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 93. Scenario: iOS Cast row
-- Capability: audio-output
-- Status: Feature scenario runs against fakes; this check is the device half.
-- Device: iPhone with a Cast speaker (Cast).
-- Set up: Local network allowed (see check 126).
-- Steps: Open "Play on".
-- Expect: Golpo lists the Cast speaker as its own row.
-- Result: [ ] pass  [ ] fail  Device, OS, date, notes:
-
-#### Check 94. Scenario: Android switch
+#### Check 93. Scenario: Android switch
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab (Android 16) and Android 13+ with Bluetooth earbuds.
@@ -1116,7 +1108,7 @@ holds for that part.
 - Expect: Audio moves to the earbuds through the system output switcher or MediaRouter. See Part C, "Android system output switcher".
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 95. Scenario: Android switch back to the device speaker
+#### Check 94. Scenario: Android switch back to the device speaker
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab (Android 16).
@@ -1125,7 +1117,7 @@ holds for that part.
 - Expect: Playback moves to the tablet speaker, continues from the same position without pausing, and the Output control shows the phone kind.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 96. Scenario: Older Android
+#### Check 95. Scenario: Older Android
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Android 12 or older phone (API 26 to 32).
@@ -1134,7 +1126,7 @@ holds for that part.
 - Expect: The system output switcher (or the Bluetooth settings as the last resort) opens; moving audio there keeps playback going.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 97. Scenario: Speaker to AirPods
+#### Check 96. Scenario: Speaker to AirPods
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: iPhone with AirPods; Tab with AirPods.
@@ -1143,7 +1135,7 @@ holds for that part.
 - Expect: Playback continues from about 12:00 at 1.5x after a pause of at most one second.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 98. Scenario: Switch while paused
+#### Check 97. Scenario: Switch while paused
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone.
@@ -1154,7 +1146,7 @@ holds for that part.
 
 ### B20. Automatic route changes
 
-#### Check 99. Scenario: Headphones connect
+#### Check 98. Scenario: Headphones connect
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone with Bluetooth earbuds.
@@ -1163,7 +1155,7 @@ holds for that part.
 - Expect: Audio moves to them (as the platform normally does) and the indicator updates.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 100. Scenario: Current device disconnects
+#### Check 99. Scenario: Current device disconnects
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone with Bluetooth earbuds.
@@ -1174,30 +1166,30 @@ holds for that part.
 
 ### B21. Cast on a real receiver
 
-Cast is otherwise verified against a simulated receiver only. Run these when a
-Cast speaker is at hand; otherwise record "simulated only" and the date. Most of
+Cast is an Android feature (none on iOS). It is otherwise verified against a
+simulated receiver only. Run these when a Cast speaker is at hand; otherwise record "simulated only" and the date. Most of
 them are tagged `@wip` (see the task named in the check): record "not built" for
 those.
 
-#### Check 101. Scenario: Cast speaker lost
+#### Check 100. Scenario: Cast speaker lost
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on the Cast speaker "Kitchen".
 - Steps: Unplug the speaker.
 - Expect: Playback pauses on the phone at the last position and the picker shows the phone as current.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 102. Scenario: Start on a Cast speaker
+#### Check 101. Scenario: Start on a Cast speaker
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on the phone at about 20:00.
 - Steps: Pick "Kitchen" in "Play on".
 - Expect: "Kitchen" plays from about 20:00 and the phone is silent.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 103. Scenario: Start on AirPlay
+#### Check 102. Scenario: Start on AirPlay
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-712`): record "not built" and re-run when the task lands.
 - Device: iPhone with an AirPlay speaker or Apple TV.
@@ -1206,7 +1198,7 @@ those.
 - Expect: The speaker plays and Golpo shows it as the current output.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 104. Scenario: Controller stays on Android
+#### Check 103. Scenario: Controller stays on Android
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
 - Device: Tab with Cast.
@@ -1215,7 +1207,7 @@ those.
 - Expect: Playback continues and the controls stay available.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 105. Scenario: AirPlay stays in the background on iOS
+#### Check 104. Scenario: AirPlay stays in the background on iOS
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-712`): record "not built" and re-run when the task lands.
 - Device: iPhone with an AirPlay speaker.
@@ -1224,34 +1216,16 @@ those.
 - Expect: Playback continues.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 106. Scenario: Explanation on first Cast
-- Capability: audio-output
-- Status: Not built yet (`@wip @PLY-720`): record "not built" and re-run when the task lands.
-- Device: iPhone with Cast.
-- Set up: First Cast session on this install.
-- Steps: Pick a Cast speaker.
-- Expect: A note says Golpo must stay open while casting.
-- Result: [ ] pass  [ ] fail  Device, OS, date, notes:
-
-#### Check 107. Scenario: Return after leaving the app
-- Capability: audio-output
-- Status: Not built yet (`@wip @PLY-720`): record "not built" and re-run when the task lands.
-- Device: iPhone with Cast.
-- Set up: Casting; send Golpo to the background until the session ends (a few minutes).
-- Steps: Open Golpo again.
-- Expect: The phone is the output, paused at the last position, with the message "Casting stopped while Golpo was in the background".
-- Result: [ ] pass  [ ] fail  Device, OS, date, notes:
-
-#### Check 108. Scenario: Seek on Cast
+#### Check 105. Scenario: Seek on Cast
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Drag the scrubber to 30:00.
 - Expect: "Kitchen" plays from 30:00.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 109. Scenario: Position saved remotely
+#### Check 106. Scenario: Position saved remotely
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
 - Device: Tab with Cast.
@@ -1260,106 +1234,106 @@ those.
 - Expect: The saved position is at most 5 seconds behind.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 110. Scenario: Speed within receiver support
+#### Check 107. Scenario: Speed within receiver support
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Pick 1.5x.
 - Expect: The receiver plays at 1.5x.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 111. Scenario: Speed fallback
+#### Check 108. Scenario: Speed fallback
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Pick 3x.
 - Expect: If the receiver clamps or ignores it, the control shows the reported speed with "Limited by this device", and the chosen speed returns on the phone.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 112. Scenario: Bookmark and lock screen
+#### Check 109. Scenario: Bookmark and lock screen
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Add a bookmark, then pause from the lock screen.
 - Expect: The bookmark is stored at the remote position and "Kitchen" pauses.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 113. Scenario: Volume buttons
+#### Check 110. Scenario: Volume buttons
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen", app in the foreground.
 - Steps: Press the phone's volume up button.
 - Expect: The volume of "Kitchen" rises and the phone's media volume does not change.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 114. Scenario: Network drop
+#### Check 111. Scenario: Network drop
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Turn Wi-Fi off for 10 seconds, then on.
 - Expect: Golpo shows "Reconnecting" and then resumes control of the same session.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 115. Scenario: Reconnect fails
+#### Check 112. Scenario: Reconnect fails
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen".
 - Steps: Leave Wi-Fi off for more than 30 seconds.
 - Expect: Playback ends on the phone, paused at the last position, with an explanation.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 116. Scenario: Disconnect from Cast
+#### Check 113. Scenario: Disconnect from Cast
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen" at about 45:10.
 - Steps: Choose "This phone" in "Play on".
 - Expect: The receiver stops and the phone is current, paused at about 45:10.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 117. Scenario: Receiver stopped elsewhere
+#### Check 114. Scenario: Receiver stopped elsewhere
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast and another phone.
+- Device: Tab with Cast and another phone.
 - Set up: Playing on "Kitchen".
 - Steps: Cast something else to "Kitchen" from the other phone.
 - Expect: Golpo shows the phone as the output, paused at the last position.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 118. Scenario: Phone leaves Wi-Fi
+#### Check 115. Scenario: Phone leaves Wi-Fi
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-711`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: A local (imported) book playing on "Kitchen".
 - Steps: Move the phone to mobile data only (turn Wi-Fi off), then back to the same Wi-Fi.
 - Expect: Playback pauses with "Phone is no longer on the same network" and resumes on rejoining.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 119. Scenario: Unsupported format
+#### Check 116. Scenario: Unsupported format
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-711`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: A book in a format the Default Media Receiver cannot play (for example WMA).
 - Steps: Pick "Kitchen".
 - Expect: It is not started, the book stays on the phone and the message names the format.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 120. Scenario: Smart rewind on Cast
+#### Check 117. Scenario: Smart rewind on Cast
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-712`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: Playing on "Kitchen" at 10:00; pause for 2 hours (or set the smart rewind table for a short pause and wait that long).
 - Steps: Resume.
 - Expect: Playback restarts at 9:30 (as the table says).
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 121. Scenario: Boost on Cast
+#### Check 118. Scenario: Boost on Cast
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-712`): record "not built" and re-run when the task lands.
 - Device: Tab with Cast (boost is Android only).
@@ -1368,7 +1342,7 @@ those.
 - Expect: No boost is applied, the setting stays on and the picker notes "Boost unavailable on this output".
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 122. Scenario: Boost on AirPlay
+#### Check 119. Scenario: Boost on AirPlay
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-712`): record "not built" and re-run when the task lands.
 - Device: iPhone with an AirPlay speaker. Note: the spec says boost applies, but iOS has no boost at all (check 68); record what the picker and the setting show.
@@ -1377,19 +1351,19 @@ those.
 - Expect: As the spec says, boost is applied; on iOS where the setting does not exist, record "not applicable".
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 123. Scenario: Last Cast speaker
+#### Check 120. Scenario: Last Cast speaker
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: You cast to "Kitchen" last.
 - Steps: Open "Play on" with "Kitchen" and a second speaker available.
 - Expect: "Kitchen" is listed first among Cast devices.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 124. Scenario: No automatic cast
+#### Check 121. Scenario: No automatic cast
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-709`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: The last session was on "Kitchen"; the speaker is still on.
 - Steps: Quit and launch Golpo; press play.
 - Expect: Playback starts on the phone route.
@@ -1397,34 +1371,34 @@ those.
 
 ### B22. Permissions on first use
 
-#### Check 125. Scenario: No prompt at launch
+#### Check 122. Scenario: No prompt at launch
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-713`): record "not built" and re-run when the task lands.
 - Device: Tab and iPhone, fresh install.
 - Set up: A fresh install; local playback only.
 - Steps: Launch Golpo and play a book. Do not open "Play on".
-- Expect: No local network or nearby devices prompt appears (Android: only the notification prompt at first play).
+- Expect: No nearby devices prompt appears and, on iPhone, no local network prompt (Android: only the notification prompt at first play).
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 126. Scenario: Explanation first
+#### Check 123. Scenario: Explanation first
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-713`): record "not built" and re-run when the task lands.
-- Device: iPhone and Tab, fresh install.
+- Device: Tab, fresh install (iPhone has no such explanation).
 - Set up: The permission never requested.
 - Steps: Open "Play on" for the first time.
-- Expect: An explanation is shown before the system prompt. (iOS local network: not built yet, `@wip PLY-713`.)
+- Expect: An explanation is shown before the system prompt.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 127. Scenario: Permission denied
+#### Check 124. Scenario: Permission denied
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-713`): record "not built" and re-run when the task lands.
-- Device: iPhone and Tab.
+- Device: Tab.
 - Set up: Deny the permission.
 - Steps: Open "Play on".
 - Expect: Phone, wired and Bluetooth outputs work and a row explains how to allow Cast devices in settings. (`@wip PLY-713`.)
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 128. Scenario: Explanation before the Nearby devices prompt
+#### Check 125. Scenario: Explanation before the Nearby devices prompt
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab (Android 16) with Bluetooth earbuds.
@@ -1433,16 +1407,16 @@ those.
 - Expect: A one-line reason with Allow and Not now is shown and no system prompt has appeared yet.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 129. Scenario: Allowed Nearby devices moves playback directly
+#### Check 126. Scenario: Allowed Nearby devices moves playback directly
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab (Android 16) with Bluetooth earbuds playing.
-- Set up: The explanation of check 128 shown.
+- Set up: The explanation of check 125 shown.
 - Steps: Tap Allow, accept the system prompt, tap "This phone". (Part C, steps 2 and 3.)
 - Expect: The earbuds are listed by name and the sound moves to the tablet speaker without opening the system switcher.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 130. Scenario: Declined Nearby devices keeps the system switcher
+#### Check 127. Scenario: Declined Nearby devices keeps the system switcher
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab (Android 16).
@@ -1451,7 +1425,7 @@ those.
 - Expect: The outputs are still listed, the row tap opens the system output switcher and the explanation does not come back.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 131. Scenario: Nearby devices declined for good
+#### Check 128. Scenario: Nearby devices declined for good
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab (Android 16).
@@ -1462,28 +1436,28 @@ those.
 
 ### B23. Output errors
 
-#### Check 132. Scenario: Device unavailable
+#### Check 129. Scenario: Device unavailable
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-714`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: "Kitchen" listed, then switched off just before you pick it.
 - Steps: Pick "Kitchen".
 - Expect: "Kitchen is not available" is shown and playback stays on the current output. (`@wip PLY-714`.)
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 133. Scenario: Connection failed
+#### Check 130. Scenario: Connection failed
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-714`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast.
+- Device: Tab with Cast.
 - Set up: A receiver that listed but will not start a session (for example blocked on the router).
 - Steps: Pick it and wait 15 seconds.
 - Expect: An error with Retry is shown and playback continues where it was. (`@wip PLY-714`.)
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 134. Scenario: Receiver busy
+#### Check 131. Scenario: Receiver busy
 - Capability: audio-output
 - Status: Not built yet (`@wip @PLY-714`): record "not built" and re-run when the task lands.
-- Device: Tab and iPhone with Cast and another phone.
+- Device: Tab with Cast and another phone.
 - Set up: "Kitchen" playing for another app.
 - Steps: Pick "Kitchen".
 - Expect: A message says it is in use and you can take over or cancel. (`@wip PLY-714`.)
@@ -1491,7 +1465,7 @@ those.
 
 ### B24. Picker accessibility and landscape
 
-#### Check 135. Scenario: Row label
+#### Check 132. Scenario: Row label
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with TalkBack; iPhone with VoiceOver.
@@ -1500,7 +1474,7 @@ those.
 - Expect: It reads "<name>, Bluetooth, selected".
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 136. Scenario: Announcement
+#### Check 133. Scenario: Announcement
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab with TalkBack; iPhone with VoiceOver.
@@ -1509,7 +1483,7 @@ those.
 - Expect: It announces "Playing on headphones".
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 137. Scenario: Targets and text size
+#### Check 134. Scenario: Targets and text size
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone.
@@ -1518,7 +1492,7 @@ those.
 - Expect: Names wrap without clipping and every row is at least 44 points tall.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 138. Scenario: Landscape picker
+#### Check 135. Scenario: Landscape picker
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab and iPhone.
@@ -1527,7 +1501,7 @@ those.
 - Expect: The picker opens without covering the transport controls beyond its panel and playback continues.
 - Result: [ ] pass  [ ] fail  Device, OS, date, notes:
 
-#### Check 139. Scenario: Many outputs
+#### Check 136. Scenario: Many outputs
 - Capability: audio-output
 - Status: Feature scenario runs against fakes; this check is the device half.
 - Device: Tab.
@@ -1555,7 +1529,9 @@ here; when you rename a spec scenario, rename its check.
 ## Part C. Earlier owner-run sections
 
 These came before the numbered checklist and stay as they were written. Checks
-94, 95, 128 to 131 and 45 point into them.
+94, 95, 128 to 131 and 45 point into them. The last section, "Golpo Open on an
+iPhone: a short run", is newer: it is a 20 minute path through Part B for one
+person with one iPhone.
 
 ### Audio output: Android system output switcher (PLY-718)
 
@@ -1667,3 +1643,136 @@ built on it. Run on the Samsung Galaxy Tab S8 with a book playing.
 Record what the Output control showed at each step. If a kind is wrong, save
 `adb logcat` from that moment: lines starting with `Output route` or `Local
 outputs` report read failures.
+
+### Golpo Open on an iPhone: a short run
+
+About 20 minutes, one person, one iPhone. Part B has 136 checks and nobody will
+run them all on a phone. This run takes the ones that matter for the open build
+(Golpo Open) and puts them in the order you do them in one sitting. Where a step
+says "Part B check N", do that check's Steps and Expect from Part B. Nothing here has
+been run on a real iPhone yet: write what you see, not what you expect.
+
+What you need:
+
+- An iPhone on iOS 16.1 or later, and a Mac with Xcode and your Apple signing
+  set up (your Apple ID in AltStore or SideStore, or in Xcode).
+- The open build on the phone. **There is no `make` command that installs the
+  open edition on an iPhone** (`make install-android-open` exists for Android
+  only; `make build-ios-open` makes a simulator build that cannot go on a
+  phone). Today the way is `make release-ios-open TAG=v0.0.1-rc.1`, which on a
+  Mac with Xcode writes an unsigned IPA to `build/release/ios-open/`; you then
+  sign and install it with AltStore or SideStore, as
+  [releasing.md](releasing.md) describes. The iPhone part of
+  [installing-open.md](installing-open.md) is not written yet. The app is called
+  "Golpo Open".
+- A book made of several files, imported into Golpo Open: the LibriVox "Beacon
+  Second Reader" from the top of Part B ("the Book", 68 mp3 files).
+- Headphones with a plug or an adapter, or AirPods.
+- For check 8, a second LibriVox book with several files that is not in your
+  library yet.
+
+Write the result under each check: pass or fail, the iOS version, the date and
+what you saw. A fail goes on the board as a task.
+
+1. **Start.** Open Golpo Open, play the Book from a chapter that is not the first
+   and not the last, at 1x. Expect: sound, and the player shows the chapter you
+   chose. Write down its title and number.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+2. **Screen locked for 5 minutes.** As Part B check 1, but wait 5 minutes with the
+   screen locked, then wake it. Expect: no break, stutter or stop, and the
+   position on the lock screen kept moving.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+3. **Another app.** As Part B check 2: use Settings or a browser for a minute, then go
+   back. Expect: the sound never stopped and the position matches what you heard.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+4. **Lock screen and Control Centre.** With the Book playing, look at the lock
+   screen, then open Control Centre. Expect: the right title and chapter, a
+   scrubber, and the buttons as in Part B check 22. Press pause, wait a minute (the card
+   stays, as in Part B check 27), press play. Drag the scrubber to about 20:00 (as Part B
+   check 26). Press forward and rewind. Expect: each one does what it says, and what
+   the card shows matches what you hear.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+5. **A file ends by itself while the phone is locked.** In Golpo, drag the
+   position to about 20 seconds before the end of a chapter and note its number.
+   Lock the screen and wait for the end. Why this check exists: when a file ended
+   by itself, the iPhone could report the new file's position wrongly, so the app
+   showed the chapter after the one that was playing; this was fixed but has only
+   been seen on a simulator. Expect: the next chapter (the one right after your
+   note, not the one after that) starts from its beginning with no gap (as Part B
+   check 66), and the lock screen shows that chapter's title. Wake the phone: the app
+   shows the same chapter, and its time counts up from near 0:00.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+6. **Close and reopen.** Let it play a little more, then pause, swipe Golpo away
+   in the app switcher, wait 10 seconds, reopen it. Expect: the same chapter and
+   about the same place (within a few seconds), not a chapter later or the start
+   of the book.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+7. **Headphones come out.** Plug in wired headphones (or connect AirPods), play,
+   then unplug them (or switch the AirPods off or leave the room). Do Part B check 8 for
+   wired ones and Part B check 9 for AirPods. Expect: it pauses at once and nothing
+   plays on the speaker; plugging them in again does not start it.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+8. **Start a download.** In Golpo Open start the second LibriVox book from the
+   LibriVox source, with Golpo in front and the phone on Wi-Fi. Expect: progress
+   moves in the Downloads tab. Let it run to about 20 per cent.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+9. **A download when Golpo is in the background, locked or swiped away.** What
+   the iPhone really does today: an iPhone build of Golpo uses the simple
+   download engine, which runs inside the app, only while the app is running
+   (`useNativeTransferEngine` in
+   `app/lib/features/downloads/transfer_engine_selection.dart`: on iPhone it is
+   on only when the build is made with `GOLPO_NATIVE_TRANSFER=1`, and the IPA
+   from `make release-ios-open` is not). The engine that keeps downloading in the
+   background exists, but it has not been tried on an iPhone, so the owner keeps
+   it off (see [downloads.md](downloads.md) and
+   [ios-transfer-engine.md](ios-transfer-engine.md)). So do not expect a download
+   to go on in the background. Do these in turn, each with the progress noted
+   first, and write what happened:
+   - Press Home, wait 1 minute, reopen. If a book is playing, iOS may keep Golpo
+     alive, so also try it with nothing playing.
+   - Lock the screen, wait 1 minute, unlock.
+   - Swipe Golpo away in the app switcher, wait a minute, reopen.
+
+   Expect: the download may stop or crawl while Golpo is away; that is how this
+   build works and is not a fail. It is a fail if, once Golpo is open again, the
+   download does not carry on by itself or by a tap on Resume, starts again from
+   0 per cent, or the book does not play at the end. Also write down whether a
+   lock-screen download progress card (Live Activity) showed.
+   Result: [ ] pass  [ ] fail  iOS, date, notes:
+10. **Optional, last: the background download engine.** Only if you want to try
+    it. It needs a build made on purpose; the repository has no `make` target
+    for it. On the Mac, with the iPhone plugged in and signing set up in Xcode,
+    run:
+
+    ```sh no-check
+    cd app && fvm flutter run -d <iPhone> --flavor open \
+      --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false \
+      --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases \
+      --dart-define=GOLPO_NATIVE_TRANSFER=1
+    ```
+
+    Then do check 9 of this run again with this build. Expect: the download goes on with the phone locked and
+    when Golpo is in the app switcher, and a swipe away may let it go on too. For
+    the full 12 steps of this engine, use the list at the end of
+    [ios-transfer-engine.md](ios-transfer-engine.md).
+    Result: [ ] pass  [ ] fail  [ ] not run  iOS, date, notes:
+
+What a build signed with a free Apple ID cannot do. The repository states this
+only in the iPhone requirements of the open edition
+([the spec](../openspec/changes/add-open-distribution/specs/open-distribution-ios/spec.md)),
+not yet in a guide to read, so check it against what AltStore tells you:
+
+- It must be refreshed about every 7 days. AltStore does that when its companion
+  on the Mac is reachable. The app works normally until the signature runs out.
+  What a missed refresh looks like is not written down anywhere yet: note what
+  you see if it happens.
+- A free account limits how many apps and app ids can be active at a time. The
+  Live Activity extension has its own app id, so a signing tool may remove it.
+  Without it there is no download progress on the lock screen or in the Dynamic
+  Island; progress still shows in the app and in the "download finished" and
+  "needs attention" notifications, and downloads start and finish as usual.
+- Features that need an entitlement a free account cannot hold are hidden or
+  switched off with a plain explanation; the list is promised by the spec but is
+  not written anywhere yet. Whether a free Apple ID grants the entitlements the
+  app needs is not shown yet (see "What only a signed install can show" in
+  [releasing.md](releasing.md)).

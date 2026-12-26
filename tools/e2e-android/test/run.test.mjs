@@ -289,7 +289,15 @@ test('no other build script, workflow or make target can build it', () => {
     }
   };
   for (const dir of ['tools', '.github', 'app/lib']) if (existsSync(join(repoRoot, dir))) walk(dir);
-  assert.deepEqual(uses, ['tools/e2e-android/build.sh']);
+  assert.deepEqual(uses.sort(), ['tools/e2e-android/build.sh', 'tools/e2e-ios/build.sh']);
+});
+
+test('the test copy is the open edition without a releases repository, on both platforms', () => {
+  for (const script of ['tools/e2e-android/build.sh', 'tools/e2e-ios/build.sh']) {
+    const text = readFileSync(join(repoRoot, script), 'utf8').replace(/^#.*$/gm, '');
+    assert.match(text, /--dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false/, script);
+    assert.doesNotMatch(text, /GOLPO_RELEASES_REPO|flavour_defines/, script);
+  }
 });
 
 test('the script and the app name the same journeys in the same order, and the same id', () => {
@@ -300,7 +308,7 @@ test('the script and the app name the same journeys in the same order, and the s
 
 test('the fixtures hold the files the journeys read, and nothing private', () => {
   const names = Object.keys(collectFixtures());
-  for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
+  for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub', 'packages/golpo_plugin_host/test/fixtures/conformance/plugin.js', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
   assert.ok(names.every((n) => /^(app\/(assets\/fonts|android\/app\/src\/main\/res\/xml)|packages\/[a-z_]+\/test\/fixtures)\//.test(n)));
 });
 

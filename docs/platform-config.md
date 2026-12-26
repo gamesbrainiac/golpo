@@ -109,7 +109,7 @@ Known platform limits: another Android app can declare the same custom scheme an
 
 ## Deliberately absent
 
-`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), `RECORD_AUDIO`, any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings yet (Cast is a later task).
+`READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `MANAGE_EXTERNAL_STORAGE` (use the system file picker), `RECORD_AUDIO`, any location permission, `SYSTEM_ALERT_WINDOW`. No Bluetooth or local-network iOS usage strings, and no `NSBonjourServices`: there is no Cast on iOS (owner decision of 2026-12-26), so iOS never asks for local network access; `app/test/platform/ios/no_cast_on_ios_test.dart` checks it.
 
 ## Open items for later tasks
 
