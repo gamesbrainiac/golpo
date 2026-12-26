@@ -300,9 +300,11 @@ void main() {
       () => find.byKey(searchFieldKey).evaluate().isNotEmpty,
     );
     await tester.enterText(find.byKey(searchFieldKey), 'dracula');
+    // The device's keyboard covers the lower half of the list, and a row under
+    // it is never built: close it first, as a reader does.
+    FocusManager.instance.primaryFocus?.unfocus();
     final result = find.byKey(searchResultKey(_gutenberg, _ebook));
     await until(tester, 'the text result', () => result.evaluate().isNotEmpty);
-    FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
     await tester.ensureVisible(result);
     await tester.pumpAndSettle();
