@@ -9,6 +9,7 @@
 /// `call.error` and the world, so other host services can reuse them.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -16,6 +17,7 @@ import 'package:drift/native.dart';
 import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/src/runtime/host_work.dart';
 import 'package:test/test.dart';
 
 /// The plugin of steps that say "the plugin".
@@ -59,18 +61,23 @@ final class _World {
     await open(migrate: false);
   }
 
-  Future<Object?> call(String plugin, String member, List<Object?> args) =>
-      router.dispatch(
-        HostRequest(
-          pluginId: plugin,
-          callId: 1,
-          entryPoint: 'search',
-          requestId: 1,
-          member: member,
-          args: List.unmodifiable(args),
-          cancellation: HostCallCancellation(),
-        ),
-      );
+  Future<Object?> call(
+    String plugin,
+    String member,
+    List<Object?> args,
+  ) async => _value(
+    await router.dispatch(
+      HostRequest(
+        pluginId: plugin,
+        callId: 1,
+        entryPoint: 'search',
+        requestId: 1,
+        member: member,
+        args: List.unmodifiable(args),
+        cancellation: HostCallCancellation(),
+      ),
+    ),
+  );
 
   /// Every key and value of [plugin].
   Future<Map<String, Object?>> snapshot(String plugin) async => {
@@ -78,6 +85,11 @@ final class _World {
       k as String: await call(plugin, 'storage.get', [k]),
   };
 }
+
+/// What the plugin receives: a large answer comes already encoded.
+Object? _value(Object? answer) => answer is EncodedHostResult
+    ? (jsonDecode(answer.json) as List).single
+    : answer;
 
 Future<_World> _world(ScenarioContext ctx) async {
   final existing = ctx['storage.world'];

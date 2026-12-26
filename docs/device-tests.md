@@ -27,6 +27,7 @@ refused to run and 130 after Ctrl-C.
 | `DEVICE=<serial>` | which device, when several are attached (`adb devices` lists them) |
 | `ONLY=playback,estimate` | only these journeys |
 | `KEEP=1` | leave the test copy installed, to look at it afterwards |
+| `MODE=profile` | a profile build instead of a debug build, for the journeys that measure (only `plugin-isolation` so far) |
 
 It runs on your own machine only and refuses to start where `CI` is set. **Never use** `flutter test
 integration_test/...`, `flutter drive` or `flutter run` for these files with your device attached: they install under the
@@ -50,14 +51,14 @@ notification of its own. Both go with it.
   the test copy from its own window and cannot show anything else.
 - **Real services.** The plugin journeys get made-up answers from a server inside the test copy. No journey uses a
   torrent, a magnet link or a debrid provider.
-- **What you are listening to.** The one journey that plays sound plays it at volume zero and does not ask Android for
+- **What you are listening to.** The two journeys that play sound play it at volume zero and do not ask Android for
   the audio, so another app plays on.
 
 The device's serial number is never printed.
 
 ### How that is enforced
 
-1. Gradle makes the test copy only when `tools/e2e-android/build.sh` asks for it, in debug builds only, and such a
+1. Gradle makes the test copy only when `tools/e2e-android/build.sh` asks for it, never in release builds, and such a
    build cannot make a store or open APK.
 2. The command reads the application id from the built APK itself and refuses anything but the test copy's.
 3. Every `adb` call goes through one function (`tools/e2e-android/adb.mjs`) that knows the few calls the command may
@@ -80,11 +81,54 @@ The device's serial number is never printed.
 | `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
 | `search-download-play` | type a title in Search, open the result, download it, play it to the end | all of the above, the download manager, and **sound**: the downloaded MP3 is decoded and played at volume zero | the internet; the background engine (the app's other engine moves the bytes); audio focus and media notification |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
+| `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
 
 **Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a
 name that the device's own name lookup knows. Nothing on the device may listen on port 443, and the development mock
 store's name would need the tablet's Wi-Fi DNS setting changed. Until there is a way that loosens no rule, check it by
 hand with [downloads-device-checklist.md](downloads-device-checklist.md).
+
+### Reading `plugin-isolation`
+
+It takes six to eight minutes. Its figures are the lines starting with `ISOLATION` in
+`build/e2e-android/plugin-isolation.log`: some for the warm-up (a debug app is slower in its first minute), two for the
+idle control (the same scene without a runaway), two for a busy core, one for each runaway and, last, the verdict. The
+endless loop and the unbounded memory end after two seconds or less, so they are repeated until they have as many frames
+as a control.
+
+A runaway fails when it is worse than the worse idle control by more than 100 ms of lost sound, one empty output, 5 in
+100 frames dropped, one frame (16.7 ms) at the 90th percentile, or 250 ms without a picture. It also fails, whatever the
+control shows, with more than half of the frames dropped, more than 33.4 ms at the 90th percentile or 250 ms without a
+picture. The plugin-sandbox spec names no figure for frames; these are the ones of the `text-reader-perf` journey. Two
+controls more than 5 in 100 frames apart make the run fail as not comparable.
+
+`busy core` is a plain counting isolate without any plugin. It is printed and not judged: it shows that one busy
+processor core costs frames on this device whoever keeps it busy, but its figure is not steady enough to compare with.
+In debug builds the plugins that compute (`loop`, `memory`, `hashing`, `wedged worker`) drop 3 to 11 in 100 frames more
+than the idle control, so **the verdict may be a failure there**; that is known and not decided (task 2.20).
+
+Nobody uses a debug build. For figures close to a release run
+
+```sh no-check
+MODE=profile ONLY=plugin-isolation make e2e-android
+```
+
+A profile build has the app's code compiled and without its debug checks. What differs from a release: the package stays
+debuggable, because the command reads its files with `run-as`, so Android itself runs the player's Java code less
+optimised. The journey saves no pictures there, because the framework hands out the drawn layers in debug builds only.
+
+| The verdict says | It means |
+|---|---|
+| `no problem` | no runaway cost sound or frames beyond that, and the measuring was seen to work on this device |
+| `<runaway>: audio gap`, `dropped frames`, `slow frames` or `frozen screen` | an isolation fault, if a second run says the same |
+| `not comparable: ...` | the device was busy or hot, or not warm yet: run it again |
+| `the measuring did not see the blocked UI` or `... player` | the run proves nothing: the journey blocks each on purpose at the end, and that must show |
+
+A failure with no verdict line is about the plugin (the wrong error, a worker still running) or about
+the probe (`PlatformException(probe, ...)`: just_audio or its player changed, see `E2eAudioProbe.kt`).
+
+It cannot show that sound left the speaker, a click too short to empty the output (under about 100 ms), or a slow frame
+of a release build.
 
 ## If something goes wrong
 

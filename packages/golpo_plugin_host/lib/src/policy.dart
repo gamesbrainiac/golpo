@@ -426,8 +426,8 @@ const int maxCryptoRandomBytes = 1024;
 /// Largest input of one `host.crypto.sha256` call: 64 KiB, measured as
 /// the UTF-8 bytes of a string or the decoded bytes of `{base64}`. A PKCE
 /// challenge hashes 43 bytes; the cap bounds the host's hashing work per
-/// call (it runs outside the plugin's CPU budget) and is checked before
-/// hashing.
+/// call (it runs in the plugin's worker isolate, outside the plugin's CPU
+/// budget but within its call's deadline) and is checked before hashing.
 const int maxCryptoHashInputBytes = 64 * 1024;
 
 // ==========================================================================

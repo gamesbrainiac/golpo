@@ -12,8 +12,16 @@
 /// settling a request runs the plugin again. A promise with no pending job
 /// and no outstanding host request can never settle and ends the call at
 /// once. One call at a time.
+///
+/// Host members that only compute on their arguments ([workerHostMembers])
+/// are answered here, one per event: the main isolate, which draws the
+/// picture, never does that work, and a cancel is seen between two of them.
+/// The time is the call's wall-clock time, not its CPU budget (which is
+/// interpreter time).
 library;
 
+import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
@@ -27,6 +35,9 @@ import '../install/package_integrity.dart';
 import '../native/quickjs_bindings.dart';
 import '../policy.dart';
 import '../services/host_api.dart' show hostLogMembers;
+import '../services/plugin_crypto_service.dart';
+import 'host_bridge.dart';
+import 'host_work.dart';
 import 'quickjs_sandbox.dart';
 import 'runtime_errors.dart';
 import 'worker_protocol.dart';
@@ -136,6 +147,12 @@ final class _Call extends _Slot {
 
   /// Host requests posted to the main isolate and not yet settled.
   final posted = <int>{};
+
+  /// Host requests this worker computes itself, in order (also in [posted]).
+  final local = Queue<HostRequestRecord>();
+
+  /// Whether the main isolate was told that [local] is being worked on.
+  bool working = false;
 }
 
 final class _Worker {
@@ -350,9 +367,19 @@ final class _Worker {
   }) {
     final c = _active;
     final sb = _sandbox;
-    if (c == null || sb == null || c.id != callId || !c.posted.remove(id)) {
-      return;
-    }
+    if (c == null || sb == null || c.id != callId) return;
+    _settle(c, sb, id, ok: ok, json: json);
+  }
+
+  /// Settles host request [id] of [c], unless it is not outstanding.
+  void _settle(
+    _Call c,
+    QuickJsSandbox sb,
+    int id, {
+    required bool ok,
+    required String json,
+  }) {
+    if (!c.posted.remove(id)) return;
     if (_cancelling) {
       _cancelled(c);
       return;
@@ -370,7 +397,7 @@ final class _Worker {
         ok: false,
         json: HostErrorMessage(
           id,
-          callId: callId,
+          callId: c.id,
           code: 'plugin-fault',
           reason: reason.wireName,
           message: 'the host result was refused: ${r.message} at ${r.path}',
@@ -379,6 +406,45 @@ final class _Worker {
     }
     if (r.code == GOLPO_QJS_E_NOT_FOUND) return;
     _pump(c, r.code == GOLPO_QJS_OK ? _pendingResult : r);
+  }
+
+  /// Computes the first of [c]'s local requests and settles it. The next one
+  /// gets an event of its own, so that messages (a cancel, the answer of
+  /// another host call) are handled in between.
+  void _computeNext(_Call c) {
+    final sb = _sandbox;
+    if (!identical(_active, c) || sb == null) return;
+    if (_cancelling) {
+      _cancelled(c);
+      return;
+    }
+    final r = c.local.removeFirst();
+    try {
+      final args = jsonDecode(r.argsJson) as List<Object?>;
+      final value = switch (_members[r.member]) {
+        'crypto.sha256' => PluginCryptoService.sha256Call(args),
+        final other => throw StateError('$other is not computed here'),
+      };
+      _settle(c, sb, r.id, ok: true, json: jsonEncode([value]));
+    } on HostCallError catch (e) {
+      final error = HostErrorMessage(
+        r.id,
+        callId: c.id,
+        code: e.code,
+        message: e.message,
+        reason: e.reason,
+        retryAfterSeconds: e.retryAfterSeconds,
+      );
+      _settle(c, sb, r.id, ok: false, json: error.errorJson);
+    }
+    // Settling ran the plugin: the call may have ended or asked for more.
+    if (!identical(_active, c)) return;
+    if (c.local.isEmpty) {
+      c.working = false;
+      _reply(WorkingMessage(c.id, busy: false));
+    } else {
+      Timer.run(() => _computeNext(c));
+    }
   }
 
   /// A `cancel` for call [callId]; ignored unless it is in flight (it may
@@ -532,6 +598,15 @@ final class _Worker {
         _log(slot, member, r);
       } else if (call != null) {
         call.posted.add(r.id);
+        if (workerHostMembers.contains(member)) {
+          call.local.add(r);
+          if (!call.working) {
+            call.working = true;
+            _reply(WorkingMessage(call.id, busy: true));
+            Timer.run(() => _computeNext(call));
+          }
+          continue;
+        }
         _reply(
           HostRequestMessage(
             r.id,

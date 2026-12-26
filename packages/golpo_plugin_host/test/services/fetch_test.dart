@@ -16,6 +16,7 @@ import 'package:cryptography/dart.dart';
 import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/src/runtime/host_work.dart';
 import 'package:test/test.dart';
 
 import '../support/https_harness.dart';
@@ -132,6 +133,59 @@ void main() {
         'c': 'd',
       });
     });
+
+    test('a large body gives the plugin the same result, made in another '
+        'isolate', () async {
+      addTearDown(() => onOffUiWorkForTesting = null);
+      final names = <String>[];
+      onOffUiWorkForTesting = names.add;
+      final text = jsonEncode({
+        'items': [for (var i = 0; i < 2000; i++) 'entry $i é'],
+      });
+      h
+        ..ok('https://example.org/large', text)
+        ..ok('https://example.org/bad', '$text]')
+        ..ok('https://example.org/small', '{}');
+      Future<Object?> bridged(String path, String type) =>
+          fetcher.fetchForBridge([
+            'https://example.org/$path',
+            {'responseType': type},
+          ], HostCallCancellation());
+      for (final type in ['text', 'json', 'bytes']) {
+        final direct = await call('https://example.org/large', {
+          'responseType': type,
+        });
+        final result = (await bridged('large', type))! as EncodedHostResult;
+        final value = (jsonDecode(result.json) as List).single as Map;
+        expect(value['body'], direct['body'], reason: type);
+        expect(value['status'], 200);
+        expect(value['url'], 'https://example.org/large');
+      }
+      expect(names, hasLength(3));
+      expect(names, everyElement(endsWith('(host work)')));
+      await expectLater(bridged('bad', 'json'), _network('invalid-json'));
+      names.clear();
+      expect(await bridged('small', 'json'), isA<Map<String, Object?>>());
+      expect(names, isEmpty);
+      expect(fetcher.inFlight, 0);
+    });
+
+    test(
+      'a cookie header of very many pairs registers the last ones',
+      () async {
+        h.ok('https://example.org/a', 'ok');
+        final cookie = [
+          for (var i = 0; i < maxRedactedSecretsPerPlugin + 40; i++)
+            'n$i=secret-value-$i',
+        ].join('; ');
+        await call('https://example.org/a', {
+          'headers': {'Cookie': cookie},
+        });
+        final redactor = SecretRedactor(secrets);
+        const last = 'secret-value-${maxRedactedSecretsPerPlugin + 39}';
+        expect(redactor.redactText(_id, 'x $last y'), isNot(contains(last)));
+      },
+    );
 
     test('bytes are standard base64', () async {
       final data = [for (var i = 0; i < 256; i++) i];

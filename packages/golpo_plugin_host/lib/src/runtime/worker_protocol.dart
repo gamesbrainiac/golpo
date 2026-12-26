@@ -15,6 +15,7 @@
 /// | main → worker | `hostError` | host request id | `call`, `code`, `message`, `reason`?, `retryAfterSeconds`? |
 /// | main → worker | `cancel` | call id | |
 /// | worker → main | `log` | call id (0 while loading) | `level`, `message`, `fields`? (JSON object), `dropped` |
+/// | worker → main | `working` | call id | `busy` |
 /// | worker → main | `result` | request or call id | `json`? |
 /// | worker → main | `error` | request or call id | `fatal`, `kind`, `reason`/`code`, `entryPoint`?, `message`, `thrown`? |
 /// | main → worker | `dispose` | 0 | |
@@ -54,6 +55,9 @@ abstract final class MessageType {
 
   /// Main isolate cancels a call.
   static const cancel = 'cancel';
+
+  /// The worker starts or stops computing host calls itself.
+  static const working = 'working';
 
   /// A structured log entry from the plugin.
   static const log = 'log';
@@ -181,6 +185,7 @@ sealed class WorkerMessage {
         retryAfterSeconds: field<num?>('retryAfterSeconds'),
       ),
       MessageType.cancel => CancelRequest(id),
+      MessageType.working => WorkingMessage(id, busy: field<bool>('busy')),
       MessageType.log => LogMessage(
         id,
         level: _level(field<String>('level')),
@@ -398,6 +403,23 @@ final class HostErrorMessage extends WorkerMessage {
     'reason': reason,
     'retryAfterSeconds': retryAfterSeconds,
   };
+}
+
+/// Worker to main: during call [id] the worker started ([busy]) or finished
+/// computing host calls that never reach the main isolate (`crypto.sha256`).
+/// Sent only when that changes, not per host call. The main isolate needs it
+/// for one thing: the call's deadline runs meanwhile, also while a sign-in
+/// sheet waits for the user.
+final class WorkingMessage extends WorkerMessage {
+  const WorkingMessage(super.id, {required this.busy});
+
+  final bool busy;
+
+  @override
+  String get type => MessageType.working;
+
+  @override
+  WireMessage _fields() => {'busy': busy};
 }
 
 /// Main to worker: cancel call [id]. The worker drops the call's promise

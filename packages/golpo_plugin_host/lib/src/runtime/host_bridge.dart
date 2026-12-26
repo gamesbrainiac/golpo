@@ -42,7 +42,8 @@ final class HostRequest {
   /// A member the runtime granted, such as `fetch` or `storage.get`.
   final String member;
 
-  /// The arguments (unmodifiable).
+  /// The arguments (unmodifiable). A large `storage.set` value or `fetch`
+  /// body arrives already encoded ([decodeHostArguments]).
   final List<Object?> args;
 
   /// Fires when the result is no longer wanted: the call was cancelled,

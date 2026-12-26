@@ -961,3 +961,12 @@ final class _SlotObserver extends PluginCallObserver {
     _extra?.faulted(event);
   }
 }
+
+/// Test seam, hidden from the package's public API like
+/// [PluginRuntimeTesting] (`testing.dart` exports it): the device journey of
+/// task 2.14 watches a runaway plugin's own worker exit, and wedges one.
+extension PluginSchedulerTesting on PluginScheduler {
+  /// The runtime of [pluginId], or null when it is not installed.
+  PluginRuntime? runtimeForTesting(String pluginId) =>
+      _slots[pluginId]?.runtime;
+}
