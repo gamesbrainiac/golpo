@@ -694,6 +694,7 @@ agents:
   fnd-721: { model: opus, role: builder }
   fnd-723: { model: sonnet, role: builder }
   fnd-725: { model: haiku, role: builder }
+  fnd-722: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17890,25 +17891,31 @@ Log:
 - 2026-12-26T02:55:05Z fnd-721: heartbeat
 
 ### FND-722 Record approved licences by name; fix the cross-spawn advisory
-status: backlog
+status: doing
+agent: fnd-722
+lease: 2026-12-26T04:29:59Z
 group: bootstrap-foundation
-updated: 2026-12-26T02:22:29Z
+updated: 2026-12-26T03:44:59Z
 
 Log:
 - 2026-12-26T02:22:29Z lead: added by lead
+- 2026-12-26T03:39:16Z fnd-722: claimed
+- 2026-12-26T03:44:28Z fnd-722: heartbeat
+- 2026-12-26T03:44:59Z fnd-722: heartbeat
 
 ### FND-723 Remove CircleCI; GitHub Actions workflow with a guard against torrent and debrid tests
-status: doing
+status: done
 agent: fnd-723
-lease: 2026-12-26T04:22:56Z
 group: bootstrap-foundation
-updated: 2026-12-26T03:37:56Z
+updated: 2026-12-26T03:53:34Z
 
 Log:
 - 2026-12-26T02:22:30Z lead: added by lead
 - 2026-12-26T02:40:08Z fnd-723: claimed
 - 2026-12-26T02:50:54Z fnd-723: heartbeat
 - 2026-12-26T03:37:56Z fnd-723: heartbeat
+- 2026-12-26T03:53:33Z fnd-723: CircleCI removed; GitHub workflow + allowlist guard; gate green; commit 541cfd08
+- 2026-12-26T03:53:34Z fnd-723: done
 
 ### LIB-321 Library rows and small covers fit at the largest text size, tested with the real font
 status: backlog
