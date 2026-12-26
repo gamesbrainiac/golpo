@@ -52,18 +52,36 @@ command and removes the APKs.
 - application id `me.nafiulis.golpo.open`, label "Golpo Open", not the `.e2e` test copy;
 - version name and version code equal in all four and equal to the computed ones;
 - the ABIs inside each file: `libapp.so`, `libflutter.so`, `libquickjs.so` (plugin sandbox) and `libsqlite3.so` for each of
-  its ABIs, and in a per-ABI file no such library of another ABI. Small libraries of third-party packages (`libdartjni.so`,
-  `libdatastore_shared_counter.so`) come in all three ABIs in every file whatever `--target-platform` says; the check
-  reports them and does not refuse them. A per-ABI file installed on a device of another ABI therefore may install and
-  then fail to start: that is why the in-app update picks the asset by ABI;
+  its ABIs, and in a per-ABI file **no `lib/` folder of another ABI at all**. Some packages (`libdartjni.so`,
+  `libdatastore_shared_counter.so`) ship their libraries for every ABI whatever `--target-platform` says; a per-ABI file
+  holding them would install on a device preferring another ABI and then fail to start. `app/android/app/build.gradle.kts`
+  leaves them out when the build has exactly one target platform (the per-ABI builds); the universal APK, the store
+  archive and the app bundle (all three platforms) are unaffected;
 - minimum SDK 26, not debuggable, zip-aligned, signed with the debug key and nothing else;
 - no development trust: the whole of `tools/guardrails/no-dev-trust.mjs` runs on each file (development hosts code path,
   development CA, debug network configuration, debug Flutter kernel);
 - the bundled plugins equal the committed ones (`app/assets/plugins`);
 - what is looked up by name survived shrinking (next section).
 
-It prints name, size and SHA-256 of each file. **Planned, not built:** the certificate comparison with
-`tools/release/signing-fingerprint.txt` and the Play services listing (task 2.4); they are added to `CHECKS`.
+- the Play services dependencies (`tools/android/check-play-services.sh`, task 2.11, run on each file): every Play services
+  library of the Gradle file is listed with the feature that needs it in `tools/android/play-services-dependencies.txt`
+  (today: Cast), and the manifest requires no Google library and holds no Play services content provider;
+- the signing certificate against `tools/release/signing-fingerprint.txt` (next section).
+
+It prints name, size and SHA-256 of each file.
+
+### The certificate fingerprint
+
+The file `tools/release/signing-fingerprint.txt` holds the SHA-256 fingerprint of the release certificate: the first line
+that is not blank or a `#` comment, 64 hex digits (colons, spaces and any case allowed). **The owner creates it with the
+release key; nothing in this repository creates a key or invents a fingerprint.** The check has two modes:
+
+- `placeholder` (what `make release-android-open` runs; the files are signed with the debug key): while the file is missing
+  or empty the result says `PLACEHOLDER: ... not publishable`; with a fingerprint in it, it says the debug key does not
+  match. A malformed fingerprint is a problem. `publishable` is never true.
+- `release` (`checkAndroidOpen({ mode: 'release' })`, for the signing step, task 2.5, and the assets, task 2.6): a missing or
+  empty file is a problem (there is no release without a published fingerprint), every APK must carry exactly that
+  certificate, and the debug key is refused. Only then is the result `publishable`.
 
 ### Shrinking (R8) in the release build
 
