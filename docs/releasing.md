@@ -471,6 +471,76 @@ node tools/release/assets.mjs notes --version 1.4.0 [--changes <text file, one c
   fingerprint in the `AB:CD:...` form; the guide link). It refuses while the fingerprint file is missing, empty or malformed,
   and a change line holding a ticket number or only a commit hash.
 
+## Provenance and signatures (task 4.4): only the owner signs
+
+Two files of a release are signed with the **release signing key**, an ed25519 key of its own (not the Android key):
+`SHA256SUMS`, which lists every other file, and `provenance.json`, which says where they came from. In this order:
+
+```sh no-check
+node tools/release/provenance.mjs write --dir <release folder> --tag v1.4.0        # provenance.json and golpo-release.pub
+node tools/release/assets.mjs sums --dir <release folder> --version 1.4.0          # SHA256SUMS, over those two as well
+tools/release/sign-release.sh v1.4.0 --dir <release folder> --key /path/to/the/golpo-release.key   # asks for the passphrase
+node tools/release/provenance.mjs verify --dir <release folder> --tag v1.4.0       # the whole folder, no secret needed
+```
+
+**`provenance.json`** holds the tag, the commit, the release run, the builder (the versions of the tools and the SHA-256 of
+the files that pin them) and the SHA-256 of every asset except itself, `SHA256SUMS` and the signatures. The same input
+gives the same bytes, and every value is a version number, a hash, a tag, a run id or a name of a fixed list, so no user
+name, host name or path fits in. The builder comes from `BUILD-IDENTITY.json`, which the build step writes to
+`build/release/<version>/` (**planned, not built**, task 4.6); its format is at the top of `tools/release/provenance.mjs`.
+`write` refuses it unless the tag is on that commit, the pin files have those hashes there, and the tools are the pinned ones.
+
+**The key.** An ed25519 key in an encrypted PKCS#8 file, outside every repository, `chmod 600`. It does not exist yet, and
+only the owner makes it. The `openssl` that comes with macOS (LibreSSL) cannot make one; OpenSSL 3 (`brew install openssl`,
+then make sure `openssl version` says OpenSSL) can, without the open key ever being on the disk:
+
+```sh no-check
+umask 077
+openssl genpkey -algorithm ed25519 | openssl pkcs8 -topk8 -v2 aes-256-cbc -scrypt -out /path/to/the/golpo-release.key
+tools/release/sign-release.sh public-key --key /path/to/the/golpo-release.key   # prints the line to publish
+```
+
+That line is the whole of `tools/release/golpo-release.pub`, which the owner commits. While the file is missing, nothing
+can be signed or verified. Every release carries a copy of it.
+
+**`sign-release.sh` refuses, before it asks for the passphrase:** a public key file that is missing, empty, malformed, not
+committed or marked `TEST ONLY`; a key file that others can read, that lies in a git working tree, that is not encrypted, of
+another format or marked `TEST ONLY`; a folder in which the files, `SHA256SUMS` and `provenance.json` do not agree; another
+commit than the tag's, or uncommitted changes; APKs that fail the release check (the published Android certificate); a
+signature that is already there; a passphrase given as an argument. After the passphrase it refuses a wrong one (three
+attempts) and a key that is not the published one. After a failure or a signal no signature is left.
+
+**Where the key and the passphrase go.** The passphrase goes from the terminal into the memory of the script; no other
+program is started after that. The key is opened in that memory and never written; there is no temporary file. The
+passphrase is overwritten once the key is open; the open key cannot be overwritten from JavaScript and is gone when the
+process ends, a moment later. Both could still be seen where the Android key could (section on signing, above).
+
+### Checking a release as a stranger
+
+You need the files of the release, a terminal and `ssh-keygen` (OpenSSH 8.1 or newer: every current macOS has it; on Linux
+it is in the package `openssh-client` or `openssh-clients`, which small server and container images leave out). `openssl` is
+not used: the one of macOS has no ed25519, and it does not know this signature format.
+
+1. Compare the release's `golpo-release.pub` with `tools/release/golpo-release.pub` in the source code
+   (<https://github.com/gamesbrainiac/golpo/blob/main/tools/release/golpo-release.pub>). They must be the same. A key taken
+   only from the release proves nothing: whoever could replace the files could replace the key beside them.
+2. In the folder of the downloads, with the version you expect in both commands:
+
+   ```sh no-check
+   ssh-keygen -Y verify -f golpo-release.pub -I golpo-release -n golpo-open/v1.4.0/SHA256SUMS -s SHA256SUMS.sig < SHA256SUMS
+   ssh-keygen -Y verify -f golpo-release.pub -I golpo-release -n golpo-open/v1.4.0/provenance.json -s provenance.json.sig < provenance.json
+   ```
+
+   Each must answer `Good "golpo-open/v1.4.0/..." signature for golpo-release with ED25519 key SHA256:...`.
+3. Check your download against the list: `grep golpo-open-1.4.0-universal.apk SHA256SUMS | shasum -a 256 -c` (on Linux
+   `sha256sum -c`). It must say `OK`.
+
+The text after `-n` is part of what is signed. So the signature of one file does not pass for the other file, and the files
+of an older release do not pass for the version you typed.
+
+What this proves: the holder of the release signing key signed exactly these files as that version. The commit, the run and the
+tool versions in `provenance.json` are the owner's statement, made on the owner's Mac; no other party confirms them.
+
 ## Looking at a placeholder build on a device
 
 Use the **universal** file on the tablet: it runs on every ABI, so there is nothing to choose, and it is the one that

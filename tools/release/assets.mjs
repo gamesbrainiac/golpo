@@ -26,6 +26,7 @@ import {
   FINGERPRINT_FILE, NOTE_NAME, PLACEHOLDER_PREFIX, SHIPPED_ABIS, UNIVERSAL, checkAndroidOpen, readPublishedFingerprint,
 } from './android-open-check.mjs';
 import { RELEASES_REPOSITORY } from './altstore.mjs';
+import { PUBLIC_KEY_NAME, PUBLIC_KEY_URL, namespaceOf, verifyCommand } from './release-signature.mjs';
 import { computeVersion } from './version.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -270,6 +271,12 @@ Every file is listed in \`${SUMS_NAME}\` with its checksum. Download \`${SUMS_NA
 - on Linux: \`grep golpo-open-${name}-universal.apk ${SUMS_NAME} | sha256sum -c\`
 
 The line for your file must say \`OK\`. If it says \`FAILED\`, delete the download and do not install it.
+
+To check that the list itself is ours, also download \`${SUMS_NAME}.sig\` and \`${PUBLIC_KEY_NAME}\`. First compare \`${PUBLIC_KEY_NAME}\` with the one in the source code: ${PUBLIC_KEY_URL}. They must be the same, or the next answer means nothing. Then, on a Mac or on Linux (it needs OpenSSH 8.1 or newer):
+
+\`${verifyCommand(`v${name}`, SUMS_NAME)}\`
+
+The answer must begin with \`Good "${namespaceOf(`v${name}`, SUMS_NAME)}" signature\`.
 
 The app is signed with a certificate with this SHA-256 fingerprint:
 
