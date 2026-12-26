@@ -708,6 +708,7 @@ agents:
   fnd-502: { model: sonnet, role: builder }
   srd-332: { model: sonnet, role: builder }
   dbr-708: { model: sonnet, role: builder }
+  fnd-707: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
 ---
 
@@ -1977,17 +1978,23 @@ Log:
 - 2026-12-26T05:27:29Z lead: done
 
 ### FND-707 Add `make push-report`: changed guardrail files, removed tests and commit subjects since `origin/main`, shown to the owner with the push, does not hold it up
-status: backlog
+status: doing
+agent: fnd-707
+lease: 2026-12-26T07:37:28Z
 depends: FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
+updated: 2026-12-26T06:52:28Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] "Agent lowers a threshold", "Skipped or deleted tests" and "Commit subject not conventional" scenarios pass in a fixture repository
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T06:52:28Z fnd-707: claimed
 
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: backlog
@@ -18191,13 +18198,13 @@ Log:
 - 2026-12-26T06:18:44Z lib-322: claimed
 
 ### DBR-708 "Almost ready" also when no check saw 99%
-status: doing
+status: done
 agent: dbr-708
-lease: 2026-12-26T07:31:19Z
 group: add-librivox-debrid
-updated: 2026-12-26T06:46:19Z
+updated: 2026-12-26T06:52:28Z
 
 Log:
 - 2026-12-26T06:36:20Z lead: added by lead
 - 2026-12-26T06:46:19Z dbr-708: claimed
+- 2026-12-26T06:52:28Z dbr-708: done
 
