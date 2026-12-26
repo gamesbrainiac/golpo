@@ -32,7 +32,6 @@ paths = [
   '^packages/golpo_plugin_host/test/services/cookie_jar_test\.dart$',
   '^packages/golpo_plugin_host/test/steps/texts_steps\.dart$',
   '^packages/golpo_plugin_host/test/support/mock_store\.dart$',
-  '^packages/plugin_sdk/src/sign/keys\.ts$',
   '^packages/plugin_sdk/test/mock-fetch\.test\.ts$',
   '^packages/plugin_sdk/test/sdk-pack-check\.test\.ts$',
   '^tools/mock-store/test/crypto\.test\.ts$',
@@ -41,3 +40,12 @@ paths = [
   '^tools/mock-store/test/vectors/golpo-mock-aes\.json$',
   '^tools/plugin-fixtures/vectors/contracts\.json$',
 ]
+
+# The SDK's signing code is real source, so it is not exempt: only its PEM markers are, which a quote or a backtick
+# follows. A real key has a line break there and is still refused.
+[[allowlists]]
+description = "PEM begin markers written as string constants in the SDK's signing code"
+condition = "AND"
+paths = ['^packages/plugin_sdk/src/sign/keys\.ts$']
+regexTarget = "match"
+regexes = ['''^-----BEGIN (ENCRYPTED )?PRIVATE KEY-----[`'"]''']

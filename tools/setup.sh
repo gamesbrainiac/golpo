@@ -25,7 +25,7 @@ else
   echo "warning: $(bash -c 'source "$1"' _ "$SCRIPT_DIR/android/env.sh" 2>&1 | head -1)" >&2
 fi
 
-# Pre-commit hook: the secret scan, nothing else (task 5.2). Last, so a stop here (a hook of your own, a
-# core.hooksPath, lefthook missing) leaves everything above done. Git worktrees share the hooks folder
-# with the main checkout, so this also switches the hook on for them.
-bash "$SCRIPT_DIR/hooks/install.sh"
+# Pre-commit hook: the secret scan, nothing else (task 5.2). Not needed to build or test, so when it cannot be
+# installed (lefthook missing, a hook of your own, a core.hooksPath) the installer says why and setup still succeeds.
+# Git worktrees share the hooks folder with the main checkout, so this also switches the hook on for them.
+bash "$SCRIPT_DIR/hooks/install.sh" || echo "setup: done, but without the pre-commit secret scan (see above)." >&2
