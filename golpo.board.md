@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-215: { model: sonnet, role: builder }
+  txt-221: { model: sonnet, role: builder }
   fnd-506: { model: sonnet, role: builder }
   srd-330: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
@@ -6249,7 +6251,7 @@ Log:
 - 2026-12-26T08:45:25Z plg-214: merged at b3172b3e; Android part done: verdict 'no problem' in two profile runs on the tablet; the iOS simulator run is open
 - 2026-12-26T08:45:25Z plg-214: released
 
-### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
+### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
 depends: PLG-212
 group: add-plugin-runtime
@@ -6259,7 +6261,7 @@ tags: model:sonnet, quickjs sandbox runtime
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
-- [ ] the nightly workflow runs test/fuzz/shim_fuzz_test.dart for 15 minutes without a crash
+- [ ] `make fuzz` runs test/fuzz/shim_fuzz_test.dart for 15 minutes on the developer machine without a crash
 - [ ] `make check` passes
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
@@ -13964,7 +13966,7 @@ Log:
 - 2026-12-22T23:07:19Z txt-220: checked acceptance item 2
 - 2026-12-22T23:07:20Z txt-220: done
 
-### TXT-221 Add a nightly fuzz job for the EPUB, MOBI and TXT parsers failing on any uncaught exception, timeout or memory-limit breach
+### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
 status: backlog
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
@@ -13974,7 +13976,7 @@ tags: model:sonnet, text reader
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
 Acceptance:
-- [ ] the nightly workflow runs test/fuzz/text_formats_fuzz_test.dart for 15 minutes without a failure
+- [ ] `make fuzz` runs test/fuzz/text_formats_fuzz_test.dart for 15 minutes on the developer machine without a failure
 - [ ] `make check` passes
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
@@ -18313,4 +18315,13 @@ Log:
 - 2026-12-26T08:29:08Z plg-220: fix at cbe51c51, gate green; device check waits for the profile run and the owner's decision, not closed
 - 2026-12-26T08:45:25Z plg-220: claimed
 - 2026-12-26T08:45:26Z plg-220: done
+
+### PLG-123 Refuse a plugin package whose deflate stream does not end (strictness only; found by the fuzz test)
+status: backlog
+group: add-plugin-runtime
+priority: low
+updated: 2026-12-26T08:46:27Z
+
+Log:
+- 2026-12-26T08:46:27Z lead: added by lead
 
