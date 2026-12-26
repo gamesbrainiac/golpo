@@ -9,7 +9,7 @@ A plugin teaches the Golpo audiobook app a new trick: where to look for books, h
 
 New here? Read [Getting started](guides/getting-started.md). It builds a small search plugin step by step.
 
-**The SDK is not on npm yet.** Its package will be `@golpoaudio/plugin-sdk`. Until the first release you build it from the [Golpo repository](https://github.com/gamesbrainiac/golpo), and Getting started shows how.
+The SDK is the npm package [`@golpoaudio/plugin-sdk`](https://www.npmjs.com/package/@golpoaudio/plugin-sdk).
 
 ## What a plugin can do
 
