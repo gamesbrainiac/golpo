@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { after, describe, it } from 'node:test';
+import { zip as memoryZip } from '../../release/test/guard-fixture.mjs';
 import {
   DEV_CA_SUBJECT,
   DEV_HOSTS_MARKER,
@@ -164,6 +165,62 @@ describe('the guardrail refuses what it cannot judge', () => {
   });
   it('no artefact named', TIMEOUT, () => {
     assert.equal(run([]).code, 2);
+  });
+});
+
+// A zip kept in memory and written as it is: the `zip` command above builds from a directory, and a
+// directory on a case-insensitive file system cannot hold two names that differ only in case.
+describe('names that differ only in case (OPN-121)', () => {
+  const write = (name, bytes) => {
+    const f = join(tmp, `m${seq++}-${name}`);
+    writeFileSync(f, bytes);
+    return f;
+  };
+  const planted = Buffer.concat([filler('a'), caDer, filler('b')]);
+  const clean = filler('png');
+  for (const [label, first, second] of [
+    ['the certificate in the entry listed second', clean, planted],
+    ['the certificate in the entry listed first', planted, clean],
+  ]) {
+    it(`an APK with res/2d.png and res/2D.png fails, ${label}`, TIMEOUT, () => {
+      const entries = Object.entries(androidClean('store'));
+      const apk = write('case.apk', memoryZip(Object.fromEntries([...entries, ['res/2d.png', first], ['res/2D.png', second]])));
+      const r = run(['--ca', caFile, apk]);
+      assert.equal(r.code, 1, `out: ${r.out} err: ${r.err}`);
+      assert.match(r.err, /case\.apk!res\/2[dD]\.png: development CA certificate \(DER\) \[dev-ca-der\]/);
+    });
+  }
+  it('a nested package with such a pair fails too', TIMEOUT, () => {
+    const inner = memoryZip({ 'a/x.bin': planted, 'a/X.bin': clean });
+    const apk = write('nested.apk', memoryZip({ ...androidClean('store'), 'assets/p.golpo': inner }));
+    const r = run(['--ca', caFile, apk]);
+    assert.equal(r.code, 1, r.err);
+    assert.match(r.err, /nested\.apk!assets\/p\.golpo!a\/x\.bin: .*\[dev-ca-der\]/);
+  });
+  it('a name listed twice is refused, never passed', TIMEOUT, () => {
+    const apk = write('twice.apk', memoryZip(androidClean('store'), { twice: 'classes.dex' }));
+    const r = run(['--ca', caFile, apk]);
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.err, /twice/);
+  });
+  it('a damaged entry is refused, never passed', TIMEOUT, () => {
+    const bytes = Buffer.from(memoryZip({ ...androidClean('store'), 'res/raw/zz.bin': Buffer.from('xxxxxxxx') }));
+    const central = bytes.lastIndexOf(Buffer.from('res/raw/zz.bin'));
+    bytes.writeUInt32LE((bytes.readUInt32LE(central - 46 + 16) ^ 1) >>> 0, central - 46 + 16); // the checksum in the directory
+    const r = run(['--ca', caFile, write('damaged.apk', bytes)]);
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.err, /damaged/);
+  });
+  it('a nested package that cannot be read is refused', TIMEOUT, () => {
+    const broken = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.alloc(40, 7)]);
+    const r = run(['--ca', caFile, write('broken.apk', memoryZip({ ...androidClean('store'), 'assets/p.golpo': broken }))]);
+    assert.equal(r.code, 2, r.out);
+  });
+  it('a marker in an entry name with no files under it is found', TIMEOUT, () => {
+    const apk = write('dirname.apk', memoryZip({ ...androidClean('store'), 'res/raw/golpo_dev_ca/': '' }));
+    const r = run(['--no-ca', apk]);
+    assert.equal(r.code, 1, r.out);
+    assert.match(r.err, /\[dev-ca-resource\]/);
   });
 });
 

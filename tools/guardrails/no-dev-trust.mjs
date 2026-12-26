@@ -18,7 +18,7 @@
 //   - a debug Flutter kernel (`kernel_blob.bin`): the artefact is not a release build.
 // Text is searched as UTF-8 (Dart one-byte strings, dex, Swift, plist) and UTF-16LE (Android
 // binary XML string pools), in file contents and in file paths. Nested zips (bundled plugin
-// packages, an IPA's payload) are opened too.
+// packages, an IPA's payload) are opened too, in memory (see scanArtefact).
 //
 // The fixed release names librivox.org and archive.org are on the development name list only in
 // fixtures mode; release builds contain them legitimately (bundled plugins), so they are not
@@ -31,11 +31,10 @@
 // exit 0: every artefact clean; 1: a marker was found (each finding names artefact, file, marker);
 // 2: usage error, a missing artefact, or an artefact holding no compiled app code.
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdtempSync, openSync, readFileSync, readSync, closeSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { readZipBytes } from '../audit/zip.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, '..', '..');
@@ -107,69 +106,82 @@ function needles(marker) {
 
 /** Compiled app code an artefact must hold for the scan to mean anything. */
 const CODE = [/(^|\/)lib\/[^/]+\/libapp\.so$/, /(^|\/)App\.framework\/App$/, /(^|\/)classes\d*\.dex$/, /(^|\/)base\/dex\/classes\d*\.dex$/];
-const isZip = (path) => {
-  const fd = openSync(path, 'r');
-  try {
-    const b = Buffer.alloc(4);
-    return readSync(fd, b, 0, 4, 0) === 4 && b.equals(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
-  } finally {
-    closeSync(fd);
-  }
-};
-const MAX_DEPTH = 3;
+const isZip = (b) => b.length >= 4 && b.readUInt32LE(0) === 0x04034b50;
+// Packages inside packages (an APK, its bundled plugin packages, what they hold). Deeper is refused,
+// never scanned as compressed bytes.
+const MAX_DEPTH = 8;
 
 /**
  * Scans one artefact. Returns { findings: [{ artefact, file, marker }], code: [paths], files }.
- * Throws on a missing artefact.
+ * Throws on a missing artefact, a package that cannot be read, is damaged or lists a name twice.
+ *
+ * A package (APK, AAB, IPA, bundled plugin package) is read IN MEMORY with the strict zip reader of
+ * tools/audit/zip.mjs and never unpacked to disk: a Mac's file system keeps one of two names that
+ * differ only in case (`res/2d.png`, `res/2D.png`), so the other file would never be scanned
+ * (add-open-distribution task 1.21). A folder (a `.app`, a directory of outputs) is the exception:
+ * it can only be read as the file system kept it, so what a case-insensitive file system lost
+ * before the folder reached us cannot be seen here. Scan the package itself when there is one.
  */
 export function scanArtefact(artefact, { markers = MARKERS } = {}) {
   const prepared = markers.map((m) => ({ ...m, needles: needles(m), applies: SCOPES[m.scope] ?? SCOPES.any }));
   const result = { artefact, findings: [], code: [], files: 0 };
-  const work = mkdtempSync(join(tmpdir(), 'no-dev-trust-'));
-  let n = 0;
   const report = (file, m) => {
     if (!result.findings.some((f) => f.file === file && f.marker.id === m.id)) result.findings.push({ artefact, file, marker: m });
   };
-  const scanFile = (path, label, inner, depth) => {
+  const checkPath = (label, inner) => {
+    const pathBuf = Buffer.from(inner, 'utf8');
+    for (const m of prepared) if (m.needles.some((x) => pathBuf.includes(x))) report(label, m);
+  };
+  const scanFile = (buf, label, inner, depth) => {
     result.files += 1;
     if (CODE.some((re) => re.test(inner))) result.code.push(label);
     if (/(^|\/)kernel_blob\.bin$/.test(inner)) {
       report(label, { id: 'debug-kernel', text: 'kernel_blob.bin', what: 'debug Flutter kernel: not a release build' });
     }
-    const pathBuf = Buffer.from(inner, 'utf8');
-    for (const m of prepared) if (m.needles.some((x) => pathBuf.includes(x))) report(label, m);
-    if (depth < MAX_DEPTH && isZip(path)) {
-      const dest = join(work, String(n++));
-      const r = spawnSync('unzip', ['-qq', '-o', path, '-d', dest], { encoding: 'utf8' });
-      // unzip exits 1 on warnings (for example an APK's zip alignment) and still extracts.
-      if (r.error || r.status > 1) throw new Error(`cannot open ${label} as a zip: ${r.error?.message ?? r.stderr}`);
-      walk(dest, dest, `${label}!`, depth + 1);
+    checkPath(label, inner);
+    if (isZip(buf)) {
+      if (depth >= MAX_DEPTH) throw new Error(`${label} is packed more than ${MAX_DEPTH} times; not scanned`);
+      let entries;
+      try {
+        entries = readZipBytes(buf, { strict: true });
+      } catch (e) {
+        throw new Error(`cannot open ${label} as a zip: ${e.message}`);
+      }
+      if (entries.size === 0) throw new Error(`${label} is an empty zip`);
+      for (const [name, read] of entries) {
+        if (name.endsWith('/')) {
+          checkPath(`${label}!${name}`, name); // an entry that is a folder: its name still counts
+          continue;
+        }
+        let bytes;
+        try {
+          bytes = read();
+        } catch (e) {
+          throw new Error(`${label}!${name} cannot be read: ${e.message}`);
+        }
+        scanFile(bytes, `${label}!${name}`, name, depth + 1);
+      }
       return;
     }
-    const buf = readFileSync(path);
     for (const m of prepared) {
       if (!m.applies(inner)) continue;
       if (m.needles.some((x) => buf.includes(x))) report(label, m);
     }
   };
-  const walk = (dir, base, prefix, depth) => {
+  const walk = (dir, base) => {
     for (const name of readdirSync(dir).sort()) {
       const path = join(dir, name);
       const st = lstatSync(path);
       if (st.isSymbolicLink()) continue;
       const inner = relative(base, path).split('\\').join('/');
-      if (st.isDirectory()) walk(path, base, prefix, depth);
-      else if (st.isFile()) scanFile(path, `${prefix}${inner}`, inner, depth);
+      if (st.isDirectory()) walk(path, base);
+      else if (st.isFile()) scanFile(readFileSync(path), inner, inner, 0);
     }
   };
-  try {
-    if (!existsSync(artefact)) throw new Error(`no such artefact: ${artefact}`);
-    const st = lstatSync(artefact);
-    if (st.isDirectory()) walk(artefact, artefact, '', 0);
-    else scanFile(artefact, basename(artefact), basename(artefact), 0);
-  } finally {
-    rmSync(work, { recursive: true, force: true });
-  }
+  if (!existsSync(artefact)) throw new Error(`no such artefact: ${artefact}`);
+  const st = lstatSync(artefact);
+  if (st.isDirectory()) walk(artefact, artefact);
+  else scanFile(readFileSync(artefact), basename(artefact), basename(artefact), 0);
   return result;
 }
 
