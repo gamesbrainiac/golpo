@@ -138,16 +138,23 @@ run-android-%:
 android-smoke: ## Run the opt-in "Building the APK" scenario (a real Gradle build, minutes)
 	GOLPO_ANDROID_SCENARIOS=1 npm --prefix tools test -- --name "Building the APK"
 
-# Device journeys in a separate test copy of the app (bootstrap-foundation 7.21; docs/device-tests.md). Never on CI.
-.PHONY: e2e-android e2e-android-clean test-tools-e2e
+# Device journeys in a separate test copy of the app (bootstrap-foundation 7.21, add-plugin-runtime 7.2;
+# docs/device-tests.md). One list of journeys for both commands (tools/e2e-android/journeys.mjs). Never on CI.
+.PHONY: e2e-android e2e-android-clean e2e-ios e2e-ios-clean test-tools-e2e
 e2e-android: ## Run the device journeys on the attached Android device in a separate test copy ("Golpo test"), then remove it; DEVICE=<serial> ONLY=a,b KEEP=1 MODE=profile
 	@DEVICE="$(DEVICE)" ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" node tools/e2e-android/run.mjs
 
 e2e-android-clean: ## Remove a test copy ("Golpo test") an interrupted make e2e-android left on the device
 	@DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean
 
-test-tools-e2e: ## Test make e2e-android against a fake adb (no device, no build)
-	node --test tools/e2e-android/test/run.test.mjs
+e2e-ios: ## Run the device journeys on an iOS simulator this command makes and deletes (Mac with Xcode); ONLY=a,b KEEP=1
+	@ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" node tools/e2e-ios/run.mjs
+
+e2e-ios-clean: ## Delete a simulator an interrupted make e2e-ios (or KEEP=1) left behind, and no other
+	@node tools/e2e-ios/run.mjs --clean
+
+test-tools-e2e: ## Test make e2e-android and make e2e-ios against a fake adb and a fake xcrun (no device, no build)
+	node --test tools/e2e-android/test/run.test.mjs tools/e2e-ios/test/run.test.mjs
 
 # Fuzz tests (add-plugin-runtime 1.10; docs/ci.md, "Fuzz tests"): every Dart test tagged `fuzz`, each under a time budget with
 # fresh seeds. Developer machine only, before a release and after a change to a parser or the sandbox shim; not in make check.

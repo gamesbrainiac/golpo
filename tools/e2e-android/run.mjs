@@ -12,20 +12,19 @@
 // keeps its own window lit (app/android/app/src/e2e). Exit status: 0 every journey passed and the listener's
 // Golpo is unchanged, 1 something failed, 2 refused, 130 interrupted.
 //
-// For the tests: E2E_BUILD (a program in place of build.sh), E2E_APK, E2E_OUT, E2E_POLL_MS, E2E_LIMIT_MS.
+// The part it shares with `make e2e-ios` is runner.mjs. For the tests: E2E_BUILD (a program in place of build.sh),
+// E2E_APK, E2E_OUT, E2E_POLL_MS, E2E_LIMIT_MS.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { Device, E2eError, Interrupted, LISTENER_IDS, requireTestApk, run, TEST_ID } from './adb.mjs';
+import { Device, LISTENER_IDS, requireTestApk, TEST_ID } from './adb.mjs';
 import { repoRoot } from './fixtures.mjs';
-import { JOURNEYS } from './journeys.mjs';
+import { chooseJourneys, command, conclude, E2eError, Interrupted, POLL_MS, refuseOnCi, run, runJourneys, say } from './runner.mjs';
 
 const env = process.env;
-const say = (line) => console.log(line);
 const MODE = env.MODE || 'debug';
 const BUILT_APK = env.E2E_APK ?? join(repoRoot, `app/build/app/outputs/flutter-apk/app-e2e-${MODE}.apk`);
 const OUT = env.E2E_OUT ?? join(repoRoot, 'build/e2e-android');
-const POLL_MS = Number(env.E2E_POLL_MS ?? 2000);
 
 function tools() {
   const sdk = [env.ANDROID_HOME, env.ANDROID_SDK_ROOT, join(homedir(), 'Library/Android/sdk'), join(homedir(), 'Android/Sdk')].find((d) => d && existsSync(d));
@@ -39,67 +38,6 @@ function tools() {
     .find((p) => existsSync(p));
   if (!aapt2) throw new E2eError('refused: aapt2 not found in the Android SDK (build-tools), so the APK cannot be checked', 2);
   return { adb, aapt2 };
-}
-
-function chosenJourneys() {
-  if (MODE !== 'debug' && MODE !== 'profile') throw new E2eError(`refused: MODE is debug or profile, not ${MODE}`, 2);
-  const only = (env.ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  const unknown = only.filter((n) => !JOURNEYS.some((j) => j.name === n));
-  if (unknown.length > 0) throw new E2eError(`refused: no journey named ${unknown.join(', ')}; there are ${JOURNEYS.map((j) => j.name).join(', ')}`, 2);
-  const chosen = only.length > 0 ? JOURNEYS.filter((j) => only.includes(j.name)) : JOURNEYS;
-  if (MODE === 'debug') return chosen;
-  const debugOnly = chosen.filter((j) => !j.profile).map((j) => j.name);
-  if (only.length > 0 && debugOnly.length > 0) throw new E2eError(`refused: ${debugOnly.join(', ')} not made for MODE=profile`, 2);
-  return chosen.filter((j) => j.profile);
-}
-
-const sleep = (ms, signal) =>
-  new Promise((resolve, reject) => {
-    if (signal.aborted) return reject(new Interrupted());
-    const stop = () => (clearTimeout(timer), reject(new Interrupted()));
-    const timer = setTimeout(() => (signal.removeEventListener('abort', stop), resolve()), ms);
-    signal.addEventListener('abort', stop, { once: true });
-  });
-
-/** Runs one journey; answers { passed, why }. */
-async function runJourney(device, { name, minutes }) {
-  const started = Date.now();
-  const limit = Number(env.E2E_LIMIT_MS ?? minutes * 60_000);
-  await device.stop();
-  await device.start(name);
-  let pid = null;
-  let gone = 0;
-  let result = null;
-  let why = '';
-  while (result === null) {
-    const text = await device.read(`${name}.json`);
-    try {
-      result = text && JSON.parse(text.toString('utf8'));
-    } catch {
-      result = null;
-    }
-    if (result) break;
-    const now = await device.pid();
-    pid = now ?? pid;
-    gone = now ? 0 : gone + 1;
-    if (gone >= 3) why = 'the test copy stopped by itself (see its device log)';
-    if (Date.now() - started > limit) why = `no result after ${Math.round(limit / 60_000)} minutes`;
-    if (why) break;
-    await sleep(POLL_MS, device.signal);
-  }
-  pid ??= await device.pid();
-  const save = async (file) => {
-    const bytes = await device.read(file);
-    if (bytes) writeFileSync(join(OUT, file), bytes);
-  };
-  await save(`${name}.log`);
-  for (const picture of result?.pictures ?? []) {
-    if (typeof picture === 'string' && picture.startsWith(`${name}-`) && /^[a-z0-9-]+\.png$/.test(picture)) await save(picture);
-  }
-  if (pid) writeFileSync(join(OUT, `${name}.device.log`), await device.log(pid));
-  await device.stop();
-  const passed = result?.passed === true;
-  return { passed, why: passed ? '' : why || String(result?.summary ?? 'failed') };
 }
 
 async function versions(device, options) {
@@ -122,8 +60,9 @@ async function clean(device) {
 }
 
 async function main(signal) {
-  if (env.CI && env.CI !== 'false' && env.CI !== '0') throw new E2eError('refused: the device journeys never run on a CI service', 2);
-  const journeys = chosenJourneys();
+  refuseOnCi();
+  if (MODE !== 'debug' && MODE !== 'profile') throw new E2eError(`refused: MODE is debug or profile, not ${MODE}`, 2);
+  const chosen = chooseJourneys('android', MODE);
   const { adb, aapt2 } = tools();
   const device = new Device({ adb, aapt2, signal });
   await device.choose(env.DEVICE);
@@ -154,19 +93,7 @@ async function main(signal) {
     touched = true;
     await device.install(apk);
     if ((await device.sdk()) >= 33) await device.allowNotifications();
-    for (const journey of journeys) {
-      const started = Date.now();
-      let outcome;
-      try {
-        outcome = await runJourney(device, journey);
-      } catch (e) {
-        if (e instanceof Interrupted || !(e instanceof E2eError)) throw e;
-        outcome = { passed: false, why: e.message };
-      }
-      const seconds = Math.round((Date.now() - started) / 1000);
-      if (!outcome.passed) failed++;
-      say(outcome.passed ? `PASS ${journey.name} (${seconds} s)` : `FAIL ${journey.name} (${seconds} s): ${device.redact(outcome.why).replace(/\s*\n\s*/g, ' ')}`);
-    }
+    failed = await runJourneys(device, chosen, 'android', OUT);
   } catch (e) {
     failure = e;
   }
@@ -197,24 +124,7 @@ async function main(signal) {
   } catch (e) {
     problems.push(`could not confirm that the listener's Golpo is unchanged (${e.message}); reconnect the device and look`);
   }
-  for (const p of problems) console.error(`FAIL: ${p}`);
-  say(`logs and pictures: ${env.E2E_OUT ? OUT : 'build/e2e-android/'}`);
-  if (failure) throw failure;
-  if (failed > 0) throw new E2eError(`${failed} of ${journeys.length} journeys failed`);
-  if (problems.length > 0) process.exitCode = 1;
-  else say(`all ${journeys.length} journeys passed`);
+  conclude({ chosen, failed, failure, problems, logs: env.E2E_OUT ? OUT : 'build/e2e-android/' });
 }
 
-const controller = new AbortController();
-for (const name of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
-  process.on(name, () => {
-    if (!controller.signal.aborted) console.error('interrupted: cleaning up, please wait');
-    controller.abort();
-  });
-}
-try {
-  await main(controller.signal);
-} catch (e) {
-  console.error(e instanceof E2eError ? `e2e-android: ${e.message}` : e);
-  process.exitCode = e instanceof E2eError ? e.code : 1;
-}
+await command('e2e-android', main);

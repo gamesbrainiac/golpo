@@ -110,9 +110,15 @@ Gradle has a third product flavour, `e2e`: the separate copy of the app that `ma
 device journeys and removes afterwards ([device-tests.md](device-tests.md)). Its id is `me.nafiulis.golpo.e2e` and its
 label "Golpo test". It exists only in a debug or profile build that passes `GOLPO_E2E=true`, which only
 `tools/e2e-android/build.sh` does: every other build has no `e2e` variant at all, and a build with the define has no
-`store` or `open` one. It is compiled with the store edition's defines. `tools/lib/flavour.sh` does not know it, so no
+`store` or `open` one. It is compiled as the open edition, because one journey installs a plugin from a file and the
+store edition has no code for that, but without a releases repository, so it makes no update check.
+`tools/lib/flavour.sh` does not know it, so no
 `build-*`, `install-*` or `run-*` target accepts the name, and the edition checks and the parity run cover `store` and
 `open` as before.
+
+On iOS the Xcode project knows nothing of the test copy. `tools/e2e-ios/build.sh`, for `make e2e-ios`, builds the `open`
+scheme with `GOLPO_BUNDLE_ID_SUFFIX` and `GOLPO_DISPLAY_NAME` set from outside, which gives the same id and label, and
+moves the result to `build/e2e-ios/`, so no `build-ios-*` target finds it in the shared output folder.
 
 ### iOS
 

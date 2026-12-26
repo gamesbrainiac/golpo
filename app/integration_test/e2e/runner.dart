@@ -2,7 +2,7 @@
 // the test command reads (docs/device-tests.md). There is no `flutter test`,
 // `flutter drive` or VM service connection on the other side: those choose
 // the device, install and uninstall by themselves, which is what
-// `make e2e-android` exists to avoid.
+// `make e2e-android` and `make e2e-ios` exist to avoid.
 //
 // Files in the output folder:
 //   <journey>.log            everything the tests printed
