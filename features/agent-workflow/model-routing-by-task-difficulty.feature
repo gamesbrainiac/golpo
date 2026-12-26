@@ -11,5 +11,5 @@ Feature: Model routing by task difficulty
   # so "fails make check on two attempts" does not match how agents are run today.
   @wip @FND-608 @owner-decision
   Scenario: Escalation after repeated failure
-    When a haiku task fails `make check` on two attempts
+    When a haiku task fails its final `make check` in two agent runs
     Then it is released and restarted on sonnet, with a log entry stating the escalation and reason

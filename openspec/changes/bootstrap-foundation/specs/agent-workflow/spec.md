@@ -63,15 +63,23 @@ Every task SHALL carry a model tier (haiku, sonnet or opus) and the orchestrator
 - **THEN** the agent runs on the haiku tier and is registered on the board with that model
 
 #### Scenario: Escalation after repeated failure
-- **WHEN** a haiku task fails `make check` on two attempts
+- **WHEN** a haiku task fails its final `make check` in two agent runs
 - **THEN** it is released and restarted on sonnet, with a log entry stating the escalation and reason
 
 ### Requirement: Agents work in isolation and through review
-Each agent SHALL work on its own branch or worktree, SHALL change only files within its task's scope, SHALL run `make check` before completing, and SHALL send the task to review rather than done when it touches guardrail files or security-critical code.
+Each agent SHALL work on its own branch or worktree, SHALL change only files within its task's scope, SHALL run exactly one final gate, `make check`, after merging main and before completing, with no baseline gate before its change, and SHALL send the task to review rather than done when it touches guardrail files or security-critical code. A change that touches only README.md and Markdown under `docs/` SHALL run `make check-docs` in place of `make check`.
 
 #### Scenario: Gates fail
-- **WHEN** `make check` fails at the end of a task
+- **WHEN** the final `make check` fails in a file the agent touched
 - **THEN** the agent does not complete the task and logs the failing gate
+
+#### Scenario: Failure outside the touched files
+- **WHEN** the final `make check` fails in a test in a file the agent did not touch
+- **THEN** the agent reruns that test file alone and, when it passes, counts the gate as green and reports both results
+
+#### Scenario: Documentation-only change
+- **WHEN** a change touches only README.md and Markdown under `docs/`
+- **THEN** the agent runs `make check-docs` in place of `make check`
 
 #### Scenario: Security-critical task
 - **WHEN** an agent finishes a task tagged security

@@ -7,7 +7,7 @@ Gives people, agents and CI one reproducible toolchain and one command surface, 
 ## ADDED Requirements
 
 ### Requirement: Single command surface
-The repository SHALL expose every routine developer action through named `make` targets: `setup`, `format`, `analyze`, `test`, `bdd`, `check`, `build-android`, `build-ios`, `run`, and `container-*` equivalents. `make help` SHALL list each target with a one-line description.
+The repository SHALL expose every routine developer action through named `make` targets: `setup`, `format`, `analyze`, `test`, `bdd`, `check`, `build-android-store`, `build-android-open`, `build-ios-store`, `build-ios-open`, `run`, and `container-*` equivalents. `make help` SHALL list each target with a one-line description.
 
 #### Scenario: Listing targets
 - **WHEN** a contributor runs `make help` in a fresh clone
