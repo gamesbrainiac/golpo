@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -34,7 +34,7 @@ How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
   `fetching`, `finalising`); never a message, a link, an id, a time estimate or a key. Cancel removes the entry and
   leaves the provider's copy in the listener's account. No notification names or counts a preparing download. The app
   polls only while it runs; when it is closed the provider keeps preparing and the app asks again when it opens.
-- **"Almost ready" (0.2.6).** Once a transfer has shown a fetch figure above 0 (Premiumize's message names peers; TorBox's
+- **"Almost ready" (0.2.6; after any earlier figure since 0.2.7).** Once a transfer has shown a fetch figure above 0 (Premiumize's message names peers; TorBox's
   state is `downloading`), or the provider says it is copying the files (Premiumize "File n of m uploaded", TorBox
   `uploading`), every later answer without a fetch figure carries the stage `finalising`, so the row reads "Sent to
   {provider}. Almost ready." and not "Waiting for it to prepare the files". Any one figure is enough: the app asks only

@@ -23,3 +23,15 @@ enum LiveActivityAvailability {
       atPath: plugIns.appendingPathComponent("GolpoDownloadsActivity.appex").path)
   }
 }
+
+extension LiveActivityAvailability {
+  /// The word the `golpo/live_activity` channel answers `availability` with.
+  /// A missing extension is "unsupported": the app can do nothing about it.
+  var wire: String {
+    switch self {
+    case .available: return "available"
+    case .disabled: return "disabled"
+    case .extensionMissing: return "unsupported"
+    }
+  }
+}

@@ -32,6 +32,7 @@ import 'package:golpo/features/downloads/download_outcome_notifications_provider
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_options.dart';
+import 'package:golpo/features/downloads/live_activity_providers.dart';
 import 'package:golpo/features/downloads/manager_downloads_controller.dart';
 import 'package:golpo/features/downloads/network_settings_providers.dart';
 import 'package:golpo/features/downloads/pending_downloads_providers.dart';
@@ -788,6 +789,7 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
   ProviderSubscription<AsyncValue<DownloadsComposition>>? _sub;
   ProviderSubscription<AsyncValue<PendingDownloads>>? _pending;
   ProviderSubscription<Object?>? _progressNotification;
+  ProviderSubscription<Object?>? _liveActivity;
   ProviderSubscription<Object?>? _outcomeNotifications;
 
   @override
@@ -805,6 +807,8 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
       androidProgressNotificationProvider,
       (_, _) {},
     );
+    // The iOS Live Activity (task 3.32; iOS only).
+    _liveActivity = ref.listenManual(liveActivityProvider, (_, _) {});
     // The finished and attention notifications (task 3.29).
     _outcomeNotifications = ref.listenManual(
       downloadOutcomeNotificationsProvider,
@@ -817,6 +821,7 @@ class _DownloadsStarterState extends ConsumerState<DownloadsStarter> {
     _sub?.close();
     _pending?.close();
     _progressNotification?.close();
+    _liveActivity?.close();
     _outcomeNotifications?.close();
     super.dispose();
   }

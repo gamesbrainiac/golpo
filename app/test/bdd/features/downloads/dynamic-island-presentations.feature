@@ -3,7 +3,6 @@
 Feature: Dynamic Island presentations
   The Live Activity is rebuilt when the app returns after the system stopped it.
 
-  @wip
   Scenario: Update budget exhausted or time limit reached
     Given the system stopped updating or ended the activity
     When the app is opened again

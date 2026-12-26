@@ -162,6 +162,55 @@ try FileManager.default.createDirectory(
 expect(A.extensionPresent(in: plugIns), true, "extension in PlugIns")
 try FileManager.default.removeItem(at: plugIns)
 
+// MARK: The channel messages (`golpo/live_activity`)
+
+typealias C = LiveActivityCall
+let sent: [String: Any] = [
+  "title": "Dracula", "phase": "downloading", "bytesDone": 210 * mb, "totalBytes": 500 * mb,
+  "secondsLeft": 720, "queued": 2,
+]
+expect(C.parse(method: "availability", arguments: nil), C.availability, "availability")
+expect(C.parse(method: "start", arguments: sent), C.start(downloading.state), "start")
+expect(C.parse(method: "update", arguments: sent), C.update(downloading.state), "update")
+expect(C.parse(method: "start", arguments: nil), nil, "start without a state")
+expect(C.parse(method: "update", arguments: ["title": "Dracula"]), nil, "update without a phase")
+expect(
+  C.parse(method: "update", arguments: ["title": "Dracula", "phase": "preparing"]), nil,
+  "no activity for a preparing download")
+expect(C.parse(method: "show", arguments: sent), nil, "unknown method")
+expect(C.parse(method: "end", arguments: nil), C.end(nil), "end at once")
+expect(C.parse(method: "end", arguments: ["state": nil as Any?]), C.end(nil), "end, state null")
+let finished: [String: Any] = ["title": "Dracula", "phase": "finished", "bytesDone": 5, "totalBytes": 5]
+expect(
+  C.parse(method: "end", arguments: ["state": finished]),
+  C.end(DownloadActivityState(title: "Dracula", phase: .finished, bytesDone: 5, totalBytes: 5)),
+  "end after showing the last title")
+expect(
+  C.parse(method: "end", arguments: ["state": ["title": "x", "phase": "bogus"]]), C.end(nil),
+  "end with an unreadable state still ends")
+// Nothing but the state's own fields is read: an address, a provider key, a token or a path in
+// the map (or in the title's words) never reaches the lock screen.
+var leaky = sent
+leaky["url"] = "https://cdn.example/secret.mp3?token=abc"
+leaky["providerKey"] = "premiumize-key-123"
+leaky["path"] = "/var/mobile/Containers/part"
+leaky["title"] = "Dracula https://cdn.example/x.mp3?sig=abc"
+if case .start(let state)? = C.parse(method: "start", arguments: leaky) {
+  let shown = String(data: try JSONEncoder().encode(state), encoding: .utf8)!
+  for bad in ["cdn.example", "token", "premiumize", "/var/mobile", "sig="] {
+    expect(shown.contains(bad), false, "'\(bad)' does not reach the activity")
+  }
+  expect(state.title, "Dracula", "the link is dropped from the title")
+} else {
+  failures.append("a map with extra keys is still read")
+}
+expect(LiveActivityUpdateResult.updated.wire, "updated", "wire updated")
+expect(LiveActivityUpdateResult.gone.wire, "gone", "wire gone")
+expect(LiveActivityUpdateResult.dismissed.wire, "dismissed", "wire dismissed")
+expect(A.available.wire, "available", "wire available")
+expect(A.disabled.wire, "disabled", "wire disabled")
+expect(A.extensionMissing.wire, "unsupported", "no extension counts as unsupported")
+
 if failures.isEmpty {
   print("live activity: PASS (\(checks) checks)")
 } else {

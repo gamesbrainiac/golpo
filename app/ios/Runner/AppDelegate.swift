@@ -52,6 +52,9 @@ import WebKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoDownloads") {
       DownloadsChannel.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoLiveActivity") {
+      LiveActivityChannel.register(messenger: registrar.messenger())
+    }
   }
 }
 

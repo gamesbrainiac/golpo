@@ -249,6 +249,7 @@ class DownloadsScenario {
     String pluginId = 'librivox',
     String? itemId,
     bool firstFileComplete = false,
+    int filesDone = 0,
     String? targetBookId,
     String? metadataJson,
     int? totalBytes,
@@ -286,6 +287,7 @@ class DownloadsScenario {
       pluginMessage: message,
       shortfall: shortfall,
       firstFileComplete: firstFileComplete,
+      filesDone: filesDone,
     );
   }
 
@@ -311,21 +313,24 @@ class DownloadsScenario {
       sampledAt: clock.now(),
       sourceName: base.sourceName,
       firstFileComplete: base.firstFileComplete,
+      filesDone: base.filesDone,
     );
   }
 
   /// [base] read again at the clock's time with [bytesDone].
-  DownloadItem moved(DownloadItem base, int bytesDone) => DownloadItem(
-    entry: base.entry,
-    bytesDone: bytesDone,
-    totalBytes: base.totalBytes,
-    sampledAt: clock.now(),
-    sourceName: base.sourceName,
-    errorCode: base.errorCode,
-    pluginMessage: base.pluginMessage,
-    shortfall: base.shortfall,
-    firstFileComplete: base.firstFileComplete,
-  );
+  DownloadItem moved(DownloadItem base, int bytesDone, {int? filesDone}) =>
+      DownloadItem(
+        entry: base.entry,
+        bytesDone: bytesDone,
+        totalBytes: base.totalBytes,
+        sampledAt: clock.now(),
+        sourceName: base.sourceName,
+        errorCode: base.errorCode,
+        pluginMessage: base.pluginMessage,
+        shortfall: base.shortfall,
+        firstFileComplete: base.firstFileComplete,
+        filesDone: filesDone ?? base.filesDone,
+      );
 
   /// Streams [base] for [seconds] one second at a time at [bytesPerSecond],
   /// ending at [base]'s own byte count, pumping a frame after each second.

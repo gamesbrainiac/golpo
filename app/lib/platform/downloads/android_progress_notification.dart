@@ -30,6 +30,7 @@ import 'package:golpo/features/downloads/download_rate_tracker.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/features/downloads/downloads_policy.dart';
 import 'package:golpo/features/downloads/downloads_text.dart';
+import 'package:golpo/platform/downloads/download_progress_surface.dart';
 import 'package:golpo/platform/downloads/native_transfer_engine.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -326,7 +327,8 @@ final class ChannelQueueNotificationPlatform
 
 /// Keeps the notification in step with the queue and runs its buttons. See
 /// the library comment. [start] once; [dispose] when the app scope goes.
-final class AndroidProgressNotificationBridge {
+final class AndroidProgressNotificationBridge
+    implements DownloadProgressSurface {
   /// [progressOn] reads the "Download progress" switch; [confirmCancel]
   /// shows the Downloads tab and asks "Cancel <title>?" (true: confirmed).
   AndroidProgressNotificationBridge({
@@ -364,6 +366,7 @@ final class AndroidProgressNotificationBridge {
 
   /// Starts listening to the queue and to the buttons, then runs the buttons
   /// tapped while no app listened (once the queue is known).
+  @override
   void start() {
     _subscriptions
       ..add(controller.items.listen(_onItems))
@@ -387,6 +390,7 @@ final class AndroidProgressNotificationBridge {
   }
 
   /// The app is in the foreground again.
+  @override
   Future<void> foregrounded() async {
     _limited = false;
     await platform.foregrounded();
@@ -535,7 +539,12 @@ final class AndroidProgressNotificationBridge {
   @visibleForTesting
   Future<void> get settled => _queue;
 
+  /// The notification is the transfers' own: nothing changes in the background.
+  @override
+  void backgrounded() {}
+
   /// Stops listening; the notification stays with the transfers it shows.
+  @override
   Future<void> dispose() async {
     _disposed = true;
     _timer?.cancel();
