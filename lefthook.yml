@@ -1,0 +1,15 @@
+# Git hooks (bootstrap-foundation 5.2, FND-502). Installed by `make setup` (tools/hooks/install.sh).
+#
+# Owner decision of 2026-12-26: the ONLY check that runs on a commit is the secret scan. No formatting,
+# analysis or commit-message hook: those run in `make check`, on GitHub, and in the push report. Do not
+# add a command here without the owner's word; a slow hook is skipped with --no-verify and then protects
+# nothing. There is no pre-push hook either: the full gate runs before a push by hand (docs/quality-gates.md).
+#
+# Output is silent when the scan passes; a refused commit shows the scan's own message.
+output:
+  - failure
+
+pre-commit:
+  commands:
+    secret-scan:
+      run: bash tools/hooks/secret-scan.sh

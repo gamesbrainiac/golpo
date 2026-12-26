@@ -396,6 +396,15 @@ else
   status=1
 fi
 
+# Pre-commit hook (FND-502, FND-503): install.sh and the secret scan in throwaway repositories, git isolated
+# from the machine's configuration, with the real lefthook and gitleaks. Never touches this repository's hooks.
+if bash "$REPO_ROOT/tools/hooks/test/hooks_test.sh"; then
+  echo "pre-commit hook: PASS"
+else
+  echo "pre-commit hook: FAIL"
+  status=1
+fi
+
 # make build-ios-<flavour> (FND-308, OPN-103): fake flutter, uname and Xcode tools on PATH, no Xcode needed.
 if bash "$REPO_ROOT/tools/ios/test/build_ios_test.sh"; then
   echo "ios build script: PASS"

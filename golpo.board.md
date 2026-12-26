@@ -710,6 +710,7 @@ agents:
   dbr-708: { model: sonnet, role: builder }
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
+  opn-203: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
 ---
 
@@ -1555,36 +1556,46 @@ Log:
 - 2026-12-26T00:18:08Z fnd-501: done
 
 ### FND-502 Add `lefthook.yml` pre-commit with format check and analyze of changed packages, installed by `make setup`
-status: doing
+status: done
 agent: fnd-502
-lease: 2026-12-26T07:31:20Z
 depends: FND-501
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, local quality gates
-updated: 2026-12-26T06:46:20Z
+updated: 2026-12-26T07:15:19Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.2. Model tier: haiku.
 
 Acceptance:
-- [ ] "Unformatted file" scenario passes in a fixture repo
-- [ ] `make check` passes
+- [x] "Unformatted file" scenario passes in a fixture repo
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T06:46:20Z fnd-502: claimed
+- 2026-12-26T06:57:47Z fnd-502: heartbeat
+- 2026-12-26T07:15:09Z fnd-502: claimed
+- 2026-12-26T07:15:19Z fnd-502: checked acceptance item 1
+- 2026-12-26T07:15:19Z fnd-502: checked acceptance item 2
+- 2026-12-26T07:15:19Z fnd-502: done
 
 ### FND-503 Add gitleaks configuration and the pre-commit secret scan with redacted output
-status: backlog
+status: done
 depends: FND-502
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-26T07:15:20Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Secret in staged content" scenario passes and the secret value is absent from output
-- [ ] `make check` passes
+- [x] "Secret in staged content" scenario passes and the secret value is absent from output
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T07:15:20Z fnd-502: checked acceptance item 1
+- 2026-12-26T07:15:20Z fnd-502: checked acceptance item 2
+- 2026-12-26T07:15:20Z fnd-502: done
 
 ### FND-504 Add Conventional Commits validation on commit-msg
 status: backlog
@@ -1981,12 +1992,12 @@ Log:
 ### FND-707 Add `make push-report`: changed guardrail files, removed tests and commit subjects since `origin/main`, shown to the owner with the push, does not hold it up
 status: doing
 agent: fnd-707
-lease: 2026-12-26T07:37:28Z
+lease: 2026-12-26T08:02:48Z
 depends: FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T06:52:28Z
+updated: 2026-12-26T07:17:48Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
 
@@ -1996,6 +2007,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T06:52:28Z fnd-707: claimed
+- 2026-12-26T06:57:50Z fnd-707: heartbeat
+- 2026-12-26T07:17:48Z fnd-707: heartbeat
 
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: backlog
@@ -5602,23 +5615,27 @@ Log:
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
 status: doing
 agent: plg-110
-lease: 2026-12-26T07:29:03Z
+lease: 2026-12-26T08:18:39Z
 depends: PLG-109
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
-updated: 2026-12-26T06:44:03Z
+updated: 2026-12-26T07:33:39Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd packages/golpo_plugin_host && dart test test/fuzz/package_fuzz_test.dart --tags fuzz runs 10,000 cases cleanly
+- [x] cd packages/golpo_plugin_host && dart test test/fuzz/package_fuzz_test.dart --tags fuzz runs 10,000 cases cleanly
 - [ ] `make check` passes
 
 Log:
 - 2026-12-26T06:22:46Z plg-110: claimed
 - 2026-12-26T06:43:53Z plg-110: heartbeat
 - 2026-12-26T06:44:03Z plg-110: heartbeat
+- 2026-12-26T06:57:48Z plg-110: heartbeat
+- 2026-12-26T07:17:46Z plg-110: heartbeat
+- 2026-12-26T07:30:14Z plg-110: checked acceptance item 1
+- 2026-12-26T07:33:39Z plg-110: heartbeat
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
 status: done
@@ -6182,12 +6199,12 @@ Log:
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
 status: doing
 agent: plg-214
-lease: 2026-12-26T07:29:00Z
+lease: 2026-12-26T08:02:47Z
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-26T06:44:00Z
+updated: 2026-12-26T07:17:47Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
@@ -6198,6 +6215,9 @@ Acceptance:
 Log:
 - 2026-12-26T06:26:57Z plg-214: claimed
 - 2026-12-26T06:44:00Z plg-214: heartbeat
+- 2026-12-26T06:57:48Z plg-214: heartbeat
+- 2026-12-26T07:10:33Z plg-214: heartbeat
+- 2026-12-26T07:17:47Z plg-214: heartbeat
 
 ### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
@@ -10086,12 +10106,12 @@ Acceptance:
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
 status: doing
 agent: srd-332
-lease: 2026-12-26T07:31:19Z
+lease: 2026-12-26T08:02:47Z
 depends: SRD-326, SRD-328
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-26T06:46:19Z
+updated: 2026-12-26T07:17:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.32. Model tier: sonnet.
 
@@ -10101,6 +10121,9 @@ Acceptance:
 
 Log:
 - 2026-12-26T06:46:19Z srd-332: claimed
+- 2026-12-26T06:57:49Z srd-332: heartbeat
+- 2026-12-26T06:59:10Z srd-332: heartbeat
+- 2026-12-26T07:17:47Z srd-332: heartbeat
 
 ### SRD-333 Add the Settings controls for "Download over Wi-Fi only", the per-plugin network override and the "Download now on cellular" row action
 status: done
@@ -15386,17 +15409,26 @@ Log:
 - 2026-12-25T03:52:00Z opn-202: done
 
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
-status: backlog
+status: doing
+agent: opn-203
+lease: 2026-12-26T08:19:00Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T07:34:00Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] the target produces four APKs whose `aapt dump badging` shows one application id and one version code
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T07:15:21Z opn-203: claimed
+- 2026-12-26T07:17:48Z opn-203: heartbeat
+- 2026-12-26T07:27:33Z opn-203: heartbeat
+- 2026-12-26T07:34:00Z opn-203: heartbeat
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
@@ -18190,13 +18222,16 @@ Log:
 ### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
 status: doing
 agent: lib-322
-lease: 2026-12-26T07:03:44Z
+lease: 2026-12-26T08:02:46Z
 group: add-library
-updated: 2026-12-26T06:18:44Z
+updated: 2026-12-26T07:17:46Z
 
 Log:
 - 2026-12-26T05:21:28Z lead: added by lead
 - 2026-12-26T06:18:44Z lib-322: claimed
+- 2026-12-26T06:57:46Z lib-322: heartbeat
+- 2026-12-26T07:06:03Z lib-322: heartbeat
+- 2026-12-26T07:17:46Z lib-322: heartbeat
 
 ### DBR-708 "Almost ready" also when no check saw 99%
 status: done
