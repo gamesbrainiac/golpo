@@ -61,7 +61,7 @@ Value: 512 KiB (524288 bytes). JavaScript stack of one plugin runtime.
 
 #### `maxHostCallsInFlight`
 
-Value: 64. Most host requests one call may have outstanding: sent and not yet answered. Beyond it the promise is rejected with reason `host-call-limit`.
+Value: 64. Most host requests one call may have outstanding: sent and not yet answered. Beyond it the promise is rejected with reason `host-call-limit`. Await every host request: when the entry point returns, requests without an answer are cancelled, and some may never have started.
 
 #### `pluginMaxJobsPerRun`
 

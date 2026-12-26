@@ -6,8 +6,8 @@ takes you through `init`, `validate`, `build`, `test --conformance`, `keygen`, `
 Run the commands in order, in one terminal. Nothing needs the network: the sample store's answers come from `fixtures/`.
 
 The commands are written as `golpo-plugin`. In a project that has the SDK installed, write `npx golpo-plugin`. Before you have a
-project, run it from the package file, as the getting-started tutorial shows (`golpo-plugin docs`, or
-<https://nafiulis.me/golpo/>).
+project, run it with `npx --yes --package @golpoaudio/plugin-sdk golpo-plugin`, as the getting-started tutorial shows
+(`golpo-plugin docs`, or <https://nafiulis.me/golpo/>).
 
 ## 1. Check the SDK
 
