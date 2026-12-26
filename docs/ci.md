@@ -375,7 +375,7 @@ used stays near the budget, that resident memory does not grow past the heap lim
 fresh sandbox and a fresh runtime work. A native crash kills the process, so before every case its seed is in
 `build/fuzz/shim-current-seed.txt` and its source in `build/fuzz/shim-current-input.js`; `make fuzz` reads them when a
 test dies without a result line and prints the seed and the replay command (`FUZZ_SHIM_ABORT_AT=<seed>` makes the test
-abort on purpose, to see that report). The default run is 10,000 cases, seeds 1 to 10000, about two and a half minutes.
+abort on purpose, to see that report). The default run is 10,000 cases, seeds 1 to 10000, about two minutes.
 
 Fixed finding (PLG-215, task 1.25): the vendored engine crashed the process with a segmentation fault when the heap filled up
 inside the growth of one object's property table (`resize_properties` took the shape off the GC list and then raised the
