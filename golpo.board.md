@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  srd-330: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
 ---
 
@@ -10085,17 +10086,23 @@ Log:
 - 2026-12-25T12:06:14Z srd-329: done
 
 ### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
-status: backlog
+status: doing
+agent: srd-330
+lease: 2026-12-26T08:50:38Z
 depends: SRD-327, SRD-328, SRD-329
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
+updated: 2026-12-26T08:05:38Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.30. Model tier: haiku.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/notification_privacy_test.dart` passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T08:05:38Z srd-330: claimed
 
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
 status: backlog
@@ -15423,12 +15430,12 @@ Log:
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: doing
 agent: opn-203
-lease: 2026-12-26T08:42:47Z
+lease: 2026-12-26T08:48:39Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T07:57:47Z
+updated: 2026-12-26T08:03:39Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -15444,6 +15451,7 @@ Log:
 - 2026-12-26T07:38:44Z opn-203: heartbeat
 - 2026-12-26T07:55:33Z opn-203: heartbeat
 - 2026-12-26T07:57:47Z opn-203: heartbeat
+- 2026-12-26T08:03:39Z opn-203: heartbeat
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
