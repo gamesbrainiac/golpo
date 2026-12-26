@@ -1,0 +1,94 @@
+import Foundation
+
+/// What the download Live Activity shows now: one activity stands for the
+/// whole queue, so the title of the current download is part of the state
+/// (the next book replaces it) and every other waiting title is only
+/// counted. Compiled into the app (which sends it) and into the widget
+/// extension (which draws it); Foundation only, so `make test-ios-rules`
+/// runs it on the Mac.
+///
+/// The lock screen shows this to anyone: a title, counts, sizes and fixed
+/// words, nothing else. There is no field for a reason, a source or an
+/// address, and no phase for a download that is still being prepared.
+struct DownloadActivityState: Codable, Hashable {
+  enum Phase: String, Codable, CaseIterable {
+    case downloading, paused, needsAttention, finished
+  }
+
+  /// Longest title in Unicode scalars (`DownloadsPolicy.maxTextChars`). Keeps
+  /// the state far below ActivityKit's limit of 4 KB.
+  static let maxTitleLength = 200
+  static let fallbackTitle = "Audiobook"
+  static let maxBytes: Int64 = 1 << 50
+  static let maxSeconds = 7 * 24 * 3600
+  static let maxQueued = 9999
+
+  let title: String
+  let phase: Phase
+  let bytesDone: Int64
+  /// 0 when the size is not known: no bar and no percent then.
+  let totalBytes: Int64
+  /// The app's estimate, nil when it has none.
+  let secondsLeft: Int?
+  /// Titles waiting behind the current one.
+  let queued: Int
+
+  init(
+    title: String, phase: Phase, bytesDone: Int64 = 0, totalBytes: Int64 = 0,
+    secondsLeft: Int? = nil, queued: Int = 0
+  ) {
+    let total = min(max(totalBytes, 0), Self.maxBytes)
+    let done = min(max(bytesDone, 0), Self.maxBytes)
+    self.title = Self.safeTitle(title)
+    self.phase = phase
+    self.totalBytes = total
+    self.bytesDone = total > 0 ? min(done, total) : done
+    self.secondsLeft = secondsLeft.map { min(max($0, 0), Self.maxSeconds) }
+    self.queued = min(max(queued, 0), Self.maxQueued)
+  }
+
+  /// Reads the map Dart sends (task 3.32): `title`, `phase` (a `Phase` name),
+  /// `bytesDone`, `totalBytes`, `secondsLeft`, `queued`. Nil when the title or
+  /// the phase is missing or unknown; other keys are ignored.
+  init?(channel map: [String: Any]) {
+    guard let title = map["title"] as? String,
+      let phase = (map["phase"] as? String).flatMap(Phase.init(rawValue:))
+    else { return nil }
+    self.init(
+      title: title, phase: phase,
+      bytesDone: (map["bytesDone"] as? NSNumber)?.int64Value ?? 0,
+      totalBytes: (map["totalBytes"] as? NSNumber)?.int64Value ?? 0,
+      secondsLeft: (map["secondsLeft"] as? NSNumber)?.intValue,
+      queued: (map["queued"] as? NSNumber)?.intValue ?? 0)
+  }
+
+  /// 0 to 100, rounded down as in the Downloads tab; nil when the size is not
+  /// known.
+  var percent: Int? {
+    if phase == .finished { return 100 }
+    return totalBytes > 0 ? Int(bytesDone * 100 / totalBytes) : nil
+  }
+
+  // The rule of Android's `SafeNotificationText` (QueueNotification.kt): a
+  // word that is, or holds, a link or a `name=value` pair is dropped.
+  private static let linkLike =
+    #"(?i)\S*(?:[a-z][a-z0-9+.-]*://|www\.|[?&#]\S*=|\b(?:token|key|apikey|api_key|auth\w*|sig\w*|bearer)\s*[=:])\S*"#
+  // Bidi marks, overrides and isolates (`DownloadsText.plain`).
+  private static let bidi = "[\\u061C\\u200E\\u200F\\u202A-\\u202E\\u2066-\\u2069]"
+  private static let control = "[\\u0000-\\u001F\\u007F-\\u009F]"
+
+  static func safeTitle(_ text: String) -> String {
+    func replace(_ s: String, _ pattern: String, _ with: String) -> String {
+      s.replacingOccurrences(of: pattern, with: with, options: .regularExpression)
+    }
+    var out = replace(text, control, " ")
+    out = replace(out, bidi, "")
+    out = replace(out, linkLike, "")
+    out = replace(out, "\\s+", " ").trimmingCharacters(in: .whitespaces)
+    if out.isEmpty { return fallbackTitle }
+    let scalars = out.unicodeScalars
+    if scalars.count <= maxTitleLength { return out }
+    let head = String(String.UnicodeScalarView(scalars.prefix(maxTitleLength - 1)))
+    return head.trimmingCharacters(in: .whitespaces) + "…"
+  }
+}
