@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-122: { model: sonnet, role: builder }
   opn-212: { model: sonnet, role: builder }
   opn-306: { model: sonnet, role: builder }
   ply-722: { model: sonnet, role: builder }
@@ -15685,12 +15686,12 @@ Log:
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
 status: doing
 agent: opn-117
-lease: 2026-12-26T22:42:52Z
+lease: 2026-12-26T22:53:16Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T21:57:52Z
+updated: 2026-12-26T22:08:16Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.17. Model tier: sonnet.
 
@@ -15705,6 +15706,7 @@ Log:
 - 2026-12-26T21:37:54Z opn-117: heartbeat
 - 2026-12-26T21:38:25Z opn-117: heartbeat
 - 2026-12-26T21:57:52Z opn-117: heartbeat
+- 2026-12-26T22:08:16Z opn-117: heartbeat
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
 status: done
@@ -16026,12 +16028,12 @@ Log:
 ### OPN-212 Write `docs/installing-open.md` Android section: download, checksum and fingerprint verification, unknown sources and how to revoke it, side-by-side, third-party updater asset pattern
 status: doing
 agent: opn-212
-lease: 2026-12-26T22:43:07Z
+lease: 2026-12-26T22:51:43Z
 depends: OPN-206, OPN-207
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for android
-updated: 2026-12-26T21:58:07Z
+updated: 2026-12-26T22:06:43Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.12. Model tier: haiku.
 
@@ -16041,6 +16043,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T21:58:07Z opn-212: claimed
+- 2026-12-26T22:06:43Z opn-212: heartbeat
 
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
 status: done
@@ -16213,12 +16216,12 @@ Log:
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: doing
 agent: opn-306
-lease: 2026-12-26T22:42:54Z
+lease: 2026-12-26T22:52:51Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-26T21:57:54Z
+updated: 2026-12-26T22:07:51Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
@@ -16229,6 +16232,7 @@ Acceptance:
 Log:
 - 2026-12-26T21:53:55Z opn-306: claimed
 - 2026-12-26T21:57:54Z opn-306: heartbeat
+- 2026-12-26T22:07:51Z opn-306: heartbeat
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -19043,10 +19047,10 @@ Log:
 ### PLY-722 Take Cast on iOS out of the spec, design, scenarios, documents and app (task 7.22)
 status: doing
 agent: ply-722
-lease: 2026-12-26T22:42:49Z
+lease: 2026-12-26T22:54:08Z
 group: add-playback
 priority: high
-updated: 2026-12-26T21:57:49Z
+updated: 2026-12-26T22:09:08Z
 
 Log:
 - 2026-12-26T21:03:01Z lead: added by lead
@@ -19056,4 +19060,14 @@ Log:
 - 2026-12-26T21:37:53Z ply-722: heartbeat
 - 2026-12-26T21:48:51Z ply-722: heartbeat
 - 2026-12-26T21:57:49Z ply-722: heartbeat
+- 2026-12-26T22:09:08Z ply-722: heartbeat
+
+### OPN-122 Plan the store edition that installs any plugin and starts without plugins: OpenSpec change open-store-plugins (task 1.22)
+status: backlog
+group: add-open-distribution
+priority: high
+updated: 2026-12-26T22:16:35Z
+
+Log:
+- 2026-12-26T22:16:35Z lead: added by lead
 
