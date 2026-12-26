@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-128: { model: sonnet, role: builder }
   plg-702: { model: sonnet, role: builder }
   srd-402: { model: sonnet, role: builder }
   opn-121: { model: sonnet, role: builder }
@@ -18945,4 +18946,16 @@ Log:
 - 2026-12-26T20:01:18Z opn-121: claimed
 - 2026-12-26T20:07:38Z opn-121: heartbeat
 - 2026-12-26T20:17:46Z opn-121: heartbeat
+
+### PLG-128 Stop a plugin inside one long engine built-in: poll budget and cancel in the engine's long loops (task 1.28)
+status: doing
+agent: plg-128
+lease: 2026-12-26T21:21:30Z
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-26T20:36:30Z
+
+Log:
+- 2026-12-26T20:36:30Z lead: added by lead
+- 2026-12-26T20:36:30Z plg-128: claimed
 
