@@ -36,8 +36,6 @@ stub('a pull request touching `app/ios` breaks the iOS build', 'FND-704');
 stub('the iOS job fails', 'FND-704');
 stub('a pull request changes only documentation', 'FND-704');
 stub('the iOS job is skipped', 'FND-704');
-stub('a pull request adds a dependency with a licence not on the approved list', 'FND-507');
-stub('the pipeline fails and names the package and licence', 'FND-507');
 stub('the weekly audit finds a new high severity advisory for an existing dependency', 'FND-705');
 stub('the scheduled run fails and opens or updates a tracking issue', 'FND-705');
 stub('a pull request is titled "fixed stuff"', 'FND-711');

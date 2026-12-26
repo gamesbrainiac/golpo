@@ -2,7 +2,6 @@
 Feature: Dependency and licence audit
   Mirrors the requirement "Dependency and licence audit" of the quality-gates spec.
 
-  @wip @FND-507
   Scenario: Disallowed licence
     When a pull request adds a dependency with a licence not on the approved list
     Then the pipeline fails and names the package and licence

@@ -123,6 +123,15 @@ bdd: ## Run all BDD suites (domain, widget, tooling) and write build/bdd/results
 flavour-parity: ## Run the safety test set against the store and the open flavour and fail if the results differ
 	node tools/flavour-parity/parity.mjs $(ARGS)
 
+# Licence audit (offline, tools/audit/allowed-licences.txt) then vulnerability audit (needs the network; exit 3 =
+# could not run, never "clean"). Both always run; the target fails when either does. Not part of make check.
+.PHONY: audit
+audit: ## Licence audit (offline) and vulnerability audit (network) of every dependency; not part of make check
+	@status=0; \
+	node tools/audit/licence-audit.mjs || status=1; \
+	node tools/audit/vuln-audit.mjs || status=1; \
+	exit $$status
+
 trace: ## Check spec scenarios have feature scenarios
 	node tools/trace/trace.mjs
 

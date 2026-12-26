@@ -401,6 +401,14 @@ else
   status=1
 fi
 
+# Licence and vulnerability audit scripts (FND-507): fixture dependency trees and fake local services, no network.
+if node --test "$REPO_ROOT/tools/audit/test/licences.test.mjs" "$REPO_ROOT/tools/audit/test/vulns.test.mjs"; then
+  echo "dependency audit scripts (node --test): PASS"
+else
+  echo "dependency audit scripts (node --test): FAIL"
+  status=1
+fi
+
 # Test-run watchdog (FND-717): a fake reporter that hangs is named and killed within its 1 s limit.
 if node --test "$REPO_ROOT/tools/test-watch/test/watch.test.mjs"; then
   echo "test-run watchdog (node --test): PASS"

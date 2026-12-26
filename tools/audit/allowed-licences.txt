@@ -1,0 +1,29 @@
+# The approved-licence list for `make audit` (tools/audit/licence-audit.mjs). One place, one reason per entry.
+# A dependency whose licence is not allowed here, is unknown, or cannot be read FAILS the audit and is named.
+# Changing this file is a guardrail change: it needs the owner's approval (do not add a copyleft or an
+# unusual licence on your own; ask).
+#
+# allow <SPDX id> | <reason>
+# exception <ecosystem>:<name> | <SPDX expression it may have> | <reason>   (ecosystem: dart, npm, gradle, vendored)
+# declared <ecosystem>:<name> | <SPDX expression> | <evidence>   (only where the licence cannot be read from the package)
+# vendored <name> | <licence file, from the repo root> | <reason>   (native code kept in the repository)
+# A dependency with an "A OR B" licence passes when one side is allowed; "A AND B" needs both.
+
+allow MIT | permissive; keeps the notice only, compatible with the app and the plugin SDK
+allow BSD-2-Clause | permissive; keeps the notice only
+allow BSD-3-Clause | permissive; keeps the notice, no endorsement; the licence of Dart, Flutter and most pub.dev packages
+allow Apache-2.0 | permissive with a patent grant; keeps the notice (and NOTICE files)
+allow ISC | permissive; functionally the same as MIT
+
+# Packages that come with the Flutter SDK are not downloaded: their licence is the SDK's own.
+declared dart:flutter | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers packages/flutter
+declared dart:flutter_test | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers packages/flutter_test
+declared dart:flutter_driver | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers packages/flutter_driver
+declared dart:flutter_localizations | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers packages/flutter_localizations
+declared dart:flutter_web_plugins | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers packages/flutter_web_plugins
+declared dart:fuchsia_remote_debug_protocol | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers packages/fuchsia_remote_debug_protocol
+declared dart:integration_test | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers packages/integration_test
+declared dart:sky_engine | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clause) covers bin/cache/pkg/sky_engine
+
+# Native code vendored in the repository (its licence is read from the file).
+vendored quickjs-ng | packages/golpo_plugin_host/native/quickjs/LICENSE | the JavaScript engine of the plugin sandbox, vendored at v0.18.0 (MIT)
