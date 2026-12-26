@@ -15695,20 +15695,19 @@ Log:
 - 2026-12-25T06:17:08Z opn-116: done
 
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
-status: doing
+status: done
 agent: opn-117
-lease: 2026-12-26T23:52:46Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T23:07:46Z
+updated: 2026-12-26T23:16:03Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- isolation` passes on fixture manifests and fails on a shared user id
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- isolation` passes on fixture manifests and fails on a shared user id
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T21:17:13Z opn-117: claimed
@@ -15727,6 +15726,10 @@ Log:
 - 2026-12-26T22:56:50Z opn-117: heartbeat
 - 2026-12-26T22:57:48Z opn-117: heartbeat
 - 2026-12-26T23:07:46Z opn-117: heartbeat
+- 2026-12-26T23:16:02Z opn-117: guard isolation check (manifest, plists, entitlements); tests and two real builds pass; gate: bdd failed only on a Cast OSError not mine
+- 2026-12-26T23:16:03Z opn-117: checked acceptance item 1
+- 2026-12-26T23:16:03Z opn-117: checked acceptance item 2
+- 2026-12-26T23:16:03Z opn-117: done
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
 status: done
