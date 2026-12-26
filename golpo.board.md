@@ -15913,20 +15913,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
-status: doing
+status: done
 agent: opn-213
-lease: 2026-12-26T18:23:43Z
 depends: OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T17:38:43Z
+updated: 2026-12-26T17:49:22Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.13. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/release && npm test -- updater-compat passes
-- [ ] `make check` passes
+- [x] cd tools/release && npm test -- updater-compat passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T16:33:07Z opn-213: claimed
@@ -15936,6 +15935,10 @@ Log:
 - 2026-12-26T17:17:44Z opn-213: heartbeat
 - 2026-12-26T17:37:43Z opn-213: heartbeat
 - 2026-12-26T17:38:43Z opn-213: heartbeat
+- 2026-12-26T17:49:21Z opn-213: checked acceptance item 1
+- 2026-12-26T17:49:22Z opn-213: checked acceptance item 2
+- 2026-12-26T17:49:22Z opn-213: release structure test vs fake releases API (node) + app update-check test on the same answers; gate green
+- 2026-12-26T17:49:22Z opn-213: done
 
 ### OPN-214 Remove the `@wip 2.14` tags from the @open-distribution-android scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
