@@ -1997,12 +1997,12 @@ depends: FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T07:38:43Z
+updated: 2026-12-26T07:46:34Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Agent lowers a threshold", "Skipped or deleted tests" and "Commit subject not conventional" scenarios pass in a fixture repository
+- [x] "Agent lowers a threshold", "Skipped or deleted tests" and "Commit subject not conventional" scenarios pass in a fixture repository
 - [ ] `make check` passes
 
 Log:
@@ -2010,6 +2010,7 @@ Log:
 - 2026-12-26T06:57:50Z fnd-707: heartbeat
 - 2026-12-26T07:17:48Z fnd-707: heartbeat
 - 2026-12-26T07:38:43Z fnd-707: heartbeat
+- 2026-12-26T07:46:34Z fnd-707: checked acceptance item 1
 
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: backlog
