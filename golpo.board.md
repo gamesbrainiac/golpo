@@ -700,6 +700,7 @@ agents:
   fnd-727: { model: sonnet, role: builder }
   dbr-707: { model: sonnet, role: builder }
   lib-321: { model: sonnet, role: builder }
+  srd-328: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -9905,17 +9906,23 @@ Log:
 - 2026-12-25T10:32:31Z srd-327: done
 
 ### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
-status: backlog
+status: doing
+agent: srd-328
+lease: 2026-12-26T05:37:22Z
 depends: SRD-326, SRD-317
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
+updated: 2026-12-26T04:52:22Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.28. Model tier: opus.
 
 Acceptance:
 - [ ] `make build-ios` builds the extension on macOS and `xcodebuild test -scheme GolpoDownloadsActivity` passes its lock screen view-model tests
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T04:52:22Z srd-328: claimed
 
 ### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
 status: done
@@ -17898,11 +17905,10 @@ Log:
 - 2026-12-26T04:02:28Z fnd-721: done
 
 ### FND-722 Record approved licences by name; fix the cross-spawn advisory
-status: doing
+status: done
 agent: fnd-722
-lease: 2026-12-26T05:26:40Z
 group: bootstrap-foundation
-updated: 2026-12-26T04:41:40Z
+updated: 2026-12-26T04:53:25Z
 
 Log:
 - 2026-12-26T02:22:29Z lead: added by lead
@@ -17913,6 +17919,9 @@ Log:
 - 2026-12-26T04:16:04Z fnd-722: heartbeat
 - 2026-12-26T04:25:59Z fnd-722: heartbeat
 - 2026-12-26T04:41:40Z fnd-722: heartbeat
+- 2026-12-26T04:51:30Z fnd-722: heartbeat
+- 2026-12-26T04:53:25Z fnd-722: 25 named licence exceptions; cross-spawn and minimatch fixed in SDK lock; gate green
+- 2026-12-26T04:53:25Z fnd-722: done
 
 ### FND-723 Remove CircleCI; GitHub Actions workflow with a guard against torrent and debrid tests
 status: done
