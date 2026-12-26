@@ -10368,20 +10368,19 @@ Log:
 - 2026-12-22T17:00:54Z srd-334: done
 
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: doing
+status: done
 agent: srd-401
-lease: 2026-12-26T20:22:43Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-26T19:37:43Z
+updated: 2026-12-26T19:59:26Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports the journey covered and `make bdd` lists it red
-- [ ] `make check` passes
+- [x] `make trace` reports the journey covered and `make bdd` lists it red
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T17:12:07Z srd-401: claimed
@@ -10395,6 +10394,11 @@ Log:
 - 2026-12-26T18:59:28Z srd-401: heartbeat
 - 2026-12-26T19:17:44Z srd-401: heartbeat
 - 2026-12-26T19:37:43Z srd-401: heartbeat
+- 2026-12-26T19:57:44Z srd-401: heartbeat
+- 2026-12-26T19:59:25Z srd-401: checked acceptance item 1
+- 2026-12-26T19:59:25Z srd-401: checked acceptance item 2
+- 2026-12-26T19:59:25Z srd-401: search-to-listen journey: spec delta, 3 scenarios green, 10 deferred to SRD-402..404, gate green
+- 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: backlog
@@ -15385,12 +15389,12 @@ Log:
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: doing
 agent: opn-106
-lease: 2026-12-26T20:22:47Z
+lease: 2026-12-26T20:42:47Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:haiku, build flavours
-updated: 2026-12-26T19:37:47Z
+updated: 2026-12-26T19:57:47Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.6. Model tier: haiku.
 
@@ -15404,6 +15408,7 @@ Log:
 - 2026-12-26T19:16:59Z opn-106: heartbeat
 - 2026-12-26T19:17:54Z opn-106: heartbeat
 - 2026-12-26T19:37:47Z opn-106: heartbeat
+- 2026-12-26T19:57:47Z opn-106: heartbeat
 
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
 status: done
@@ -15912,12 +15917,12 @@ Log:
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
 status: doing
 agent: opn-210
-lease: 2026-12-26T20:37:07Z
+lease: 2026-12-26T20:42:49Z
 depends: OPN-209, OPN-111
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T19:52:07Z
+updated: 2026-12-26T19:57:49Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.10. Model tier: sonnet.
 
@@ -15927,6 +15932,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T19:52:07Z opn-210: claimed
+- 2026-12-26T19:57:49Z opn-210: heartbeat
 
 ### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
 status: done
@@ -16035,12 +16041,12 @@ Log:
 ### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
 status: doing
 agent: opn-302
-lease: 2026-12-26T20:22:46Z
+lease: 2026-12-26T20:42:46Z
 depends: OPN-301, OPN-105, OPN-202
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T19:37:46Z
+updated: 2026-12-26T19:57:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.2. Model tier: sonnet.
 
@@ -16055,6 +16061,7 @@ Log:
 - 2026-12-26T18:59:32Z opn-302: heartbeat
 - 2026-12-26T19:17:52Z opn-302: heartbeat
 - 2026-12-26T19:37:46Z opn-302: heartbeat
+- 2026-12-26T19:57:46Z opn-302: heartbeat
 
 ### OPN-303 Commit the pinned AltStore source JSON schema to `tools/release/schema/altstore-source.schema.json` with a schema-pin change detector
 status: done
@@ -18810,10 +18817,10 @@ Log:
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: doing
 agent: plg-126
-lease: 2026-12-26T20:36:54Z
+lease: 2026-12-26T20:42:45Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T19:51:54Z
+updated: 2026-12-26T19:57:45Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18837,6 +18844,7 @@ Log:
 - 2026-12-26T19:37:44Z plg-126: heartbeat
 - 2026-12-26T19:43:49Z plg-126: heartbeat
 - 2026-12-26T19:51:54Z plg-126: heartbeat
+- 2026-12-26T19:57:45Z plg-126: heartbeat
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
@@ -18891,16 +18899,17 @@ Log:
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
 status: doing
 agent: opn-418
-lease: 2026-12-26T20:26:07Z
+lease: 2026-12-26T20:42:48Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T19:41:07Z
+updated: 2026-12-26T19:57:48Z
 
 Log:
 - 2026-12-26T19:23:47Z lead: added by lead
 - 2026-12-26T19:23:47Z opn-418: claimed
 - 2026-12-26T19:37:48Z opn-418: heartbeat
 - 2026-12-26T19:41:07Z opn-418: heartbeat
+- 2026-12-26T19:57:48Z opn-418: heartbeat
 
 ### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
 status: backlog
