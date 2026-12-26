@@ -1,11 +1,13 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
 /// The download Live Activity (add-search-and-downloads task 3.28): the lock
-/// screen presentation and the plain Dynamic Island ones ActivityKit requires
-/// with it. The extension only draws the state the app sends; it has no
-/// network, no files and no buttons. Pause, Cancel and Play are task 3.31's.
+/// screen presentation and the Dynamic Island ones (task 3.31). The extension
+/// only draws the state the app sends; it has no network and no files. Every
+/// decision (which words, which buttons, on which iOS version) is in
+/// `DownloadActivityPresentation`, tested by `make test-ios-rules`.
 @main
 struct GolpoDownloadsActivityBundle: WidgetBundle {
   var body: some Widget {
@@ -19,32 +21,40 @@ struct DownloadLiveActivity: Widget {
       LockScreenView(text: context.text)
     } dynamicIsland: { context in
       let text = context.text
+      let presentation = context.presentation
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
           Mark(size: 36).padding(.leading, 4)
         }
         DynamicIslandExpandedRegion(.trailing) {
           PercentLabel(text: text).font(.title3).padding(.trailing, 4)
+            .accessibilityHidden(true)
         }
         DynamicIslandExpandedRegion(.center) {
+          // One element that says everything the bar and the percent show, and which buttons follow.
           TitleView(text: text).frame(maxWidth: .infinity, alignment: .leading)
+            .spokenAs(text, hint: presentation.actionsHint)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          ProgressBlock(text: text).padding(.horizontal, 4)
+          VStack(alignment: .leading, spacing: 8) {
+            ProgressBlock(text: text).accessibilityHidden(true)
+            ActionRow(presentation: presentation)
+          }
+          .padding(.horizontal, 4)
         }
       } compactLeading: {
         Mark(size: 22)
       } compactTrailing: {
         HStack(spacing: 4) {
           Ring(text: text, size: 18)
-          if text.state.phase == .downloading { PercentLabel(text: text).font(.caption2) }
+          if presentation.compactPercent != nil {
+            PercentLabel(text: text).font(.caption2)
+          }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(text.spoken)
+        .spokenAs(text)
       } minimal: {
         Ring(text: text, size: 22)
-          .accessibilityElement(children: .ignore)
-          .accessibilityLabel(text.spoken)
+          .spokenAs(text)
       }
       .keylineTint(text.tint)
     }
@@ -55,6 +65,13 @@ extension ActivityViewContext where Attributes == DownloadActivityAttributes {
   var text: DownloadActivityText {
     if #available(iOS 16.2, *) { return DownloadActivityText(state: state, stale: isStale) }
     return DownloadActivityText(state: state)
+  }
+}
+
+extension ActivityViewContext where Attributes == DownloadActivityAttributes {
+  var presentation: DownloadActivityPresentation {
+    DownloadActivityPresentation(
+      text: text, osMajorVersion: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
   }
 }
 
@@ -99,8 +116,18 @@ struct LockScreenView: View {
     // The system cuts a lock screen activity at 160 points: text grows up to
     // the size that still fits, VoiceOver has all of it.
     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(text.spoken)
+    .spokenAs(text)
+  }
+}
+
+extension View {
+  /// One element for VoiceOver: the label names the status and the title, the value says the
+  /// progress in words ("42 percent, 12 minutes left"), so the percent is never a bare number.
+  func spokenAs(_ text: DownloadActivityText, hint: String? = nil) -> some View {
+    accessibilityElement(children: .ignore)
+      .accessibilityLabel(text.spokenLabel)
+      .accessibilityValue(text.spokenValue)
+      .accessibilityHint(hint ?? "")
   }
 }
 
@@ -188,5 +215,52 @@ struct Mark: View {
       .resizable()
       .frame(width: size, height: size)
       .accessibilityHidden(true)
+  }
+}
+
+/// The expanded presentation's buttons (iOS 17 and later; none before, see
+/// `DownloadActivityPresentation.actions`). Each one is an App Intent that carries the id of the
+/// entry drawn here, and is read by VoiceOver as "Pause Dracula".
+struct ActionRow: View {
+  let presentation: DownloadActivityPresentation
+
+  var body: some View {
+    if #available(iOS 17.0, *), let id = presentation.state.entryId {
+      HStack(spacing: 10) {
+        ForEach(presentation.actions, id: \.self) { action in
+          switch action {
+          case .pause: ActionButton(action, presentation, PauseDownloadIntent(entryId: id))
+          case .resume: ActionButton(action, presentation, ResumeDownloadIntent(entryId: id))
+          case .cancel: ActionButton(action, presentation, CancelDownloadIntent(entryId: id))
+          case .play: ActionButton(action, presentation, PlayDownloadIntent(entryId: id))
+          }
+        }
+      }
+    }
+  }
+}
+
+@available(iOS 17.0, *)
+struct ActionButton<Intent: AppIntent>: View {
+  let action: DownloadActivityAction
+  let presentation: DownloadActivityPresentation
+  let intent: Intent
+
+  init(_ action: DownloadActivityAction, _ presentation: DownloadActivityPresentation, _ intent: Intent) {
+    self.action = action
+    self.presentation = presentation
+    self.intent = intent
+  }
+
+  var body: some View {
+    Button(intent: intent) {
+      Label(action.visibleText, systemImage: action.systemImage)
+        .font(.subheadline.weight(.semibold))
+        .frame(maxWidth: .infinity, minHeight: 44)
+    }
+    .buttonStyle(.plain)
+    .background(Capsule().fill(presentation.text.tint.opacity(0.25)))
+    .accessibilityLabel(presentation.label(for: action))
+    .accessibilityHint(presentation.hint(for: action))
   }
 }

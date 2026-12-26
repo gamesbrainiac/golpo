@@ -38,6 +38,13 @@
 		D1A328000000000000000055 /* LiveActivityCall.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000053 /* LiveActivityCall.swift */; };
 		D1A328000000000000000056 /* LiveActivityChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000054 /* LiveActivityChannel.swift */; };
 		D1A328000000000000000036 /* DownloadActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000006 /* DownloadActivityController.swift */; };
+		D1A328000000000000000071 /* DownloadActivityCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000061 /* DownloadActivityCommand.swift */; };
+		D1A328000000000000000081 /* DownloadActivityCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000061 /* DownloadActivityCommand.swift */; };
+		D1A328000000000000000072 /* DownloadActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000062 /* DownloadActivityIntents.swift */; };
+		D1A328000000000000000082 /* DownloadActivityIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000062 /* DownloadActivityIntents.swift */; };
+		D1A328000000000000000073 /* DownloadActivityPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000063 /* DownloadActivityPresentation.swift */; };
+		D1A328000000000000000083 /* DownloadActivityPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000063 /* DownloadActivityPresentation.swift */; };
+		D1A328000000000000000074 /* DownloadActivityText.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000003 /* DownloadActivityText.swift */; };
 		D1A328000000000000000027 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000007 /* Assets.xcassets */; };
 		D1A328000000000000000039 /* GolpoDownloadsActivity.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D1A328000000000000000009 /* GolpoDownloadsActivity.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -121,6 +128,9 @@
 		D1A328000000000000000053 /* LiveActivityCall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityCall.swift; sourceTree = "<group>"; };
 		D1A328000000000000000054 /* LiveActivityChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityChannel.swift; sourceTree = "<group>"; };
 		D1A328000000000000000006 /* DownloadActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityController.swift; sourceTree = "<group>"; };
+		D1A328000000000000000061 /* DownloadActivityCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityCommand.swift; sourceTree = "<group>"; };
+		D1A328000000000000000062 /* DownloadActivityIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityIntents.swift; sourceTree = "<group>"; };
+		D1A328000000000000000063 /* DownloadActivityPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadActivityPresentation.swift; sourceTree = "<group>"; };
 		D1A328000000000000000007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		D1A328000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		D1A328000000000000000009 /* GolpoDownloadsActivity.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = GolpoDownloadsActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -224,6 +234,7 @@
 			children = (
 				D1A328000000000000000048 /* Shared */,
 				D1A328000000000000000003 /* DownloadActivityText.swift */,
+				D1A328000000000000000063 /* DownloadActivityPresentation.swift */,
 				D1A328000000000000000004 /* GolpoDownloadsActivity.swift */,
 				D1A328000000000000000007 /* Assets.xcassets */,
 				D1A328000000000000000008 /* Info.plist */,
@@ -236,6 +247,8 @@
 			children = (
 				D1A328000000000000000001 /* DownloadActivityState.swift */,
 				D1A328000000000000000002 /* DownloadActivityAttributes.swift */,
+				D1A328000000000000000061 /* DownloadActivityCommand.swift */,
+				D1A328000000000000000062 /* DownloadActivityIntents.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -444,6 +457,10 @@
 				D1A328000000000000000055 /* LiveActivityCall.swift in Sources */,
 				D1A328000000000000000056 /* LiveActivityChannel.swift in Sources */,
 				D1A328000000000000000036 /* DownloadActivityController.swift in Sources */,
+				D1A328000000000000000071 /* DownloadActivityCommand.swift in Sources */,
+				D1A328000000000000000072 /* DownloadActivityIntents.swift in Sources */,
+				D1A328000000000000000073 /* DownloadActivityPresentation.swift in Sources */,
+				D1A328000000000000000074 /* DownloadActivityText.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -453,6 +470,9 @@
 			files = (
 				D1A328000000000000000021 /* DownloadActivityState.swift in Sources */,
 				D1A328000000000000000022 /* DownloadActivityAttributes.swift in Sources */,
+				D1A328000000000000000081 /* DownloadActivityCommand.swift in Sources */,
+				D1A328000000000000000082 /* DownloadActivityIntents.swift in Sources */,
+				D1A328000000000000000083 /* DownloadActivityPresentation.swift in Sources */,
 				D1A328000000000000000023 /* DownloadActivityText.swift in Sources */,
 				D1A328000000000000000024 /* GolpoDownloadsActivity.swift in Sources */,
 			);

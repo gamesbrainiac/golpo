@@ -7,7 +7,8 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
 ## Which platform
 
 - **Part A (checks 1 to 20) is Android only.** It checks the Android background engine (WorkManager and a `dataSync` foreground service) and its queue-summary notification.
-- **Part B (checks 21 to 24) is iOS.** The iOS background transfer engine (SRD-317) has its own device checklist in `docs/ios-transfer-engine.md` (12 steps); check 21 points to it. The widget extension is built (task 3.28) and real downloads now drive it (task 3.32, the `golpo/live_activity` channel), so check 22 can run, and check 24 still shows the extension with a made-up download. The island's buttons come with task 3.31, so check 23 **cannot run yet**.
+- **Part B (checks 21 to 24) is iOS.** The iOS background transfer engine (SRD-317) has its own device checklist in `docs/ios-transfer-engine.md` (12 steps); check 21 points to it. The widget extension is built (task 3.28) and real downloads now drive it (task 3.32, the `golpo/live_activity` channel), so check 22 can run, and check 24 shows the extension with a made-up download. The island's presentations and buttons (task 3.31) are built, so check 23 can run; the Swift rules behind it pass on the Mac (`make test-ios-rules`), but nothing of it has been seen on an iPhone yet.
+- **Part B2 (checks 25 to 28)** is the lock screen and screen reader pass: 25 and 26 are Android, 27 and 28 are iOS.
 - Part C is the closing "restore the device" list.
 
 ## Before you start
@@ -231,7 +232,7 @@ adb shell device_config delete activity_manager data_sync_fgs_timeout_duration
     - Steps and expect: the 12-step "Device checklist (owner, iPhone, debug build with the flag)" at the end of `docs/ios-transfer-engine.md` (install, self-test, download with the app in front, locked phone, force-quit, resume data, Wi-Fi only with "Download now on cellular", reboot, app update, cancel, no secrets in the log). Do those twelve steps as written; this page does not repeat them. The scenario's own rule: with the app left during a download the transfer continues (the system moves the bytes with the app suspended).
     - Result: ______________________
 
-Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 needs the island's buttons (task 3.31), which are **not built yet**: do not run it now; it is here so each owner-run scenario has its place, and so the tooling test stays honest.
+Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 checks the island's presentations and buttons (task 3.31) with a real download and needs the same set-up as check 22.
 
 22. **Lock screen Live Activity (task 3.32). Can run once the iOS engine is on (check 21's build).**
     - Scenario: `Lock screen and island`
@@ -248,7 +249,7 @@ Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 nee
     - Expect: the lock screen shows the title, a progress bar, the percent and "2 queued", and the Dynamic Island shows compact progress; no link, account name or plugin message anywhere. (The 8 hour limit is not worth waiting for: the Dart tests cover it with a fake clock; the activity is renewed in front after 7 h 45 min.)
     - Result: ______________________
 
-23. **Dynamic Island presentations.** Eight scenarios, each its own line below. Device: iPhone with a Dynamic Island (14 Pro or later) unless a line says otherwise.
+23. **Dynamic Island presentations.** Eight scenarios, each its own line below. Device: iPhone with a Dynamic Island (14 Pro or later) unless a line says otherwise. Set-up: as check 22 (Beacon download plus two more queued, a debug build with the flag). Nothing here was seen on a device when it was written; write what you see under Result.
     - Scenario: `Compact presentation`. A download at 64% and no other live activity; leave the app. Expect: the Golpo mark on the leading side and a progress ring with "64%" on the trailing side.
       Result: ______________________
     - Scenario: `Minimal presentation`. Another app also has a live activity (a timer or a music app). Expect: Golpo's activity shows only the progress ring.
@@ -257,7 +258,7 @@ Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 nee
       Result: ______________________
     - Scenario: `Cancel from the island`. iOS 17 or later; tap Cancel in the expanded island. Expect: the app opens its cancel confirmation and nothing is cancelled before you confirm.
       Result: ______________________
-    - Scenario: `Expanded presentation without actions`. iOS 16.1 to 16.6 (an older iPhone with an island is not possible; use iOS 16.1 on an iPhone 14 Pro); touch and hold. Expect: the same information with no buttons, and tapping it opens the Downloads tab.
+    - Scenario: `Expanded presentation without actions`. iOS 16.1 to 16.6 (an older iPhone with an island is not possible; use iOS 16.1 on an iPhone 14 Pro); touch and hold. Expect: the same information with no buttons, and tapping it opens Golpo (the app registers no URL scheme, so it does not jump to the Downloads tab: say what you see).
       Result: ______________________
     - Scenario: `Download finishes`. A download is shown in the activity; let it finish with the activity visible. Expect: the island briefly expands with the title, "ready to play" and a Play action on iOS 17 or later.
       Result: ______________________
@@ -265,6 +266,15 @@ Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 nee
       Result: ______________________
     - Scenario: `Device without a Dynamic Island`. An iPhone without one (iPhone 13 or SE); run a download. Expect: only the lock screen presentation is used.
       Result: ______________________
+    - Extra checks while you are on this one (task 3.31). Each is a yes or no under Result of the line it belongs to:
+      1. Pause (iOS 17 or later): tap it; the app does not open and the Downloads tab shows that title paused. The button now reads Resume; tap it: the download goes on. (If the app was suspended, the island can lag until the next file finishes; the Downloads tab is the truth.)
+      2. Cancel (iOS 17 or later): tapping it opens Golpo on the Downloads tab with "Cancel <title>?". Choose "Keep" (or the dismiss choice): the download goes on. Do it again and confirm: it is cancelled. Do it with two titles in the queue and press while the island shows the *first*: the question names the first title, never the second.
+      3. Play: let the download finish with the app in the background. The island expands briefly (a short alert sound is played) with "Ready to play" and the title, a Play button on iOS 17 or later; tap it: Golpo opens and the book plays. On iOS 16.1 to 16.x there is no Play button. The finished state leaves after about 5 seconds.
+      4. Tap on the island or the lock screen activity (any iOS version): Golpo opens, on whatever screen it was on (no URL scheme is registered, so no jump to the Downloads tab: this differs from the scenario `Expanded presentation without actions`; write down what you see).
+      5. VoiceOver on, focus the expanded island: it says "Downloading, <title>", then the percent, sizes, time left and queue in words, then "Actions: Pause <title>, Cancel <title>"; swiping on reaches the two buttons, which read "Pause <title>" and "Cancel <title>". On iOS 16.1 to 16.x there is no "Actions" part.
+      6. Nothing on the island, lock screen or in VoiceOver shows an address, an account name, a plugin name or message, or a price.
+      7. A made-up sample (check 24) shows buttons on iOS 17, but they act on no real download: Pause changes nothing, and Cancel opens Golpo but asks no question (its entry does not exist).
+    - Result of the extra checks: ______________________
 
 24. **The Live Activity extension on a real iPhone (sample, task 3.28).** Can run now, with or without a download (the sample is a debug-build launch argument; since task 3.32 a real download uses the same activity, so end the sample with `end` before a real one). It draws a made-up download ("Beacon Second Reader", 64%, 2 queued), so no download is needed. The looks were checked in the simulator; only an iPhone proves that a signed app starts the extension, the always-on and StandBy looks, the light of a real screen and how VoiceOver reads it.
     - Device and OS: any iPhone with iOS 16.1 or later; with a Dynamic Island for the island lines. If you have one, an iOS 16.1 iPhone as well: that version uses an older system call the simulator here cannot run.
@@ -273,10 +283,43 @@ Check 22 runs real downloads through the Live Activity (task 3.32). Check 23 nee
     - Expect:
       - lock screen: the Golpo mark, the title, "Downloading", 64%, a bar, "135 MB of 210 MB · 12 min left" and "2 queued"; the text is readable with a light and a dark wallpaper, on the dimmed always-on screen and in StandBy;
       - two minutes after the sample started, "12 min left" goes (the app no longer updates it);
-      - island: the mark on one side, a ring with "64%" on the other; touched and held, the same facts as the lock screen, no buttons;
+      - island: the mark on one side, a ring with "64%" on the other; touched and held, the same facts as the lock screen, and on iOS 17 or later Pause and Cancel (the sample's entry does not exist: Pause changes nothing, Cancel only opens Golpo), on iOS 16.1 to 16.x no buttons;
       - `paused` says "Paused" with a pause sign, `needsAttention` says "Needs attention" and "Open Golpo to continue", `finished` says "Ready to play", `unknownSize` shows no bar and no percent;
       - VoiceOver on: the lock screen activity is read as one sentence, "Downloading, Beacon Second Reader, 64 percent, 135 megabytes of 210 megabytes, 12 minutes left, 2 queued";
       - Settings > Golpo > Live Activities off, then the sample again: nothing is shown and the app opens as usual.
+    - Result: ______________________
+
+## Part B2. What shows on a locked screen, and what a screen reader says (task 3.30)
+
+What is shown outside the app is one rule (`app/lib/features/downloads/outside_app_text.dart`): titles, counts, sizes, a percent, a time left and Golpo's own fixed words, nothing else. The phone tests (`notification_privacy_test.dart`, the Kotlin and Swift rule checks) prove the texts; only a real device shows what the system does with them. Checks 25 and 26 are Android (Tab S8), checks 27 and 28 are iOS.
+
+25. **Android lock screen shows titles and counts, and nothing private.**
+    - Scenario: `No private content on the lock screen`.
+    - Device and OS: Android 16 (Tab S8), screen lock on, "Notifications on lock screen" set to "Show conversations, default and silent" (the default), and once with "Hide sensitive content".
+    - Set-up: be signed in to a plugin with an account (for example Premiumize in the Debrid plugin). Queue the Beacon book and two more. Let one other book finish while the screen is off, and sign the account out to get a "needs attention" notification.
+    - Steps: lock the screen; wake it without unlocking; read the progress, finished and needs-attention notifications.
+    - Expect: the title, percent, "210 MB of 500 MB", "12 min left" and "2 queued"; the finished one says "<title> is ready"; the attention one is Golpo's own sentence ("Sign in to the source to continue."). No account name, e-mail, plugin name inside a message, address, file path or credit count anywhere. With "Hide sensitive content" nothing is lost or blanked wrongly: the notifications are public by design (titles only), so they show in both modes.
+    - Result: ______________________
+
+26. **Android: TalkBack reads the notification as one sentence and each button names its title.**
+    - Scenario: `Notification actions are accessible`.
+    - Device and OS: Android 16 (Tab S8) with TalkBack on.
+    - Steps: start the Beacon book, background the app, pull the shade. Swipe through the progress notification and its buttons. Pause it from the shade, then swipe again. Let a book finish and swipe to its "Play" button; sign out an account to get "Sign in".
+    - Expect: when the notification first appears TalkBack announces "Downloading Beacon Second Reader, 42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued" (the notification's ticker; later updates do not announce again). The buttons read "Pause Beacon Second Reader" (cut after about 24 characters on the button, for example "Pause Beacon Second Rea…"), "Cancel …", then "Resume …" after a pause; "Play …"; "Sign in to continue …". If TalkBack says only "Pause", the system dropped the button text and this check fails. Percent is spoken as words, never as "42 percent sign" or "M B".
+    - Result: ______________________
+
+27. **iOS: lock screen Live Activity and notifications hold titles and counts only.**
+    - Scenario: `No private content on the lock screen`.
+    - Device and OS: iPhone on iOS 17 or later, Face ID or passcode on, Settings > Notifications > Golpo > Show Previews "When Unlocked" and once "Always".
+    - Steps: start the Beacon book with an account signed in; lock the phone. Read the Live Activity. Let a book finish and read its banner.
+    - Expect: the Live Activity shows the title, bar, percent, sizes, time left and "2 queued" only. The banner says "<title> is ready". With "When Unlocked" iOS hides the banner text itself (that is the system's own privacy setting and is fine). Nothing else (no address, account, plugin text) at any setting.
+    - Result: ______________________
+
+28. **iOS: VoiceOver reads the Live Activity as a label and a value.**
+    - Scenario: `Notification actions are accessible`.
+    - Device and OS: iPhone on iOS 17 or later with VoiceOver on.
+    - Steps: start the Beacon book, lock the phone, touch the Live Activity on the lock screen; also in the Dynamic Island (compact and minimal) on a Dynamic Island phone.
+    - Expect: label "Downloading, Beacon Second Reader", value "42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued". The finished notification's "Play" button reads "Play" (iOS fixes a button's text when the app starts, so it cannot name the title; its notification does). Android names the title in the button; iOS cannot.
     - Result: ______________________
 
 ## Part C. Restore the device

@@ -44,12 +44,14 @@ void main() {
         'totalBytes',
         'secondsLeft',
         'queued',
+        'entryId',
       });
       expect(map['title'], 'Dracula');
       expect(map['phase'], 'downloading');
       expect(map['bytesDone'], 210000000);
       expect(map['totalBytes'], 500000000);
       expect(map['queued'], 2);
+      expect(map['entryId'], item.id);
     });
 
     test('the sent state never holds an address, a key or a path', () async {
@@ -70,7 +72,6 @@ void main() {
         'me@example',
         '/',
         item.entry.bookId,
-        item.id,
       ]) {
         expect(text, isNot(contains(bad)), reason: bad);
       }

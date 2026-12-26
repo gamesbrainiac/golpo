@@ -11,6 +11,8 @@
 @Timeout(Duration(seconds: 30))
 library;
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
@@ -315,6 +317,29 @@ void main() {
       expect(f.paragraphPort.seeks.single.$1, 3);
       expect(f.audioChapter, 3);
       expect(f.playing, isFalse);
+    });
+
+    _test('the text does not go to the old place while the audio is on its '
+        'way (TXT-501)', (tester) async {
+      final f = await _open(tester, playing: true);
+      await f.readChapter(tester, 1);
+      await f.controller.jumpTo(
+        const TextLocation(chapterIndex: 1, blockIndex: 25),
+      );
+      await settleWithDb(tester, f);
+      final there = f.offset(tester);
+      final seek = Completer<void>();
+      f.paragraphPort.seekTakes = seek.future;
+      await _tapPara(tester, f, 1, 26);
+      await tester.tap(find.byKey(readerListenFromHereKey));
+      await settleWithDb(tester, f);
+      await f.tick(tester, 4);
+      expect(f.paragraphPort.seeks, hasLength(1));
+      expect(f.offset(tester), there);
+      seek.complete();
+      await settleWithDb(tester, f);
+      await f.tick(tester, 2);
+      expect(f.markerBlock(tester), f.global(1, 26));
     });
 
     _test('is not offered for a text chapter with no audio match', (

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:golpo/features/downloads/outside_app_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 // The download notification types behind one interface (task 3.26 of
@@ -169,15 +170,29 @@ final class LocalDownloadNotifier implements DownloadNotifier {
         LocalNotification(
           id: id,
           channel: channel,
-          title: title,
-          body: body,
-          actions: actions,
+          // The one rule for what shows outside the app (OutsideAppText):
+          // every text of every download notification passes here, so a
+          // surface added later is covered without remembering it.
+          title: OutsideAppText.line(title),
+          body: OutsideAppText.line(body),
+          actions: [
+            for (final a in actions)
+              LocalNotificationAction(
+                id: a.id,
+                label: OutsideAppText.line(a.label),
+                opensApp: a.opensApp,
+                spokenLabel: a.spokenLabel == null
+                    ? null
+                    : OutsideAppText.line(a.spokenLabel!),
+              ),
+          ],
+          publicOnLockScreen: true,
           ongoing: ongoing,
           payload: payload,
           groupKey: groupKey,
           groupSummary: groupSummary,
           silent: silent,
-          lines: lines,
+          lines: [for (final l in lines) OutsideAppText.line(l)],
           category: category,
         ),
       );

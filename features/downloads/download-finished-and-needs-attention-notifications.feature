@@ -31,7 +31,6 @@ Feature: Download finished and needs-attention notifications
     Then one notification covers all 3 entries
     And it has one "Sign in" action
 
-  @wip @SRD-330
   Scenario: No private content on the lock screen
     Given the device is locked
     When any download notification or Live Activity is shown

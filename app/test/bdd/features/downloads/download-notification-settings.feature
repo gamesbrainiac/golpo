@@ -38,7 +38,6 @@ Feature: Download notification settings
     When the Downloads tab opens
     Then the "Notifications are off" hint is shown with a link to system settings
 
-  @wip
   Scenario: Notification actions are accessible
     Given a screen reader is on
     When a download notification and its actions are inspected

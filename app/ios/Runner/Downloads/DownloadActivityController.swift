@@ -18,7 +18,7 @@ final class DownloadActivityController {
   /// Without an update for this long the time left is no longer shown.
   static let staleAfter: TimeInterval = 120
   /// How long the last state stays on the lock screen after `end`.
-  static let lingerAfterEnd: TimeInterval = 5
+  static let lingerAfterEnd = DownloadActivityPresentation.finishedLinger
 
   private typealias DownloadActivity = Activity<DownloadActivityAttributes>
 
@@ -102,6 +102,11 @@ final class DownloadActivityController {
     enqueue {
       for activity in running {
         if #available(iOS 16.2, *) {
+          // A finished title makes the island expand for a moment (an alert), then it stays for
+          // `lingerAfterEnd`. The alert's words are the status and the filtered title.
+          if let last, let alert = Self.finishedAlert(last) {
+            await activity.update(Self.content(last), alertConfiguration: alert)
+          }
           await activity.end(last.map { Self.content($0) }, dismissalPolicy: dismissal)
         } else {
           await activity.end(using: last, dismissalPolicy: dismissal)
@@ -141,6 +146,17 @@ final class DownloadActivityController {
       await previous?.value
       await work()
     }
+  }
+
+  @available(iOS 16.2, *)
+  private static func finishedAlert(_ state: DownloadActivityState) -> AlertConfiguration? {
+    let presentation = DownloadActivityPresentation(
+      text: DownloadActivityText(state: state),
+      osMajorVersion: ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
+    guard let words = presentation.finishedAlert else { return nil }
+    return AlertConfiguration(
+      title: LocalizedStringResource(stringLiteral: words.title),
+      body: LocalizedStringResource(stringLiteral: words.body), sound: .default)
   }
 
   @available(iOS 16.2, *)
@@ -185,7 +201,7 @@ final class DownloadActivityController {
         DownloadActivityState(
           title: "Beacon Second Reader", phase: .init(rawValue: name) ?? .downloading,
           bytesDone: 135_000_000, totalBytes: name == "unknownSize" ? 0 : 210_000_000,
-          secondsLeft: 720, queued: 2))
+          secondsLeft: 720, queued: 2, entryId: "sample-1"))
     }
   }
 #endif

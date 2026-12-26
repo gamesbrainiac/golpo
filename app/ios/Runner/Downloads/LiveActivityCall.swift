@@ -33,6 +33,9 @@ enum LiveActivityCall: Equatable {
   case update(DownloadActivityState)
   /// With a state, the lock screen shows it for a few seconds before the end.
   case end(DownloadActivityState?)
+  /// Dart listens for button commands from now on and takes the ones kept until now
+  /// (`DownloadActivityCommandHub`).
+  case takeCommands
 
   /// Nil for a method that does not exist and for a start or update whose
   /// state is unreadable (no title, or a phase this build does not know).
@@ -45,6 +48,8 @@ enum LiveActivityCall: Equatable {
       return map.flatMap(DownloadActivityState.init(channel:)).map(LiveActivityCall.start)
     case "update":
       return map.flatMap(DownloadActivityState.init(channel:)).map(LiveActivityCall.update)
+    case "takeCommands":
+      return .takeCommands
     case "end":
       // An unreadable last state still ends the activity, without it.
       let last = (map?["state"] as? [String: Any]).flatMap(DownloadActivityState.init(channel:))

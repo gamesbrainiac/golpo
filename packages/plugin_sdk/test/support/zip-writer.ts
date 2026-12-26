@@ -12,6 +12,8 @@ export interface TestZipEntry {
   readonly data: Uint8Array;
   readonly method?: 'stored' | 'deflate';
   readonly kind?: EntryKind;
+  /** Written as the entry's compressed bytes instead of deflating `data` (to build damaged streams). */
+  readonly compressed?: Uint8Array;
 }
 
 const EXTERNAL: Record<EntryKind, number> = {
@@ -39,7 +41,7 @@ export function buildTestZip(entries: readonly TestZipEntry[]): Buffer {
     const name = Buffer.from(e.name, 'utf8');
     const stored = (e.method ?? 'deflate') === 'stored';
     const data = Buffer.from(e.data);
-    const payload = stored ? data : deflateRawSync(data, { level: 9 });
+    const payload = e.compressed !== undefined ? Buffer.from(e.compressed) : stored ? data : deflateRawSync(data, { level: 9 });
     const crc = crc32(data);
     const method = stored ? 0 : 8;
     const local = Buffer.alloc(30);

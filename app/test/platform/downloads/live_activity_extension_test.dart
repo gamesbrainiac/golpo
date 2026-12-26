@@ -44,7 +44,7 @@ void main() {
     );
   });
 
-  test('the shared state and attributes are compiled into both targets', () {
+  test('the shared state, attributes, commands and intents are compiled into both targets', () {
     final app = phaseWith('PBXSourcesBuildPhase', 'AppDelegate.swift');
     final widget = phaseWith(
       'PBXSourcesBuildPhase',
@@ -55,12 +55,21 @@ void main() {
         .map((f) => f.uri.pathSegments.last)
         .where((n) => n.endsWith('.swift'))
         .toList();
-    expect(shared, hasLength(2));
+    expect(shared, hasLength(4));
     for (final name in shared) {
       expect(app, contains('/* $name in Sources */'), reason: name);
       expect(widget, contains('/* $name in Sources */'), reason: name);
     }
     expect(widget, contains('/* DownloadActivityText.swift in Sources */'));
+    // The presentation rules (task 3.31) are drawn by the extension and also
+    // used by the app, which opens the island for a finished title.
+    for (final name in [
+      'DownloadActivityPresentation.swift',
+      'DownloadActivityText.swift',
+    ]) {
+      expect(app, contains('/* $name in Sources */'), reason: name);
+      expect(widget, contains('/* $name in Sources */'), reason: name);
+    }
   });
 
   test('the extension is embedded, before Flutter thins the app', () {

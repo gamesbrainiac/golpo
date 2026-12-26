@@ -268,6 +268,14 @@ else
   status=1
 fi
 
+# Placeholder release APKs of the open edition (OPN-203, OPN-204 certificate, Play services and per-ABI checks): the checks on stand-in APKs and the command with a fake flutter, no real build.
+if node --test "$REPO_ROOT/tools/release/test/android-open-check.test.mjs" "$REPO_ROOT/tools/release/test/apk-check.test.mjs" "$REPO_ROOT/tools/release/test/release-android-open.test.mjs"; then
+  echo "release android open (node --test): PASS"
+else
+  echo "release android open (node --test): FAIL"
+  status=1
+fi
+
 # AltStore source schema pin and validator (OPN-303): in-process unit tests.
 if node --test "$REPO_ROOT/tools/release/test/schema-pin.test.mjs" "$REPO_ROOT/tools/release/test/schema-validate.test.mjs"; then
   echo "AltStore source schema pin and validator (node --test): PASS"
@@ -464,6 +472,14 @@ if node --test "$REPO_ROOT/tools/test-watch/test/watch.test.mjs"; then
   echo "test-run watchdog (node --test): PASS"
 else
   echo "test-run watchdog (node --test): FAIL"
+  status=1
+fi
+
+# make coverage (FND-506): merge, exclusions, thresholds and baseline against fixture lcov files; the real suites never run here.
+if node --test "$REPO_ROOT/tools/coverage/test/coverage.test.mjs"; then
+  echo "coverage (node --test): PASS"
+else
+  echo "coverage (node --test): FAIL"
   status=1
 fi
 

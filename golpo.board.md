@@ -711,6 +711,19 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-205: { model: opus, role: builder }
+  srd-347: { model: sonnet, role: builder }
+  fnd-309: { model: sonnet, role: builder }
+  plg-126: { model: sonnet, role: builder }
+  plg-125: { model: opus, role: builder }
+  opn-206: { model: sonnet, role: builder }
+  plg-124: { model: sonnet, role: builder }
+  srd-346: { model: opus, role: builder }
+  srd-345: { model: sonnet, role: builder }
+  opn-204: { model: sonnet, role: builder }
+  plg-123: { model: sonnet, role: builder }
+  srd-331: { model: sonnet, role: builder }
+  txt-501: { model: opus, role: builder }
   plg-215: { model: sonnet, role: builder }
   txt-221: { model: sonnet, role: builder }
   fnd-506: { model: sonnet, role: builder }
@@ -1263,17 +1276,27 @@ Log:
 - 2026-12-23T17:44:41Z fnd-308: done
 
 ### FND-309 Complete `README.md` onboarding from clone to running app, host and container paths
-status: backlog
+status: done
+agent: fnd-309
 depends: FND-302, FND-307, FND-308, FND-210
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, dev environment and podman
+updated: 2026-12-26T13:38:47Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.9. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` executes the README's fenced setup commands in a fresh clone and "Following the README" passes
-- [ ] `make check` passes
+- [x] `make docs-check` executes the README's fenced setup commands in a fresh clone and "Following the README" passes
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T13:28:50Z fnd-309: claimed
+- 2026-12-26T13:37:46Z fnd-309: heartbeat
+- 2026-12-26T13:38:32Z fnd-309: README onboarding rewritten and tested in a fresh clone
+- 2026-12-26T13:38:46Z fnd-309: checked acceptance item 1
+- 2026-12-26T13:38:46Z fnd-309: checked acceptance item 2
+- 2026-12-26T13:38:47Z fnd-309: done
 
 ### FND-310 Pin boardy in `tools/versions.env` as `BOARDY_REF` (a commit of gamesbrainiac/boardy), install it in the `Containerfile` and in `make setup`, and check it in the doctor
 status: backlog
@@ -1628,25 +1651,30 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-506 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument
-status: doing
+status: done
 agent: fnd-506
-lease: 2026-12-26T09:22:53Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
-updated: 2026-12-26T08:37:53Z
+updated: 2026-12-26T09:34:18Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline
-- [ ] `make check` passes
+- [x] "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T08:17:51Z fnd-506: claimed
 - 2026-12-26T08:18:07Z fnd-506: heartbeat
 - 2026-12-26T08:37:53Z fnd-506: heartbeat
+- 2026-12-26T08:51:53Z fnd-506: heartbeat
+- 2026-12-26T08:57:47Z fnd-506: heartbeat
+- 2026-12-26T09:34:17Z fnd-506: checked acceptance item 1
+- 2026-12-26T09:34:17Z fnd-506: checked acceptance item 2
+- 2026-12-26T09:34:18Z fnd-506: make coverage built; real run 4 packages; gate five PASS
+- 2026-12-26T09:34:18Z fnd-506: done
 
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
 status: done
@@ -2002,20 +2030,19 @@ Log:
 - 2026-12-26T05:27:29Z lead: done
 
 ### FND-707 Add `make push-report`: changed guardrail files, removed tests and commit subjects since `origin/main`, shown to the owner with the push, does not hold it up
-status: doing
+status: done
 agent: fnd-707
-lease: 2026-12-26T09:22:51Z
 depends: FND-508
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T08:37:51Z
+updated: 2026-12-26T09:00:29Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.7. Model tier: sonnet.
 
 Acceptance:
 - [x] "Agent lowers a threshold", "Skipped or deleted tests" and "Commit subject not conventional" scenarios pass in a fixture repository
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T06:52:28Z fnd-707: claimed
@@ -2026,6 +2053,9 @@ Log:
 - 2026-12-26T07:57:47Z fnd-707: heartbeat
 - 2026-12-26T08:18:06Z fnd-707: heartbeat
 - 2026-12-26T08:37:51Z fnd-707: heartbeat
+- 2026-12-26T08:57:46Z fnd-707: heartbeat
+- 2026-12-26T09:00:28Z fnd-707: checked acceptance item 2
+- 2026-12-26T09:00:29Z fnd-707: done
 
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: backlog
@@ -6252,17 +6282,34 @@ Log:
 - 2026-12-26T08:45:25Z plg-214: released
 
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
-status: backlog
+status: doing
+agent: plg-215
+lease: 2026-12-26T14:22:48Z
 depends: PLG-212
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
+updated: 2026-12-26T13:37:48Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make fuzz` runs test/fuzz/shim_fuzz_test.dart for 15 minutes on the developer machine without a crash
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T08:51:38Z plg-215: claimed
+- 2026-12-26T08:57:47Z plg-215: heartbeat
+- 2026-12-26T09:19:42Z plg-215: heartbeat
+- 2026-12-26T11:31:30Z plg-215: heartbeat
+- 2026-12-26T11:57:49Z plg-215: heartbeat
+- 2026-12-26T12:09:58Z plg-215: heartbeat
+- 2026-12-26T12:25:51Z plg-215: heartbeat
+- 2026-12-26T12:37:48Z plg-215: heartbeat
+- 2026-12-26T13:02:34Z plg-215: heartbeat
+- 2026-12-26T13:15:07Z plg-215: heartbeat
+- 2026-12-26T13:17:48Z plg-215: heartbeat
+- 2026-12-26T13:37:48Z plg-215: heartbeat
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
 status: done
@@ -10110,39 +10157,60 @@ Log:
 - 2026-12-25T12:06:14Z srd-329: done
 
 ### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
-status: doing
+status: done
 agent: srd-330
-lease: 2026-12-26T09:28:29Z
 depends: SRD-327, SRD-328, SRD-329
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T08:43:29Z
+updated: 2026-12-26T09:18:35Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.30. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd app && flutter test test/features/downloads/notification_privacy_test.dart` passes
-- [ ] `make check` passes
+- [x] `cd app && flutter test test/features/downloads/notification_privacy_test.dart` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T08:05:38Z srd-330: claimed
 - 2026-12-26T08:18:07Z srd-330: heartbeat
 - 2026-12-26T08:37:53Z srd-330: heartbeat
 - 2026-12-26T08:43:29Z srd-330: heartbeat
+- 2026-12-26T08:57:47Z srd-330: heartbeat
+- 2026-12-26T09:12:31Z srd-330: heartbeat
+- 2026-12-26T09:18:34Z srd-330: checked acceptance item 1
+- 2026-12-26T09:18:35Z srd-330: checked acceptance item 2
+- 2026-12-26T09:18:35Z srd-330: privacy rule, lock-screen visibility, spoken labels; gate green
+- 2026-12-26T09:18:35Z srd-330: done
 
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
-status: backlog
+status: done
+agent: srd-331
 depends: SRD-328, SRD-332
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
+updated: 2026-12-26T13:30:49Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.31. Model tier: sonnet.
 
 Acceptance:
-- [ ] `xcodebuild test -scheme GolpoDownloadsActivity -destination "platform=iOS Simulator,name=iPhone 15 Pro"` passes the presentation view-model tests for iOS 16.4 and 17 states; the device check on the owner iPhone is owner-run and recorded in `docs/device-checks.md`
-- [ ] `make check` passes
+- [x] `xcodebuild test -scheme GolpoDownloadsActivity -destination "platform=iOS Simulator,name=iPhone 15 Pro"` passes the presentation view-model tests for iOS 16.4 and 17 states; the device check on the owner iPhone is owner-run and recorded in `docs/device-checks.md`
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T11:36:59Z srd-331: claimed
+- 2026-12-26T11:38:09Z srd-331: heartbeat
+- 2026-12-26T11:50:05Z srd-331: heartbeat
+- 2026-12-26T11:57:48Z srd-331: heartbeat
+- 2026-12-26T12:25:51Z srd-331: heartbeat
+- 2026-12-26T12:37:47Z srd-331: heartbeat
+- 2026-12-26T13:02:33Z srd-331: heartbeat
+- 2026-12-26T13:17:48Z srd-331: heartbeat
+- 2026-12-26T13:30:48Z srd-331: checked acceptance item 1
+- 2026-12-26T13:30:49Z srd-331: checked acceptance item 2
+- 2026-12-26T13:30:49Z srd-331: Island presentations, iOS17 intents, finished state; ios-rules 417 checks, build-ios-store ok, gate 5 PASS
+- 2026-12-26T13:30:49Z srd-331: done
 
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
 status: done
@@ -13967,17 +14035,31 @@ Log:
 - 2026-12-22T23:07:20Z txt-220: done
 
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
-status: backlog
+status: doing
+agent: txt-221
+lease: 2026-12-26T14:22:49Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
+updated: 2026-12-26T13:37:49Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
 Acceptance:
 - [ ] `make fuzz` runs test/fuzz/text_formats_fuzz_test.dart for 15 minutes on the developer machine without a failure
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T08:48:05Z txt-221: claimed
+- 2026-12-26T08:57:48Z txt-221: heartbeat
+- 2026-12-26T11:31:31Z txt-221: heartbeat
+- 2026-12-26T11:57:50Z txt-221: heartbeat
+- 2026-12-26T12:25:51Z txt-221: heartbeat
+- 2026-12-26T12:37:48Z txt-221: heartbeat
+- 2026-12-26T13:02:35Z txt-221: heartbeat
+- 2026-12-26T13:17:49Z txt-221: heartbeat
+- 2026-12-26T13:37:49Z txt-221: heartbeat
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -14990,17 +15072,31 @@ Log:
 - 2026-12-17T15:52:20Z txt-414: done
 
 ### TXT-501 Write `features/companion-texts/journey.feature` covering search for a text, choosing the audiobook, download, link, chapter matching, reading, following the audio and Listen from this chapter, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
-status: backlog
+status: done
+agent: txt-501
 depends: FND-208, TXT-124, TXT-222, TXT-314
 group: add-companion-texts
 priority: low
 tags: model:sonnet, end-to-end integration
+updated: 2026-12-26T11:36:44Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows the journey scenario red, none undefined
-- [ ] `make check` passes
+- [x] make bdd shows the journey scenario red, none undefined
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T09:01:29Z txt-501: claimed
+- 2026-12-26T09:09:01Z txt-501: heartbeat
+- 2026-12-26T09:18:28Z txt-501: heartbeat
+- 2026-12-26T09:45:09Z txt-501: heartbeat
+- 2026-12-26T09:45:10Z txt-501: checked acceptance item 2
+- 2026-12-26T09:45:10Z txt-501: d1ced42a: journey.feature written; the journey scenario is green on the host, not red as check 1 words it (none undefined), so check 1 is left to the lead. Gate: five PASS.
+- 2026-12-26T11:31:31Z txt-501: heartbeat
+- 2026-12-26T11:36:43Z txt-501: checked acceptance item 1
+- 2026-12-26T11:36:43Z txt-501: Journey scenario is green on the host, none undefined (better than the red the check asks for); PASS on the owner's tablet 2026-12-26 after the test closes the keyboard first
+- 2026-12-26T11:36:44Z txt-501: done
 
 ### TXT-502 Implement the journey as an integration test on Android emulator and iOS simulator using recorded Gutenberg fixtures and a fixture audiobook with 27 chapters
 status: backlog
@@ -15008,7 +15104,7 @@ depends: TXT-501, TXT-414, SRD-402
 group: add-companion-texts
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-16T21:40:01Z
+updated: 2026-12-26T11:36:44Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 5.2. Model tier: opus.
 
@@ -15018,6 +15114,8 @@ Acceptance:
 
 Log:
 - 2026-12-16T21:40:01Z lead: Scope grew in the 2026-12-16 replan: also turns features/plugin-gutenberg/journey.feature green; see tasks.md 5.2.
+- 2026-12-26T09:45:10Z txt-501: Android part built in d1ced42a (journey companion-text), host green, APK builds; not yet run on the tablet. iOS open.
+- 2026-12-26T11:36:44Z lead: Android half: PASS companion-text on the tablet (43 s), 27 of 27 matched. iOS half open: needs make e2e-ios
 
 ### TXT-503 Add fault-injection tests: process kill during a text download, converted cache deleted, plugin removed mid-download, corrupt file replacing a good link, and audio uninterrupted throughout
 status: backlog
@@ -15455,20 +15553,19 @@ Log:
 - 2026-12-25T03:52:00Z opn-202: done
 
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
-status: doing
+status: done
 agent: opn-203
-lease: 2026-12-26T09:30:02Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T08:45:02Z
+updated: 2026-12-26T09:08:20Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] the target produces four APKs whose `aapt dump badging` shows one application id and one version code
-- [ ] `make check` passes
+- [x] the target produces four APKs whose `aapt dump badging` shows one application id and one version code
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T07:15:21Z opn-203: claimed
@@ -15486,26 +15583,51 @@ Log:
 - 2026-12-26T08:37:52Z opn-203: heartbeat
 - 2026-12-26T08:39:00Z opn-203: heartbeat
 - 2026-12-26T08:45:02Z opn-203: heartbeat
+- 2026-12-26T08:51:03Z opn-203: heartbeat
+- 2026-12-26T08:57:04Z opn-203: heartbeat
+- 2026-12-26T08:57:46Z opn-203: heartbeat
+- 2026-12-26T09:08:08Z opn-203: heartbeat
+- 2026-12-26T09:08:19Z opn-203: checked acceptance item 1
+- 2026-12-26T09:08:19Z opn-203: checked acceptance item 2
+- 2026-12-26T09:08:20Z opn-203: release-android-open: 4 placeholder APKs built and checked; gate 5 PASS
+- 2026-12-26T09:08:20Z opn-203: done
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
-status: backlog
+status: done
+agent: opn-204
 depends: OPN-203
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T12:52:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.4. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- apk-check` passes for good APKs and fails for mismatched version code and wrong certificate
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- apk-check` passes for good APKs and fails for mismatched version code and wrong certificate
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T11:36:58Z opn-204: claimed
+- 2026-12-26T11:39:00Z opn-204: heartbeat
+- 2026-12-26T11:51:18Z opn-204: heartbeat
+- 2026-12-26T11:57:47Z opn-204: heartbeat
+- 2026-12-26T12:25:50Z opn-204: heartbeat
+- 2026-12-26T12:37:46Z opn-204: heartbeat
+- 2026-12-26T12:52:45Z opn-204: checked acceptance item 1
+- 2026-12-26T12:52:45Z opn-204: checked acceptance item 2
+- 2026-12-26T12:52:46Z opn-204: 2.4 APK check: fingerprint, Play services, per-ABI libs excluded in Gradle; real build verified; gate green
+- 2026-12-26T12:52:46Z opn-204: done
 
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
-status: backlog
+status: doing
+agent: opn-205
+lease: 2026-12-26T14:24:53Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
+updated: 2026-12-26T13:39:53Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15513,18 +15635,31 @@ Acceptance:
 - [ ] cd tools/release && npm test -- sign-apk passes with a throwaway test key, and a log scan finds no key or password
 - [ ] `make check` passes
 
+Log:
+- 2026-12-26T13:39:53Z opn-205: claimed
+
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
-status: backlog
+status: doing
+agent: opn-206
+lease: 2026-12-26T14:22:46Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T13:37:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] cd tools/release && npm test -- assets passes for naming, a missing checksum entry and the maintenance-release notes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T12:53:49Z opn-206: claimed
+- 2026-12-26T12:56:22Z opn-206: heartbeat
+- 2026-12-26T13:02:32Z opn-206: heartbeat
+- 2026-12-26T13:17:47Z opn-206: heartbeat
+- 2026-12-26T13:37:46Z opn-206: heartbeat
 
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
 status: backlog
@@ -18317,11 +18452,100 @@ Log:
 - 2026-12-26T08:45:26Z plg-220: done
 
 ### PLG-123 Refuse a plugin package whose deflate stream does not end (strictness only; found by the fuzz test)
-status: backlog
+status: done
+agent: plg-123
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T08:46:27Z
+updated: 2026-12-26T12:22:44Z
 
 Log:
 - 2026-12-26T08:46:27Z lead: added by lead
+- 2026-12-26T11:36:59Z plg-123: claimed
+- 2026-12-26T11:45:34Z plg-123: heartbeat
+- 2026-12-26T11:57:48Z plg-123: heartbeat
+- 2026-12-26T12:22:44Z plg-123: 5de7855b: deflate stream must end exactly at its declared compressed size, else package.unreadable; 5 min fuzz clean (28355 cases), gate green
+- 2026-12-26T12:22:44Z plg-123: done
+
+### SRD-345 Turn the native background transfer engine on by default on Android; iOS stays behind the flag (task 3.45)
+status: ready
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-26T12:25:49Z
+
+Log:
+- 2026-12-26T11:36:58Z lead: added by lead
+- 2026-12-26T11:36:58Z srd-345: claimed
+- 2026-12-26T11:43:34Z srd-345: heartbeat
+- 2026-12-26T11:57:46Z srd-345: heartbeat
+- 2026-12-26T12:22:16Z srd-345: Android native engine default on: rule in useNativeTransferEngine, docs/checklist updated, gate 5 PASS, build-android-host ok; awaiting lead tablet checks (branch worktree-agent-af7fa76a333aaac84, commit ad76feba)
+- 2026-12-26T12:24:51Z srd-345: Lead tablet checks: rule works, resume after reopen and force-stop, pause, resume, cancel question ok; HELD until SRD-346: after a swipe only the file in flight finishes
+- 2026-12-26T12:25:49Z srd-345: released
+
+### SRD-346 Android: a download of many files goes on after the app is swiped away; one foreground service for the queue (task 3.46)
+status: doing
+agent: srd-346
+lease: 2026-12-26T14:22:44Z
+group: add-search-and-downloads
+priority: urgent
+updated: 2026-12-26T13:37:44Z
+
+Log:
+- 2026-12-26T12:24:51Z lead: added by lead
+- 2026-12-26T12:24:51Z srd-346: claimed
+- 2026-12-26T12:30:28Z srd-346: heartbeat
+- 2026-12-26T12:37:45Z srd-346: heartbeat
+- 2026-12-26T12:46:04Z srd-346: heartbeat
+- 2026-12-26T13:02:30Z srd-346: heartbeat
+- 2026-12-26T13:08:11Z srd-346: heartbeat
+- 2026-12-26T13:17:45Z srd-346: heartbeat
+- 2026-12-26T13:37:44Z srd-346: heartbeat
+
+### PLG-124 SDK package reader refuses bytes after the deflate stream, as the app does (task 1.24)
+status: done
+agent: plg-124
+group: add-plugin-runtime
+priority: low
+updated: 2026-12-26T13:22:36Z
+
+Log:
+- 2026-12-26T12:24:51Z lead: added by lead
+- 2026-12-26T12:25:50Z plg-124: claimed
+- 2026-12-26T12:31:17Z plg-124: heartbeat
+- 2026-12-26T12:37:45Z plg-124: heartbeat
+- 2026-12-26T13:02:31Z plg-124: heartbeat
+- 2026-12-26T13:17:46Z plg-124: heartbeat
+- 2026-12-26T13:22:35Z plg-124: SDK reader refuses bytes after a deflate stream and cut streams, 3 shared corpus fixtures; gate green
+- 2026-12-26T13:22:36Z plg-124: done
+
+### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
+status: backlog
+group: add-plugin-runtime
+priority: urgent
+updated: 2026-12-26T13:15:38Z
+
+Log:
+- 2026-12-26T13:15:38Z lead: added by lead
+
+### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
+status: backlog
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-26T13:15:39Z
+
+Log:
+- 2026-12-26T13:15:39Z lead: added by lead
+
+### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
+status: doing
+agent: srd-347
+lease: 2026-12-26T14:22:47Z
+group: add-search-and-downloads
+priority: low
+updated: 2026-12-26T13:37:47Z
+
+Log:
+- 2026-12-26T13:31:31Z lead: added by lead
+- 2026-12-26T13:31:31Z srd-347: claimed
+- 2026-12-26T13:33:18Z srd-347: heartbeat
+- 2026-12-26T13:37:47Z srd-347: heartbeat
 

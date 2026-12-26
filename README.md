@@ -40,28 +40,125 @@ The app builds in two editions from the same code. They install side by side and
 
 ## Building
 
-You need macOS or Linux with:
+This section takes you from an empty machine to Golpo running on an Android phone, such as a Pixel. You build the app yourself: there is no download yet. Plan on an hour or two the first time, mostly waiting for downloads, and about 20 GB of free disk space.
 
-- [FVM](https://fvm.app), which installs the pinned Flutter (3.50.2, Dart 3.14.2)
-- Node.js 24
-- JDK 17 and the Android SDK (compile SDK 36) for Android builds
-- Xcode for iOS builds (macOS only)
+### 1. Install the tools
 
-Every pinned version is in [`tools/versions.env`](tools/versions.env).
+You need macOS or Linux. Install these first:
+
+| Tool | Version | Notes |
+|---|---|---|
+| git and make | any recent | On macOS, `xcode-select --install` gives you both. |
+| [FVM](https://fvm.app) | any recent | Installs the pinned Flutter (3.50.2, Dart 3.14.2) for you. On macOS: `brew install fvm`. |
+| Node.js | 24.8.0 | `.tool-versions` names it, so asdf and mise pick it up. |
+| JDK | 17 | For example Temurin 17. Newer JDKs are not tested. |
+| Android SDK | platform 36, build-tools 36.0.0, platform-tools, NDK 28.2.13676358 | Easiest through Android Studio (SDK Manager); the command-line way is below. |
+
+Every pinned version is in [`tools/versions.env`](tools/versions.env). You do not need Xcode, podman, lefthook or gitleaks to build for Android.
+
+Put the Android SDK at its default place (`~/Library/Android/sdk` on macOS, `~/Android/Sdk` on Linux) or set `ANDROID_HOME` to it. If you use the command-line tools instead of Android Studio:
 
 ```sh
-make setup                  # resolve dependencies with the pinned toolchain
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+sdkmanager --licenses
+```
+
+If you skip the NDK, Gradle downloads it during the first build, but only after you have accepted the licences with `sdkmanager --licenses`.
+
+### 2. Get the code and set up
+
+```sh
+git clone https://github.com/gamesbrainiac/golpo.git
+cd golpo
+```
+
+Then, in the new `golpo` folder:
+
+```sh
+fvm install    # installs the pinned Flutter
+make setup
+```
+
+`make setup` first runs a toolchain check. It prints one line per tool: `[ok]`, `[note]` for a tool that only some work needs, or `[FAIL]` with how to fix it. Fix the `[FAIL]` lines and run it again. Then it fetches the Dart and npm packages, which takes a minute or two.
+
+lefthook and gitleaks are optional. With lefthook, `make setup` also installs a pre-commit hook that scans your commits for secrets. Without it, setup prints a note and still succeeds. If you install lefthook, install gitleaks too, or the hook will refuse every commit. You only need either if you plan to commit.
+
+### 3. Build the app
+
+```sh
+make build-android-open
+```
+
+The first build downloads Gradle and the Android libraries and took about 6 minutes on a fast connection when we tried it from an empty Gradle cache, and the APK is about 200 MB. Building the other edition afterwards took under a minute. It prints the path of the debug APK, `app/build/app/outputs/flutter-apk/app-open-debug.apk`.
+
+### 4. Put it on your phone
+
+On the phone:
+
+1. Open Settings, About phone, and tap "Build number" seven times to turn on developer options.
+2. Open Settings, System, Developer options, and turn on "USB debugging".
+3. Connect the phone to your computer with a USB cable that carries data, and tap "Allow" on the prompt that appears on the phone.
+
+On your computer:
+
+```sh
+make install-android-open
+```
+
+`make install-android-open` builds the app if needed, installs it on the one attached phone, starts it and checks that it is running. With two devices attached, set `ANDROID_SERIAL=<serial>` first (`adb` is in the `platform-tools` folder of the Android SDK; `adb devices` lists the serials). For development with hot reload use `make run-android-open` instead.
+
+No cable? Copy `app-open-debug.apk` to the phone any way you like, open it there and allow installs from that source when Android asks.
+
+### What you get
+
+- This is a debug build. It is slower than a release build and bigger, and it is meant for trying and developing, not for daily use.
+- You can import audiobooks from your phone, play them, and use everything listed under "What it does" above.
+- The three built-in plugins (LibriVox, Project Gutenberg and Open Library) are installed and work. In a debug build they are signed with a key marked TEST ONLY, and release builds refuse them until the project's own key signs them.
+- Downloads through Premiumize or TorBox need your own account and API key. Enter it in the app under Plugins, LibriVox, "TorBox API key" or "Premiumize API key". Without a key, LibriVox downloads from archive.org.
+
+### Open and store editions
+
+For building, you only need to know this:
+
+- **Open** (`make build-android-open`) can add plugins you choose: Settings, Plugins, Add plugin, then pick a package file or paste a link. This is the one to build.
+- **Store** (`make build-android-store`) runs the built-in plugins only, as the app stores require.
+
+They have different application ids, so both can be installed on one phone with separate data. More in [`docs/flavours.md`](docs/flavours.md).
+
+### Adding a plugin
+
+Build the open edition, then follow [Getting started](docs/plugins/guides/getting-started.md) to write, build and sign a plugin and install it from a file or link. Step 10 of that guide covers the app side.
+
+### Running the checks
+
+```sh
 make check                  # format, analyze, test, BDD scenarios, spec traceability
-make build-android-open     # debug APK of the open edition; prints its path
-make build-android-store    # debug APK of the store edition
-make install-android-open   # build, install and launch on the one attached Android device
-make build-ios-store        # unsigned iOS simulator build (macOS with Xcode)
 make help                   # every target
 ```
 
-`make check` is the gate every change passes. It takes about 17 minutes on a recent Apple-silicon Mac.
+`make check` is the gate every change passes. It takes about 17 minutes on a recent Apple-silicon Mac. A small set of checks also runs on GitHub Actions for every push to `main` (see [`docs/ci.md`](docs/ci.md)).
 
-The same check runs in a container with `make container-check` (podman; see [`docs/dev-container.md`](docs/dev-container.md)), and a small set of checks runs on GitHub Actions for every push to `main` (see [`docs/ci.md`](docs/ci.md)).
+### iPhone
+
+There is no way to put Golpo on an iPhone yet. `make build-ios-store` makes an unsigned build for the iOS simulator (macOS with Xcode), and nothing in the repository signs or installs on a real iPhone. The open edition does not build for iOS at all.
+
+### Building in a container
+
+You can build without installing Flutter, the JDK and the Android SDK, using podman (not Docker). Start a podman machine first (`podman machine init`, then `podman machine start`), then:
+
+```sh
+make container-build-android-open     # the APK appears under build/container-out/
+make container-check                  # the full check inside the container
+```
+
+The image is for amd64 only. On an Apple-silicon Mac it runs under emulation and is several times slower, so prefer the host path above. The image is about 4.2 GB and the build needs about 15 GB free in the podman machine. Details and limits: [`docs/dev-container.md`](docs/dev-container.md).
+
+### If something goes wrong
+
+- **`make setup` stops with `[FAIL]`**: the line says what is missing or has the wrong version, and how to fix it.
+- **"Android SDK not found"**: install it at the default place or set `ANDROID_HOME`.
+- **Gradle says a licence is not accepted**: run `sdkmanager --licenses`.
+- **"no device attached"** or **"unauthorised"**: check the cable, USB debugging, and the prompt on the phone.
 
 Release builds refuse the built-in plugins until they are signed with the project's first-party key, which is not in this repository. Debug builds use a key marked TEST ONLY.
 

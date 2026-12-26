@@ -29,12 +29,18 @@ import 'package:golpo_core/golpo_core.dart';
 // controller has (its debounced `audioChapterChanged`), and sampled only
 // while playback is in that same chapter. Between the audio entering a new
 // chapter and the follow controller issuing its jump nothing is sampled, so
-// one chapter change never scrolls twice.
+// one chapter change never scrolls twice. The same holds from the moment the
+// reader sends the audio somewhere ("Listen from ...") until it is there: a
+// sample in between would scroll the text to the place the audio is leaving.
 
 /// Samples the policy at this period.
 const Duration autoScrollSamplePeriod = Duration(
   milliseconds: 1000 ~/ kAutoScrollSampleRate,
 );
+
+/// How far from the place it was sent to the audio may be and count as arrived
+/// (it plays on, and its position is reported a few times a second).
+const int _arrivedWithinMs = 3000;
 
 /// See the library comment.
 class TextAutoScroll {
@@ -69,6 +75,10 @@ class TextAutoScroll {
   StreamSubscription<ChapterEstimate>? _estimateSub;
   int? _inFlight;
   bool _sampleQueued = false;
+
+  /// Where the reader sent the audio, until it is there (null: nowhere).
+  ({int audioChapter, int ms})? _sentTo;
+  bool _sendEnded = false;
 
   /// How many times the policy was sampled (for tests).
   @visibleForTesting
@@ -105,6 +115,43 @@ class TextAutoScroll {
       _refreshEstimate();
     }
     if (moved) _ensureTimer();
+    if (_sentTo != null && (_sendEnded || _arrived)) {
+      _sentTo = null;
+      _sample();
+    }
+  }
+
+  bool get _arrived {
+    final to = _sentTo;
+    final playback = _playback;
+    return to != null &&
+        playback != null &&
+        playback.audioChapter == to.audioChapter &&
+        (playback.positionMs - to.ms).abs() <= _arrivedWithinMs;
+  }
+
+  /// Following was turned on and the audio is being sent to [ms] of
+  /// [audioChapter] ("Listen from this chapter", "Listen from about here").
+  /// Call it BEFORE the follow controller hears of it: nothing is sampled
+  /// until the audio is there, then the next sample lands at the estimate.
+  /// Always report the end with [audioSent].
+  void sendingAudio(int audioChapter, int ms) {
+    if (_disposed) return;
+    refollowed();
+    _sentTo = (audioChapter: audioChapter, ms: ms);
+    _sendEnded = false;
+    if (_arrived) _sentTo = null;
+  }
+
+  /// The seek of [sendingAudio] ended. With [failed] the audio stayed where
+  /// it was and sampling goes on at once; otherwise it goes on with the next
+  /// position at the latest.
+  void audioSent({required bool failed}) {
+    if (_disposed || _sentTo == null) return;
+    _sendEnded = true;
+    if (!failed) return;
+    _sentTo = null;
+    _sample();
   }
 
   /// Whether the Text tab is showing.
@@ -137,16 +184,18 @@ class TextAutoScroll {
   /// (if any) is over and nothing is re-issued. The caller also reports it to
   /// the follow controller (`readerScrolled(byUser: true)`), which sets free.
   void userScrolled() {
+    _sentTo = null;
     final id = _inFlight;
     if (id == null) return;
     _inFlight = null;
     _policy.scrollInterrupted(id);
   }
 
-  /// Following was turned on again (the indicator, Cover and back to Text,
-  /// "Listen from this chapter"): the next sample lands at the estimate.
+  /// Following was turned on again (the indicator, Cover and back to Text):
+  /// the next sample lands at the estimate.
   void refollowed() {
     if (_disposed) return;
+    _sentTo = null;
     _policy.refollowed();
     _ensureTimer();
   }
@@ -170,6 +219,7 @@ class TextAutoScroll {
   /// estimate whatever the interval).
   void landNow() {
     if (_disposed) return;
+    _sentTo = null;
     _policy.refollowed();
     _ensureTimer();
     _sample();
@@ -340,6 +390,7 @@ class TextAutoScroll {
   }
 
   void _sampleOnce() {
+    if (_sentTo != null) return;
     final state = _follow.state;
     final playback = _playback;
     final estimate = _estimate;

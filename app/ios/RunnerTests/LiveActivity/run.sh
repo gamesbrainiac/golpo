@@ -16,7 +16,9 @@ trap 'rm -rf "$OUT"' EXIT
 
 swiftc -swift-version 5 -o "$OUT/live-activity" \
   "$IOS/GolpoDownloadsActivity/Shared/DownloadActivityState.swift" \
+  "$IOS/GolpoDownloadsActivity/Shared/DownloadActivityCommand.swift" \
   "$IOS/GolpoDownloadsActivity/DownloadActivityText.swift" \
+  "$IOS/GolpoDownloadsActivity/DownloadActivityPresentation.swift" \
   "$IOS/Runner/Downloads/LiveActivityAvailability.swift" \
   "$IOS/Runner/Downloads/LiveActivityCall.swift" \
   "$HERE/main.swift"

@@ -69,7 +69,7 @@ void main() {
       await anyDownloadNotificationOrLiveActivityIsShown(tester);
       await itContainsTitlesAndCountsOnly(tester);
       await itNeverContainsAnAccountNameEmailOrPluginMessage(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Offline action''', (tester) async {
       await theDeviceIsOffline(tester);
       await theUserTapsOnAFinishedNotification(tester, 'Play');

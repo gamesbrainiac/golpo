@@ -22,7 +22,6 @@ Feature: Background transfer and notifications screen
     Then downloads continue
     And the Downloads tab shows a one-line "Notifications are off" hint
 
-  @wip
   Scenario: Notification is labelled
     Given a screen reader is on
     When a screen reader reads the notification actions

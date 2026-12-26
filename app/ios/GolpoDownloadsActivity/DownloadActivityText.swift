@@ -47,9 +47,13 @@ struct DownloadActivityText {
   /// "2 queued", nil when nothing waits.
   var queued: String? { state.queued > 0 ? "\(state.queued) queued" : nil }
 
-  /// The whole activity as one VoiceOver sentence.
-  var spoken: String {
-    var parts = ["\(status), \(state.title)"]
+  /// What VoiceOver says first: the status and the title ("Downloading, Dracula").
+  var spokenLabel: String { "\(status), \(state.title)" }
+
+  /// The progress as words, never a bare number: "42 percent, 210 megabytes of 500 megabytes,
+  /// 12 minutes left, 2 queued". Empty for a finished title with nothing waiting.
+  var spokenValue: String {
+    var parts: [String] = []
     switch state.phase {
     case .needsAttention: parts.append(detail)
     case .finished: break
@@ -60,6 +64,11 @@ struct DownloadActivityText {
     }
     if let queued = queued { parts.append(queued) }
     return parts.joined(separator: ", ")
+  }
+
+  /// The whole activity as one VoiceOver sentence.
+  var spoken: String {
+    spokenValue.isEmpty ? spokenLabel : "\(spokenLabel), \(spokenValue)"
   }
 
   private var minutesLeft: Int? {

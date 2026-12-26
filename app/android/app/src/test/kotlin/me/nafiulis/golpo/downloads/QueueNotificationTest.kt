@@ -39,7 +39,7 @@ class QueueNotificationTest {
         assertFalse(c.indeterminate)
         assertTrue(c.ongoing)
         assertEquals(QueueNotificationContent.ACTIVE_ID, c.id)
-        assertEquals(listOf("Pause", "Cancel"), c.actions.map { it.label })
+        assertEquals(listOf("Pause Dracula", "Cancel Dracula"), c.actions.map { it.label })
         assertEquals(listOf(QueueCommand.PAUSE, QueueCommand.CONFIRM_CANCEL), c.actions.map { it.command })
         // Pause acts in the background; Cancel opens the app's confirmation.
         assertEquals(listOf(false, true), c.actions.map { it.opensApp })
@@ -58,7 +58,7 @@ class QueueNotificationTest {
         assertEquals(QueueNotificationContent.PAUSED_ID, c.id)
         assertFalse(c.ongoing)
         assertFalse(c.showProgress)
-        assertEquals(listOf("Resume", "Cancel"), c.actions.map { it.label })
+        assertEquals(listOf("Resume Dracula", "Cancel Dracula"), c.actions.map { it.label })
         assertFalse(c.actions.first().opensApp)
     }
 
@@ -309,5 +309,80 @@ class QueueNotificationTest {
         assertTrue(source.contains("} catch (e: CancellationException) {\n            throw e\n        }"))
         assertTrue(source.contains("QueueNotifications.stopHandler(applicationContext).onStopped(id, stopReason)"))
         assertTrue(source.contains("if (!QueueNotifications.timeLimit(applicationContext).mayPromote())"))
+    }
+
+    // ------------------------------------------------- SRD-330: outside the app
+
+    @Test
+    fun `hostile titles never reach the text, the buttons or the spoken sentence`() {
+        val hostile = listOf(
+            "Dracula\n\u202EEvil\u202C\u0007",
+            "https://cdn.example/x.mp3?token=SENTINEL",
+            "cdn.example.com/a/b",
+            "tb-cdn.st",
+            "192.168.1.5:8080",
+            "me@example.com",
+            "/var/mobile/Containers/SENTINEL/part",
+            "~/Library/SENTINEL",
+            "C:\\Users\\SENTINEL",
+            "Dracula token=SENTINEL",
+            "a".repeat(5000),
+            "ab.".repeat(2000),
+        )
+        for (title in hostile) {
+            for (paused in listOf(false, true)) {
+                // As the Dart side sends it: through the channel's reader, which filters again.
+                val sent = QueueSummary.fromChannel(
+                    mapOf(
+                        "progress" to true, "title" to title, "entryId" to "e1", "percent" to 42,
+                        "text" to "42% · $title", "queued" to 2, "paused" to paused,
+                        "spoken" to "Downloading $title, 42 percent",
+                    ),
+                )!!
+                val c = QueueNotificationContent.build(sent, dartAttached = true)
+                val shown = texts(c) + c.spoken
+                for (t in shown) {
+                    assertFalse("$t from $title", t.contains("SENTINEL") || t.contains("example") || t.contains("tb-cdn"))
+                    assertFalse("$t from $title", t.contains("\u202E") || t.contains("\n") || t.contains("\u0007"))
+                    assertFalse("$t from $title", t.contains("://") || t.contains("192.168") || t.contains("/var/"))
+                    assertTrue("$t is cut", t.length <= NotificationText.MAX_SPOKEN)
+                }
+                for (a in c.actions) assertTrue("button ${a.label}", a.label.length <= "Resume ".length + NotificationText.MAX_BUTTON_TITLE)
+            }
+        }
+    }
+
+    @Test
+    fun `a title that is only an address leaves the fixed words`() {
+        val c = QueueNotificationContent.build(summary(title = "https://cdn.example/x?token=SENTINEL"), dartAttached = true)
+        assertEquals(QueueNotificationContent.DEFAULT_TITLE, c.title)
+        assertEquals(listOf("Pause", "Cancel"), c.actions.map { it.label })
+    }
+
+    @Test
+    fun `titles that only look odd stay`() {
+        assertEquals("Mr.Hyde", NotificationText.safe("Mr.Hyde", "x"))
+        assertEquals("Vol.2: The End", NotificationText.safe("Vol.2: The End", "x"))
+        assertEquals("Dracula", NotificationText.safe("Drac\u202Eula", "x"))
+    }
+
+    @Test
+    fun `the notification is read as one sentence and its buttons name the title`() {
+        val c = QueueNotificationContent.build(
+            summary().copy(spoken = "Downloading Dracula, 42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued"),
+            dartAttached = true,
+        )
+        assertEquals("Downloading Dracula, 42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued", c.spoken)
+        assertEquals(listOf("Pause Dracula", "Cancel Dracula"), c.actions.map { it.label })
+        val long = QueueNotificationContent.build(summary(title = "The Adventures of Sherlock Holmes"), dartAttached = true)
+        assertEquals("Pause The Adventures of Sherl…", long.actions[0].label)
+    }
+
+    @Test
+    fun `the minimal notification names nothing and offers no button`() {
+        val c = QueueNotificationContent.build(summary(title = "Dracula", progressOn = false), dartAttached = true)
+        assertEquals("Golpo", c.title)
+        assertTrue(c.actions.isEmpty())
+        assertEquals("", c.spoken)
     }
 }

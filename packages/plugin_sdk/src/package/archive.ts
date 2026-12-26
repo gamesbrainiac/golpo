@@ -476,27 +476,47 @@ const tooLargeEntry = (e: Entry): never =>
 /**
  * The entry's bytes, inflated no further than the size it declares: a bomb stops at the
  * declared size, whatever its headers claim. A short entry, a CRC mismatch or a corrupt
- * deflate stream is `package.unreadable`.
+ * deflate stream is `package.unreadable`. So is a deflate stream that does not end, or that
+ * ends before the entry's declared compressed size (bytes left over), as in the app.
  */
 function inflateEntry(archive: Buffer, e: Entry): Buffer {
   const raw = archive.subarray(e.dataOffset, e.dataOffset + e.compressedSize);
   let data: Buffer;
+  let deflateInput: { consumed: number; declared: number } | undefined;
   if (e.method === METHOD_STORED) {
     data = Buffer.from(raw);
   } else {
+    let consumed: number;
     try {
-      data = inflateRawSync(raw, { maxOutputLength: Math.max(1, e.uncompressedSize) });
+      // `info: true` gives the engine, whose `bytesWritten` is the input it used up: Node's
+      // inflater stops silently at the end of the stream and ignores what follows.
+      // The type declarations of @types/node do not model the `info` result; Node 24 returns
+      // { buffer, engine } (checked by test/archive-deflate-end.test.ts).
+      const inflated = inflateRawSync(raw, { info: true, maxOutputLength: Math.max(1, e.uncompressedSize) }) as unknown as {
+        buffer: Buffer;
+        engine: { bytesWritten: number };
+      };
+      data = inflated.buffer;
+      consumed = inflated.engine.bytesWritten;
     } catch (error) {
       const code = (error as { code?: unknown }).code;
       if (code === 'ERR_BUFFER_TOO_LARGE') return tooLargeEntry(e);
+      // Z_BUF_ERROR: the input ended before the stream did (the app's walker says the same).
+      if (code === 'Z_BUF_ERROR') return unreadable(`${e.name} has a deflate stream that does not end`, e.name);
       return unreadable(`${e.name} has a corrupt deflate stream`, e.name);
     }
+    deflateInput = { consumed, declared: raw.length };
   }
   if (data.length > e.uncompressedSize) return tooLargeEntry(e);
   if (data.length !== e.uncompressedSize) {
     return unreadable(`${e.name} holds ${data.length} bytes but declares ${e.uncompressedSize}`, e.name);
   }
   if (crc32(data) !== e.crc32) return unreadable(`${e.name} fails its CRC-32 check`, e.name);
+  // Last, as in the app: on a stream that already gave the declared size and CRC-32.
+  if (deflateInput !== undefined && deflateInput.consumed !== deflateInput.declared) {
+    const extra = deflateInput.declared - deflateInput.consumed;
+    return unreadable(`${e.name} has ${extra} bytes after its deflate stream`, e.name);
+  }
   return data;
 }
 
