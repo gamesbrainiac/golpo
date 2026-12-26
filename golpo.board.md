@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-702: { model: sonnet, role: builder }
   srd-402: { model: sonnet, role: builder }
   opn-121: { model: sonnet, role: builder }
   opn-117: { model: sonnet, role: builder }
@@ -8572,12 +8573,14 @@ Log:
 - 2026-12-19T16:20:23Z plg-701: done
 
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
-status: backlog
+status: doing
+agent: plg-702
+lease: 2026-12-26T21:10:51Z
 depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-16T15:17:56Z
+updated: 2026-12-26T20:25:51Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
@@ -8587,6 +8590,7 @@ Acceptance:
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
+- 2026-12-26T20:25:51Z plg-702: claimed
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
@@ -10402,14 +10406,12 @@ Log:
 - 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: doing
-agent: srd-402
-lease: 2026-12-26T21:10:40Z
-depends: SRD-401
+status: ready
+depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-26T20:25:40Z
+updated: 2026-12-26T20:25:50Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10419,6 +10421,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T20:25:40Z srd-402: claimed
+- 2026-12-26T20:25:50Z srd-402: released
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
