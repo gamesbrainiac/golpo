@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  fnd-506: { model: sonnet, role: builder }
   srd-330: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
 ---
@@ -1625,17 +1626,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-506 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument
-status: backlog
+status: doing
+agent: fnd-506
+lease: 2026-12-26T09:02:51Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-26T08:17:51Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T08:17:51Z fnd-506: claimed
 
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
 status: done
