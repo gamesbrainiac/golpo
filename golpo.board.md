@@ -2078,12 +2078,12 @@ Log:
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: doing
 agent: fnd-708
-lease: 2026-12-26T17:42:45Z
+lease: 2026-12-26T18:02:45Z
 depends: FND-723
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T16:57:45Z
+updated: 2026-12-26T17:17:45Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.8. Model tier: sonnet.
 
@@ -2094,6 +2094,7 @@ Acceptance:
 Log:
 - 2026-12-26T16:40:46Z fnd-708: claimed
 - 2026-12-26T16:57:45Z fnd-708: heartbeat
+- 2026-12-26T17:17:45Z fnd-708: heartbeat
 
 ### FND-709 Tune caching and job parallelism to the 10 minute budget and record timings
 status: done
@@ -10354,12 +10355,12 @@ Log:
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: doing
 agent: srd-401
-lease: 2026-12-26T17:57:07Z
+lease: 2026-12-26T18:02:47Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-26T17:12:07Z
+updated: 2026-12-26T17:17:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -10369,6 +10370,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T17:12:07Z srd-401: claimed
+- 2026-12-26T17:17:47Z srd-401: heartbeat
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: backlog
@@ -15712,20 +15714,19 @@ Log:
 - 2026-12-26T12:52:46Z opn-204: done
 
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
-status: doing
+status: done
 agent: opn-205
-lease: 2026-12-26T17:42:41Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T16:57:41Z
+updated: 2026-12-26T17:18:35Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
 Acceptance:
-- [ ] cd tools/release && npm test -- sign-apk passes with a throwaway test key, and a log scan finds no key or password
-- [ ] `make check` passes
+- [x] cd tools/release && npm test -- sign-apk passes with a throwaway test key, and a log scan finds no key or password
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T13:39:53Z opn-205: claimed
@@ -15745,6 +15746,11 @@ Log:
 - 2026-12-26T16:17:43Z opn-205: heartbeat
 - 2026-12-26T16:37:42Z opn-205: heartbeat
 - 2026-12-26T16:57:41Z opn-205: heartbeat
+- 2026-12-26T17:17:42Z opn-205: heartbeat
+- 2026-12-26T17:18:34Z opn-205: checked acceptance item 1
+- 2026-12-26T17:18:34Z opn-205: checked acceptance item 2
+- 2026-12-26T17:18:35Z opn-205: sign-apk.sh: PKCS12 keystore opened by apksigner, password from the terminal through a pipe, release check before any file appears; make check green (gate 3)
+- 2026-12-26T17:18:35Z opn-205: done
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -15894,12 +15900,12 @@ Acceptance:
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
 status: doing
 agent: opn-213
-lease: 2026-12-26T17:42:44Z
+lease: 2026-12-26T18:02:44Z
 depends: OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T16:57:44Z
+updated: 2026-12-26T17:17:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -15912,6 +15918,7 @@ Log:
 - 2026-12-26T16:37:10Z opn-213: heartbeat
 - 2026-12-26T16:37:45Z opn-213: heartbeat
 - 2026-12-26T16:57:44Z opn-213: heartbeat
+- 2026-12-26T17:17:44Z opn-213: heartbeat
 
 ### OPN-214 Remove the `@wip 2.14` tags from the @open-distribution-android scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
@@ -16011,12 +16018,12 @@ Log:
 ### OPN-305 Add source validation and consistency checks (schema validation, size equals asset size, URL resolves to an asset, IPA hash listed in `SHA256SUMS`) as `make release-check-source`
 status: doing
 agent: opn-305
-lease: 2026-12-26T17:42:46Z
+lease: 2026-12-26T18:02:46Z
 depends: OPN-304, OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T16:57:46Z
+updated: 2026-12-26T17:17:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.5. Model tier: sonnet.
 
@@ -16028,6 +16035,7 @@ Log:
 - 2026-12-26T16:50:38Z opn-305: claimed
 - 2026-12-26T16:54:51Z opn-305: heartbeat
 - 2026-12-26T16:57:46Z opn-305: heartbeat
+- 2026-12-26T17:17:46Z opn-305: heartbeat
 
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: backlog
@@ -18667,10 +18675,10 @@ Log:
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: doing
 agent: plg-125
-lease: 2026-12-26T17:42:42Z
+lease: 2026-12-26T18:02:43Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T16:57:42Z
+updated: 2026-12-26T17:17:43Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
@@ -18687,6 +18695,7 @@ Log:
 - 2026-12-26T16:17:44Z plg-125: heartbeat
 - 2026-12-26T16:37:43Z plg-125: heartbeat
 - 2026-12-26T16:57:42Z plg-125: heartbeat
+- 2026-12-26T17:17:43Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
