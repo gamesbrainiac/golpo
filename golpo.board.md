@@ -691,6 +691,7 @@ agents:
   fnd-719: { model: sonnet, role: builder }
   dbr-706: { model: sonnet, role: builder }
   ref-516: { model: sonnet, role: builder }
+  fnd-721: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -13760,12 +13761,12 @@ Acceptance:
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: doing
 agent: txt-222
-lease: 2026-12-26T02:37:03Z
+lease: 2026-12-26T03:23:01Z
 depends: TXT-218, TXT-219, TXT-220, TXT-216
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T01:52:03Z
+updated: 2026-12-26T02:38:01Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.22. Model tier: sonnet.
 
@@ -13775,6 +13776,7 @@ Acceptance:
 
 Log:
 - 2026-12-26T01:52:03Z txt-222: claimed
+- 2026-12-26T02:38:01Z txt-222: heartbeat
 
 ### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
 status: done
@@ -17844,12 +17846,15 @@ Log:
 - 2026-12-26T02:05:36Z lead: added by lead
 
 ### FND-721 make e2e-android: device journeys on the tablet with a separate test copy of the app
-status: backlog
+status: doing
+agent: fnd-721
+lease: 2026-12-26T03:21:48Z
 group: bootstrap-foundation
-updated: 2026-12-26T02:22:29Z
+updated: 2026-12-26T02:36:48Z
 
 Log:
 - 2026-12-26T02:22:29Z lead: added by lead
+- 2026-12-26T02:36:48Z fnd-721: claimed
 
 ### FND-722 Record approved licences by name; fix the cross-spawn advisory
 status: backlog
