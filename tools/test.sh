@@ -322,6 +322,14 @@ else
   status=1
 fi
 
+# Artefact guard (OPN-111): nothing of the open edition in a store build, all of it in an open one; stand-in files, no real build.
+if node --test "$REPO_ROOT/tools/release/test/guard.test.mjs"; then
+  echo "artefact guard (node --test): PASS"
+else
+  echo "artefact guard (node --test): FAIL"
+  status=1
+fi
+
 # AltStore source release check (OPN-305): every check with a good source and one fault, notes against a localhost server.
 if node --test "$REPO_ROOT/tools/release/test/source-check.test.mjs"; then
   echo "AltStore source release check (node --test): PASS"

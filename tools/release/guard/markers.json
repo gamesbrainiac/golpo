@@ -1,0 +1,41 @@
+{
+  "about": [
+    "The one list of the artefact guard (add-open-distribution task 1.11; guard.mjs reads it, docs/flavours.md explains it).",
+    "markers: text that is in EVERY Dart snapshot of an open build and in NO file of a store build. Chosen by comparing the strings of a store and an open release build, not by reading the source: the compiler drops unused code, so a text can be in the source and in no build.",
+    "Adding one (task 2.10 adds the updater's): build both release APKs, `make guard-flavours`; it fails when the text is missing from an open ABI or present in the store build. Fields: id; text (exact, case matters; at least 8 characters; non-ASCII is fine, Dart keeps such strings as UTF-16 and the guard looks for both); proves; source (a file whose code, not its comments, holds the text; the unit test fails when it no longer does); in: 'dart' (default) or 'dex' (Android only: Kotlin code in classes*.dex); platforms (default both).",
+    "$RELEASES_REPOSITORY is replaced by the constant of tools/release/altstore.mjs, so the address is written once.",
+    "addresses: like markers, but looked for in the store build without regard to upper and lower case.",
+    "inNoBuild: open-only text whose code is compiled out of BOTH editions today, so an open build cannot show it. In a store build it is a leak like any other; when it turns up in an open build the guard asks to move it to markers.",
+    "controls: text of both editions. A snapshot without it cannot be read the way the guard reads it (obfuscated, compressed, another app), so finding no marker there would prove nothing."
+  ],
+  "controls": ["Open-source licences"],
+  "markers": [
+    { "id": "link-install-ui", "text": "Install from link", "proves": "the Add plugin screen offers installing from a link", "source": "app/lib/features/plugins/add/install_source_controls.dart" },
+    { "id": "link-field-ui", "text": "Plugin package, manifest or repository link", "proves": "the Add plugin screen has the field for a package, manifest or repository link", "source": "app/lib/features/plugins/add/install_source_controls.dart" },
+    { "id": "link-install-code", "text": "UrlPackageSource", "proves": "the install source for a package link is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/package_fetch.dart" },
+    { "id": "package-download-code", "text": "PackageFetcher", "proves": "the code that downloads a plugin package is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/package_fetch.dart" },
+    { "id": "repository-install-ui", "text": "No plugin found in this repository", "proves": "the Add plugin screen answers for a repository address", "source": "app/lib/features/plugins/add/install_sources.dart" },
+    { "id": "repository-install-code", "text": "RepositoryResolver", "proves": "the code that looks up a repository's latest release is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/repo_resolver.dart" },
+    { "id": "manifest-link-code", "text": "ManifestLinkSource", "proves": "the install source for a link to a manifest.json is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/manifest_link.dart" },
+    { "id": "manifest-link-fetch", "text": "there is no manifest.json at the link", "proves": "the staging of a plugin fetched file by file from a manifest is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/unpacked_source.dart" },
+    { "id": "file-install-ui", "text": "Choose a package file", "proves": "the Add plugin screen offers installing from a file", "source": "app/lib/features/plugins/add/install_source_controls.dart" },
+    { "id": "file-install-code", "text": "PackageFileSource", "proves": "the install source for a package file is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/install_source.dart" },
+    { "id": "manifest-file-ui", "text": "Choose the plugin file named in the manifest", "proves": "the picker for the plugin file of a shared manifest is there", "source": "app/lib/features/plugins/add/install_sources.dart" },
+    { "id": "manifest-file-code", "text": "https://picked.invalid/manifest.json", "proves": "the install source for a manifest file is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/manifest_file.dart" },
+    { "id": "unverified-warning", "text": "Unverified plugin — Golpo cannot confirm who made this", "proves": "the install path of an unverified plugin, with its mandatory warning, is compiled in", "source": "app/lib/features/plugins/add/consent_sheet.dart" },
+    { "id": "unverified-risk-tick", "text": "I understand the risk", "proves": "the risk tick an unverified install needs is compiled in", "source": "app/lib/features/plugins/add/consent_sheet.dart" },
+    { "id": "link-update-checks", "text": "Golpo looks for new versions of this plugin about once a day on Wi-Fi.", "proves": "update checks of plugins installed from a link or repository are offered", "source": "app/lib/features/plugins/update/link_update_text.dart" },
+    { "id": "about-open-line", "text": "Plugins can be installed from links.", "proves": "About describes the open edition", "source": "app/lib/features/settings/about/about_text.dart" },
+    { "id": "about-direct-install", "text": "Installed directly from a downloaded file.", "proves": "About talks about installing outside a store", "source": "app/lib/features/settings/about/install_source_text.dart" },
+    { "id": "about-releases-page", "text": "published on the releases page", "proves": "About names the releases page as the update path", "source": "app/lib/features/settings/about/install_source_text.dart" },
+    { "id": "about-altstore", "text": "AltStore source address: ", "proves": "About shows the AltStore source address", "source": "app/lib/features/settings/about/install_source_text.dart" },
+    { "id": "installer-lookup-native", "text": "me.nafiulis.golpo/install_source", "in": "dex", "platforms": ["android"], "proves": "the Kotlin lookup of which app installed this one (src/open) is compiled in", "source": "app/android/app/src/open/kotlin/me/nafiulis/golpo/InstallSourceChannel.kt" }
+  ],
+  "addresses": [
+    { "id": "releases-repository", "text": "$RELEASES_REPOSITORY", "proves": "the address of the releases repository is in the app", "source": "tools/versions.env" },
+    { "id": "altstore-source", "text": "/main/altstore/source.json", "proves": "the address of the AltStore source is in the app", "source": "app/lib/features/settings/about/install_source_text.dart" }
+  ],
+  "inNoBuild": [
+    { "id": "qr-install-ui", "text": "Scan a QR code", "proves": "the Add plugin screen offers scanning a QR code (no camera package is chosen, so pluginQrScannerProvider is null and the compiler drops the button)", "source": "app/lib/features/plugins/add/install_source_controls.dart" }
+  ]
+}
