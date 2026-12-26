@@ -688,6 +688,9 @@ agents:
   ref-738: { model: opus, role: builder }
   lib-316: { model: sonnet, role: builder }
   txt-222: { model: sonnet, role: builder }
+  fnd-719: { model: sonnet, role: builder }
+  dbr-706: { model: sonnet, role: builder }
+  ref-516: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -17803,12 +17806,15 @@ Log:
 - 2026-12-25T18:33:39Z lead: added by lead
 
 ### FND-719 Make the two load-sensitive golpo_core tests that turned unrelated gates red deterministic
-status: backlog
+status: done
+agent: fnd-719
 group: bootstrap-foundation
-updated: 2026-12-26T00:42:32Z
+updated: 2026-12-26T02:13:03Z
 
 Log:
 - 2026-12-26T00:42:32Z lead: added by lead
+- 2026-12-26T02:13:02Z fnd-719: claimed
+- 2026-12-26T02:13:03Z fnd-719: done
 
 ### FND-720 make trace and make bdd fail on a scenario without a layer tag
 status: doing
