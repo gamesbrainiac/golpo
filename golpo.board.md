@@ -8576,12 +8576,12 @@ Log:
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
 status: doing
 agent: plg-702
-lease: 2026-12-26T21:22:47Z
+lease: 2026-12-26T21:42:48Z
 depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-26T20:37:47Z
+updated: 2026-12-26T20:57:48Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
@@ -8594,6 +8594,10 @@ Log:
 - 2026-12-26T20:25:51Z plg-702: claimed
 - 2026-12-26T20:28:58Z plg-702: heartbeat
 - 2026-12-26T20:37:47Z plg-702: heartbeat
+- 2026-12-26T20:52:25Z plg-702: heartbeat
+- 2026-12-26T20:57:35Z plg-702: heartbeat
+- 2026-12-26T20:57:44Z plg-702: Built, not yet run on a device: plugin journey, make e2e-ios, make e2e-ios-clean (43576342, main merged in e679a014). Host journey, tool tests, iOS simulator build and Android test build pass. Final gate running. Stays claimed until the lead has run ONLY=plugin-journey make e2e-android and make e2e-ios.
+- 2026-12-26T20:57:48Z plg-702: heartbeat
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
@@ -15400,20 +15404,19 @@ Log:
 - 2026-12-26T15:09:16Z opn-105: done
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
-status: doing
+status: done
 agent: opn-106
-lease: 2026-12-26T21:32:50Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:haiku, build flavours
-updated: 2026-12-26T20:47:50Z
+updated: 2026-12-26T20:59:15Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.6. Model tier: haiku.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- icon-sets` passes and fails when a density is removed
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- icon-sets` passes and fails when a density is removed
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T18:58:51Z opn-106: claimed
@@ -15425,6 +15428,11 @@ Log:
 - 2026-12-26T20:17:43Z opn-106: heartbeat
 - 2026-12-26T20:37:44Z opn-106: heartbeat
 - 2026-12-26T20:47:50Z opn-106: heartbeat
+- 2026-12-26T20:57:42Z opn-106: heartbeat
+- 2026-12-26T20:59:13Z opn-106: checked acceptance item 1
+- 2026-12-26T20:59:14Z opn-106: checked acceptance item 2
+- 2026-12-26T20:59:14Z opn-106: open icon: badge (disc with plus), Android all layers + iOS AppIconOpen, tools/brand/check.mjs, build-check per edition; gate green
+- 2026-12-26T20:59:15Z opn-106: done
 
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
 status: done
@@ -15933,12 +15941,12 @@ Log:
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
 status: doing
 agent: opn-210
-lease: 2026-12-26T21:32:47Z
+lease: 2026-12-26T21:42:44Z
 depends: OPN-209, OPN-111
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T20:47:47Z
+updated: 2026-12-26T20:57:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.10. Model tier: sonnet.
 
@@ -15952,6 +15960,7 @@ Log:
 - 2026-12-26T20:17:45Z opn-210: heartbeat
 - 2026-12-26T20:37:46Z opn-210: heartbeat
 - 2026-12-26T20:47:47Z opn-210: heartbeat
+- 2026-12-26T20:57:44Z opn-210: heartbeat
 
 ### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
 status: done
@@ -18925,10 +18934,10 @@ Log:
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
 status: doing
 agent: opn-418
-lease: 2026-12-26T21:32:46Z
+lease: 2026-12-26T21:42:43Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T20:47:46Z
+updated: 2026-12-26T20:57:43Z
 
 Log:
 - 2026-12-26T19:23:47Z lead: added by lead
@@ -18939,14 +18948,15 @@ Log:
 - 2026-12-26T20:17:44Z opn-418: heartbeat
 - 2026-12-26T20:37:45Z opn-418: heartbeat
 - 2026-12-26T20:47:46Z opn-418: heartbeat
+- 2026-12-26T20:57:43Z opn-418: heartbeat
 
 ### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
 status: doing
 agent: opn-121
-lease: 2026-12-26T21:32:49Z
+lease: 2026-12-26T21:42:46Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T20:47:49Z
+updated: 2026-12-26T20:57:46Z
 
 Log:
 - 2026-12-26T19:52:06Z lead: added by lead
@@ -18955,17 +18965,19 @@ Log:
 - 2026-12-26T20:17:46Z opn-121: heartbeat
 - 2026-12-26T20:37:46Z opn-121: heartbeat
 - 2026-12-26T20:47:49Z opn-121: heartbeat
+- 2026-12-26T20:57:46Z opn-121: heartbeat
 
 ### PLG-128 Stop a plugin inside one long engine built-in: poll budget and cancel in the engine's long loops (task 1.28)
 status: doing
 agent: plg-128
-lease: 2026-12-26T21:22:48Z
+lease: 2026-12-26T21:42:49Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T20:37:48Z
+updated: 2026-12-26T20:57:49Z
 
 Log:
 - 2026-12-26T20:36:30Z lead: added by lead
 - 2026-12-26T20:36:30Z plg-128: claimed
 - 2026-12-26T20:37:48Z plg-128: heartbeat
+- 2026-12-26T20:57:49Z plg-128: heartbeat
 
