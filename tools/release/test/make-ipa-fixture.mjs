@@ -230,7 +230,7 @@ export function createIpaCommandFixture() {
     cpSync(join(REAL_ROOT, 'tools/release', f), join(root, 'tools/release', f));
   }
   cpSync(join(REAL_ROOT, 'tools/release/schema'), join(root, 'tools/release/schema'), { recursive: true });
-  for (const f of ['tools/lib/toolchain.sh', 'tools/lib/flavour.sh', 'tools/build-check/verify.mjs', 'tools/brand/default-icons.mjs', 'tools/guardrails/no-dev-trust.mjs', 'tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt']) {
+  for (const f of ['tools/lib/toolchain.sh', 'tools/lib/flavour.sh', 'tools/build-check/verify.mjs', 'tools/brand/default-icons.mjs', 'tools/guardrails/no-dev-trust.mjs', 'tools/audit/zip.mjs', 'tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt']) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
     cpSync(join(REAL_ROOT, f), join(root, f));
   }
