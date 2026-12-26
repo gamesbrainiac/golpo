@@ -1,6 +1,6 @@
 # iOS background transfer engine (SRD-317)
 
-Task 3.17 of `add-search-and-downloads` (design D8, D12, D13). The iOS twin of the Android engine (SRD-316). **Off by default**: only a build with `--dart-define=GOLPO_NATIVE_TRANSFER=1` uses it (the same flag and selection point as Android, `nativeTransferEngineBuilderProvider`); every other build keeps the Dart `HttpRangeEngine` in the foreground. It has not run on an iPhone yet: the device checklist at the end is the owner's check.
+Task 3.17 of `add-search-and-downloads` (design D8, D12, D13). The iOS twin of the Android engine (SRD-316). **Off by default on iOS**: only a build with `--dart-define=GOLPO_NATIVE_TRANSFER=1` (or `=true`) uses it; every other iOS build keeps the Dart `HttpRangeEngine` in the foreground. The flag and the one rule are shared with Android (`useNativeTransferEngine`, `nativeTransferEngineBuilderProvider`), where the engine is on by default since task 3.45 and `=0` turns it off. It has not run on an iPhone yet: the device checklist at the end is the owner's check.
 
 ## Where it lives
 

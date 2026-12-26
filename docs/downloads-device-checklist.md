@@ -28,22 +28,23 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
 
 ### A1. Build, install and the engine's self-test
 
-1. **Build and install with the Android background engine on.**
+1. **Build and install with the Android background engine (the default).**
    - Scenario: `Backgrounded app continues` (set-up for checks 3 and 4).
    - Device and OS: Galaxy Tab S8, Android 16.
-   - The engine is **off by default**. Only a build made with `--dart-define=GOLPO_NATIVE_TRANSFER=1` uses it (the Dart flag is read in `app/lib/features/downloads/transfer_engine_selection.dart`); every other build downloads with the Dart engine in the foreground and posts no progress notification. There is no make target that turns it on for the store or open build, so use one of these (debug builds only; the self-test below needs a debuggable build):
-     - Hot-reload session, store build: `make run-android-store ARGS="--dart-define=GOLPO_NATIVE_TRANSFER=1"`. Open build: `make run-android-open ARGS="--dart-define=GOLPO_NATIVE_TRANSFER=1"`. The session ends when the app is killed (checks 4 and 13 do that), so for those use the APK route.
+   - The engine is **on by default on Android** (owner decision of 2026-12-26, task 3.45). Every Android build uses it, with no flag, unless it is built with `--dart-define=GOLPO_NATIVE_TRANSFER=0` (or `=false`), which downloads with the Dart engine in the foreground and posts no progress notification. The one rule is `useNativeTransferEngine` in `app/lib/features/downloads/transfer_engine_selection.dart`. (iOS is the other way round: on only with `=1` or `=true`.) So a plain build is the build to test here, and release builds of both editions have the engine too (`make release-android-open`, the store release).
+   - **Build WITHOUT the engine** (to compare, or to check that the Dart engine still works): add `--dart-define=GOLPO_NATIVE_TRANSFER=0` to any command below, for example `make run-android-store ARGS="--dart-define=GOLPO_NATIVE_TRANSFER=0"`. A value that is neither `0` nor `false` (a typo such as `off`) leaves the engine ON.
+   - Debug builds, so the self-test below has a debuggable build:
+     - Hot-reload session, store build: `make run-android-store`. Open build: `make run-android-open`. The session ends when the app is killed (checks 4 and 13 do that), so for those use the APK route.
      - APK route, store build:
        ```
        cd app && fvm flutter build apk --debug --flavor store \
-         --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true \
-         --dart-define=GOLPO_NATIVE_TRANSFER=1
+         --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true
        adb install -r build/app/outputs/flutter-apk/app-store-debug.apk
        ```
        Open build: the same with `--flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=<RELEASES_REPO from tools/versions.env>`, and the file `app-open-debug.apk`.
-     - Do not use `make build-android-dev` for this: it turns the engine on, but it is the open build wired to the local mock store, not to real hosts.
+     - Do not use `make build-android-dev` for this: it is the open build wired to the local mock store, not to real hosts.
    - Steps: install, open the app once, start any download from the LibriVox plugin.
-   - Expect: `adb logcat -s GolpoTransfer` shows `<entryId>/<n>: worker started (attempt 1)` and `<entryId>/<n>: foreground service started`. A build without the flag shows neither, and no notification appears.
+   - Expect: `adb logcat -s GolpoTransfer` shows `<entryId>/<n>: worker started (attempt 1)` and `<entryId>/<n>: foreground service started`. A build made with `GOLPO_NATIVE_TRANSFER=0` shows neither, and no notification appears.
    - Result: ______________________
 
 2. **The engine's self-test.**
@@ -330,7 +331,7 @@ Do this when you finish, even after a failed check. Each line says which check c
 - **Wi-Fi and mobile data (checks 9, 10):** turn Wi-Fi on again; turn off mobile data if you turned it on only for the check.
 - **Self-test files (check 2):** the trigger is renamed to `golpo-transfer-selftest.done`; remove it with `adb shell run-as $PKG rm -f files/golpo-transfer-selftest files/golpo-transfer-selftest.done`.
 - **Downloaded test books and queued entries:** cancel what is left in the Downloads tab (confirm each), and delete the Beacon book from the library if you do not want it.
-- **The debug build:** uninstall it (`adb uninstall $PKG`) if the tablet should go back to a release build. The engine flag exists only in the build you installed, so nothing else turns it off.
+- **The debug build:** uninstall it (`adb uninstall $PKG`) if the tablet should go back to a release build. The engine setting lives in the build you installed (on by default, off only with `GOLPO_NATIVE_TRANSFER=0`), so nothing else changes it.
 - **iOS (Part B):** turn Live Activities and notifications back to what they were for Golpo in Settings; delete the test downloads.
 
 ## When you finish
