@@ -1220,17 +1220,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-306 Add a guard test that scans the Makefile, tools and workflows for `docker` invocations
-status: backlog
+status: done
+agent: lead
 depends: FND-301
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, dev environment and podman
+updated: 2026-12-26T17:11:59Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.6. Model tier: haiku.
 
 Acceptance:
-- [ ] "Docker is never invoked" scenario passes and fails on a fixture containing `docker run`
-- [ ] `make check` passes
+- [x] "Docker is never invoked" scenario passes and fails on a fixture containing `docker run`
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T17:11:58Z lead: claimed
+- 2026-12-26T17:11:58Z lead: checked acceptance item 1
+- 2026-12-26T17:11:58Z lead: checked acceptance item 2
+- 2026-12-26T17:11:59Z lead: Already met by tools/guardrails/no-docker.sh (REF-403): it scans Makefile, tools and .github; the scenario 'Docker is never invoked' and the planted-offender test pass on db52588c.
+- 2026-12-26T17:11:59Z lead: done
 
 ### FND-307 Add `build-android` and `container-build-android` targets producing a debug APK, with the output path defined once in `tools/versions.env` as `APK_DEBUG_PATH`
 status: done
