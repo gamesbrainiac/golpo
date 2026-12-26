@@ -113,6 +113,10 @@ Nobody uses a debug build. For figures close to a release run
 MODE=profile ONLY=plugin-isolation make e2e-android
 ```
 
+On the Android tablet the verdict was `no problem` in both runs of 2026-12-26. No runaway cost sound. Frames dropped: 7.5 and
+10 % in the idle controls, 14.4 and 15.0 % under `hashing`, 9.6 and 10.3 % with the wedged worker, 5.8 to 8.4 % in the other phases.
+`hashing` is close to the allowance (15 % in both runs), so a run that is a little worse fails.
+
 A profile build has the app's code compiled and without its debug checks. What differs from a release: the package stays
 debuggable, because the command reads its files with `run-as`, so Android itself runs the player's Java code less
 optimised. The journey saves no pictures there, because the framework hands out the drawn layers in debug builds only.

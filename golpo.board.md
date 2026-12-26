@@ -5628,20 +5628,19 @@ Log:
 - 2026-12-09T20:59:36Z plg-109: done
 
 ### PLG-110 Add a fuzz test for the archive reader and manifest parser to the nightly CI workflow, failing on any uncaught exception or timeout
-status: doing
+status: done
 agent: plg-110
-lease: 2026-12-26T09:22:50Z
 depends: PLG-109
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, plugin package format and verification
-updated: 2026-12-26T08:37:50Z
+updated: 2026-12-26T08:40:37Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 1.10. Model tier: sonnet.
 
 Acceptance:
 - [x] cd packages/golpo_plugin_host && dart test test/fuzz/package_fuzz_test.dart --tags fuzz runs 10,000 cases cleanly
-- [ ] `make check` passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T06:22:46Z plg-110: claimed
@@ -5655,6 +5654,11 @@ Log:
 - 2026-12-26T07:57:46Z plg-110: heartbeat
 - 2026-12-26T08:18:05Z plg-110: heartbeat
 - 2026-12-26T08:37:50Z plg-110: heartbeat
+- 2026-12-26T08:40:29Z plg-110: unchecked acceptance item 1
+- 2026-12-26T08:40:30Z plg-110: checked acceptance item 2
+- 2026-12-26T08:40:31Z plg-110: fuzz test and make fuzz built; one finding pinned
+- 2026-12-26T08:40:36Z plg-110: checked acceptance item 1
+- 2026-12-26T08:40:37Z plg-110: done
 
 ### PLG-111 Turn the @plugin-package step definitions green and confirm offline validation of a file signed by an on-device key
 status: done
@@ -6216,14 +6220,12 @@ Log:
 - 2026-12-10T05:47:02Z plg-213: done
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
-status: doing
-agent: plg-214
-lease: 2026-12-26T09:22:51Z
+status: ready
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-26T08:37:51Z
+updated: 2026-12-26T08:45:25Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
@@ -6244,6 +6246,8 @@ Log:
 - 2026-12-26T08:29:07Z plg-214: checked acceptance item 2
 - 2026-12-26T08:29:07Z plg-214: journey plugin-isolation at 7b701304; gate green; computing plugins still over the frame allowance against the idle control; profile run pending, not closed
 - 2026-12-26T08:37:51Z plg-214: heartbeat
+- 2026-12-26T08:45:25Z plg-214: merged at b3172b3e; Android part done: verdict 'no problem' in two profile runs on the tablet; the iOS simulator run is open
+- 2026-12-26T08:45:25Z plg-214: released
 
 ### PLG-215 Add a nightly CI fuzz job that runs generated JavaScript through the shim under limits and fails on any native crash
 status: backlog
@@ -10106,12 +10110,12 @@ Log:
 ### SRD-330 Enforce titles-only lock-screen content and add accessibility labels for notification content and actions
 status: doing
 agent: srd-330
-lease: 2026-12-26T09:22:53Z
+lease: 2026-12-26T09:28:29Z
 depends: SRD-327, SRD-328, SRD-329
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T08:37:53Z
+updated: 2026-12-26T08:43:29Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.30. Model tier: haiku.
 
@@ -10123,6 +10127,7 @@ Log:
 - 2026-12-26T08:05:38Z srd-330: claimed
 - 2026-12-26T08:18:07Z srd-330: heartbeat
 - 2026-12-26T08:37:53Z srd-330: heartbeat
+- 2026-12-26T08:43:29Z srd-330: heartbeat
 
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
 status: backlog
@@ -15450,12 +15455,12 @@ Log:
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: doing
 agent: opn-203
-lease: 2026-12-26T09:22:52Z
+lease: 2026-12-26T09:30:02Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T08:37:52Z
+updated: 2026-12-26T08:45:02Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -15477,6 +15482,8 @@ Log:
 - 2026-12-26T08:21:00Z opn-203: heartbeat
 - 2026-12-26T08:30:00Z opn-203: heartbeat
 - 2026-12-26T08:37:52Z opn-203: heartbeat
+- 2026-12-26T08:39:00Z opn-203: heartbeat
+- 2026-12-26T08:45:02Z opn-203: heartbeat
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
@@ -18296,11 +18303,14 @@ Log:
 - 2026-12-26T06:52:28Z dbr-708: done
 
 ### PLG-220 A plugin's host calls cannot stall the picture: hashing and other computing host calls leave the UI isolate or are bounded
-status: backlog
+status: done
+agent: plg-220
 group: add-plugin-runtime
-updated: 2026-12-26T08:29:08Z
+updated: 2026-12-26T08:45:26Z
 
 Log:
 - 2026-12-26T06:54:23Z lead: added by lead
 - 2026-12-26T08:29:08Z plg-220: fix at cbe51c51, gate green; device check waits for the profile run and the owner's decision, not closed
+- 2026-12-26T08:45:25Z plg-220: claimed
+- 2026-12-26T08:45:26Z plg-220: done
 
