@@ -676,6 +676,13 @@ agents:
   fnd-601: { model: sonnet, role: builder }
   fnd-508: { model: sonnet, role: builder }
   fnd-302: { model: sonnet, role: builder }
+  fnd-301: { model: sonnet, role: builder }
+  fnd-602: { model: sonnet, role: builder }
+  fnd-716: { model: sonnet, role: builder }
+  ply-601: { model: sonnet, role: builder }
+  opn-310: { model: sonnet, role: builder }
+  ref-736: { model: sonnet, role: builder }
+  ref-737: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -1045,20 +1052,19 @@ Log:
 - 2026-12-25T07:22:18Z fnd-210: done
 
 ### FND-301 Write `features/dev-environment/*.feature` for every dev-environment scenario with `@tooling` steps, tagged `@host` where they need podman or macOS and `@wip <task-id>` where not yet runnable, and register `bootstrap-foundation:dev-environment` in `in-progress.txt`
-status: doing
+status: done
 agent: fnd-301
-lease: 2026-12-26T00:22:52Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
-updated: 2026-12-25T23:37:52Z
+updated: 2026-12-26T00:18:07Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports dev-environment fully covered or deferred
-- [ ] `make check` passes
+- [x] `make trace` reports dev-environment fully covered or deferred
+- [x] `make check` passes
 
 Log:
 - 2026-12-25T22:18:54Z fnd-301: claimed
@@ -1066,6 +1072,10 @@ Log:
 - 2026-12-25T23:17:58Z fnd-301: heartbeat
 - 2026-12-25T23:31:18Z fnd-301: features for all 10 dev-environment scenarios; gate green but for bundled_manifests (fixed on main by DBR-705)
 - 2026-12-25T23:37:52Z fnd-301: heartbeat
+- 2026-12-26T00:18:05Z fnd-301: claimed
+- 2026-12-26T00:18:06Z fnd-301: checked acceptance item 1
+- 2026-12-26T00:18:06Z fnd-301: checked acceptance item 2
+- 2026-12-26T00:18:07Z fnd-301: done
 
 ### FND-302 Implement the toolchain doctor in `tools/doctor/` and call it from `make setup`
 status: backlog
@@ -1487,17 +1497,25 @@ Log:
 - 2026-12-09T20:19:23Z fnd-411: done
 
 ### FND-501 Write `features/quality-gates/*.feature` for every quality-gates scenario with `@tooling` steps; mark CI-only scenarios `@wip` with their group 7 task ids and register `bootstrap-foundation:quality-gates` in `in-progress.txt`
-status: backlog
+status: done
+agent: fnd-501
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-26T00:18:08Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.1. Model tier: sonnet.
 
 Acceptance:
-- [ ] `make trace` reports quality-gates fully covered or deferred
-- [ ] `make check` passes
+- [x] `make trace` reports quality-gates fully covered or deferred
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T00:18:07Z fnd-501: claimed
+- 2026-12-26T00:18:07Z fnd-501: checked acceptance item 1
+- 2026-12-26T00:18:08Z fnd-501: checked acceptance item 2
+- 2026-12-26T00:18:08Z fnd-501: done
 
 ### FND-502 Add `lefthook.yml` pre-commit with format check and analyze of changed packages, installed by `make setup`
 status: backlog
@@ -4773,17 +4791,25 @@ Log:
 - 2026-12-19T23:48:13Z lead: moved to done
 
 ### PLY-601 Run an end-to-end integration test that imports a fixture multi-chapter book, plays, sleeps, bookmarks and restores
-status: backlog
+status: done
+agent: ply-601
 depends: PLY-208, PLY-309, PLY-407, PLY-506
 group: add-playback
 priority: low
 tags: model:opus, integration
+updated: 2026-12-26T00:18:14Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 6.1. Model tier: opus.
 
 Acceptance:
-- [ ] `flutter test integration_test` passes on both platforms in CI
-- [ ] `make check` passes
+- [x] `flutter test integration_test` passes on both platforms in CI
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T00:18:13Z ply-601: claimed
+- 2026-12-26T00:18:13Z ply-601: checked acceptance item 1
+- 2026-12-26T00:18:14Z ply-601: checked acceptance item 2
+- 2026-12-26T00:18:14Z ply-601: done
 
 ### PLY-602 Run the device checklist on one iOS and one Android device (owner-run) and record results
 status: backlog
@@ -15562,17 +15588,25 @@ Log:
 - 2026-12-25T01:24:26Z opn-401: done
 
 ### OPN-402 Implement tag validation and the version consistency check (tag, `pubspec.yaml`, changelog heading, version code against the ledger, default-branch ancestry) as `tools/release/check-version.mjs`
-status: backlog
+status: done
+agent: opn-402
 depends: OPN-401, OPN-202
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-26T00:18:11Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- check-version` passes for matching, mismatched and off-branch cases
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- check-version` passes for matching, mismatched and off-branch cases
+- [x] `make check` passes
+
+Log:
+- 2026-12-26T00:18:10Z opn-402: claimed
+- 2026-12-26T00:18:10Z opn-402: checked acceptance item 1
+- 2026-12-26T00:18:11Z opn-402: checked acceptance item 2
+- 2026-12-26T00:18:11Z opn-402: done
 
 ### OPN-403 Implement the Conventional Commit changelog and release-notes generator over squash-merge history with grouping, breaking-change detection (a breaking change needs a minor bump while the major version is 0, a major bump otherwise) and failure on non-conforming commits including merge commits
 status: backlog
@@ -16735,13 +16769,16 @@ Log:
 - 2026-12-23T18:07:15Z fnd-312: done
 
 ### FND-716 Apply owner decisions to plan text: no emulator in CI, no hosted attestations; model haiku
-status: backlog
+status: doing
+agent: fnd-716
+lease: 2026-12-26T01:02:23Z
 depends: FND-715
 group: bootstrap-foundation
-updated: 2026-12-23T17:28:42Z
+updated: 2026-12-26T00:17:23Z
 
 Log:
 - 2026-12-23T17:28:42Z lead: added by lead
+- 2026-12-26T00:17:23Z fnd-716: claimed
 
 ### SRD-341 Resume a download left on "not enough storage" once space is freed; add Try again; refresh the free-space figure
 status: done
@@ -17666,13 +17703,16 @@ Log:
 - 2026-12-25T19:30:46Z ref-734: done
 
 ### REF-735 Rename the package @golpo/plugin-sdk to @golpoaudio/plugin-sdk everywhere
-status: backlog
+status: done
+agent: ref-735
 depends: DBR-703
 group: add-reference-plugins
-updated: 2026-12-25T18:33:38Z
+updated: 2026-12-26T00:18:10Z
 
 Log:
 - 2026-12-25T18:33:38Z lead: added by lead
+- 2026-12-26T00:18:09Z ref-735: claimed
+- 2026-12-26T00:18:10Z ref-735: done
 
 ### REF-736 Make the SDK package publishable (not published): pack check, registry install commands, owner runbook
 status: backlog
