@@ -6271,12 +6271,12 @@ Log:
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
 status: doing
 agent: plg-215
-lease: 2026-12-26T14:00:07Z
+lease: 2026-12-26T14:02:48Z
 depends: PLG-212
 group: add-plugin-runtime
 priority: low
 tags: model:sonnet, quickjs sandbox runtime
-updated: 2026-12-26T13:15:07Z
+updated: 2026-12-26T13:17:48Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.15. Model tier: sonnet.
 
@@ -6295,6 +6295,7 @@ Log:
 - 2026-12-26T12:37:48Z plg-215: heartbeat
 - 2026-12-26T13:02:34Z plg-215: heartbeat
 - 2026-12-26T13:15:07Z plg-215: heartbeat
+- 2026-12-26T13:17:48Z plg-215: heartbeat
 
 ### PLG-216 Turn the @plugin-sandbox step definitions green, including the accessible log viewer scenario stubbed via the host API
 status: done
@@ -10171,12 +10172,12 @@ Log:
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
 status: doing
 agent: srd-331
-lease: 2026-12-26T13:47:33Z
+lease: 2026-12-26T14:02:48Z
 depends: SRD-328, SRD-332
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-26T13:02:33Z
+updated: 2026-12-26T13:17:48Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.31. Model tier: sonnet.
 
@@ -10192,6 +10193,7 @@ Log:
 - 2026-12-26T12:25:51Z srd-331: heartbeat
 - 2026-12-26T12:37:47Z srd-331: heartbeat
 - 2026-12-26T13:02:33Z srd-331: heartbeat
+- 2026-12-26T13:17:48Z srd-331: heartbeat
 
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
 status: done
@@ -14018,12 +14020,12 @@ Log:
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
 status: doing
 agent: txt-221
-lease: 2026-12-26T13:47:35Z
+lease: 2026-12-26T14:02:49Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T13:02:35Z
+updated: 2026-12-26T13:17:49Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
@@ -14039,6 +14041,7 @@ Log:
 - 2026-12-26T12:25:51Z txt-221: heartbeat
 - 2026-12-26T12:37:48Z txt-221: heartbeat
 - 2026-12-26T13:02:35Z txt-221: heartbeat
+- 2026-12-26T13:17:49Z txt-221: heartbeat
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -15614,12 +15617,12 @@ Acceptance:
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: doing
 agent: opn-206
-lease: 2026-12-26T13:47:32Z
+lease: 2026-12-26T14:02:47Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T13:02:32Z
+updated: 2026-12-26T13:17:47Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.6. Model tier: sonnet.
 
@@ -15631,6 +15634,7 @@ Log:
 - 2026-12-26T12:53:49Z opn-206: claimed
 - 2026-12-26T12:56:22Z opn-206: heartbeat
 - 2026-12-26T13:02:32Z opn-206: heartbeat
+- 2026-12-26T13:17:47Z opn-206: heartbeat
 
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
 status: backlog
@@ -18455,10 +18459,10 @@ Log:
 ### SRD-346 Android: a download of many files goes on after the app is swiped away; one foreground service for the queue (task 3.46)
 status: doing
 agent: srd-346
-lease: 2026-12-26T13:53:11Z
+lease: 2026-12-26T14:02:45Z
 group: add-search-and-downloads
 priority: urgent
-updated: 2026-12-26T13:08:11Z
+updated: 2026-12-26T13:17:45Z
 
 Log:
 - 2026-12-26T12:24:51Z lead: added by lead
@@ -18468,14 +18472,14 @@ Log:
 - 2026-12-26T12:46:04Z srd-346: heartbeat
 - 2026-12-26T13:02:30Z srd-346: heartbeat
 - 2026-12-26T13:08:11Z srd-346: heartbeat
+- 2026-12-26T13:17:45Z srd-346: heartbeat
 
 ### PLG-124 SDK package reader refuses bytes after the deflate stream, as the app does (task 1.24)
-status: doing
+status: done
 agent: plg-124
-lease: 2026-12-26T13:47:31Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T13:02:31Z
+updated: 2026-12-26T13:22:36Z
 
 Log:
 - 2026-12-26T12:24:51Z lead: added by lead
@@ -18483,6 +18487,9 @@ Log:
 - 2026-12-26T12:31:17Z plg-124: heartbeat
 - 2026-12-26T12:37:45Z plg-124: heartbeat
 - 2026-12-26T13:02:31Z plg-124: heartbeat
+- 2026-12-26T13:17:46Z plg-124: heartbeat
+- 2026-12-26T13:22:35Z plg-124: SDK reader refuses bytes after a deflate stream and cut streams, 3 shared corpus fixtures; gate green
+- 2026-12-26T13:22:36Z plg-124: done
 
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: backlog
