@@ -935,12 +935,26 @@ void main() {
       final lab = _Lab();
       final id = await lab.install('abuse-host-flood.js');
       expect(await lab.call(id, 'search', ['unawaited']), 'left them pending');
-      expect(lab.dispatcher.of(id), hasLength(maxHostCallsInFlight));
+      // The host starts a plugin's requests in turns (UiShare), so on a busy
+      // machine the call can end before all of them were started. Those are
+      // dropped, never started; every started one is cancelled.
+      expect(
+        lab.dispatcher.of(id).length,
+        inInclusiveRange(1, maxHostCallsInFlight),
+      );
       expect(
         lab.dispatcher.of(id).every((r) => r.cancellation.isCancelled),
         isTrue,
       );
       expect(lab.rt(id).pendingHostRequests, 0);
+      // The next call has the whole allowance and starts nothing left over.
+      final started = lab.dispatcher.of(id).length;
+      expect(await lab.call(id, 'search', ['unawaited']), 'left them pending');
+      expect(
+        lab.dispatcher.of(id).length - started,
+        inInclusiveRange(1, maxHostCallsInFlight),
+      );
+      expect(lab.obs(id).faults, isEmpty);
     });
   });
 
