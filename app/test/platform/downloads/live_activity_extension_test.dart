@@ -26,21 +26,31 @@ void main() {
           .map((m) => m.group(1)!)
           .firstWhere((f) => f.contains(marker));
 
-  test('the bundle id is under the app id, with room for the open suffix', () {
-    final ids = RegExp(
+  test('the bundle id is under the app id, with the edition suffix', () {
+    final all = RegExp(
       r'PRODUCT_BUNDLE_IDENTIFIER = "(me\.nafiulis\.golpo\$[^"]*)";',
-    ).allMatches(project).map((m) => m.group(1)).toList();
+    ).allMatches(project).map((m) => m.group(1)!).toList();
+    // The app's own four edition configurations have the suffix without
+    // `.LiveActivity`; every other one is the extension's.
+    final ids = all.where((id) => id.endsWith('.LiveActivity')).toList();
+    expect(all.length - ids.length, 4, reason: 'the app, per edition');
     expect(
       ids,
       List.filled(
-        3,
+        7,
         r'me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX).LiveActivity',
       ),
-      reason: 'Debug, Release and Profile',
+      reason:
+          'Debug, Release and Profile, and Debug and Release of each '
+          'edition',
     );
+    // The three base configurations set the store values themselves; the four
+    // edition configurations get them from Flutter/Store.xcconfig and
+    // Flutter/Open.xcconfig (platform/ios_editions_test.dart).
     expect(
       RegExp('GOLPO_BUNDLE_ID_SUFFIX = "";').allMatches(project),
-      hasLength(3),
+      hasLength(6),
+      reason: 'Runner and extension, three base configurations each',
     );
   });
 

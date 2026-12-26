@@ -30,6 +30,11 @@ describe('the docs-match-types check', () => {
     ]);
   });
 
+  it("leaves npx's own options alone and still checks the ones after golpo-plugin", () => {
+    const text = '```sh\nnpx --yes --package @golpoaudio/plugin-sdk golpo-plugin init books --nope\n```';
+    expect(matchProblems([{ label: 'fixture.md', text }], known)).toEqual(['fixture.md:2: --nope is not an option in the CLI source']);
+  });
+
   it('passes the real SDK README and walkthrough', () => {
     expect(matchProblems(readDocs(packageRoot), known)).toEqual([]);
   });

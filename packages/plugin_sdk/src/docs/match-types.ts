@@ -67,8 +67,10 @@ export function matchProblems(docs: readonly DocText[], known: KnownNames): stri
         if (!known.commands.has(command)) problems.push(`${where} golpo-plugin ${command} is not a command in src/cli.ts`);
       }
       // Flags are read only on code that names golpo-plugin: `npm run x -- --check` belongs to npm, not to the CLI.
+      // The options of `npx` before the command (`npx --yes --package <sdk> golpo-plugin init`) are npx's own.
       if (code.includes('golpo-plugin')) {
-        for (const match of code.matchAll(/(?<![\w-])(--[a-z][a-z-]*[a-z])(?![\w-])/g)) {
+        const own = code.replace(/(?<![\w-])npx\s.*?(?<![\w-])golpo-plugin(?![\w-])/g, 'golpo-plugin');
+        for (const match of own.matchAll(/(?<![\w-])(--[a-z][a-z-]*[a-z])(?![\w-])/g)) {
           const flag = match[1] ?? '';
           if (!known.flags.has(flag)) problems.push(`${where} ${flag} is not an option in the CLI source`);
         }

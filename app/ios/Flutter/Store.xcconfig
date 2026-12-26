@@ -1,0 +1,6 @@
+// The store edition's identity (add-open-distribution D3). Included by Debug-store.xcconfig and
+// Release-store.xcconfig; the Xcode configurations Debug-store / Release-store and the scheme `store`
+// use them. The app's bundle id is me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX) and the Live Activity
+// extension's is me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX).LiveActivity.
+GOLPO_BUNDLE_ID_SUFFIX =
+GOLPO_DISPLAY_NAME = Golpo

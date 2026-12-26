@@ -35,7 +35,7 @@ Run these from the repository root, on a clean checkout of `main` at the commit 
 
 4. Check that the version is the one you mean, and that the changelog or release notes say what changed (see "The version rule").
 
-5. Check that the package guides still say the right thing about the registry (see "After the first release").
+5. Check that the install steps are right (see "What the pages say about installing").
 
 ## Publishing (owner only)
 
@@ -49,7 +49,7 @@ npm publish
 
 - Turn on two-factor authentication for the account and for publishing (`npm profile enable-2fa auth-and-writes`). npm then asks for a one-time code at `npm publish`. Do not use a long-lived token on a shared machine.
 - `npm publish` runs `prepack`, which builds `dist/`, `docs-dist/` and `docs-src/` again. It publishes with public access because of `publishConfig`; you do not need `--access public`.
-- Before the first release, create the `golpoaudio` organisation on npmjs.com and check that the name `@golpoaudio/plugin-sdk` is free.
+- The first release was made from the `golpoaudio` organisation on npmjs.com.
 - Tag the commit after the publish succeeds, for example `git tag sdk-v0.1.0`, and push the tag. The tag is for people. The registry is the record.
 - Check the result from a clean folder: `npm view @golpoaudio/plugin-sdk version` and then, in an empty project, `npm install --save-dev @golpoaudio/plugin-sdk` and `npx golpo-plugin --version`.
 
@@ -82,6 +82,6 @@ The two move for different reasons:
   A deprecated version stays installable. To remove the warning later, run the same command with an empty message.
 - If a secret or a private file was in the tarball, treat it as leaked. Rotate the key first. Then deprecate the version, and ask npm support to remove it if you must. The package check exists to stop this; add the missing rule to `scripts/check-package.mjs` and a planted file for it to `test/sdk-pack-check.test.ts`.
 
-## After the first release
+## What the pages say about installing
 
-Until the first release, the package is not on npm. These pages say so: [README.md](README.md), the install step of [guides/getting-started.md](guides/getting-started.md) and the top of `packages/plugin_sdk/README.md`. After the first release, remove those sentences and make the registry command the main path. The tutorial check (`npm run test:tutorial`) installs the SDK from a package file, offline, and must keep doing so: keep that command as the from-source note.
+[README.md](README.md), the install step of [guides/getting-started.md](guides/getting-started.md) and the top of `packages/plugin_sdk/README.md` install the SDK from npm. The README in the package is fixed at each release, so correct it before you publish. The tutorial check (`npm run test:tutorial`) runs offline: it builds the package file and uses it wherever a command of the tutorial names `@golpoaudio/plugin-sdk`. It therefore tests this repository's SDK, not the one on npm.

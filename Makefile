@@ -57,7 +57,7 @@ build-android-dev: ## Development debug APK (open flavour, $(APP_ID_OPEN)) for t
 build-ios-store: ## Unsigned iOS simulator debug build of the store flavour (macOS with Xcode only); prints its path ($(IOS_SIM_APP_PATH))
 	tools/ios/build.sh store
 
-build-ios-open: ## Unsigned iOS simulator debug build of the open flavour (needs the Xcode schemes of add-open-distribution 1.5)
+build-ios-open: ## Unsigned iOS simulator debug build of the open flavour
 	tools/ios/build.sh open
 
 build-ios:
