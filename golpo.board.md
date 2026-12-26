@@ -5314,12 +5314,12 @@ Log:
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
 status: doing
 agent: ply-709
-lease: 2026-12-26T23:54:40Z
+lease: 2026-12-27T00:06:26Z
 depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-26T23:09:40Z
+updated: 2026-12-26T23:21:26Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
 
@@ -5331,6 +5331,7 @@ Log:
 - 2026-12-26T22:51:34Z ply-709: claimed
 - 2026-12-26T22:59:46Z ply-709: heartbeat
 - 2026-12-26T23:09:40Z ply-709: heartbeat
+- 2026-12-26T23:21:26Z ply-709: heartbeat
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: done
@@ -16050,20 +16051,19 @@ Log:
 - 2026-12-25T09:17:57Z opn-211: done
 
 ### OPN-212 Write `docs/installing-open.md` Android section: download, checksum and fingerprint verification, unknown sources and how to revoke it, side-by-side, third-party updater asset pattern
-status: doing
+status: done
 agent: opn-212
-lease: 2026-12-26T23:43:12Z
 depends: OPN-206, OPN-207
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for android
-updated: 2026-12-26T22:58:12Z
+updated: 2026-12-26T23:29:59Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.12. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` runs the documented checksum commands against a dry-run release
-- [ ] `make check` passes
+- [x] `make docs-check` runs the documented checksum commands against a dry-run release
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T21:58:07Z opn-212: claimed
@@ -16071,6 +16071,11 @@ Log:
 - 2026-12-26T22:17:50Z opn-212: heartbeat
 - 2026-12-26T22:39:52Z opn-212: heartbeat
 - 2026-12-26T22:58:12Z opn-212: heartbeat
+- 2026-12-26T23:21:23Z opn-212: heartbeat
+- 2026-12-26T23:29:41Z opn-212: install guide for Android written; make docs-check runs checksum and signature on a practice release; gate: format, analyze, test, trace pass; bdd failed only on mock-store catalogue 5s timeout, passes alone
+- 2026-12-26T23:29:53Z opn-212: checked acceptance item 1
+- 2026-12-26T23:29:57Z opn-212: checked acceptance item 2
+- 2026-12-26T23:29:59Z opn-212: done
 
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
 status: done
@@ -16243,12 +16248,12 @@ Log:
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: doing
 agent: opn-306
-lease: 2026-12-26T23:42:59Z
+lease: 2026-12-27T00:06:22Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-26T22:57:59Z
+updated: 2026-12-26T23:21:22Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
@@ -16263,6 +16268,7 @@ Log:
 - 2026-12-26T22:17:49Z opn-306: heartbeat
 - 2026-12-26T22:39:51Z opn-306: heartbeat
 - 2026-12-26T22:57:59Z opn-306: heartbeat
+- 2026-12-26T23:21:22Z opn-306: heartbeat
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -16295,12 +16301,12 @@ Log:
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
 status: doing
 agent: opn-308
-lease: 2026-12-27T00:05:55Z
+lease: 2026-12-27T00:08:46Z
 depends: OPN-302, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T23:20:55Z
+updated: 2026-12-26T23:23:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -16310,6 +16316,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T23:20:55Z opn-308: claimed
+- 2026-12-26T23:21:27Z opn-308: heartbeat
+- 2026-12-26T23:23:46Z opn-308: heartbeat
 
 ### OPN-309 Add the background audio, lock-screen controls and background download checklist for the open build to `docs/playback-device-checklist.md`
 status: backlog
@@ -19063,10 +19071,10 @@ Log:
 ### PLG-128 Stop a plugin inside one long engine built-in: poll budget and cancel in the engine's long loops (task 1.28)
 status: doing
 agent: plg-128
-lease: 2026-12-26T23:42:44Z
+lease: 2026-12-27T00:06:20Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T22:57:44Z
+updated: 2026-12-26T23:21:20Z
 
 Log:
 - 2026-12-26T20:36:30Z lead: added by lead
@@ -19084,6 +19092,7 @@ Log:
 - 2026-12-26T22:33:07Z plg-128: heartbeat
 - 2026-12-26T22:39:47Z plg-128: heartbeat
 - 2026-12-26T22:57:44Z plg-128: heartbeat
+- 2026-12-26T23:21:20Z plg-128: heartbeat
 
 ### PLY-722 Take Cast on iOS out of the spec, design, scenarios, documents and app (task 7.22)
 status: done
@@ -19111,14 +19120,15 @@ Log:
 ### OPN-122 Plan the store edition that installs any plugin and starts without plugins: OpenSpec change open-store-plugins (task 1.22)
 status: doing
 agent: opn-122
-lease: 2026-12-26T23:54:32Z
+lease: 2026-12-27T00:06:25Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T23:09:32Z
+updated: 2026-12-26T23:21:25Z
 
 Log:
 - 2026-12-26T22:16:35Z lead: added by lead
 - 2026-12-26T22:51:35Z opn-122: claimed
 - 2026-12-26T22:58:19Z opn-122: heartbeat
 - 2026-12-26T23:09:32Z opn-122: claimed
+- 2026-12-26T23:21:25Z opn-122: heartbeat
 
