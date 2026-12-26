@@ -51,7 +51,11 @@ command and removes the APKs.
 - exactly one universal and one APK per ABI of `SHIPPED_ABIS`;
 - application id `me.nafiulis.golpo.open`, label "Golpo Open", not the `.e2e` test copy;
 - version name and version code equal in all four and equal to the computed ones;
-- the ABIs inside each file, and `libapp.so`, `libflutter.so`, `libquickjs.so` (plugin sandbox) and `libsqlite3.so` in each;
+- the ABIs inside each file: `libapp.so`, `libflutter.so`, `libquickjs.so` (plugin sandbox) and `libsqlite3.so` for each of
+  its ABIs, and in a per-ABI file no such library of another ABI. Small libraries of third-party packages (`libdartjni.so`,
+  `libdatastore_shared_counter.so`) come in all three ABIs in every file whatever `--target-platform` says; the check
+  reports them and does not refuse them. A per-ABI file installed on a device of another ABI therefore may install and
+  then fail to start: that is why the in-app update picks the asset by ABI;
 - minimum SDK 26, not debuggable, zip-aligned, signed with the debug key and nothing else;
 - no development trust: the whole of `tools/guardrails/no-dev-trust.mjs` runs on each file (development hosts code path,
   development CA, debug network configuration, debug Flutter kernel);

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { after, describe, it } from 'node:test';
@@ -79,11 +79,23 @@ describe('one identity', () => {
 describe('ABIs, SDK, debuggable', () => {
   it('a per-ABI APK holds exactly its ABI', () => {
     const { check } = setup({ overrides: { 'arm64-v8a': { abis: ['arm64-v8a', 'x86_64'] } } });
-    assert.ok(has(check(), 'holds the ABIs [arm64-v8a, x86_64]; it should hold [arm64-v8a]'));
+    assert.ok(has(check(), 'it should hold [arm64-v8a] only'));
   });
   it('the universal APK holds the three shipped ABIs', () => {
     const { check } = setup({ overrides: { universal: { abis: ['arm64-v8a'] } } });
-    assert.ok(has(check(), `it should hold [${SHIPPED_ABIS.join(', ')}]`));
+    assert.ok(has(check(), 'holds no lib/armeabi-v7a/'));
+  });
+  it('stray third-party libraries of other ABIs are reported, not refused', () => {
+    const { out, check } = setup();
+    const file = join(out, fileName('0.0.1-rc.1', 'x86_64'));
+    const dir = tempDir();
+    dirs.push(dir);
+    mkdirSync(join(dir, 'lib/arm64-v8a'), { recursive: true });
+    writeFileSync(join(dir, 'lib/arm64-v8a/libdartjni.so'), 'x');
+    spawnSync('zip', ['-q', '-r', file, 'lib'], { cwd: dir });
+    const r = check();
+    assert.deepEqual(r.problems, []);
+    assert.ok(r.notes.some((n) => n.includes('only third-party stray libraries (libdartjni.so)')));
   });
   it('minimum SDK 26 only', () => {
     const { check } = setup({ overrides: { universal: { minSdk: 24 } } });

@@ -190,14 +190,23 @@ function identity(ctx) {
   }
 }
 
-/** The ABIs inside each file, and the native libraries each ABI must hold. */
+/**
+ * The ABIs inside each file. The universal file holds the three shipped ABIs, complete. A per-ABI file holds its own ABI,
+ * complete, and no other ABI's Flutter libraries: small libraries of third-party packages (libdartjni.so and the like)
+ * come in every ABI whatever `--target-platform` says, and are reported, not refused.
+ */
 function abis(ctx) {
   for (const f of ctx.files) {
-    const want = abiOf(f) === UNIVERSAL ? [...SHIPPED_ABIS] : [abiOf(f)];
-    if (want.sort().join() !== f.abis.join()) ctx.problem(`${label(f)}: holds the ABIs [${f.abis.join(', ')}]; it should hold [${want.join(', ')}]`);
-    for (const abi of f.abis) {
-      const missing = REQUIRED_NATIVE.filter((n) => !f.natives[abi].includes(n));
-      if (missing.length) ctx.problem(`${label(f)}: lib/${abi}/ lacks ${missing.join(', ')}`);
+    const own = abiOf(f) === UNIVERSAL ? [...SHIPPED_ABIS] : [abiOf(f)];
+    for (const abi of own) {
+      if (!f.abis.includes(abi)) ctx.problem(`${label(f)}: holds no lib/${abi}/ (it holds [${f.abis.join(', ')}])`);
+      const missing = REQUIRED_NATIVE.filter((n) => !(f.natives[abi] ?? []).includes(n));
+      if (f.abis.includes(abi) && missing.length) ctx.problem(`${label(f)}: lib/${abi}/ lacks ${missing.join(', ')}`);
+    }
+    for (const abi of f.abis.filter((a) => !own.includes(a))) {
+      const flutterLibs = REQUIRED_NATIVE.filter((n) => f.natives[abi].includes(n));
+      if (flutterLibs.length) ctx.problem(`${label(f)}: holds ${flutterLibs.join(', ')} of ${abi}; it should hold [${own.join(', ')}] only`);
+      else ctx.note(`${label(f)}: lib/${abi}/ holds only third-party stray libraries (${f.natives[abi].join(', ')}); no Flutter library of that ABI`);
     }
   }
 }
