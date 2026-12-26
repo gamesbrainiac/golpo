@@ -94,7 +94,10 @@ It takes five to seven minutes. Its figures are the lines starting with `ISOLATI
 of the two comparisons below, one for each runaway and, last, the verdict. The endless loop and the unbounded memory end
 after two seconds or less, so they are repeated until they have as many frames as a comparison.
 
-What is compared, and why (`judgeRunaways` in `app/integration_test/support/smoothness.dart`):
+What is compared, and why (`judgeRunaways` in `app/integration_test/support/smoothness.dart`). **The busy core rule is
+provisional**: the plugin-sandbox spec still says that a plugin must not delay frame rendering at all, the figure for
+the busy core is not known to be steady, and the owner has not decided on it. A pass under this rule does not show that
+the spec's requirement is met.
 
 - **Sound**, for every runaway, with the **idle control**: the same scene without a runaway.
 - **Frames of `hostCalls`**, a plugin that mostly waits, with the idle control too.

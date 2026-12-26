@@ -41,7 +41,7 @@ const _deviceSteps = <String>[
   'the host calls {string} on the plugin and the call consumes its full CPU budget',
   'playback continues without gaps',
   'the Now Playing controls still respond',
-  'the app keeps rendering throughout, at most as unevenly as beside any other busy processor core',
+  'the app keeps rendering throughout',
   'the app accepts taps throughout',
 ];
 

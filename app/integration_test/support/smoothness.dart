@@ -228,6 +228,9 @@ const frameLimit = Duration(microseconds: 33400);
 
 /// What is wrong with [runaways] (by name).
 ///
+/// PROVISIONAL: the plugin-sandbox spec allows a plugin no delay of the frames
+/// at all. Holding computing plugins against a busy core is a proposal.
+///
 /// A plugin may keep one processor core busy until its limit ends it, and on
 /// a phone or tablet that alone costs frames, whoever does it. So the frames
 /// of a runaway are held against [busyCores], a plain counting isolate
