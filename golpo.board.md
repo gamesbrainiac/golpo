@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  fnd-506: { model: sonnet, role: builder }
   srd-330: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
 ---
@@ -1625,17 +1626,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-506 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument
-status: backlog
+status: doing
+agent: fnd-506
+lease: 2026-12-26T09:02:51Z
 depends: FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-26T08:17:51Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] "Coverage drop" scenario passes against a fixture lcov file and a fixture baseline
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T08:17:51Z fnd-506: claimed
 
 ### FND-507 Add the licence and vulnerability audit scripts with the approved-licence list and `make audit`
 status: done
@@ -15430,12 +15437,12 @@ Log:
 ### OPN-203 Add `make release-android-open` building the universal APK and one APK per ABI in podman with `--target-platform` (never `--split-per-abi`), the Gradle release type signed with the debug key as placeholder and zip-aligned, all with the computed version
 status: doing
 agent: opn-203
-lease: 2026-12-26T08:48:39Z
+lease: 2026-12-26T08:57:04Z
 depends: OPN-202, OPN-104, FND-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T08:03:39Z
+updated: 2026-12-26T08:12:04Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.3. Model tier: sonnet.
 
@@ -15452,6 +15459,7 @@ Log:
 - 2026-12-26T07:55:33Z opn-203: heartbeat
 - 2026-12-26T07:57:47Z opn-203: heartbeat
 - 2026-12-26T08:03:39Z opn-203: heartbeat
+- 2026-12-26T08:12:04Z opn-203: heartbeat
 
 ### OPN-204 Implement the APK release check: application id, version code agreement, minimum SDK 26, Play services dependencies optional and listed with their feature, and the certificate fingerprint compared with `tools/release/signing-fingerprint.txt`
 status: backlog
@@ -18243,11 +18251,10 @@ Log:
 - 2026-12-26T06:13:58Z fnd-728: done
 
 ### LIB-322 Chapter list, reader contents, queue, phone rows and navigation labels fit at the largest text size
-status: doing
+status: done
 agent: lib-322
-lease: 2026-12-26T08:42:46Z
 group: add-library
-updated: 2026-12-26T07:57:46Z
+updated: 2026-12-26T08:10:12Z
 
 Log:
 - 2026-12-26T05:21:28Z lead: added by lead
@@ -18257,6 +18264,8 @@ Log:
 - 2026-12-26T07:17:46Z lib-322: heartbeat
 - 2026-12-26T07:38:42Z lib-322: heartbeat
 - 2026-12-26T07:57:46Z lib-322: heartbeat
+- 2026-12-26T08:10:11Z lib-322: rows, contents, nav labels fit at Android 2.0; AOSP scaler table; gate green except main's LibriVox vitest quota flake
+- 2026-12-26T08:10:12Z lib-322: done
 
 ### DBR-708 "Almost ready" also when no check saw 99%
 status: done
