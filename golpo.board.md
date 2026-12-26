@@ -15389,12 +15389,12 @@ Log:
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: doing
 agent: opn-106
-lease: 2026-12-26T20:42:47Z
+lease: 2026-12-26T21:02:43Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:haiku, build flavours
-updated: 2026-12-26T19:57:47Z
+updated: 2026-12-26T20:17:43Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.6. Model tier: haiku.
 
@@ -15409,6 +15409,7 @@ Log:
 - 2026-12-26T19:17:54Z opn-106: heartbeat
 - 2026-12-26T19:37:47Z opn-106: heartbeat
 - 2026-12-26T19:57:47Z opn-106: heartbeat
+- 2026-12-26T20:17:43Z opn-106: heartbeat
 
 ### OPN-107 Show the flavour, version and build number in About with the open edition line, using `app/lib/features/settings/about/`
 status: done
@@ -15917,12 +15918,12 @@ Log:
 ### OPN-210 Exclude the updater from store builds and add its markers to the guard list
 status: doing
 agent: opn-210
-lease: 2026-12-26T20:42:49Z
+lease: 2026-12-26T21:02:45Z
 depends: OPN-209, OPN-111
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T19:57:49Z
+updated: 2026-12-26T20:17:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.10. Model tier: sonnet.
 
@@ -15933,6 +15934,7 @@ Acceptance:
 Log:
 - 2026-12-26T19:52:07Z opn-210: claimed
 - 2026-12-26T19:57:49Z opn-210: heartbeat
+- 2026-12-26T20:17:45Z opn-210: heartbeat
 
 ### OPN-211 Degrade Cast gracefully when Google Play services are missing and check the open APK has no hard dependency on them
 status: done
@@ -16039,20 +16041,19 @@ Log:
 - 2026-12-25T00:29:06Z opn-301: done
 
 ### OPN-302 Implement `tools/release/make-ipa.sh` and the `release-ios-open` target producing the unsigned IPA on a macOS host with checks for bundle id and absence of signing artefacts
-status: doing
+status: done
 agent: opn-302
-lease: 2026-12-26T20:42:46Z
 depends: OPN-301, OPN-105, OPN-202
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T19:57:46Z
+updated: 2026-12-26T20:22:37Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.2. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- make-ipa` passes on a fixture app bundle and `make release-ios-open` on the macOS developer host produces an IPA that passes the checks
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- make-ipa` passes on a fixture app bundle and `make release-ios-open` on the macOS developer host produces an IPA that passes the checks
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T18:30:26Z opn-302: claimed
@@ -16062,6 +16063,11 @@ Log:
 - 2026-12-26T19:17:52Z opn-302: heartbeat
 - 2026-12-26T19:37:46Z opn-302: heartbeat
 - 2026-12-26T19:57:46Z opn-302: heartbeat
+- 2026-12-26T20:17:43Z opn-302: heartbeat
+- 2026-12-26T20:22:36Z opn-302: checked acceptance item 1
+- 2026-12-26T20:22:36Z opn-302: checked acceptance item 2
+- 2026-12-26T20:22:37Z opn-302: make release-ios-open + make-ipa.sh: unsigned IPA, 42 s, 15.5 MB, checks on the IPA file, commit 06d6ce6e
+- 2026-12-26T20:22:37Z opn-302: done
 
 ### OPN-303 Commit the pinned AltStore source JSON schema to `tools/release/schema/altstore-source.schema.json` with a schema-pin change detector
 status: done
@@ -18817,10 +18823,10 @@ Log:
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: doing
 agent: plg-126
-lease: 2026-12-26T20:44:58Z
+lease: 2026-12-26T21:02:42Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T19:59:58Z
+updated: 2026-12-26T20:17:42Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18846,6 +18852,7 @@ Log:
 - 2026-12-26T19:51:54Z plg-126: heartbeat
 - 2026-12-26T19:57:45Z plg-126: heartbeat
 - 2026-12-26T19:59:58Z plg-126: heartbeat
+- 2026-12-26T20:17:42Z plg-126: heartbeat
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
@@ -18900,10 +18907,10 @@ Log:
 ### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
 status: doing
 agent: opn-418
-lease: 2026-12-26T20:42:48Z
+lease: 2026-12-26T21:02:44Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T19:57:48Z
+updated: 2026-12-26T20:17:44Z
 
 Log:
 - 2026-12-26T19:23:47Z lead: added by lead
@@ -18911,16 +18918,19 @@ Log:
 - 2026-12-26T19:37:48Z opn-418: heartbeat
 - 2026-12-26T19:41:07Z opn-418: heartbeat
 - 2026-12-26T19:57:48Z opn-418: heartbeat
+- 2026-12-26T20:17:44Z opn-418: heartbeat
 
 ### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
 status: doing
 agent: opn-121
-lease: 2026-12-26T20:46:18Z
+lease: 2026-12-26T21:02:46Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T20:01:18Z
+updated: 2026-12-26T20:17:46Z
 
 Log:
 - 2026-12-26T19:52:06Z lead: added by lead
 - 2026-12-26T20:01:18Z opn-121: claimed
+- 2026-12-26T20:07:38Z opn-121: heartbeat
+- 2026-12-26T20:17:46Z opn-121: heartbeat
 
