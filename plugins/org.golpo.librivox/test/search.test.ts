@@ -230,7 +230,7 @@ describe('search by part of a title (task 7.7)', () => {
     expect(s.urls().at(-1)).toBe(`${API}&title=%5Egrove&offset=20`);
   });
 
-  it('sends at most 3 requests, and a failing archive.org search is an error, not an empty answer', async () => {
+  it('sends at most 3 requests, and a failing archive.org search with nothing from the feed is an error, not an empty answer', async () => {
     const s = await session(answer(`${API}&title=%5EThe%20nothing`, 404, NOT_FOUND).concat(answer(`${API}&title=%5Enothing`, 404, NOT_FOUND)).concat(answer(archiveUrl('nothing'), 503, 'busy', 'text/html')));
     const error = await rejection(s.search({ text: 'The nothing' }));
     expect(error.thrown?.code).toBe('rate-limited');
@@ -240,6 +240,63 @@ describe('search by part of a title (task 7.7)', () => {
   it('refuses an archive.org answer that is not a search answer', async () => {
     const s = await session(answer(`${API}&title=%5Eodd`, 404, NOT_FOUND).concat(answer(archiveUrl('odd'), 200, { json: { rows: [] } })));
     expect((await rejection(s.search({ text: 'odd' }))).thrown?.code).toBe('network');
+  });
+
+  // A failing archive.org search must not throw away what the feed found (task 7.7, owner's lead).
+  describe('when the archive.org search fails', () => {
+    const feedBooks = [{ id: '1', title: 'Dracula', url_iarchive: 'https://archive.org/details/b1' }, { id: '3', title: 'Dracula, Part Two', url_iarchive: 'https://archive.org/details/b3' }];
+    const feed = () => answer(`${API}&title=%5Edracula`, 200, { json: { books: feedBooks } });
+    const failure = (reason: string): Fixture[] =>
+      parseFixtureFile(JSON.stringify({ format: 1, fixtures: [{ request: { method: 'GET', url: archiveUrl('dracula') }, failure: { reason } }] }), 'inline');
+    const failures: Array<[string, () => Fixture[]]> = [
+      ['a 503', () => answer(archiveUrl('dracula'), 503, 'busy', 'text/html')],
+      ['a 429', () => answer(archiveUrl('dracula'), 429, 'slow', 'text/html')],
+      ['a 500', () => answer(archiveUrl('dracula'), 500, 'x', 'text/html')],
+      ['a 404', () => answer(archiveUrl('dracula'), 404, 'gone', 'text/html')],
+      ['an answer that is not a search answer', () => answer(archiveUrl('dracula'), 200, { json: { rows: [] } })],
+      ['an HTML page', () => answer(archiveUrl('dracula'), 200, '<html>', 'text/html')],
+      ['a transport failure (offline)', () => failure('offline')],
+      ['a transport failure (timeout)', () => failure('timeout')],
+    ];
+
+    it.each(failures)('keeps the feed books, in order, and logs one warning without the query: %s', async (_name, fixtures) => {
+      const s = await session(feed().concat(fixtures()));
+      const page = await s.search({ text: 'dracula' });
+      expect(page.items.map((i) => i.id)).toEqual(['1', '3']); // exact title first, then starts-with
+      const warnings = s.logs.filter((e) => e.level === 'warn');
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]?.message).toMatch(/archive\.org/);
+      expect(JSON.stringify(warnings[0])).not.toMatch(/dracula|advancedsearch|https?:/i);
+    });
+
+    it.each(failures)('is still an error when the feed found nothing: %s', async (_name, fixtures) => {
+      const s = await session(answer(`${API}&title=%5Edracula`, 404, { json: { error: 'Audiobooks could not be found' } }).concat(fixtures()));
+      await rejection(s.search({ text: 'dracula' }));
+    });
+
+    it('is still an error when the feed only found unfinished recordings', async () => {
+      const unfinished = [{ id: '5', title: 'Dracula', url_iarchive: '' }];
+      const s = await session(answer(`${API}&title=%5Edracula`, 200, { json: { books: unfinished } }).concat(answer(archiveUrl('dracula'), 503, 'busy', 'text/html')));
+      expect((await rejection(s.search({ text: 'dracula' }))).thrown?.code).toBe('rate-limited');
+    });
+
+    it('does not keep the partial answer: the next search asks archive.org again and lists everything', async () => {
+      const docs = [{ call_number: '7', title: 'Return of Dracula', creator: 'Someone' }];
+      const s = await session(feed().concat(answer(archiveUrl('dracula'), 503, 'busy', 'text/html')).concat(archiveAnswer(['dracula'], docs)));
+      expect((await s.search({ text: 'dracula' })).items.map((i) => i.id)).toEqual(['1', '3']);
+      expect((await s.search({ text: 'dracula' })).items.map((i) => i.id)).toEqual(['1', '3', '7']);
+      // The feed's answer is complete and cached; only archive.org is asked again.
+      expect(s.urls()).toEqual([`${API}&title=%5Edracula`, archiveUrl('dracula'), archiveUrl('dracula')]);
+      // And once archive.org answered, the full list is cached for the next repeat.
+      expect((await s.search({ text: 'dracula' })).items).toHaveLength(3);
+      expect(s.urls()).toHaveLength(3);
+    });
+
+    it('does not turn a failing feed into a partial answer', async () => {
+      const s = await session(answer(`${API}&title=%5Edracula`, 503, 'busy', 'text/html'));
+      expect((await rejection(s.search({ text: 'dracula' }))).thrown?.code).toBe('rate-limited');
+      expect(s.urls()).toEqual([`${API}&title=%5Edracula`]);
+    });
   });
 
   it('does not search for an author alone on archive.org: the feed answers by surname', async () => {

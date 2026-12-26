@@ -13,6 +13,7 @@
 // Requests of a first page (3 at most, shared with the response cache): the feed with `title=^<query>`; when that finds
 // nothing and the query starts with an article, once more without it; and, when the feed gave fewer than a page,
 // archive.org's search for the words. Later pages continue the feed only. Before task 7.7: 1 request, 2 for "first last".
+// A failing archive.org request keeps the feed's results (a warning in the log) and is an error only when the feed found nothing.
 // Order: exact title, starts with the query, every word in the title, then the author's books; no duplicate id.
 import type { BookItem, SearchPage } from '@golpoaudio/plugin-sdk/contracts';
 import type { PageToken, SearchQuery } from '@golpoaudio/plugin-sdk/entry-points';
@@ -227,7 +228,19 @@ export async function search(query: SearchQuery, page: PageToken): Promise<Searc
   // Words inside a title or an author's name: only the feed's first page can lack them, and only when it is not full.
   const searchUrl = first && records.length < PAGE_SIZE ? archiveUrl(query) : undefined;
   if (searchUrl !== undefined) {
-    for (const doc of (await fetchDocs(client, searchUrl)).slice(0, PAGE_SIZE)) {
+    let docs: unknown[] = [];
+    try {
+      docs = (await fetchDocs(client, searchUrl)).slice(0, PAGE_SIZE);
+    } catch (error) {
+      // What the feed found is kept; with nothing from the feed, "could not look" stays an error, never an empty list.
+      // Only a failure of the request itself counts (network or rate-limited, as the client and the host name it);
+      // anything else propagates. Nothing is cached for this case: the client writes an answer to the cache only after
+      // a usable one, so the failed request left no entry, and the next search asks archive.org again.
+      const code = typeof error === 'object' && error !== null ? (error as { code?: unknown }).code : undefined;
+      if (items.length === 0 || (code !== 'network' && code !== 'rate-limited')) throw error;
+      host.log.warn('the archive.org search failed, so only the LibriVox catalogue results are shown', { code: String(code) });
+    }
+    for (const doc of docs) {
       const item = archiveItem(doc);
       if (item !== undefined && !seen.has(item.id)) {
         seen.add(item.id);

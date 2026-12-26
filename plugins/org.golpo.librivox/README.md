@@ -91,7 +91,16 @@ A first page sends at most 3 requests (the same cap and 10 minute cache as befor
 starts with one; and archive.org's search for the query's words (each in the title or the creator) when the feed
 gave fewer than a page. Later pages continue the feed only. Results are ordered exact title, starts with, every word
 in the title, then the author's books, without a repeat of an id; items that come from archive.org carry no narrators or
-duration. A failing archive.org request is an error (not an empty list). No fixed spacing between the requests of one
+duration.
+
+**When archive.org is down.** Title search depends on archive.org as well as the LibriVox feed. If the archive.org request
+fails (offline, timeout, 429, 5xx, 404 or an answer that is not a search answer) and the feed already found at least one
+finished recording, the search returns the feed's books in the normal order and writes one warning to the plugin's activity
+log (no query, no address); it is not an error, and the contract has no way to tell the app the list is partial. If the
+feed found nothing visible, the error stays (an empty list is never shown when the plugin could not really look). Nothing
+of the partial result is cached: the response cache stores each request's own answer only after it succeeded, so the failed
+archive.org request leaves no entry and the next search asks archive.org again (the feed's answer, which was complete, is
+reused for up to 10 minutes). A failing feed request behaves as before. No fixed spacing between the requests of one
 call is added; load is limited by the cap and the cache.
 
 ## Debrid hosts (`add-librivox-debrid`, design D8)
