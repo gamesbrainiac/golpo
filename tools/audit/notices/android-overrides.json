@@ -1,0 +1,24 @@
+{
+  "note": "What a library's own POM does not say. Keys are group:artifact or a whole group. Read by android-libraries.mjs. Every entry has a reason.",
+  "libraries": {
+    "com.google.guava:failureaccess": {
+      "licences": [{ "name": "The Apache Software License, Version 2.0", "url": "https://www.apache.org/licenses/LICENSE-2.0.txt" }],
+      "holder": "The Guava Authors",
+      "reason": "the cached artefact has no POM; its published POM inherits guava-parent, which names the Apache licence"
+    },
+    "javax.inject:javax.inject": {
+      "licences": [{ "name": "The Apache Software License, Version 2.0", "url": "http://www.apache.org/licenses/LICENSE-2.0.txt" }],
+      "holder": "",
+      "reason": "the cached artefact has no POM; the published POM on Maven Central names the Apache licence and no copyright holder"
+    },
+    "io.flutter": {
+      "licences": [{ "name": "BSD-3-Clause (the Flutter engine)", "url": "https://github.com/flutter/flutter/blob/main/LICENSE" }],
+      "holder": "The Flutter Authors",
+      "reason": "the Flutter engine and embedding; Flutter registers its own licence text and the engine's third-party notices on this page"
+    },
+    "com.google.guava": { "holder": "The Guava Authors", "reason": "the POM names a person, the source headers say The Guava Authors" },
+    "com.google.android.gms": { "holder": "Google LLC", "reason": "publisher of the artefact; the POM names no holder" },
+    "com.google.android.datatransport": { "holder": "Google LLC", "reason": "publisher of the artefact; the POM names no holder" },
+    "com.google.firebase": { "holder": "Google LLC", "reason": "publisher of the artefact; the POM names no holder" }
+  }
+}

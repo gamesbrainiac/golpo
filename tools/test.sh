@@ -418,7 +418,7 @@ else
 fi
 
 # Licence and vulnerability audit scripts (FND-507): fixture dependency trees and fake local services, no network.
-if node --test "$REPO_ROOT/tools/audit/test/licences.test.mjs" "$REPO_ROOT/tools/audit/test/vulns.test.mjs"; then
+if node --test "$REPO_ROOT/tools/audit/test/licences.test.mjs" "$REPO_ROOT/tools/audit/test/vulns.test.mjs" "$REPO_ROOT/tools/audit/test/notices.test.mjs"; then
   echo "dependency audit scripts (node --test): PASS"
 else
   echo "dependency audit scripts (node --test): FAIL"

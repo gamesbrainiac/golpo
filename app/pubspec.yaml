@@ -144,5 +144,11 @@ flutter:
   assets:
     - assets/fonts/Sora-OFL.txt
     - assets/fonts/Inter-OFL.txt
+    # Third-party notices of the licences page, one file per edition (make notices;
+    # tools/audit/notices.mjs). The test copy (e2e) uses the store defines.
+    - path: assets/licences/notices-store.json
+      flavors: [store, e2e]
+    - path: assets/licences/notices-open.json
+      flavors: [open]
     # First-party plugin packages and their index (tools/bundle-plugins.sh).
     - assets/plugins/
