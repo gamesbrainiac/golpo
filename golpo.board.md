@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ply-709: { model: sonnet, role: builder }
   opn-122: { model: opus, role: builder }
   opn-212: { model: sonnet, role: builder }
   opn-306: { model: sonnet, role: builder }
@@ -5310,17 +5311,23 @@ Log:
 - 2026-12-18T18:49:29Z ply-708: done
 
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
-status: backlog
+status: doing
+agent: ply-709
+lease: 2026-12-26T23:36:34Z
 depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
 group: add-playback
 priority: low
 tags: model:opus, audio output
+updated: 2026-12-26T22:51:34Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (remote control, volume, reconnect and end-session scenarios green with a fake Cast client)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T22:51:34Z ply-709: claimed
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: done
@@ -19084,11 +19091,14 @@ Log:
 - 2026-12-26T22:48:07Z ply-722: done
 
 ### OPN-122 Plan the store edition that installs any plugin and starts without plugins: OpenSpec change open-store-plugins (task 1.22)
-status: backlog
+status: doing
+agent: opn-122
+lease: 2026-12-26T23:36:35Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T22:16:35Z
+updated: 2026-12-26T22:51:35Z
 
 Log:
 - 2026-12-26T22:16:35Z lead: added by lead
+- 2026-12-26T22:51:35Z opn-122: claimed
 
