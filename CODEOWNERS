@@ -17,7 +17,7 @@
 
 # Hooks
 /lefthook.yml            @gamesbrainiac  # which git hooks run on commit
-/.gitleaks.toml          @gamesbrainiac  # the secret scan rules of the commit hook
+/.gitleaks.toml          @gamesbrainiac  # the secret scan rules of the commit hook and of make secret-scan
 /tools/hooks/            @gamesbrainiac  # the hook scripts and their installer
 
 # Pipeline and the local gates
@@ -41,3 +41,9 @@
 # Plugin safety
 /packages/golpo_core/lib/src/plugins/domain_allowlist.dart @gamesbrainiac  # which network hosts a plugin may reach (app side)
 /packages/plugin_sdk/src/manifest/allowlist.ts @gamesbrainiac  # which network hosts a plugin may reach (SDK side)
+
+# Signing a release
+/tools/release/sign-apk.sh @gamesbrainiac  # the start of the signing step: what the process around the key inherits
+/tools/release/sign-apk.mjs @gamesbrainiac  # the signing step: it receives the password and opens the release key
+/tools/release/android-open-check.mjs @gamesbrainiac  # the check that only files signed with the release key can be published
+/tools/release/signing-fingerprint.txt @gamesbrainiac  # [not yet] which certificate counts as the release key; the owner writes it once

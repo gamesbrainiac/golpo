@@ -24,6 +24,7 @@ describe('CODEOWNERS of this repository', () => {
       '.github/workflows/ci.yml', 'tools/ci/prepare.sh', 'tools/guardrails/no-dev-trust.mjs', 'tools/guardrails/no-docker.allow', 'analysis_options.yaml', 'app/analysis_options.yaml',
       'packages/golpo_core/analysis_options.yaml', 'tools/coverage/thresholds.json', 'tools/trace/trace.mjs', 'tools/audit/allowed-licences.txt', 'tools/check.sh',
       'tools/build-check/run.mjs', 'packages/plugin_sdk/src/manifest/allowlist.ts', 'packages/golpo_core/lib/src/plugins/domain_allowlist.dart', 'lefthook.yml', '.gitleaks.toml', 'tools/hooks/install.sh', 'CODEOWNERS',
+      'tools/hooks/keystore-scan.mjs', 'tools/release/sign-apk.sh', 'tools/release/sign-apk.mjs', 'tools/release/signing-fingerprint.txt', 'tools/release/android-open-check.mjs',
     ]) assert.ok(covered(p), `${p} is not covered`);
   });
 

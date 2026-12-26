@@ -1,6 +1,9 @@
 # Secret scan rules (bootstrap-foundation 5.3, FND-503). Read by tools/hooks/secret-scan.sh, which the
 # pre-commit hook (lefthook.yml) runs on staged content.
 #
+# gitleaks reads text only. Keystore FILES (binary) are found by tools/hooks/keystore-scan.mjs, by name and by content,
+# which the same script runs; the rule below finds a keystore that was turned into text.
+#
 # The default gitleaks rules apply. Only the files below are exempt: they hold invented values on purpose
 # (test vectors, throwaway test-only keys, redaction tests, documentation examples). Keep this list to
 # single files; a pattern like `test/` would hide a real key pasted into any test.
@@ -8,6 +11,14 @@ title = "Golpo secret scan"
 
 [extend]
 useDefault = true
+
+# The first bytes of a PKCS12 file (SEQUENCE, version 3, SEQUENCE, also with BER lengths) and of a JKS or JCEKS file, in
+# base64: how a keystore is usually pasted into a CI secret, a script or a document.
+[[rules]]
+id = "keystore-base64"
+description = "A keystore (signing key) written as base64 text"
+regex = '''(?:^|[^A-Za-z0-9+/])((?:MI[I-L][A-Za-z0-9+/]{2}[AQgw]IBAzC[A-C][A-Za-z0-9+/]{6}|MIACAQMwg[A-Za-z0-9+/]{7}|/u3\+7QAAAA[EI][A-Za-z0-9+/]{4}|zs7OzgAAAA[EI][A-Za-z0-9+/]{4}))'''
+secretGroup = 1
 
 [[allowlists]]
 description = "Invented secrets in test vectors, test-only keys, redaction tests and documentation examples"
