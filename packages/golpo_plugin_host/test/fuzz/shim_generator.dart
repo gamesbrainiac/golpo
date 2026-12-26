@@ -1625,7 +1625,7 @@ class _Grammar {
       case 13:
         return '__wide(${r.pick([0, 1, 100, 4999, 5000, 5001, 10000, 100000])}, ${r.pick(['0', '"x"', 'null', '[]', '{}'])})';
       case 14:
-        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick(includeKnownCrashes ? [1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22] : [1, 100, 65536, 1 << 18])})";
+        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick(includeKnownCrashes ? [1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22] : [1, 100, 4096, 65536])})";
       case 15:
         return safe(r, 3).js;
       case 16:

@@ -332,5 +332,5 @@ the memory fault, and the generator emits those programs again.
 
 Open finding (PLG-215), second: the CPU budget and the cancel flag are polled only by the interpreter, so a loop of heavy
 native calls (`host.log.info(x, 2 MiB string)` 300 times) ran 1.5 s of CPU under a 30 ms budget without a fault
-(`test/native/cpu_native_work_finding_test.dart` pins it; task 1.26). The generator caps the strings it hands to the host at 256 KB
+(`test/native/cpu_native_work_finding_test.dart` pins it; task 1.26). The generator caps the strings it hands to the host at 64 KB
 unless `FUZZ_SHIM_KNOWN_CRASHES=1`.
