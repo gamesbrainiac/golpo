@@ -1245,6 +1245,9 @@ Mut _imageDamage(Rng r, EpubBook b, FuzzCase c) {
   final e = _imageEntry(r, b);
   if (e == null) return const Mut('image.damage', Cert.unknown);
   final d = Uint8List.fromList(e.data);
+  if (d.isEmpty) {
+    return const Mut('image.damage', Cert.accept);
+  }
   switch (r.n(3)) {
     case 0:
       e.data = Uint8List.sublistView(d, 0, d.length ~/ 2);
