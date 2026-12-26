@@ -86,10 +86,51 @@ data class QueueSummary(
     }
 }
 
-/** What a running transfer tells the notification: its title and bytes, never its request. */
+/** What a running entry tells the notification: the id of the file it is at, its title and bytes, never a request. */
 data class RunningTransfer(val id: String, val title: String, val bytesDone: Long, val expectedBytes: Long) {
     fun percent(): Int? =
         if (expectedBytes > 0) (bytesDone * 100 / expectedBytes).toInt().coerceIn(0, 100) else null
+}
+
+/**
+ * How far the whole entry of [spec] is with [bytes] of this file there: the
+ * files before it are complete, as an entry runs in order. The file alone
+ * when the entry's size was not told.
+ */
+internal fun entryProgress(spec: TransferSpec, bytes: Long): RunningTransfer =
+    if (spec.entryBytes > 0) {
+        RunningTransfer(spec.id, spec.title, spec.bytesBefore + bytes, spec.entryBytes)
+    } else {
+        RunningTransfer(spec.id, spec.title, bytes, spec.expectedBytes)
+    }
+
+/**
+ * The buttons tapped while no app listened, kept in the app's private
+ * preferences: the process usually ends right after a Pause stopped its
+ * last transfer, and the app must still find the entry paused. One line
+ * each, `command;entryId;transferId,transferId`: ids only.
+ */
+object KeptActions {
+    private const val MAX = 16
+
+    fun add(kept: String?, command: QueueCommand, entryId: String?, transferIds: List<String>): String {
+        val lines = lines(kept)
+        if (lines.size >= MAX) return lines.joinToString("\n")
+        return (lines + "${command.wire};${entryId ?: ""};${transferIds.joinToString(",")}").joinToString("\n")
+    }
+
+    /** What Dart reads (`takeQueueActions`), oldest first. */
+    fun read(kept: String?): List<Map<String, Any?>> = lines(kept).mapNotNull { line ->
+        val parts = line.split(';')
+        if (parts.size != 3 || QueueCommand.values().none { it.wire == parts[0] }) return@mapNotNull null
+        mapOf(
+            "action" to parts[0],
+            "entryId" to parts[1].takeIf { TransferIds.isEntryId(it) },
+            "ids" to parts[2].split(',').filter { splitId(it) != null },
+        )
+    }
+
+    private fun lines(kept: String?) = kept?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
 }
 
 /** Transfer ids are `<entryId>/<ordinal>` ([splitId]); entry ids alone are checked here. */
@@ -274,7 +315,7 @@ interface DartQueueLink {
 
 /** The engine's own control path, for when no Dart side is there. */
 interface QueueEngine {
-    /** Pauses every running transfer (part files kept); returns their ids. */
+    /** Pauses every entry with transfers, running or waiting (part files kept); returns one transfer id of each. */
     fun pauseAllRunning(): List<String>
 }
 
@@ -284,7 +325,7 @@ class QueueActionRouter(private val dart: DartQueueLink, private val engine: Que
      * With the Dart side attached every command goes to it: it owns the
      * queue and acts through the same path as the Downloads tab (so the
      * database and the engine agree). Without it, Pause pauses every
-     * running transfer here and keeps their ids, so the app pauses those
+     * entry here, with all its files, and keeps their ids, so the app pauses those
      * entries when it next starts instead of resuming them; Resume and
      * Cancel are kept for the app (both buttons open it in that case).
      * Returns what was done, for the log.

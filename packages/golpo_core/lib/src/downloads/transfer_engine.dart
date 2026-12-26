@@ -19,6 +19,8 @@ final class TransferRequest {
     this.etag,
     this.lastModified,
     this.maxBytesWhenUnknown,
+    this.entryBytes = 0,
+    this.bytesBefore = 0,
   });
 
   /// The entry, and the file's position in it: together the transfer's id.
@@ -53,6 +55,13 @@ final class TransferRequest {
   /// Validators from the last response, for `If-Range`.
   final String? etag;
   final String? lastModified;
+
+  /// The bytes of all files of the entry, and of the files before this one
+  /// (they are complete: an entry runs in order). For an engine that goes on
+  /// without the app: the percent of the whole title and the free-space
+  /// check before a file. Zero: not told.
+  final int entryBytes;
+  final int bytesBefore;
 
   /// The id the engine reports events under.
   String get id => '$entryId/$ordinal';
@@ -151,4 +160,31 @@ abstract interface class TransferEngine {
   /// Stops the transfer and deletes its part file. No event follows. Unknown
   /// ids are ignored.
   Future<void> cancel(String id);
+}
+
+/// An engine that can go on to an entry's next files by itself, while the
+/// manager's process is not there (Android; task 3.46). Optional: the
+/// manager asks `is QueueAheadEngine` and runs file by file without it.
+///
+/// The manager stays the owner of the order and the states. It hands over
+/// the files behind the one it started; the engine runs them one at a time
+/// after it, in order. When the manager gets to such a file it calls
+/// [TransferEngine.start] as always, and the engine then reports what has
+/// happened to it since ([TransferProgress], [TransferCompleted] or
+/// [TransferFailed]) and goes on from there; it never fetches it again.
+/// Before that `start`, events of a handed over file do not appear on
+/// [TransferEngine.events].
+///
+/// A failure of any file of an entry ends its run: the files handed over
+/// behind it are dropped, so none is skipped. [TransferEngine.pause] and
+/// [TransferEngine.cancel] of an entry's running file drop them too.
+abstract interface class QueueAheadEngine implements TransferEngine {
+  /// Takes [requests], files of one entry in order, behind its running one.
+  /// Those it holds already are skipped. Returns at once; what cannot be
+  /// taken is left to `start`, silently.
+  void handOver(List<TransferRequest> requests);
+
+  /// Stops [entryId] when files handed over for it are left, also when one
+  /// of them runs now; part files are kept. No event follows.
+  Future<void> release(String entryId);
 }

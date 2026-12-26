@@ -24,7 +24,8 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * DBR-206 (add-librivox-debrid design D9): a TorBox link carries the
  * listener's key as `?token=`, and the Android request store keeps the
- * current file's request at rest. This drives the real lifetime code
+ * requests of the running file and of the ones handed over behind it at rest
+ * (EntryQueueTest has the queue's own ends). This drives the real lifetime code
  * ([runStored] for the end of a transfer, [forgetStopped] for pause, cancel
  * and plugin removal, which reaches Android as a cancel) over the real
  * store and then looks at the real directory: the stored file must be GONE,
@@ -33,8 +34,8 @@ import javax.crypto.spec.SecretKeySpec
  *
  * Not provable here: the Keystore itself (a device), WorkManager's own
  * cancellation, and that the production call sites pass the right
- * arguments (a code review; `TransferWorker.work` and `DownloadsChannel.stop`
- * are the only two).
+ * arguments (a code review; `EntryQueue.runFile` and `stopTransfer` are the
+ * only two).
  */
 class TransferSpecStoreLifetimeTest {
     @get:Rule
@@ -66,22 +67,6 @@ class TransferSpecStoreLifetimeTest {
     private object Plain : RequestSealer {
         override fun seal(plain: ByteArray) = plain
         override fun open(sealed: ByteArray) = sealed
-    }
-
-    /** `org.json` is a stub on the JVM: a plain JSON writer and the test reader stand in. */
-    private object TestCodec : RequestCodec {
-        override fun encode(map: Map<String, Any?>) = write(map).toByteArray(Charsets.UTF_8)
-
-        @Suppress("UNCHECKED_CAST")
-        override fun decode(bytes: ByteArray) = TestJson.parse(String(bytes, Charsets.UTF_8)) as Map<String, Any?>
-
-        private fun write(v: Any?): String = when (v) {
-            null -> "null"
-            is Map<*, *> -> v.entries.joinToString(",", "{", "}") { "${write(it.key.toString())}:${write(it.value)}" }
-            is List<*> -> v.joinToString(",", "[", "]") { write(it) }
-            is String -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-            else -> v.toString()
-        }
     }
 
     private val store by lazy { TransferSpecStore(dir, AesSealer(), TestCodec) }
@@ -235,10 +220,13 @@ class TransferSpecStoreLifetimeTest {
         val other = saved("plugB", 0)
         a.partFile.parentFile!!.mkdirs()
         a.partFile.writeText("abc")
+        b.partFile.writeText("abc")
         forgetStopped(store, staging, a.id, deletePart = true)
         assertFalse(a.partFile.exists())
-        assertEquals("only that file's request goes", listOf("plugA.1.bin", "plugB.0.bin"), dir.list()!!.sorted())
-        forgetStopped(store, staging, b.id, deletePart = true)
+        // Since task 3.46 the files behind the running one are stored too,
+        // and Dart cancels by the running one: all of the entry's go.
+        assertEquals("every request of the title goes, no other's", listOf("plugB.0.bin"), dir.list()!!.sorted())
+        assertFalse(b.partFile.exists())
         forgetStopped(store, staging, other.id, deletePart = true)
         assertNothingStored("after cancel and plugin removal")
     }

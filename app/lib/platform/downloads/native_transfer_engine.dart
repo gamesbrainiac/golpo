@@ -21,6 +21,12 @@
 /// most one progress event per [DownloadLimits.transferProgressInterval] or
 /// [DownloadLimits.transferProgressBytes] per transfer.
 ///
+/// Android only (task 3.46, [QueueAheadChannelEngine]): `handOver({entryId,
+/// requests})` takes the maps of the files behind the started one and
+/// answers whether it did; `networkRule({entryId, unmeteredOnly})` changes
+/// the network constraint of an entry's files. Every `start` map may carry
+/// `entryBytes` and `bytesBefore` ([TransferRequest.entryBytes]).
+///
 /// Before the platform is asked, this side checks what it can, so a request
 /// the policy refuses never reaches it:
 /// * the URL with [SecureTransferPolicy.urlRefusal] (HTTPS, no userinfo,
@@ -187,24 +193,11 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
     }
     final Map<String, Object?> args;
     try {
-      args = {
-        'id': id,
-        'entryId': request.entryId,
-        'ordinal': request.ordinal,
-        // The host as checked, so the platform reads the same name.
-        'url': request.allowlist.checkedUri(request.url).toString(),
-        'partFile': request.partFile,
-        'expectedBytes': request.expectedBytes,
-        'maxBytesWhenUnknown': request.maxBytesWhenUnknown,
-        'offset': request.offset,
-        'headers': Map<String, String>.of(request.headers),
-        'etag': request.etag,
-        'lastModified': request.lastModified,
-        'allowlist': request.allowlist.patterns,
-        'title': await _title(request.entryId),
-        'unmeteredOnly': await _unmetered(request.entryId),
-        ...platformStartArgs(),
-      };
+      args = _startArgs(
+        request,
+        title: await _title(request.entryId),
+        unmeteredOnly: await _unmetered(request.entryId),
+      );
     } on Object catch (e) {
       _failLater(
         id,
@@ -235,6 +228,32 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
       _fail(id, token, TransferFailureKind.unknown, 'no transfer engine');
     }
   }
+
+  /// The `start` map of [request].
+  Map<String, Object?> _startArgs(
+    TransferRequest request, {
+    required String title,
+    required bool unmeteredOnly,
+  }) => {
+    'id': request.id,
+    'entryId': request.entryId,
+    'ordinal': request.ordinal,
+    // The host as checked, so the platform reads the same name.
+    'url': request.allowlist.checkedUri(request.url).toString(),
+    'partFile': request.partFile,
+    'expectedBytes': request.expectedBytes,
+    'maxBytesWhenUnknown': request.maxBytesWhenUnknown,
+    'offset': request.offset,
+    'headers': Map<String, String>.of(request.headers),
+    'etag': request.etag,
+    'lastModified': request.lastModified,
+    'allowlist': request.allowlist.patterns,
+    'title': title,
+    'unmeteredOnly': unmeteredOnly,
+    if (request.entryBytes > 0) 'entryBytes': request.entryBytes,
+    if (request.entryBytes > 0) 'bytesBefore': request.bytesBefore,
+    ...platformStartArgs(),
+  };
 
   @override
   Future<void> pause(String id) => _stop(id, 'pause');
@@ -486,4 +505,234 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
   static void _note(String line) {
     if (kDebugMode) debugPrint('GolpoTransfer: $line');
   }
+}
+
+/// A file handed over, not yet started by the manager.
+final class _Ahead {
+  _Ahead(this.taken);
+
+  /// Whether the platform took it.
+  final Future<bool> taken;
+
+  /// The platform's last event of it, replayed when the manager starts it.
+  Map<Object?, Object?>? last;
+
+  bool get ended => last?['type'] == 'completed' || last?['type'] == 'failed';
+}
+
+/// Going on without the app (task 3.46, design D13): the platform runs the
+/// files behind the started one by itself, in order, one at a time. This
+/// side keeps what the platform says about them until the manager gets
+/// there, so to the manager every file looks like one it started.
+///
+/// It relies on two rules of `DownloadsChannel.kt`: a `pause` or `cancel`
+/// stops the whole entry of its id, and after a failure the platform drops
+/// the entry's other files before it reports it.
+abstract base class QueueAheadChannelEngine extends ChannelTransferEngine
+    implements QueueAheadEngine {
+  QueueAheadChannelEngine({
+    required super.label,
+    required super.paths,
+    required super.unmeteredOnly,
+    required super.channel,
+    required super.platformEvents,
+    super.titleOf,
+    super.askOnFirstStart,
+  });
+
+  /// Files sent per call: small enough that a pause never waits long behind
+  /// the platform storing them (each is encrypted by itself).
+  static const handOverBatch = 20;
+
+  final Map<String, _Ahead> _ahead = {};
+
+  /// Entries whose files are being sent now, each with that run's token.
+  final Map<String, Object> _sending = {};
+
+  @override
+  void handOver(List<TransferRequest> requests) {
+    if (_closed || requests.isEmpty) return;
+    final entryId = requests.first.entryId;
+    if (_sending.containsKey(entryId)) return;
+    if (!_running.keys.any((id) => _isOf(id, entryId))) return;
+    final fresh = <TransferRequest>[];
+    for (final r in requests) {
+      if (r.entryId != entryId) return;
+      if (_ahead.containsKey(r.id) || _running.containsKey(r.id)) continue;
+      // Checked as `start` checks it. One that is refused is left to its own
+      // `start`, which reports why; nothing behind it goes first.
+      if (SecureTransferPolicy.urlRefusal(r, r.url) != null ||
+          !_ownPartFile(r) ||
+          preflightRefusal(r) != null) {
+        break;
+      }
+      fresh.add(r);
+    }
+    if (fresh.isEmpty) return;
+    final token = _sending[entryId] = Object();
+    unawaited(
+      _send(entryId, token, fresh).whenComplete(() {
+        if (identical(_sending[entryId], token)) _sending.remove(entryId);
+      }),
+    );
+  }
+
+  Future<void> _send(
+    String entryId,
+    Object token,
+    List<TransferRequest> requests,
+  ) async {
+    final title = await _title(entryId);
+    for (var at = 0; at < requests.length; at += handOverBatch) {
+      final unmeteredOnly = await _unmetered(entryId);
+      // Stopped, failed or closed meanwhile.
+      if (!identical(_sending[entryId], token)) return;
+      final batch = [
+        for (final r in requests.skip(at).take(handOverBatch))
+          // Started by the manager before its turn to be sent came.
+          if (!_running.containsKey(r.id)) r,
+      ];
+      if (batch.isEmpty) continue;
+      final taken = _invokeHandOver(entryId, [
+        for (final r in batch)
+          _startArgs(r, title: title, unmeteredOnly: unmeteredOnly),
+      ]);
+      // Known before the platform answers: it may report on them at once.
+      final held = {for (final r in batch) r.id: _Ahead(taken)};
+      _ahead.addAll(held);
+      if (!await taken) {
+        _ahead.removeWhere((id, a) => identical(held[id], a));
+        return;
+      }
+    }
+  }
+
+  Future<bool> _invokeHandOver(
+    String entryId,
+    List<Map<String, Object?>> requests,
+  ) async {
+    try {
+      final taken = await _channel.invokeMethod<bool>('handOver', {
+        'entryId': entryId,
+        'requests': requests,
+      });
+      return taken ?? false;
+    } on Object catch (e) {
+      _log('handOver failed', e);
+      return false;
+    }
+  }
+
+  @override
+  Future<void> start(TransferRequest request) async {
+    final id = request.id;
+    final ahead = _ahead[id];
+    if (ahead == null || _closed || _running.containsKey(id)) {
+      return super.start(request);
+    }
+    _ahead.remove(id);
+    final token = Object();
+    _running[id] = token;
+    final last = ahead.last;
+    if (last != null) {
+      ChannelTransferEngine._note('$id: start, already ${last['type']}');
+      // After `start` returned, as every result.
+      scheduleMicrotask(() {
+        if (identical(_running[id], token)) super._onPlatformEvent(last);
+      });
+      return;
+    }
+    ChannelTransferEngine._note('$id: start, handed over before');
+    if (await ahead.taken || !identical(_running[id], token)) return;
+    // The platform did not take it after all: start it as usual.
+    _running.remove(id);
+    return super.start(request);
+  }
+
+  @override
+  Future<void> release(String entryId) async {
+    _sending.remove(entryId);
+    final first = _ahead.keys.where((id) => _isOf(id, entryId)).firstOrNull;
+    if (first == null) return;
+    _drop(entryId);
+    ChannelTransferEngine._note('$entryId: files handed over are stopped');
+    try {
+      await _channel.invokeMethod<void>('pause', {'id': first});
+    } on Object catch (e) {
+      _log('release failed', e);
+    }
+  }
+
+  @override
+  Future<void> _stop(String id, String method) {
+    // The platform stops the whole entry with it.
+    if (_running.containsKey(id)) _drop(_entryOf(id));
+    return super._stop(id, method);
+  }
+
+  /// The settings may have changed: tells the platform the constraint of
+  /// each entry it has files of, when it is another one now.
+  @protected
+  Future<void> networkRulesChanged() async {
+    final entries = {
+      for (final id in _running.keys) _entryOf(id),
+      for (final id in _ahead.keys) _entryOf(id),
+    };
+    for (final entryId in entries) {
+      final unmeteredOnly = await _unmetered(entryId);
+      if (_closed) return;
+      try {
+        await _channel.invokeMethod<void>('networkRule', {
+          'entryId': entryId,
+          'unmeteredOnly': unmeteredOnly,
+        });
+      } on Object catch (e) {
+        _log('networkRule failed', e);
+      }
+    }
+  }
+
+  @override
+  void _onPlatformEvent(Object? raw) {
+    if (raw is Map) {
+      final id = raw['id'];
+      if (id is String) {
+        final ahead = _running.containsKey(id) ? null : _ahead[id];
+        if (ahead != null && !ahead.ended && _isEvent(raw)) ahead.last = raw;
+        if (raw['type'] == 'failed' &&
+            (ahead != null || _running.containsKey(id))) {
+          // The platform dropped what was behind it.
+          final entryId = _entryOf(id);
+          _sending.remove(entryId);
+          _ahead.removeWhere((k, a) => _isOf(k, entryId) && !a.ended);
+        }
+        if (ahead != null) return;
+      }
+    }
+    super._onPlatformEvent(raw);
+  }
+
+  /// Whether [raw] is an event `_onPlatformEvent` will understand later.
+  static bool _isEvent(Map<Object?, Object?> raw) => switch (raw['type']) {
+    'progress' => raw['bytesDone'] is int,
+    'completed' => raw['bytes'] is int,
+    'restarted' || 'failed' => true,
+    _ => false,
+  };
+
+  @override
+  Future<void> close() {
+    _sending.clear();
+    _ahead.clear();
+    return super.close();
+  }
+
+  void _drop(String entryId) {
+    _sending.remove(entryId);
+    _ahead.removeWhere((id, _) => _isOf(id, entryId));
+  }
+
+  static String _entryOf(String id) => id.substring(0, id.lastIndexOf('/'));
+
+  static bool _isOf(String id, String entryId) => _entryOf(id) == entryId;
 }

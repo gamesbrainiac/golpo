@@ -56,6 +56,10 @@
 ///   retries a plugin's entries that wait for sign-in.
 /// * [DownloadReconciler] (3.13): restart recovery, run by
 ///   [DownloadManager.launch] before the sweep and the first scheduling.
+/// * [QueueAheadEngine] (3.46): an engine that goes on without this process
+///   gets the files behind the one started. Whatever takes an entry out of
+///   `active`, and a descriptor refresh, first stops them all
+///   ([DownloadManager._stopTransfers]).
 /// * Retry with backoff (3.6) is not here: a failed transfer moves the entry
 ///   to needs-attention with fix [DownloadManager.retryFix].
 ///
@@ -752,9 +756,15 @@ final class DownloadManager {
     }
     await _store.update(entry.id, entry: _entryPatch(moved), files: files);
     _forget(entry.id);
-    if (work is _Transfer && !engineStopped) {
-      await _engine.pause(work.transferId);
-    }
+    await _stopTransfers(entry.id, engineStopped ? null : work);
+  }
+
+  /// Stops what the engine does for [entryId], keeping the part files: the
+  /// transfer [work] is, and every file handed over behind it (they also run
+  /// while the manager verifies or decrypts, when [work] is no transfer).
+  Future<void> _stopTransfers(String entryId, _Work? work) async {
+    if (work is _Transfer) await _engine.pause(work.transferId);
+    if (_engine case final QueueAheadEngine ahead) await ahead.release(entryId);
   }
 
   void _policyChanged() {
@@ -928,34 +938,10 @@ final class DownloadManager {
       return;
     }
     if (await _refreshBeforeStart(entry, entryPatch)) return;
-    final source = descriptor.files[file.ordinal];
-    // A URL carrying a plugin secret (marked by the gateway) goes only to the
-    // plugin's hosts under its own registrable domain, on every hop
-    // (add-librivox-debrid design D11); an unmarked URL keeps the plugin's
-    // whole allowlist. Every engine checks each hop against this list.
-    final pluginAllowlist = _allowlistFor(entry.pluginId);
-    final allowlist = source.secretBearing
-        ? pluginAllowlist.narrowedToDomainOf(source.url)
-        : pluginAllowlist;
     // Built before anything is written, so a failing allowlist lookup leaves
     // the rows untouched.
-    final request = TransferRequest(
-      entryId: entry.id,
-      ordinal: file.ordinal,
-      url: source.url,
-      partFile: _paths.partFile(entry.id, file.ordinal),
-      expectedBytes: file.sizeBytes,
-      // Granted here and nowhere else: the one file of a text entry.
-      maxBytesWhenUnknown:
-          unknownSizeAllowed(entry, descriptor.files.length, file.sizeBytes)
-          ? DownloadLimits.maxUnknownSizeBytes
-          : null,
-      allowlist: allowlist,
-      offset: file.bytesDone,
-      headers: source.headers,
-      etag: file.etag,
-      lastModified: file.lastModified,
-    );
+    final files = await _store.files(entry.id);
+    final request = _requestFor(entry, files, file, descriptor);
     final begin = _fileMove(DownloadFileState.pending, FileEvent.begin);
     await _store.update(
       entry.id,
@@ -986,7 +972,8 @@ final class DownloadManager {
     // `start` runs after this step in the lane and finds the transfer.
     _work[entry.id] = transfer;
     _transfers[request.id] = transfer;
-    if (source.secretBearing && allowlist.isEmpty) {
+    if (descriptor.files[file.ordinal].secretBearing &&
+        request.allowlist.isEmpty) {
       // No plugin pattern lies under the URL's domain: refused before any
       // request, as a refused link (never a URL in the code or the rows).
       await _failTransfer(
@@ -1000,7 +987,77 @@ final class DownloadManager {
     } on Object {
       if (_transfers[request.id] != transfer) rethrow;
       await _failTransfer(transfer, 'transfer-failed');
+      return;
     }
+    _handOverBehind(entry, files, file, descriptor);
+  }
+
+  /// Hands the engine the files behind [file] that still need bytes, when it
+  /// can go on without this process ([QueueAheadEngine]). A file that cannot
+  /// be asked for as it stands (the descriptor does not have it, a secret
+  /// link off the plugin's hosts) ends the list: nothing is skipped, and the
+  /// manager meets it in its turn.
+  void _handOverBehind(
+    DownloadEntry entry,
+    List<DownloadFileEntry> files,
+    DownloadFileEntry file,
+    DownloadDescriptor descriptor,
+  ) {
+    final engine = _engine;
+    if (engine is! QueueAheadEngine) return;
+    final behind = <TransferRequest>[];
+    for (final f in files) {
+      if (f.ordinal <= file.ordinal) continue;
+      // Bytes all in already (a report adopted at launch): not a gap.
+      if (f.state != DownloadFileState.pending) continue;
+      if (f.ordinal >= descriptor.files.length) break;
+      final request = _requestFor(entry, files, f, descriptor);
+      if (request.allowlist.isEmpty) break;
+      behind.add(request);
+    }
+    if (behind.isNotEmpty) engine.handOver(behind);
+  }
+
+  /// What the engine is asked for [file], one of [files] of [entry].
+  TransferRequest _requestFor(
+    DownloadEntry entry,
+    List<DownloadFileEntry> files,
+    DownloadFileEntry file,
+    DownloadDescriptor descriptor,
+  ) {
+    final source = descriptor.files[file.ordinal];
+    // A URL carrying a plugin secret (marked by the gateway) goes only to the
+    // plugin's hosts under its own registrable domain, on every hop
+    // (add-librivox-debrid design D11); an unmarked URL keeps the plugin's
+    // whole allowlist. Every engine checks each hop against this list.
+    final pluginAllowlist = _allowlistFor(entry.pluginId);
+    var total = 0;
+    var before = 0;
+    for (final f in files) {
+      total += f.sizeBytes;
+      if (f.ordinal < file.ordinal) before += f.sizeBytes;
+    }
+    return TransferRequest(
+      entryId: entry.id,
+      ordinal: file.ordinal,
+      url: source.url,
+      partFile: _paths.partFile(entry.id, file.ordinal),
+      expectedBytes: file.sizeBytes,
+      // Granted here and nowhere else: the one file of a text entry.
+      maxBytesWhenUnknown:
+          unknownSizeAllowed(entry, descriptor.files.length, file.sizeBytes)
+          ? DownloadLimits.maxUnknownSizeBytes
+          : null,
+      allowlist: source.secretBearing
+          ? pluginAllowlist.narrowedToDomainOf(source.url)
+          : pluginAllowlist,
+      offset: file.bytesDone,
+      headers: source.headers,
+      etag: file.etag,
+      lastModified: file.lastModified,
+      entryBytes: total,
+      bytesBefore: before,
+    );
   }
 
   // --------------------------------------------------------------- events
@@ -1414,7 +1471,7 @@ final class DownloadManager {
     }
     await _store.update(entryId, entry: _entryPatch(moved), files: files);
     _forget(entryId);
-    if (work is _Transfer) await _engine.pause(work.transferId);
+    await _stopTransfers(entryId, work);
     await _fill();
     return const ControlDone();
   });
@@ -1549,6 +1606,7 @@ final class DownloadManager {
     _descriptors.remove(entryId);
     _refresher?.forget(entryId);
     if (work is _Transfer) await _engine.cancel(work.transferId);
+    await _stopTransfers(entryId, null);
     try {
       await _files.deleteDirectory(_paths.entryDirectory(entryId));
     } on Object {
@@ -1699,6 +1757,7 @@ final class DownloadManager {
       files: files,
     );
     _forget(entryId);
+    await _stopTransfers(entryId, null);
   }
 
   /// Deletes [entry]'s content keys. A vault that fails leaves the key for

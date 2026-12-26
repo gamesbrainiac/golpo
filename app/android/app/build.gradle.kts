@@ -201,8 +201,8 @@ dependencies {
     // CastAvailability asks Play services once before anything of the framework starts, and
     // tools/android/check-play-services.sh checks the built APK needs nothing of them.
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
-    // Background downloads (SRD-316, design D13): WorkManager runs each file
-    // as work in a dataSync foreground service. Pinned exactly; 2.11.2 needs
+    // Background downloads (SRD-316, design D13): WorkManager runs each title's
+    // files as one work in a dataSync foreground service. Pinned exactly; 2.11.2 needs
     // compileSdk 35 or later (we compile against 36). It brings
     // kotlinx-coroutines-android 1.9.0 (CoroutineWorker) and merges
     // WAKE_LOCK, ACCESS_NETWORK_STATE, RECEIVE_BOOT_COMPLETED and
