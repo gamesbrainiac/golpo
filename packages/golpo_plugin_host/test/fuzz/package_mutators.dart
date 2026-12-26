@@ -637,11 +637,8 @@ final Map<String, (double, _Mutator)> structuralMutators = {
             real.length - r.range(1, min(3, real.length)),
           );
           e.method = 8;
-          // FINDING (PLG-110): dart:io's inflater cannot tell a stream cut off
-          // after its last output byte from a complete one, so the reader accepts
-          // it when size and CRC match. Content is the same; reported, not fixed
-          // (test/install/archive_reader_findings_test.dart).
-          return Cert.unknown;
+          // The last byte of a stream always holds a bit of its final block.
+          return Cert.reject;
         case 2:
           e.compressedData = r.bytes(r.range(1, 2000));
           e.method = 8;
@@ -655,7 +652,7 @@ final Map<String, (double, _Mutator)> structuralMutators = {
         default:
           e.compressedData = [...real, ...r.bytes(r.range(1, 20))];
           e.method = 8;
-          return Cert.unknown;
+          return Cert.reject;
       }
     },
   ),

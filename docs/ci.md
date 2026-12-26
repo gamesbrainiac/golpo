@@ -257,7 +257,8 @@ work for every fuzz test that uses `fuzz_support.dart`:
    every time tests little.
 7. A crash found: add a minimal regression test to the normal suite, with the fix if it is small and clearly right. A
    finding that touches a security limit, a signature or the format is reported, not changed on the spot; pin it with a
-   test that asserts today's behaviour (see `test/install/archive_reader_findings_test.dart`).
+   test that asserts today's behaviour, and turn that test around when the finding is fixed (see
+   `test/install/archive_reader_findings_test.dart`).
 
 ### What the package fuzz test does
 
