@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-306: { model: sonnet, role: builder }
   ply-722: { model: sonnet, role: builder }
   plg-128: { model: sonnet, role: builder }
   plg-702: { model: sonnet, role: builder }
@@ -16201,17 +16202,23 @@ Log:
 - 2026-12-26T18:22:48Z opn-305: done
 
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
-status: backlog
+status: doing
+agent: opn-306
+lease: 2026-12-26T22:38:55Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
+updated: 2026-12-26T21:53:55Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
 Acceptance:
 - [ ] `make release-check-source` reports every referenced asset present
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T21:53:55Z opn-306: claimed
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -19005,10 +19012,10 @@ Log:
 ### PLG-128 Stop a plugin inside one long engine built-in: poll budget and cancel in the engine's long loops (task 1.28)
 status: doing
 agent: plg-128
-lease: 2026-12-26T22:22:50Z
+lease: 2026-12-26T22:38:38Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T21:37:50Z
+updated: 2026-12-26T21:53:38Z
 
 Log:
 - 2026-12-26T20:36:30Z lead: added by lead
@@ -19018,6 +19025,7 @@ Log:
 - 2026-12-26T21:17:23Z plg-128: heartbeat
 - 2026-12-26T21:17:47Z plg-128: heartbeat
 - 2026-12-26T21:37:50Z plg-128: heartbeat
+- 2026-12-26T21:53:38Z plg-128: heartbeat
 
 ### PLY-722 Take Cast on iOS out of the spec, design, scenarios, documents and app (task 7.22)
 status: doing
