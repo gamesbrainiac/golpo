@@ -88,6 +88,6 @@ How scenarios, tags, steps and the traceability check work: [docs/bdd.md](docs/b
 
 ## Licence
 
-The plugin SDK (`packages/plugin_sdk/`) and the plugin documentation (`docs/plugins/`) are under the MIT licence.
+Golpo is under the [MIT licence](LICENSE), and so are the plugin SDK (`packages/plugin_sdk/`) and the plugin documentation (`docs/plugins/`).
 
-The rest of the repository has no licence yet: see [`LICENSE`](LICENSE). Until one is chosen, the code is published for reading, and no permission to use, copy or distribute it is granted.
+Third-party code keeps its own licence: the native code in this repository is listed in [`docs/third-party-native.md`](docs/third-party-native.md), and the app shows the notices of everything it ships under "Open-source licences".
