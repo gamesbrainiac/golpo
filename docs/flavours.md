@@ -67,6 +67,14 @@ make build-android-dev
 `build-android-dev` is a development-only debug APK of the **open** flavour for the local mock store (see
 `make help` for its `DEV_*` settings). It needs the development CA from `tools/mock-store/pki/gen.sh`.
 
+```sh no-check
+make release-android-open TAG=v0.0.1-rc.1
+```
+
+`release-android-open` builds the open edition's four **release** APKs (universal and one per ABI, same application id
+and version code) signed with the debug key, as placeholders that cannot be published, in
+`build/release/android-open/`. It is the only release build target; [releasing.md](releasing.md) says what it checks.
+
 Install and run need a device and are not part of any check:
 
 ```text
@@ -141,8 +149,9 @@ capability-gated host API, the unverified-plugin warning and the confirmation be
 - the iOS bundle id, scheme and configurations of the open edition (task 1.5);
 - the artefact guard that scans builds for open-only code and for the releases repository address, and the build
   check that builds both flavours before a push (task 1.12);
-- release signing, the public releases repository, the unsigned IPA and the AltStore source. Today only debug builds
-  exist, and the release build type is signed with the debug key.
+- release signing, the public releases repository, the unsigned IPA and the AltStore source. Today the only release
+  build is the placeholder one of `make release-android-open` (see [releasing.md](releasing.md)), and the release build
+  type is signed with the debug key.
 
 ## Separate data
 
