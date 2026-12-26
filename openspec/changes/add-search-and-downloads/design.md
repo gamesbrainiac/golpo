@@ -110,7 +110,7 @@ Alerts use `flutter_local_notifications` (or an equivalent plugin behind a `Down
 - [Live Activity limits: about 8 hours of activity life, throttled update budget, and updates are only sent while the app runs; long background downloads may leave a stale bar] -> update only on 1% steps, end the activity cleanly at the limit, re-request when the app returns, and treat the activity as a convenience, never the source of truth.
 - [Live Activities can be disabled by the user] -> capability check before start; no progress surface otherwise. The iOS minimum is 16.1, so the OS version is never the reason.
 - [While the app is suspended the activity can only change at file boundaries, when the background session wakes the app] -> accepted by the owner and stated in the spec; Cancel on the island opens the app confirmation.
-- [Android 14 kills a `dataSync` service after its time limit] -> handle `onTimeout` by pausing and rescheduling through WorkManager.
+- [Android 15 and later stop a `dataSync` service after about six hours a day] -> `onTimeout` stops the worker, the stored requests stay, and WorkManager runs the work again as plain background work; the entries are not paused, and the notification says "Continues when Android allows" (D13).
 - [The extension target needs an Xcode project change and signing] -> the extension task is isolated and model opus; the Dart side is tested with a fake channel.
 
 ## Migration Plan
