@@ -692,6 +692,7 @@ agents:
   dbr-706: { model: sonnet, role: builder }
   ref-516: { model: sonnet, role: builder }
   fnd-721: { model: opus, role: builder }
+  fnd-723: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -13759,24 +13760,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
-status: doing
+status: done
 agent: txt-222
-lease: 2026-12-26T03:23:01Z
 depends: TXT-218, TXT-219, TXT-220, TXT-216
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T02:38:01Z
+updated: 2026-12-26T02:57:43Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.22. Model tier: sonnet.
 
 Acceptance:
-- [ ] make bdd shows every @text-reader scenario green and the docs link check passes
-- [ ] `make check` passes
+- [x] make bdd shows every @text-reader scenario green and the docs link check passes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T01:52:03Z txt-222: claimed
 - 2026-12-26T02:38:01Z txt-222: heartbeat
+- 2026-12-26T02:57:42Z txt-222: checked acceptance item 1
+- 2026-12-26T02:57:42Z txt-222: checked acceptance item 2
+- 2026-12-26T02:57:43Z txt-222: text-reader steps real, docs/text-reader.md written; gate green
+- 2026-12-26T02:57:43Z txt-222: done
 
 ### TXT-223 Implement the CSS subset cascade (font style and weight, alignment, indentation, margins, sub and superscript; inline and linked local stylesheets; everything else ignored) feeding the XHTML converter
 status: done
@@ -17823,11 +17827,10 @@ Log:
 - 2026-12-26T02:13:03Z fnd-719: done
 
 ### FND-720 make trace and make bdd fail on a scenario without a layer tag
-status: doing
+status: done
 agent: fnd-720
-lease: 2026-12-26T02:55:36Z
 group: bootstrap-foundation
-updated: 2026-12-26T02:10:36Z
+updated: 2026-12-26T03:07:23Z
 
 Log:
 - 2026-12-26T00:42:33Z lead: added by lead
@@ -17836,6 +17839,9 @@ Log:
 - 2026-12-26T00:55:57Z fnd-720: heartbeat
 - 2026-12-26T02:06:06Z fnd-720: heartbeat
 - 2026-12-26T02:10:36Z fnd-720: heartbeat
+- 2026-12-26T03:02:05Z fnd-720: heartbeat
+- 2026-12-26T03:07:23Z fnd-720: layer tag required on every scenario (make trace, make bdd); gate green
+- 2026-12-26T03:07:23Z fnd-720: done
 
 ### DBR-706 Progress of a preparing download never runs backwards
 status: backlog
@@ -17848,13 +17854,14 @@ Log:
 ### FND-721 make e2e-android: device journeys on the tablet with a separate test copy of the app
 status: doing
 agent: fnd-721
-lease: 2026-12-26T03:21:48Z
+lease: 2026-12-26T03:40:05Z
 group: bootstrap-foundation
-updated: 2026-12-26T02:36:48Z
+updated: 2026-12-26T02:55:05Z
 
 Log:
 - 2026-12-26T02:22:29Z lead: added by lead
 - 2026-12-26T02:36:48Z fnd-721: claimed
+- 2026-12-26T02:55:05Z fnd-721: heartbeat
 
 ### FND-722 Record approved licences by name; fix the cross-spawn advisory
 status: backlog
@@ -17865,10 +17872,38 @@ Log:
 - 2026-12-26T02:22:29Z lead: added by lead
 
 ### FND-723 Remove CircleCI; GitHub Actions workflow with a guard against torrent and debrid tests
-status: backlog
+status: doing
+agent: fnd-723
+lease: 2026-12-26T03:35:54Z
 group: bootstrap-foundation
-updated: 2026-12-26T02:22:30Z
+updated: 2026-12-26T02:50:54Z
 
 Log:
 - 2026-12-26T02:22:30Z lead: added by lead
+- 2026-12-26T02:40:08Z fnd-723: claimed
+- 2026-12-26T02:50:54Z fnd-723: heartbeat
+
+### LIB-321 Library rows and small covers fit at the largest text size, tested with the real font
+status: backlog
+group: add-library
+updated: 2026-12-26T03:02:06Z
+
+Log:
+- 2026-12-26T03:02:06Z lead: added by lead
+
+### FND-724 The little audiobook logo becomes the app icon on Android and iOS, for both editions
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T03:07:50Z
+
+Log:
+- 2026-12-26T03:07:50Z lead: added by lead
+
+### FND-725 Hide the progress sync promise in the app until the feature is connected
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T03:07:51Z
+
+Log:
+- 2026-12-26T03:07:51Z lead: added by lead
 
