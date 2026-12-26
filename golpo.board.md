@@ -10177,20 +10177,19 @@ Log:
 - 2026-12-26T09:18:35Z srd-330: done
 
 ### SRD-331 Implement the compact, minimal and expanded Dynamic Island presentations in the extension, with iOS 17 Pause, Cancel (opens the app confirmation) and Play intents and the brief finished state
-status: doing
+status: done
 agent: srd-331
-lease: 2026-12-26T14:02:48Z
 depends: SRD-328, SRD-332
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, downloads
-updated: 2026-12-26T13:17:48Z
+updated: 2026-12-26T13:30:49Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.31. Model tier: sonnet.
 
 Acceptance:
-- [ ] `xcodebuild test -scheme GolpoDownloadsActivity -destination "platform=iOS Simulator,name=iPhone 15 Pro"` passes the presentation view-model tests for iOS 16.4 and 17 states; the device check on the owner iPhone is owner-run and recorded in `docs/device-checks.md`
-- [ ] `make check` passes
+- [x] `xcodebuild test -scheme GolpoDownloadsActivity -destination "platform=iOS Simulator,name=iPhone 15 Pro"` passes the presentation view-model tests for iOS 16.4 and 17 states; the device check on the owner iPhone is owner-run and recorded in `docs/device-checks.md`
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T11:36:59Z srd-331: claimed
@@ -10201,6 +10200,10 @@ Log:
 - 2026-12-26T12:37:47Z srd-331: heartbeat
 - 2026-12-26T13:02:33Z srd-331: heartbeat
 - 2026-12-26T13:17:48Z srd-331: heartbeat
+- 2026-12-26T13:30:48Z srd-331: checked acceptance item 1
+- 2026-12-26T13:30:49Z srd-331: checked acceptance item 2
+- 2026-12-26T13:30:49Z srd-331: Island presentations, iOS17 intents, finished state; ios-rules 417 checks, build-ios-store ok, gate 5 PASS
+- 2026-12-26T13:30:49Z srd-331: done
 
 ### SRD-332 Add the `golpo/live_activity` platform channel with `start`, `update` and `end` in `app/lib/platform/downloads/`: capability checks, no surface when disabled, updates at 1% steps while the app runs and only at file boundaries while suspended, and re-request on return
 status: done
