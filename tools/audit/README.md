@@ -15,3 +15,8 @@
 
 Changing `allowed-licences.txt` is a guardrail change: copyleft or unusual licences are approved by the owner.
 Tests: `node --test tools/audit/test/*.test.mjs` (fixture trees and fake local services).
+
+Exceptions in `allowed-licences.txt` are per package name (any version) and per licence: a new version with the same
+licence keeps passing, a changed licence fails again, and a new package with the same licence is flagged. Platform
+variants (for example `lightningcss-linux-x64-gnu`) are named one by one, never by pattern. Google's Android SDK
+licence is read as `LicenseRef-Android-SDK-Licence` so that one exception can name it.

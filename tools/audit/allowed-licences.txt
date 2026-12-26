@@ -27,3 +27,43 @@ declared dart:sky_engine | BSD-3-Clause | Flutter SDK 3.50.2 LICENSE (BSD-3-Clau
 
 # Native code vendored in the repository (its licence is read from the file).
 vendored quickjs-ng | packages/golpo_plugin_host/native/quickjs/LICENSE | the JavaScript engine of the plugin sandbox, vendored at v0.18.0 (MIT)
+
+# Named exceptions. The owner approved each of these by name on 2026-12-26 (openspec/config.yaml, "Owner decisions of
+# 2026-12-26 (from questions)", decision 2). An exception covers ONE package (any version) and ONLY the licence
+# written in it: the same package under another licence fails, and so does any other package with this licence.
+# Never turn one of these licences into an `allow` line.
+
+# Dart. Both are used only by the Linux desktop code of connectivity_plus, file_picker_linux and
+# flutter_local_notifications_linux (dbus is also used by nm). Neither is in the Android or iOS app: the release APK's
+# libapp.so (all three ABIs) holds no `package:dbus`, `package:nm` or Linux connectivity class, while it does hold
+# `package:connectivity_plus` (checked 2026-12-26); no iOS plugin registrant lists them and they have no native code.
+exception dart:dbus | MPL-2.0 | Linux-only (D-Bus client of the Linux desktop plugins), not in the Android or iOS app (no symbol in the release libapp.so; dart-only, no native code); MPL-2.0 is file-level copyleft and the package is used unmodified; approved by the owner on 2026-12-26
+exception dart:nm | MPL-2.0 | Linux-only (NetworkManager client used by connectivity_plus on Linux), not in the Android or iOS app (no symbol in the release libapp.so; dart-only, no native code); used unmodified; approved by the owner on 2026-12-26
+
+# Gradle (Android).
+exception gradle:com.android.tools:desugar_jdk_libs | GPL-2.0 WITH Classpath-exception-2.0 | ships in the Android app (core library desugaring of the open edition build); the Classpath exception lets an app link and ship it without the app becoming GPL; approved by the owner on 2026-12-26
+exception gradle:com.google.android.gms:play-services-cast-framework | LicenseRef-Android-SDK-Licence | ships in the Android app (Google Cast sender, casting only); Google's own Android SDK terms, not an open-source licence; approved by the owner on 2026-12-26
+exception gradle:junit:junit | EPL-1.0 | tests only (testImplementation), not in the shipped app; approved by the owner on 2026-12-26
+
+# npm, development tools only (none is bundled into the app or a plugin), except argparse.
+exception npm:axe-core | MPL-2.0 | development only (devDependency of packages/plugin_sdk, accessibility checks), not shipped; approved by the owner on 2026-12-26
+exception npm:argparse | PSF-2.0 | dependency of markdown-it, which the plugin SDK tool uses to render the plugin docs on the author's machine; not in the app or in a plugin bundle; approved by the owner on 2026-12-26
+exception npm:@isaacs/nonrecursive-glob-match | BlueOak-1.0.0 | development only (dependency of minimatch), not shipped; approved by the owner on 2026-12-26
+exception npm:minimatch | BlueOak-1.0.0 | development only (eslint and typescript-eslint of the plugin SDK, the mock store), not shipped; approved by the owner on 2026-12-26
+exception npm:lru-cache | BlueOak-1.0.0 | development only (dependency of the tools test runner), not shipped; approved by the owner on 2026-12-26
+exception npm:spdx-exceptions | CC-BY-3.0 | development only (dependency of the tools test runner), data package, not shipped; approved by the owner on 2026-12-26
+exception npm:spdx-license-ids | CC0-1.0 | development only (dependency of the tools test runner), data package, not shipped; approved by the owner on 2026-12-26
+# lightningcss: development only (vite/vitest CSS handling), not shipped; one entry per exact package name, because a
+# pattern could cover a package not yet seen; a new platform variant is therefore flagged until the owner approves it.
+exception npm:lightningcss | MPL-2.0 | development only (dependency of vite, which vitest uses), native binary for the developer machine, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-android-arm64 | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-darwin-arm64 | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-darwin-x64 | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-freebsd-x64 | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-linux-arm-gnueabihf | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-linux-arm64-gnu | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-linux-arm64-musl | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-linux-x64-gnu | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-linux-x64-musl | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-win32-arm64-msvc | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26
+exception npm:lightningcss-win32-x64-msvc | MPL-2.0 | platform variant of lightningcss, development only, not shipped; approved by the owner on 2026-12-26

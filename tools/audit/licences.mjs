@@ -256,6 +256,9 @@ const POM_LICENCE_NAMES = [
   [/eclipse public license.*2\.0|^epl-?2\.0$/i, 'EPL-2.0'],
   [/general public license.*2.*classpath/i, 'GPL-2.0 WITH Classpath-exception-2.0'],
   [/bsd.*3|3-clause bsd/i, 'BSD-3-Clause'],
+  // Google's own terms are not an SPDX licence; a LicenseRef- identifier lets a policy entry name them
+  // (the plain name has spaces, which an SPDX expression cannot hold). Never allowed generally.
+  [/^android software development kit license$/i, 'LicenseRef-Android-SDK-Licence'],
 ];
 
 function pomLicences(pom) {

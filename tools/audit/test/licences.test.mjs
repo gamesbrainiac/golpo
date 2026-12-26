@@ -2,7 +2,7 @@
 // Run: node --test tools/audit/test/licences.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -109,6 +109,47 @@ describe('licence audit of a fixture tree', () => {
     const changed = audit(tree, `${POLICY}\nexception dart:special | MIT | wrong licence\n`);
     assert.equal(byName(changed, 'special').status, 'disallowed', 'an exception does not cover a different licence');
     assert.match(byName(changed, 'special').message, /exception for dart:special covers MIT/);
+  });
+
+  it('keeps an exception when only the version changes and fails it when the licence changes', () => {
+    const exception = `${POLICY}\nexception npm:tool | MPL-2.0 | development only, approved by the owner\n`;
+    const make = (version, license) => makeTree({ npm: { app: [{ name: 'tool', version, license, dev: true }] } });
+    assert.equal(byName(audit(make('1.0.0', 'MPL-2.0'), exception), 'tool').status, 'exception');
+    assert.equal(byName(audit(make('2.7.1', 'MPL-2.0'), exception), 'tool').status, 'exception', 'a new version with the same licence still passes');
+    const relicensed = byName(audit(make('3.0.0', 'GPL-3.0-only'), exception), 'tool');
+    assert.equal(relicensed.status, 'disallowed', 'a new licence fails until the owner approves it again');
+    assert.match(relicensed.message, /exception for npm:tool covers MPL-2\.0/);
+    const both = byName(audit(make('3.0.0', 'MPL-2.0 AND GPL-3.0-only'), exception), 'tool');
+    assert.equal(both.status, 'disallowed', 'an added licence in an AND expression fails');
+    assert.equal(byName(audit(make('1.0.0', 'MPL-2.0'), exception), 'tool').scope, 'development');
+  });
+
+  it('names a similar package by exact name only, so a new platform variant is still flagged', () => {
+    const tree = makeTree({
+      npm: { app: [{ name: 'shiny', version: '1', license: 'MPL-2.0', dev: true }, { name: 'shiny-linux-x64', version: '1', license: 'MPL-2.0', dev: true }, { name: 'shiny-win32-x64', version: '1', license: 'MPL-2.0', dev: true }] },
+    });
+    const results = audit(tree, `${POLICY}\nexception npm:shiny | MPL-2.0 | named\nexception npm:shiny-linux-x64 | MPL-2.0 | named\n`);
+    assert.equal(byName(results, 'shiny').status, 'exception');
+    assert.equal(byName(results, 'shiny-linux-x64').status, 'exception');
+    assert.equal(byName(results, 'shiny-win32-x64').status, 'disallowed');
+  });
+
+  it('gives Google\'s Android SDK licence an identifier that an exception can name, and nothing else', () => {
+    const tree = makeTree({ gradle: [{ coordinate: 'com.google.android.gms:cast:1.0.0', pomLicence: 'Android Software Development Kit License' }] });
+    const plain = audit(tree);
+    assert.equal(byName(plain, 'com.google.android.gms:cast').status, 'disallowed');
+    assert.match(byName(plain, 'com.google.android.gms:cast').message, /LicenseRef-Android-SDK-Licence/);
+    const named = audit(tree, `${POLICY}\nexception gradle:com.google.android.gms:cast | LicenseRef-Android-SDK-Licence | owner approved\n`);
+    assert.equal(byName(named, 'com.google.android.gms:cast').status, 'exception');
+  });
+
+  it('keeps every copyleft or unusual licence a named, owner-approved exception in the real policy', () => {
+    const policy = readFileSync(join(here, '../allowed-licences.txt'), 'utf8');
+    const parsed = parsePolicy(policy);
+    for (const licence of ['MPL-2.0', 'GPL-2.0', 'EPL-1.0', 'CC-BY-3.0', 'PSF-2.0', 'BlueOak-1.0.0', 'CC0-1.0']) {
+      assert.equal(parsed.allow.has(licence.toLowerCase()), false, `${licence} must stay a named exception, never allowed in general`);
+    }
+    assert.ok([...parsed.exception.values()].every((e) => /approved by the owner on 2026-12-26/.test(e.reason)));
   });
 
   it('reads Gradle licences from the POM in the Gradle cache, runtime apart from test', () => {
