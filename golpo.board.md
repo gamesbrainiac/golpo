@@ -17840,3 +17840,27 @@ updated: 2026-12-26T02:05:36Z
 Log:
 - 2026-12-26T02:05:36Z lead: added by lead
 
+### FND-721 make e2e-android: device journeys on the tablet with a separate test copy of the app
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T02:22:29Z
+
+Log:
+- 2026-12-26T02:22:29Z lead: added by lead
+
+### FND-722 Record approved licences by name; fix the cross-spawn advisory
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T02:22:29Z
+
+Log:
+- 2026-12-26T02:22:29Z lead: added by lead
+
+### FND-723 Remove CircleCI; GitHub Actions workflow with a guard against torrent and debrid tests
+status: backlog
+group: bootstrap-foundation
+updated: 2026-12-26T02:22:30Z
+
+Log:
+- 2026-12-26T02:22:30Z lead: added by lead
+
