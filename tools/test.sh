@@ -33,6 +33,12 @@ else
   status=1
 fi
 
+# golpo_plugin_host's sdk_interop_test runs the built SDK: never an outdated one.
+if ! plugin_sdk_ensure_built; then
+  echo "plugin_sdk build: FAIL"
+  status=1
+fi
+
 for package in golpo_bdd golpo_plugin_host; do
   if watched "$package" dart_cmd test -x fuzz --reporter json "packages/$package"; then
     echo "$package (dart test): PASS"
@@ -281,6 +287,14 @@ if node --test "$REPO_ROOT/tools/release/test/sign-apk.test.mjs"; then
   echo "release sign-apk (node --test): PASS"
 else
   echo "release sign-apk (node --test): FAIL"
+  status=1
+fi
+
+# Release assets of the open edition (OPN-206): asset names, SHA256SUMS made and checked, release notes with the fingerprint.
+if node --test "$REPO_ROOT/tools/release/test/assets.test.mjs"; then
+  echo "release assets (node --test): PASS"
+else
+  echo "release assets (node --test): FAIL"
   status=1
 fi
 

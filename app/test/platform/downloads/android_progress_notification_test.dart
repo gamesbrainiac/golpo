@@ -381,7 +381,7 @@ void main() {
   test('off unless the native Android engine is on', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    // Host tests: not Android, and the native engine flag is off.
+    // Host tests: not Android (the platform is read from dart:io), so no native engine.
     expect(container.read(androidProgressNotificationEnabledProvider), isFalse);
   });
 }

@@ -30,6 +30,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { FINGERPRINT_FILE, SHIPPED_ABIS, UNIVERSAL, checkAndroidOpen, fileName, findBuildTool, readPublishedFingerprint } from './android-open-check.mjs';
+import { assetName } from './assets.mjs';
 import { readRecord, sha256File, sourceState } from './build-record.mjs';
 import { VersionError, computeVersion } from './version.mjs';
 
@@ -50,8 +51,6 @@ const refuse = (message, code) => {
   throw new SignError(message, code);
 };
 const colons = (hex) => hex.match(/../g).join(':').toUpperCase();
-/** The release asset name (design D4). */
-export const signedName = (version, abi) => `golpo-open-${version}-${abi}.apk`;
 
 // ------------------------------------------------------------------------------------------------ arguments
 
@@ -346,7 +345,7 @@ async function sign(argv, state, say) {
     const copy = join(unsignedDir, name);
     copyFileSync(join(input, name), copy);
     if (sha256File(copy) !== record.files[name]) refuse(`${name} is not the file the build wrote (its SHA-256 differs from the build record): build again`);
-    return { abi, copy, signed: join(signedDir, signedName(version.name, abi)) };
+    return { abi, copy, signed: join(signedDir, assetName(version.name, abi)) };
   });
   say(`version ${version.name}, version code ${version.code}, source commit ${record.commit}`);
   say('checking the four placeholder files');

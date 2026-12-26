@@ -44,6 +44,17 @@ object QueueNotifications {
     private const val PREFS = "golpo_download_notification"
     private const val KEY_PROGRESS_ON = "progress_on"
     private const val KEY_LAUNCH_TOKEN = "launch_token"
+    private const val KEY_KEPT_ACTIONS = "kept_actions"
+
+    /**
+     * A notification posted with no foreground service behind it goes by
+     * itself this long after its last update: nothing else removes it when
+     * the process dies, and it would stand there with an old percent.
+     */
+    private const val UNOWNED_TIMEOUT_MS = 90_000L
+
+    /** How often such a notification is posted again while bytes move and the app's text is unchanged. */
+    private const val UNOWNED_REPOST_MS = 30_000L
 
     /** Launch extras of the buttons that open the app (Resume without the app, Cancel). */
     const val EXTRA_COMMAND = "me.nafiulis.golpo.downloads.QUEUE_COMMAND"
@@ -53,6 +64,13 @@ object QueueNotifications {
     /** The latest summary from the Dart side in this process, or null. */
     @Volatile
     private var latest: QueueSummary? = null
+
+    @Volatile
+    private var shownAt = 0L
+
+    /** The app's Dart side is there and says that titles are downloading. */
+    val appHasActiveQueue: Boolean
+        get() = TransferHub.queueAttached && latest?.paused == false
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -106,12 +124,41 @@ object QueueNotifications {
         latest = null
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.cancel(QueueNotificationContent.PAUSED_ID)
-        if (TransferHub.runningIds().isEmpty()) manager.cancel(QueueNotificationContent.ACTIVE_ID)
+        if (TransferHub.runningEntries().isEmpty()) manager.cancel(QueueNotificationContent.ACTIVE_ID)
     }
 
-    /** The engine's own summary, when the Dart side sends none. */
-    fun refreshFallback(context: Context) {
-        if (latest != null) return
+    /**
+     * The last Flutter engine of this process is gone (the app was closed
+     * and the process lives on): what its Dart side said last gets old, so
+     * the engine's own summary takes over.
+     */
+    fun appGone(context: Context) {
+        if (latest?.paused == true) return
+        latest = null
+        workerProgress(context)
+    }
+
+    /**
+     * A worker ended. With nothing left running its notification goes,
+     * unless the app is there and keeps it (it removes it itself). With a
+     * foreground service the system removes it; posted without one it would
+     * stay for good.
+     */
+    fun workerEnded(context: Context) {
+        if (TransferHub.runningEntries().isNotEmpty() || appHasActiveQueue) return
+        context.getSystemService(NotificationManager::class.java)?.cancel(QueueNotificationContent.ACTIVE_ID)
+    }
+
+    /** Bytes moved: the engine's own summary, when the Dart side sends none. */
+    fun workerProgress(context: Context) {
+        val sent = latest
+        if (sent != null) {
+            // The app's own text stands; without a foreground service it only must not time out.
+            if (!sent.paused && !TransferHub.foregroundHeld && System.currentTimeMillis() - shownAt > UNOWNED_REPOST_MS) {
+                show(context.applicationContext, withLimit(context, sent))
+            }
+            return
+        }
         val summary = QueueSummary.fallback(TransferHub.runningTransfers(), progressOn(context)) ?: return
         show(context.applicationContext, withLimit(context, summary))
     }
@@ -144,15 +191,16 @@ object QueueNotifications {
         val content = QueueNotificationContent.build(summary, TransferHub.queueAttached)
         try {
             if (content.id == QueueNotificationContent.PAUSED_ID) {
-                if (TransferHub.runningIds().isEmpty()) manager.cancel(QueueNotificationContent.ACTIVE_ID)
+                if (TransferHub.runningEntries().isEmpty()) manager.cancel(QueueNotificationContent.ACTIVE_ID)
                 if (summary.progressOn) manager.notify(content.id, build(context, content))
                 return
             }
             manager.cancel(QueueNotificationContent.PAUSED_ID)
             // With the switch off only the foreground service shows the
             // minimal notification; nothing is posted while none runs.
-            if (!summary.progressOn && TransferHub.runningIds().isEmpty()) return
-            manager.notify(content.id, build(context, content))
+            if (!summary.progressOn && TransferHub.runningEntries().isEmpty()) return
+            shownAt = System.currentTimeMillis()
+            manager.notify(content.id, build(context, content, owned = TransferHub.foregroundHeld))
         } catch (e: SecurityException) {
             // Permission refused: nothing is shown, the transfers go on.
             TransferLog.i("queue notification not shown: ${e.javaClass.simpleName}")
@@ -176,7 +224,7 @@ object QueueNotifications {
         )
     }
 
-    private fun build(context: Context, content: NotificationContent): Notification {
+    private fun build(context: Context, content: NotificationContent, owned: Boolean = true): Notification {
         ensureChannel(context)
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_golpo)
@@ -186,6 +234,7 @@ object QueueNotifications {
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(openApp(context, null, null, 0))
+        if (!owned) builder.setTimeoutAfter(UNOWNED_TIMEOUT_MS)
         if (content.text.isNotEmpty()) builder.setContentText(content.text)
         // Read once by a screen reader when the notification first appears (updates do not alert again).
         if (content.spoken.isNotEmpty()) builder.setTicker(content.spoken)
@@ -270,6 +319,23 @@ object QueueNotifications {
         TransferLog.i("queue button ${command.wire}: $routed")
     }
 
+    @Synchronized
+    private fun keepAction(context: Context, command: QueueCommand, entryId: String?, transferIds: List<String>) {
+        val prefs = prefs(context)
+        val kept = KeptActions.add(prefs.getString(KEY_KEPT_ACTIONS, null), command, entryId, transferIds)
+        // Written at once: the process may end right after this.
+        prefs.edit().putString(KEY_KEPT_ACTIONS, kept).commit()
+    }
+
+    /** The kept button taps, oldest first; forgotten once taken. */
+    @Synchronized
+    fun takeActions(context: Context): List<Map<String, Any?>> {
+        val prefs = prefs(context)
+        val kept = KeptActions.read(prefs.getString(KEY_KEPT_ACTIONS, null))
+        prefs.edit().remove(KEY_KEPT_ACTIONS).commit()
+        return kept
+    }
+
     /** The router of the buttons: the Dart side when attached, the engine otherwise. */
     fun router(context: Context): QueueActionRouter {
         val app = context.applicationContext
@@ -282,15 +348,16 @@ object QueueNotifications {
                 }
 
                 override fun keep(command: QueueCommand, entryId: String?, transferIds: List<String>) {
-                    TransferHub.keepQueueAction(
-                        mapOf("action" to command.wire, "entryId" to entryId, "ids" to transferIds),
-                    )
+                    keepAction(app, command, entryId, transferIds)
                 }
             },
             object : QueueEngine {
                 override fun pauseAllRunning(): List<String> {
                     val running = TransferHub.runningTransfers()
-                    val ids = TransferHub.runningIds()
+                    // Also an entry that waits for its network: it would go on by itself later.
+                    val store = TransferSpecStore(app)
+                    val ids = (store.entries() + TransferHub.runningEntries()).sorted()
+                        .map { "$it/${store.ordinals(it).firstOrNull() ?: 0}" }
                     for (id in ids) stopTransfer(app, id, deletePart = false)
                     showPausedWithoutApp(app, running)
                     return ids

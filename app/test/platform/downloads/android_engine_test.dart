@@ -601,13 +601,30 @@ void main() {
     });
   });
 
-  test('the native engine is off unless the build enables it', () {
-    expect(useNativeTransferEngine(android: true, flag: ''), isFalse);
-    expect(useNativeTransferEngine(android: true, flag: '0'), isFalse);
-    expect(useNativeTransferEngine(android: true, flag: '1'), isTrue);
-    expect(useNativeTransferEngine(android: true, flag: 'true'), isTrue);
-    expect(useNativeTransferEngine(android: false, flag: '1'), isFalse);
-    expect(nativeTransferFlag, isEmpty, reason: 'tests build without it');
+  group('selection rule (task 3.45), the platform passed in, not the host', () {
+    for (final flag in ['', '1', 'true']) {
+      test('Android: flag "$flag" turns the native engine on', () {
+        expect(useNativeTransferEngine(android: true, flag: flag), isTrue);
+      });
+    }
+    for (final flag in ['0', 'false']) {
+      test('Android: flag "$flag" builds without the native engine', () {
+        expect(useNativeTransferEngine(android: true, flag: flag), isFalse);
+      });
+    }
+    for (final flag in ['off', 'no', 'TRUE', 'False', ' 0', '2']) {
+      test('Android: an unknown flag "$flag" counts as not given (on)', () {
+        expect(useNativeTransferEngine(android: true, flag: flag), isTrue);
+      });
+    }
+    for (final flag in ['', '0', 'false', '1', 'true', 'off']) {
+      test('neither Android nor iOS: flag "$flag" never uses it', () {
+        expect(useNativeTransferEngine(flag: flag), isFalse);
+      });
+    }
+    test('the flag is empty in tests, which build without it', () {
+      expect(nativeTransferFlag, isEmpty);
+    });
   });
 
   test('the Dart engine stays selected off Android (hosts, tests, iOS)', () {

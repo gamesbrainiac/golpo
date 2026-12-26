@@ -36,6 +36,8 @@ class TransferSpecRoundTripTest {
         allowlist = Allowlist.parse(listOf("archive.org", "*.us.archive.org", "*.example.org"))!!,
         title = "Dracula, Ch. 1",
         unmeteredOnly = false,
+        entryBytes = 93_000_000L,
+        bytesBefore = 12_000_000L,
     )
 
     private fun roundTrip(spec: TransferSpec): TransferSpec? {
@@ -72,6 +74,8 @@ class TransferSpecRoundTripTest {
         assertEquals(spec.allowlist.patterns.map { it.toString() }, back.allowlist.patterns.map { it.toString() })
         assertEquals(spec.title, back.title)
         assertEquals(spec.unmeteredOnly, back.unmeteredOnly)
+        assertEquals(spec.entryBytes, back.entryBytes)
+        assertEquals(spec.bytesBefore, back.bytesBefore)
         assertEquals(spec, back)
         assertEquals(spec.hashCode(), back.hashCode())
     }

@@ -68,7 +68,7 @@ export function createSignFixture({ published } = {}) {
   f.tmp = join(f.base, 'tmp');
   mkdirSync(f.tmp);
   writeFileSync(f.toolLog, '');
-  for (const n of ['sign-apk.sh', 'sign-apk.mjs']) cpSync(join(REAL_ROOT, 'tools/release', n), join(f.root, 'tools/release', n));
+  for (const n of ['sign-apk.sh', 'sign-apk.mjs', 'assets.mjs', 'altstore.mjs', 'schema']) cpSync(join(REAL_ROOT, 'tools/release', n), join(f.root, 'tools/release', n), { recursive: true });
   const record = (tool) => `import { appendFileSync } from 'node:fs';
 appendFileSync(${JSON.stringify(f.toolLog)}, JSON.stringify({ tool: ${JSON.stringify(tool)}, args: process.argv.slice(2), env: process.env }) + '\\n');
 `;

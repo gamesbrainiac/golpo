@@ -276,8 +276,11 @@ class TransferLogLeakTest {
         "spec.url.host", "url.host", "allowed.target.host", "target.host", "failures", "wait", "hop",
         "outcome.kind.name", "outcome.detail", "decision.reason", "response.status", "stage", "detail",
         "e.message", "runAttemptCount + 1", "stopReasonText()", "idText(args)", "line",
-        "if (deletePart) \"cancel\" else \"stop\"", "inputData.getString(KEY_ID)",
-        "out.joinToString { \"\${it[\"id\"]} \${it[\"state\"]}\" }.ifEmpty { \"none\" }",
+        "if (deletePart) \"cancel\" else \"stop\"",
+        "out.joinToString { \"\${it[\"id\"]}\" }.ifEmpty { \"none\" }",
+        // One work per entry (task 3.46): an entry id, ordinals, counts, byte counts, a fixed text.
+        "entryId", "specs.first().ordinal", "specs.last().ordinal", "files.size", "needed", "free",
+        "if (unmeteredOnly) \"unmetered only\" else \"any network\"",
         "if (url == null) \"no url\" else \"host \${UrlRules.parse(url)?.host}\"",
         "allowed.addresses.joinToString(\",\") { if (it is java.net.Inet6Address) \"IPv6\" else \"IPv4\" }",
         "TransferLog.describe(e)", "host", "if (address is java.net.Inet6Address) \"IPv6\" else \"IPv4\"",

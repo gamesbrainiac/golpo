@@ -34,8 +34,8 @@ never uses `--split-per-abi`, which would give each ABI a different version code
 key (`app/android/app/build.gradle.kts`), which every developer machine has. The folder is git-ignored, the file names
 start with `PLACEHOLDER-DEBUG-SIGNED-` so they can never match a release asset name, and `README-NOT-PUBLISHABLE.txt`
 beside them says the same with the SHA-256 of each file. The command never creates, asks for or stores a release key.
-The real signing is described under "Signing" below (task 2.5). **Planned, not built:** asset names, `SHA256SUMS` and release notes (task 2.6),
-the key custody runbook (task 2.7).
+The real signing by the owner (task 2.5) and the asset names, `SHA256SUMS` and release notes (task 2.6) have their own
+sections below. **Planned, not built:** the key custody runbook (task 2.7).
 
 `BUILD-RECORD.json` beside them names the source commit, whether the source was clean before and after the build, and the
 SHA-256 of each file. The signing step needs it: a build from a source with uncommitted changes can be tried, not signed.
@@ -109,7 +109,7 @@ tools/release/sign-apk.sh v1.4.0 --keystore /path/to/the/keystore.p12
 
 The script takes the placeholder build of `make release-android-open`, asks for the keystore password (nothing is shown
 while typing; three attempts), and writes `golpo-open-<version>-<abi>.apk` to `build/release/android-open-signed/<version>/`.
-It publishes nothing. The release key does not exist yet: the owner creates it, and how is the custody runbook
+It publishes nothing; the next section takes that folder. The release key does not exist yet: the owner creates it, and how is the custody runbook
 (**planned, not built**, task 2.7). The key must be a **PKCS12** keystore: that file is itself encrypted with the password,
 and the key inside must have the same password (`keytool` does this for PKCS12). Wait for the prompt before typing: the
 terminal shows what is typed before it.
@@ -142,6 +142,27 @@ an administrator or a debugger on the same Mac; macOS encrypts swap), by a progr
 `node`, `java` or `apksigner`. `ps` and the shell history show the path of the keystore and `ps` shows its alias, neither
 of which is secret. `--password-stdin` reads the password from standard input, for the tests and a calling script; do not
 use it with `echo` by hand, that puts the password into the shell history.
+
+## Asset names, SHA256SUMS and release notes (task 2.6)
+
+`tools/release/assets.mjs` (no dependency; run by the owner on the Mac, nothing here publishes):
+
+```sh no-check
+node tools/release/assets.mjs sums  --dir <folder of the four signed APKs> --version 1.4.0   # writes <folder>/SHA256SUMS
+node tools/release/assets.mjs check --dir <folder> --version 1.4.0                           # the folder against its SHA256SUMS
+node tools/release/assets.mjs notes --version 1.4.0 [--changes <text file, one change per line>] [--out notes.md]
+```
+
+- The four names are `golpo-open-<version>-universal.apk`, `-arm64-v8a.apk`, `-armeabi-v7a.apk` and `-x86_64.apk`
+  (`assetName`, `apkNames`; `stageAssets` copies four signed files to them).
+- `sums` refuses a folder with a missing APK, an unexpected file, a `PLACEHOLDER-DEBUG-SIGNED-` file or
+  `README-NOT-PUBLISHABLE.txt`, and unless the release-mode APK check (certificate of
+  `tools/release/signing-fingerprint.txt`) says publishable. `SHA256SUMS` lists the four APKs, the IPA, `provenance.json`
+  and `golpo-release.pub` when present, never itself or a `.sig`. It is read by `shasum -a 256 -c` and `sha256sum -c`.
+- `check` refuses a missing, extra, renamed or changed file, an APK left out of the list, a malformed line and a placeholder.
+- `notes` writes plain-English notes (what is new, or "Maintenance release"; which file to take; how to check it; the
+  fingerprint in the `AB:CD:...` form; the guide link). It refuses while the fingerprint file is missing, empty or malformed,
+  and a change line holding a ticket number or only a commit hash.
 
 ## Looking at a placeholder build on a device
 
