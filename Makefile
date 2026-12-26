@@ -86,6 +86,12 @@ push-report: ## What the owner should look at before a push (guardrail files, re
 test-tools-push-report: ## Test make push-report against fixture repositories
 	node --test tools/push-report/test/*.test.mjs
 
+# add-open-distribution 2.7 (OPN-207): the commit hook's secret scan (gitleaks and keystores) over the commits about to be pushed.
+# BASE=<ref> (default origin/main), HEAD=<commit> (default HEAD); ALL=1 the whole history (about half a minute). Reads git only.
+.PHONY: secret-scan
+secret-scan: ## Look for secrets and keystores in the commits BASE..HEAD (default origin/main..HEAD), or in the whole history with ALL=1; run before a push
+	@bash tools/hooks/secret-scan.sh $(if $(ALL),--all,--range "$(or $(BASE),origin/main)..$(or $(HEAD),HEAD)")
+
 # bootstrap-foundation 5.6 (FND-506): line coverage of the Dart and Flutter packages. Developer machine only (the suites hold torrent and
 # debrid tests; it refuses to run on CI) and in no workflow and not in `make check`. BASELINE=<file> (default tools/coverage/baseline.json).
 .PHONY: coverage coverage-baseline test-tools-coverage
