@@ -33,6 +33,14 @@ final class _Transport implements RemoteTransport {
   @override
   Stream<List<RemoteDevice>> get devicesChanges => _changes.stream;
   @override
+  RemoteConnection get connection => connected == null
+      ? RemoteConnection.disconnected
+      : RemoteConnection.connected;
+  @override
+  Stream<RemoteConnection> get connectionChanges => const Stream.empty();
+  @override
+  Future<RemoteStatus?> requestStatus() async => null;
+  @override
   Stream<RemoteStatus> get status => const Stream.empty();
   @override
   Future<void> connect(String id) async {}
@@ -49,7 +57,7 @@ final class _Transport implements RemoteTransport {
   @override
   Future<void> setVolume(double volume) async {}
   @override
-  Future<void> disconnect() async {}
+  Future<void> disconnect({bool stopReceiver = true}) async {}
 }
 
 LocalOutput _current(LocalOutput o) =>
@@ -185,21 +193,18 @@ void main() {
       await c.dispose();
     });
 
-    test(
-      'a remote row cannot be chosen until the remote backend lands',
-      () async {
-        final transport = _Transport()
-          ..devices = const [RemoteDevice(id: 'k', name: 'Kitchen')];
-        final c = DefaultOutputCoordinator(
-          platform: OutputPlatform.android,
-          local: FakeLocalOutputPort([_speaker]),
-          remote: transport,
-        );
-        await c.start();
-        expect(await c.select('remote:k'), OutputSwitchOutcome.failed);
-        await c.dispose();
-      },
-    );
+    test('a remote row cannot be chosen without a session', () async {
+      final transport = _Transport()
+        ..devices = const [RemoteDevice(id: 'k', name: 'Kitchen')];
+      final c = DefaultOutputCoordinator(
+        platform: OutputPlatform.android,
+        local: FakeLocalOutputPort([_speaker]),
+        remote: transport,
+      );
+      await c.start();
+      expect(await c.select('remote:k'), OutputSwitchOutcome.failed);
+      await c.dispose();
+    });
   });
 
   test('only Android offers Cast', () {

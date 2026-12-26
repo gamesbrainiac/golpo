@@ -59,6 +59,10 @@ final class PlaybackWorld {
   /// the book is defined.
   bool supportsBoost = true;
 
+  /// Puts something between the engine and the fake player (the Cast
+  /// scenarios: an `OutputAudioBackend`); set before the book is defined.
+  AudioBackend Function(FakeAudioBackend player)? wrapBackend;
+
   final Map<String, Duration> _decodedDurations = {};
 
   FakeAudioBackend? _backend;
@@ -152,7 +156,7 @@ final class PlaybackWorld {
       maxVolume: supportsBoost ? 3.0 : 1.0,
     );
     _engine = PlaybackEngine(
-      backend: backend,
+      backend: wrapBackend?.call(backend) ?? backend,
       store: store,
       source: source,
       clock: clock,

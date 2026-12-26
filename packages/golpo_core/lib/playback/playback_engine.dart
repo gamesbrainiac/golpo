@@ -48,8 +48,9 @@ import 'smart_rewind_policy.dart';
 /// through the book's [BookTimeline]; backend events are only triggers and
 /// their payloads are not trusted, so a late tick cannot reinstate an old
 /// position. While a seek is requested or in flight the reported position is
-/// its target. Ticks never move the position backwards; only [seek], [load]
-/// and a duration correction (which keeps the audio where it is but may
+/// its target. Ticks never move the position backwards; only [seek], [load],
+/// a move made on a remote output ([ExternallyMovedBackend]) and a duration
+/// correction (which keeps the audio where it is but may
 /// shift the book position of later files) can. Backend events are ignored
 /// while a command runs (each command reconciles from the backend when it
 /// ends) and when they belong to a book that is no longer current
@@ -189,7 +190,10 @@ final class PlaybackEngine {
        _settings =
            settings ??
            InMemoryPlaybackSettingsStore(PlaybackSpeed.of(defaultSpeed)) {
+    final backend = _backend;
     _subscriptions = [
+      if (backend is ExternallyMovedBackend)
+        backend.externalMoves.listen((_) => _onExternalMove()),
       _backend.statuses.listen((_) => _onBackendChange()),
       _backend.positions.listen((_) => _onBackendChange()),
       _backend.currentIndexes.listen((_) => _onBackendChange()),
@@ -310,6 +314,9 @@ final class PlaybackEngine {
   _ActiveBook? _active;
   final List<FileDuration> _pendingDurations = [];
   BackendError? _lastError;
+
+  /// Whether the next reconcile may show an earlier position without a seek:
+  /// the timeline was corrected or the backend was moved from outside.
   bool _timelineChanged = false;
 
   Duration? _seekTarget;
@@ -1927,6 +1934,19 @@ final class PlaybackEngine {
 
   void _onBackendChange() {
     if (_acceptingEvents) _reconcile();
+  }
+
+  /// The backend's position was changed by somebody else (see
+  /// [ExternallyMovedBackend]): follow it, also backwards, and save it.
+  void _onExternalMove() {
+    if (_activeFor(_generation) == null) return;
+    _timelineChanged = true;
+    if (!_acceptingEvents) return;
+    _reconcile();
+    final a = _active;
+    if (a != null) {
+      unawaited(_saver.save(a.bookId, a.generation, SaveTrigger.seek));
+    }
   }
 
   void _onDuration(FileDuration d) {

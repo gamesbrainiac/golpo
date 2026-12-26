@@ -18,3 +18,5 @@ export 'testing/fake_nearby_devices_permission_port.dart';
 export 'testing/fake_notification_permission_port.dart';
 export 'testing/fake_output_route_source.dart';
 export 'testing/fake_playback_store.dart';
+export 'testing/fake_remote_media_addresses.dart';
+export 'testing/simulated_cast_receiver.dart';
