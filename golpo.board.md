@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-418: { model: sonnet, role: builder }
   opn-106: { model: sonnet, role: builder }
   opn-302: { model: sonnet, role: builder }
   opn-111: { model: sonnet, role: builder }
@@ -18865,4 +18866,16 @@ updated: 2026-12-26T14:38:26Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
+
+### OPN-418 Extend the release key guide with the second key, the release signing key (task 4.18)
+status: doing
+agent: opn-418
+lease: 2026-12-26T20:08:47Z
+group: add-open-distribution
+priority: high
+updated: 2026-12-26T19:23:47Z
+
+Log:
+- 2026-12-26T19:23:47Z lead: added by lead
+- 2026-12-26T19:23:47Z opn-418: claimed
 
