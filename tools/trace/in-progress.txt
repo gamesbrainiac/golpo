@@ -36,3 +36,4 @@ add-open-distribution:release-pipeline
 bootstrap-foundation:quality-gates
 bootstrap-foundation:dev-environment
 bootstrap-foundation:agent-workflow
+add-search-and-downloads:search-to-listen

@@ -47,10 +47,6 @@ final class HandoffWorld {
   String pluginId = 'mock.store';
   int files = 2;
 
-  /// Positions saved under a book id while downloading (they live outside
-  /// the library database until hand-off).
-  final Map<String, int> positions = {};
-
   AudiobookHandoffHandler _handler() => AudiobookHandoffHandler(
     addCompletedDownload: service.add,
     delay: (_) async {},
@@ -203,11 +199,6 @@ Future<void> playedFromFirstFile(ScenarioContext ctx) async {
   await w.rig.completeFile(_title, 0);
 }
 
-Future<void> positionSavedWhileDownloading(ScenarioContext ctx) async {
-  final w = _of(ctx);
-  w.positions[(await w.entry()).bookId] = 42000;
-}
-
 Future<void> downloadHandedOff(ScenarioContext ctx) async {
   final w = _of(ctx);
   await w.rig.finishTitle(_title);
@@ -216,11 +207,4 @@ Future<void> downloadHandedOff(ScenarioContext ctx) async {
 Future<void> expectBookIdFromEnqueue(ScenarioContext ctx) async {
   final w = _of(ctx);
   expect(w.service.books.keys.single, (await w.entry()).bookId);
-}
-
-Future<void> expectPositionKept(ScenarioContext ctx) async {
-  final w = _of(ctx);
-  final id = (await w.entry()).bookId;
-  expect(w.service.libraryBooks.single.id, id);
-  expect(w.positions[id], 42000);
 }

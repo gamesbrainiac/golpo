@@ -26,11 +26,11 @@ The manager SHALL accept a validated descriptor for a plugin title, create one d
 - **THEN** the manager rejects it as `invalid-descriptor` before storing anything
 
 ### Requirement: Download kinds and hand-off
-Each entry SHALL have a kind, `audiobook` or `text`, and a book id assigned when it is enqueued. A hand-off handler per kind SHALL receive the finished files. Text entries SHALL appear only in the Downloads tab, with no progress notification, Live Activity, finished notification or Play action.
+Each entry SHALL have a kind, `audiobook` or `text`, and a book id assigned when it is enqueued. A hand-off handler per kind SHALL receive the finished files. A listening position reached before the hand-off SHALL NOT be promised to survive: it is stored only once the book is in the library (owner decision of 2026-12-22). Text entries SHALL appear only in the Downloads tab, with no progress notification, Live Activity, finished notification or Play action.
 
 #### Scenario: Book id assigned at enqueue
 - **WHEN** an audiobook is enqueued and played from its first file
-- **THEN** the library book created at hand-off has the same id and keeps that position
+- **THEN** the library book created at hand-off has the same id
 
 #### Scenario: Text entries are quiet
 - **WHEN** a text entry downloads in the background
