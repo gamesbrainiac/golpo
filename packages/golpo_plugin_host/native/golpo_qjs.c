@@ -2875,14 +2875,14 @@ static JSValue host_fault(JSContext *ctx);
 /* The `host.PluginError` function (called with or without `new`; a
  * subclass's new.target is ignored: instances always have the intrinsic
  * PluginError.prototype). */
-static JSValue plugin_error_ctor(JSContext *ctx, JSValueConst new_target,
-                                 int argc, JSValueConst *argv) {
+static JSValue plugin_error_body(golpo_qjs_sandbox *sb, JSContext *ctx,
+                                 JSValueConst new_target, int argc,
+                                 JSValueConst *argv, int magic) {
   (void)new_target;
-  golpo_qjs_sandbox *sb = JS_GetContextOpaque(ctx);
-  if (!sandbox_valid(sb) || sb->class_plugin_error == 0) {
+  (void)magic;
+  if (sb->class_plugin_error == 0) {
     return JS_ThrowTypeError(ctx, "PluginError unavailable");
   }
-  if (sb->fault != GOLPO_QJS_OK) return host_fault(ctx);
   JSValueConst code = argc > 0 ? argv[0] : JS_UNDEFINED;
   JSValueConst message = argc > 1 ? argv[1] : JS_UNDEFINED;
   JSValueConst options = argc > 2 ? argv[2] : JS_UNDEFINED;
@@ -2992,7 +2992,14 @@ static bool reason_is_limit(int32_t reason) {
 
 /* A fault noticed inside a member function: the fault is sticky, so the
  * engine stops at its next interrupt poll whatever this throws. */
-static JSValue host_fault(JSContext *ctx) { return JS_Throw(ctx, JS_NULL); }
+static JSValue host_fault(JSContext *ctx) {
+  /* The same uncatchable error the interpreter raises when it is
+   * interrupted: no catch or finally block of the plugin runs. */
+  JS_ThrowInternalError(ctx, "interrupted");
+  JSValue exc = JS_GetException(ctx);
+  JS_SetUncatchableError(ctx, exc);
+  return JS_Throw(ctx, exc);
+}
 
 static JSValue host_async(golpo_qjs_sandbox *sb, int32_t member, int argc,
                           JSValueConst *argv) {
@@ -3114,22 +3121,63 @@ static JSValue host_notify(golpo_qjs_sandbox *sb, int32_t member, int argc,
   return JS_UNDEFINED;
 }
 
-static JSValue host_member_fn(JSContext *ctx, JSValueConst this_val, int argc,
-                              JSValueConst *argv, int magic,
-                              JSValueConst *func_data) {
+static JSValue host_member_body(golpo_qjs_sandbox *sb, JSContext *ctx,
+                                JSValueConst this_val, int argc,
+                                JSValueConst *argv, int magic) {
   (void)this_val;
-  (void)func_data;
-  golpo_qjs_sandbox *sb = JS_GetContextOpaque(ctx);
-  if (!sandbox_valid(sb) || magic < 0 || magic >= sb->member_count) {
-    return JS_ThrowTypeError(ctx, "host member unavailable");
-  }
-  if (sb->fault != GOLPO_QJS_OK) return host_fault(ctx);
-  if (sb->members[magic].kind == GOLPO_QJS_HOST_VALUE) {
+  if (magic < 0 || magic >= sb->member_count ||
+      sb->members[magic].kind == GOLPO_QJS_HOST_VALUE) {
     return JS_ThrowTypeError(ctx, "host member unavailable");
   }
   return sb->members[magic].kind == GOLPO_QJS_HOST_NOTIFY
              ? host_notify(sb, magic, argc, argv)
              : host_async(sb, magic, argc, argv);
+}
+
+/* THE ENTRY GUARD. Every native function a plugin can call (the host
+ * members and the PluginError constructor) is registered through one of the
+ * two thin wrappers below, and both go through here, so the CPU budget and
+ * the cancel flag are checked on entry to and on exit from each of them: a
+ * loop of heavy native calls cannot run past either, because the interpreter
+ * only polls them every few thousand instructions, and instructions are not
+ * a measure of the time one native call takes. A function added later is
+ * guarded by passing its body to this function: golpo_qjs.c holds no other
+ * JS_NewCFunction* call (test/native/native_entry_guard_test.dart checks
+ * that). The fault is the sticky one the interpreter raises, thrown as the
+ * same uncatchable error, so plugin code cannot catch it and go on. The
+ * work of one call is bounded by its input: the serializer refuses by
+ * length before it converts and by the 2 MiB / 16 KiB / 5000-item / depth
+ * limits while it walks. */
+typedef JSValue (*native_body)(golpo_qjs_sandbox *sb, JSContext *ctx,
+                               JSValueConst this_val, int argc,
+                               JSValueConst *argv, int magic);
+
+static JSValue guarded_native(JSContext *ctx, JSValueConst this_val, int argc,
+                              JSValueConst *argv, int magic,
+                              native_body body) {
+  golpo_qjs_sandbox *sb = JS_GetContextOpaque(ctx);
+  if (!sandbox_valid(sb)) {
+    return JS_ThrowTypeError(ctx, "host function unavailable");
+  }
+  if (limits_tripped(sb)) return host_fault(ctx);
+  JSValue r = body(sb, ctx, this_val, argc, argv, magic);
+  if (limits_tripped(sb)) {
+    JS_FreeValue(ctx, r);
+    return host_fault(ctx);
+  }
+  return r;
+}
+
+static JSValue plugin_error_ctor(JSContext *ctx, JSValueConst new_target,
+                                 int argc, JSValueConst *argv) {
+  return guarded_native(ctx, new_target, argc, argv, 0, plugin_error_body);
+}
+
+static JSValue host_member_fn(JSContext *ctx, JSValueConst this_val, int argc,
+                              JSValueConst *argv, int magic,
+                              JSValueConst *func_data) {
+  (void)func_data;
+  return guarded_native(ctx, this_val, argc, argv, magic, host_member_body);
 }
 
 /* Validates a member name: one or two segments joined by '.', each an
