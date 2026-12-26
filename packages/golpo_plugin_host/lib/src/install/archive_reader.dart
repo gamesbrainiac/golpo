@@ -63,7 +63,10 @@
 /// declared size has been held in memory, and the bytes written to disk never
 /// exceed the declared sizes, which are themselves within the budget,
 /// whatever the headers claim. Data shorter than declared, a CRC mismatch or
-/// a corrupt deflate stream give `package.unreadable`.
+/// a corrupt deflate stream give `package.unreadable`. So does a deflate stream
+/// that does not end, or that ends before the declared compressed size
+/// (`deflate_end.dart`): `dart:io`'s inflater reports neither. That check comes
+/// last, on a stream that already gave the declared size and CRC-32.
 ///
 /// File modes, timestamps and other attributes from the archive are never
 /// applied: staged files are created by the reader with default permissions.
@@ -79,6 +82,7 @@ import 'package:golpo_core/golpo_core.dart';
 
 import '../policy.dart';
 import 'crc32.dart';
+import 'deflate_end.dart';
 import 'package_staging.dart';
 
 /// A rejected package: one or more [PackageError]s, the first being the one
@@ -376,7 +380,7 @@ class ArchiveReader {
       crc.add(chunk);
       out.add(chunk);
     }
-    _checkFinished(e, out.length, crc.value);
+    _checkFinished(archive, e, out.length, crc.value);
     return out.takeBytes();
   }
 
@@ -457,7 +461,7 @@ class ArchiveReader {
       } finally {
         await sink.close();
       }
-      _checkFinished(entry, written, crc.value);
+      _checkFinished(archive, entry, written, crc.value);
       checkStagedContent(entry.name, head.takeBytes(), role);
       hash.close();
       files.add(
@@ -481,7 +485,7 @@ class ArchiveReader {
     );
   }
 
-  void _checkFinished(_Entry e, int produced, int crc) {
+  void _checkFinished(Uint8List archive, _Entry e, int produced, int crc) {
     if (produced != e.uncompressedSize) {
       throw PackageException.single(
         _unreadable(
@@ -494,6 +498,25 @@ class ArchiveReader {
     if (crc != e.crc32) {
       throw PackageException.single(
         _unreadable('${e.name} fails its CRC-32 check', field: e.name),
+      );
+    }
+    if (e.method != _methodDeflate) return;
+    final dataEnd = e.dataOffset + e.compressedSize;
+    final streamEnd = deflateStreamEnd(archive, e.dataOffset, dataEnd);
+    if (streamEnd == null) {
+      throw PackageException.single(
+        _unreadable(
+          '${e.name} has a deflate stream that does not end',
+          field: e.name,
+        ),
+      );
+    }
+    if (streamEnd != dataEnd) {
+      throw PackageException.single(
+        _unreadable(
+          '${e.name} has ${dataEnd - streamEnd} bytes after its deflate stream',
+          field: e.name,
+        ),
       );
     }
   }

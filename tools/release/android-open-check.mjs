@@ -4,13 +4,17 @@
 // `--target-platform`, and calls checkAndroidOpen on the four files. The files are PLACEHOLDERS: signed with the
 // debug key, named so that nobody can publish them by mistake (PLACEHOLDER_PREFIX). Task 2.5 brings the real signing.
 //
-// Structure for task 2.4: CHECKS is an ordered list of functions (ctx) => void. A check reads ctx.files (one facts
-// object per APK, see readApkFacts) and reports with ctx.problem(text) and ctx.note(text). Task 2.4 appends its
-// certificate comparison and its Play services listing to CHECKS (or passes its own list as `checks`); nothing
-// else in this file has to change. A problem fails the command and removes the APKs.
+// CHECKS is an ordered list of functions (ctx) => void. A check reads ctx.files (one facts object per APK, see
+// readApkFacts) and reports with ctx.problem(text) and ctx.note(text). A problem fails the command and removes the APKs.
+//
+// Two modes (ctx.mode). `placeholder` (the default, what `make release-android-open` runs): the files are signed with
+// the debug key, never publishable. `release` (task 2.5/2.6 use it on the real files): every APK must carry the
+// certificate whose SHA-256 fingerprint is in tools/release/signing-fingerprint.txt. The owner creates that file with
+// the signing key; while it is missing or empty the result says it is a placeholder and `publishable` stays false.
 //
 // CLI (used by tools/release/build-android-open.sh):
 //   node android-open-check.mjs --dir DIR --name VERSION_NAME --code VERSION_CODE [--root REPO]
+//   (the `release` mode is for the library call checkAndroidOpen({ mode: 'release' }); this command is the placeholder one)
 //   Reads the four PLACEHOLDER files of DIR, prints one line per problem or note and the table of name, size and
 //   SHA-256, writes README-NOT-PUBLISHABLE.txt beside the files when all is well. Exit 0 / 1 (problems) / 2 (usage).
 import { createHash } from 'node:crypto';
@@ -31,6 +35,8 @@ export const UNIVERSAL = 'universal';
 export const MIN_SDK = 26;
 /** Every file of a placeholder build starts with this; task 2.6's real asset names (`golpo-open-<v>-<abi>.apk`) never do. */
 export const PLACEHOLDER_PREFIX = 'PLACEHOLDER-DEBUG-SIGNED-';
+/** The published certificate fingerprint (SHA-256), committed by the owner when the signing key exists; relative to the repository. */
+export const FINGERPRINT_FILE = 'tools/release/signing-fingerprint.txt';
 export const NOTE_NAME = 'README-NOT-PUBLISHABLE.txt';
 /** Native libraries every ABI directory must hold: the Dart snapshot, the engine, QuickJS (plugin sandbox) and SQLite. */
 export const REQUIRED_NATIVE = Object.freeze(['libapp.so', 'libflutter.so', 'libquickjs.so', 'libsqlite3.so']);
@@ -123,6 +129,7 @@ export function readApkFacts(apk, { env = process.env } = {}) {
       verified: signed.status === 0,
       dn: /certificate DN: (.*)/.exec(signed.stdout ?? '')?.[1]?.trim() ?? null,
       sha256: /SHA-256 digest: ([0-9a-f]+)/i.exec(signed.stdout ?? '')?.[1]?.toLowerCase() ?? null,
+      digests: [...new Set([...(signed.stdout ?? '').matchAll(/SHA-256 digest: ([0-9a-f]+)/gi)].map((m) => m[1].toLowerCase()))],
       output: `${signed.stdout ?? ''}${signed.stderr ?? ''}`.trim(),
     };
   } else {
@@ -192,8 +199,9 @@ function identity(ctx) {
 
 /**
  * The ABIs inside each file. The universal file holds the three shipped ABIs, complete. A per-ABI file holds its own ABI,
- * complete, and no other ABI's Flutter libraries: small libraries of third-party packages (libdartjni.so and the like)
- * come in every ABI whatever `--target-platform` says, and are reported, not refused.
+ * complete, and NOTHING of another ABI: a device that prefers another ABI would install the file and could not start it
+ * (found by task 2.3: libdartjni.so and libdatastore_shared_counter.so used to come in all three; app/android/app/build.gradle.kts
+ * now leaves them out of the per-ABI outputs).
  */
 function abis(ctx) {
   for (const f of ctx.files) {
@@ -204,9 +212,7 @@ function abis(ctx) {
       if (f.abis.includes(abi) && missing.length) ctx.problem(`${label(f)}: lib/${abi}/ lacks ${missing.join(', ')}`);
     }
     for (const abi of f.abis.filter((a) => !own.includes(a))) {
-      const flutterLibs = REQUIRED_NATIVE.filter((n) => f.natives[abi].includes(n));
-      if (flutterLibs.length) ctx.problem(`${label(f)}: holds ${flutterLibs.join(', ')} of ${abi}; it should hold [${own.join(', ')}] only`);
-      else ctx.note(`${label(f)}: lib/${abi}/ holds only third-party stray libraries (${f.natives[abi].join(', ')}); no Flutter library of that ABI`);
+      ctx.problem(`${label(f)}: holds lib/${abi}/ (${f.natives[abi].join(', ')}); a per-ABI APK must hold [${own.join(', ')}] only`);
     }
   }
 }
@@ -221,6 +227,18 @@ function notDebuggable(ctx) {
 
 /** Zip-aligned, and signed with the debug key (the placeholder): anything else is a surprise worth stopping for. */
 function placeholderSigning(ctx) {
+  if (ctx.mode === 'release') {
+    // a release is signed with the published certificate (certificateFingerprint); only alignment and validity are checked here
+    for (const f of ctx.files) {
+      if (f.aligned === false) ctx.problem(`${label(f)}: not zip-aligned (zipalign -c 4 failed)`);
+      if (!f.signature) ctx.problem('apksigner was not found in the Android build-tools');
+      else if (!f.signature.verified) ctx.problem(`${label(f)}: the signature does not verify (${f.signature.output.split('\n')[0]})`);
+      else if (/CN=Android Debug/.test(f.signature.dn ?? '')) ctx.problem(`${label(f)}: signed with the Android debug key; a release is never signed with it`);
+    }
+    const prints = new Set(ctx.files.map((f) => f.signature?.sha256));
+    if (prints.size > 1) ctx.problem('the APKs are not all signed by one certificate');
+    return;
+  }
   for (const f of ctx.files) {
     if (f.aligned === false) ctx.problem(`${label(f)}: not zip-aligned (zipalign -c 4 failed)`);
     else if (f.aligned === null) ctx.problem('zipalign was not found in the Android build-tools');
@@ -251,22 +269,111 @@ function survivesShrinking(ctx) {
   }
 }
 
-/** The ordered checks. Task 2.4 appends here (the signing certificate against tools/release/signing-fingerprint.txt, the Play services listing). */
-export const CHECKS = [fourFiles, editionAndTrust, identity, abis, minimumSdk, notDebuggable, placeholderSigning, survivesShrinking];
+/**
+ * Reads the published fingerprint: the first line that is not blank or a `#` comment, 64 hex digits (colons and spaces
+ * allowed, any case). { state: 'absent' | 'empty' | 'invalid' | 'ok', fingerprint, text }.
+ */
+export function readPublishedFingerprint(root) {
+  const path = join(root, FINGERPRINT_FILE);
+  if (!existsSync(path)) return { state: 'absent', fingerprint: null, path };
+  const line = readFileSync(path, 'utf8').split('\n').map((l) => l.trim()).find((l) => l && !l.startsWith('#'));
+  if (!line) return { state: 'empty', fingerprint: null, path };
+  const hex = line.replace(/[:\s]/g, '').toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(hex)) return { state: 'invalid', fingerprint: null, text: line, path };
+  return { state: 'ok', fingerprint: hex, path };
+}
+const colons = (hex) => hex.match(/../g).join(':').toUpperCase();
+
+/**
+ * The signing certificate against the published fingerprint (tools/release/signing-fingerprint.txt).
+ * - No file, or an empty one: the owner has not created the key. The result is a PLACEHOLDER and says so; `ctx.publishable`
+ *   stays false. In `release` mode that is a problem (nothing can be called a release without a published fingerprint).
+ * - A malformed one is always a problem.
+ * - `release` mode: every APK must carry exactly that certificate.
+ * - `placeholder` mode: the files carry the debug key, so they cannot match; that is reported, never published.
+ */
+function certificateFingerprint(ctx) {
+  const published = readPublishedFingerprint(ctx.root);
+  if (published.state === 'invalid') {
+    ctx.problem(`${FINGERPRINT_FILE} does not hold a SHA-256 fingerprint (64 hex digits): "${published.text}"`);
+    return;
+  }
+  if (published.state !== 'ok') {
+    const what = published.state === 'absent' ? 'does not exist' : 'is empty';
+    if (ctx.mode === 'release') ctx.problem(`${FINGERPRINT_FILE} ${what}: there is no published certificate fingerprint, so these files are not a release and cannot be published`);
+    else ctx.note(`PLACEHOLDER: ${FINGERPRINT_FILE} ${what} (the owner has not created the release key yet); this build is not publishable`);
+    return;
+  }
+  const mismatches = ctx.files.filter((f) => !f.signature?.digests?.length || f.signature.digests.some((d) => d !== published.fingerprint));
+  if (ctx.mode === 'release') {
+    for (const f of mismatches) {
+      ctx.problem(`${label(f)}: signed with certificate ${f.signature?.digests?.length ? f.signature.digests.map(colons).join(', ') : '(none found)'}, not the published ${colons(published.fingerprint)} (${FINGERPRINT_FILE})`);
+    }
+    if (!mismatches.length) {
+      ctx.publishable = true;
+      ctx.note(`all ${ctx.files.length} APKs are signed with the published certificate ${colons(published.fingerprint)}`);
+    }
+  } else if (mismatches.length === ctx.files.length) {
+    ctx.note(`PLACEHOLDER: the files carry the debug key, not the published certificate ${colons(published.fingerprint)}; not publishable`);
+  } else {
+    ctx.note(`PLACEHOLDER: ${ctx.files.length - mismatches.length} of ${ctx.files.length} APKs already carry the published certificate; this command still labels the build a placeholder`);
+  }
+}
+
+/** The `library | feature` lines of tools/android/play-services-dependencies.txt, as `short name (feature)`. */
+function playServicesList(root) {
+  const path = join(root, 'tools/android/play-services-dependencies.txt');
+  if (!existsSync(path)) return [];
+  return readFileSync(path, 'utf8').split('\n').filter((l) => l.trim() && !l.trim().startsWith('#')).map((l) => {
+    const [lib, ...feature] = l.split('|');
+    return `${lib.trim().split(':').pop()} (${feature.join('|').trim().split(':')[0]})`;
+  });
+}
+
+/**
+ * Play services dependencies: tools/android/check-play-services.sh (task 2.11) on each APK. Every Play services library the
+ * Gradle file declares is listed with its feature in tools/android/play-services-dependencies.txt (and the reverse), and the
+ * manifest holds no required Google library and no Play services content provider. Its feature lines become notes.
+ */
+function playServices(ctx) {
+  const script = join(ctx.root, 'tools/android/check-play-services.sh');
+  if (!existsSync(script)) {
+    ctx.problem('tools/android/check-play-services.sh is missing: the Play services dependencies cannot be checked');
+    return;
+  }
+  let listed = false;
+  for (const f of ctx.files) {
+    const r = run('bash', [script, f.path], { env: ctx.env });
+    const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (r.status !== 0) {
+      for (const line of out.filter((l) => /FAIL|not found|usage/.test(l))) ctx.problem(`${label(f)}: ${line.replace(/^check-play-services: (FAIL: )?/, '')}`);
+      if (!out.some((l) => /FAIL|not found|usage/.test(l))) ctx.problem(`${label(f)}: check-play-services.sh failed (exit ${r.status})`);
+    } else if (!listed) {
+      listed = true;
+      const entries = out.filter((l) => l.startsWith('optional Play services entry')).length;
+      ctx.note(`Play services: nothing required, ${entries} optional manifest entries; declared and listed with their feature: ${playServicesList(ctx.root).join('; ') || 'none'}`);
+    }
+  }
+}
+
+/** The ordered checks. */
+export const CHECKS = [fourFiles, editionAndTrust, identity, abis, minimumSdk, notDebuggable, placeholderSigning, certificateFingerprint, playServices, survivesShrinking];
 
 /**
  * Checks the APKs. `apks` is [{ file, abi }] (abi is `universal` or an ABI name); `version` is { name, code }.
- * Returns { problems, notes, files }; never throws for a bad file.
+ * `mode` is `placeholder` (debug-signed, the default) or `release` (signed with the published certificate).
+ * Returns { problems, notes, files, publishable }; `publishable` is true only in release mode with no problem and every
+ * APK signed with the certificate of tools/release/signing-fingerprint.txt. Never throws for a bad file.
  */
-export function checkAndroidOpen({ apks, version, root, env = process.env, checks = CHECKS }) {
+export function checkAndroidOpen({ apks, version, root, env = process.env, checks = CHECKS, mode = 'placeholder' }) {
   const problems = [];
   const notes = [];
   const files = apks.map(({ file, abi }) => ({ abi, ...readApkFacts(file, { env }) }));
   for (const f of files) if (f.error) problems.push(`${f.file}: ${f.error}`);
   const readable = files.filter((f) => !f.error);
-  const ctx = { files: readable, version, root, env, problem: (t) => problems.push(t), note: (t) => notes.push(t) };
+  const ctx = { files: readable, version, root, env, mode, publishable: false, problem: (t) => problems.push(t), note: (t) => notes.push(t) };
   if (readable.length === files.length) for (const check of checks) check(ctx);
-  return { problems, notes, files };
+  return { problems, notes, files, publishable: mode === 'release' && ctx.publishable && problems.length === 0 };
 }
 
 /** The text beside the files. */
