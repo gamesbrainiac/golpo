@@ -14,12 +14,22 @@ import 'dart:typed_data';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:plugin_fixtures/zip_builder.dart';
 
-enum Cert { reject, accept, unknown }
+/// [noop]: the mutation found nothing to change (an empty list or object an
+/// earlier mutation left behind). It says nothing about the result, so
+/// [combine] ignores it and the case notes name it.
+enum Cert { reject, accept, unknown, noop }
+
+/// Note appended to the name of a mutation that did nothing.
+const noopNote = ' (nothing to change)';
 
 /// Cert of a sequence of mutations: a single one keeps its own; all-benign
 /// stays benign; any mix is unknown (a later mutation might undo an earlier).
-Cert combine(List<Cert> certs) {
-  if (certs.isEmpty) return Cert.accept;
+Cert combine(List<Cert> all) {
+  final certs = [
+    for (final c in all)
+      if (c != Cert.noop) c,
+  ];
+  if (certs.isEmpty) return all.isEmpty ? Cert.accept : Cert.unknown;
   if (certs.length == 1) return certs.first;
   if (certs.every((c) => c == Cert.accept)) return Cert.accept;
   return Cert.unknown;
@@ -806,6 +816,7 @@ final Map<String, (double, _Mutator)> structuralMutators = {
   'first-offset': (
     1,
     (b, r) {
+      if (b.entries.isEmpty) return Cert.noop;
       b.entries.first.localOffset = r.range(1, 5000);
       return Cert.reject;
     },
@@ -1125,6 +1136,7 @@ final Map<String, (double, _ManiMutator)> manifestMutators = {
     5,
     (bytes, base, r) {
       final v = _decodeOr(bytes, base);
+      if (v.isEmpty) return (bytes: bytes, cert: Cert.noop);
       final key = r.pick(v.keys.toList());
       final spelled = r.chance(0.4) ? _dupEscaped(key, r) : key;
       final value = r.chance(0.5)
@@ -1147,7 +1159,7 @@ final Map<String, (double, _ManiMutator)> manifestMutators = {
             e.key,
       ];
       if (objects.isEmpty) {
-        return (bytes: _b(jsonEncode(v)), cert: Cert.unknown);
+        return (bytes: bytes, cert: Cert.noop);
       }
       final outer = r.pick(objects);
       final inner = v[outer] as Map<String, Object?>;
@@ -1600,7 +1612,7 @@ final Map<String, (double, _ManiMutator)> manifestMutators = {
     final m = manifestMutators[name]!.$2(bytes, base, r);
     bytes = m.bytes;
     certs.add(m.cert);
-    kinds.add(name);
+    kinds.add(m.cert == Cert.noop ? '$name$noopNote' : name);
   }
   return (bytes: bytes, cert: combine(certs), kinds: kinds);
 }
