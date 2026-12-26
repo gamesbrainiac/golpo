@@ -693,6 +693,7 @@ agents:
   ref-516: { model: sonnet, role: builder }
   fnd-721: { model: opus, role: builder }
   fnd-723: { model: sonnet, role: builder }
+  fnd-725: { model: haiku, role: builder }
 ---
 
 # Golpo
@@ -17891,14 +17892,15 @@ Log:
 ### FND-723 Remove CircleCI; GitHub Actions workflow with a guard against torrent and debrid tests
 status: doing
 agent: fnd-723
-lease: 2026-12-26T03:35:54Z
+lease: 2026-12-26T04:22:56Z
 group: bootstrap-foundation
-updated: 2026-12-26T02:50:54Z
+updated: 2026-12-26T03:37:56Z
 
 Log:
 - 2026-12-26T02:22:30Z lead: added by lead
 - 2026-12-26T02:40:08Z fnd-723: claimed
 - 2026-12-26T02:50:54Z fnd-723: heartbeat
+- 2026-12-26T03:37:56Z fnd-723: heartbeat
 
 ### LIB-321 Library rows and small covers fit at the largest text size, tested with the real font
 status: backlog
@@ -17917,10 +17919,14 @@ Log:
 - 2026-12-26T03:07:50Z lead: added by lead
 
 ### FND-725 Hide the progress sync promise in the app until the feature is connected
-status: backlog
+status: doing
+agent: fnd-725
+lease: 2026-12-26T04:19:14Z
 group: bootstrap-foundation
-updated: 2026-12-26T03:07:51Z
+updated: 2026-12-26T03:34:14Z
 
 Log:
 - 2026-12-26T03:07:51Z lead: added by lead
+- 2026-12-26T03:32:26Z fnd-725: claimed
+- 2026-12-26T03:34:14Z fnd-725: heartbeat
 
