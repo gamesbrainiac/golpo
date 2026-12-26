@@ -25,16 +25,12 @@ import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 
 import 'package_mutators.dart' show Rng;
 
-/// FINDING PLG-215 (test/native/oom_shape_finding_test.dart): while the
-/// vendored engine crashes when the heap fills up inside the growth of one
-/// object's property table, programs that fill the heap that way are not
-/// generated. `FUZZ_SHIM_KNOWN_CRASHES=1` brings them back (to check a fix of
-/// the engine, or to see the crash).
-///
-/// The same switch brings back big strings (up to 4 MiB) handed to the host in
-/// loops: FINDING PLG-215 (test/native/cpu_native_work_finding_test.dart), the
-/// CPU budget and the cancel flag are only polled by the interpreter, so a
-/// loop of heavy native calls runs far past them.
+/// FINDING PLG-215 (test/native/cpu_native_work_finding_test.dart, task 1.26):
+/// the CPU budget and the cancel flag are only polled by the interpreter, so a
+/// loop of heavy native calls runs far past them. Until that is closed, big
+/// strings (up to 4 MiB) handed to the host in loops are not generated;
+/// `FUZZ_SHIM_KNOWN_CRASHES=1` brings them back. (The property-table crash of
+/// task 1.25 is fixed: those programs are generated again.)
 final bool includeKnownCrashes =
     Platform.environment['FUZZ_SHIM_KNOWN_CRASHES'] == '1';
 
@@ -1121,11 +1117,10 @@ Plan _memory(Rng r, int memoryBytes) {
       'try { __grow(); } finally { return "finally ran"; }',
       const ExpectFault(GOLPO_QJS_E_MEMORY),
     ),
-    if (includeKnownCrashes)
-      (
-        'var o = {}; for (var i = 0; ; i++) o["key" + i] = i;',
-        const ExpectFault(GOLPO_QJS_E_MEMORY),
-      ),
+    (
+      'var o = {}; for (var i = 0; ; i++) o["key" + i] = i;',
+      const ExpectFault(GOLPO_QJS_E_MEMORY),
+    ),
     (
       'var big = "z".repeat(${memoryBytes ~/ 3}); var x = [];'
           'for (;;) x.push(big + x.length);',
@@ -1630,7 +1625,7 @@ class _Grammar {
       case 13:
         return '__wide(${r.pick([0, 1, 100, 4999, 5000, 5001, 10000, 100000])}, ${r.pick(['0', '"x"', 'null', '[]', '{}'])})';
       case 14:
-        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick(includeKnownCrashes ? [1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22] : [1, 100, 65536, 1 << 18])})";
+        return "'${r.pick(['x', 'é', '€', 'ab'])}'.repeat(${r.pick(includeKnownCrashes ? [1, 100, 65536, 1 << 20, 2097150, 2097151, 2097152, 3 << 20, 1 << 22] : [1, 100, 4096, 65536])})";
       case 15:
         return safe(r, 3).js;
       case 16:
@@ -1899,7 +1894,7 @@ class _Grammar {
           'return new ArrayBuffer(${r.pick([100, 100000, 100000000, 4000000000])}).byteLength;',
           'return new Uint8Array(${r.pick([100, 100000, 1e8])}).length;',
           'var m = new Map(); for (var i = 0; i < ${r.pick([10, 10000, 1000000])}; i++) m.set(i, i); return m.size;',
-          'var big = {}; for (var i = 0; i < ${r.pick(includeKnownCrashes ? [10, 10000, 200000] : [10, 1000])}; i++) big["k" + i] = i; return big;',
+          'var big = {}; for (var i = 0; i < ${r.pick([10, 10000, 200000])}; i++) big["k" + i] = i; return big;',
           'var a = new Array(${memoryBytes ~/ r.pick([8, 16, 64, 1000])}).fill(7); return a.length;',
           'return "q".repeat(${(memoryBytes * r.pick([0.4, 0.7, 0.95, 1.05])).toInt()}).length;',
           'return __wide(${r.pick([1000, 4000])}, "z".repeat(${r.pick([10, 500])}));',

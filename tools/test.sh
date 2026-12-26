@@ -282,6 +282,14 @@ else
   status=1
 fi
 
+# Signing step of the open APKs (OPN-205): throwaway keys made at run time with keytool, a fake apksigner, no real build.
+if node --test "$REPO_ROOT/tools/release/test/sign-apk.test.mjs"; then
+  echo "release sign-apk (node --test): PASS"
+else
+  echo "release sign-apk (node --test): FAIL"
+  status=1
+fi
+
 # Release assets of the open edition (OPN-206): asset names, SHA256SUMS made and checked, release notes with the fingerprint.
 if node --test "$REPO_ROOT/tools/release/test/assets.test.mjs"; then
   echo "release assets (node --test): PASS"
@@ -303,6 +311,14 @@ if node --test "$REPO_ROOT/tools/release/test/altstore.test.mjs"; then
   echo "AltStore source generator (node --test): PASS"
 else
   echo "AltStore source generator (node --test): FAIL"
+  status=1
+fi
+
+# AltStore source release check (OPN-305): every check with a good source and one fault, notes against a localhost server.
+if node --test "$REPO_ROOT/tools/release/test/source-check.test.mjs"; then
+  echo "AltStore source release check (node --test): PASS"
+else
+  echo "AltStore source release check (node --test): FAIL"
   status=1
 fi
 
@@ -502,6 +518,14 @@ if node --test "$REPO_ROOT/tools/ci/test/no-torrent-tests.test.mjs"; then
   echo "ci workflow guard (node --test): PASS"
 else
   echo "ci workflow guard (node --test): FAIL"
+  status=1
+fi
+
+# Repository settings script (FND-708): a fake gh, never GitHub; the dry run and the typed confirmation are proven there.
+if node --test "$REPO_ROOT/tools/ci/test/repo-settings.test.mjs"; then
+  echo "repo settings (node --test): PASS"
+else
+  echo "repo settings (node --test): FAIL"
   status=1
 fi
 

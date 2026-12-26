@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { after, describe, it } from 'node:test';
+import { sourceState, writeRecord } from '../build-record.mjs';
 import { createCommandFixture, runCommand } from './android-open-fixture.mjs';
 
 const fixtures = [];
@@ -36,8 +37,9 @@ describe('a good run', () => {
       assert.ok(!l.includes('--split-per-abi'));
     }
   });
-  it('leaves the four placeholder files and the note, nothing else', () => {
+  it('leaves the four placeholder files, the note and the build record, nothing else', () => {
     assert.deepEqual(outFiles(f), [
+      'BUILD-RECORD.json',
       'PLACEHOLDER-DEBUG-SIGNED-golpo-open-0.0.1-rc.1-arm64-v8a.apk',
       'PLACEHOLDER-DEBUG-SIGNED-golpo-open-0.0.1-rc.1-armeabi-v7a.apk',
       'PLACEHOLDER-DEBUG-SIGNED-golpo-open-0.0.1-rc.1-universal.apk',
@@ -45,6 +47,26 @@ describe('a good run', () => {
       'README-NOT-PUBLISHABLE.txt',
     ]);
     assert.match(readFileSync(join(f.out, 'README-NOT-PUBLISHABLE.txt'), 'utf8'), /NOT FOR PUBLISHING/);
+  });
+  it('records the SHA-256 of each file, and that this source (no commit) cannot be signed for a release', () => {
+    const record = JSON.parse(readFileSync(join(f.out, 'BUILD-RECORD.json'), 'utf8'));
+    assert.deepEqual([record.versionName, record.versionCode, record.commit, record.clean], ['0.0.1-rc.1', 101, null, false]);
+    for (const [name, hash] of Object.entries(record.files)) assert.ok(r.out.includes(`${name}\n`) && r.out.includes(hash));
+    assert.equal(Object.keys(record.files).length, 4);
+    assert.match(r.out, /can be tried but NOT signed for a release/);
+  });
+  it('a build is clean only when the source was clean at one commit before and after it', () => {
+    const git = (...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: f.root });
+    writeFileSync(join(f.root, '.gitignore'), 'build/\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'fixture');
+    const started = `${sourceState(f.root).commit} clean`;
+    const write = (text) => writeRecord({ root: f.root, dir: f.out, name: '0.0.1-rc.1', code: '101', started: text }).clean;
+    assert.equal(write(started), true);
+    assert.equal(write(started.replace('clean', 'dirty')), false);
+    assert.equal(write(`${'0'.repeat(40)} clean`), false, 'another commit before the build');
+    writeFileSync(join(f.root, 'new.txt'), 'untracked');
+    assert.equal(write(started), false);
   });
   it('prints name, size and SHA-256 of every file, and says they are placeholders', () => {
     assert.equal((r.out.match(/bytes {2}\S+ {2}SHA-256 [0-9a-f]{64}/g) ?? []).length, 4);
@@ -142,7 +164,7 @@ describe('a second run starts from an empty folder', () => {
     const f = fixture();
     assert.equal(release(f, ['v0.0.1-rc.1']).code, 0);
     assert.equal(release(f, ['v0.0.2-rc.1']).code, 0);
-    assert.ok(outFiles(f).every((n) => n.includes('0.0.2-rc.1') || n.startsWith('README')), outFiles(f).join());
-    assert.equal(outFiles(f).length, 5);
+    assert.ok(outFiles(f).every((n) => n.includes('0.0.2-rc.1') || n.startsWith('README') || n === 'BUILD-RECORD.json'), outFiles(f).join());
+    assert.equal(outFiles(f).length, 6);
   });
 });
