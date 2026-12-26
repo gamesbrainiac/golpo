@@ -335,6 +335,19 @@ What is shown outside the app is one rule (`app/lib/features/downloads/outside_a
     - Expect: label "Downloading, Beacon Second Reader", value "42 percent, 210 megabytes of 500 megabytes, 12 minutes left, 2 queued". The finished notification's "Play" button reads "Play" (iOS fixes a button's text when the app starts, so it cannot name the title; its notification does). Android names the title in the button; iOS cannot.
     - Result: ______________________
 
+29. **iOS simulator: the extension-absent journey (task 3.7 of add-open-distribution).** OPEN: not run yet; needs a Mac with Xcode and a simulator.
+    - Scenarios: `Extension removed` and `Build tested without extension` (open-distribution-ios).
+    - Steps:
+      1. `make build-ios-open` (the app is at `app/build/ios/iphonesimulator/Runner.app`).
+      2. `tools/ios/without-extension.sh app/build/ios/iphonesimulator/Runner.app "$TMPDIR/golpo-no-ext"`. It copies the app, removes `PlugIns/GolpoDownloadsActivity.appex` from the copy and prints the path. Check `ls "$TMPDIR/golpo-no-ext/Runner.app/PlugIns"` does not list the extension.
+      3. Boot an iPhone simulator on iOS 17 or later. `xcrun simctl install booted "$TMPDIR/golpo-no-ext/Runner.app"` and `xcrun simctl launch booted me.nafiulis.golpo.open`.
+      4. Import the Beacon Second Reader book, start its download in the app, background the app (Home), come back, let it finish. Then start a second download and pause it from the Downloads tab.
+      5. `xcrun simctl spawn booted log stream --predicate 'subsystem CONTAINS "golpo"'` in a second terminal during step 4 (or read `log show --last 5m`).
+    - Expect: the download starts, moves and finishes; the Downloads tab shows its progress. No Live Activity or Dynamic Island appears at any point (lock the simulator with Cmd-L during the download to look). No error, banner, dialog or snackbar about it. Settings > Notifications has no "Download progress" row, but "Download finished" and "Needs attention" are there; a finished download still posts its "is ready" notification. The log has `live activity: not in this app` once (Dart) and nothing about an activity being started; `availability` is not asked again after the first answer.
+    - Then repeat steps 3 and 4 with the untouched app (`Runner.app` as built): the Live Activity appears and the "Download progress" row is in Settings.
+    - Also: with the untouched app, Settings > Golpo > Live Activities off (simulator settings): no activity, no error, the download goes on, "Download progress" row stays.
+    - Result: ______________________
+
 ## Part C. Restore the device
 
 Do this when you finish, even after a failed check. Each line says which check changed the setting.

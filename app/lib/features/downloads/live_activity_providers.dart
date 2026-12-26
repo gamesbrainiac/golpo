@@ -30,6 +30,24 @@ final liveActivityPlatformProvider = Provider<LiveActivityPlatform>(
   (ref) => ChannelLiveActivityPlatform(),
 );
 
+/// True once the platform said no activity can ever be shown by this install
+/// (the extension is not in the app: sideloading tools often remove it). The
+/// app then shows progress in the app only; Settings hides what promises
+/// more. False until known, and on every platform but iOS.
+final liveActivityUnsupportedProvider =
+    NotifierProvider<LiveActivityUnsupportedNotifier, bool>(
+      LiveActivityUnsupportedNotifier.new,
+    );
+
+/// Holder of [liveActivityUnsupportedProvider].
+class LiveActivityUnsupportedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  /// The platform answered `unsupported`.
+  void markUnsupported() => state = true;
+}
+
 /// The queue the Live Activity follows, once the download pipeline exists.
 /// Tests override it with a scripted queue.
 final liveActivityQueueProvider = FutureProvider<DownloadsController>((
@@ -74,6 +92,11 @@ final liveActivityProvider = FutureProvider<LiveActivityBridge?>((ref) async {
       if (result == BookLaunchResult.opened && r != null) showPlayerRoute(r);
     },
     openDownloads: () async => router()?.go(AppRoutes.downloads),
+    onUnsupported: () {
+      if (ref.mounted) {
+        ref.read(liveActivityUnsupportedProvider.notifier).markUnsupported();
+      }
+    },
     foreground:
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.hidden &&
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused,
@@ -91,5 +114,6 @@ final liveActivityProvider = FutureProvider<LiveActivityBridge?>((ref) async {
     unawaited(bridge.dispose());
   });
   bridge.start();
+  unawaited(bridge.probe());
   return bridge;
 });

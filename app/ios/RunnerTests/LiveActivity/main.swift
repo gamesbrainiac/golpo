@@ -203,9 +203,15 @@ let plugIns = FileManager.default.temporaryDirectory
   .appendingPathComponent("golpo-live-activity-\(UUID().uuidString)")
 expect(A.extensionPresent(in: nil), false, "no PlugIns folder")
 expect(A.extensionPresent(in: plugIns), false, "empty PlugIns folder")
+let appex = plugIns.appendingPathComponent("GolpoDownloadsActivity.appex")
+try FileManager.default.createDirectory(at: appex, withIntermediateDirectories: true)
+expect(A.extensionPresent(in: plugIns), false, "an empty extension folder is not an extension")
 try FileManager.default.createDirectory(
-  at: plugIns.appendingPathComponent("GolpoDownloadsActivity.appex"),
-  withIntermediateDirectories: true)
+  at: plugIns.appendingPathComponent("Other.appex"), withIntermediateDirectories: true)
+FileManager.default.createFile(
+  atPath: plugIns.appendingPathComponent("Other.appex/Info.plist").path, contents: Data())
+expect(A.extensionPresent(in: plugIns), false, "another extension is not ours")
+FileManager.default.createFile(atPath: appex.appendingPathComponent("Info.plist").path, contents: Data())
 expect(A.extensionPresent(in: plugIns), true, "extension in PlugIns")
 try FileManager.default.removeItem(at: plugIns)
 
