@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-127: { model: sonnet, role: builder }
+  srd-324: { model: sonnet, role: builder }
   opn-105: { model: sonnet, role: builder }
   opn-205: { model: opus, role: builder }
   srd-347: { model: sonnet, role: builder }
@@ -10031,17 +10033,23 @@ Log:
 - 2026-12-22T21:31:24Z srd-323: done
 
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
-status: backlog
+status: doing
+agent: srd-324
+lease: 2026-12-26T15:24:16Z
 depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
+updated: 2026-12-26T14:39:16Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
 
 Acceptance:
 - [ ] `make bdd` shows all @downloads scenarios green and the docs link check passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T14:39:16Z srd-324: claimed
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
 status: done
@@ -18555,14 +18563,15 @@ Log:
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: doing
 agent: plg-125
-lease: 2026-12-26T15:23:27Z
+lease: 2026-12-26T15:23:53Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T14:38:27Z
+updated: 2026-12-26T14:38:53Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
 - 2026-12-26T14:38:27Z plg-125: claimed
+- 2026-12-26T14:38:53Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18591,13 +18600,16 @@ Log:
 - 2026-12-26T14:37:50Z srd-347: heartbeat
 
 ### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
-status: backlog
+status: doing
+agent: plg-127
+lease: 2026-12-26T15:24:16Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T14:38:26Z
+updated: 2026-12-26T14:39:16Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
+- 2026-12-26T14:39:16Z plg-127: claimed
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
 status: backlog
