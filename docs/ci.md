@@ -34,7 +34,7 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before every push | the full `make check` | built |
 | before every push | `make audit`: licences and known vulnerabilities of every dependency | built |
 | before every push | `make build-check`: the Android and iPhone apps are built and checked, each only when a changed path can reach it | built |
-| before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | bootstrap-foundation 7.7 |
+| before every push | `make push-report`: changed guardrail files, deleted tests and commit subjects, shown to the owner, does not hold up the push | built |
 | before a push, with the tablet connected | `make e2e-android`: the journeys on the device | built |
 | before a release | `make coverage`, `make fuzz`, `make e2e-ios`, `make record-fixtures` | bootstrap-foundation 5.6, add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
 | a release | `make release-prepare`; then only the owner signs and publishes | add-open-distribution group 4 |
@@ -92,6 +92,44 @@ and `xcodebuild` in fixture repositories; a real build never runs inside `make c
 
 Open edition on iOS: not built yet (add-open-distribution 1.12 extends this command to both editions and runs
 `make flavour-parity`).
+
+## The push report
+
+`make push-report` is run before a push and its text goes to the owner with the report of the push. It reads git only:
+no fetch, no network, no push. It covers the commits between a base and the commit to be pushed, and the files changed
+since their merge base.
+
+```sh no-check
+make push-report                      # origin/main..HEAD
+make push-report BASE=main            # another base
+make push-report HEAD=<commit>        # the exact commit the lead pushes, when it is not the checked-out one
+```
+
+The first line says how many commits and whether there is anything to look at. Then, only when there is something:
+
+- **Guardrail files that changed**: the files named in `CODEOWNERS` (hooks, `.github/`, `tools/ci/`, `tools/guardrails/`
+  with the development-trust guard, analysis options, coverage thresholds, the trace check and its list, the licence list,
+  `tools/check.sh`, `tools/build-check/`, the plugin network allowlists), each with a few words on what it protects and
+  how many lines changed. A file marked `WEAKENED` carries the reason underneath. It is marked only where that can be told
+  reliably: a threshold number that went down or was removed; a lint rule removed or turned off, an analyzer error lowered
+  or set to `ignore`, a new `exclude` or a strict flag turned off in an analysis options file; a new entry in
+  `tools/audit/allowed-licences.txt`; a new line in a `*.allow` file; a capability removed from
+  `tools/trace/in-progress.txt`. Any other edit (the trace check's code, `tools/ci`, scripts, the allowlists in code) is only listed with its size:
+  the report never guesses. A deleted guardrail file is marked `REMOVED`.
+- **Tests removed or skipped**: the findings of `tools/guardrails/test-removal.mjs`, unchanged.
+- **Commit subjects that are not Conventional Commits**, with an example of a valid one. The types are `feat`, `fix`,
+  `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`, then an optional `(scope)`, an
+  optional `!`, a colon and a space; merge commits and `Revert "..."` are not judged. Every non-merge subject on `main` today passes.
+
+Owner decision of 2026-12-26: the list is SHOWN and does not hold the push up. Guardrail files and removed tests leave
+the exit code at 0; only a subject that is not conventional, or a report that could not be made (a base or commit that
+git does not know, no `CODEOWNERS`), exits 1. When the base is ahead of the commit, the report says so.
+
+`CODEOWNERS` in the repository root is the single list of guardrail paths. It enforces nothing: GitHub reads it, but
+the repository does not require a code owner's review. A guard test (`tools/push-report/test/codeowners.test.mjs`, run
+by `make check`) fails when a path in it matches no tracked file; a file that is not built yet is named with `[not yet]`
+at the start of its comment. To change the list, edit `CODEOWNERS` (the change is itself reported). The tests are
+`make test-tools-push-report`.
 
 ## The guard
 
