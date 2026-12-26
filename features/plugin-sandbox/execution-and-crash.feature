@@ -4,9 +4,10 @@ Feature: Off-UI-thread execution and crash containment
   the plugin's own call.
 
   The first two scenarios need real audio and rendering, so they run on a
-  device (task 2.14) and cannot run in a plain host dart test.
+  device: the journey `plugin-isolation` of `make e2e-android`
+  (app/integration_test/plugin_isolation_playback_test.dart, task 2.14).
 
-  @owner-run @wip @PLG-214
+  @owner-run
   Scenario: Playback continues during a runaway plugin
     Given audio is playing
     And a plugin that runs the hostile fixture "infinite-loop"
@@ -14,7 +15,7 @@ Feature: Off-UI-thread execution and crash containment
     Then playback continues without gaps
     And the Now Playing controls still respond
 
-  @owner-run @wip @PLG-214
+  @owner-run
   Scenario: UI stays responsive
     Given a plugin that runs the hostile fixture "infinite-loop"
     When the host calls "search" on the plugin and the call consumes its full CPU budget

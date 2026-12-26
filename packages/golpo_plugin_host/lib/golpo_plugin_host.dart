@@ -66,7 +66,7 @@ export 'src/policy.dart';
 export 'src/runtime/host_bridge.dart';
 export 'src/runtime/library_suspension_store.dart';
 export 'src/runtime/plugin_runtime.dart' hide PluginRuntimeTesting;
-export 'src/runtime/plugin_scheduler.dart';
+export 'src/runtime/plugin_scheduler.dart' hide PluginSchedulerTesting;
 export 'src/runtime/runtime_errors.dart';
 export 'src/runtime/runtime_state.dart';
 export 'src/runtime/watchdog.dart';
