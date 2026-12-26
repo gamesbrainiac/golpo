@@ -1,5 +1,5 @@
-// Rehearses the release key runbook of docs/releasing.md (add-open-distribution task 2.7): runs the very commands the
-// owner will type, in their order, with a THROWAWAY key named TEST ONLY, and deletes everything afterwards. `make
+// Rehearses the release key runbook of docs/releasing.md (add-open-distribution tasks 2.7 and 4.18): runs the very commands
+// the owner will type, in their order, with two THROWAWAY keys named TEST ONLY, and deletes everything afterwards. `make
 // docs-check` starts it through the one checked block of that document; the owner may start it to see the steps work.
 //
 //   node tools/release/rehearse-key.mjs            exit 0: every command did what the runbook says
@@ -9,15 +9,17 @@
 //   folder and the git repository of the rehearsal;
 // - the folders are variables in the runbook (KEYS, STICK). KEYS comes from the runbook's own line and must then lie in
 //   the temp HOME; STICK, the USB stick, is replaced by a temp folder; NAME is replaced by TEST ONLY;
+// - tools/release/sign-release.sh is the real one, started from the repository of the rehearsal. It is given one option more
+//   than the owner types, --passphrase-stdin, because a rehearsal has no terminal; its tests cover the typing on one;
 // - before anything runs, a command that names any other place (an absolute path, ~, $HOME, ..) refuses the whole run.
 //
 // What it reads, between `<!-- runbook:start -->` and `<!-- runbook:end -->`:
 //   ```sh no-check      a command of the owner (`no-check` keeps docs-check itself from running it on the real folders)
 //   ```text             lines that must appear, in this order, in the output of the command before it; `…` is anything
 //   <!-- rehearsal: types password, new password -->   what is typed at the prompts of the next command
-//   <!-- rehearsal: the Mac's file is gone -->         the key file is deleted before the next command
+//   <!-- rehearsal: the Mac's file is gone -->         the key files are deleted before the next command
 //   <!-- rehearsal: skip, <reason> -->                 the next command is not run; it is listed
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
@@ -28,7 +30,10 @@ import { findRefusals, parseDocument } from '../docs-check/docs-check.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 export const RUNBOOK = resolve(here, '../../docs/releasing.md');
 export const TEST_NAME = 'TEST ONLY rehearsal key';
-const KEY_FILE = 'golpo-open-release.p12';
+const KEY_FILES = ['golpo-open-release.p12', 'golpo-release.key'];
+const SIGN_RELEASE = 'tools/release/sign-release.sh';
+/** The two commands of it that need no release; everything else it does is not for a rehearsal. */
+const KEY_COMMAND = new RegExp(`(^|\\s)${SIGN_RELEASE.replaceAll('.', '\\.')} (new-key|public-key)(?= --key "\\$(KEYS|STICK)/)`);
 const ASSIGNMENT = /^([A-Z]+)="([^"`\\]*)"$/;
 
 /** The steps of the runbook: [{ line, script, sees, types, gone, skip }]. */
@@ -72,7 +77,8 @@ export function unsafe(steps) {
     if (skip || ASSIGNMENT.test(script)) continue;
     if (/(^|[\s"'=:<>])[/~]|\.\.|\$\{?HOME|`|\$\(/.test(script)) say('a place outside $KEYS and $STICK');
     if (/\bkeytool\b/.test(script) && !/ -(keystore|file) "\$(KEYS|STICK)\//.test(script)) say('keytool without an explicit file would use the default keystore');
-    if (/-(store|key)pass\b|:env\b|:file\b/.test(script)) say('a password is typed, never part of a command');
+    if (script.includes('sign-release') && !KEY_COMMAND.test(script)) say('sign-release.sh other than new-key or public-key with an explicit --key');
+    if (/-(store|key)pass\b|:env\b|:file\b|--pass/.test(script)) say('a password is typed, never part of a command');
   }
   return bad;
 }
@@ -116,6 +122,7 @@ export function rehearse({ text = readFileSync(RUNBOOK, 'utf8'), say = () => {},
       return { code: r.status, out: `${r.stdout}\n${r.stderr}` };
     };
     if (run('git init -q .').code !== 0) throw new Error('git init failed');
+    writeFileSync(join(repo, SIGN_RELEASE), `#!/bin/sh\nexec '${join(here, 'sign-release.sh').replaceAll("'", "'\\''")}' "$@"\n`, { mode: 0o755 });
     let password = word();
     for (const step of steps) {
       const at = `line ${step.line}: ${step.script}`;
@@ -134,14 +141,14 @@ export function rehearse({ text = readFileSync(RUNBOOK, 'utf8'), say = () => {},
         say(`ok  ${step.script}${name === 'KEYS' ? '' : `   (here: ${env[name]})`}`);
         continue;
       }
-      if (step.gone) rmSync(join(env.KEYS, KEY_FILE));
+      if (step.gone) for (const file of KEY_FILES) rmSync(join(env.KEYS, file));
       let changed = null;
       const typed = (step.types ?? []).map((w) => {
         if (w === 'password') return password;
         if (w === 'new password') return (changed ??= word());
         throw new Error(`${at}\nunknown thing to type: ${w}`);
       });
-      const r = run(step.script, typed.map((t) => `${t}\n`).join(''));
+      const r = run(step.script.replace(KEY_COMMAND, '$& --passphrase-stdin'), typed.map((t) => `${t}\n`).join(''));
       if (r.code !== 0) throw new Error(`${at}\nexit ${r.code}\n${r.out}`);
       const missing = missingLine(step.sees, r.out);
       if (missing !== null) throw new Error(`${at}\nthe runbook says you see "${missing}", but the output was:\n${r.out}`);
@@ -161,7 +168,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   for (const [signal, number] of [['SIGINT', 2], ['SIGTERM', 15], ['SIGHUP', 1]]) process.on(signal, () => process.exit(128 + number));
   try {
     rehearse({ say: (t) => process.stdout.write(`${t}\n`) });
-    process.stdout.write('REHEARSAL PASS: every command works; the throwaway key and its folder are deleted. Your real key was not involved.\n');
+    process.stdout.write('REHEARSAL PASS: every command works; both throwaway keys and their folder are deleted. Your real keys were not involved.\n');
   } catch (e) {
     process.stderr.write(`REHEARSAL FAIL: ${e.message}\n`);
     process.exitCode = 1;
