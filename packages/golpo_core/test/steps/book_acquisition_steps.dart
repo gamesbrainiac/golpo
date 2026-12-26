@@ -21,6 +21,11 @@ import 'registry.dart';
 
 Never _pending(String step) => throw UnimplementedError(step);
 
+/// The queue the scenario's acquisition enqueued into (the search-to-listen
+/// journey hands its requests to a real download manager).
+FakeDownloadSink acquisitionDownloadSink(ScenarioContext ctx) =>
+    _CostWorld.of(ctx).downloadSink;
+
 /// Registers the steps of `features/book-acquisition` tagged `@domain`.
 void registerBookAcquisitionSteps(StepRegistry registry) {
   _registerAuditSteps(registry);
