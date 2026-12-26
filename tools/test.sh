@@ -282,6 +282,14 @@ else
   status=1
 fi
 
+# Signing step of the open APKs (OPN-205): throwaway keys made at run time with keytool, a fake apksigner, no real build.
+if node --test "$REPO_ROOT/tools/release/test/sign-apk.test.mjs"; then
+  echo "release sign-apk (node --test): PASS"
+else
+  echo "release sign-apk (node --test): FAIL"
+  status=1
+fi
+
 # Release assets of the open edition (OPN-206): asset names, SHA256SUMS made and checked, release notes with the fingerprint.
 if node --test "$REPO_ROOT/tools/release/test/assets.test.mjs"; then
   echo "release assets (node --test): PASS"

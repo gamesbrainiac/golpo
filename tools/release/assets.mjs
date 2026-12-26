@@ -10,8 +10,8 @@
 //
 // PLACEHOLDER builds (debug-signed, named PLACEHOLDER-DEBUG-SIGNED-...) never get a real name, a SHA256SUMS or notes:
 // making SHA256SUMS runs the release-mode APK check (the certificate of tools/release/signing-fingerprint.txt, which the
-// owner creates with the key) and refuses unless it says `publishable`. Task 2.5 (signing) does not exist yet; its
-// output is whatever four APKs sit in the folder under the real names, and `stageAssets` copies and names them.
+// owner creates with the key) and refuses unless it says `publishable`. The signing step
+// (sign-apk.sh, task 2.5) writes the four APKs under these names into one folder; `stageAssets` copies and names others.
 //
 // CLI:
 //   node assets.mjs sums  --dir DIR --version V [--root REPO]    check the four APKs, write DIR/SHA256SUMS

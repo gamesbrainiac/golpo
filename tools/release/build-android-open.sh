@@ -10,6 +10,8 @@
 # the real files with the owner's key on the owner's machine; this script never creates, asks for or stores a key, never
 # creates or pushes a git tag, and publishes nothing.
 #
+# BUILD-RECORD.json (build-record.mjs) names the source commit and the SHA-256 of each file: the signing step needs it.
+#
 # Output: build/release/android-open/ (git-ignored). A run empties it first (before anything can refuse it); a refusal, a
 # failed build or a failed check leaves it empty, so no older APK can look like a result.
 # Usage: build-android-open.sh <tag> [<ledger directory>]      exit 0 ok, 1 build or check failed, 2 usage, refused.
@@ -72,6 +74,9 @@ VERSION_CODE="${VERSION##* }"
 # shellcheck disable=SC1091 # resolved at runtime
 GOLPO_ANDROID_SDK_ONLY=1 source "$REPO_ROOT/tools/android/env.sh" || exit 2
 
+# The source as it is before the build; BUILD-RECORD.json compares it with the source after the build.
+SOURCE_STATE="$(node "$SCRIPT_DIR/build-record.mjs" state --root "$REPO_ROOT")"
+
 flavour_defines open
 SOURCE_APK="$REPO_ROOT/app/build/app/outputs/flutter-apk/app-open-release.apk"
 echo "release-android-open: version $VERSION_NAME, version code $VERSION_CODE (tag $TAG); PLACEHOLDER build signed with the debug key"
@@ -101,5 +106,6 @@ done
 
 echo "release-android-open: checking the four APKs"
 node "$SCRIPT_DIR/android-open-check.mjs" --dir "$OUT" --name "$VERSION_NAME" --code "$VERSION_CODE" --root "$REPO_ROOT" || exit 1
+node "$SCRIPT_DIR/build-record.mjs" write --root "$REPO_ROOT" --dir "$OUT" --name "$VERSION_NAME" --code "$VERSION_CODE" --started "$SOURCE_STATE" || exit 1
 ok=1
 echo "release-android-open: done in $SECONDS s; files in $OUT (PLACEHOLDERS: signed with the debug key, never publish them)"
