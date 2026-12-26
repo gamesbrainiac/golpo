@@ -706,6 +706,8 @@ agents:
   fnd-728: { model: sonnet, role: builder }
   fnd-704: { model: sonnet, role: builder }
   fnd-502: { model: sonnet, role: builder }
+  srd-332: { model: sonnet, role: builder }
+  dbr-708: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
 ---
 
