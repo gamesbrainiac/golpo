@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  fnd-309: { model: sonnet, role: builder }
   plg-126: { model: sonnet, role: builder }
   plg-125: { model: opus, role: builder }
   opn-206: { model: sonnet, role: builder }
@@ -1273,17 +1274,23 @@ Log:
 - 2026-12-23T17:44:41Z fnd-308: done
 
 ### FND-309 Complete `README.md` onboarding from clone to running app, host and container paths
-status: backlog
+status: doing
+agent: fnd-309
+lease: 2026-12-26T14:13:50Z
 depends: FND-302, FND-307, FND-308, FND-210
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, dev environment and podman
+updated: 2026-12-26T13:28:50Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.9. Model tier: haiku.
 
 Acceptance:
 - [ ] `make docs-check` executes the README's fenced setup commands in a fresh clone and "Following the README" passes
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T13:28:50Z fnd-309: claimed
 
 ### FND-310 Pin boardy in `tools/versions.env` as `BOARDY_REF` (a commit of gamesbrainiac/boardy), install it in the `Containerfile` and in `make setup`, and check it in the doctor
 status: backlog
