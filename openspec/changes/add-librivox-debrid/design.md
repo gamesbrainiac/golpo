@@ -224,6 +224,8 @@ The owner: when a download goes through Premiumize or TorBox and is not ready at
 | Ready (descriptor returned, no detail) | `download_present: true` (`completed`, `cached`, also `uploading` once present) | `finished` or `seeding` with a `folder_id` | — | — |
 | Failed | `failed`, `error`, `expired`, `missing…` | `error`, `timeout`, `deleted`, `banned` | — (`network`, D4) | — |
 
+Changed by task 7.6 (2026-12-26, after a tablet run that showed 0%, 99%, 28%, 57%), and overriding the table where they differ: a figure is passed on only while the provider is fetching the files. For Premiumize that is a `running` transfer whose message names peers ("from 0 peer" is the recorded form); for TorBox it is `download_state` `downloading`. Every other state, `queued` included, sends its stage without a figure. In the app, a figure lower than the last one is not shown for that poll and becomes the new starting point; a figure is never held at its highest value. Which Premiumize message carried the early 99% is not known.
+
 Neither provider gives a reliable byte count of its own copy step. Premiumize's `message` and TorBox's `eta` and speed are NOT passed on: the message is provider text, and an ETA that jumps would mislead. `queued` for TorBox and Premiumize and TorBox's speed field are taken from the providers' public API shapes, not from a recorded answer; task 7.3 adds a fixture per mapped state.
 
 **Contract: host API 1.2, a `preparing` detail on a still-preparing answer.** `host.PluginError('rate-limited', message, { retryAfterSeconds, preparing })` where

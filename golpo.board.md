@@ -17858,12 +17858,15 @@ Log:
 - 2026-12-26T03:07:23Z fnd-720: done
 
 ### DBR-706 Progress of a preparing download never runs backwards
-status: backlog
+status: done
+agent: dbr-706
 group: add-librivox-debrid
-updated: 2026-12-26T02:05:36Z
+updated: 2026-12-26T03:27:59Z
 
 Log:
 - 2026-12-26T02:05:36Z lead: added by lead
+- 2026-12-26T03:27:58Z dbr-706: claimed
+- 2026-12-26T03:27:59Z dbr-706: done
 
 ### FND-721 make e2e-android: device journeys on the tablet with a separate test copy of the app
 status: doing
