@@ -22,7 +22,7 @@ const file = (bytes, ext = 'apk') => {
 const folder = (files) => writeFolder(join(work, `${n++}.app`), files);
 const run = (...argv) => {
   const lines = [];
-  const code = main(argv, { out: (l) => lines.push(l), err: (l) => lines.push(l) });
+  const code = main(argv, { out: (l) => lines.push(l), err: (l) => lines.push(l), isolation: false }); // the markers alone: isolation.test.mjs runs the isolation check
   return { code, text: lines.join('\n') };
 };
 const store = (path) => run('--flavour', 'store', path);
@@ -188,9 +188,15 @@ describe('a file that cannot be checked is exit 2, never a pass', () => {
     for (const argv of [[], ['x.apk'], ['--flavour', 'beta', 'x.apk'], ['--flavour'], ['--flavour', 'store', '--quiet', 'x.apk']]) assert.equal(run(...argv).code, 2, argv.join(' '));
   });
   it('the command itself exits with these codes', () => {
-    const cli = (...a) => spawnSync(process.execPath, [join(REPO_ROOT, 'tools/release/guard/guard.mjs'), ...a], { encoding: 'utf8' }).status;
-    assert.equal(cli('--flavour', 'store', file(good)), 0);
-    assert.equal(cli('--flavour', 'open', file(good)), 1);
+    const script = join(REPO_ROOT, 'tools/release/guard/guard.mjs');
+    const cli = (...a) => spawnSync(process.execPath, [script, ...a], { encoding: 'utf8' }).status;
+    // The stand-in files hold no real manifest, which the isolation check refuses to guess at (exit 2); the markers alone, as a program:
+    const wrapper = join(work, 'markers-only.mjs');
+    writeFileSync(wrapper, `import { main } from ${JSON.stringify(`file://${script}`)}; process.exitCode = main(process.argv.slice(2), { isolation: false });`);
+    const markersOnly = (...a) => spawnSync(process.execPath, [wrapper, ...a], { encoding: 'utf8' }).status;
+    assert.equal(markersOnly('--flavour', 'store', file(good)), 0);
+    assert.equal(markersOnly('--flavour', 'open', file(good)), 1);
+    assert.equal(cli('--flavour', 'store', file(good)), 2);
     assert.equal(cli('--flavour', 'store', file('no')), 2);
   });
 });
