@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
+import android.os.SystemClock
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
@@ -39,6 +40,9 @@ object TransferHub {
     fun removeSink(sink: (Map<String, Any?>) -> Unit) {
         sinks.remove(sink)
     }
+
+    /** A Dart side listens to the transfer events now. */
+    val attached: Boolean get() = sinks.isNotEmpty()
 
     /** Who takes a stored request ([EntryGate]); one for the process. */
     val gate = EntryGate()
@@ -161,13 +165,15 @@ internal sealed interface StoredRun {
  * listener's key, so the request is deleted the moment its transfer ends):
  * after a completion, after a failure of any kind, after an unexpected
  * exception, and when the file cannot be read. Only a stop by the system
- * (cancellation) keeps it: WorkManager runs the work again and resumes.
+ * (cancellation) keeps it, and an end [keep] says to try again (a network
+ * failure without the app): WorkManager runs the work again and resumes.
  */
 internal suspend fun runStored(
     id: String,
     store: TransferSpecStore,
     staging: StagingDirectory,
     around: suspend (TransferSpec, suspend () -> StoredRun) -> StoredRun = { _, body -> body() },
+    keep: (TransferSpec, NativeEvent) -> Boolean = { _, _ -> false },
     run: suspend (TransferSpec) -> NativeEvent,
 ): StoredRun {
     val spec = store.load(id, staging)
@@ -188,7 +194,7 @@ internal suspend fun runStored(
             throw e
         }
         // The request (with its headers) is not needed any more.
-        store.delete(id)
+        if (!keep(spec, event)) store.delete(id)
         StoredRun.Ended(event)
     }
 }
@@ -197,7 +203,8 @@ internal suspend fun runStored(
  * Pause and cancel (the channel's `stop`) of the entry of [id]: every stored
  * request of it is deleted either way, the running file's and those handed
  * over behind it (design D9 of add-librivox-debrid); the part files of all
- * of them, and what was remembered of the entry, only on cancel.
+ * of them, and what was remembered of the entry, only on cancel (how often
+ * it was tried again without the app goes either way).
  */
 internal fun forgetStopped(
     store: TransferSpecStore,
@@ -209,6 +216,7 @@ internal fun forgetStopped(
     val (entryId, ordinal) = splitId(id)!!
     val ordinals = store.ordinals(entryId) + ordinal
     store.deleteEntry(entryId)
+    journal?.forgetRetries(entryId)
     if (deletePart) {
         for (o in ordinals.toSet()) staging.partFile(entryId, o).delete()
         journal?.forgetEntry(entryId)
@@ -232,7 +240,10 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
     private var notifiedAt = 0L
     private var title = ""
     private var id = ""
-    private var inForeground = false
+    private val service = ForegroundHold(
+        isUp = { ForegroundHold.serviceIsUp(applicationContext) },
+        now = SystemClock::elapsedRealtime,
+    )
 
     override suspend fun doWork(): Result {
         val entryId = inputData.getString(KEY_ENTRY)?.takeIf { TransferIds.isEntryId(it) } ?: return Result.failure()
@@ -241,7 +252,7 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
         id = "$entryId/${files.firstOrNull() ?: 0}"
         TransferLog.i("$id: worker started (attempt ${runAttemptCount + 1}), ${files.size} file(s) stored")
         try {
-            TransferHub.exclusive(entryId) {
+            val end = TransferHub.exclusive(entryId) {
                 EntryQueue(
                     entryId,
                     store,
@@ -251,13 +262,23 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
                     Effects(entryId),
                 ).run()
             }
+            if (end == EntryQueue.End.RETRY) {
+                // A new job of its own, with the network constraint and a
+                // growing wait (10 s more each time): it has the network
+                // access that a worker outliving its job loses.
+                TransferLog.i("$id: worker ends and runs again")
+                return Result.retry()
+            }
             TransferLog.i("$id: worker done, nothing left for this title")
             return Result.success()
         } catch (e: CancellationException) {
             TransferLog.i("$id: worker stopped (${stopReasonText()})")
             // The requests and part files stay (runStored keeps them on a
             // cancellation); on the foreground time limit Dart is told too.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // Not when this worker never got to ask for the service: then
+            // Android ended the one of the process before, which it had
+            // started again by itself.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && service.asked) {
                 QueueNotifications.stopHandler(applicationContext).onStopped(id, stopReason)
             }
             throw e
@@ -276,8 +297,9 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
             title = spec.title
             TransferHub.noteProgress(entryProgress(spec, spec.partFile.length()))
             // Asked for once; again at a later file when Android refused it
-            // (the app may have been opened since).
-            if (inForeground) TransferLog.i("$id: next file, foreground service held") else promote(entryId)
+            // (the app may have been opened since) or took it away.
+            look(entryId)
+            if (service.held) TransferLog.i("$id: next file, foreground service held") else promote(entryId)
         }
 
         override suspend fun transfer(spec: TransferSpec, emit: (NativeEvent) -> Unit): NativeEvent =
@@ -287,7 +309,7 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 PinnedTlsTransport,
                 emit = { event ->
                     emit(event)
-                    if (event is NativeEvent.Progress) progress(spec, event.bytesDone)
+                    if (event is NativeEvent.Progress) progress(entryId, spec, event.bytesDone)
                 },
                 log = TransferLog::i,
             ).run()
@@ -303,7 +325,13 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
             null
         }
 
-        override fun moreMayCome(): Boolean = inForeground && QueueNotifications.appHasActiveQueue
+        override fun appThere(): Boolean = TransferHub.attached
+
+        override fun moreMayCome(): Boolean {
+            if (!QueueNotifications.appHasActiveQueue) return false
+            look(entryId)
+            return service.held
+        }
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo =
@@ -311,17 +339,30 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     /**
      * Notes the bytes for the summary and, at most once a
-     * [NOTIFICATION_INTERVAL_MS], refreshes the notification.
+     * [NOTIFICATION_INTERVAL_MS], refreshes the notification and looks
+     * whether the service is still there.
      */
-    private fun progress(spec: TransferSpec, bytes: Long) {
+    private fun progress(entryId: String, spec: TransferSpec, bytes: Long) {
         TransferHub.noteProgress(entryProgress(spec, bytes))
         val now = System.currentTimeMillis()
         if (now - notifiedAt < NOTIFICATION_INTERVAL_MS) return
         notifiedAt = now
+        look(entryId)
         QueueNotifications.workerProgress(applicationContext)
     }
 
+    /** What the rest of the engine believes about the service follows the system's own state. */
+    private fun look(entryId: String) {
+        val change = service.look()
+        if (change == ForegroundHold.Change.NONE) return
+        TransferHub.noteForeground(entryId, service.held)
+        TransferLog.i(
+            if (service.held) "$id: foreground service started (late)" else "$id: foreground service lost; goes on as plain work",
+        )
+    }
+
     private suspend fun promote(entryId: String) {
+        if (!service.mayAsk(appThere = TransferHub.attached)) return
         // After the Android 15 dataSync time limit no second foreground
         // service may start until the app is opened: run as plain work.
         if (!QueueNotifications.timeLimit(applicationContext).mayPromote()) {
@@ -329,10 +370,9 @@ class TransferWorker(context: Context, params: WorkerParameters) : CoroutineWork
             return
         }
         try {
-            setForeground(QueueNotifications.foregroundInfo(applicationContext, title))
-            inForeground = true
-            TransferHub.noteForeground(entryId, held = true)
-            TransferLog.i("$id: foreground service started")
+            val held = service.ask { setForeground(QueueNotifications.foregroundInfo(applicationContext, title)) }
+            TransferHub.noteForeground(entryId, held)
+            TransferLog.i(if (held) "$id: foreground service started" else "$id: no foreground service: asked for, but Android did not start it")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -344,7 +344,7 @@ internal fun stopTransfer(context: Context, id: String, deletePart: Boolean) {
     // run again finds nothing to do. Again after the worker has stopped,
     // with the part files it may have been writing.
     val ordinals = store.ordinals(entryId)
-    forgetStopped(store, staging, id, deletePart = false)
+    forgetStopped(store, staging, id, deletePart = false, journal = journal)
     WorkManager.getInstance(context).cancelUniqueWork(DownloadsChannel.nameOf(entryId)).result.get()
     waitEntryStopped(entryId)
     forgetStopped(store, staging, id, deletePart, journal)

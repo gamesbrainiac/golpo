@@ -161,7 +161,32 @@ class TransferJournal(private val dir: File) {
         fileOf(id).delete()
     }
 
+    /**
+     * The network broke [id] off at [bytes] of its part file while no app
+     * was there: true when the title may be tried again. At most
+     * [MAX_RETRIES_WITHOUT_BYTES] times in a row with nothing new, and
+     * [MAX_RETRIES] times in all; kept on disk, so a new process goes on
+     * counting. Not when it cannot be written down: it could loop then.
+     */
+    fun mayRetry(id: String, bytes: Long): Boolean {
+        val file = retriesOf(splitId(id)!!.first)
+        val r = read(file)
+        val total = (r["total"]?.toIntOrNull() ?: 0) + 1
+        val moved = r["id"] != id || bytes > (r["bytes"]?.toLongOrNull() ?: -1)
+        val idle = if (moved) 1 else (r["idle"]?.toIntOrNull() ?: 0) + 1
+        if (total > MAX_RETRIES || idle > MAX_RETRIES_WITHOUT_BYTES) return false
+        val most = if (moved) bytes else r["bytes"]
+        return write(id, file, "id=$id\nbytes=$most\nidle=$idle\ntotal=$total")
+    }
+
+    fun forgetRetries(entryId: String) {
+        retriesOf(entryId).delete()
+    }
+
+    private fun retriesOf(entryId: String) = File(dir, "$entryId.retries")
+
     fun forgetEntry(entryId: String) {
+        forgetRetries(entryId)
         for (id in ids()) if (splitId(id)?.first == entryId) forget(id)
     }
 
@@ -172,8 +197,9 @@ class TransferJournal(private val dir: File) {
         .sortedWith(compareBy({ it.second.first }, { it.second.second }))
         .map { it.first }
 
-    private fun read(id: String): Map<String, String> = try {
-        val file = fileOf(id)
+    private fun read(id: String): Map<String, String> = read(fileOf(id))
+
+    private fun read(file: File): Map<String, String> = try {
         if (!file.isFile) emptyMap() else file.readLines().associate { it.substringBefore('=') to it.substringAfter('=', "") }
     } catch (e: IOException) {
         emptyMap()
@@ -185,15 +211,19 @@ class TransferJournal(private val dir: File) {
      * no request; a partial one starts again.
      */
     private fun write(id: String, text: String) {
+        if (!write(id, fileOf(id), text)) forget(id)
+    }
+
+    private fun write(id: String, target: File, text: String): Boolean {
         try {
             dir.mkdirs()
-            val target = fileOf(id)
             val temp = File(dir, target.name + ".tmp")
             temp.writeText(text)
             if (!temp.renameTo(target)) throw IOException("rename failed")
+            return true
         } catch (e: IOException) {
             TransferLog.i("$id: not noted (${e.javaClass.simpleName})")
-            forget(id)
+            return false
         }
     }
 
@@ -206,6 +236,11 @@ class TransferJournal(private val dir: File) {
     private fun hash(host: String): String =
         MessageDigest.getInstance("SHA-256").digest(host.lowercase().toByteArray())
             .take(8).joinToString("") { "%02x".format(it) }
+
+    companion object {
+        const val MAX_RETRIES_WITHOUT_BYTES = 10
+        const val MAX_RETRIES = 50
+    }
 }
 
 /** What the queue needs of the worker around it. */
@@ -225,6 +260,9 @@ internal interface QueueEffects {
     /** Free bytes where the part files are, or null when unknown. */
     fun freeBytes(): Long?
 
+    /** A Dart side listens: it hears a failure and decides itself. */
+    fun appThere(): Boolean
+
     /** The app is there and has the queue open: holding the foreground service a moment for its next file helps. */
     fun moreMayCome(): Boolean
 }
@@ -239,24 +277,36 @@ internal class EntryQueue(
     private val effects: QueueEffects,
     private val sleep: suspend (Long) -> Unit = { delay(it) },
 ) {
+    enum class End {
+        /** Nothing is left to do for the entry: every stored file is done, one failed, or it was stopped. */
+        DONE,
+
+        /** The network failed and no app is there: the requests are kept, the work must run again. */
+        RETRY,
+    }
+
     /**
-     * Returns when nothing is left to do for the entry: every stored file is
-     * done, one failed, or the entry was stopped. A cancellation (the
+     * Runs until one of [End]. A cancellation (the
      * system, a pause, a replaced work item) keeps the stored requests; who
      * stops an entry for good deletes them ([forgetStopped]).
      */
-    suspend fun run() {
+    suspend fun run(): End {
         val worker = gate.open(entryId)
+        var end = End.DONE
         try {
             while (true) {
                 coroutineContext.ensureActive()
-                runFile(next(worker) ?: return)
+                end = runFile(next(worker) ?: break)
+                if (end == End.RETRY) return end
             }
+            // Done, or ended by a failure: the next network failure counts anew.
+            journal.forgetRetries(entryId)
+            return End.DONE
         } catch (e: CancellationException) {
             gate.close(entryId, worker, runsAgain = true)
             throw e
         } finally {
-            gate.close(entryId, worker, runsAgain = false)
+            gate.close(entryId, worker, runsAgain = end == End.RETRY)
         }
     }
 
@@ -280,10 +330,19 @@ internal class EntryQueue(
         }
     }
 
-    private suspend fun runFile(ordinal: Int) {
+    private suspend fun runFile(ordinal: Int): End {
         val id = "$entryId/$ordinal"
+        var again = false
+        // Decided before the request would be deleted. Only a network
+        // failure: a refused link, a server's answer, storage or a rule is
+        // not better a moment later, and needs the app.
+        val keep = { spec: TransferSpec, event: NativeEvent ->
+            again = event is NativeEvent.Failed && event.kind == FailureKind.network &&
+                !effects.appThere() && journal.mayRetry(id, spec.partFile.length())
+            again
+        }
         val event = try {
-            when (val run = runStored(id, store, staging) { transfer(it) }) {
+            when (val run = runStored(id, store, staging, keep = keep) { transfer(it) }) {
                 is StoredRun.Ended -> run.event
                 StoredRun.Missing -> NativeEvent.Failed(FailureKind.unknown, "transfer details missing or unreadable")
                     .also { TransferLog.i("$id: failed: transfer details missing or unreadable") }
@@ -298,6 +357,10 @@ internal class EntryQueue(
         } finally {
             effects.endFile()
         }
+        if (again) {
+            TransferLog.i("$id: network failure without the app; the title is kept and tried again later")
+            return End.RETRY
+        }
         if (event is NativeEvent.Failed) {
             // The files behind a failed one wait for the app: none is
             // skipped, and links as old as a refused one are not tried.
@@ -305,6 +368,7 @@ internal class EntryQueue(
         }
         // Told last: the app may start this very file again at once.
         effects.emit(id, event)
+        return End.DONE
     }
 
     private suspend fun transfer(stored: TransferSpec): NativeEvent {

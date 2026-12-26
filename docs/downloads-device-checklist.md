@@ -94,6 +94,11 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
      - the percent in the notification is the whole title's: it never falls back to zero at a new file. When nothing runs any more the notification is gone; none is left standing with an old percent.
    - Expect after you open the app: `recovered: finished <entryId>/<n>, ...` lists the files done meanwhile, no `worker started` follows if all were done, and the book is in the library shortly after. Nothing is fetched twice: `adb logcat -d -s GolpoTransfer | grep -o '[^ ]*: completed' | sort | uniq -d` prints nothing.
    - If you open the app before the end: `stop requested`, `recovered: finished ...`, then a new `worker started` at the first file not finished, and it goes on.
+   - Then the same with the process killed (task 3.46). Start another download of the book, press Home, and in a debug build run `adb shell run-as $PKG kill -9 $(adb shell pidof $PKG)`. Do not open the app. Expect:
+     - within a few minutes `worker started (attempt 2), <count> file(s) stored`. Then either `foreground service started` or a line with `no foreground service: ...`. `foreground service held` never appears after a refusal, unless `foreground service started` came in between;
+     - when Android cuts the network: `<id>: network failure without the app; the title is kept and tried again later`, `worker ends and runs again`, then, after a wait that starts at about 10 s and grows, `worker started (attempt <n>)` and `start: part has <bytes> of <bytes>` with the bytes it had. The notification is gone during the wait;
+     - in the end `worker done, nothing left for this title` after the last file. It gives up only after 10 runs in a row without a new byte, or 50 in all;
+     - no `stopped by the foreground time limit`, also when the system log says `FGS (dataSync) timed out` before `worker started`.
    - Result: ______________________
 
 5. **Restart recovery: process killed mid-file.**

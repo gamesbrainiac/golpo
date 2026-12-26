@@ -13,6 +13,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.Closeable
 import java.io.File
+import java.io.IOException
 import java.net.InetAddress
 import java.net.URI
 
@@ -59,6 +60,9 @@ class EntryQueueTest {
         val ranges = ArrayList<String?>()
         val status = HashMap<Int, Int>()
 
+        /** Files whose connection breaks after so many of their bytes (0: no connection at all). */
+        val breaksAt = HashMap<Int, Int>()
+
         /** Runs when the body of a file is read, before its bytes arrive. */
         var onBody: (Int) -> Unit = {}
 
@@ -74,11 +78,13 @@ class EntryQueueTest {
             asked.add("$file")
             val range = head.headers.firstOrNull { it.first == "Range" }?.second
             ranges.add(range)
+            if (breaksAt[file] == 0) throw IOException("Unable to resolve host $host")
             val from = range?.removePrefix("bytes=")?.removeSuffix("-")?.toInt() ?: 0
             val code = status[file] ?: if (from > 0) 206 else 200
-            val body = if (code < 300) "0123456789".substring(from) else ""
+            val whole = if (code < 300) "0123456789".substring(from) else ""
+            val body = breaksAt[file]?.let { whole.take((it - from).coerceAtLeast(0)) } ?: whole
             val extra = if (code == 206) "Content-Range: bytes $from-9/10\r\n" else ""
-            val text = "HTTP/1.1 $code X\r\nETag: \"v$file\"\r\n${extra}Content-Length: ${body.length}\r\n\r\n$body"
+            val text = "HTTP/1.1 $code X\r\nETag: \"v$file\"\r\n${extra}Content-Length: ${whole.length}\r\n\r\n$body"
             val response = Http1.readResponse(ByteArrayInputStream(text.toByteArray()), Closeable {})
             onBody(file)
             return response
@@ -94,6 +100,7 @@ class EntryQueueTest {
         val storedWhenTold = ArrayList<List<Int>>()
         var free: Long? = null
         var app = false
+        var attached = false
         var active = false
         var idles = 0
         var beforeFile: (Int) -> Unit = {}
@@ -130,6 +137,7 @@ class EntryQueueTest {
 
         override fun freeBytes() = free
         override fun moreMayCome() = app
+        override fun appThere() = attached
     }
 
     private var slept = 0L
@@ -284,6 +292,118 @@ class EntryQueueTest {
         queue(fx).run()
         assertEquals(EntryQueue.LINGER_MS, slept)
         assertFalse("nothing shows as running meanwhile", fx.active)
+    }
+
+    // ------------------------------------- the network fails without the app
+
+    @Test
+    fun `without the app a network failure keeps the title, and the next run goes on from its bytes`() = runBlocking {
+        val gate = EntryGate()
+        gate.add("e1", started = true, unmeteredOnly = false) { save(0, 1, 2) }
+        val fx = Fx()
+        fx.net.breaksAt[1] = 4
+        assertEquals(EntryQueue.End.RETRY, queue(fx, gate).run())
+        assertEquals("the broken off file and the rest are kept", listOf(1, 2), store.ordinals("e1"))
+        assertEquals("nothing ended", listOf("e1/0 Completed"), fx.events)
+        assertFalse("nothing shows as running while it waits", fx.active)
+        assertEquals("the work that runs again takes it", EntryGate.Added.QUEUED, gate.add("e1", false, false) { save(2) })
+
+        // A new process: another gate, the same files.
+        val second = Fx()
+        assertEquals(EntryQueue.End.DONE, queue(second).run())
+        assertEquals(listOf("1", "2"), second.net.asked)
+        assertEquals(listOf("bytes=4-", null), second.net.ranges)
+        assertEquals("0123456789", staging.partFile("e1", 1).readText())
+        nothingStored()
+        assertFalse("the count starts anew", retries().exists())
+    }
+
+    private fun retries() = File(temp.root, "journal/e1.retries")
+
+    @Test
+    fun `with the app there a network failure ends as before, and the app hears it`() = runBlocking {
+        save(0, 1)
+        val fx = Fx().apply { attached = true }
+        fx.net.breaksAt[0] = 0
+        assertEquals(EntryQueue.End.DONE, queue(fx).run())
+        assertEquals(listOf("e1/0 Failed"), fx.events)
+        nothingStored()
+        assertFalse(retries().exists())
+    }
+
+    @Test
+    fun `only the network is tried again without the app`() = runBlocking {
+        for (code in listOf(401, 403, 404, 410, 503)) {
+            save(0, 1)
+            val fx = Fx()
+            fx.net.status[0] = code
+            assertEquals("HTTP $code", EntryQueue.End.DONE, queue(fx).run())
+            assertEquals(listOf("e1/0 Failed"), fx.events)
+            nothingStored()
+        }
+        save(0, 1)
+        assertEquals(EntryQueue.End.DONE, queue(Fx().apply { free = 1 }).run())
+        nothingStored()
+    }
+
+    @Test
+    fun `a network that never comes back ends the title after ten runs, across processes`() = runBlocking {
+        save(0, 1)
+        var runs = 0
+        while (true) {
+            val fx = Fx()
+            fx.net.breaksAt[0] = 0
+            runs++
+            assertTrue("it ends", runs < 100)
+            if (queue(fx).run() == EntryQueue.End.DONE) {
+                assertEquals(listOf("e1/0 Failed"), fx.events)
+                break
+            }
+        }
+        assertEquals(TransferJournal.MAX_RETRIES_WITHOUT_BYTES + 1, runs)
+        nothingStored()
+        assertFalse(retries().exists())
+    }
+
+    @Test
+    fun `new bytes start the short count anew, the long one ends it anyway`() {
+        val short = TransferJournal.MAX_RETRIES_WITHOUT_BYTES
+        repeat(short) { assertTrue(journal.mayRetry("e1/0", 5)) }
+        assertTrue("one byte more", journal.mayRetry("e1/0", 6))
+        repeat(short - 1) { assertTrue("a file begun again is nothing new", journal.mayRetry("e1/0", 3)) }
+        assertFalse(journal.mayRetry("e1/0", 6))
+        assertTrue("another file", journal.mayRetry("e1/1", 0))
+        journal.forgetRetries("e1")
+        var allowed = 0
+        while (journal.mayRetry("e1/0", allowed + 1L)) allowed++
+        assertEquals(TransferJournal.MAX_RETRIES, allowed)
+    }
+
+    @Test
+    fun `no try is allowed that cannot be counted`() {
+        val blocked = File(temp.root, "blocked").apply { writeText("a file, not a directory") }
+        assertFalse(TransferJournal(blocked).mayRetry("e1/0", 5))
+    }
+
+    @Test
+    fun `a stop while a title waits for its next try leaves no request and no count`() = runBlocking {
+        for (cancel in listOf(false, true)) {
+            save(0, 1)
+            val fx = Fx()
+            fx.net.breaksAt[0] = 4
+            assertEquals(EntryQueue.End.RETRY, queue(fx).run())
+            assertTrue(retries().exists())
+            val text = retries().readText()
+            assertFalse(text.contains(secret) || text.contains("tb-cdn"))
+            forgetStopped(store, staging, "e1/0", deletePart = cancel, journal = journal)
+            nothingStored()
+            assertFalse(retries().exists())
+            assertEquals(!cancel, staging.partFile("e1", 0).exists())
+            // The work that still runs again finds nothing to do.
+            val after = Fx()
+            assertEquals(EntryQueue.End.DONE, queue(after).run())
+            assertEquals(emptyList<String>(), after.net.asked)
+        }
     }
 
     @Test
@@ -445,6 +565,10 @@ class EntryQueueTest {
         assertTrue(channel.contains(".setInputData(workDataOf(TransferWorker.KEY_ENTRY to entryId))"))
         assertEquals(1, Regex("setInputData").findAll(channel).count())
         val worker = File(dir, "TransferWorker.kt").readText()
+        assertTrue("a kept title is work that runs again", worker.contains("return Result.retry()"))
+        assertTrue("told of the foreground limit only when it asked", worker.contains("Build.VERSION_CODES.S && service.asked) {\n                QueueNotifications.stopHandler("))
+        assertEquals("the service is believed only through ForegroundHold", 1, Regex("setForeground\\(").findAll(worker).count())
+        assertTrue(worker.contains("val held = service.ask { setForeground("))
         val end = worker.substringAfter("throw e\n        } finally {").substringBefore("\n    }\n")
         assertTrue(end.contains("noteForeground(entryId, held = false)") && end.contains("QueueNotifications.workerEnded("))
     }
