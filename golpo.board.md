@@ -5313,12 +5313,12 @@ Log:
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
 status: doing
 agent: ply-709
-lease: 2026-12-26T23:44:46Z
+lease: 2026-12-26T23:54:40Z
 depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-26T22:59:46Z
+updated: 2026-12-26T23:09:40Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
 
@@ -5329,6 +5329,7 @@ Acceptance:
 Log:
 - 2026-12-26T22:51:34Z ply-709: claimed
 - 2026-12-26T22:59:46Z ply-709: heartbeat
+- 2026-12-26T23:09:40Z ply-709: heartbeat
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: done
@@ -15696,12 +15697,12 @@ Log:
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
 status: doing
 agent: opn-117
-lease: 2026-12-26T23:42:48Z
+lease: 2026-12-26T23:52:46Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T22:57:48Z
+updated: 2026-12-26T23:07:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.17. Model tier: sonnet.
 
@@ -15725,6 +15726,7 @@ Log:
 - 2026-12-26T22:47:28Z opn-117: heartbeat
 - 2026-12-26T22:56:50Z opn-117: heartbeat
 - 2026-12-26T22:57:48Z opn-117: heartbeat
+- 2026-12-26T23:07:46Z opn-117: heartbeat
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
 status: done
@@ -19099,13 +19101,14 @@ Log:
 ### OPN-122 Plan the store edition that installs any plugin and starts without plugins: OpenSpec change open-store-plugins (task 1.22)
 status: doing
 agent: opn-122
-lease: 2026-12-26T23:43:19Z
+lease: 2026-12-26T23:54:32Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T22:58:19Z
+updated: 2026-12-26T23:09:32Z
 
 Log:
 - 2026-12-26T22:16:35Z lead: added by lead
 - 2026-12-26T22:51:35Z opn-122: claimed
 - 2026-12-26T22:58:19Z opn-122: heartbeat
+- 2026-12-26T23:09:32Z opn-122: claimed
 
