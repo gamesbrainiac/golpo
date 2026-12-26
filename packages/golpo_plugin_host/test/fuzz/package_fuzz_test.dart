@@ -151,8 +151,9 @@ _Case _archiveCase(
     final certs = <Cert>[];
     for (var i = 0; i < count; i++) {
       final name = names[r.weighted(weights)];
-      certs.add(structuralMutators[name]!.$2(b, r));
-      kinds.add(name);
+      final c = structuralMutators[name]!.$2(b, r);
+      certs.add(c);
+      kinds.add(c == Cert.noop ? '$name$noopNote' : name);
     }
     return combine(certs);
   }
