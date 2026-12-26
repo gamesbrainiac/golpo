@@ -906,7 +906,7 @@ static void test_builtin_polls(void) {
       "var B = (1n << 30000n) - 1n, C = (1n << 15000n) - 3n;"
       "var O = {}; for (const k of D) O[k] = [k];"
       "var J = JSON.stringify(O); var M = new Set(D), Q = 1;"
-      "for (let i = 0; i < 300; i++) Q = [Q]; 0;";
+      "for (let i = 0; i < 300; i++) Q = [Q]; function heavy() {} 0;";
   static const char *bodies[] = {
       "A.reverse()", "A.sort()", "A.join('')", "A.indexOf('q')", "[...A]",
       "[A, A].flat()", "A.splice(1, 1)", "A.toSorted()", "A.concat([1])",
@@ -933,7 +933,8 @@ static void test_builtin_polls(void) {
       "(0, eval)('/*' + N + '*/ `' + N + '`')",
       "Date.parse(N)", "parseFloat('1'.repeat(60000))",
       "String.raw({raw: D}, ...D.slice(0, 50))",
-      "Reflect.ownKeys(new Proxy(O, {}))", "Object.fromEntries(new Map())",
+      "Reflect.ownKeys(new Proxy(O, {}))", "heavy.bind(...D.slice(0, 3000))",
+      "for (const k in S) Q = k", "Object.fromEntries(new Map())",
   };
   static const char *wrappers[] = {
       "%s; 0", "try { %s } catch (e) {} host.log.info('after'); 0",

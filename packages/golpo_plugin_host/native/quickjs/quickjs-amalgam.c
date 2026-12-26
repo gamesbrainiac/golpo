@@ -18071,6 +18071,8 @@ static void js_bound_function_finalizer(JSRuntime *rt, JSValueConst val)
     JSBoundFunction *bf = p->u.bound_function;
     int i;
 
+    if (!bf) /* golpo local patch: js_function_bind() failed half way */
+        return;
     JS_FreeValueRT(rt, bf->func_obj);
     JS_FreeValueRT(rt, bf->this_val);
     for(i = 0; i < bf->argc; i++) {
@@ -18086,6 +18088,8 @@ static void js_bound_function_mark(JSRuntime *rt, JSValueConst val,
     JSBoundFunction *bf = p->u.bound_function;
     int i;
 
+    if (!bf)
+        return;
     JS_MarkValue(rt, bf->func_obj, mark_func);
     JS_MarkValue(rt, bf->this_val, mark_func);
     for(i = 0; i < bf->argc; i++)
@@ -28720,6 +28724,8 @@ static JSValue build_for_in_iterator(JSContext *ctx, JSValue obj)
     tag = JS_VALUE_GET_TAG(obj);
     if (tag != JS_TAG_OBJECT && tag != JS_TAG_NULL && tag != JS_TAG_UNDEFINED) {
         obj = JS_ToObjectFree(ctx, obj);
+        if (JS_IsException(obj)) /* golpo local patch */
+            return JS_EXCEPTION;
     }
 
     it = js_malloc(ctx, sizeof(*it));
@@ -56722,7 +56728,8 @@ static JSValue js_array_includes(JSContext *ctx, JSValueConst this_val,
         if (js_get_fast_array(ctx, obj, &arrp, &count)) {
             js_count_work(ctx, count >> 4);
             for (; n < count; n++) {
-                if (js_poll_work(ctx, 0)) /* long strings */
+                if (unlikely(ctx->interrupt_counter <= 0) && /* long strings */
+                    __js_poll_interrupts(ctx))
                     goto exception;
                 if (js_strict_eq2(ctx, argv[0], arrp[n],
                                   JS_EQ_SAME_VALUE_ZERO)) {
@@ -56774,7 +56781,8 @@ static JSValue js_array_indexOf(JSContext *ctx, JSValueConst this_val,
         if (js_get_fast_array(ctx, obj, &arrp, &count)) {
             js_count_work(ctx, count >> 4);
             for (; n < count; n++) {
-                if (js_poll_work(ctx, 0)) /* long strings */
+                if (unlikely(ctx->interrupt_counter <= 0) && /* long strings */
+                    __js_poll_interrupts(ctx))
                     goto exception;
                 if (js_strict_eq2(ctx, argv[0], arrp[n], JS_EQ_STRICT)) {
                     goto done;
@@ -56828,7 +56836,8 @@ static JSValue js_array_lastIndexOf(JSContext *ctx, JSValueConst this_val,
         if (js_get_fast_array(ctx, obj, &arrp, &count) && count == len) {
             js_count_work(ctx, count >> 4);
             for (; n >= 0; n--) {
-                if (js_poll_work(ctx, 0)) /* long strings */
+                if (unlikely(ctx->interrupt_counter <= 0) && /* long strings */
+                    __js_poll_interrupts(ctx))
                     goto exception;
                 if (js_strict_eq2(ctx, argv[0], arrp[n],
                                   JS_EQ_STRICT)) {
@@ -60168,6 +60177,8 @@ static int string_cmp(JSContext *ctx, JSString *p1, JSString *p2,
                       int x1, int x2, int len)
 {
     int i = 0, start, end, c1, c2;
+    if (len > 0 && (c1 = string_get(p1, x1)) != (c2 = string_get(p2, x2)))
+        return c1 - c2;
     while (i < len) {
         start = i;
         end = min_int(len, start + 65536);
@@ -60193,13 +60204,15 @@ static int string_indexof_char(JSContext *ctx, JSString *p, int c, int from)
         start = i;
         end = min_int(len, start + 65536);
         if (p->is_wide_char) {
+            const uint16_t *s16 = str16(p);
             for (; i < end; i++) {
-                if (str16(p)[i] == c)
+                if (s16[i] == c)
                     return i;
             }
         } else {
+            const uint8_t *s8 = str8(p);
             for (; i < end; i++) {
-                if (str8(p)[i] == (uint8_t)c)
+                if (s8[i] == (uint8_t)c)
                     return i;
             }
         }

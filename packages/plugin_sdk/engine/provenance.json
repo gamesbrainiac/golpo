@@ -42,19 +42,19 @@
   "sources": {
     "packages/golpo_plugin_host/native/golpo_qjs.c": "1e3efe3e6344787c3f1091cc788a7776134fe5b3b413f9ff849c9d8453a241fb",
     "packages/golpo_plugin_host/native/golpo_qjs.h": "89cbed4b267e1ac16cba48ee621b1eb537f92542fca826822cd9cc5cb5dda186",
-    "packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c": "8c954fbff05227462f683ef0899f9b47ab05c5499bacd6ca2e33ff514b1abc16",
+    "packages/golpo_plugin_host/native/quickjs/quickjs-amalgam.c": "a05e929c9054c42208c0b55a46f1e7465256dc8dd3c5232010bde0da26fe47d9",
     "packages/golpo_plugin_host/native/quickjs/quickjs.h": "4253a92cc5513e42d4ba48f453fe76cf93c7611d227aac2b490bef0f686cde28",
     "packages/golpo_plugin_host/native/quickjs/VERSION": "bd2f7a9a10486908e48b5ad6153d0741345a510d9b709e052ea62fbebe311502",
     "tools/quickjs/patches/0001-uncatchable-stack-overflow.patch": "83ecad6de102fa494fc78729e23313816b0b1cfe4aaa0b3cda145abdfbc8da37",
     "tools/quickjs/patches/0002-oom-shape-gc-list.patch": "152a7d888f7d9d0f423ccf8309dbde338c596e39caf882197d6976f4754bec49",
-    "tools/quickjs/patches/0003-poll-in-long-builtins.patch": "03f29a80326145da2e36bcf30985d966a45caeb63939ccd7af5aa1c97e772ca6",
+    "tools/quickjs/patches/0003-poll-in-long-builtins.patch": "6b4882d51bf07bb8adb961c89761cae523036a518ce3602c64c00d0eff1cf768",
     "packages/plugin_sdk/engine/src/golpo_qjs_wasm.c": "2a2f41c4519cd29226271014d0f468d2a2306966faee72a9dbac7dbcc987f280",
     "packages/plugin_sdk/scripts/build-engine.sh": "9966491592e09e3a77d963c32a2c91f3ea439f81b69a6839e48a97d47e0476d8"
   },
   "wasm": {
     "file": "engine/golpo_qjs.wasm",
-    "bytes": 972052,
-    "sha256": "fb471ed60743f8781652e4ec8b63aa93d1176580be8e0a652a1dc71ea7f3b0cc"
+    "bytes": 972325,
+    "sha256": "b094a4889ca6d5917c2a2003adf26828a131ec55883729b56e7a24ed83fd30bd"
   },
   "reproducible": "Two builds from the same sources and image give byte-identical output (verified when this file was introduced): the compile runs in the pinned image with fixed paths, no debug info, no timestamps."
 }

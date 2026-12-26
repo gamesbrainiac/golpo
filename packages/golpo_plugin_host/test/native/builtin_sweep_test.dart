@@ -11,7 +11,8 @@
 ///
 /// Times are the sandbox's own CPU time. On the machine the patch was written
 /// on the worst overshoot is about 35 ms (the last pass of the compiler over
-/// a million statements), nearly all cases stay below 10 ms.
+/// a million statements), nearly all cases stay below 10 ms. The whole file
+/// takes about 100 seconds, hence the long timeout.
 @Timeout(Duration(minutes: 10))
 library;
 
