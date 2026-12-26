@@ -2,6 +2,8 @@
 // add-search-and-downloads): the real bridge over the scripted Downloads
 // controller and clock of downloads_harness.dart and a fake of the native
 // channel that records every call.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
 import 'package:golpo/platform/downloads/live_activity_channel.dart';
@@ -71,6 +73,23 @@ class FakeLiveActivityPlatform implements LiveActivityPlatform {
     ends.add(last);
     showing = false;
   }
+
+  /// Buttons pressed while Dart did not listen yet.
+  final pendingCommands = <LiveActivityCommand>[];
+  final _commands = StreamController<LiveActivityCommand>.broadcast();
+
+  /// A press while the app listens.
+  void press(LiveActivityCommand command) => _commands.add(command);
+
+  @override
+  Stream<LiveActivityCommand> get commands => _commands.stream;
+
+  @override
+  Future<List<LiveActivityCommand>> takePendingCommands() async {
+    final taken = List.of(pendingCommands);
+    pendingCommands.clear();
+    return taken;
+  }
 }
 
 /// One Live Activity scenario.
@@ -86,6 +105,12 @@ class LiveActivityWorld {
 
   LiveActivityBridge? _bridge;
 
+  /// What the buttons call (a test sets them before [start]).
+  final cancelAsked = <String>[];
+  bool cancelConfirmed = false;
+  final played = <String>[];
+  var downloadsOpened = 0;
+
   LiveActivityBridge get bridge =>
       _bridge ?? (throw StateError('The bridge was not started'));
 
@@ -97,6 +122,12 @@ class LiveActivityWorld {
       platform: platform,
       clock: s.clock,
       progressOn: () async => progressOn,
+      confirmCancel: (title) async {
+        cancelAsked.add(title);
+        return cancelConfirmed;
+      },
+      play: (bookId) async => played.add(bookId),
+      openDownloads: () async => downloadsOpened++,
       foreground: foreground,
     );
     addTearDown(b.dispose);

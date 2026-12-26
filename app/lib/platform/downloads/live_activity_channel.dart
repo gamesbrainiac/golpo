@@ -14,11 +14,21 @@
 /// - `end({state})`: ends it; with `state` (phase `finished`) the lock screen
 ///   shows that last title for a few seconds first. Answers null.
 ///
+/// - `takeCommands()` -> the buttons pressed while no Dart listened (a list of
+///   `{command, entryId}`, oldest first), and from then on the native side
+///   calls `command` on this channel with the same map for every press
+///   (task 3.31, iOS 17 and later): `pause`, `resume`, `confirmCancel`,
+///   `play` (each for the entry the button was drawn for) and
+///   `openDownloads` (a tap on the activity). [LiveActivityBridge.handle]
+///   checks each against the queue and runs it through the same
+///   [DownloadsController] as the Downloads tab and the Android
+///   notification's buttons; Cancel only asks "Cancel <title>?" in the app.
+///
 /// `state` is a map of `title`, `phase` (`downloading`, `paused` or
-/// `finished`), `bytesDone`, `totalBytes`, `secondsLeft` (or null) and
-/// `queued`: a title, counts and sizes, nothing else. No address, provider
-/// key, token or path crosses the channel, and the native side filters the
-/// title again.
+/// `finished`), `bytesDone`, `totalBytes`, `secondsLeft` (or null), `queued`
+/// and `entryId` (what the buttons act on, never drawn): a title, counts and
+/// sizes, nothing else. No address, provider key, token or path crosses the
+/// channel, and the native side filters the title again.
 ///
 /// [LiveActivityBridge] follows the queue and decides everything: no
 /// activity unless there is one to show, one for the whole queue, 1% steps
@@ -62,6 +72,70 @@ enum LiveActivityAvailability {
   }
 }
 
+/// An entry id the activity's buttons may carry (the rule of the Android
+/// notification's buttons, `DownloadLimits.maxEntryIdLength`).
+bool isLiveActivityEntryId(String id) => _entryId.hasMatch(id);
+
+final _entryId = RegExp(
+  '^[A-Za-z0-9_-]{1,${DownloadLimits.maxEntryIdLength}}\$',
+);
+
+/// What a button of the activity (or a tap on it) asks for.
+enum LiveActivityCommandKind {
+  pause,
+  resume,
+
+  /// Opens the app's "Cancel <title>?" question; cancels nothing by itself.
+  confirmCancel,
+  play,
+
+  /// A tap on the activity: the Downloads tab.
+  openDownloads;
+
+  /// Whether the command names an entry.
+  bool get needsEntry => this != openDownloads;
+}
+
+/// One press, read from the channel.
+@immutable
+final class LiveActivityCommand {
+  const LiveActivityCommand(this.kind, [this.entryId]);
+
+  final LiveActivityCommandKind kind;
+
+  /// A well-formed id of the entry the button was drawn for; null only for
+  /// [LiveActivityCommandKind.openDownloads].
+  final String? entryId;
+
+  /// Reads a channel map; null when it is not one, the command is unknown,
+  /// or an entry is missing or malformed.
+  static LiveActivityCommand? fromChannel(Object? raw) {
+    if (raw is! Map) return null;
+    final name = raw['command'];
+    LiveActivityCommandKind? kind;
+    for (final k in LiveActivityCommandKind.values) {
+      if (k.name == name) kind = k;
+    }
+    if (kind == null) return null;
+    if (!kind.needsEntry) return LiveActivityCommand(kind);
+    final id = raw['entryId'];
+    if (id is! String || !isLiveActivityEntryId(id)) return null;
+    return LiveActivityCommand(kind, id);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiveActivityCommand &&
+      other.kind == kind &&
+      other.entryId == entryId;
+
+  @override
+  int get hashCode => Object.hash(kind, entryId);
+
+  @override
+  String toString() => 'LiveActivityCommand(${kind.name})';
+}
+
 /// What the activity shows.
 enum LiveActivityPhase { downloading, paused, finished }
 
@@ -91,6 +165,7 @@ final class LiveActivityState {
     this.totalBytes = 0,
     this.secondsLeft,
     this.queued = 0,
+    this.entryId,
   });
 
   final String title;
@@ -103,6 +178,10 @@ final class LiveActivityState {
 
   /// Titles waiting behind this one.
   final int queued;
+
+  /// The queue entry of [title]: the buttons of the activity act on exactly
+  /// this one. Never drawn.
+  final String? entryId;
 
   /// Percent done, rounded down, or null when the size is not known.
   int? get percent {
@@ -119,6 +198,9 @@ final class LiveActivityState {
     'totalBytes': totalBytes,
     'secondsLeft': secondsLeft,
     'queued': queued,
+    'entryId': entryId != null && isLiveActivityEntryId(entryId!)
+        ? entryId
+        : null,
   };
 
   @override
@@ -137,15 +219,42 @@ abstract interface class LiveActivityPlatform {
 
   /// Ends the activity, after showing [last] for a few seconds when given.
   Future<void> end([LiveActivityState? last]);
+
+  /// The buttons pressed while the app listens.
+  Stream<LiveActivityCommand> get commands;
+
+  /// The buttons pressed while no Dart listened, oldest first, once; the
+  /// native side forwards every later press to [commands].
+  Future<List<LiveActivityCommand>> takePendingCommands();
 }
 
 /// [LiveActivityPlatform] over the `golpo/live_activity` channel. Every
 /// failure is logged without content and answered as "nothing happened".
 final class ChannelLiveActivityPlatform implements LiveActivityPlatform {
   ChannelLiveActivityPlatform({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel(liveActivityChannelName);
+    : _channel = channel ?? const MethodChannel(liveActivityChannelName) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method != 'command') return null;
+      final command = LiveActivityCommand.fromChannel(call.arguments);
+      if (command != null) _commands.add(command);
+      return null;
+    });
+  }
 
   final MethodChannel _channel;
+  final _commands = StreamController<LiveActivityCommand>.broadcast();
+
+  @override
+  Stream<LiveActivityCommand> get commands => _commands.stream;
+
+  @override
+  Future<List<LiveActivityCommand>> takePendingCommands() async {
+    final raw = await _call('takeCommands');
+    return [
+      if (raw is List)
+        for (final item in raw) ?LiveActivityCommand.fromChannel(item),
+    ];
+  }
 
   Future<Object?> _call(String method, [Object? args]) async {
     try {
@@ -228,6 +337,7 @@ LiveActivityState? buildLiveActivityState(
       totalBytes: current.sizeUnknown ? 0 : current.totalBytes,
       secondsLeft: isActive ? timeLeft?.call(current)?.inSeconds : null,
       queued: queued,
+      entryId: current.id,
     ),
   );
 }
@@ -241,6 +351,9 @@ final class LiveActivityBridge implements DownloadProgressSurface {
     required this.platform,
     required this.clock,
     required this.progressOn,
+    this.confirmCancel,
+    this.play,
+    this.openDownloads,
     this._foreground = true,
   });
 
@@ -249,8 +362,20 @@ final class LiveActivityBridge implements DownloadProgressSurface {
   final Clock clock;
   final Future<bool> Function() progressOn;
 
+  /// Shows the Downloads tab and asks "Cancel <title>?" (true: confirmed).
+  /// Without it Cancel does nothing.
+  final Future<bool> Function(String title)? confirmCancel;
+
+  /// Plays the library book [bookId] and shows the player.
+  final Future<void> Function(String bookId)? play;
+
+  /// Shows the Downloads tab.
+  final Future<void> Function()? openDownloads;
+
   final _tracker = DownloadRateTracker();
   StreamSubscription<List<DownloadItem>>? _subscription;
+  StreamSubscription<LiveActivityCommand>? _commandSubscription;
+  final _firstItems = Completer<void>();
   List<DownloadItem>? _items;
   bool _disposed = false;
   bool _foreground;
@@ -269,9 +394,17 @@ final class LiveActivityBridge implements DownloadProgressSurface {
 
   @override
   void start() {
+    _commandSubscription = platform.commands.listen(
+      (c) => unawaited(handle(c)),
+      onError: (Object e) {
+        debugPrint('Golpo: live activity: commands: ${e.runtimeType}');
+      },
+    );
+    unawaited(_runPending());
     _subscription = controller.items.listen(
       (items) {
         _items = items;
+        if (!_firstItems.isCompleted) _firstItems.complete();
         for (final i in items) {
           _tracker.observe(i);
         }
@@ -282,6 +415,68 @@ final class LiveActivityBridge implements DownloadProgressSurface {
         debugPrint('Golpo: live activity: queue: ${e.runtimeType}');
       },
     );
+  }
+
+  Future<void> _runPending() async {
+    final List<LiveActivityCommand> pending;
+    try {
+      pending = await platform.takePendingCommands();
+    } on Object catch (e) {
+      debugPrint('Golpo: live activity: commands: ${e.runtimeType}');
+      return;
+    }
+    if (pending.isEmpty) return;
+    await _firstItems.future;
+    for (final command in pending) {
+      await handle(command);
+    }
+  }
+
+  /// Runs one press. It acts on the entry the button was drawn for and on no
+  /// other, and only when that entry is in a state the button belongs to
+  /// (a Pause for an entry that has since finished does nothing). Pause and
+  /// Resume go through the same [DownloadsController] as the Downloads tab and
+  /// the Android notification's buttons; Cancel asks first and cancels only
+  /// when the user confirms in the app. A failure is logged by its type only.
+  Future<void> handle(LiveActivityCommand command) async {
+    if (_disposed) return;
+    try {
+      if (command.kind == LiveActivityCommandKind.openDownloads) {
+        await openDownloads?.call();
+        return;
+      }
+      final id = command.entryId;
+      if (id == null || !isLiveActivityEntryId(id)) return;
+      await _firstItems.future;
+      final item = _items?.where((i) => i.id == id).firstOrNull;
+      if (item == null || item.isText || item.pending != null) return;
+      final state = item.entry.state;
+      switch (command.kind) {
+        case LiveActivityCommandKind.pause:
+          if (state == DownloadEntryState.active ||
+              state == DownloadEntryState.queued ||
+              state == DownloadEntryState.waiting) {
+            await controller.pause(id);
+          }
+        case LiveActivityCommandKind.resume:
+          if (state == DownloadEntryState.paused) await controller.resume(id);
+        case LiveActivityCommandKind.confirmCancel:
+          if (state == DownloadEntryState.finished) return;
+          final ask = confirmCancel;
+          if (ask != null && await ask(item.entry.title)) {
+            await controller.cancel(id);
+          }
+        case LiveActivityCommandKind.play:
+          if (state == DownloadEntryState.finished &&
+              item.entry.bookId.isNotEmpty) {
+            await play?.call(item.entry.bookId);
+          }
+        case LiveActivityCommandKind.openDownloads:
+          break;
+      }
+    } on Object catch (e) {
+      debugPrint('Golpo: live activity: command: ${e.runtimeType}');
+    }
   }
 
   /// The switch or the system setting may have changed: look again.
@@ -452,6 +647,7 @@ final class LiveActivityBridge implements DownloadProgressSurface {
           phase: LiveActivityPhase.finished,
           bytesDone: finished.last.totalBytes,
           totalBytes: finished.last.totalBytes,
+          entryId: finished.last.id,
         );
       }
     }
@@ -473,5 +669,7 @@ final class LiveActivityBridge implements DownloadProgressSurface {
     _disposed = true;
     await _subscription?.cancel();
     _subscription = null;
+    await _commandSubscription?.cancel();
+    _commandSubscription = null;
   }
 }

@@ -269,6 +269,7 @@ void main() {
             totalBytes: 10,
             secondsLeft: 60,
             queued: 1,
+            entryId: 'e1',
           );
           final map = state.toChannel();
           expect(map.keys.toSet(), {
@@ -278,6 +279,8 @@ void main() {
             'totalBytes',
             'secondsLeft',
             'queued',
+            // The opaque queue id the buttons act on (task 3.31), never drawn.
+            'entryId',
           }, reason: 'a new field must be checked here and in Swift');
           _expectClean(map['title']! as String, 'live activity ${raw.length}');
         }

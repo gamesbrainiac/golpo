@@ -14,7 +14,14 @@ import Foundation
 /// - `end({state})`: ends the activity, after showing `state` for a few
 ///   seconds when it is given. Answers null.
 ///
-/// `state` is `{title, phase, bytesDone, totalBytes, secondsLeft, queued}`;
+/// - `takeCommands()`: Dart listens for the activity's buttons from now on
+///   (task 3.31). Answers the commands kept until now (a list of
+///   `{command, entryId}`, oldest first); every later one arrives as a call
+///   `command` to Dart, with the same map. Commands are `pause`, `resume`,
+///   `confirmCancel`, `play` (each with the `entryId` the button was drawn
+///   for) and `openDownloads`; Dart checks them against its queue again.
+///
+/// `state` is `{title, phase, bytesDone, totalBytes, secondsLeft, queued, entryId}`;
 /// [LiveActivityCall] reads nothing else, and the title is filtered again.
 /// A message that cannot be read is answered with the error `invalid` and a
 /// fixed text, never the value. When to call what is decided in Dart
@@ -23,12 +30,15 @@ import Foundation
 enum LiveActivityChannel {
   static let name = "golpo/live_activity"
 
+  private static var channel: FlutterMethodChannel?
+
   static func register(messenger: FlutterBinaryMessenger) {
-    FlutterMethodChannel(name: name, binaryMessenger: messenger)
-      .setMethodCallHandler { call, result in
-        // Method channel handlers run on the main thread.
-        MainActor.assumeIsolated { handle(call, result) }
-      }
+    let channel = FlutterMethodChannel(name: name, binaryMessenger: messenger)
+    Self.channel = channel
+    channel.setMethodCallHandler { call, result in
+      // Method channel handlers run on the main thread.
+      MainActor.assumeIsolated { handle(call, result) }
+    }
   }
 
   @MainActor
@@ -36,7 +46,7 @@ enum LiveActivityChannel {
     let controller = DownloadActivityController.shared
     guard let message = LiveActivityCall.parse(method: call.method, arguments: call.arguments)
     else {
-      let known = ["availability", "start", "update", "end"].contains(call.method)
+      let known = ["availability", "start", "update", "end", "takeCommands"].contains(call.method)
       result(
         known
           ? FlutterError(code: "invalid", message: "state unreadable", details: nil)
@@ -50,6 +60,11 @@ enum LiveActivityChannel {
       result(controller.start(state))
     case .update(let state):
       result(controller.update(state).wire)
+    case .takeCommands:
+      let kept = DownloadActivityCommandHub.shared.attach { command in
+        DispatchQueue.main.async { channel?.invokeMethod("command", arguments: command.wire) }
+      }
+      result(kept.map { $0.wire })
     case .end(let last):
       controller.end(last)
       result(nil)
