@@ -19164,8 +19164,9 @@ Log:
 status: backlog
 group: allow-any-host
 priority: high
-updated: 2026-12-26T23:45:25Z
+updated: 2026-12-26T23:46:26Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
+- 2026-12-26T23:46:26Z lead: Owner 2026-12-27: only for the download links. Manifest declares *, code uses unlisted hosts only for links just handed out by TorBox or Premiumize; everything else on the short list. Starts after NET-101 is merged.
 
