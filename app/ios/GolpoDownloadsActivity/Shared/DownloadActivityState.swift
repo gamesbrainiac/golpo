@@ -87,8 +87,13 @@ struct DownloadActivityState: Codable, Hashable {
     }
     var out = replace(text, control, " ")
     out = replace(out, bidi, "")
-    out = replace(out, linkLike, "")
-    out = replace(out, addressLike, " ")
+    // Word by word, each cut to 201 characters: the patterns back-track, and a very long "word"
+    // must not stall the activity.
+    out = out.split(whereSeparator: { $0 == " " }).map { String($0.prefix(201)) }
+      .filter {
+        $0.range(of: linkLike, options: .regularExpression) == nil
+          && $0.range(of: addressLike, options: .regularExpression) == nil
+      }.joined(separator: " ")
     out = replace(out, "\\s+", " ").trimmingCharacters(in: .whitespaces)
     if out.isEmpty { return fallbackTitle }
     let scalars = out.unicodeScalars

@@ -327,6 +327,7 @@ class QueueNotificationTest {
             "C:\\Users\\SENTINEL",
             "Dracula token=SENTINEL",
             "a".repeat(5000),
+            "ab.".repeat(2000),
         )
         for (title in hostile) {
             for (paused in listOf(false, true)) {

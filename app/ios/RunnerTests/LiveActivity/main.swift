@@ -157,6 +157,10 @@ for (title, want) in [
 ] {
   expect(DownloadActivityState.safeTitle(title), want, "title \(title.debugDescription)")
 }
+// A very long "word" is cut before the address patterns look at it, never stalls them.
+for slow in [String(repeating: "a", count: 5000), String(repeating: "ab.", count: 2000)] {
+  expect(DownloadActivityState.safeTitle(slow).unicodeScalars.count <= 200, true, "long word is cut")
+}
 let long = DownloadActivityState.safeTitle(String(repeating: "é", count: 500))
 expect(long.unicodeScalars.count, DownloadActivityState.maxTitleLength, "a long title is cut")
 expect(long.hasSuffix("…"), true, "a cut title ends with an ellipsis")

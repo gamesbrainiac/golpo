@@ -71,10 +71,23 @@ abstract final class OutsideAppText {
     caseSensitive: false,
   );
 
+  /// The longest word looked at: a longer one is cut (the patterns above
+  /// back-track, and a 5000-letter "word" must not stall a notification).
+  static const _maxWordChars = 201;
+
   /// [text] as one plain line with every address-like word removed, not cut
   /// and not given a fallback. Idempotent.
-  static String _clean(String text) =>
-      DownloadsText.plain(DownloadsText.plain(text).replaceAll(_dropped, ' '));
+  static String _clean(String text) {
+    final words = <String>[];
+    for (final word in DownloadsText.plain(text).split(' ')) {
+      if (word.isEmpty) continue;
+      final capped = word.length <= _maxWordChars
+          ? word
+          : word.substring(0, _maxWordChars);
+      if (!_dropped.hasMatch(capped)) words.add(capped);
+    }
+    return DownloadsText.plain(words.join(' '));
+  }
 
   /// A book title for outside the app: plain, free of address-like words, at
   /// most [DownloadsPolicy.maxTextChars] long, [fallbackTitle] when nothing

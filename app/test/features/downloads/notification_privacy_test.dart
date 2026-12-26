@@ -64,6 +64,9 @@ final _hostileTitles = <String>[
       'and on and on and on and on and on and on and on and on and on and on '
       'and on and on and on and on and on and on and on and on and on.',
   'a${'\u0301' * 4000}',
+  'a' * 5000,
+  'ab.' * 2000,
+  '${'a-' * 3000}com',
 ];
 
 /// Titles that only look odd and must stay.

@@ -175,14 +175,15 @@ object QueueNotificationContent {
                 ongoing = true,
             )
         }
-        val title = NotificationText.safe(summary.title, DEFAULT_TITLE)
+        val cleanTitle = NotificationText.safe(summary.title, "")
+        val title = cleanTitle.ifEmpty { DEFAULT_TITLE }
         val text = NotificationText.safe(
             listOf(summary.text, if (summary.limited) LIMITED_TEXT else "").filter { it.isNotBlank() }.joinToString(" · "),
             "",
         )
         // A button's text is what a screen reader says for it, so it names the
         // title it acts on ("Pause Dracula"); with no title it is the bare verb.
-        val named = if (summary.title.isBlank()) "" else " " + NotificationText.buttonTitle(title)
+        val named = if (cleanTitle.isEmpty()) "" else " " + NotificationText.buttonTitle(cleanTitle)
         val cancel = NotificationAction(QueueCommand.CONFIRM_CANCEL, "Cancel$named", opensApp = true)
         if (summary.paused) {
             return NotificationContent(
@@ -214,6 +215,7 @@ object QueueNotificationContent {
 /** Notification text: titles and counts only. */
 object NotificationText {
     const val MAX_LENGTH = NativeTransferLimits.TITLE_MAX_LENGTH
+    private const val MAX_WORD = 201
 
     // A word that is, or holds, a link: a scheme, `www.`, a query, or a
     // `name=value` pair (a token in any form).
@@ -238,7 +240,11 @@ object NotificationText {
     /** [text] with every link-like word removed, cut to [MAX_LENGTH]; [fallback] when nothing is left. */
     fun safe(text: String?, fallback: String, max: Int = MAX_LENGTH): String {
         if (text == null) return fallback
-        val out = text.replace(control, " ").replace(bidi, "").replace(linkLike, "").replace(addressLike, " ").replace(spaces, " ").trim()
+        // Word by word, each cut to MAX_WORD: the patterns back-track, and a 5000-letter "word" must not stall the notification.
+        val words = text.replace(control, " ").replace(bidi, "").split(' ').filter { it.isNotEmpty() }
+            .map { it.take(MAX_WORD) }
+            .filterNot { linkLike.containsMatchIn(it) || addressLike.containsMatchIn(it) }
+        val out = words.joinToString(" ").replace(spaces, " ").trim()
         if (out.isEmpty()) return fallback
         return if (out.length <= max) out else out.take(max - 1).trimEnd() + "…"
     }
