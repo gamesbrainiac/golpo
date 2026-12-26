@@ -18913,11 +18913,14 @@ Log:
 - 2026-12-26T19:57:48Z opn-418: heartbeat
 
 ### OPN-121 Make the development-trust guard read packages in memory, so names that differ only in case are both scanned (task 1.21)
-status: backlog
+status: doing
+agent: opn-121
+lease: 2026-12-26T20:46:18Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T19:52:06Z
+updated: 2026-12-26T20:01:18Z
 
 Log:
 - 2026-12-26T19:52:06Z lead: added by lead
+- 2026-12-26T20:01:18Z opn-121: claimed
 

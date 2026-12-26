@@ -47,9 +47,6 @@ final class HandoffWorld {
   String pluginId = 'mock.store';
   int files = 2;
 
-  /// Positions saved under a book id while downloading (they live outside
-  /// the library database until hand-off).
-
   AudiobookHandoffHandler _handler() => AudiobookHandoffHandler(
     addCompletedDownload: service.add,
     delay: (_) async {},
@@ -211,4 +208,3 @@ Future<void> expectBookIdFromEnqueue(ScenarioContext ctx) async {
   final w = _of(ctx);
   expect(w.service.books.keys.single, (await w.entry()).bookId);
 }
-
