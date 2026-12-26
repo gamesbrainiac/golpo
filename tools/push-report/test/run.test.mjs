@@ -163,7 +163,7 @@ describe('tests removed or skipped', () => {
     const r = f.report();
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /Look at: 1 removed or skipped test\./);
-    assert.match(r.out, /app\/test\/main_test\.dart:3: added skip marker skip:: stops/);
+    assert.match(r.out, /app\/test\/main_test\.dart:3: added skip marker skip[:]: stops/);
   });
 
   it('a deleted test file is listed by name', () => {
