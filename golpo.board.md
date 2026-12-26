@@ -18553,13 +18553,16 @@ Log:
 - 2026-12-26T13:22:36Z plg-124: done
 
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
-status: backlog
+status: doing
+agent: plg-125
+lease: 2026-12-26T15:23:27Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T13:15:38Z
+updated: 2026-12-26T14:38:27Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
+- 2026-12-26T14:38:27Z plg-125: claimed
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18586,4 +18589,22 @@ Log:
 - 2026-12-26T13:57:46Z srd-347: heartbeat
 - 2026-12-26T14:17:46Z srd-347: heartbeat
 - 2026-12-26T14:37:50Z srd-347: heartbeat
+
+### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
+status: backlog
+group: add-plugin-runtime
+priority: low
+updated: 2026-12-26T14:38:26Z
+
+Log:
+- 2026-12-26T14:38:26Z lead: added by lead
+
+### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
+status: backlog
+group: add-companion-texts
+priority: low
+updated: 2026-12-26T14:38:26Z
+
+Log:
+- 2026-12-26T14:38:26Z lead: added by lead
 

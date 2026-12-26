@@ -211,8 +211,6 @@ Fuzz tests exist for:
 | `packages/golpo_plugin_host/test/fuzz/shim_fuzz_test.dart` | generated JavaScript through the sandbox shim | add-plugin-runtime 2.15 (PLG-215) |
 | `packages/golpo_core/test/fuzz/text_formats_fuzz_test.dart` | EPUB, MOBI (and KF8) and TXT book files, through the ingest worker | add-companion-texts 2.21 (TXT-221) |
 
-(The last row does not exist yet; the owner of that task adds the test as described below and ticks the row.)
-
 ### Running one
 
 From the package folder, with the tag:

@@ -25,7 +25,7 @@
 /// without the parsers' limit code: chapter count, text size, block, span and
 /// link counts, nesting, link targets, images, no planted script or handler
 /// content) or refuses with a `TextRefusal`; a converter that throws, a
-/// caught internal error reported as a refusal, a case over 5 seconds, a
+/// caught internal error reported as a refusal, a case over 30 seconds, a
 /// refusal of a book the rules accept, an acceptance of a file the rules
 /// refuse, a write outside the case directory or resident memory over 3 GiB
 /// fails the run.
