@@ -17813,15 +17813,17 @@ Log:
 ### FND-720 make trace and make bdd fail on a scenario without a layer tag
 status: doing
 agent: fnd-720
-lease: 2026-12-26T01:40:57Z
+lease: 2026-12-26T02:55:36Z
 group: bootstrap-foundation
-updated: 2026-12-26T00:55:57Z
+updated: 2026-12-26T02:10:36Z
 
 Log:
 - 2026-12-26T00:42:33Z lead: added by lead
 - 2026-12-26T00:55:08Z fnd-720: claimed
 - 2026-12-26T00:55:18Z fnd-720: heartbeat
 - 2026-12-26T00:55:57Z fnd-720: heartbeat
+- 2026-12-26T02:06:06Z fnd-720: heartbeat
+- 2026-12-26T02:10:36Z fnd-720: heartbeat
 
 ### DBR-706 Progress of a preparing download never runs backwards
 status: backlog
