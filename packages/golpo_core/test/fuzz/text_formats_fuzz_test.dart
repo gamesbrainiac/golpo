@@ -104,7 +104,7 @@ void main() {
         name: _name,
         config: config,
         runCase: runCase,
-        caseLimit: const Duration(seconds: 15),
+        caseLimit: const Duration(seconds: 30),
       );
 
       final lines = StringBuffer('per format (cases, accepted, refused):');

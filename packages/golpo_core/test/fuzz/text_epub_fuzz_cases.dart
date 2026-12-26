@@ -1227,10 +1227,13 @@ Mut _manyImages(Rng r, EpubBook b, FuzzCase c) {
   final items = StringBuffer();
   final body = StringBuffer();
   final png = _png(r, w: 2, h: 2);
+  final tag = b.entries.any((e) => e.path == 'OEBPS/img/m0.png') ? 'n' : 'm';
   for (var i = 0; i < n; i++) {
-    b.entries.add(EEntry('OEBPS/img/m$i.png', png, method: 0));
-    items.write('<item id="m$i" href="img/m$i.png" media-type="image/png"/>');
-    body.write('<img src="img/m$i.png" alt="m$i"/>');
+    b.entries.add(EEntry('OEBPS/img/$tag$i.png', png, method: 0));
+    items.write(
+      '<item id="$tag$i" href="img/$tag$i.png" media-type="image/png"/>',
+    );
+    body.write('<img src="img/$tag$i.png" alt="$tag$i"/>');
   }
   b.opf.text = b.opf.text.replaceFirst('</manifest>', '$items</manifest>');
   final e = _chapterOf(r, b);

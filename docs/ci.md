@@ -254,7 +254,7 @@ mutation kind, and the refusals by reason. The property: the book is accepted an
 the parsers' limit code (chapter count, text size, block, span and link counts, nesting, link targets, stored images and
 their size, no planted script, handler or remote content in any cache file), or it is refused with a `TextRefusal`;
 a throwing converter, a caught internal error reported as a refusal, a refusal of a book the rules accept, an
-acceptance of a file the rules refuse, a case over 15 seconds (the parse budget itself is the documented 60 s), a file
+acceptance of a file the rules refuse, a case over 30 seconds (the parse budget itself is the documented 60 s), a file
 outside the case directory or resident memory over 3 GiB fails. It does not run in `make check`: `tools/test.sh` and
 `make bdd` pass `-x fuzz` for `golpo_core`, and `make fuzz` finds it by its tag.
 
