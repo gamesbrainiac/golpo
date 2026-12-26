@@ -58,9 +58,10 @@ A background `URLSession` resolves names inside the system's transfer daemon, so
 
 ## Info.plist and project
 
-- `Info.plist`: **no change.** A background `URLSession` needs no background mode (`UIBackgroundModes` stays `audio`), no ATS exception and no entitlement or capability; nothing needs a provisioning profile.
+- `Info.plist`: **no change for the engine.** A background `URLSession` needs no background mode (`UIBackgroundModes` stays `audio`), no ATS exception and no entitlement or capability; nothing needs a provisioning profile.
 - `Runner.xcodeproj`: a `Downloads` group under `Runner` with the ten Swift files, each in the Runner target's Sources phase (checked by `ios_engine_test.dart`).
 - `AppDelegate.swift`: reconnects to the session at every launch and forwards `handleEventsForBackgroundURLSession`; registers the channel.
+- `Info.plist` has `NSSupportsLiveActivities` for the download Live Activity (task 3.28), which is separate from this engine: the extension is `app/ios/GolpoDownloadsActivity`, the app side is `DownloadActivityController.swift`. No entitlement, no push.
 - No Swift package, no CocoaPods, no new Dart dependency (Foundation, CryptoKit, UIKit and the C library only).
 
 ## Log

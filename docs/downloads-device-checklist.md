@@ -7,7 +7,7 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
 ## Which platform
 
 - **Part A (checks 1 to 20) is Android only.** It checks the Android background engine (WorkManager and a `dataSync` foreground service) and its queue-summary notification.
-- **Part B (checks 21 to 23) is iOS.** The iOS background transfer engine (SRD-317) has its own device checklist in `docs/ios-transfer-engine.md` (12 steps); check 21 points to it. The Live Activity and Dynamic Island checks (22 and 23) are written from the owner-run scenarios but **cannot run yet**: the widget extension (tasks 3.28, 3.31 and 3.32) is not built.
+- **Part B (checks 21 to 24) is iOS.** The iOS background transfer engine (SRD-317) has its own device checklist in `docs/ios-transfer-engine.md` (12 steps); check 21 points to it. The Live Activity and Dynamic Island checks 22 and 23 are written from the owner-run scenarios but **cannot run yet**: the widget extension is built (task 3.28), but no download drives it until task 3.32 and its buttons come with task 3.31. Check 24 shows the extension with a made-up download and can run now.
 - Part C is the closing "restore the device" list.
 
 ## Before you start
@@ -231,7 +231,7 @@ adb shell device_config delete activity_manager data_sync_fgs_timeout_duration
     - Steps and expect: the 12-step "Device checklist (owner, iPhone, debug build with the flag)" at the end of `docs/ios-transfer-engine.md` (install, self-test, download with the app in front, locked phone, force-quit, resume data, Wi-Fi only with "Download now on cellular", reboot, app update, cancel, no secrets in the log). Do those twelve steps as written; this page does not repeat them. The scenario's own rule: with the app left during a download the transfer continues (the system moves the bytes with the app suspended).
     - Result: ______________________
 
-The next two checks need the Live Activity widget extension (tasks 3.28, 3.31 and 3.32), which is **not built yet**. Do not run them now; they are here so each owner-run scenario has its place, and so the tooling test stays honest.
+The next two checks need the Live Activity driven by real downloads (task 3.32) and its buttons (task 3.31), which are **not built yet**. Do not run them now; they are here so each owner-run scenario has its place, and so the tooling test stays honest.
 
 22. **Lock screen Live Activity.**
     - Scenario: `Lock screen and island`
@@ -258,6 +258,19 @@ The next two checks need the Live Activity widget extension (tasks 3.28, 3.31 an
       Result: ______________________
     - Scenario: `Device without a Dynamic Island`. An iPhone without one (iPhone 13 or SE); run a download. Expect: only the lock screen presentation is used.
       Result: ______________________
+
+24. **The Live Activity extension on a real iPhone (sample, task 3.28).** Can run now. It draws a made-up download ("Beacon Second Reader", 64%, 2 queued), so no download is needed. The looks were checked in the simulator; only an iPhone proves that a signed app starts the extension, the always-on and StandBy looks, the light of a real screen and how VoiceOver reads it.
+    - Device and OS: any iPhone with iOS 16.1 or later; with a Dynamic Island for the island lines. If you have one, an iOS 16.1 iPhone as well: that version uses an older system call the simulator here cannot run.
+    - Set-up, once, with your Apple account: open `app/ios/Runner.xcworkspace` in Xcode, choose your team under Signing & Capabilities for the target `Runner` **and** for the target `GolpoDownloadsActivity`. Xcode registers the second id, `me.nafiulis.golpo.LiveActivity`, itself. No capability has to be added. Do not commit the team id Xcode writes into the project.
+    - Steps: install a debug build (`cd app && fvm flutter run -d <iPhone>`), then start it with the sample: `xcrun devicectl device process launch --device <udid> --terminate-existing me.nafiulis.golpo -- -GolpoLiveActivitySample downloading`. Go to the home screen, touch and hold the island, lock the phone. Repeat with `paused`, `needsAttention`, `finished` and `unknownSize`; `end` removes it.
+    - Expect:
+      - lock screen: the Golpo mark, the title, "Downloading", 64%, a bar, "135 MB of 210 MB · 12 min left" and "2 queued"; the text is readable with a light and a dark wallpaper, on the dimmed always-on screen and in StandBy;
+      - two minutes after the sample started, "12 min left" goes (the app no longer updates it);
+      - island: the mark on one side, a ring with "64%" on the other; touched and held, the same facts as the lock screen, no buttons;
+      - `paused` says "Paused" with a pause sign, `needsAttention` says "Needs attention" and "Open Golpo to continue", `finished` says "Ready to play", `unknownSize` shows no bar and no percent;
+      - VoiceOver on: the lock screen activity is read as one sentence, "Downloading, Beacon Second Reader, 64 percent, 135 megabytes of 210 megabytes, 12 minutes left, 2 queued";
+      - Settings > Golpo > Live Activities off, then the sample again: nothing is shown and the app opens as usual.
+    - Result: ______________________
 
 ## Part C. Restore the device
 

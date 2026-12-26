@@ -33,11 +33,13 @@ interface Stored {
   id: string;
   at: number;
   /**
-   * Task 7.7: the provider has fetched the files (a fetch figure of 99% or more, or a message about copying them) and is
-   * on its second step. Kept with the transfer id in the plugin's storage, so it survives a restart of the app and goes
-   * with the record when the transfer is forgotten. Absent until reached; never cleared.
+   * Tasks 7.7 and 7.8: when (ms) the provider last showed a sign that the fetch is under way or over: a fetch figure above
+   * 0, or a message about copying the files. From then on an answer without a fetch figure means the fetch is over
+   * ("Almost ready") for `FINALISING_LIMIT_MS`. Kept with the transfer id in the plugin's storage, so it survives a restart
+   * of the app and goes with the record. Absent until a sign was seen. A record of the first 0.2.6 builds holds
+   * `reached: true`: read as a sign seen now.
    */
-  reached?: true;
+  reached?: number;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -86,11 +88,19 @@ const storageKey = (provider: DebridProvider, identifier: string): string => `de
 async function readStored(provider: DebridProvider, identifier: string): Promise<Stored | undefined> {
   const value = await host.storage.get(storageKey(provider, identifier));
   if (!isRecord(value) || typeof value['id'] !== 'string' || value['id'] === '' || typeof value['at'] !== 'number') return undefined;
-  return { id: value['id'], at: value['at'], ...(value['reached'] === true ? { reached: true as const } : {}) };
+  const reached = value['reached'];
+  const seen = typeof reached === 'number' && Number.isFinite(reached) ? reached : reached === true ? Date.now() : undefined;
+  return { id: value['id'], at: value['at'], ...(seen === undefined ? {} : { reached: seen }) };
 }
 
-/** The share of the fetch from which the provider's answers without a figure are "almost ready" (task 7.7). */
-export const FETCH_REACHED = 0.99;
+/**
+ * How long after its last sign (a fetch figure above 0, or copying) a transfer may stay "almost ready" on answers
+ * without a figure: the design's own limit for one preparation, `downloadPrepareCap` of the app (30 minutes). Past it the
+ * plugin gives the transfer up like a stalled one (task 7.8), so a dead transfer is not hidden behind "Almost ready".
+ */
+export const FINALISING_LIMIT_MS = 30 * 60 * 1000;
+/** The sign is written to storage at most this often (a poll every 30 seconds would otherwise write every time). */
+const SIGN_WRITE_EVERY_MS = 60 * 1000;
 
 async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier: string): Promise<{ infoHash: string; base64: string }> {
   const url = `https://archive.org/download/${identifier}/${identifier}_archive.torrent`;
@@ -111,22 +121,23 @@ async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier
   return { infoHash, base64: res.body };
 }
 
-/** True when the provider's answer shows that the fetch is over: its figure reached 99%, or it is copying the files. */
-function fetchOver(status: Extract<TransferStatus, { state: 'running' }>): boolean {
+/** True when the answer is a sign that the fetch is under way or over: a figure above 0 while fetching, or copying. */
+function isSign(status: Extract<TransferStatus, { state: 'running' }>): boolean {
   if (status.stage === 'finalising') return true;
-  return status.stage === 'fetching' && status.progress !== undefined && status.progress >= FETCH_REACHED;
+  return status.stage === 'fetching' && status.progress !== undefined && status.progress > 0;
 }
 
 /**
  * The detail of a still-preparing answer (design D15): the route's own label, the stage, and the provider's fraction
- * only while the stage is `fetching` (task 7.6: no figure until it is about fetching the files). Once the fetch is
- * `reached` (task 7.7), an answer without a fetch figure says `finalising`, whatever the provider's state word is:
- * the row then reads "Almost ready" and never "Waiting for it to prepare the files". Nothing else leaves this function.
+ * only while the stage is `fetching` (task 7.6: no figure until it is about fetching the files). Once a sign was seen
+ * (`seen`, tasks 7.7 and 7.8), an answer without a fetch figure says `finalising`, whatever the provider's state word
+ * is, except the provider's own `queued`: the row then reads "Almost ready" and never "Waiting for it to prepare the
+ * files". A figure, even 0, is shown as it is. Nothing else leaves this function.
  */
-function preparingDetail(provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>, reached: boolean): PreparingDetail {
+function preparingDetail(provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>, seen: boolean): PreparingDetail {
   const { progress } = status;
   const shown = progress !== undefined && status.stage === 'fetching';
-  const stage = reached && !shown ? 'finalising' : status.stage;
+  const stage = seen && !shown && status.stage !== 'queued' ? 'finalising' : status.stage;
   return { provider: PROVIDER_LABEL[provider.id], ...(stage === undefined ? {} : { stage }), ...(shown ? { progress } : {}) };
 }
 
@@ -208,17 +219,31 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
       throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
     }
     if (status.state === 'running') {
-      // A transfer whose fetch is over has started: only one that never got going is a stall.
-      const reached = stored.reached === true || fetchOver(status);
-      if (reached && stored.reached !== true) {
-        stored = { ...stored, reached: true };
-        try {
-          await host.storage.set(storageKey(provider, identifier), stored as unknown as JsonValue);
-        } catch (error) {
-          // Not remembering only means the next answer without a figure may say "waiting" again; say so in the log.
-          host.log.warn('the fetch state of a provider transfer could not be kept', { provider: provider.id, error: String(error) });
+      // A transfer that showed a sign has started. Its "almost ready" lasts `FINALISING_LIMIT_MS` from the last sign.
+      let seenAt = stored.reached;
+      if (isSign(status)) {
+        if (seenAt === undefined || now - seenAt >= SIGN_WRITE_EVERY_MS) {
+          stored = { ...stored, reached: now };
+          try {
+            await host.storage.set(storageKey(provider, identifier), stored as unknown as JsonValue);
+          } catch (error) {
+            // Not remembering only means a later answer without a figure may say "waiting" again; say so in the log.
+            host.log.warn('the fetch state of a provider transfer could not be kept', { provider: provider.id, error: String(error) });
+          }
         }
+        seenAt = now;
       }
+      if (seenAt !== undefined && now - seenAt > FINALISING_LIMIT_MS) {
+        logFailure(provider.id, `${provider.label} did not finish this recording in time`, {
+          state: 'stalled',
+          providerState: cleanWord(status.providerState),
+          percent: wholePercent(status.percent),
+          waitedMinutes: Math.floor((now - seenAt) / 60000),
+        });
+        await host.storage.remove(storageKey(provider, identifier));
+        throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
+      }
+      const reached = seenAt !== undefined;
       if (!reached && (status.percent ?? 0) <= 0 && now - stored.at > STALL_MS) {
         logFailure(provider.id, `${provider.label} did not start this recording in time`, {
           state: 'stalled',
