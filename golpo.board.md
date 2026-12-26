@@ -18817,10 +18817,10 @@ Log:
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: doing
 agent: plg-126
-lease: 2026-12-26T20:42:45Z
+lease: 2026-12-26T20:44:58Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-26T19:57:45Z
+updated: 2026-12-26T19:59:58Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
@@ -18845,6 +18845,7 @@ Log:
 - 2026-12-26T19:43:49Z plg-126: heartbeat
 - 2026-12-26T19:51:54Z plg-126: heartbeat
 - 2026-12-26T19:57:45Z plg-126: heartbeat
+- 2026-12-26T19:59:58Z plg-126: heartbeat
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
 status: done
