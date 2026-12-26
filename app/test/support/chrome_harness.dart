@@ -107,6 +107,7 @@ final class ChromeRig {
     this.dark = true,
     this.size = const Size(360, 640),
     this.textScale = 1,
+    this.textScaler,
     this.overrides = const [],
     this.textShown,
     this.frame,
@@ -133,6 +134,9 @@ final class ChromeRig {
   final bool dark;
   final Size size;
   final double textScale;
+
+  /// A text scaler that replaces the linear [textScale] (Android's own, say).
+  final TextScaler? textScaler;
 
   /// The system text scale now; a test changes it while the reader is open.
   late final ValueNotifier<double> textScaleNotifier = ValueNotifier(textScale);
@@ -221,7 +225,7 @@ final class ChromeRig {
             child: child,
             builder: (context, scale, child) => MediaQuery(
               data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(scale)),
+                  .copyWith(textScaler: textScaler ?? TextScaler.linear(scale)),
               child: child!,
             ),
           ),

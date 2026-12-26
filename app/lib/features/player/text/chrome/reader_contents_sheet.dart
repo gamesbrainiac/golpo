@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -142,9 +143,12 @@ class _ReaderContentsSheetState extends State<ReaderContentsSheet> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final rowHeight = math.max(
+    // A title of two lines sets the height: see `fixedRowExtent`.
+    final rowHeight = fixedRowExtent(
+      context,
       readerContentsRowHeight,
-      MediaQuery.textScalerOf(context).scale(readerContentsRowHeight),
+      2 * lineHeightOf(context, theme.textTheme.bodyLarge) +
+          2 * GolpoSpacing.md,
     );
     final maxHeight = MediaQuery.sizeOf(context).height * 0.7;
     final count = widget.entries.length;

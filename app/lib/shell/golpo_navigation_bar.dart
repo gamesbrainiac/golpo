@@ -1,5 +1,6 @@
 import 'package:flutter/semantics.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/shell/shell_layout.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,6 +65,12 @@ class GolpoNavigationBar extends StatelessWidget {
   }
 }
 
+/// The most the bottom bar's labels scale with the system text size.
+const double _maxLabelScale = 1.3;
+
+/// The height of an item at a larger than default text size.
+const double _largeTextTargetHeight = 48;
+
 class _Item extends StatelessWidget {
   const _Item({
     required this.destination,
@@ -93,9 +100,14 @@ class _Item extends StatelessWidget {
       excludeSemantics: true,
       child: ConstrainedBox(
         key: navItemKey(destination.label),
-        constraints: const BoxConstraints(
+        constraints: BoxConstraints(
           minWidth: GolpoSizes.minTapTarget,
-          minHeight: GolpoSizes.minTapTarget,
+          // With the label held to 1.3 times the item is shorter than at
+          // 2.0 and Android's guideline asks 48 of a target.
+          minHeight:
+              ShellLayout.textGrowthOf(MediaQuery.textScalerOf(context)) > 1
+              ? _largeTextTargetHeight
+              : GolpoSizes.minTapTarget,
         ),
         child: InkResponse(
           onTap: onTap,
@@ -128,11 +140,22 @@ class _Item extends StatelessWidget {
                     color: color,
                   ),
                   const SizedBox(height: 4),
-                  // Shrinks a long label at large text scales, never clips it.
+                  // Like Material's own navigation bar, the label grows to 1.3
+                  // times and no further: four items 90 points wide cannot
+                  // hold "Downloads" at Android's 2.0 without it touching
+                  // "Settings". A screen reader still says the full label.
+                  // A long label still shrinks to fit, it is never clipped.
                   Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(destination.label, style: label, maxLines: 1),
+                    child: MediaQuery.withClampedTextScaling(
+                      maxScaleFactor: _maxLabelScale,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          destination.label,
+                          style: label,
+                          maxLines: 1,
+                        ),
+                      ),
                     ),
                   ),
                 ],

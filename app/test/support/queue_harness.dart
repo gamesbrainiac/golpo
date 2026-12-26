@@ -37,8 +37,11 @@ Future<List<LibraryBook>> queueBooks(
   WidgetTester tester,
   List<String> titles,
 ) async {
-  final books = [for (final t in titles) await seedQueueBook(t)];
+  // The scenario's book is loaded first: seeded after it, the extra rows sit
+  // below it, and in a short window at large text the row to tap would be
+  // pushed off the screen.
   await ensureBookLoaded(tester);
+  final books = [for (final t in titles) await seedQueueBook(t)];
   final engine = await queueEngine(tester);
   for (final b in books) {
     engine.queue.add(b.id);

@@ -13,8 +13,10 @@ library;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_list.dart';
+import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/player/mini_player.dart';
+import 'package:golpo/shell/destinations.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -68,6 +70,68 @@ bool _shownWhole(WidgetTester tester, String text) {
   final finder = find.text(text);
   if (finder.evaluate().isEmpty) return false;
   return !tester.renderObject<RenderParagraph>(finder.first).didExceedMaxLines;
+}
+
+/// What the navigation items show: every label is inside its own item, apart
+/// from the next one by at least 2 points and below its icon.
+List<String> _navigationProblems(WidgetTester tester) {
+  final bad = <String>[];
+  Rect? previous;
+  for (final d in primaryDestinations) {
+    final item = find.byKey(navItemKey(d.label));
+    if (item.evaluate().isEmpty) continue;
+    final box = tester.getRect(item);
+    final label = tester.getRect(
+      find.descendant(of: item, matching: find.text(d.label)),
+    );
+    final icon = tester.getRect(
+      find.descendant(of: item, matching: find.byType(Icon)),
+    );
+    if (label.left < box.left - 0.5 ||
+        label.right > box.right + 0.5 ||
+        label.top < box.top - 0.5 ||
+        label.bottom > box.bottom + 0.5) {
+      bad.add('${d.label} label $label leaves its item $box');
+    }
+    if (label.top < icon.bottom - 0.5 && label.left < icon.right) {
+      bad.add('${d.label} label $label overlaps its icon $icon');
+    }
+    if (previous != null && label.inflate(2).overlaps(previous)) {
+      bad.add(
+        '${d.label} label $label is less than 2 points from the one before',
+      );
+    }
+    previous = label;
+  }
+  return bad;
+}
+
+/// How many characters of [title] the row of the book shows (on up to the
+/// two lines it may take) before its ellipsis, read from what is drawn.
+int _titleCharacters(WidgetTester tester, String title) {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: find.byType(BookRow), matching: find.text(title)).first,
+  );
+  final span = paragraph.text as TextSpan;
+  final lines = paragraph.maxLines ?? 1;
+  bool fits(String text) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: span.style),
+      textDirection: TextDirection.ltr,
+      textScaler: paragraph.textScaler,
+      maxLines: lines,
+    )..layout(maxWidth: paragraph.size.width);
+    final exceeded = painter.didExceedMaxLines;
+    painter.dispose();
+    return !exceeded;
+  }
+
+  if (fits(title)) return title.length;
+  var kept = 0;
+  while (kept < title.length && fits('${title.substring(0, kept + 1)}…')) {
+    kept++;
+  }
+  return kept;
 }
 
 Future<void> _expectFits(
@@ -138,12 +202,44 @@ void main() {
           _case('the library list', (tester, errors) async {
             await _seed();
             await _open(tester, size, scale, brightness);
+            if (size.width < 400 && scale == 2.0) {
+              // A title keeps room for a dozen characters even where the row
+              // is only 360 points wide (task LIB-322).
+              expect(
+                _titleCharacters(tester, _longTitle),
+                greaterThanOrEqualTo(12),
+              );
+            }
             await _expectFits(
               tester,
               errors,
               'library list',
               // At the default size the columns are as designed; with large
               // text a title keeps room (task LIB-321).
+              wholeTitle: scale > 1 ? _longTitle : null,
+              size: size,
+            );
+          });
+
+          _case('the library list sorted by title (columns)', (
+            tester,
+            errors,
+          ) async {
+            await _seed();
+            await LibrarySortPreference(DriftSettingsStore(testLibrary.db))
+                .write(LibrarySort.title);
+            await _open(tester, size, scale, brightness);
+            expect(find.byType(GridView), findsOneWidget);
+            if (size.width < 400 && scale == 2.0) {
+              expect(
+                _titleCharacters(tester, _longTitle),
+                greaterThanOrEqualTo(12),
+              );
+            }
+            await _expectFits(
+              tester,
+              errors,
+              'library columns',
               wholeTitle: scale > 1 ? _longTitle : null,
               size: size,
             );
@@ -161,6 +257,14 @@ void main() {
               location: libraryFolderLocation(folder.id),
             );
             await _expectFits(tester, errors, 'folder');
+          });
+
+          _case('the navigation labels', (tester, errors) async {
+            await _seed();
+            await _open(tester, size, scale, brightness);
+            for (final bad in _navigationProblems(tester)) {
+              errors.add('navigation: $bad');
+            }
           });
 
           _case('selection mode', (tester, errors) async {

@@ -31,27 +31,36 @@ class AdaptiveColumnList extends StatelessWidget {
   /// that is more than [rowHeight] grown by the scale. Android scales large
   /// sizes (a 76 point row) much less than small ones (the text in it), so the
   /// row's height has to come from its text, not from scaling [rowHeight].
-  final double Function(BuildContext context)? contentHeight;
+  ///
+  /// It is given the width one column has, which a row's own layout may need
+  /// (a title that has no room moves the status under it).
+  final double Function(BuildContext context, double columnWidth)?
+  contentHeight;
 
   final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
-    var height = scaler.scale(rowHeight);
-    final content = contentHeight?.call(context);
-    if (content != null && content > height) height = content;
+    final scaled = scaler.scale(rowHeight);
     final growth = ShellLayout.textGrowthOf(scaler);
     return LayoutBuilder(
       builder: (context, constraints) {
+        final columns = ShellLayout.columnsFor(
+          constraints.maxWidth,
+          textGrowth: growth,
+        );
+        var height = scaled;
+        final content = contentHeight?.call(
+          context,
+          (constraints.maxWidth - GolpoSpacing.xxl * (columns - 1)) / columns,
+        );
+        if (content != null && content > height) height = content;
         return GridView.builder(
           controller: controller,
           itemCount: itemCount,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: ShellLayout.columnsFor(
-              constraints.maxWidth,
-              textGrowth: growth,
-            ),
+            crossAxisCount: columns,
             mainAxisExtent: height < rowHeight ? rowHeight : height,
             crossAxisSpacing: GolpoSpacing.xxl,
           ),
