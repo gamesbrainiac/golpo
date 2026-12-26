@@ -12,12 +12,13 @@
 # was renamed or deleted cannot stay here unnoticed.
 #
 # A file that does not exist yet: begin the comment with `[not yet]`, for example
-#   /lefthook.yml  @gamesbrainiac  # [not yet] what it protects
+#   /tools/coverage/thresholds.json  @gamesbrainiac  # [not yet] what it protects
 # The guard skips that line. Once the file exists, drop `[not yet]` (the guard then keeps the path honest).
 
-# Hooks (built by FND-502; the lead renames or adds the real path here when it lands)
-/lefthook.yml            @gamesbrainiac  # [not yet] the git hooks that run on commit
-/.githooks/              @gamesbrainiac  # [not yet] the git hooks that run on commit
+# Hooks
+/lefthook.yml            @gamesbrainiac  # which git hooks run on commit
+/.gitleaks.toml          @gamesbrainiac  # the secret scan rules of the commit hook
+/tools/hooks/            @gamesbrainiac  # the hook scripts and their installer
 
 # Pipeline and the local gates
 /.github/                @gamesbrainiac  # what runs on GitHub, and with which permissions
