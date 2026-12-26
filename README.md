@@ -1,7 +1,5 @@
 # Golpo
 
-<!-- docs-check -->
-
 Golpo is an audiobook player for Android 8+ and iOS 16.1+, built with Flutter. It plays the audiobooks you already have, and a plugin system lets it search catalogues and download books for offline listening.
 
 **Status: in active development. There is no release yet.** The Android app is built and tested on an emulator and one tablet. The iOS app builds for the simulator, and has not been run on a device.
@@ -60,7 +58,7 @@ Every pinned version is in [`tools/versions.env`](tools/versions.env). You do no
 
 Put the Android SDK at its default place (`~/Library/Android/sdk` on macOS, `~/Android/Sdk` on Linux) or set `ANDROID_HOME` to it. If you use the command-line tools instead of Android Studio:
 
-```sh no-check
+```sh
 sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
 sdkmanager --licenses
 ```
@@ -69,7 +67,7 @@ If you skip the NDK, Gradle downloads it during the first build, but only after 
 
 ### 2. Get the code and set up
 
-```sh no-check
+```sh
 git clone https://github.com/gamesbrainiac/golpo.git
 cd golpo
 ```
@@ -77,7 +75,7 @@ cd golpo
 Then, in the new `golpo` folder:
 
 ```sh
-fvm install    # installs the pinned Flutter; git may then show .fvmrc as changed, which is fine
+fvm install    # installs the pinned Flutter
 make setup
 ```
 
@@ -87,7 +85,7 @@ lefthook and gitleaks are optional. With lefthook, `make setup` also installs a 
 
 ### 3. Build the app
 
-```sh no-check
+```sh
 make build-android-open
 ```
 
@@ -103,7 +101,7 @@ On the phone:
 
 On your computer:
 
-```sh no-check
+```sh
 make install-android-open
 ```
 
@@ -133,7 +131,7 @@ Build the open edition, then follow [Getting started](docs/plugins/guides/gettin
 
 ### Running the checks
 
-```sh no-check
+```sh
 make check                  # format, analyze, test, BDD scenarios, spec traceability
 make help                   # every target
 ```
@@ -148,7 +146,7 @@ There is no way to put Golpo on an iPhone yet. `make build-ios-store` makes an u
 
 You can build without installing Flutter, the JDK and the Android SDK, using podman (not Docker). Start a podman machine first (`podman machine init`, then `podman machine start`), then:
 
-```sh no-check
+```sh
 make container-build-android-open     # the APK appears under build/container-out/
 make container-check                  # the full check inside the container
 ```
