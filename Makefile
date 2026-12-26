@@ -86,6 +86,18 @@ push-report: ## What the owner should look at before a push (guardrail files, re
 test-tools-push-report: ## Test make push-report against fixture repositories
 	node --test tools/push-report/test/*.test.mjs
 
+# bootstrap-foundation 5.6 (FND-506): line coverage of the Dart and Flutter packages. Developer machine only (the suites hold torrent and
+# debrid tests; it refuses to run on CI) and in no workflow and not in `make check`. BASELINE=<file> (default tools/coverage/baseline.json).
+.PHONY: coverage coverage-baseline test-tools-coverage
+coverage: ## Line coverage against tools/coverage/thresholds.json and the baseline (developer machine only, slow); BASELINE=<file>
+	@node tools/coverage/run.mjs $(if $(BASELINE),--baseline $(BASELINE))
+
+coverage-baseline: ## Rewrite tools/coverage/baseline.json from a fresh coverage run (the lead commits it with a release)
+	@node tools/coverage/run.mjs --write-baseline
+
+test-tools-coverage: ## Test make coverage against fixture lcov files (no suite runs)
+	node --test tools/coverage/test/*.test.mjs
+
 test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors and the Live Activity's text checks (macOS swiftc; no simulator)
 	app/ios/RunnerTests/TransferRules/run.sh
 	app/ios/RunnerTests/LiveActivity/run.sh

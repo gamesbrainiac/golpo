@@ -33,7 +33,7 @@
 /analysis_options.yaml   @gamesbrainiac  # the analyzer and lint rules of the whole workspace
 /app/analysis_options.yaml @gamesbrainiac  # the analyzer and lint rules of the app
 /packages/*/analysis_options.yaml @gamesbrainiac  # the analyzer and lint rules of each package
-/tools/coverage/thresholds.json @gamesbrainiac  # [not yet] the lowest test coverage each package may have
+/tools/coverage/thresholds.json @gamesbrainiac  # the lowest test coverage each package may have
 /tools/trace/*.mjs       @gamesbrainiac  # the check that every spec scenario has a test
 /tools/trace/in-progress.txt @gamesbrainiac  # the list of capabilities the trace check enforces
 /tools/audit/allowed-licences.txt @gamesbrainiac  # the licences and named dependencies the audit accepts

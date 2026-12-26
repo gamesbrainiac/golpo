@@ -26,8 +26,6 @@ stub('a push to main introduces a static analysis warning', 'FND-701');
 stub('the hosted run fails and the warning is shown in the job summary', 'FND-701');
 stub('a commit made with hooks disabled is pushed to main', 'FND-701');
 stub('the hosted run applies the same format, analysis and traceability checks and fails if they fail', 'FND-701');
-stub('a change reduces `golpo_core` coverage to 80%', 'FND-506');
-stub('the coverage check fails and reports the package, its coverage and the threshold', 'FND-506');
 stub('the audit finds a new high severity advisory for an existing dependency', 'FND-705');
 stub('the audit fails and names the dependency and the advisory', 'FND-705');
 stub('the repository settings script runs', 'FND-708');
