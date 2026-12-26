@@ -9980,25 +9980,31 @@ Log:
 - 2026-12-25T10:32:31Z srd-327: done
 
 ### SRD-328 Implement the iOS ActivityKit widget extension in `app/ios/GolpoDownloadsActivity/` (SwiftUI lock screen presentation, `ActivityAttributes` with title, progress and queued count, deployment target 16.1, `NSSupportsLiveActivities`) with store and open bundle-id suffixes
-status: doing
+status: done
 agent: srd-328
-lease: 2026-12-26T07:09:00Z
 depends: SRD-326, SRD-317
 group: add-search-and-downloads
 priority: low
 tags: model:opus, downloads
-updated: 2026-12-26T06:24:00Z
+updated: 2026-12-26T06:37:39Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.28. Model tier: opus.
 
 Acceptance:
-- [ ] `make build-ios` builds the extension on macOS and `xcodebuild test -scheme GolpoDownloadsActivity` passes its lock screen view-model tests
-- [ ] `make check` passes
+- [x] `make build-ios` builds the extension on macOS and `xcodebuild test -scheme GolpoDownloadsActivity` passes its lock screen view-model tests
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T04:52:22Z srd-328: claimed
 - 2026-12-26T05:15:25Z srd-328: heartbeat
 - 2026-12-26T06:24:00Z srd-328: heartbeat
+- 2026-12-26T06:32:40Z srd-328: claimed
+- 2026-12-26T06:32:40Z srd-328: checked acceptance item 2
+- 2026-12-26T06:32:40Z srd-328: extension, app-side controller and text checks in 2990c8f6; gate green; acceptance 1 left open: its xcodebuild test scheme was replaced by make test-ios-rules, lead to decide
+- 2026-12-26T06:37:38Z srd-328: heartbeat
+- 2026-12-26T06:37:38Z srd-328: checked acceptance item 1
+- 2026-12-26T06:37:39Z srd-328: Lead: item 1 is met through make test-ios-rules (75 checks) and make build-ios-store; no separate Xcode test scheme, the verify line is reworded
+- 2026-12-26T06:37:39Z srd-328: done
 
 ### SRD-329 Implement finished and needs-attention notifications with the Play action, deep-link fix actions, grouping and per-plugin coalescing for audiobook entries only (text entries post none)
 status: done
@@ -18158,4 +18164,12 @@ updated: 2026-12-26T06:18:44Z
 Log:
 - 2026-12-26T05:21:28Z lead: added by lead
 - 2026-12-26T06:18:44Z lib-322: claimed
+
+### DBR-708 "Almost ready" also when no check saw 99%
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-26T06:36:20Z
+
+Log:
+- 2026-12-26T06:36:20Z lead: added by lead
 
