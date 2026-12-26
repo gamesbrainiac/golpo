@@ -10,8 +10,9 @@ const traceCli = join(dirname(fileURLToPath(import.meta.url)), '../../trace/trac
 const spec = (cap, names) =>
   `# ${cap} Specification\n\n## Requirements\n\n### Requirement: Behaviour\nText.\n\n` +
   names.map((n) => `#### Scenario: ${n}\n- **WHEN** x\n- **THEN** y\n`).join('\n');
+// Every fixture feature carries a layer tag on its Feature line: a scenario with none fails the tag rule.
 const feature = (cap, names, tag = '') =>
-  `Feature: ${cap}\n\n` + names.map((n) => `  ${tag}\n  Scenario: ${n}\n    Given a thing\n`).join('\n');
+  `@tooling\nFeature: ${cap}\n\n` + names.map((n) => `  ${tag}\n  Scenario: ${n}\n    Given a thing\n`).join('\n');
 
 function fixture(world) {
   if (!world.repoDir) world.createFixtureRepo();
