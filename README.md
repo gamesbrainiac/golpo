@@ -36,7 +36,7 @@ The app builds in two editions from the same code. They install side by side and
 | Edition | Application id | Plugins |
 |---|---|---|
 | Store | `me.nafiulis.golpo` | The built-in plugins only |
-| Open | `me.nafiulis.golpo.open` | Built-in plugins, plus plugins installed from a file, link or QR code |
+| Open | `me.nafiulis.golpo.open` | Built-in plugins, plus plugins installed from a file or link |
 
 ## Building
 
