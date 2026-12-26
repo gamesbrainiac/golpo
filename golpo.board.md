@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-207: { model: sonnet, role: builder }
   srd-401: { model: sonnet, role: builder }
   opn-305: { model: sonnet, role: builder }
   fnd-708: { model: sonnet, role: builder }
@@ -10355,12 +10356,12 @@ Log:
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: doing
 agent: srd-401
-lease: 2026-12-26T18:02:47Z
+lease: 2026-12-26T18:04:34Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-26T17:17:47Z
+updated: 2026-12-26T17:19:34Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -10371,6 +10372,7 @@ Acceptance:
 Log:
 - 2026-12-26T17:12:07Z srd-401: claimed
 - 2026-12-26T17:17:47Z srd-401: heartbeat
+- 2026-12-26T17:19:34Z srd-401: heartbeat
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: backlog
@@ -15779,17 +15781,23 @@ Log:
 - 2026-12-26T13:52:59Z opn-206: done
 
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
-status: backlog
+status: doing
+agent: opn-207
+lease: 2026-12-26T18:07:09Z
 depends: OPN-205, FND-503
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
+updated: 2026-12-26T17:22:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- keystore-scan` passes on a fixture containing a keystore and `make docs-check` runs the runbook commands against a throwaway key
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T17:22:09Z opn-207: claimed
 
 ### OPN-208 Implement `UpdateChecker` in `app/lib/features/updates/` with the releases lookup, ETag, 24-hour throttle, semantic version comparison, pre-release exclusion, a no-release (404) state and offline and rate-limit states
 status: done
