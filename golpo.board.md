@@ -10035,12 +10035,12 @@ Log:
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: doing
 agent: srd-324
-lease: 2026-12-26T15:35:11Z
+lease: 2026-12-26T15:50:21Z
 depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T14:50:11Z
+updated: 2026-12-26T15:05:21Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
 
@@ -10051,6 +10051,7 @@ Acceptance:
 Log:
 - 2026-12-26T14:39:16Z srd-324: claimed
 - 2026-12-26T14:50:11Z srd-324: heartbeat
+- 2026-12-26T15:05:21Z srd-324: heartbeat
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
 status: done
@@ -15273,20 +15274,19 @@ Log:
 - 2026-12-24T23:57:00Z opn-104: done
 
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
-status: doing
+status: done
 agent: opn-105
-lease: 2026-12-26T15:22:45Z
 depends: OPN-102, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T14:37:45Z
+updated: 2026-12-26T15:09:16Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] on the macOS developer host `xcodebuild -list -project app/ios/Runner.xcodeproj` shows both schemes and `tools/release/print-bundle-ids.sh` prints the two bundle ids
-- [ ] `make check` passes
+- [x] on the macOS developer host `xcodebuild -list -project app/ios/Runner.xcodeproj` shows both schemes and `tools/release/print-bundle-ids.sh` prints the two bundle ids
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T13:53:37Z opn-105: claimed
@@ -15294,6 +15294,11 @@ Log:
 - 2026-12-26T14:03:54Z opn-105: heartbeat
 - 2026-12-26T14:17:44Z opn-105: heartbeat
 - 2026-12-26T14:37:45Z opn-105: heartbeat
+- 2026-12-26T15:05:17Z opn-105: heartbeat
+- 2026-12-26T15:09:15Z opn-105: checked acceptance item 1
+- 2026-12-26T15:09:16Z opn-105: checked acceptance item 2
+- 2026-12-26T15:09:16Z opn-105: iOS store/open schemes, configs, ids+names, build.sh checks, print-bundle-ids.sh; both sim builds ok; gate green
+- 2026-12-26T15:09:16Z opn-105: done
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: backlog
@@ -15653,12 +15658,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T15:25:12Z
+lease: 2026-12-26T15:50:18Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T14:40:12Z
+updated: 2026-12-26T15:05:18Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15675,6 +15680,7 @@ Log:
 - 2026-12-26T14:37:25Z opn-205: heartbeat
 - 2026-12-26T14:37:48Z opn-205: heartbeat
 - 2026-12-26T14:40:12Z opn-205: heartbeat
+- 2026-12-26T15:05:18Z opn-205: heartbeat
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -18565,16 +18571,17 @@ Log:
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: doing
 agent: plg-125
-lease: 2026-12-26T15:32:54Z
+lease: 2026-12-26T15:50:20Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T14:47:54Z
+updated: 2026-12-26T15:05:20Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
 - 2026-12-26T14:38:27Z plg-125: claimed
 - 2026-12-26T14:38:53Z plg-125: heartbeat
 - 2026-12-26T14:47:54Z plg-125: heartbeat
+- 2026-12-26T15:05:20Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18586,12 +18593,11 @@ Log:
 - 2026-12-26T13:15:39Z lead: added by lead
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
-status: doing
+status: done
 agent: srd-347
-lease: 2026-12-26T15:22:50Z
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-26T14:37:50Z
+updated: 2026-12-26T15:09:15Z
 
 Log:
 - 2026-12-26T13:31:31Z lead: added by lead
@@ -18601,19 +18607,23 @@ Log:
 - 2026-12-26T13:57:46Z srd-347: heartbeat
 - 2026-12-26T14:17:46Z srd-347: heartbeat
 - 2026-12-26T14:37:50Z srd-347: heartbeat
+- 2026-12-26T15:05:19Z srd-347: heartbeat
+- 2026-12-26T15:09:15Z srd-347: Fixed address golpo-activity://downloads via widgetURL, scene delegate opens Downloads; ios-rules 443 checks, build ok, gate 2 5 PASS
+- 2026-12-26T15:09:15Z srd-347: done
 
 ### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
 status: doing
 agent: plg-127
-lease: 2026-12-26T15:41:39Z
+lease: 2026-12-26T15:50:21Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T14:56:39Z
+updated: 2026-12-26T15:05:21Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
 - 2026-12-26T14:39:16Z plg-127: claimed
 - 2026-12-26T14:56:39Z plg-127: heartbeat
+- 2026-12-26T15:05:21Z plg-127: heartbeat
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
 status: backlog
