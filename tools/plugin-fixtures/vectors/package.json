@@ -6070,6 +6070,39 @@
       }
     },
     {
+      "name": "fixture-deflate-bytes-after-stream",
+      "description": "bundle whose deflate stream ends before its declared compressed size (one byte left over)",
+      "archive": {
+        "fixture": "corpus/deflate-bytes-after-stream.golpo"
+      },
+      "expected": {
+        "ok": false,
+        "code": "package.unreadable"
+      }
+    },
+    {
+      "name": "fixture-deflate-stream-cut",
+      "description": "bundle whose deflate stream is missing its last byte",
+      "archive": {
+        "fixture": "corpus/deflate-stream-cut.golpo"
+      },
+      "expected": {
+        "ok": false,
+        "code": "package.unreadable"
+      }
+    },
+    {
+      "name": "fixture-deflate-empty-file",
+      "description": "bundle with no deflate stream at all (no compressed bytes)",
+      "archive": {
+        "fixture": "corpus/deflate-empty-file.golpo"
+      },
+      "expected": {
+        "ok": false,
+        "code": "package.unreadable"
+      }
+    },
+    {
       "name": "fixture-truncated-archive-half",
       "description": "a valid package cut in half",
       "archive": {
