@@ -5193,12 +5193,12 @@ Log:
 ### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
 status: doing
 agent: ply-706
-lease: 2026-12-26T16:03:01Z
+lease: 2026-12-26T16:20:33Z
 depends: PLY-704, PLY-705
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-26T15:18:01Z
+updated: 2026-12-26T15:35:33Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.6. Model tier: sonnet.
 
@@ -5208,6 +5208,9 @@ Acceptance:
 
 Log:
 - 2026-12-26T15:18:01Z ply-706: claimed
+- 2026-12-26T15:18:20Z ply-706: heartbeat
+- 2026-12-26T15:32:38Z ply-706: heartbeat
+- 2026-12-26T15:35:33Z ply-706: heartbeat
 
 ### PLY-707 Implement automatic switch on connect, pause on disconnect for wired, Bluetooth and lost Cast speaker, and position and speed retention on switch
 status: done
@@ -10043,12 +10046,12 @@ Log:
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: doing
 agent: srd-324
-lease: 2026-12-26T15:50:21Z
+lease: 2026-12-26T16:20:30Z
 depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T15:05:21Z
+updated: 2026-12-26T15:35:30Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
 
@@ -10060,6 +10063,8 @@ Log:
 - 2026-12-26T14:39:16Z srd-324: claimed
 - 2026-12-26T14:50:11Z srd-324: heartbeat
 - 2026-12-26T15:05:21Z srd-324: heartbeat
+- 2026-12-26T15:18:17Z srd-324: heartbeat
+- 2026-12-26T15:35:30Z srd-324: heartbeat
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
 status: done
@@ -15666,12 +15671,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T15:50:18Z
+lease: 2026-12-26T16:20:27Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T15:05:18Z
+updated: 2026-12-26T15:35:27Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15689,6 +15694,8 @@ Log:
 - 2026-12-26T14:37:48Z opn-205: heartbeat
 - 2026-12-26T14:40:12Z opn-205: heartbeat
 - 2026-12-26T15:05:18Z opn-205: heartbeat
+- 2026-12-26T15:18:13Z opn-205: heartbeat
+- 2026-12-26T15:35:27Z opn-205: heartbeat
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -15972,12 +15979,12 @@ Acceptance:
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: doing
 agent: opn-307
-lease: 2026-12-26T16:03:00Z
+lease: 2026-12-26T16:20:32Z
 depends: OPN-301, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T15:18:00Z
+updated: 2026-12-26T15:35:32Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.7. Model tier: sonnet.
 
@@ -15987,6 +15994,9 @@ Acceptance:
 
 Log:
 - 2026-12-26T15:18:00Z opn-307: claimed
+- 2026-12-26T15:18:19Z opn-307: heartbeat
+- 2026-12-26T15:31:25Z opn-307: heartbeat
+- 2026-12-26T15:35:32Z opn-307: heartbeat
 
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
 status: backlog
@@ -18585,10 +18595,10 @@ Log:
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: doing
 agent: plg-125
-lease: 2026-12-26T15:50:20Z
+lease: 2026-12-26T16:20:28Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T15:05:20Z
+updated: 2026-12-26T15:35:28Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
@@ -18596,6 +18606,8 @@ Log:
 - 2026-12-26T14:38:53Z plg-125: heartbeat
 - 2026-12-26T14:47:54Z plg-125: heartbeat
 - 2026-12-26T15:05:20Z plg-125: heartbeat
+- 2026-12-26T15:18:15Z plg-125: heartbeat
+- 2026-12-26T15:35:28Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18628,16 +18640,18 @@ Log:
 ### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
 status: doing
 agent: plg-127
-lease: 2026-12-26T15:50:21Z
+lease: 2026-12-26T16:20:31Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T15:05:21Z
+updated: 2026-12-26T15:35:31Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
 - 2026-12-26T14:39:16Z plg-127: claimed
 - 2026-12-26T14:56:39Z plg-127: heartbeat
 - 2026-12-26T15:05:21Z plg-127: heartbeat
+- 2026-12-26T15:18:18Z plg-127: heartbeat
+- 2026-12-26T15:35:31Z plg-127: heartbeat
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
 status: backlog
