@@ -139,6 +139,13 @@ describe('the built docs site', () => {
     expect(found.some((p) => p.includes('leaves the site folder'))).toBe(true);
   });
 
+  it('allows its own embedded tab icon and no other embedded address', () => {
+    expect(readFileSync(join(site, 'index.html'), 'utf8')).toContain('rel="icon"');
+    expect(problems()).toEqual([]);
+    appendFileSync(join(site, 'guides/search.html'), '<img alt="" src="data:image/svg+xml,%3Csvg%3E">\n');
+    expect(problems().filter((p) => p.includes('scheme'))).toHaveLength(1);
+  });
+
   it('fails when internal text leaks an absolute local path or a file:// address', () => {
     appendFileSync(
       join(site, 'guides/source.html'),
