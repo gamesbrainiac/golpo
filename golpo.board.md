@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-105: { model: sonnet, role: builder }
   opn-205: { model: opus, role: builder }
   srd-347: { model: sonnet, role: builder }
   fnd-309: { model: sonnet, role: builder }
@@ -14037,12 +14038,12 @@ Log:
 ### TXT-221 Add fuzz tests for the EPUB, MOBI and TXT parsers to `make fuzz`, failing on any uncaught exception, timeout or memory-limit breach
 status: doing
 agent: txt-221
-lease: 2026-12-26T14:22:49Z
+lease: 2026-12-26T14:37:02Z
 depends: TXT-208, TXT-204, TXT-209, TXT-224
 group: add-companion-texts
 priority: low
 tags: model:sonnet, text reader
-updated: 2026-12-26T13:37:49Z
+updated: 2026-12-26T13:52:02Z
 
 OpenSpec: `openspec/changes/add-companion-texts/tasks.md` task 2.21. Model tier: sonnet.
 
@@ -14060,6 +14061,7 @@ Log:
 - 2026-12-26T13:02:35Z txt-221: heartbeat
 - 2026-12-26T13:17:49Z txt-221: heartbeat
 - 2026-12-26T13:37:49Z txt-221: heartbeat
+- 2026-12-26T13:52:02Z txt-221: heartbeat
 
 ### TXT-222 Turn every @text-reader step definition green and document the supported EPUB subset and the internal model in `docs/text-reader.md`
 status: done
@@ -15252,17 +15254,23 @@ Log:
 - 2026-12-24T23:57:00Z opn-104: done
 
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
-status: backlog
+status: doing
+agent: opn-105
+lease: 2026-12-26T14:38:37Z
 depends: OPN-102, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-26T13:53:37Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] on the macOS developer host `xcodebuild -list -project app/ios/Runner.xcodeproj` shows both schemes and `tools/release/print-bundle-ids.sh` prints the two bundle ids
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T13:53:37Z opn-105: claimed
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: backlog
@@ -15622,12 +15630,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T14:24:53Z
+lease: 2026-12-26T14:26:47Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T13:39:53Z
+updated: 2026-12-26T13:41:47Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15637,22 +15645,22 @@ Acceptance:
 
 Log:
 - 2026-12-26T13:39:53Z opn-205: claimed
+- 2026-12-26T13:41:47Z opn-205: claimed
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
-status: doing
+status: done
 agent: opn-206
-lease: 2026-12-26T14:22:46Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T13:37:46Z
+updated: 2026-12-26T13:52:59Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.6. Model tier: sonnet.
 
 Acceptance:
-- [ ] cd tools/release && npm test -- assets passes for naming, a missing checksum entry and the maintenance-release notes
-- [ ] `make check` passes
+- [x] cd tools/release && npm test -- assets passes for naming, a missing checksum entry and the maintenance-release notes
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T12:53:49Z opn-206: claimed
@@ -15660,6 +15668,10 @@ Log:
 - 2026-12-26T13:02:32Z opn-206: heartbeat
 - 2026-12-26T13:17:47Z opn-206: heartbeat
 - 2026-12-26T13:37:46Z opn-206: heartbeat
+- 2026-12-26T13:52:58Z opn-206: checked acceptance item 1
+- 2026-12-26T13:52:58Z opn-206: checked acceptance item 2
+- 2026-12-26T13:52:58Z opn-206: assets.mjs: names, SHA256SUMS make/check, release notes with fingerprint; gate green
+- 2026-12-26T13:52:59Z opn-206: done
 
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
 status: backlog
