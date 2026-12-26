@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  net-101: { model: sonnet, role: builder }
   opn-309: { model: sonnet, role: builder }
   opn-308: { model: sonnet, role: builder }
   ply-709: { model: sonnet, role: builder }
@@ -19146,4 +19147,25 @@ Log:
 - 2026-12-26T23:09:32Z opn-122: claimed
 - 2026-12-26T23:21:25Z opn-122: heartbeat
 - 2026-12-26T23:37:43Z opn-122: heartbeat
+
+### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
+status: doing
+agent: net-101
+lease: 2026-12-27T00:30:25Z
+group: allow-any-host
+priority: high
+updated: 2026-12-26T23:45:25Z
+
+Log:
+- 2026-12-26T23:45:24Z lead: added by lead
+- 2026-12-26T23:45:25Z net-101: claimed
+
+### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
+status: backlog
+group: allow-any-host
+priority: high
+updated: 2026-12-26T23:45:25Z
+
+Log:
+- 2026-12-26T23:45:25Z lead: added by lead
 
