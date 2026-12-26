@@ -28,6 +28,20 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
+/// The package folder, whether the tests run from it or from the repository
+/// root (as `tools/test.sh` does).
+Directory get _packageDir {
+  for (final d in [
+    Directory.current,
+    Directory('packages/golpo_plugin_host'),
+  ]) {
+    if (File('${d.path}/test/native/oom_shape_child.dart').existsSync()) {
+      return d;
+    }
+  }
+  throw StateError('package folder not found from ${Directory.current}');
+}
+
 void main() {
   test('FINDING PLG-215: filling the heap with the properties of one object '
       'kills the process (segmentation fault in the GC)', () async {
@@ -35,7 +49,7 @@ void main() {
       'run',
       'test/native/oom_shape_child.dart',
       '1896448',
-    ]);
+    ], workingDirectory: _packageDir.path);
     final out = '${r.stdout}${r.stderr}';
     expect(
       out,
@@ -44,11 +58,11 @@ void main() {
           'the engine no longer crashes here: the FINDING is fixed, flip '
           'this test to expect "RESULT 5 fault=5"\n$out',
     );
-    expect(r.exitCode, isNot(0), reason: out);
-    expect(
-      out,
-      anyOf(contains('CRASH'), contains('Segmentation')),
-      reason: out,
-    );
+    // Killed by SIGSEGV (or SIGABRT after the VM's crash report): a
+    // negative exit code on POSIX; not a Dart error (255) or a
+    // missing file (which also prints no RESULT).
+    expect(r.exitCode, anyOf(-11, -6, 139, 134), reason: out);
+    expect(out, contains('si_signo=Segmentation fault'), reason: out);
+    expect(out, isNot(contains('Could not find')), reason: out);
   });
 }
