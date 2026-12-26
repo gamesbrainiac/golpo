@@ -90,9 +90,11 @@ export 'src/services/plugin_cookie_jar.dart'
         PluginCookieStore;
 export 'src/services/plugin_crypto_service.dart';
 export 'src/services/plugin_errors.dart';
-export 'src/services/plugin_fetch_service.dart';
+export 'src/services/plugin_fetch_service.dart'
+    hide EncodedBody, prepareFetchArguments;
 export 'src/services/plugin_settings_service.dart';
-export 'src/services/plugin_storage_service.dart';
+export 'src/services/plugin_storage_service.dart'
+    hide EncodedStorageValue, prepareStorageSet;
 export 'src/services/secret_settings_store.dart';
 export 'src/services/secure_http_client.dart';
 export 'src/services/secure_key_value_store.dart';

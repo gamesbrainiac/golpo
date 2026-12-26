@@ -59,6 +59,13 @@
 ///   transport for larger bodies does not exist yet. Pass null to apply
 ///   only the spec's cap (tests do).
 ///
+/// ## Isolates
+///
+/// Decoding and encoding a body over [hostInlineWorkChars] happens in another
+/// isolate ([runOffUi]): a request body before the request reaches this
+/// service ([prepareFetchArguments]), a response body in
+/// [PluginFetchService.fetchForBridge]. Every check stays here.
+///
 /// ## Headers
 ///
 /// Caller headers the client owns, hop-by-hop headers and every `Proxy-*`
@@ -86,6 +93,7 @@ import 'dart:typed_data';
 import '../logging/secret_registry.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
+import '../runtime/host_work.dart';
 import 'secure_http_client.dart';
 
 /// Whether the device has a network connection. The app supplies the real
@@ -168,7 +176,24 @@ final class PluginFetchService {
 
   /// The router handler: `fetch` of a [HostRequest].
   Future<Object?> handle(HostRequest request) =>
-      fetch(request.args, request.cancellation);
+      fetchForBridge(request.args, request.cancellation);
+
+  /// Like [fetch], but a large result comes as an [EncodedHostResult] made
+  /// in another isolate.
+  Future<Object?> fetchForBridge(
+    List<Object?> args,
+    HostCallCancellation cancellation,
+  ) => _fetch(
+    args,
+    cancellation,
+    (answer) => answer.bytes.length <= hostInlineWorkChars
+        ? answer.result()
+        : runOffUi(
+            pluginId,
+            _encodedResult(answer),
+            cancellation: cancellation,
+          ),
+  );
 
   /// Performs one `host.fetch` with the call's [args]; fails with a
   /// [HostCallError] only (anything else is a host bug and surfaces as one
@@ -176,6 +201,12 @@ final class PluginFetchService {
   Future<Map<String, Object?>> fetch(
     List<Object?> args,
     HostCallCancellation cancellation,
+  ) => _fetch(args, cancellation, (answer) => answer.result());
+
+  Future<R> _fetch<R>(
+    List<Object?> args,
+    HostCallCancellation cancellation,
+    FutureOr<R> Function(_Answer) finish,
   ) async {
     final parsed = _parse(args);
     final call = _Call();
@@ -207,7 +238,17 @@ final class PluginFetchService {
         ),
       );
       final bytes = await response.readBytes();
-      return _result(parsed, response, bytes);
+      return await finish(
+        _Answer(
+          method: parsed.method,
+          responseType: parsed.responseType,
+          statusCode: response.statusCode,
+          headers: response.headers,
+          url: '${response.url}',
+          bytes: bytes,
+          limit: resultLimitBytes,
+        ),
+      );
     } on SecureHttpException catch (e) {
       throw _map(e, call);
     } finally {
@@ -263,32 +304,214 @@ final class PluginFetchService {
       ? call.error()
       : e.toHostCallError();
 
-  Map<String, Object?> _result(
-    _Parsed parsed,
-    SecureHttpResponse response,
-    Uint8List bytes,
-  ) {
+  _Parsed _parse(List<Object?> args) {
+    Never invalid(String why) => throw HostCallError(
+      'plugin-fault',
+      'host.fetch: $why',
+      reason: 'invalid-request',
+    );
+    if (args.isEmpty || args.length > 2) {
+      invalid('expected a URL and optional options');
+    }
+    final url = args[0];
+    if (url is! String) invalid('the URL must be a string');
+    final rawOptions = args.length == 2 ? args[1] : null;
+    if (rawOptions != null && rawOptions is! Map<String, Object?>) {
+      invalid('options must be an object');
+    }
+    final options = (rawOptions as Map<String, Object?>?) ?? const {};
+    for (final key in options.keys) {
+      if (!const {'method', 'headers', 'body', 'responseType'}.contains(key)) {
+        invalid('unknown option');
+      }
+    }
+
+    final rawMethod = options['method'];
+    if (rawMethod != null && rawMethod is! String) {
+      invalid('method must be a string');
+    }
+    final method = ((rawMethod as String?) ?? 'GET').toUpperCase();
+    if (!allowedMethods.contains(method)) invalid('unsupported method');
+
+    final rawHeaders = options['headers'];
+    if (rawHeaders != null && rawHeaders is! Map<String, Object?>) {
+      invalid('headers must be an object');
+    }
+    if ((rawHeaders as Map<String, Object?>?) case final h?
+        when h.length > fetchMaxRequestHeaders) {
+      invalid('too many headers');
+    }
+    final given = <String, String>{};
+    final seen = <String>{};
+    final rawEntries =
+        rawHeaders?.entries ?? const <MapEntry<String, Object?>>[];
+    for (final e in rawEntries) {
+      final value = e.value;
+      if (value is! String) invalid('header values must be strings');
+      if (!seen.add(e.key.toLowerCase())) invalid('duplicate header name');
+      given[e.key] = value;
+    }
+    _registerSecrets(given);
     final headers = <String, String>{};
-    for (final e in response.headers.entries) {
+    String? userAgent;
+    for (final e in stripPluginHeaders(given).entries) {
+      if (e.key.toLowerCase() == 'user-agent') {
+        userAgent = e.value;
+      } else {
+        headers[e.key] = e.value;
+      }
+    }
+    headers['User-Agent'] = userAgent != null && _validUserAgent(userAgent)
+        ? userAgent
+        : defaultUserAgent(appVersion, pluginId);
+
+    final rawBody = options['body'];
+    List<int>? body;
+    if (rawBody != null) {
+      final encoded = rawBody is EncodedBody ? rawBody : EncodedBody(rawBody);
+      body = encoded.bytes;
+      if (body == null) invalid(encoded.error!);
+    }
+
+    final responseType = options['responseType'] ?? 'text';
+    if (responseType is! String ||
+        !const {'text', 'json', 'bytes'}.contains(responseType)) {
+      invalid('responseType must be "text", "json" or "bytes"');
+    }
+    return _Parsed(url, method, headers, body, responseType);
+  }
+
+  static bool _validUserAgent(String value) =>
+      value.isNotEmpty &&
+      value.length <= fetchMaxUserAgentChars &&
+      value.codeUnits.every((c) => c >= 0x20 && c <= 0x7E);
+
+  void _registerSecrets(Map<String, String> headers) {
+    final registry = secrets;
+    if (registry == null) return;
+    for (final e in headers.entries) {
+      final name = e.key.toLowerCase();
+      if (name == 'authorization' || name == 'proxy-authorization') {
+        registry.add(pluginId, e.value);
+        final space = e.value.indexOf(' ');
+        if (space > 0) registry.add(pluginId, e.value.substring(space + 1));
+      } else if (name == 'cookie') {
+        registry.add(pluginId, e.value);
+        for (final pair in _lastPairs(e.value)) {
+          final eq = pair.indexOf('=');
+          if (eq > 0) registry.add(pluginId, pair.substring(eq + 1).trim());
+        }
+      }
+    }
+  }
+}
+
+// Top-level: the closure sent to the isolate captures only [answer].
+EncodedHostResult Function() _encodedResult(_Answer answer) =>
+    () => EncodedHostResult(answer.result());
+
+/// The last pairs of a `Cookie` header, in order: as many as the registry
+/// keeps, so a header of a million pairs costs no more than that.
+List<String> _lastPairs(String cookie) {
+  final pairs = <String>[];
+  var end = cookie.length;
+  while (pairs.length < maxRedactedSecretsPerPlugin) {
+    final semicolon = end == 0 ? -1 : cookie.lastIndexOf(';', end - 1);
+    pairs.add(cookie.substring(semicolon + 1, end));
+    if (semicolon < 0) break;
+    end = semicolon;
+  }
+  return pairs.reversed.toList();
+}
+
+/// The arguments of `fetch` with the request body already encoded.
+List<Object?> prepareFetchArguments(List<Object?> args) {
+  if (args.length != 2) return args;
+  final options = args[1];
+  if (options is! Map<String, Object?> || options['body'] == null) return args;
+  return [
+    args[0],
+    {...options, 'body': EncodedBody(options['body'])},
+  ];
+}
+
+/// A request body as bytes, or why it is refused. Plugin data is plain JSON,
+/// so a plugin cannot pass one itself.
+final class EncodedBody {
+  factory EncodedBody(Object? body) {
+    if (body is String) return EncodedBody._(utf8.encode(body), null);
+    if (body is! Map<String, Object?>) {
+      return const EncodedBody._(
+        null,
+        'body must be a string or {"base64": "..."}',
+      );
+    }
+    final b64 = body['base64'];
+    if (body.length != 1 || b64 is! String) {
+      return const EncodedBody._(
+        null,
+        'a body object must be exactly {"base64": "..."}',
+      );
+    }
+    try {
+      return EncodedBody._(base64.decode(b64), null);
+    } on FormatException {
+      return const EncodedBody._(null, 'the body is not valid base64');
+    }
+  }
+
+  const EncodedBody._(this.bytes, this.error);
+
+  final Uint8List? bytes;
+  final String? error;
+}
+
+/// What a request got, as plain data that another isolate can turn into the
+/// result.
+final class _Answer {
+  const _Answer({
+    required this.method,
+    required this.responseType,
+    required this.statusCode,
+    required this.headers,
+    required this.url,
+    required this.bytes,
+    required this.limit,
+  });
+
+  final String method;
+  final String responseType;
+  final int statusCode;
+  final Map<String, List<String>> headers;
+  final String url;
+  final Uint8List bytes;
+
+  /// The largest JSON result accepted, or null for none.
+  final int? limit;
+
+  /// The value `host.fetch` resolves to.
+  Map<String, Object?> result() {
+    final headers = <String, String>{};
+    for (final e in this.headers.entries) {
       final name = e.key.toLowerCase();
       if (name == 'set-cookie' || name == 'set-cookie2') continue;
       headers[name] = e.value.join(', ');
     }
     final noBody =
-        parsed.method == 'HEAD' ||
+        method == 'HEAD' ||
         // not-a-limit: HTTP statuses without a body (RFC 9110)
-        const {204, 205, 304}.contains(response.statusCode);
+        const {204, 205, 304}.contains(statusCode);
     final result = <String, Object?>{
-      'status': response.statusCode,
+      'status': statusCode,
       'headers': headers,
-      'url': response.url.toString(),
-      'body': switch (parsed.responseType) {
+      'url': url,
+      'body': switch (responseType) {
         'bytes' => base64.encode(bytes),
         'json' => _json(bytes, noBody),
         _ => _text(bytes, headers['content-type']),
       },
     };
-    final limit = resultLimitBytes;
+    final limit = this.limit;
     if (limit != null && utf8.encode(jsonEncode(result)).length > limit) {
       throw _tooLarge();
     }
@@ -349,115 +572,6 @@ final class PluginFetchService {
       }
     }
     return value;
-  }
-
-  _Parsed _parse(List<Object?> args) {
-    Never invalid(String why) => throw HostCallError(
-      'plugin-fault',
-      'host.fetch: $why',
-      reason: 'invalid-request',
-    );
-    if (args.isEmpty || args.length > 2) {
-      invalid('expected a URL and optional options');
-    }
-    final url = args[0];
-    if (url is! String) invalid('the URL must be a string');
-    final rawOptions = args.length == 2 ? args[1] : null;
-    if (rawOptions != null && rawOptions is! Map<String, Object?>) {
-      invalid('options must be an object');
-    }
-    final options = (rawOptions as Map<String, Object?>?) ?? const {};
-    for (final key in options.keys) {
-      if (!const {'method', 'headers', 'body', 'responseType'}.contains(key)) {
-        invalid('unknown option');
-      }
-    }
-
-    final rawMethod = options['method'];
-    if (rawMethod != null && rawMethod is! String) {
-      invalid('method must be a string');
-    }
-    final method = ((rawMethod as String?) ?? 'GET').toUpperCase();
-    if (!allowedMethods.contains(method)) invalid('unsupported method');
-
-    final rawHeaders = options['headers'];
-    if (rawHeaders != null && rawHeaders is! Map<String, Object?>) {
-      invalid('headers must be an object');
-    }
-    final given = <String, String>{};
-    final seen = <String>{};
-    final rawEntries =
-        (rawHeaders as Map<String, Object?>?)?.entries ??
-        const <MapEntry<String, Object?>>[];
-    for (final e in rawEntries) {
-      final value = e.value;
-      if (value is! String) invalid('header values must be strings');
-      if (!seen.add(e.key.toLowerCase())) invalid('duplicate header name');
-      given[e.key] = value;
-    }
-    if (given.length > fetchMaxRequestHeaders) invalid('too many headers');
-    _registerSecrets(given);
-    final headers = <String, String>{};
-    String? userAgent;
-    for (final e in stripPluginHeaders(given).entries) {
-      if (e.key.toLowerCase() == 'user-agent') {
-        userAgent = e.value;
-      } else {
-        headers[e.key] = e.value;
-      }
-    }
-    headers['User-Agent'] = userAgent != null && _validUserAgent(userAgent)
-        ? userAgent
-        : defaultUserAgent(appVersion, pluginId);
-
-    final rawBody = options['body'];
-    List<int>? body;
-    if (rawBody is String) {
-      body = utf8.encode(rawBody);
-    } else if (rawBody is Map<String, Object?>) {
-      final b64 = rawBody['base64'];
-      if (rawBody.length != 1 || b64 is! String) {
-        invalid('a body object must be exactly {"base64": "..."}');
-      }
-      try {
-        body = base64.decode(b64);
-      } on FormatException {
-        invalid('the body is not valid base64');
-      }
-    } else if (rawBody != null) {
-      invalid('body must be a string or {"base64": "..."}');
-    }
-
-    final responseType = options['responseType'] ?? 'text';
-    if (responseType is! String ||
-        !const {'text', 'json', 'bytes'}.contains(responseType)) {
-      invalid('responseType must be "text", "json" or "bytes"');
-    }
-    return _Parsed(url, method, headers, body, responseType);
-  }
-
-  static bool _validUserAgent(String value) =>
-      value.isNotEmpty &&
-      value.length <= fetchMaxUserAgentChars &&
-      value.codeUnits.every((c) => c >= 0x20 && c <= 0x7E);
-
-  void _registerSecrets(Map<String, String> headers) {
-    final registry = secrets;
-    if (registry == null) return;
-    for (final e in headers.entries) {
-      final name = e.key.toLowerCase();
-      if (name == 'authorization' || name == 'proxy-authorization') {
-        registry.add(pluginId, e.value);
-        final space = e.value.indexOf(' ');
-        if (space > 0) registry.add(pluginId, e.value.substring(space + 1));
-      } else if (name == 'cookie') {
-        registry.add(pluginId, e.value);
-        for (final pair in e.value.split(';')) {
-          final eq = pair.indexOf('=');
-          if (eq > 0) registry.add(pluginId, pair.substring(eq + 1).trim());
-        }
-      }
-    }
   }
 }
 
