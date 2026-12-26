@@ -10,7 +10,12 @@ import 'dart:io';
 import 'package:test/test.dart';
 
 void main() {
-  final source = File('native/golpo_qjs.c').readAsStringSync();
+  final source = File(
+    [
+      'native/golpo_qjs.c',
+      'packages/golpo_plugin_host/native/golpo_qjs.c',
+    ].firstWhere((p) => File(p).existsSync()),
+  ).readAsStringSync();
 
   test('every native function registered with the engine is a thin wrapper '
       'around guarded_native', () {
