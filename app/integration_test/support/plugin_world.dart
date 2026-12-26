@@ -1,0 +1,86 @@
+// What the plugin journeys share: the app's real plugin host, with one part
+// replaced, the way out to the network. Every connection a plugin or a
+// download asks for goes through the product's own checks (HTTPS on port 443,
+// the plugin's allowlist, no private address, a verified certificate) and
+// then, instead of the internet, to a TEST ONLY HTTPS server inside this very
+// process (`HttpsHarness`: a scripted name lookup, a connector to loopback, a
+// throwaway certificate authority trusted by this test only). No rule is
+// loosened, and no request can leave the device.
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
+import 'package:golpo/platform/plugin_trust/first_party_keys_loader.dart';
+import 'package:golpo/platform/plugin_trust/revocation_list_loader.dart';
+import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/testing.dart';
+
+import '../e2e/environment.dart';
+
+/// The device's keystore on the test copy (its own, empty storage), memory on
+/// the host.
+SecureKeyValueStore journeySecureStore() =>
+    onTestCopy ? FlutterSecureKeyValueStore() : InMemorySecureKeyValueStore();
+
+/// The app's plugin host as `buildAppPluginHost` builds it (keys, revocation
+/// list and plugin packages from the app's own assets), except that plugins
+/// reach [https] in place of the internet.
+PluginHost journeyPluginHost({
+  required LibraryDatabase database,
+  required Directory root,
+  required HttpsHarness https,
+  LibraryRepository? library,
+  StorageRoot? storageRoot,
+}) => PluginHost(
+  database: database,
+  root: root,
+  firstPartyKeys: loadFirstPartyKeys,
+  revocationList: loadShippedRevocationList,
+  catalog: AssetBundledPluginCatalog(productBuild: false),
+  secureStore: journeySecureStore(),
+  signInPresenter: NoSignInPresenter(),
+  appVersion: '1.0.0',
+  productBuild: false,
+  httpClientFor: (allowlist) => SecureHttpClient(
+    allowlist: allowlist,
+    resolver: https.resolver,
+    connector: https.connector,
+    trustedRootsForTesting: testCaContext(),
+  ),
+  library: library,
+  storageRoot: storageRoot,
+  onProblem: logPluginHostProblem,
+);
+
+/// Answers [url] (path only, whatever the query) with [json].
+void serveJson(HttpsHarness https, String url, Object? Function(Uri) json) =>
+    https.on(url, (request) {
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(json(request.uri)));
+      return request.response.close();
+    });
+
+/// Lets real work (files, isolates, sockets, the platform) and frames go on
+/// until [done]; fails naming [what] after [limit].
+Future<void> until(
+  WidgetTester tester,
+  String what,
+  FutureOr<bool> Function() done, {
+  Duration limit = const Duration(seconds: 60),
+}) async {
+  final watch = Stopwatch()..start();
+  while (!await done()) {
+    if (watch.elapsed > limit) fail('gave up waiting: $what');
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}

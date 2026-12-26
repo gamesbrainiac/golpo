@@ -356,6 +356,14 @@ else
   status=1
 fi
 
+# make e2e-android (FND-721): refusals, clean-up and the adb allowlist against a fake adb, no device.
+if node --test "$REPO_ROOT/tools/e2e-android/test/run.test.mjs"; then
+  echo "device journeys command (node --test): PASS"
+else
+  echo "device journeys command (node --test): FAIL"
+  status=1
+fi
+
 # Toolchain doctor (FND-302): fake binaries on a temporary PATH, no real toolchain needed.
 if bash "$REPO_ROOT/tools/doctor/test/doctor_test.sh"; then
   echo "toolchain doctor: PASS"

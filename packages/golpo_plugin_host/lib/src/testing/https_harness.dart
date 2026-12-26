@@ -25,6 +25,11 @@ SecurityContext testCaContext() =>
     SecurityContext(withTrustedRoots: false)
       ..setTrustedCertificatesBytes(TestCertificates.instance.caPem);
 
+/// Makes this process also trust the TEST ONLY CA wherever no context is
+/// given, as the download engine's production policy verifies.
+void trustTestCaInThisProcess() => SecurityContext.defaultContext
+    .setTrustedCertificatesBytes(TestCertificates.instance.caPem);
+
 /// The development-host settings every harness client carries (task 4.14):
 /// the configured address is loopback and the development CA is the TEST
 /// ONLY "untrusted" CA. They take effect only in a run with
@@ -45,6 +50,7 @@ const exampleHosts = [
   'www.example.org',
   'example.net',
   'cdn.example.net',
+  'archive.org',
   'librivox.org',
   'gutenberg.org',
   'openlibrary.org',

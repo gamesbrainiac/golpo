@@ -61,6 +61,19 @@ if (dartDefines["GOLPO_DEV_HOSTS"] == "true" && golpoDevCaPem == null) {
     logger.warn("GOLPO_DEV_HOSTS is set without a GOLPO_DEV_CA_PEM certificate: the debug build trusts no development CA")
 }
 
+// The device-test copy (bootstrap-foundation task 7.21; docs/device-tests.md). `make e2e-android` is the
+// only build that passes GOLPO_E2E=true, and that define selects what exists at all: with it, only the
+// variant e2eDebug is there (so it can never produce a store or open APK); without it, no e2e variant is
+// (so no other build, and no release or profile build ever, can produce the test copy).
+val golpoE2e: Boolean = dartDefines["GOLPO_E2E"] == "true"
+
+androidComponents {
+    beforeVariants { variant ->
+        val isE2e = variant.productFlavors.any { it.second == "e2e" }
+        if (isE2e != golpoE2e || (isE2e && variant.buildType != "debug")) variant.enable = false
+    }
+}
+
 /** Writes the debug variant's raw resource golpo_dev_ca (see above). */
 abstract class GolpoDevTrustTask : DefaultTask() {
     @get:Input
@@ -139,6 +152,16 @@ android {
             applicationIdSuffix = ".open"
             resValue("string", "app_name", "Golpo Open")
         }
+        // Not an edition: the device-test copy, debug only and only with GOLPO_E2E (golpoE2e above). Its
+        // own full id and label, and a callback scheme of its own, so while it is installed no sign-in
+        // of a real Golpo can be answered by it. Everything else keyed on the id follows
+        // ${applicationId} or the package name at run time.
+        create("e2e") {
+            dimension = "distribution"
+            applicationId = "me.nafiulis.golpo.e2e"
+            resValue("string", "app_name", "Golpo test")
+            manifestPlaceholders["golpoCallbackScheme"] = "golpo-e2e-plugin"
+        }
     }
 
     buildFeatures {
@@ -191,6 +214,13 @@ dependencies {
 
 // The Kotlin unit tests read the same security vectors as the Dart tests.
 android.sourceSets.getByName("test").resources.srcDir("../../test/platform/downloads/fixtures")
+
+// The test copy is built with the store defines, so it uses the store edition's (empty) installer lookup;
+// its assets are the test fixtures tools/e2e-android/fixtures.mjs collects into the build directory.
+android.sourceSets.getByName("e2e") {
+    kotlin.srcDir("src/store/kotlin")
+    assets.srcDir(rootProject.file("../build/e2e/assets"))
+}
 
 flutter {
     source = "../.."

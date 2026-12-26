@@ -40,6 +40,9 @@
 //
 //   cd app && fvm flutter test test/features/player/text/text_reader_perf_test.dart
 //
+// On a device it is the journey "text-reader-perf" of `make e2e-android`
+// (docs/device-tests.md).
+//
 // Budgets are strict when this file runs alone and loosened by a fixed factor
 // under the gate (`GOLPO_GATE`, set by tools/check.sh) where several agents
 // load the machine; both then get the single CI allowance of `budget()`.
@@ -68,11 +71,14 @@ import '../../packages/golpo_core/test/support/epub_convert_support.dart'
 import '../test/features/player/text/reader_fixtures.dart';
 import '../test/support/performance_budget.dart';
 import '../test/theme/font_loader.dart';
+import 'e2e/environment.dart';
 
 final bool _underGate = Platform.environment['GOLPO_GATE'] == '1';
 
-/// How much the gate loosens a budget (several agents load the machine).
-final int _loosen = _underGate ? 5 : 1;
+/// How much the gate loosens a budget (several agents load the machine). The
+/// device-test copy (`make e2e-android`) gets the same factor: it is a debug
+/// build (JIT) on a slower processor, so it catches a stall, not a slow frame.
+final int _loosen = _underGate || onTestCopy ? 5 : 1;
 
 /// The spec's first screen budget: 1 second for a 5 MB text.
 final Duration _firstScreenBudget = budget(

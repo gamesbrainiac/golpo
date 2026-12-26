@@ -1,0 +1,10 @@
+<!-- The device-test copy only (`make e2e-android`, docs/device-tests.md): never part of a store or open
+     build, never a release build. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider
+            android:name=".E2eWindow"
+            android:authorities="${applicationId}.window"
+            android:exported="false"/>
+    </application>
+</manifest>

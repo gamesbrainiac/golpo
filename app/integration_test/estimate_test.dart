@@ -21,6 +21,9 @@
 //
 //   cd app && fvm flutter test test/features/player/text/estimate_journey_test.dart
 //
+// On a device it is the journey "estimate" of `make e2e-android`
+// (docs/device-tests.md), with the same fakes.
+//
 // How the expected values are made. Every expected paragraph below is worked
 // out by hand from the design's rule (D16): the estimated word of an audio
 // position is `ceil(ms * words / durationMs)` of the chapter, at least 1

@@ -1,0 +1,113 @@
+<!-- docs-check -->
+# Device tests on Android
+
+`make e2e-android` runs Golpo's journeys on a real Android tablet or phone, in a **separate test copy** of the app that
+it removes afterwards. Your own Golpo, its library, its settings and its keys are not used and not touched.
+
+```sh no-check
+make e2e-android
+```
+
+You need the Android SDK (as for `make build-android-store`), one device attached by USB with USB debugging on, and
+some network connection on the device. The first run builds the app, which takes some minutes. Then leave the device
+alone: "Golpo test" opens and closes by itself, once per journey, also in front of the lock screen.
+
+The output has one line per journey:
+
+```text
+PASS playback (21 s)
+FAIL estimate (40 s): 00:38 +1 -1: Some tests failed.
+```
+
+The exit status is 0 when every journey passed and your Golpo is unchanged, 1 when something failed, 2 when the command
+refused to run and 130 after Ctrl-C.
+
+| Setting | Meaning |
+|---|---|
+| `DEVICE=<serial>` | which device, when several are attached (`adb devices` lists them) |
+| `ONLY=playback,estimate` | only these journeys |
+| `KEEP=1` | leave the test copy installed, to look at it afterwards |
+
+It runs on your own machine only and refuses to start where `CI` is set. **Never use** `flutter test
+integration_test/...`, `flutter drive` or `flutter run` for these files with your device attached: they install under the
+build's own application id and uninstall it afterwards, and with your Golpo's id that deletes the library.
+
+## What it touches
+
+- It installs one app, `me.nafiulis.golpo.e2e`, shown as **Golpo test**, with its own empty storage; gives that app the
+  notification permission; starts and stops it; and uninstalls it at the end, also after a failure or Ctrl-C.
+- It writes logs and pictures to `build/e2e-android/` on the computer, and nowhere else.
+
+While the test copy is installed, "Golpo test" can appear in the share sheet for audio files, and it may show a download
+notification of its own. Both go with it.
+
+## What it does not touch
+
+- **Your Golpo** (`me.nafiulis.golpo`, `me.nafiulis.golpo.open`). The command only asks Android which version of each is
+  installed and when it was last updated, before and after the run, and fails loudly if that changed.
+- **Device settings.** It changes none, so there is none to restore. The test copy keeps its own window lit.
+- **Other apps, the notification panel, the screen.** It takes no screenshot of the device. The pictures are drawn by
+  the test copy from its own window and cannot show anything else.
+- **Real services.** The plugin journeys get made-up answers from a server inside the test copy. No journey uses a
+  torrent, a magnet link or a debrid provider.
+- **What you are listening to.** The one journey that plays sound plays it at volume zero and does not ask Android for
+  the audio, so another app plays on.
+
+The device's serial number is never printed.
+
+### How that is enforced
+
+1. Gradle makes the test copy only when `tools/e2e-android/build.sh` asks for it, in debug builds only, and such a
+   build cannot make a store or open APK.
+2. The command reads the application id from the built APK itself and refuses anything but the test copy's.
+3. Every `adb` call goes through one function (`tools/e2e-android/adb.mjs`) that knows the few calls the command may
+   make, word for word. Anything else is refused before `adb` runs.
+4. The test code itself stops if its process is not the test copy.
+
+`make test-tools-e2e` (part of `make check`) proves the refusals and the clean-up against a pretend `adb`.
+
+## The journeys
+
+"Real" means the real thing on the device; the other parts are stand-ins.
+
+| Journey | What it does | Real | Not real |
+|---|---|---|---|
+| `playback` | import a book, play, next chapter, sleep timer, bookmark, restart, resume | screens on the display, import, tag reading, files, database | the sound and its clock, the file picker |
+| `estimate` | the reading position follows an hour of audio, corrections, backup and restore | text conversion, database, files | sound, time (simulated), the display |
+| `text-reader-perf` | a 5 MB book and a 100,000 word chapter within loosened budgets | text conversion, files, layout and paint work on this processor | the display; it is a debug build, so the numbers show a stall, not a slow frame |
+| `incoming-files` | the channel for shared files answers | the Android side of the channel | the share itself |
+| `sign-in-web-view` | a plugin's sign-in page: callback, cookie, wipe | the system web view and its cookie store | the site: a page served inside the test copy |
+| `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
+| `search-download-play` | type a title in Search, open the result, download it, play it to the end | all of the above, the download manager, and **sound**: the downloaded MP3 is decoded and played at volume zero | the internet; the background engine (the app's other engine moves the bytes); audio focus and media notification |
+| `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
+
+**Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a
+name that the device's own name lookup knows. Nothing on the device may listen on port 443, and the development mock
+store's name would need the tablet's Wi-Fi DNS setting changed. Until there is a way that loosens no rule, check it by
+hand with [downloads-device-checklist.md](downloads-device-checklist.md).
+
+## If something goes wrong
+
+Ctrl-C once is enough: the command removes the test copy and compares versions before it ends. If the cable came out or
+the computer stopped in the middle, connect the device again and run
+
+```sh no-check
+make e2e-android-clean
+```
+
+It removes the test copy and nothing else. The next `make e2e-android` also starts by removing one that was left. By
+hand: uninstall "Golpo test" on the device like any app; check the name, yours is "Golpo" or "Golpo Open".
+
+- **"could not be installed"**: some devices ask on their screen, or block apps installed over USB (on Samsung, Auto
+  Blocker). The command changes no such setting; decide that yourself.
+- **"stopped by itself"** or **"no result"**: look in `build/e2e-android/<journey>.log` (what the test printed) and
+  `<journey>.device.log` (the device log of the test copy's own process).
+- **"CHANGED DURING THE RUN"**: something else installed, updated or removed your Golpo meanwhile, for example a store
+  update. The line shows both versions.
+
+## Adding a journey
+
+Write it in `app/integration_test/` as a normal widget test whose `main` declares the tests, add it to
+`app/integration_test/e2e/journeys.dart` and `tools/e2e-android/journeys.mjs`, and give it a host wrapper in
+`app/test/e2e/` when it can run there. Files it reads from the repository go into `tools/e2e-android/fixtures.mjs`: a
+device has no checkout.

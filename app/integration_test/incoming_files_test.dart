@@ -1,7 +1,8 @@
 // Device test for share sheet and open-in (LIB-213). Needs an Android device
-// or emulator and an iOS device:
-//
-//   cd app && fvm flutter test integration_test/incoming_files_test.dart -d <device>
+// or emulator and an iOS device. On Android it is the journey
+// "incoming-files" of `make e2e-android` (docs/device-tests.md); never
+// `flutter test integration_test/...`, which installs over and then removes
+// the app of the build's own id.
 //
 // It was NOT run by the agent that wrote it
 // (no device was available). It asks the platform side's channel for the

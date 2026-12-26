@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+// A pretend adb with one pretend phone in FAKE_STATE (a folder). Records every call, one JSON array a line.
+// FAKE (JSON): { devices, installFails, changesDuringRun, results: { <journey>: pass|fail|crash|hang }, sdk }
+import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const state = process.env.FAKE_STATE;
+const fake = JSON.parse(process.env.FAKE ?? '{}');
+const at = (name) => join(state, name);
+const args = process.argv.slice(2);
+appendFileSync(at('calls'), `${JSON.stringify(args)}\n`);
+const call = args[0] === '-s' ? args.slice(2) : args;
+const TEST = 'me.nafiulis.golpo.e2e';
+const end = (text, status = 0) => {
+  process.stdout.write(text);
+  process.exit(status);
+};
+const pkg = (id, updated) =>
+  `Packages:\n  Package [${id}] (abc123):\n    versionCode=7 minSdk=26 targetSdk=36\n    versionName=1.2.3\n    lastUpdateTime=${updated}\n    User 0: ceDataInode=1 installed=true\n      firstInstallTime=2026-01-01 10:00:00\n\nQueries:\n`;
+
+if (call[0] === 'devices') end(`List of devices attached\n${fake.devices ?? 'SERIAL-ONE\tdevice\n'}\n`);
+if (call[0] === 'install') {
+  if (fake.installFails) end(`adb: failed to install on SERIAL-ONE: Failure [INSTALL_FAILED_USER_RESTRICTED]\n`, 1);
+  if (fake.installHangs) {
+    writeFileSync(at('installed'), '');
+    writeFileSync(at('hanging'), '');
+    setTimeout(() => {}, 60_000);
+  } else {
+    writeFileSync(at('installed'), '');
+    end('Success\n');
+  }
+} else if (call[0] === 'uninstall') {
+  if (!existsSync(at('installed'))) end('Failure [DELETE_FAILED_INTERNAL_ERROR]\n', 1);
+  rmSync(at('installed'));
+  end('Success\n');
+} else if (call[0] === 'logcat') {
+  end('12-26 10:00:00 I flutter : hello\n');
+} else if (call[0] === 'shell') {
+  const line = call[1];
+  const journey = existsSync(at('journey')) ? readFileSync(at('journey'), 'utf8') : '';
+  const wanted = fake.results?.[journey] ?? 'pass';
+  let m;
+  if (line.startsWith('getprop')) end(`${fake.sdk ?? 36}\n`);
+  if ((m = /^dumpsys package (\S+)$/.exec(line))) {
+    const id = m[1];
+    if (id === TEST) end(existsSync(at('installed')) ? pkg(id, '2026-12-26 10:00:00') : `Unable to find package: ${id}\n`);
+    if (id === 'me.nafiulis.golpo.open') end(`Unable to find package: ${id}\n`);
+    end(pkg(id, fake.changesDuringRun && journey ? '2026-12-26 11:11:11' : '2026-12-01 09:00:00'));
+  }
+  if ((m = /echo (\S+) > /.exec(line))) {
+    writeFileSync(at('journey'), m[1]);
+    end('');
+  }
+  if (line.startsWith('am start')) {
+    if (wanted === 'hang') writeFileSync(at('hanging'), '');
+    end('Status: ok\n');
+  }
+  if (line.startsWith('pidof')) end(wanted === 'crash' ? '' : '4242\n', wanted === 'crash' ? 1 : 0);
+  if ((m = /cat files\/e2e\/(\S+)$/.exec(line))) {
+    if (m[1].endsWith('.json')) {
+      if (wanted === 'crash' || wanted === 'hang') end('cat: No such file\n', 1);
+      end(JSON.stringify({ passed: wanted === 'pass', summary: wanted === 'pass' ? 'All tests passed!' : 'Some tests failed.', pictures: [`${journey}-end.png`, '../../databases/x.png'] }));
+    }
+    end(m[1].endsWith('.png') ? 'PNG' : 'log\n');
+  }
+  end('');
+} else {
+  end(`unexpected: ${args.join(' ')}\n`, 9);
+}

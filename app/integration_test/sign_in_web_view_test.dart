@@ -1,7 +1,8 @@
 // The sign-in sheet's isolated web view against a real platform web view
-// (task 4.8; design D7), on a simulator or emulator:
-//
-//   cd app && fvm flutter test integration_test/sign_in_web_view_test.dart -d <device>
+// (task 4.8; design D7). On Android it is the journey "sign-in-web-view" of
+// `make e2e-android` (docs/device-tests.md); never `flutter test
+// integration_test/...` with a listener's phone attached, which installs over
+// and then removes the app of the build's own id.
 //
 // A store's login page is played by a loopback HTTP server inside the test
 // process on the device. A real web view does not trust a test certificate

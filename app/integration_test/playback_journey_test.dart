@@ -30,6 +30,9 @@
 //
 //   cd app && fvm flutter test test/features/player/playback_journey_test.dart
 //
+// On a device it is the journey "playback" of `make e2e-android`
+// (docs/device-tests.md), with the same fakes.
+//
 // What only a device proves: real audio out of the speaker, playing on with
 // the screen off or the app in the background, the media notification and the
 // lock screen, a real process kill.

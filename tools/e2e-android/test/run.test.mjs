@@ -1,0 +1,291 @@
+// `make e2e-android` against a pretend adb: every refusal, every way a run can end, and the one rule that
+// matters most, checked over the calls of ALL runs in this file: nothing but a version query ever names the
+// listener's own Golpo. No device, no build.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { after, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { isAllowed, LISTENER_IDS, TEST_ID } from '../adb.mjs';
+import { collectFixtures, repoRoot } from '../fixtures.mjs';
+import { JOURNEYS } from '../journeys.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = mkdtempSync(join(tmpdir(), 'golpo-e2e-test-'));
+after(() => rmSync(root, { recursive: true, force: true }));
+
+const sdk = join(root, 'sdk');
+mkdirSync(join(sdk, 'platform-tools'), { recursive: true });
+mkdirSync(join(sdk, 'build-tools/36.0.0'), { recursive: true });
+const program = (path, text) => (writeFileSync(path, text), chmodSync(path, 0o755));
+program(join(sdk, 'platform-tools/adb'), `#!/bin/sh\nexec "${process.execPath}" "${join(here, 'fake-adb.mjs')}" "$@"\n`);
+// The pretend APK is a text file holding its application id.
+program(join(sdk, 'build-tools/36.0.0/aapt2'), `#!/bin/sh\nfor f; do :; done\nif grep -q unreadable "$f"; then exit 1; fi\necho "package: name='$(cat "$f")' versionCode='1'"\n`);
+program(join(root, 'build.sh'), '#!/bin/sh\necho "pretend build"\nexit "${FAKE_BUILD_STATUS:-0}"\n');
+
+/** Every call of every run: [{ name, calls }]. */
+const everyRun = [];
+let runs = 0;
+
+async function e2e(name, { apkId = TEST_ID, fake = {}, env = {}, args = [], left = false, interruptAt = null } = {}) {
+  const state = join(root, `run-${++runs}`);
+  const out = join(state, 'out');
+  mkdirSync(state);
+  writeFileSync(join(state, 'calls'), '');
+  writeFileSync(join(state, 'app.apk'), apkId);
+  if (left) writeFileSync(join(state, 'installed'), '');
+  const base = { ...process.env };
+  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'ANDROID_SERIAL', 'ANDROID_SDK_ROOT']) delete base[key];
+  const child = spawn(process.execPath, [join(here, '../run.mjs'), ...args], {
+    env: {
+      ...base,
+      ANDROID_HOME: sdk,
+      E2E_BUILD: join(root, 'build.sh'),
+      E2E_APK: join(state, 'app.apk'),
+      E2E_OUT: out,
+      E2E_POLL_MS: '5',
+      ONLY: 'playback,estimate',
+      FAKE_STATE: state,
+      FAKE: JSON.stringify(fake),
+      ...env,
+    },
+  });
+  let output = '';
+  child.stdout.on('data', (d) => (output += d));
+  child.stderr.on('data', (d) => (output += d));
+  const closed = new Promise((resolve) => child.on('close', resolve));
+  if (interruptAt) {
+    while (!existsSync(join(state, interruptAt))) await new Promise((r) => setTimeout(r, 10));
+    child.kill('SIGINT');
+    // An impatient listener: the second one must not stop the clean-up.
+    setTimeout(() => child.kill('SIGINT'), 30);
+  }
+  const status = await closed;
+  const calls = readFileSync(join(state, 'calls'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  everyRun.push({ name, calls });
+  assert.ok(!output.includes('SERIAL'), `a serial number was printed:\n${output}`);
+  const has = (verb) => calls.some((c) => c.includes(verb));
+  return { status, output, calls, has, installed: existsSync(join(state, 'installed')), files: existsSync(out) ? readdirSync(out).sort() : [] };
+}
+
+test('a good run: one PASS line per journey, logs and pictures, the test copy removed', async () => {
+  const r = await e2e('good');
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, /^PASS playback \(\d+ s\)$/m);
+  assert.match(r.output, /^PASS estimate \(\d+ s\)$/m);
+  assert.match(r.output, /after: me\.nafiulis\.golpo: unchanged/);
+  assert.equal(r.installed, false);
+  assert.deepEqual(r.files, ['estimate-end.png', 'estimate.device.log', 'estimate.log', 'golpo-test.apk', 'playback-end.png', 'playback.device.log', 'playback.log']);
+  // Permission for the test copy only, after the install and before the first journey.
+  const line = r.calls.map((c) => c.slice(2).join(' '));
+  assert.ok(line.indexOf(`shell pm grant ${TEST_ID} android.permission.POST_NOTIFICATIONS`) > line.findIndex((l) => l.startsWith('install ')));
+  // The listener's versions are read before anything is installed and again at the very end.
+  assert.ok(line.indexOf('shell dumpsys package me.nafiulis.golpo') < line.findIndex((l) => l.startsWith('install ')));
+  assert.equal(line.at(-2), 'shell dumpsys package me.nafiulis.golpo');
+  assert.equal(line.at(-1), 'shell dumpsys package me.nafiulis.golpo.open');
+});
+
+test('before Android 13 there is no notification permission to give', async () => {
+  const r = await e2e('old Android', { fake: { sdk: 31 } });
+  assert.equal(r.status, 0, r.output);
+  assert.ok(!r.calls.some((c) => c.join(' ').includes('pm grant')));
+});
+
+test('refused with nothing but the device list read', async (t) => {
+  const two = 'SERIAL-ONE\tdevice\nSERIAL-TWO\tdevice\n';
+  for (const [name, options, message] of [
+    ['no device', { fake: { devices: '' } }, /no device attached/],
+    ['two devices', { fake: { devices: two } }, /2 devices attached; name one with DEVICE/],
+    ['unauthorised', { fake: { devices: 'SERIAL-ONE\tunauthorized\n' } }, /has not authorised this computer/],
+    ['offline', { fake: { devices: 'SERIAL-ONE\toffline\n' } }, /not ready \(offline\)/],
+    ['DEVICE not attached', { env: { DEVICE: 'SERIAL-NINE' } }, /named by DEVICE is not attached/],
+    ['the store id in the APK', { apkId: 'me.nafiulis.golpo' }, /the built APK is me\.nafiulis\.golpo, not the test copy.*listener's own/],
+    ['the open id in the APK', { apkId: 'me.nafiulis.golpo.open' }, /the built APK is me\.nafiulis\.golpo\.open, not the test copy.*listener's own/],
+    ['an id that only starts like the test copy', { apkId: `${TEST_ID}.x` }, /not the test copy/],
+    ['an unreadable APK', { apkId: 'unreadable' }, /could not be read/],
+    ['a CI service', { env: { CI: 'true' } }, /never run on a CI service/],
+    ['an unknown journey', { env: { ONLY: 'nope' } }, /no journey named nope/],
+  ]) {
+    await t.test(name, async () => {
+      const r = await e2e(name, options);
+      assert.equal(r.status, 2, r.output);
+      assert.match(r.output, message);
+      assert.deepEqual(r.calls.filter((c) => c[0] !== 'devices'), []);
+    });
+  }
+});
+
+test('a failed build touches nothing', async () => {
+  const r = await e2e('build fails', { env: { FAKE_BUILD_STATUS: '3' } });
+  assert.equal(r.status, 1);
+  assert.deepEqual(r.calls, [['devices']]);
+});
+
+test('DEVICE picks one of two devices, and every later call names it', async () => {
+  const r = await e2e('DEVICE', { env: { DEVICE: 'SERIAL-TWO' }, fake: { devices: 'SERIAL-ONE\tdevice\nSERIAL-TWO\tdevice\n' } });
+  assert.equal(r.status, 0, r.output);
+  assert.ok(r.calls.slice(1).every((c) => c[0] === '-s' && c[1] === 'SERIAL-TWO'));
+});
+
+test('an install that fails is reported, cleaned up after and not a pass', async () => {
+  const r = await e2e('install fails', { fake: { installFails: true } });
+  assert.equal(r.status, 1);
+  assert.match(r.output, /could not be installed: .*on <device>.*INSTALL_FAILED_USER_RESTRICTED/s);
+  assert.ok(r.has('uninstall'));
+  assert.ok(!r.calls.some((c) => c.join(' ').includes('am start')));
+  assert.match(r.output, /after: me\.nafiulis\.golpo: unchanged/);
+});
+
+test('a failing journey: a FAIL line, the others still run, the test copy is removed', async () => {
+  const r = await e2e('journey fails', { fake: { results: { playback: 'fail' } } });
+  assert.equal(r.status, 1);
+  assert.match(r.output, /^FAIL playback \(\d+ s\): Some tests failed\.$/m);
+  assert.match(r.output, /^PASS estimate/m);
+  assert.match(r.output, /1 of 2 journeys failed/);
+  assert.equal(r.installed, false);
+});
+
+test('a test copy that dies, and one that never ends, are failures', async () => {
+  const died = await e2e('crash', { fake: { results: { playback: 'crash' } } });
+  assert.match(died.output, /^FAIL playback .*stopped by itself/m);
+  assert.match(died.output, /^PASS estimate/m);
+  const hung = await e2e('never ends', { fake: { results: { estimate: 'hang' } }, env: { E2E_LIMIT_MS: '300' } });
+  assert.match(hung.output, /^FAIL estimate .*no result/m);
+  for (const r of [died, hung]) {
+    assert.equal(r.status, 1);
+    assert.equal(r.installed, false);
+  }
+});
+
+for (const [name, fake] of [
+  ['a journey', { results: { playback: 'hang' } }],
+  ['the install', { installHangs: true }],
+]) {
+  test(`Ctrl-C during ${name}: the test copy is removed and the versions compared`, async () => {
+    const r = await e2e(`interrupted in ${name}`, { fake, interruptAt: 'hanging' });
+    assert.equal(r.status, 130, r.output);
+    assert.match(r.output, /interrupted: cleaning up/);
+    assert.match(r.output, new RegExp(`removed ${TEST_ID}`));
+    assert.match(r.output, /after: me\.nafiulis\.golpo: unchanged/);
+    assert.equal(r.installed, false);
+  });
+}
+
+test("a listener's Golpo that changes during the run fails it loudly", async () => {
+  const r = await e2e('store app changes', { fake: { changesDuringRun: true } });
+  assert.equal(r.status, 1);
+  assert.match(r.output, /THE INSTALLED me\.nafiulis\.golpo CHANGED DURING THE RUN.*2026-12-01 09:00:00.*2026-12-26 11:11:11/);
+  assert.equal(r.installed, false);
+});
+
+test('KEEP=1 leaves the test copy, and the next run removes it before it installs', async () => {
+  const kept = await e2e('KEEP=1', { env: { KEEP: '1' } });
+  assert.equal(kept.status, 0, kept.output);
+  assert.equal(kept.installed, true);
+  assert.ok(!kept.has('uninstall'));
+  const next = await e2e('after KEEP=1', { left: true });
+  const verbs = next.calls.map((c) => c[2]);
+  assert.ok(verbs.indexOf('uninstall') < verbs.indexOf('install'));
+  assert.equal(next.installed, false);
+});
+
+test('--clean only removes the test copy', async () => {
+  const r = await e2e('clean', { args: ['--clean'], left: true });
+  assert.equal(r.status, 0, r.output);
+  assert.equal(r.installed, false);
+  assert.deepEqual([...new Set(r.calls.slice(1).map((c) => c.slice(2).join(' ')))], [`shell dumpsys package ${TEST_ID}`, `uninstall ${TEST_ID}`]);
+  assert.match((await e2e('clean with nothing', { args: ['--clean'] })).output, /nothing to remove/);
+});
+
+test("over all runs, no call names the listener's Golpo except the read-only version query", () => {
+  assert.ok(everyRun.length >= 20);
+  const mentions = new RegExp(`${LISTENER_IDS[0].replaceAll('.', '\\.')}(?!\\.e2e\\b|\\.MainActivity\\b)`);
+  let queries = 0;
+  for (const { name, calls } of everyRun) {
+    for (const call of calls) {
+      const text = call.join(' ');
+      if (!mentions.test(text)) continue;
+      assert.ok(LISTENER_IDS.some((id) => text.endsWith(` shell dumpsys package ${id}`)), `${name}: adb ${text}`);
+      queries++;
+    }
+    for (const call of calls.filter((c) => ['uninstall', 'install'].includes(c[2]))) {
+      assert.equal(call.length, 4, `${name}: ${call.join(' ')}`);
+      if (call[2] === 'uninstall') assert.equal(call[3], TEST_ID);
+    }
+  }
+  assert.ok(queries > 20);
+});
+
+test('the allowlist refuses everything else, word for word', () => {
+  const refused = [
+    ['uninstall', 'me.nafiulis.golpo'],
+    ['uninstall', '-k', TEST_ID],
+    ['install', '-r', '/x.apk'],
+    ['install', '/other.apk'],
+    ['shell', 'pm clear me.nafiulis.golpo'],
+    ['shell', `pm clear ${TEST_ID}`],
+    ['shell', `am force-stop ${TEST_ID}; pm uninstall me.nafiulis.golpo`],
+    ['shell', 'am force-stop me.nafiulis.golpo.open'],
+    ['shell', `run-as me.nafiulis.golpo cat files/e2e/a.json`],
+    ['shell', `run-as ${TEST_ID} cat files/e2e/../../x.json`],
+    ['shell', `run-as ${TEST_ID} cat files/e2e/a.json; id`],
+    ['shell', 'dumpsys package'],
+    ['shell', 'dumpsys package com.example'],
+    ['shell', 'settings put global stay_on_while_plugged_in 3'],
+    ['shell', 'screencap -p'],
+    ['exec-out', 'screencap', '-p'],
+    ['shell', `dumpsys package ${TEST_ID}`, 'extra'],
+    ['logcat', '-d'],
+    ['logcat', '-c'],
+    ['logcat', '-d', '--pid=0'],
+    ['reboot'],
+    ['push', 'a', 'b'],
+    ['root'],
+  ];
+  for (const args of refused) assert.equal(isAllowed(args, '/x.apk'), false, args.join(' '));
+  assert.equal(isAllowed(['install', '/x.apk'], '/x.apk'), true);
+  assert.equal(isAllowed(['install', undefined], undefined), false);
+});
+
+// ---------------------------------------------------------------- the build
+
+const gradle = readFileSync(join(repoRoot, 'app/android/app/build.gradle.kts'), 'utf8');
+
+test('the test copy has its own id, name and callback scheme, and exists only for this tool in debug builds', () => {
+  const flavour = /create\("e2e"\) \{([^}]*)\}/.exec(gradle)[1];
+  assert.match(flavour, new RegExp(`applicationId = "${TEST_ID.replaceAll('.', '\\.')}"`));
+  assert.match(flavour, /resValue\("string", "app_name", "Golpo test"\)/);
+  assert.match(flavour, /"golpo-e2e-plugin"/);
+  assert.match(gradle, /if \(isE2e != golpoE2e \|\| \(isE2e && variant\.buildType != "debug"\)\) variant\.enable = false/);
+  assert.match(gradle, /val golpoE2e: Boolean = dartDefines\["GOLPO_E2E"\] == "true"/);
+  assert.ok(!LISTENER_IDS.includes(TEST_ID));
+});
+
+test('no other build script, workflow or make target can build it', () => {
+  assert.ok(!readFileSync(join(repoRoot, 'tools/lib/flavour.sh'), 'utf8').includes('e2e'));
+  const uses = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(join(repoRoot, dir), { withFileTypes: true })) {
+      if (['node_modules', 'test', 'build', '.dart_tool'].includes(e.name)) continue;
+      const path = `${dir}/${e.name}`;
+      if (e.isDirectory()) walk(path);
+      else if (/GOLPO_E2E|--flavor e2e/.test(readFileSync(join(repoRoot, path), 'utf8'))) uses.push(path);
+    }
+  };
+  for (const dir of ['tools', '.github', 'app/lib']) if (existsSync(join(repoRoot, dir))) walk(dir);
+  assert.deepEqual(uses, ['tools/e2e-android/build.sh']);
+});
+
+test('the script and the app name the same journeys in the same order, and the same id', () => {
+  const read = (path) => readFileSync(join(repoRoot, 'app/integration_test/e2e', path), 'utf8');
+  assert.deepEqual([...read('journeys.dart').matchAll(/^ {2}'([a-z0-9-]+)': Journey\(/gm)].map((m) => m[1]), JOURNEYS.map((j) => j.name));
+  assert.ok(read('environment.dart').includes(`testCopyId = '${TEST_ID}'`));
+});
+
+test('the fixtures hold the files the journeys read, and nothing private', () => {
+  const names = Object.keys(collectFixtures());
+  for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
+  assert.ok(names.every((n) => /^(app\/(assets\/fonts|android\/app\/src\/main\/res\/xml)|packages\/[a-z_]+\/test\/fixtures)\//.test(n)));
+});
