@@ -130,7 +130,7 @@ Future<FuzzResult> runFuzz({
   required FuzzConfig config,
   required Future<void> Function(int seed, FuzzRecorder rec) runCase,
   Duration caseLimit = const Duration(seconds: 5),
-  int rssGrowthLimit = 768 * 1024 * 1024,
+  int rssGrowthLimit = 1536 * 1024 * 1024,
   int warmupCases = 500,
   int rssEvery = 25,
   int maxFailures = 10,

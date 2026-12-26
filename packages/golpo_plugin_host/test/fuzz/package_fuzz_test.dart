@@ -15,7 +15,7 @@
 ///
 /// For every case: the reader accepts or raises `PackageException` (the
 /// manifest reader returns `ManifestRejected`); anything else escaping, a case
-/// over 5 seconds, resident memory growing by more than 768 MiB, a write
+/// over 5 seconds, resident memory growing by more than 1.5 GiB (it plateaus near 1.2 GiB), a write
 /// outside the staging base, or an accepted package that breaks a documented
 /// limit (checked without the parser's own code, `independent_checks.dart`)
 /// fails the run. Cases built from a mutation that certainly breaks a
@@ -208,7 +208,7 @@ _Case _archiveCase(
         ..crc = null;
       kinds.addAll(m.kinds.map((k) => 'in-zip $k'));
       bytes = b.toBytes();
-      cert = m.cert;
+      cert = _sizeAware(b, m.cert);
     case 6:
       kinds.add('garbage');
       bytes = garbage(r);

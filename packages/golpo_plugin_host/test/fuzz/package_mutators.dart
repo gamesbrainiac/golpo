@@ -584,6 +584,8 @@ final Map<String, (double, _Mutator)> structuralMutators = {
       ]);
       bundle
         ..data = _filler(size, r)
+        ..compressedData = null
+        ..crc = null
         ..method = 0;
       return size + others > maxPackageBytes ? Cert.reject : Cert.accept;
     },
