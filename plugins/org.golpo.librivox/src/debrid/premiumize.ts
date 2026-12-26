@@ -202,7 +202,7 @@ export const premiumizeFactory: ProviderFactory = (key: string): DebridProvider 
       // the tablet 2026-12-26: that message ran 0 to 99.8% ("0.30 KB/s from 0 peer, 69 MB of 69.1 MB") with the 99% being
       // the genuine end of the fetch, then the transfer showed a second step for about 45 seconds before `finished`. The
       // message of that second step is NOT known (the recorder missed it); the app had no figure then, so it was not
-      // "from N peers". Task 7.7 (route.ts) remembers that the fetch is over and reports `finalising` from then on.
+      // "from N peers". Tasks 7.7 and 7.8 (route.ts) remember that a figure was seen and report `finalising` for answers without one.
       const fraction = stage === 'fetching' && found.fromPeers && found.progress !== undefined && Number.isFinite(found.progress) && found.progress >= 0 && found.progress <= 1 ? found.progress : undefined;
       return {
         state: 'running',
