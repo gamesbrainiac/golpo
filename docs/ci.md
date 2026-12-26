@@ -40,9 +40,61 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | before a release | `make fuzz`, `make e2e-ios`, `make record-fixtures` | add-plugin-runtime 1.10 and 7.2, add-reference-plugins 6.8 |
 | a release | `make release-prepare`; then only the owner signs and publishes | add-open-distribution group 4 |
 
-The owner gives the word for every push to `main`. Nothing runs on a schedule. Still open with the owner: whether iOS
-builds or release builds also run on GitHub, and whether pull requests from outsiders get automatic checks; until then
-the answer is no.
+The owner gives the word for every push to `main`. Nothing runs on a schedule. Owner decisions of 2026-12-26: pull
+requests from outsiders get no automatic check (see "Pull requests from outsiders" below) and iOS builds run only on
+the developer's Mac. Still open with the owner: whether release builds also run on GitHub; until then the answer is no.
+
+## Pull requests from outsiders
+
+Owner decision of 2026-12-26: a pull request from someone outside the project gets no automatic check. The workflow
+`ci.yml` runs only on a push to `main` and by hand, so it never starts for a pull request in any case; the repository
+setting below is a second lock, in case a workflow with a pull request trigger is added by mistake.
+
+How an outside pull request is handled, in this order:
+
+1. **Read it first.** The owner reads the whole diff on GitHub before anything of it runs on a machine: new or changed
+   scripts, `Makefile`, hooks, workflows, `package.json` and its lock file (install scripts), the `CODEOWNERS` paths and
+   the guardrail files `make push-report` lists. Nothing is fetched or built before that reading is done.
+2. **Then the full gate, locally.** The owner (or the lead) fetches the branch into a separate worktree on the developer's
+   Mac and runs the full `make check` there, plus `make push-report BASE=main` for the guardrail and removed-test list.
+   The GitHub jobs are not asked for and are not a substitute: they hold the small set above only.
+3. **Then a squash merge.** The pull request is merged on GitHub with "Squash and merge" (the only method the repository
+   offers) with a Conventional Commits subject, and the merged branch is deleted. After that `main` is checked as for any
+   other push.
+
+## Repository settings
+
+`tools/ci/repo-settings.sh` holds the three settings that this flow needs. It changes a setting only for the owner, who
+runs it by hand; an agent runs only `--dry-run`, and its tests use a fake `gh` (`tools/ci/test/repo-settings.test.mjs`,
+run by `make check`).
+
+```sh no-check
+bash tools/ci/repo-settings.sh --dry-run                       # prints the calls; makes no call, changes nothing (also the default)
+bash tools/ci/repo-settings.sh --apply                         # the owner: shows the target, asks, applies, reads back
+bash tools/ci/repo-settings.sh --apply --repo OWNER/NAME       # for another repository than the git remote `origin`
+```
+
+`--apply` first reads the repository (GET only) and prints the name `gh` reaches and the settings now, then waits for the
+owner to type that `OWNER/NAME`; anything else ends with exit code 2 and no change. It then makes two calls, reads both
+settings back, and exits 1 when what GitHub reports is not what was set. It needs `gh` logged in as someone with admin
+rights on the repository.
+
+| Setting | Call | What it does | What it does not do |
+| --- | --- | --- | --- |
+| Squash merging only | `gh api -X PATCH repos/OWNER/NAME -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false` | The merge button of a pull request offers only "Squash and merge" | It does not stop a push to `main`: the lead pushes `main` directly, and there is no branch protection or ruleset. It does not change the title or message of the squash commit |
+| Merged branches are deleted | `... -F delete_branch_on_merge=true` (same call) | The branch of a pull request is deleted when it is merged | It does not delete a branch that was merged outside GitHub, and not an old branch |
+| Outside contributors need approval | `gh api -X PUT repos/OWNER/NAME/actions/permissions/fork-pr-contributor-approval -f approval_policy=all_external_contributors` | A workflow run started by a pull request of anyone who is not a collaborator waits until a person with write access approves it | It runs nothing and approves nothing; the repository has no pull request workflow today. It does not limit what an approved run may do, and it does not cover the workflows' own token or secrets (there are none and the token is read-only) |
+
+Settings that need no call are not set: no branch protection, no required review and no required status check, because
+`main` is pushed by the lead after the local gate and the owner's word. If GitHub rejects the third call (the policy
+needs a repository where Actions is enabled, and an organisation may manage it for its repositories), the owner sets
+the same thing by hand under Settings, Actions, General, "Fork pull request workflows from outside collaborators",
+"Require approval for all outside collaborators".
+
+The calls were checked against GitHub's REST documentation on 2026-12-26: "Update a repository"
+(`docs.github.com/en/rest/repos/repos`) and "Fork PR contributor approval"
+(`docs.github.com/en/rest/actions/permissions`), whose allowed values are `first_time_contributors_new_to_github`,
+`first_time_contributors` and `all_external_contributors`.
 
 ## The build check
 

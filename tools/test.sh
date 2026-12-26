@@ -505,6 +505,14 @@ else
   status=1
 fi
 
+# Repository settings script (FND-708): a fake gh, never GitHub; the dry run and the typed confirmation are proven there.
+if node --test "$REPO_ROOT/tools/ci/test/repo-settings.test.mjs"; then
+  echo "repo settings (node --test): PASS"
+else
+  echo "repo settings (node --test): FAIL"
+  status=1
+fi
+
 # Documentation checker (FND-210): fixture documents, no network.
 if node --test "$REPO_ROOT/tools/docs-check/test/docs-check.test.mjs"; then
   echo "docs-check (node --test): PASS"
