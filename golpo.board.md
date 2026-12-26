@@ -18091,24 +18091,26 @@ status: doing
 agent: fnd-727
 lease: 2026-12-26T06:02:55Z
 group: bootstrap-foundation
-updated: 2026-12-26T05:17:55Z
+updated: 2026-12-26T05:41:55Z
 
 Log:
 - 2026-12-26T04:09:33Z lead: added by lead
 - 2026-12-26T04:11:17Z fnd-727: claimed
 - 2026-12-26T04:27:13Z fnd-727: heartbeat
 - 2026-12-26T05:17:55Z fnd-727: heartbeat
+- 2026-12-26T05:41:55Z fnd-727: estimate journey: no platform audio session in simulated time (4acc3eca); reader double landing fixed, saved-place check right (6a0ad5c1); tablet rerun open
 
 ### DBR-707 LibriVox 0.2.6: search by part of a title; Almost ready after the provider has fetched the files
 status: doing
 agent: dbr-707
-lease: 2026-12-26T05:49:14Z
+lease: 2026-12-26T06:42:52Z
 group: add-librivox-debrid
-updated: 2026-12-26T05:04:14Z
+updated: 2026-12-26T05:57:52Z
 
 Log:
 - 2026-12-26T04:47:18Z lead: added by lead
 - 2026-12-26T05:04:14Z dbr-707: claimed
+- 2026-12-26T05:57:52Z dbr-707: heartbeat
 
 ### FND-728 The open-source licences page lists native code too, QuickJS first
 status: backlog
