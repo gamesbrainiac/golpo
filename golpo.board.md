@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  srd-347: { model: sonnet, role: builder }
   fnd-309: { model: sonnet, role: builder }
   plg-126: { model: sonnet, role: builder }
   plg-125: { model: opus, role: builder }
@@ -18518,4 +18519,16 @@ updated: 2026-12-26T13:15:39Z
 
 Log:
 - 2026-12-26T13:15:39Z lead: added by lead
+
+### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
+status: doing
+agent: srd-347
+lease: 2026-12-26T14:16:31Z
+group: add-search-and-downloads
+priority: low
+updated: 2026-12-26T13:31:31Z
+
+Log:
+- 2026-12-26T13:31:31Z lead: added by lead
+- 2026-12-26T13:31:31Z srd-347: claimed
 
