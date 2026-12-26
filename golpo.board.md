@@ -17933,12 +17933,15 @@ Log:
 - 2026-12-26T03:02:06Z lead: added by lead
 
 ### FND-724 The little audiobook logo becomes the app icon on Android and iOS, for both editions
-status: backlog
+status: done
+agent: fnd-724
 group: bootstrap-foundation
-updated: 2026-12-26T03:07:50Z
+updated: 2026-12-26T04:47:19Z
 
 Log:
 - 2026-12-26T03:07:50Z lead: added by lead
+- 2026-12-26T04:47:18Z fnd-724: claimed
+- 2026-12-26T04:47:19Z fnd-724: done
 
 ### FND-725 Hide the progress sync promise in the app until the feature is connected
 status: done
@@ -17976,4 +17979,12 @@ Log:
 - 2026-12-26T04:09:33Z lead: added by lead
 - 2026-12-26T04:11:17Z fnd-727: claimed
 - 2026-12-26T04:27:13Z fnd-727: heartbeat
+
+### DBR-707 LibriVox 0.2.6: search by part of a title; Almost ready after the provider has fetched the files
+status: backlog
+group: add-librivox-debrid
+updated: 2026-12-26T04:47:18Z
+
+Log:
+- 2026-12-26T04:47:18Z lead: added by lead
 
