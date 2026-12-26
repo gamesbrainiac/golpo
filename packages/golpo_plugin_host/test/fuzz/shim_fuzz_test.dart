@@ -452,7 +452,8 @@ class _World {
           final code = sb.abandon();
           if (code != GOLPO_QJS_OK) c.fail('abandon returned $code');
           final p = sb.poll();
-          if (p.code != GOLPO_QJS_E_STATE) {
+          // (A budget spent by native work is only noticed at the next entry.)
+          if (p.code != GOLPO_QJS_E_STATE && !_isFault(p.code)) {
             c.fail('poll after abandon returned ${p.code}, not STATE');
           }
           if (sb.hostOutstanding != 0) {
