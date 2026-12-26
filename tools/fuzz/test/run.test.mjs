@@ -2,7 +2,7 @@
 // handed to each test, the PASS/FAIL line of each, every way a test can fail, and that a hung test is killed
 // with what it started.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -132,6 +132,30 @@ test('a test that outlives its budget is killed together with what it started', 
   assert.ok(Date.now() - started < 20_000, 'the runner waited far too long');
   const pid = Number(readFileSync(pidfile, 'utf8'));
   assert.throws(() => process.kill(pid, 0), /ESRCH/, `process ${pid} is still alive`);
+});
+
+test('Ctrl-C ends the running test and what it started; exit 130', async () => {
+  const pidfile = join(scratch, 'interrupted.pid');
+  const child = spawn('node', [runner], {
+    stdio: 'ignore',
+    env: { ...process.env, FUZZ_MINUTES: '5', FUZZ_SEED_BASE: '', GOLPO_FUZZ_ROOT: tree(['hang']), GOLPO_FUZZ_COMMAND: `node ${standin}`, STANDIN_PIDFILE: pidfile },
+  });
+  const closed = new Promise((done) => child.on('close', done));
+  const written = () => existsSync(pidfile) && readFileSync(pidfile, 'utf8') !== '';
+  for (let i = 0; i < 200 && !written(); i++) await new Promise((r) => setTimeout(r, 50));
+  const pid = Number(readFileSync(pidfile, 'utf8'));
+  child.kill('SIGINT');
+  assert.equal(await closed, 130);
+  await new Promise((r) => setTimeout(r, 300));
+  try {
+    assert.throws(() => process.kill(pid, 0), /ESRCH/, `process ${pid} is still alive`);
+  } finally {
+    try {
+      process.kill(pid, 'SIGKILL'); // only the stand-in's own `sleep`, when the assertion failed
+    } catch {
+      /* already gone */
+    }
+  }
 });
 
 test('no fuzz test at all is a failure, not a silent pass', () => {

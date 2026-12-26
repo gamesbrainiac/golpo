@@ -63,6 +63,9 @@ function commandFor(file, pkg) {
   ];
 }
 
+/** Ends the running test with everything it started: it has a process group of its own, which Ctrl-C does not reach. */
+let endRunning = () => {};
+
 function runOne(file, minutes, seedBase, graceSeconds) {
   const pkg = packageOf(file);
   const [cmd, args] = commandFor(file, pkg);
@@ -100,6 +103,7 @@ function runOne(file, minutes, seedBase, graceSeconds) {
         /* already gone */
       }
     };
+    endRunning = () => killGroup('SIGKILL');
     const timer = setTimeout(() => {
       timedOut = true;
       killGroup('SIGTERM');
@@ -107,6 +111,7 @@ function runOne(file, minutes, seedBase, graceSeconds) {
     }, limitMs);
     child.on('close', (code) => {
       clearTimeout(timer);
+      endRunning = () => {};
       killGroup('SIGKILL'); // anything the test left behind in its own process group
       const seconds = ((Date.now() - started) / 1000).toFixed(1);
       let why = null;
@@ -161,6 +166,11 @@ async function main() {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.on('SIGINT', () => process.exit(130));
+  for (const [signal, status] of [['SIGINT', 130], ['SIGTERM', 143]]) {
+    process.on(signal, () => {
+      endRunning();
+      process.exit(status);
+    });
+  }
   main().then((code) => process.exit(code));
 }
