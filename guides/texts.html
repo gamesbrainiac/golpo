@@ -4,76 +4,128 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Texts guide | Golpo plugin docs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%23F7AE33%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%22112%22%20width%3D%22250%22%20height%3D%22304%22%20rx%3D%2234%22%20fill%3D%22%230E6B5E%22%2F%3E%3Cpath%20d%3D%22M166%20372%20H386%20V398%20a18%2018%200%200%201%20-18%2018%20H166%20a22%2022%200%200%201%200%20-44%20Z%22%20fill%3D%22%23FFF4DC%22%2F%3E%3Cpath%20d%3D%22M318%20372%20V446%20L340%20428%20L362%20446%20V372%20Z%22%20fill%3D%22%23F0785A%22%2F%3E%3Cpath%20d%3D%22M112%20258%20C112%20140%20176%2076%20261%2076%20C346%2076%20410%20140%20410%20258%22%20fill%3D%22none%22%20stroke%3D%22%231B2233%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Crect%20x%3D%22380%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Cg%20fill%3D%22%23FFF4DC%22%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M231%20272%20q30%2030%2060%200%22%20fill%3D%22none%22%20stroke%3D%22%23FFF4DC%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23F0785A%22%20opacity%3D%22.8%22%3E%3Cellipse%20cx%3D%22186%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3Cellipse%20cx%3D%22336%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b2233; --muted: #4f5a6b; --side: #eaf4ef; --head: #0e6b5e; --head-fg: #fff4dc; --link: #0b5f53; --mark: #f7ae33; --here: #ffe2a8; --here-fg: #1b2233; --code-bg: #f3f7f5; --border: #cfe0d8; --focus: #b3432a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+  :root:not([data-theme="light"]) { --bg: #101b19; --fg: #eef3ef; --muted: #b3c4bd; --side: #16302a; --head: #0b4f45; --head-fg: #fff4dc; --link: #f9c367; --mark: #f7ae33; --here: #f7ae33; --here-fg: #1b2233; --code-bg: #182925; --border: #2f4a43; --focus: #ffb39c; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.65; }
+h1, h2, h3, h4, .brand { font-weight: 750; letter-spacing: -0.018em; text-wrap: balance; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.5rem; z-index: 1; }
 .skip-link:focus { top: 1rem; }
-.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
-nav ul { list-style: none; margin: 0; padding: 0; }
-nav li { margin: 0 0 0.4rem; }
-nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
-main { min-width: 0; max-width: 45rem; }
-h1 { font-size: 1.9rem; line-height: 1.25; }
-h2 { font-size: 1.4rem; margin-top: 2rem; }
-h3 { font-size: 1.15rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1.5rem; background: var(--head); color: var(--head-fg); }
+.brand { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; color: var(--head-fg); font-size: 1.35rem; text-decoration: none; }
+.brand svg { width: 2.75rem; height: 2.75rem; }
+.top :focus-visible { outline-color: var(--head-fg); }
+.banner { margin: 0; font-size: 0.95rem; }
+.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
+.side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
+.nav-group + .nav-group { margin-top: 1.6rem; }
+.nav-title { margin: 0 0 0.3rem; padding-left: 0.7rem; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a { display: block; padding: 0.3rem 0.7rem; color: var(--fg); line-height: 1.4; text-decoration: none; border-radius: 0.6rem; }
+.side a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
+.side a[aria-current="page"] { background: var(--here); color: var(--here-fg); font-weight: 700; }
+main { min-width: 0; max-width: 52rem; padding: 1.75rem 3rem 5rem; }
+main > * { max-width: 44rem; }
+main > .table-wrap, main > pre { max-width: none; }
+.mascot { float: right; width: 11.5rem; margin: 0.5rem -1rem 1rem 2rem; }
+.mascot svg { display: block; width: 100%; height: auto; }
+h1 { margin: 0 0 1rem; font-size: 2.3rem; line-height: 1.15; }
+h2 { margin: 2.6rem 0 0.6rem; font-size: 1.5rem; line-height: 1.25; }
+h3 { margin: 1.8rem 0 0.4rem; font-size: 1.15rem; }
 p, li { overflow-wrap: anywhere; }
+li { margin: 0.25rem 0; }
+li::marker { color: var(--mark); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
-pre code { font-size: 0.85rem; }
-.table-wrap { overflow-x: auto; margin: 1rem 0; }
+:not(pre) > code { padding: 0.1em 0.3em; background: var(--code-bg); border-radius: 0.3rem; }
+pre { overflow-x: auto; margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.8rem; line-height: 1.55; }
+pre code { font-size: 0.87rem; }
+.table-wrap { overflow-x: auto; margin: 1.2rem 0; }
 table { border-collapse: collapse; }
-th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
-blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+th, td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { border-bottom: 3px solid var(--mark); }
+blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; background: var(--side); border-radius: 0.8rem; }
 img { max-width: 100%; height: auto; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
-@media (max-width: 40rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
-  main { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+@media (max-width: 56rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { padding: 1rem; }
+  .side nav { columns: 15rem; }
+  .nav-group, .nav-group + .nav-group { break-inside: avoid; margin: 0 0 1rem; }
+  main { max-width: 100%; padding: 1.5rem 1rem 3rem; }
+  .mascot { width: 7rem; margin: 0 0 0.5rem 1rem; }
+  h1 { font-size: 1.9rem; }
 }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
-<header>
-<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+<header class="top">
+<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<p class="banner">For host API <strong>1.2</strong></p>
 </header>
 <div class="layout">
+<div class="side">
 <nav aria-label="Documentation pages">
-  <ul>
+  <div class="nav-group">
+    <p class="nav-title">Start here</p>
+    <ul>
       <li><a href="../README.html">Plugin author docs</a></li>
-      <li><a href="../STYLE.html">Writing style</a></li>
-      <li><a href="account.html">Account guide</a></li>
-      <li><a href="combined.html">Combined capabilities guide</a></li>
       <li><a href="getting-started.html">Getting started</a></li>
-      <li><a href="glossary.html">Glossary</a></li>
-      <li><a href="metadata.html">Metadata guide</a></li>
-      <li><a href="progress-sync.html">Progress-sync guide</a></li>
-      <li><a href="publishing.html">Publishing a plugin</a></li>
-      <li><a href="search.html">Search guide</a></li>
-      <li><a href="security.html">Security, privacy and sandbox</a></li>
-      <li><a href="source.html">Source guide</a></li>
-      <li><a href="texts.html" aria-current="page">Texts guide</a></li>
       <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">What a plugin can do</p>
+    <ul>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="texts.html" aria-current="page">Texts guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Before you publish</p>
+    <ul>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Reference</p>
+    <ul>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/entry-points.html">Entry points reference</a></li>
       <li><a href="../reference/errors.html">Error code reference</a></li>
-      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
-      <li><a href="../reference/manifest.html">Manifest reference</a></li>
-  </ul>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">About these docs</p>
+    <ul>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../LICENSE.html">Licence</a></li>
+    </ul>
+  </div>
 </nav>
+</div>
 <main id="content">
 <h1 id="texts-guide">Texts guide</h1>
 <p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>texts</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs two <a href="glossary.html#entry-point">entry points</a>: <code>searchTexts</code> and <code>getTextDownload</code>.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. Its worked example is the first-party Project Gutenberg plugin, which the guide includes from <code>plugins/org.golpo.gutenberg/</code> by path. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first.</p>
-<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.2. Its worked example is the Project Gutenberg plugin. The code on this page is the plugin's real source, from <code>plugins/org.golpo.gutenberg/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a>. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/limits.html">Limits, permissions and trust levels</a>.</p>
 <h2 id="when-to-use-texts">When to use texts</h2>
 <p>Use <code>texts</code> when your plugin lets the user find an ebook or a plain text for an audiobook they own. The catalogue can be a public library of free books, a store or a feed.</p>
 <p>The host calls <code>searchTexts</code> when the user looks for a text to read along with a book. It shows the items you return as a list. When the user picks one format of one item, the host calls <code>getTextDownload</code>. You return a <a href="glossary.html#descriptor">descriptor</a>: one file address. The host downloads the file itself. The plugin never writes a file.</p>
@@ -82,19 +134,19 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p>A text exists in Golpo only as a companion to an audiobook. Each audiobook has at most one linked text. The app never opens a text file on its own, and it never lists texts apart from their audiobook. So a <code>texts</code> plugin is not an ebook store and does not turn Golpo into a general ebook reader. A text item has no price and no availability: the host drops an item that has one.</p>
 <h3 id="no-drm">No DRM</h3>
 <p>Golpo does not support ebooks with DRM. The app rejects an EPUB or MOBI that is encrypted or protected. The message says &quot;This book is protected by DRM and cannot be used in Golpo&quot;. It never tries to remove or bypass DRM, and it never asks for or stores a key for a text. So a text descriptor cannot carry a <a href="glossary.html#content-key">content key</a>: the host rejects one. Offer only files without DRM. If a catalogue mixes protected and open files, leave the protected ones out of <code>formats</code>.</p>
-<h3 id="the-first-party-example-is-a-demonstration">The first-party example is a demonstration</h3>
+<h3 id="the-example-is-a-demonstration">The example is a demonstration</h3>
 <p>The Project Gutenberg plugin shows how a texts plugin is built. It is not a finished service. Read this before you copy it:</p>
 <ul>
-<li>Its catalogue is a frozen, cut-down copy of the Project Gutenberg catalogue file. It was downloaded once, on 2026-12-16, and shipped inside the plugin. It is never refreshed, and nobody should download it again.</li>
+<li>Its catalogue is a frozen, cut-down copy of the Project Gutenberg catalogue file. It was downloaded once, on 2026-12-16, and is part of the plugin. It is never refreshed.</li>
 <li><code>searchTexts</code> searches that copy inside the <a href="glossary.html#sandbox">sandbox</a> and sends no request. So a title added to Project Gutenberg after that day is not found.</li>
 <li><code>getTextDownload</code> builds the address of one file on <code>www.gutenberg.org</code>. The host's download manager fetches that one file when the user chooses it.</li>
-<li>Its User-Agent contact address is a placeholder, and the plugin is not shipped for real use.</li>
+<li>Its User-Agent contact address is a placeholder. Put a real contact address in your own plugin.</li>
 </ul>
 <p>A plugin for a live catalogue calls its service with <code>host.fetch</code> in <code>searchTexts</code> instead of searching a frozen copy. Everything else in this guide applies to both kinds.</p>
 <h3 id="what-the-app-does-today">What the app does today</h3>
-<p>The host package validates both entry points. It checks every query, page token and result, backs off after a <code>rate-limited</code> answer and asks again for a descriptor that is about to expire. The host package tests all of it. The app screens that find a text through plugins are not wired to this yet. A plugin of this kind is ready before the app shows it. This guide describes the behaviour the host has.</p>
+<p>The app calls both entry points. The user finds a text on the Search tab, or on the &quot;Link a text&quot; screen of a book. The app downloads the chosen file and links it to the book. The host checks every query, page token and result, and backs off after a <code>rate-limited</code> answer. It asks again for a descriptor that is about to expire.</p>
 <h2 id="entry-point-contract">Entry-point contract</h2>
-<p>Both entry points are exported async functions. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<p>Both entry points are exported async functions. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">Limits, permissions and trust levels</a> for the rest.</p>
 <h3 id="the-manifest">The manifest</h3>
 <p>The manifest lists <code>texts</code> in <code>capabilities</code>. A plugin that only finds texts needs no other capability. Add <code>permissions.network</code> with the hosts of the files you hand out, because the host refuses a file address on any other host. The host also refuses an address that is not HTTPS.</p>
 <h3 id="searchtextsquery-page"><code>searchTexts(query, page)</code></h3>
@@ -306,7 +358,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </div>
 <p>When the text lacks the format you were asked for, or the store no longer lists the id, throw <code>not-entitled</code> with the reason <code>not-found</code>. The next sections show how.</p>
 <h2 id="worked-example">Worked example</h2>
-<p>The worked example is the Project Gutenberg plugin. This guide includes its real files, so the page cannot differ from the plugin. The plugin lives in <code>plugins/org.golpo.gutenberg/</code> and has this layout:</p>
+<p>The worked example is the Project Gutenberg plugin. In the repository it has this layout:</p>
 <pre tabindex="0"><code class="language-text">plugins/org.golpo.gutenberg/
   manifest.json
   conformance.json
@@ -318,7 +370,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
   src/golpo-grants.d.ts
   src/catalogue/index.generated.ts
   test/</code></pre>
-<p><code>src/catalogue/index.generated.ts</code> is the frozen catalogue. A script wrote it once from the Project Gutenberg catalogue file, and the script refuses to run again. This guide does not show it, because it is one 2 MB line of data. <code>FILE-HOSTS.md</code> records the one host that the file addresses use and the address patterns, which a person checked by hand.</p>
+<p><code>src/catalogue/index.generated.ts</code> is the frozen catalogue. This guide does not show it, because it is one 2 MB line of data. <code>FILE-HOSTS.md</code> records the one host that the file addresses use and the address patterns, which a person checked by hand.</p>
 <p>The manifest declares the capability, the one network host the files come from and two settings:</p>
 <pre tabindex="0"><code class="language-json">{
   &quot;id&quot;: &quot;org.golpo.gutenberg&quot;,
@@ -388,7 +440,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
   ],
   &quot;bundle&quot;: {
     &quot;file&quot;: &quot;plugin.js&quot;,
-    &quot;sha256&quot;: &quot;cf6c6b6ac7e83daba53f6d7a92167753ae487a36492f7becdb45762fb031aaa0&quot;
+    &quot;sha256&quot;: &quot;e855dc5c6e32584ca242f173d64a4c79714f8ac186b8f2e8b080d2cdae6c0398&quot;
   },
   &quot;icon&quot;: {
     &quot;file&quot;: &quot;icon.svg&quot;,
@@ -396,12 +448,12 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
   }
 }</code></pre>
 <p><code>src/golpo-grants.d.ts</code> repeats what the manifest grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the plugin's entry file. It declares the capability again and exports the two entry points:</p>
-<pre tabindex="0"><code class="language-ts">// Project Gutenberg, a demonstration `texts` plugin (design D13). `searchTexts` searches the frozen index (4.8);
-// `getTextDownload` builds one file descriptor from the same index (4.9): no request, no storage.
+<pre tabindex="0"><code class="language-ts">// Project Gutenberg, a demonstration `texts` plugin. `searchTexts` searches the frozen index;
+// `getTextDownload` builds one file descriptor from the same index: no request, no storage.
 // Keep manifest.json, src/golpo-grants.d.ts and this declaration in step.
-import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
-import type { TextDownloadDescriptor, TextFormat, TextSearchPage } from &#39;@golpo/plugin-sdk/contracts&#39;;
-import type { ItemId, PageToken, TextSearchQuery } from &#39;@golpo/plugin-sdk/entry-points&#39;;
+import { definePlugin } from &#39;@golpoaudio/plugin-sdk&#39;;
+import type { TextDownloadDescriptor, TextFormat, TextSearchPage } from &#39;@golpoaudio/plugin-sdk/contracts&#39;;
+import type { ItemId, PageToken, TextSearchQuery } from &#39;@golpoaudio/plugin-sdk/entry-points&#39;;
 import { CONTACT } from &#39;./contact&#39;;
 import { downloadFile } from &#39;./download&#39;;
 import { hasEbook, searchIndex } from &#39;./search&#39;;
@@ -416,7 +468,7 @@ export default definePlugin(
     },
   },
   {
-    // Searches the frozen index: no request, no storage (design D13).
+    // Searches the frozen index: no request, no storage.
     async searchTexts(query: TextSearchQuery, page: PageToken): Promise&lt;TextSearchPage&gt; {
       const settings = await host.settings.all();
       const setting = settings.language;
@@ -443,9 +495,9 @@ export default definePlugin(
 <p>Read the plugin in four parts.</p>
 <p><strong>The settings.</strong> The plugin reads the user's settings with <code>host.settings.all()</code>. The <code>language</code> setting restricts the search when the query has no language of its own. The <code>epubImages</code> setting chooses the EPUB without images. A setting only changes what the plugin asks for. It never changes the contract.</p>
 <p><strong>The search.</strong> <code>searchTexts</code> calls <code>searchIndex</code>, which searches the frozen catalogue. It returns 25 items a page, and the page token is the offset of the next page as a string. The last page has no <code>nextPage</code>. A token that is not a plain number counts as the first page, so a bad token never breaks the search. Here is the code:</p>
-<pre tabindex="0"><code class="language-ts">// Search over the frozen catalogue index (design D13, task 4.8). Pure: no request and no storage use.
+<pre tabindex="0"><code class="language-ts">// Search over the frozen catalogue index. Pure: no request and no storage use.
 // The index is split into rows and folded search keys on the first search after a load and kept in module scope.
-import type { TextFormatOffer, TextItem, TextSearchPage } from &#39;@golpo/plugin-sdk/contracts&#39;;
+import type { TextFormatOffer, TextItem, TextSearchPage } from &#39;@golpoaudio/plugin-sdk/contracts&#39;;
 import { CATALOGUE } from &#39;./catalogue/index.generated&#39;;
 
 export const PAGE_SIZE = 25;
@@ -577,10 +629,10 @@ export function searchIndex(o: SearchOptions): TextSearchPage {
 }</code></pre>
 <p>Each item lists all three formats, with a label for the user. The label of the EPUB depends on the setting.</p>
 <p><strong>The download.</strong> <code>getTextDownload</code> checks that the id is in the catalogue, then builds the descriptor from the id, the format and the setting. The catalogue states no file size and no checksum, so the plugin leaves out <code>sizeBytes</code> and <code>sha256</code>. It sets only a <code>User-Agent</code> header, which names the plugin. Here is the code that builds the address of a file:</p>
-<pre tabindex="0"><code class="language-ts">// Gutenberg file URLs and the identifying User-Agent (design D13, task 4.9). Pure: no request, no storage.
+<pre tabindex="0"><code class="language-ts">// Gutenberg file URLs and the identifying User-Agent. Pure: no request, no storage.
 // The patterns were observed by hand and are recorded in FILE-HOSTS.md; every file is on www.gutenberg.org
 // (the /ebooks/ form redirects to /cache/epub/ on the same host).
-import type { TextDownloadFile, TextFormat } from &#39;@golpo/plugin-sdk/contracts&#39;;
+import type { TextDownloadFile, TextFormat } from &#39;@golpoaudio/plugin-sdk/contracts&#39;;
 
 /** The plugin version in the User-Agent. Keep equal to `version` in manifest.json (a test checks it). */
 export const PLUGIN_VERSION = &#39;0.1.0&#39;;
@@ -612,8 +664,8 @@ export function downloadFile(id: string, format: TextFormat, withoutImages: bool
 <p><strong>The failure.</strong> An unknown id, or a format with no address, throws <code>not-entitled</code> with the reason <code>not-found</code>. The entry file shows it. The next section explains the choice.</p>
 <h3 id="a-smaller-sample-for-a-live-catalogue">A smaller sample for a live catalogue</h3>
 <p>Gutenberg's search never leaves the sandbox. A plugin for a live catalogue differs in how it finds items, not in what it returns. This sample keeps a short shelf in memory and shows the search page shape and the paging token. The page runs it on the SDK harness. It calls <code>searchTexts</code> for the words <code>the</code> on the first page. A page holds two items, so the answer has a <code>nextPage</code>:</p>
-<pre tabindex="0"><code class="language-ts">import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
-import type { TextItem } from &#39;@golpo/plugin-sdk/contracts&#39;;
+<pre tabindex="0"><code class="language-ts">import { definePlugin } from &#39;@golpoaudio/plugin-sdk&#39;;
+import type { TextItem } from &#39;@golpoaudio/plugin-sdk/contracts&#39;;
 
 const PAGE_SIZE = 2;
 
@@ -664,8 +716,8 @@ export default definePlugin(
   &quot;nextPage&quot;: &quot;2&quot;
 }</code></pre>
 <p>The next sample is the other entry point. It offers a text in <code>epub</code> and <code>txt</code> only. The page runs it with the format <code>mobi</code>, which the text does not offer. The plugin throws the error that the next section describes:</p>
-<pre tabindex="0"><code class="language-ts">import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
-import type { TextFormat } from &#39;@golpo/plugin-sdk/contracts&#39;;
+<pre tabindex="0"><code class="language-ts">import { definePlugin } from &#39;@golpoaudio/plugin-sdk&#39;;
+import type { TextFormat } from &#39;@golpoaudio/plugin-sdk/contracts&#39;;
 
 const OFFERED: Readonly&lt;Record&lt;string, readonly TextFormat[]&gt;&gt; = { &#39;moby-dick&#39;: [&#39;epub&#39;, &#39;txt&#39;] };
 
@@ -686,7 +738,7 @@ export default definePlugin(
 <pre tabindex="0"><code class="language-json">[&quot;moby-dick&quot;, &quot;mobi&quot;]</code></pre>
 <pre tabindex="0"><code class="language-json">{ &quot;code&quot;: &quot;not-entitled&quot;, &quot;reason&quot;: &quot;not-found&quot; }</code></pre>
 <h2 id="error-handling">Error handling</h2>
-<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">Error code reference</a> show what the host does for each.</p>
 <p>A texts plugin may set only the reason <code>not-found</code>, on <code>not-entitled</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
 <h3 id="a-format-that-is-not-offered">A format that is not offered</h3>
 <p>When the text does not offer the requested format, throw <code>not-entitled</code> with the reason <code>not-found</code>. This is the shared <code>not-found</code> wording: it also covers an id that the catalogue no longer lists. The Gutenberg plugin does exactly this. Never answer with another format. The host rejects a descriptor whose <code>format</code> differs from the one it asked for, and the user would get a file they did not choose. The conformance check <code>texts.format-request</code> tests this.</p>
@@ -824,7 +876,7 @@ npm test</code></pre>
 <p>The <code>errors</code> list asks for the id <code>999999999</code>, which is not in the catalogue, and expects <code>not-entitled</code> with the reason <code>not-found</code>. Two checks only run when you give them data. Add <code>&quot;notOffered&quot;: { &quot;id&quot;: &quot;...&quot;, &quot;format&quot;: &quot;...&quot; }</code> under <code>texts</code> to name a text and a format it lacks, so <code>texts.format-request</code> has something to test. Add an <code>errors</code> entry with a fixture that answers 429, so <code>texts.rate-limit</code> can test the mapping. Gutenberg offers every format of every text and makes no request, so its file has neither.</p>
 <p>Each <code>host.fetch</code> request must have a fixture in <code>fixtures/</code>, or the call fails. A plugin that searches a live catalogue records its answers there. The Gutenberg plugin sends no request, so it has no fixtures.</p>
 <p>The conformance suite cannot check everything. It judges only the calls that <code>conformance.json</code> and the fixtures reach. Write your own tests for the rest.</p>
-<p>The Gutenberg plugin has such tests in <code>test/</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness, and call <code>searchTexts</code> and <code>getTextDownload</code>. They check the search, the paging, the settings, the file addresses and the <code>not-found</code> error. Run them in that folder with <code>npm test</code>. This repository runs the samples and the structure check of this page in <code>npm run test:docs -- guides/texts</code>.</p>
+<p>The Gutenberg plugin has such tests in <code>test/</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness, and call <code>searchTexts</code> and <code>getTextDownload</code>. They check the search, the paging, the settings, the file addresses and the <code>not-found</code> error. Run them in that folder with <code>npm test</code>. In your own project, add <code>vitest</code> and run <code>npx vitest run</code>.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
 <ul>
 <li><strong>Treating a text like an audiobook.</strong> A text item has no <code>availability</code> and no price. The host drops an item that has one. A <code>texts</code> plugin also needs no <code>account</code> capability just to list free books.</li>
@@ -839,7 +891,7 @@ npm test</code></pre>
 <li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension. Use <code>network</code> with the detail in the message.</li>
 <li><strong>Setting a reason the host drops.</strong> A reason on <code>rate-limited</code> or <code>network</code> is lost. Only <code>not-found</code> is kept for a texts plugin.</li>
 <li><strong>Waiting for a retry.</strong> The sandbox has no timers. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</li>
-<li><strong>Refreshing the frozen catalogue.</strong> The Gutenberg plugin is a demonstration with a catalogue that was downloaded once. Do not download it again, and do not copy that habit: a plugin that must stay current asks its own service at search time.</li>
+<li><strong>Copying the frozen catalogue.</strong> The Gutenberg plugin is a demonstration with a catalogue that was downloaded once. A plugin that must stay current asks its own service at search time.</li>
 <li><strong>Secrets in messages.</strong> The host hides the secrets it knows. Even so, never put a token or a cookie in an error message or a log.</li>
 </ul>
 </main>

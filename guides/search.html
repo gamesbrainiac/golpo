@@ -4,83 +4,135 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Search guide | Golpo plugin docs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%23F7AE33%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%22112%22%20width%3D%22250%22%20height%3D%22304%22%20rx%3D%2234%22%20fill%3D%22%230E6B5E%22%2F%3E%3Cpath%20d%3D%22M166%20372%20H386%20V398%20a18%2018%200%200%201%20-18%2018%20H166%20a22%2022%200%200%201%200%20-44%20Z%22%20fill%3D%22%23FFF4DC%22%2F%3E%3Cpath%20d%3D%22M318%20372%20V446%20L340%20428%20L362%20446%20V372%20Z%22%20fill%3D%22%23F0785A%22%2F%3E%3Cpath%20d%3D%22M112%20258%20C112%20140%20176%2076%20261%2076%20C346%2076%20410%20140%20410%20258%22%20fill%3D%22none%22%20stroke%3D%22%231B2233%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Crect%20x%3D%22380%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Cg%20fill%3D%22%23FFF4DC%22%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M231%20272%20q30%2030%2060%200%22%20fill%3D%22none%22%20stroke%3D%22%23FFF4DC%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23F0785A%22%20opacity%3D%22.8%22%3E%3Cellipse%20cx%3D%22186%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3Cellipse%20cx%3D%22336%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b2233; --muted: #4f5a6b; --side: #eaf4ef; --head: #0e6b5e; --head-fg: #fff4dc; --link: #0b5f53; --mark: #f7ae33; --here: #ffe2a8; --here-fg: #1b2233; --code-bg: #f3f7f5; --border: #cfe0d8; --focus: #b3432a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+  :root:not([data-theme="light"]) { --bg: #101b19; --fg: #eef3ef; --muted: #b3c4bd; --side: #16302a; --head: #0b4f45; --head-fg: #fff4dc; --link: #f9c367; --mark: #f7ae33; --here: #f7ae33; --here-fg: #1b2233; --code-bg: #182925; --border: #2f4a43; --focus: #ffb39c; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.65; }
+h1, h2, h3, h4, .brand { font-weight: 750; letter-spacing: -0.018em; text-wrap: balance; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.5rem; z-index: 1; }
 .skip-link:focus { top: 1rem; }
-.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
-nav ul { list-style: none; margin: 0; padding: 0; }
-nav li { margin: 0 0 0.4rem; }
-nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
-main { min-width: 0; max-width: 45rem; }
-h1 { font-size: 1.9rem; line-height: 1.25; }
-h2 { font-size: 1.4rem; margin-top: 2rem; }
-h3 { font-size: 1.15rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1.5rem; background: var(--head); color: var(--head-fg); }
+.brand { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; color: var(--head-fg); font-size: 1.35rem; text-decoration: none; }
+.brand svg { width: 2.75rem; height: 2.75rem; }
+.top :focus-visible { outline-color: var(--head-fg); }
+.banner { margin: 0; font-size: 0.95rem; }
+.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
+.side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
+.nav-group + .nav-group { margin-top: 1.6rem; }
+.nav-title { margin: 0 0 0.3rem; padding-left: 0.7rem; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a { display: block; padding: 0.3rem 0.7rem; color: var(--fg); line-height: 1.4; text-decoration: none; border-radius: 0.6rem; }
+.side a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
+.side a[aria-current="page"] { background: var(--here); color: var(--here-fg); font-weight: 700; }
+main { min-width: 0; max-width: 52rem; padding: 1.75rem 3rem 5rem; }
+main > * { max-width: 44rem; }
+main > .table-wrap, main > pre { max-width: none; }
+.mascot { float: right; width: 11.5rem; margin: 0.5rem -1rem 1rem 2rem; }
+.mascot svg { display: block; width: 100%; height: auto; }
+h1 { margin: 0 0 1rem; font-size: 2.3rem; line-height: 1.15; }
+h2 { margin: 2.6rem 0 0.6rem; font-size: 1.5rem; line-height: 1.25; }
+h3 { margin: 1.8rem 0 0.4rem; font-size: 1.15rem; }
 p, li { overflow-wrap: anywhere; }
+li { margin: 0.25rem 0; }
+li::marker { color: var(--mark); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
-pre code { font-size: 0.85rem; }
-.table-wrap { overflow-x: auto; margin: 1rem 0; }
+:not(pre) > code { padding: 0.1em 0.3em; background: var(--code-bg); border-radius: 0.3rem; }
+pre { overflow-x: auto; margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.8rem; line-height: 1.55; }
+pre code { font-size: 0.87rem; }
+.table-wrap { overflow-x: auto; margin: 1.2rem 0; }
 table { border-collapse: collapse; }
-th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
-blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+th, td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { border-bottom: 3px solid var(--mark); }
+blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; background: var(--side); border-radius: 0.8rem; }
 img { max-width: 100%; height: auto; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
-@media (max-width: 40rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
-  main { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+@media (max-width: 56rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { padding: 1rem; }
+  .side nav { columns: 15rem; }
+  .nav-group, .nav-group + .nav-group { break-inside: avoid; margin: 0 0 1rem; }
+  main { max-width: 100%; padding: 1.5rem 1rem 3rem; }
+  .mascot { width: 7rem; margin: 0 0 0.5rem 1rem; }
+  h1 { font-size: 1.9rem; }
 }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
-<header>
-<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+<header class="top">
+<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<p class="banner">For host API <strong>1.2</strong></p>
 </header>
 <div class="layout">
+<div class="side">
 <nav aria-label="Documentation pages">
-  <ul>
+  <div class="nav-group">
+    <p class="nav-title">Start here</p>
+    <ul>
       <li><a href="../README.html">Plugin author docs</a></li>
-      <li><a href="../STYLE.html">Writing style</a></li>
-      <li><a href="account.html">Account guide</a></li>
-      <li><a href="combined.html">Combined capabilities guide</a></li>
       <li><a href="getting-started.html">Getting started</a></li>
-      <li><a href="glossary.html">Glossary</a></li>
-      <li><a href="metadata.html">Metadata guide</a></li>
-      <li><a href="progress-sync.html">Progress-sync guide</a></li>
-      <li><a href="publishing.html">Publishing a plugin</a></li>
-      <li><a href="search.html" aria-current="page">Search guide</a></li>
-      <li><a href="security.html">Security, privacy and sandbox</a></li>
-      <li><a href="source.html">Source guide</a></li>
-      <li><a href="texts.html">Texts guide</a></li>
       <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">What a plugin can do</p>
+    <ul>
+      <li><a href="search.html" aria-current="page">Search guide</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Before you publish</p>
+    <ul>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Reference</p>
+    <ul>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/entry-points.html">Entry points reference</a></li>
       <li><a href="../reference/errors.html">Error code reference</a></li>
-      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
-      <li><a href="../reference/manifest.html">Manifest reference</a></li>
-  </ul>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">About these docs</p>
+    <ul>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../LICENSE.html">Licence</a></li>
+    </ul>
+  </div>
 </nav>
+</div>
 <main id="content">
 <h1 id="search-guide">Search guide</h1>
 <p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>search</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs two <a href="glossary.html#entry-point">entry points</a>: <code>search</code> and <code>getDetails</code>.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. It builds one small plugin, included from <code>examples/search/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first.</p>
-<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/host-api.html">host-api.md</a>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.2. It builds one small plugin, included from <code>examples/search/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/host-api.html">Host API reference</a>.</p>
 <h2 id="when-to-use-search">When to use search</h2>
 <p>Use <code>search</code> when your plugin lets the user find titles in a catalogue. The catalogue can be a store, a library or a public feed.</p>
 <p>The host calls <code>search</code> when the user types a query. It shows the items you return as a list. The host calls <code>getDetails</code> when the user opens one item, to show the description, the chapters and more.</p>
 <p><code>search</code> only lists titles. It gives no file. To let the host download a title, the plugin also needs the <code>source</code> capability, which has its own entry point.</p>
 <p>A plugin that declares <code>search</code> must export both entry points. The types and the conformance suite refuse a plugin that leaves one out.</p>
 <h2 id="entry-point-contract">Entry-point contract</h2>
-<p>Both entry points are exported async functions. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<p>Both entry points are exported async functions. The host calls one at a time for your plugin. A call has 30 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">Limits, permissions and trust levels</a> for the rest.</p>
 <h3 id="searchquery-page"><code>search(query, page)</code></h3>
 <p>The host sends these arguments:</p>
 <div class="table-wrap" tabindex="0"><table>
@@ -251,7 +303,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </div>
 <p>When the store no longer lists the id, throw <code>not-entitled</code> with the reason <code>not-found</code>. See the section on error handling.</p>
 <h2 id="worked-example">Worked example</h2>
-<p>The example plugin searches a sample store at <code>books.example.org</code>. It lives in <code>examples/search/</code> and has its own manifest, fixtures, conformance file and tests:</p>
+<p>The example plugin searches a sample store at <code>books.example.org</code>. It lives in <code>docs/plugins/examples/search/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a> and has its own manifest, fixtures, conformance file and tests:</p>
 <pre tabindex="0"><code class="language-text">examples/search/
   manifest.json
   package.json
@@ -287,8 +339,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 }</code></pre>
 <p><code>src/golpo-grants.d.ts</code> repeats what the manifest grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the whole plugin. The page runs it on the SDK harness. It calls <code>search</code> for the query <code>dune</code> on the first page. The sample store's answer comes from <code>fixtures/store.json</code>, and the network is never used. The call and its result follow the code:</p>
 <pre tabindex="0"><code class="language-ts">// The worked example of the search guide: a search plugin for a sample store. It makes one request per call.
-import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
-import type { BookDetails, BookItem, SearchPage } from &#39;@golpo/plugin-sdk&#39;;
+import { definePlugin } from &#39;@golpoaudio/plugin-sdk&#39;;
+import type { BookDetails, BookItem, SearchPage } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 const BASE_URL = &#39;https://books.example.org&#39;;
 
@@ -395,7 +447,7 @@ export default definePlugin(
 <p><strong>The request.</strong> <code>host.fetch</code> exists because the manifest lists a network domain. A request to any other domain fails. The plugin reads the body as text and parses it after it checks the status. The section on common mistakes says why.</p>
 <p><strong>The failures.</strong> <code>fail</code> turns a store answer that is not HTTP 200 into one of the five error codes. <code>getDetails</code> also turns a 404 into <code>not-found</code>. The next section explains the choices.</p>
 <h2 id="error-handling">Error handling</h2>
-<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">Error code reference</a> show what the host does for each.</p>
 <p>A search plugin may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -515,7 +567,7 @@ npm test</code></pre>
 }</code></pre>
 <p>Each <code>host.fetch</code> request must have a fixture in <code>fixtures/</code>, or the call fails. The file <code>fixtures/store.json</code> of the example answers every request in the conformance file. It includes a 429 with <code>Retry-After: 30</code> for the query <code>busy</code>. It includes a 404 for the id <code>gone</code>.</p>
 <p>The conformance suite cannot check everything. It judges only the calls that <code>conformance.json</code> and the fixtures reach. It cannot check cancellation or secrets in logs. Write your own tests for the rest.</p>
-<p>The example has such tests in <code>test/search.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness, and call <code>search</code> and <code>getDetails</code> with the fixtures. They check the mapping, the paging, the author filter, the retry hint and the <code>not-found</code> error. Run them with <code>npx vitest run</code>. This repository runs them in <code>npm run test:docs -- guides/search</code>, together with the samples and the structure check of this page.</p>
+<p>The example has such tests in <code>test/search.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness, and call <code>search</code> and <code>getDetails</code> with the fixtures. They check the mapping, the paging, the author filter, the retry hint and the <code>not-found</code> error. Copy the pattern for your own plugin: add <code>vitest</code> to your project and run <code>npx vitest run</code>.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
 <ul>
 <li><strong>Throwing <code>plugin-fault</code> or an <code>Error</code>.</strong> The host reports it as a fault with the reason <code>exception</code>, and it counts toward suspension. Use <code>network</code> with the detail in the message.</li>

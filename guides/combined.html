@@ -4,75 +4,127 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Combined capabilities guide | Golpo plugin docs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%23F7AE33%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%22112%22%20width%3D%22250%22%20height%3D%22304%22%20rx%3D%2234%22%20fill%3D%22%230E6B5E%22%2F%3E%3Cpath%20d%3D%22M166%20372%20H386%20V398%20a18%2018%200%200%201%20-18%2018%20H166%20a22%2022%200%200%201%200%20-44%20Z%22%20fill%3D%22%23FFF4DC%22%2F%3E%3Cpath%20d%3D%22M318%20372%20V446%20L340%20428%20L362%20446%20V372%20Z%22%20fill%3D%22%23F0785A%22%2F%3E%3Cpath%20d%3D%22M112%20258%20C112%20140%20176%2076%20261%2076%20C346%2076%20410%20140%20410%20258%22%20fill%3D%22none%22%20stroke%3D%22%231B2233%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Crect%20x%3D%22380%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Cg%20fill%3D%22%23FFF4DC%22%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M231%20272%20q30%2030%2060%200%22%20fill%3D%22none%22%20stroke%3D%22%23FFF4DC%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23F0785A%22%20opacity%3D%22.8%22%3E%3Cellipse%20cx%3D%22186%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3Cellipse%20cx%3D%22336%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b2233; --muted: #4f5a6b; --side: #eaf4ef; --head: #0e6b5e; --head-fg: #fff4dc; --link: #0b5f53; --mark: #f7ae33; --here: #ffe2a8; --here-fg: #1b2233; --code-bg: #f3f7f5; --border: #cfe0d8; --focus: #b3432a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+  :root:not([data-theme="light"]) { --bg: #101b19; --fg: #eef3ef; --muted: #b3c4bd; --side: #16302a; --head: #0b4f45; --head-fg: #fff4dc; --link: #f9c367; --mark: #f7ae33; --here: #f7ae33; --here-fg: #1b2233; --code-bg: #182925; --border: #2f4a43; --focus: #ffb39c; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.65; }
+h1, h2, h3, h4, .brand { font-weight: 750; letter-spacing: -0.018em; text-wrap: balance; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.5rem; z-index: 1; }
 .skip-link:focus { top: 1rem; }
-.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
-nav ul { list-style: none; margin: 0; padding: 0; }
-nav li { margin: 0 0 0.4rem; }
-nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
-main { min-width: 0; max-width: 45rem; }
-h1 { font-size: 1.9rem; line-height: 1.25; }
-h2 { font-size: 1.4rem; margin-top: 2rem; }
-h3 { font-size: 1.15rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1.5rem; background: var(--head); color: var(--head-fg); }
+.brand { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; color: var(--head-fg); font-size: 1.35rem; text-decoration: none; }
+.brand svg { width: 2.75rem; height: 2.75rem; }
+.top :focus-visible { outline-color: var(--head-fg); }
+.banner { margin: 0; font-size: 0.95rem; }
+.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
+.side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
+.nav-group + .nav-group { margin-top: 1.6rem; }
+.nav-title { margin: 0 0 0.3rem; padding-left: 0.7rem; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a { display: block; padding: 0.3rem 0.7rem; color: var(--fg); line-height: 1.4; text-decoration: none; border-radius: 0.6rem; }
+.side a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
+.side a[aria-current="page"] { background: var(--here); color: var(--here-fg); font-weight: 700; }
+main { min-width: 0; max-width: 52rem; padding: 1.75rem 3rem 5rem; }
+main > * { max-width: 44rem; }
+main > .table-wrap, main > pre { max-width: none; }
+.mascot { float: right; width: 11.5rem; margin: 0.5rem -1rem 1rem 2rem; }
+.mascot svg { display: block; width: 100%; height: auto; }
+h1 { margin: 0 0 1rem; font-size: 2.3rem; line-height: 1.15; }
+h2 { margin: 2.6rem 0 0.6rem; font-size: 1.5rem; line-height: 1.25; }
+h3 { margin: 1.8rem 0 0.4rem; font-size: 1.15rem; }
 p, li { overflow-wrap: anywhere; }
+li { margin: 0.25rem 0; }
+li::marker { color: var(--mark); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
-pre code { font-size: 0.85rem; }
-.table-wrap { overflow-x: auto; margin: 1rem 0; }
+:not(pre) > code { padding: 0.1em 0.3em; background: var(--code-bg); border-radius: 0.3rem; }
+pre { overflow-x: auto; margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.8rem; line-height: 1.55; }
+pre code { font-size: 0.87rem; }
+.table-wrap { overflow-x: auto; margin: 1.2rem 0; }
 table { border-collapse: collapse; }
-th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
-blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+th, td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { border-bottom: 3px solid var(--mark); }
+blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; background: var(--side); border-radius: 0.8rem; }
 img { max-width: 100%; height: auto; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
-@media (max-width: 40rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
-  main { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+@media (max-width: 56rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { padding: 1rem; }
+  .side nav { columns: 15rem; }
+  .nav-group, .nav-group + .nav-group { break-inside: avoid; margin: 0 0 1rem; }
+  main { max-width: 100%; padding: 1.5rem 1rem 3rem; }
+  .mascot { width: 7rem; margin: 0 0 0.5rem 1rem; }
+  h1 { font-size: 1.9rem; }
 }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
-<header>
-<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+<header class="top">
+<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<p class="banner">For host API <strong>1.2</strong></p>
 </header>
 <div class="layout">
+<div class="side">
 <nav aria-label="Documentation pages">
-  <ul>
+  <div class="nav-group">
+    <p class="nav-title">Start here</p>
+    <ul>
       <li><a href="../README.html">Plugin author docs</a></li>
-      <li><a href="../STYLE.html">Writing style</a></li>
-      <li><a href="account.html">Account guide</a></li>
-      <li><a href="combined.html" aria-current="page">Combined capabilities guide</a></li>
       <li><a href="getting-started.html">Getting started</a></li>
-      <li><a href="glossary.html">Glossary</a></li>
-      <li><a href="metadata.html">Metadata guide</a></li>
-      <li><a href="progress-sync.html">Progress-sync guide</a></li>
-      <li><a href="publishing.html">Publishing a plugin</a></li>
-      <li><a href="search.html">Search guide</a></li>
-      <li><a href="security.html">Security, privacy and sandbox</a></li>
-      <li><a href="source.html">Source guide</a></li>
-      <li><a href="texts.html">Texts guide</a></li>
       <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">What a plugin can do</p>
+    <ul>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="combined.html" aria-current="page">Combined capabilities guide</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Before you publish</p>
+    <ul>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Reference</p>
+    <ul>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/entry-points.html">Entry points reference</a></li>
       <li><a href="../reference/errors.html">Error code reference</a></li>
-      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
-      <li><a href="../reference/manifest.html">Manifest reference</a></li>
-  </ul>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">About these docs</p>
+    <ul>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../LICENSE.html">Licence</a></li>
+    </ul>
+  </div>
 </nav>
+</div>
 <main id="content">
 <h1 id="combined-capabilities-guide">Combined capabilities guide</h1>
 <p>This guide shows you how to write a store-style <a href="glossary.html#plugin">plugin</a>: one plugin that declares the <code>search</code>, <code>account</code> and <code>source</code> <a href="glossary.html#capability">capabilities</a> together. The three capability guides explain each part alone. This guide follows one title from the search result to the downloaded file, and shows how the parts share a sign-in.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1. Its worked example is the mock store plugin, which the guide includes from <code>plugins/org.golpo.mockstore/</code> by path. Read <a href="search.html">search.md</a>, <a href="account.html">account.md</a> and <a href="source.html">source.md</a> first. They hold the field tables that this guide does not repeat. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.2. Its worked example is the mock store plugin. The code on this page is the plugin's real source, from <code>plugins/org.golpo.mockstore/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a>. Read <a href="search.html">Search guide</a>, <a href="account.html">Account guide</a> and <a href="source.html">Source guide</a> first. They hold the field tables that this guide does not repeat. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/limits.html">Limits, permissions and trust levels</a>.</p>
 <h2 id="when-to-use-all-three">When to use all three</h2>
 <p>A store sells or lends audiobooks to a signed-in user. The user finds a title, gets it with <a href="glossary.html#credit">credits</a> and downloads the files. One capability covers each step:</p>
 <div class="table-wrap" tabindex="0"><table>
@@ -104,9 +156,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </div>
 <p>Declare all three when your store has an account. A plugin with <code>search</code> and <code>source</code> only cannot offer a title that the user must obtain first. A plugin with <code>account</code> alone has nothing to obtain. The host calls the <a href="glossary.html#entry-point">entry points</a> one at a time in one shared <a href="glossary.html#sandbox">sandbox</a>. So the three capabilities share one set of tokens in <code>host.secureStorage</code>.</p>
 <h3 id="the-mock-store-plugin-is-a-test-plugin">The mock store plugin is a test plugin</h3>
-<p>The mock store plugin talks to the repository's test store in <code>tools/mock-store/</code>. It is not a release plugin, and release builds never include it. The host name <code>mock-store.golpo.test</code> resolves only on development machines and in CI. This guide uses the plugin because every request it makes has a recorded answer. You can follow the whole flow with no store and no network.</p>
+<p><strong>Development only.</strong> The mock store plugin talks to a test store that runs on a developer's own machine, from <code>tools/mock-store/</code> in the repository. No real store stands behind it. Release builds of the app never include it. The host name <code>mock-store.golpo.test</code> does not exist on the internet. Do not use that name, the client id or the callback address in your plugin. This guide uses the plugin because every request it makes has a recorded answer. You can follow the whole flow with no store and no network.</p>
 <h3 id="what-the-app-does-today">What the app does today</h3>
-<p>The host package validates all seven entry points, shows the sign-in sheet and the spending confirmation, and watches the balance. The app screens are not wired to a plugin yet. This guide describes the behaviour the host has. The sections on <a href="account.html">account.md</a> and <a href="source.html">source.md</a> say which parts the app does not use yet.</p>
+<p>The app calls all seven entry points. Search shows the titles, and the book screen shows the details. The host shows the sign-in sheet and the spending confirmation, watches the balance and downloads the files.</p>
 <h2 id="the-manifest-of-a-store-style-plugin">The manifest of a store-style plugin</h2>
 <p>The <a href="glossary.html#manifest">manifest</a> of the mock store plugin is:</p>
 <pre tabindex="0"><code class="language-json">{
@@ -170,11 +222,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p>The <code>settings</code> of the mock store plugin change only what the plugin asks for. They pick the marketplace of the catalogue and the audio quality of the licence. The plugin reads both on each call. A change applies to the next call. It has no setting for the spending confirmation, because the host always shows that sheet.</p>
 <p><code>src/golpo-grants.d.ts</code> repeats the grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the entry file. It declares the three capabilities again and exports the seven entry points:</p>
 <pre tabindex="0"><code class="language-ts">// The mock store plugin (org.golpo.mockstore): a reference plugin for the repository&#39;s test store, which
-// lives in tools/mock-store/. signIn (src/signin.ts), getAccount (src/account.ts), search (src/search.ts), getDetails (src/details.ts), acquire (src/acquire.ts) and getDownload (src/download.ts) and signOut (src/signout.ts) are implemented; the other entry points reject with a plugin fault until
-// its implementing task lands (REF-503 records the fixtures, REF-504 to REF-513 implement the entry points).
+// lives in tools/mock-store/. DEVELOPMENT ONLY: release builds of the app never include it. Each entry point has its own
+// file: signin.ts, signout.ts, account.ts, search.ts, details.ts, acquire.ts and download.ts.
 // Keep this file, manifest.json and src/golpo-grants.d.ts in step: definePlugin checks the declaration below
 // against the manifest, and the grants file decides which host members the types offer.
-import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
+import { definePlugin } from &#39;@golpoaudio/plugin-sdk&#39;;
 import { getAccount } from &#39;./account.js&#39;;
 import { acquire } from &#39;./acquire.js&#39;;
 import { getDownload } from &#39;./download.js&#39;;
@@ -182,7 +234,7 @@ import { getDetails } from &#39;./details.js&#39;;
 import { search } from &#39;./search.js&#39;;
 import { runSignIn } from &#39;./signin.js&#39;;
 import { signOut } from &#39;./signout.js&#39;;
-import type { AccountSummary } from &#39;@golpo/plugin-sdk&#39;;
+import type { AccountSummary } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 export default definePlugin(
   {
@@ -215,10 +267,10 @@ export default definePlugin(
 <h2 id="the-flow-end-to-end">The flow end to end</h2>
 <p>Read the plugin in the order a user meets it. Each part below names its source file and shows it.</p>
 <h3 id="sign-in-through-the-host">Sign in through the host</h3>
-<p><code>signIn</code> runs the authorization code flow with PKCE. The plugin draws a <code>state</code> value and a verifier with <code>host.crypto</code>. It opens the host's sign-in sheet with <code>host.auth.openSignIn</code> on the store's page. The sheet is a web view that the host owns, so the plugin never sees the password. When the store redirects to the callback address, the host closes the sheet and hands the plugin the final address. The plugin checks <code>state</code>, takes the <code>code</code> and exchanges it for tokens with <code>host.fetch</code>. <a href="account.html">account.md</a> explains each step. This is the whole file:</p>
+<p><code>signIn</code> runs the authorization code flow with PKCE. The plugin draws a <code>state</code> value and a verifier with <code>host.crypto</code>. It opens the host's sign-in sheet with <code>host.auth.openSignIn</code> on the store's page. The sheet is a web view that the host owns, so the plugin never sees the password. When the store redirects to the callback address, the host closes the sheet and hands the plugin the final address. The plugin checks <code>state</code>, takes the <code>code</code> and exchanges it for tokens with <code>host.fetch</code>. <a href="account.html">Account guide</a> explains each step. This is the whole file:</p>
 <pre tabindex="0"><code class="language-ts">// Sign-in of the mock store plugin: the authorization code flow with PKCE (RFC 7636) through host.auth.openSignIn.
 // The plugin never sees the username or password; tokens go only to host.secureStorage and never to a log.
-// Error policy (owner decision of 2026-12-15): a plugin sets only reason `cancelled` on auth-required, so a failed
+// Error policy: a plugin sets only reason `cancelled` on auth-required, so a failed
 // exchange is an auth-required error with the detail in its message; no message holds the code, verifier, state
 // or a token. Exception (status.ts): a 429 of the exchange is rate-limited with the Retry-After hint and a 5xx is
 // network, because the store refused nothing; every other failed exchange is auth-required.
@@ -391,7 +443,7 @@ export async function finishSignIn(callbackUrl: string): Promise&lt;unknown&gt; 
 // replaces by one refresh with the new refresh token; a crash after the second leaves a good pair with an old expiry,
 // which costs one redundant refresh. No order leaves only a spent refresh token.
 //
-// Failure policy (owner decision of 2026-12-15: a plugin never throws plugin-fault and sets only reasons cancelled
+// Failure policy (a plugin never throws plugin-fault and sets only the reasons cancelled
 // and not-found): a refresh the store rejects (400 or 401, e.g. invalid_grant) wipes the three keys and rejects with
 // auth-required and no reason. A transport failure during refresh wipes nothing and propagates as the host made it.
 // No token appears in a log or in any error message.
@@ -589,7 +641,7 @@ import { availabilityOf, ownedIds, query, signedIn } from &#39;./availability.js
 import { STORE_ORIGIN } from &#39;./keys.js&#39;;
 import { marketplace } from &#39;./settings.js&#39;;
 import { throwOnFault, unusable } from &#39;./status.js&#39;;
-import type { BookItem, PageToken, SearchPage, SearchQuery } from &#39;@golpo/plugin-sdk&#39;;
+import type { BookItem, PageToken, SearchPage, SearchQuery } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 interface StoreTitle {
   id?: unknown;
@@ -633,7 +685,7 @@ export async function search(q: SearchQuery, page: PageToken): Promise&lt;Search
   return result;
 }</code></pre>
 <p>The sample searches for <code>dracula</code> with no account. It maps the store's answer to the item shape and sets the availability from the store's <code>creditEligible</code> flag. The store has no price, and the sample reports none:</p>
-<pre tabindex="0"><code class="language-ts">import type { SearchPage, SearchQuery } from &#39;@golpo/plugin-sdk&#39;;
+<pre tabindex="0"><code class="language-ts">import type { SearchPage, SearchQuery } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 interface StoreTitle {
   id: string;
@@ -665,7 +717,7 @@ export async function search(query: SearchQuery): Promise&lt;SearchPage&gt; {
 <li><strong>No money prices.</strong> <code>availability</code> is <code>'free'</code>, <code>'owned'</code> or <code>{ credits: n }</code> with <code>n</code> from 1 to 1000. An item with a <code>price</code> key is dropped. Golpo supports no purchase with money anywhere in the plugin API.</li>
 <li><strong>No purchase links.</strong> A plugin cannot send the user to a store page to pay. A <code>coverUrl</code>, a <code>sampleUrl</code> and a file address are the only addresses of a result, and the host checks each against <code>permissions.network</code>.</li>
 <li><strong>No ownership from search results.</strong> <code>'owned'</code> must come from the store's record of the account, as the plugin reads it from the library. Never mark a title <code>'owned'</code> because the search answer says so, because it was <code>free</code> before or because the plugin cached it. The host trusts the claim, and a wrong claim sends the user to a download that fails.</li>
-<li><strong>No other spend.</strong> Do not buy, renew or top up through <code>host.fetch</code> in any entry point. The host cannot see inside such a request. <a href="security.html">security.md</a> explains this risk.</li>
+<li><strong>No other spend.</strong> Do not buy, renew or top up through <code>host.fetch</code> in any entry point. The host cannot see inside such a request. <a href="security.html">Security, privacy and sandbox</a> explains this risk.</li>
 </ul>
 <h3 id="acquire-with-the-hosts-confirmation">Acquire with the host's confirmation</h3>
 <p>The user taps a title that costs credits. The host reads the details, shows its own confirmation sheet with the title, the plugin name and the exact credits, and waits for a tap. No setting skips the sheet. Only then does it call <code>acquire(id, 'credit', { confirmationToken })</code>. The token is single-use, expires after 60 seconds and belongs to one title of one plugin.</p>
@@ -692,9 +744,9 @@ export async function search(query: SearchQuery): Promise&lt;SearchPage&gt; {
 //      (a charge is then an explained drop), and the user&#39;s retry is a new confirmation that goes through step 3,
 //      which finds the title owned when the lost request had succeeded.
 //
-// Error mapping (owner decision of 2026-12-15: host API reasons are not extended; a plugin sets only cancelled and
+// Error mapping (a plugin sets only cancelled and
 // not-found and never throws plugin-fault; the detail is in the message only):
-//   no or invalid confirmation token (spec &quot;missing-confirmation&quot;)  not-entitled, no reason
+//   no or invalid confirmation token                                 not-entitled, no reason
 //   method other than credit                                         not-entitled, no reason
 //   402 insufficient-credits                                         not-entitled, no reason
 //   422 not-credit-eligible                                          not-entitled, no reason
@@ -707,7 +759,7 @@ import { STORAGE_KEYS, STORE_ORIGIN } from &#39;./keys.js&#39;;
 import { marketplace } from &#39;./settings.js&#39;;
 import { throwOnFault, unusable } from &#39;./status.js&#39;;
 import { authorisedFetch } from &#39;./tokens.js&#39;;
-import type { AcquireResult } from &#39;@golpo/plugin-sdk&#39;;
+import type { AcquireResult } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 /** The store&#39;s Idempotency-Key format (tools/mock-store README, Purchases). The host&#39;s token is 22 base64url characters. */
 const IDEMPOTENCY_KEY = /^[A-Za-z0-9._~-]{16,128}$/;
@@ -796,12 +848,12 @@ export async function acquire(id: string, method: string, options?: unknown): Pr
 <pre tabindex="0"><code class="language-json">[&quot;moby-dick&quot;, &quot;credit&quot;, { &quot;confirmationToken&quot;: &quot;T1AAAAAAAAAAAAAAAAAAAA&quot; }]</code></pre>
 <pre tabindex="0"><code class="language-json">{ &quot;status&quot;: &quot;owned&quot; }</code></pre>
 <h3 id="download-descriptors">Download descriptors</h3>
-<p>After the title is owned, the host calls <code>getDownload(id)</code>. The plugin asks the store for a current licence and maps it to a <a href="glossary.html#descriptor">descriptor</a>. The plugin never downloads or decrypts a file. These rules from <a href="source.html">source.md</a> apply to a store:</p>
+<p>After the title is owned, the host calls <code>getDownload(id)</code>. The plugin asks the store for a current licence and maps it to a <a href="glossary.html#descriptor">descriptor</a>. The plugin never downloads or decrypts a file. These rules from <a href="source.html">Source guide</a> apply to a store:</p>
 <ul>
 <li>Every file address is HTTPS and on a host of <code>permissions.network</code>. The licence of the mock store gives paths on the store's own host, and the plugin makes them absolute.</li>
 <li>Every file has <code>sizeBytes</code>. A file with no size makes the plugin throw <code>not-entitled</code>, because the host rejects the descriptor.</li>
 <li><code>sha256</code> is the digest of the file as the store sends it, in lower-case hex. For an encrypted file that means the encrypted bytes.</li>
-<li>A <a href="glossary.html#content-key">content key</a> names the scheme, the key and the IVs. <a href="source.html">source.md</a> lists the schemes and explains which one to choose. The mock store uses <code>aes-256-ctr</code> with one IV for each file, and the plugin copies the key into the descriptor and nowhere else.</li>
+<li>A <a href="glossary.html#content-key">content key</a> names the scheme, the key and the IVs. <a href="source.html">Source guide</a> lists the schemes and explains which one to choose. The mock store uses <code>aes-256-ctr</code> with one IV for each file, and the plugin copies the key into the descriptor and nowhere else.</li>
 <li><code>expiresAt</code> is when the first signed address stops working. The host asks for a fresh descriptor when it is within 60 seconds. So every call asks the store again and caches nothing. Only the signed addresses change between calls. The key and IVs belong to the purchase.</li>
 </ul>
 <p>The plugin keeps the key out of logs and error messages. Here is the file:</p>
@@ -817,7 +869,7 @@ export async function acquire(id: string, method: string, options?: unknown): Pr
 // Logging: this module writes no log at all. The key, the IVs, tokens and the signed query strings of the file URLs
 // are never put in an error message either; messages name fields and statuses only.
 //
-// Error mapping (owner decision of 2026-12-15: a plugin sets only the reasons cancelled and not-found and never
+// Error mapping (a plugin sets only the reasons cancelled and not-found and never
 // throws plugin-fault):
 //   signed out                                          auth-required (no request)
 //   licence 403 not-entitled                            not-entitled, no reason (the host offers acquisition)
@@ -830,7 +882,7 @@ import { STORE_ORIGIN } from &#39;./keys.js&#39;;
 import { marketplace, quality } from &#39;./settings.js&#39;;
 import { throwOnFault, unusable } from &#39;./status.js&#39;;
 import { authorisedFetch } from &#39;./tokens.js&#39;;
-import type { Chapter, DownloadDescriptor } from &#39;@golpo/plugin-sdk&#39;;
+import type { Chapter, DownloadDescriptor } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 const ALPHABET = &#39;ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/&#39;;
 const MAX_FILE_BYTES = 68719476736;
@@ -965,7 +1017,7 @@ export async function describeDownload(id: string): Promise&lt;unknown&gt; {
 }</code></pre>
 <h2 id="error-handling">Error handling</h2>
 <p>Every entry point reports a failure with <code>throw host.PluginError(code, message, options)</code>. A plugin of this kind may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. The plugin maps the store's answers the same way in all seven entry points, in one place, <code>src/status.ts</code>:</p>
-<pre tabindex="0"><code class="language-ts">// The status mapping every entry point of the mock store plugin shares (owner decision of 2026-12-15: a plugin never
+<pre tabindex="0"><code class="language-ts">// The status mapping every entry point of the mock store plugin shares (a plugin never
 // throws plugin-fault and sets only the reasons cancelled and not-found): 429 is rate-limited with retryAfterSeconds
 // from Retry-After; 5xx, any other status that the caller does not handle itself and an answer that cannot be read
 // are network with no reason, the detail in the message only.
@@ -1064,12 +1116,12 @@ export function unusable(answer: FetchResult, what: string): Error {
 <pre tabindex="0"><code class="language-sh">npm run validate
 npm run build
 npm test</code></pre>
-<p><code>npm test</code> runs the plugin's own tests. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness and call the entry points. <code>MockHost</code> has a mock clock, a fake secure storage that a test can seed, and an <code>openSignIn</code> option that plays the sheet. The mock store plugin has one test file for each entry point, plus tests for refresh and the error mapping, in <code>test/</code>.</p>
-<p>The conformance suite adds the checks of the host: run <code>golpo-plugin test --conformance</code>. It builds the plugin and calls its entry points the way the host does. For a plugin with all three capabilities it runs the checks of each guide: <a href="search.html">search.md</a>, <a href="account.html">account.md</a> and <a href="source.html">source.md</a> list them. A <code>conformance.json</code> beside the manifest names the query, the id to download, the failures to expect and tokens to seed in secure storage. The suite needs no network. Each <code>host.fetch</code> request needs a fixture in <code>fixtures/</code>, or the call fails.</p>
+<p><code>npm test</code> runs the plugin's own tests. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK, load the bundle in the harness and call the entry points. <code>MockHost</code> has a mock clock, a fake secure storage that a test can seed, and an <code>openSignIn</code> option that plays the sheet. In the repository, the mock store plugin has one test file for each entry point, plus tests for refresh and the error mapping.</p>
+<p>The conformance suite adds the checks of the host: run <code>golpo-plugin test --conformance</code>. It builds the plugin and calls its entry points the way the host does. For a plugin with all three capabilities it runs the checks of each guide: <a href="search.html">Search guide</a>, <a href="account.html">Account guide</a> and <a href="source.html">Source guide</a> list them. A <code>conformance.json</code> beside the manifest names the query, the id to download, the failures to expect and tokens to seed in secure storage. The suite needs no network. Each <code>host.fetch</code> request needs a fixture in <code>fixtures/</code>, or the call fails.</p>
 <h3 id="the-recorded-fixtures">The recorded fixtures</h3>
-<p>The folder <code>plugins/org.golpo.mockstore/fixtures/</code> holds the recorded answers of the mock store, one file for each topic. A fixture pins the headers it names. The recorded ones pin <code>authorization</code> and <code>idempotency-key</code>, so a test proves that the plugin sends the token. Every access token, refresh token and code in them is replaced by a placeholder such as <code>access-download</code>. A script re-records the files from a service that runs on your machine. No fixture holds a real secret.</p>
+<p>In the repository, the folder <code>plugins/org.golpo.mockstore/fixtures/</code> holds the recorded answers of the mock store, one file for each topic. A fixture pins the headers it names. The recorded ones pin <code>authorization</code> and <code>idempotency-key</code>, so a test proves that the plugin sends the token. Every access token, refresh token and code in them is replaced by a placeholder such as <code>access-download</code>. A script re-records the files from a service that runs on your machine. No fixture holds a real secret.</p>
 <h3 id="run-the-walkthrough-with-no-network">Run the walkthrough with no network</h3>
-<p>Every <code>ts run</code> sample on this page runs on the SDK harness with these fixtures. The harness never uses the network: a request with no fixture fails the sample. Run only this page from <code>packages/plugin_sdk/</code>:</p>
+<p>Every <code>ts run</code> sample on this page runs on the SDK harness with these fixtures. The harness never uses the network: a request with no fixture fails the sample. To run them yourself you need a checkout of the repository. Run this in <code>packages/plugin_sdk/</code>, after <code>npm ci</code>:</p>
 <pre tabindex="0"><code class="language-sh">npm run test:docs -- guides/combined</code></pre>
 <p>It compiles every sample against the SDK types, runs the <code>run</code> samples and compares each result with the page. It needs no running mock store and no network access. The tests of the plugin itself run with <code>npm test</code> in <code>plugins/org.golpo.mockstore/</code>.</p>
 <h2 id="from-development-to-release">From development to release</h2>
@@ -1078,9 +1130,9 @@ npm test</code></pre>
 <li><strong>The host names.</strong> Replace <code>mock-store.golpo.test</code> in <code>permissions.network</code>, in <code>permissions.signIn</code> and in the code. A release plugin lists the real hosts and nothing else.</li>
 <li><strong>The client id and the redirect.</strong> Register your plugin with the real store. Use the store's client id. The callback address comes from <code>host.auth.callbackUrl</code>, so the plugin must not write it by hand.</li>
 <li><strong>The fixtures.</strong> Record new fixtures from the real store with a test account. Replace every secret with <code>[REDACTED]</code> before you commit a file. Keep the tests that use them.</li>
-<li><strong>The key.</strong> The mock store plugin is signed with a development key, and the app shows it as unverified. Sign a release with your own publisher key. <a href="publishing.html">publishing.md</a> explains the package, the key and the checklist.</li>
-<li><strong>The scheme.</strong> Use what the real store offers. <a href="source.html">source.md</a> says which content key schemes the host supports and what limits each has.</li>
-<li><strong>The audit.</strong> Read <a href="security.html">security.md</a> once more: a plugin that holds tokens and spends credits is the kind a review looks at first.</li>
+<li><strong>The key.</strong> The mock store plugin is signed with a TEST ONLY key. Its private half is public in the repository, so anyone can sign with it. Never sign your plugin with a key from the repository. Make your own with <code>golpo-plugin keygen</code>. <a href="publishing.html">Publishing a plugin</a> explains the package, the key and the checklist.</li>
+<li><strong>The scheme.</strong> Use what the real store offers. <a href="source.html">Source guide</a> says which content key schemes the host supports and what limits each has.</li>
+<li><strong>The audit.</strong> Read <a href="security.html">Security, privacy and sandbox</a> once more: a plugin that holds tokens and spends credits is the kind a review looks at first.</li>
 </ul>
 <h2 id="common-mistakes">Common mistakes</h2>
 <ul>

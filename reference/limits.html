@@ -4,71 +4,123 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Limits, permissions and trust levels | Golpo plugin docs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%23F7AE33%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%22112%22%20width%3D%22250%22%20height%3D%22304%22%20rx%3D%2234%22%20fill%3D%22%230E6B5E%22%2F%3E%3Cpath%20d%3D%22M166%20372%20H386%20V398%20a18%2018%200%200%201%20-18%2018%20H166%20a22%2022%200%200%201%200%20-44%20Z%22%20fill%3D%22%23FFF4DC%22%2F%3E%3Cpath%20d%3D%22M318%20372%20V446%20L340%20428%20L362%20446%20V372%20Z%22%20fill%3D%22%23F0785A%22%2F%3E%3Cpath%20d%3D%22M112%20258%20C112%20140%20176%2076%20261%2076%20C346%2076%20410%20140%20410%20258%22%20fill%3D%22none%22%20stroke%3D%22%231B2233%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Crect%20x%3D%22380%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Cg%20fill%3D%22%23FFF4DC%22%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M231%20272%20q30%2030%2060%200%22%20fill%3D%22none%22%20stroke%3D%22%23FFF4DC%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23F0785A%22%20opacity%3D%22.8%22%3E%3Cellipse%20cx%3D%22186%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3Cellipse%20cx%3D%22336%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b2233; --muted: #4f5a6b; --side: #eaf4ef; --head: #0e6b5e; --head-fg: #fff4dc; --link: #0b5f53; --mark: #f7ae33; --here: #ffe2a8; --here-fg: #1b2233; --code-bg: #f3f7f5; --border: #cfe0d8; --focus: #b3432a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+  :root:not([data-theme="light"]) { --bg: #101b19; --fg: #eef3ef; --muted: #b3c4bd; --side: #16302a; --head: #0b4f45; --head-fg: #fff4dc; --link: #f9c367; --mark: #f7ae33; --here: #f7ae33; --here-fg: #1b2233; --code-bg: #182925; --border: #2f4a43; --focus: #ffb39c; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.65; }
+h1, h2, h3, h4, .brand { font-weight: 750; letter-spacing: -0.018em; text-wrap: balance; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.5rem; z-index: 1; }
 .skip-link:focus { top: 1rem; }
-.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
-nav ul { list-style: none; margin: 0; padding: 0; }
-nav li { margin: 0 0 0.4rem; }
-nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
-main { min-width: 0; max-width: 45rem; }
-h1 { font-size: 1.9rem; line-height: 1.25; }
-h2 { font-size: 1.4rem; margin-top: 2rem; }
-h3 { font-size: 1.15rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1.5rem; background: var(--head); color: var(--head-fg); }
+.brand { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; color: var(--head-fg); font-size: 1.35rem; text-decoration: none; }
+.brand svg { width: 2.75rem; height: 2.75rem; }
+.top :focus-visible { outline-color: var(--head-fg); }
+.banner { margin: 0; font-size: 0.95rem; }
+.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
+.side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
+.nav-group + .nav-group { margin-top: 1.6rem; }
+.nav-title { margin: 0 0 0.3rem; padding-left: 0.7rem; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a { display: block; padding: 0.3rem 0.7rem; color: var(--fg); line-height: 1.4; text-decoration: none; border-radius: 0.6rem; }
+.side a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
+.side a[aria-current="page"] { background: var(--here); color: var(--here-fg); font-weight: 700; }
+main { min-width: 0; max-width: 52rem; padding: 1.75rem 3rem 5rem; }
+main > * { max-width: 44rem; }
+main > .table-wrap, main > pre { max-width: none; }
+.mascot { float: right; width: 11.5rem; margin: 0.5rem -1rem 1rem 2rem; }
+.mascot svg { display: block; width: 100%; height: auto; }
+h1 { margin: 0 0 1rem; font-size: 2.3rem; line-height: 1.15; }
+h2 { margin: 2.6rem 0 0.6rem; font-size: 1.5rem; line-height: 1.25; }
+h3 { margin: 1.8rem 0 0.4rem; font-size: 1.15rem; }
 p, li { overflow-wrap: anywhere; }
+li { margin: 0.25rem 0; }
+li::marker { color: var(--mark); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
-pre code { font-size: 0.85rem; }
-.table-wrap { overflow-x: auto; margin: 1rem 0; }
+:not(pre) > code { padding: 0.1em 0.3em; background: var(--code-bg); border-radius: 0.3rem; }
+pre { overflow-x: auto; margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.8rem; line-height: 1.55; }
+pre code { font-size: 0.87rem; }
+.table-wrap { overflow-x: auto; margin: 1.2rem 0; }
 table { border-collapse: collapse; }
-th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
-blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+th, td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { border-bottom: 3px solid var(--mark); }
+blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; background: var(--side); border-radius: 0.8rem; }
 img { max-width: 100%; height: auto; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
-@media (max-width: 40rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
-  main { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+@media (max-width: 56rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { padding: 1rem; }
+  .side nav { columns: 15rem; }
+  .nav-group, .nav-group + .nav-group { break-inside: avoid; margin: 0 0 1rem; }
+  main { max-width: 100%; padding: 1.5rem 1rem 3rem; }
+  .mascot { width: 7rem; margin: 0 0 0.5rem 1rem; }
+  h1 { font-size: 1.9rem; }
 }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
-<header>
-<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+<header class="top">
+<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<p class="banner">For host API <strong>1.2</strong></p>
 </header>
 <div class="layout">
+<div class="side">
 <nav aria-label="Documentation pages">
-  <ul>
+  <div class="nav-group">
+    <p class="nav-title">Start here</p>
+    <ul>
       <li><a href="../README.html">Plugin author docs</a></li>
-      <li><a href="../STYLE.html">Writing style</a></li>
-      <li><a href="../guides/account.html">Account guide</a></li>
-      <li><a href="../guides/combined.html">Combined capabilities guide</a></li>
       <li><a href="../guides/getting-started.html">Getting started</a></li>
-      <li><a href="../guides/glossary.html">Glossary</a></li>
-      <li><a href="../guides/metadata.html">Metadata guide</a></li>
-      <li><a href="../guides/progress-sync.html">Progress-sync guide</a></li>
-      <li><a href="../guides/publishing.html">Publishing a plugin</a></li>
-      <li><a href="../guides/search.html">Search guide</a></li>
-      <li><a href="../guides/security.html">Security, privacy and sandbox</a></li>
-      <li><a href="../guides/source.html">Source guide</a></li>
-      <li><a href="../guides/texts.html">Texts guide</a></li>
       <li><a href="../guides/troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="../guides/glossary.html">Glossary</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">What a plugin can do</p>
+    <ul>
+      <li><a href="../guides/search.html">Search guide</a></li>
+      <li><a href="../guides/source.html">Source guide</a></li>
+      <li><a href="../guides/account.html">Account guide</a></li>
+      <li><a href="../guides/metadata.html">Metadata guide</a></li>
+      <li><a href="../guides/texts.html">Texts guide</a></li>
+      <li><a href="../guides/progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="../guides/combined.html">Combined capabilities guide</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Before you publish</p>
+    <ul>
+      <li><a href="../guides/security.html">Security, privacy and sandbox</a></li>
+      <li><a href="../guides/publishing.html">Publishing a plugin</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Reference</p>
+    <ul>
+      <li><a href="manifest.html">Manifest reference</a></li>
+      <li><a href="host-api.html">Host API reference</a></li>
       <li><a href="entry-points.html">Entry points reference</a></li>
       <li><a href="errors.html">Error code reference</a></li>
-      <li><a href="host-api.html">Host API reference</a></li>
       <li><a href="limits.html" aria-current="page">Limits, permissions and trust levels</a></li>
-      <li><a href="manifest.html">Manifest reference</a></li>
-  </ul>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">About these docs</p>
+    <ul>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../LICENSE.html">Licence</a></li>
+    </ul>
+  </div>
 </nav>
+</div>
 <main id="content">
 <h1 id="limits-permissions-and-trust-levels">Limits, permissions and trust levels</h1>
 <blockquote>
@@ -76,7 +128,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </blockquote>
 <p>This page lists what the host limits, what a manifest can ask for, and how Golpo trusts a plugin. The limits come from <code>policy/limits.json</code>. The permission rules come from the SDK types and the shared test vectors. The trust levels come from the package vectors and a short hand-written section on what the user sees.</p>
 <h2 id="limits">Limits</h2>
-<p>The host enforces 212 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
+<p>The host enforces 213 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
 <p>A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as <code>idMaxLength</code>, carries its group in the heading.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -124,7 +176,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </tr>
 <tr>
 <td><a href="#logs-redaction-and-plugin-errors">Logs, redaction and plugin errors</a></td>
-<td>30</td>
+<td>31</td>
 <td>The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports.</td>
 </tr>
 <tr>
@@ -244,7 +296,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <h3 id="network-requests">Network requests</h3>
 <p>What one <code>host.fetch</code> may send, receive and wait for. The host applies these to every redirect hop too.</p>
 <h4 id="fetchmaxresponsebytes"><code>fetchMaxResponseBytes</code></h4>
-<p>Value: 10 MiB (10485760 bytes). Largest response body of one fetch, counted after decompression. A larger body fails with <code>network</code> reason <code>response-too-large</code>.</p>
+<p>Value: 10 MiB (10485760 bytes). Largest response body of one fetch, counted after decompression. A larger body fails with <code>network</code> reason <code>response-too-large</code>. The body also crosses the sandbox boundary, so the smaller limit <a href="#maxpluginvaluebytes"><code>maxPluginValueBytes</code></a> applies to it first.</p>
 <h4 id="fetchmaxredirects"><code>fetchMaxRedirects</code></h4>
 <p>Value: 5. Most redirects one fetch follows. The next one fails with <code>network</code> reason <code>too-many-redirects</code>.</p>
 <h4 id="fetchdnstimeoutms"><code>fetchDnsTimeoutMs</code></h4>
@@ -357,6 +409,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p>Value: 200 characters. Longest message of an error a plugin reports. The host cuts it and never treats it as markup.</p>
 <h4 id="maxpluginretryafterseconds"><code>maxPluginRetryAfterSeconds</code></h4>
 <p>Value: 1 hour (3600 seconds). Largest <code>retryAfterSeconds</code> the host honours from a <code>rate-limited</code> error of a plugin. A larger value is clamped.</p>
+<h4 id="maxpreparingproviderchars"><code>maxPreparingProviderChars</code></h4>
+<p>Value: 40 characters. Longest <code>preparing.provider</code> the host keeps from a <code>rate-limited</code> answer of <code>getDownload</code> (API 1.2), after trimming. A longer one is dropped, not cut.</p>
 <h4 id="minredactedsecretchars"><code>minRedactedSecretChars</code></h4>
 <p>Value: 6 characters. Shortest registered secret that redaction matches by value. Shorter values would shred ordinary text; the pattern rules still apply to them.</p>
 <h4 id="maxredactedsecretchars"><code>maxRedactedSecretChars</code></h4>
@@ -634,7 +688,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <h4 id="maxrevocationlistdepth"><code>maxRevocationListDepth</code></h4>
 <p>Value: 5. Nesting of the revocation list format.</p>
 <h2 id="permissions">Permissions</h2>
-<p>A manifest asks for what the plugin needs. The app shows every request to the user before installing, and the host refuses everything else. This page lists the requests and the rules the host applies to them. The field-by-field manifest reference is not generated here: no manifest schema file exists yet, and <code>reference/manifest.md</code> is planned for it. Examples below come from the shared vectors that the app runs too.</p>
+<p>A manifest asks for what the plugin needs. The app shows every request to the user before installing, and the host refuses everything else. This page lists the requests and the rules the host applies to them. The <a href="manifest.html">manifest reference</a> lists every manifest field. Examples below come from the shared vectors that the app runs too.</p>
 <h3 id="capabilities">Capabilities</h3>
 <p>A manifest declares at least one capability: <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code>, <code>texts</code>. Each capability requires entry points, which <a href="entry-points.html#capabilities">the entry points reference</a> lists. A plugin that declares <code>account</code> must also set <code>permissions.secureStorage</code> to <code>true</code> and list its sign-in domains.</p>
 <h3 id="what-the-manifest-asks-for">What the manifest asks for</h3>
@@ -951,7 +1005,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tr>
 <td><code>https://tracker.example/</code></td>
 <td>refused: <code>network</code> reason <code>domain-not-allowed</code></td>
-<td>Spec &quot;Redirect off the allowlist is blocked&quot;.</td>
+<td>Redirect off the allowlist is blocked.</td>
 </tr>
 <tr>
 <td><code>http://cdn.example.org/ok</code></td>
@@ -999,7 +1053,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tr>
 <td><code>10.0.0.5</code></td>
 <td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
-<td>Spec &quot;DNS rebinding to a private address is blocked&quot;.</td>
+<td>DNS rebinding to a private address is blocked.</td>
 </tr>
 <tr>
 <td><code>192.168.1.1</code></td>
@@ -1019,7 +1073,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <tr>
 <td><code>::ffff:127.0.0.1</code></td>
 <td>refused: <code>network</code> reason <code>address-not-allowed</code></td>
-<td>Spec &quot;Embedded private address is blocked&quot;.</td>
+<td>Embedded private address is blocked.</td>
 </tr>
 <tr>
 <td><code>93.184.215.14</code>, <code>10.0.0.5</code></td>
@@ -1042,7 +1096,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </thead>
 <tbody>
 <tr>
-<td>account, network *.mockstore.test and sign-in login.mockstore.test (spec: Account plugin with sign-in domains).</td>
+<td>account, network *.mockstore.test and sign-in login.mockstore.test.</td>
 <td>accepted</td>
 </tr>
 <tr>
@@ -1050,15 +1104,15 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <td>accepted</td>
 </tr>
 <tr>
-<td>account without permissions.signIn (spec: Account plugin without sign-in domains).</td>
+<td>account without permissions.signIn.</td>
 <td>refused: <code>manifest.inconsistent-permissions</code> at <code>permissions.signIn</code></td>
 </tr>
 <tr>
-<td>signIn declared without account (spec: Sign-in domains without account).</td>
+<td>signIn declared without account.</td>
 <td>refused: <code>manifest.inconsistent-permissions</code> at <code>permissions.signIn</code></td>
 </tr>
 <tr>
-<td>A sign-in host no network entry matches (spec: Sign-in domain outside the network permissions).</td>
+<td>A sign-in host no network entry matches.</td>
 <td>refused: <code>manifest.invalid-permission</code> at <code>permissions.signIn[0]</code></td>
 </tr>
 <tr>
@@ -1082,7 +1136,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </div>
 <p><code>host.auth</code>: exists only when the manifest declares the <code>account</code> capability (and so <code>permissions.signIn</code>). The host shows its own warning first for a plugin that is not first-party. <code>openSignIn</code> rejects with <code>auth-required</code> reason <code>cancelled</code> (the user closed the sheet) or <code>sign-in-unavailable</code>, <code>rate-limited</code> reason <code>sign-in-busy</code> (another sheet is open), or <code>plugin-fault</code> reasons <code>invalid-argument</code> and <code>sign-in-domain-not-allowed</code>. Always send an OAuth <code>state</code> and a PKCE challenge and check <code>state</code> before using the code.</p>
 <p>The sign-in start URL: at most 4096 characters, <code>https</code> on port 443 without user info, and its host must be exactly one of <code>permissions.signIn</code> (no subdomain). Otherwise the call rejects with <code>plugin-fault</code> reason <code>sign-in-domain-not-allowed</code> and no sheet opens.</p>
-<p>The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. <code>golpo-plugin://callback/&lt;plugin id&gt;</code> in the store flavour, <code>golpo-open-plugin://callback/&lt;plugin id&gt;</code> in the open flavour. A string, not a function.</p>
+<p>The only address that completes this plugin's sign-in sheet: send it to the store as the OAuth redirect address, as given. <code>golpo-plugin://callback/&lt;plugin id&gt;</code> in the store edition, <code>golpo-open-plugin://callback/&lt;plugin id&gt;</code> in the open edition. A string, not a function.</p>
 <h3 id="rules-between-fields">Rules between fields</h3>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -1093,7 +1147,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 </thead>
 <tbody>
 <tr>
-<td>An empty list (spec: Empty capability list rejected).</td>
+<td>An empty list.</td>
 <td>refused: <code>manifest.missing-field</code> at <code>capabilities</code></td>
 </tr>
 <tr>
@@ -1109,7 +1163,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <td>refused: <code>manifest.missing-field</code> at <code>permissions.secureStorage</code></td>
 </tr>
 <tr>
-<td>account with secureStorage false (spec: Account plugin without secure storage is rejected).</td>
+<td>account with secureStorage false.</td>
 <td>refused: <code>manifest.inconsistent-permissions</code> at <code>permissions.secureStorage</code></td>
 </tr>
 <tr>
@@ -1201,7 +1255,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p>Golpo shows the trust level wherever it names a plugin.</p>
 <ul>
 <li><strong>Plugin list and detail screen.</strong> A first-party plugin carries the badge &quot;Golpo&quot; and the text &quot;Made and signed by Golpo.&quot; Every other plugin carries the badge &quot;Unverified&quot; and the text &quot;Golpo can't confirm who made this plugin. Only use it if you trust its author.&quot; A screen reader says &quot;first-party plugin&quot; or &quot;unverified plugin&quot;.</li>
-<li><strong>Install.</strong> The consent screen shows the badge, the signer's key fingerprint and every permission. For an unverified plugin it also shows a danger-coloured warning, &quot;Unverified plugin — Golpo cannot confirm who made this&quot;. The Install button stays disabled until the user ticks &quot;I understand the risk&quot;. For an unverified plugin with the <code>account</code> capability the screen adds &quot;This plugin will ask for your store password and can use your credits. Only install it if you trust its author.&quot; A manifest-link install of an unsigned plugin gets the same warning, in every build flavour.</li>
+<li><strong>Install.</strong> The consent screen shows the badge, the signer's key fingerprint and every permission. For an unverified plugin it also shows a danger-coloured warning, &quot;Unverified plugin — Golpo cannot confirm who made this&quot;. The Install button stays disabled until the user ticks &quot;I understand the risk&quot;. For an unverified plugin with the <code>account</code> capability the screen adds &quot;This plugin will ask for your store password and can use your credits. Only install it if you trust its author.&quot; An install from a link to a <code>manifest.json</code> gets the same warning.</li>
 <li><strong>Sign-in.</strong> The host shows a sign-in warning before every sign-in sheet of an unverified plugin: its own sheet titled &quot;Unverified plugin&quot;. It says that Golpo has not verified the plugin and that the plugin will see the account the user signs in to. The user must choose &quot;Continue to sign in&quot;, which can be tapped only after 600 milliseconds. There is no &quot;do not show again&quot;. First-party plugins are never warned.</li>
 </ul>
 <p>What this means for your plugin:</p>
@@ -1209,7 +1263,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <li>The warnings belong to the host. No argument, setting or manifest field suppresses them, and your code cannot detect them. If the user cancels, <code>openSignIn</code> rejects with <code>auth-required</code> reason <code>cancelled</code>, as when the user closes the sheet.</li>
 <li>The sandbox, the limits and the permission rules are the same for both levels. A first-party plugin gets no extra permission.</li>
 <li>An unverified plugin that is signed has its key pinned. A later update must be signed by the pinned key or by a valid rotation of it. An unsigned package never replaces a signed plugin.</li>
-<li>In the store flavour of the app, only the plugins bundled with the app can be installed. An unverified plugin can be installed only in the open flavour.</li>
+<li>The store edition of the app has only the plugins bundled with it. An unverified plugin can be installed only in the open edition.</li>
 </ul>
 </main>
 </div>

@@ -4,87 +4,141 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Getting started | Golpo plugin docs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%23F7AE33%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%22112%22%20width%3D%22250%22%20height%3D%22304%22%20rx%3D%2234%22%20fill%3D%22%230E6B5E%22%2F%3E%3Cpath%20d%3D%22M166%20372%20H386%20V398%20a18%2018%200%200%201%20-18%2018%20H166%20a22%2022%200%200%201%200%20-44%20Z%22%20fill%3D%22%23FFF4DC%22%2F%3E%3Cpath%20d%3D%22M318%20372%20V446%20L340%20428%20L362%20446%20V372%20Z%22%20fill%3D%22%23F0785A%22%2F%3E%3Cpath%20d%3D%22M112%20258%20C112%20140%20176%2076%20261%2076%20C346%2076%20410%20140%20410%20258%22%20fill%3D%22none%22%20stroke%3D%22%231B2233%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Crect%20x%3D%22380%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Cg%20fill%3D%22%23FFF4DC%22%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M231%20272%20q30%2030%2060%200%22%20fill%3D%22none%22%20stroke%3D%22%23FFF4DC%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23F0785A%22%20opacity%3D%22.8%22%3E%3Cellipse%20cx%3D%22186%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3Cellipse%20cx%3D%22336%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b2233; --muted: #4f5a6b; --side: #eaf4ef; --head: #0e6b5e; --head-fg: #fff4dc; --link: #0b5f53; --mark: #f7ae33; --here: #ffe2a8; --here-fg: #1b2233; --code-bg: #f3f7f5; --border: #cfe0d8; --focus: #b3432a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+  :root:not([data-theme="light"]) { --bg: #101b19; --fg: #eef3ef; --muted: #b3c4bd; --side: #16302a; --head: #0b4f45; --head-fg: #fff4dc; --link: #f9c367; --mark: #f7ae33; --here: #f7ae33; --here-fg: #1b2233; --code-bg: #182925; --border: #2f4a43; --focus: #ffb39c; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.65; }
+h1, h2, h3, h4, .brand { font-weight: 750; letter-spacing: -0.018em; text-wrap: balance; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.5rem; z-index: 1; }
 .skip-link:focus { top: 1rem; }
-.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
-nav ul { list-style: none; margin: 0; padding: 0; }
-nav li { margin: 0 0 0.4rem; }
-nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
-main { min-width: 0; max-width: 45rem; }
-h1 { font-size: 1.9rem; line-height: 1.25; }
-h2 { font-size: 1.4rem; margin-top: 2rem; }
-h3 { font-size: 1.15rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1.5rem; background: var(--head); color: var(--head-fg); }
+.brand { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; color: var(--head-fg); font-size: 1.35rem; text-decoration: none; }
+.brand svg { width: 2.75rem; height: 2.75rem; }
+.top :focus-visible { outline-color: var(--head-fg); }
+.banner { margin: 0; font-size: 0.95rem; }
+.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
+.side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
+.nav-group + .nav-group { margin-top: 1.6rem; }
+.nav-title { margin: 0 0 0.3rem; padding-left: 0.7rem; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a { display: block; padding: 0.3rem 0.7rem; color: var(--fg); line-height: 1.4; text-decoration: none; border-radius: 0.6rem; }
+.side a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
+.side a[aria-current="page"] { background: var(--here); color: var(--here-fg); font-weight: 700; }
+main { min-width: 0; max-width: 52rem; padding: 1.75rem 3rem 5rem; }
+main > * { max-width: 44rem; }
+main > .table-wrap, main > pre { max-width: none; }
+.mascot { float: right; width: 11.5rem; margin: 0.5rem -1rem 1rem 2rem; }
+.mascot svg { display: block; width: 100%; height: auto; }
+h1 { margin: 0 0 1rem; font-size: 2.3rem; line-height: 1.15; }
+h2 { margin: 2.6rem 0 0.6rem; font-size: 1.5rem; line-height: 1.25; }
+h3 { margin: 1.8rem 0 0.4rem; font-size: 1.15rem; }
 p, li { overflow-wrap: anywhere; }
+li { margin: 0.25rem 0; }
+li::marker { color: var(--mark); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
-pre code { font-size: 0.85rem; }
-.table-wrap { overflow-x: auto; margin: 1rem 0; }
+:not(pre) > code { padding: 0.1em 0.3em; background: var(--code-bg); border-radius: 0.3rem; }
+pre { overflow-x: auto; margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.8rem; line-height: 1.55; }
+pre code { font-size: 0.87rem; }
+.table-wrap { overflow-x: auto; margin: 1.2rem 0; }
 table { border-collapse: collapse; }
-th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
-blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+th, td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { border-bottom: 3px solid var(--mark); }
+blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; background: var(--side); border-radius: 0.8rem; }
 img { max-width: 100%; height: auto; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
-@media (max-width: 40rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
-  main { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+@media (max-width: 56rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { padding: 1rem; }
+  .side nav { columns: 15rem; }
+  .nav-group, .nav-group + .nav-group { break-inside: avoid; margin: 0 0 1rem; }
+  main { max-width: 100%; padding: 1.5rem 1rem 3rem; }
+  .mascot { width: 7rem; margin: 0 0 0.5rem 1rem; }
+  h1 { font-size: 1.9rem; }
 }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
-<header>
-<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+<header class="top">
+<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<p class="banner">For host API <strong>1.2</strong></p>
 </header>
 <div class="layout">
+<div class="side">
 <nav aria-label="Documentation pages">
-  <ul>
+  <div class="nav-group">
+    <p class="nav-title">Start here</p>
+    <ul>
       <li><a href="../README.html">Plugin author docs</a></li>
-      <li><a href="../STYLE.html">Writing style</a></li>
-      <li><a href="account.html">Account guide</a></li>
-      <li><a href="combined.html">Combined capabilities guide</a></li>
       <li><a href="getting-started.html" aria-current="page">Getting started</a></li>
-      <li><a href="glossary.html">Glossary</a></li>
-      <li><a href="metadata.html">Metadata guide</a></li>
-      <li><a href="progress-sync.html">Progress-sync guide</a></li>
-      <li><a href="publishing.html">Publishing a plugin</a></li>
-      <li><a href="search.html">Search guide</a></li>
-      <li><a href="security.html">Security, privacy and sandbox</a></li>
-      <li><a href="source.html">Source guide</a></li>
-      <li><a href="texts.html">Texts guide</a></li>
       <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">What a plugin can do</p>
+    <ul>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="source.html">Source guide</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Before you publish</p>
+    <ul>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Reference</p>
+    <ul>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/entry-points.html">Entry points reference</a></li>
       <li><a href="../reference/errors.html">Error code reference</a></li>
-      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
-      <li><a href="../reference/manifest.html">Manifest reference</a></li>
-  </ul>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">About these docs</p>
+    <ul>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../LICENSE.html">Licence</a></li>
+    </ul>
+  </div>
 </nav>
+</div>
 <main id="content">
 <h1 id="getting-started">Getting started</h1>
 <p>This tutorial takes you from an empty folder to a signed search <a href="glossary.html#plugin">plugin</a>. You install the plugin SDK and create a project with <code>golpo-plugin init</code>. Then you read its <code>search</code> <a href="glossary.html#entry-point">entry point</a>, test it, build it, make a signing key, pack and sign the package, and verify it.</p>
-<p>Every command below is a real command, and the output under it is real output. The tutorial check runs each command in order in a clean folder, with no network, and compares the output with the page. The sample store's answers come from <code>fixtures/</code>, never from the network. Run the commands in order in one terminal.</p>
-<p>You need Node.js 22.13 or newer and a checkout of the Golpo repository.</p>
+<p>Run the commands in order in one terminal. The sample store's answers come from <code>fixtures/</code>, never from the network. The store at <code>books.example.org</code> does not exist.</p>
+<p>You need Node.js 22.13 or newer. Until the SDK is on npm you also need git and the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a>, to build the SDK package. Step 10 needs more: it installs the plugin in the app.</p>
 <h2 id="how-to-read-the-output">How to read the output</h2>
-<p>The check compares each command's output with the block under it, line by line. It makes two changes first. It shows the folder you work in as <code>&lt;work&gt;</code>, and it ignores white space at the end of a line. A line with <code>{{name}}</code> in it matches any text at that place. It is for a value that differs on each run, such as a time or a key id. Your paths and keys will differ from the ones shown.</p>
+<p>The block under a command is what the command prints. <code>&lt;work&gt;</code> stands for the folder you work in. A name in double braces, such as <code>{{name}}</code>, stands for a value that differs on each run, such as a time or a key id. Your paths and keys will differ from the ones shown.</p>
 <h2 id="1-install-the-sdk">1. Install the SDK</h2>
-<p>The SDK is not published to a package registry yet. You install it from a package file that you build from the repository. When it is published, you will run <code>npm install --save-dev @golpo/plugin-sdk</code> instead, and nothing else in this tutorial changes.</p>
-<p>Build the package file in the repository, in <code>packages/plugin_sdk/</code>, and copy it to your working folder:</p>
-<pre tabindex="0"><code class="language-sh">npm run build
+<p>The SDK is the npm package <code>@golpoaudio/plugin-sdk</code>.</p>
+<p><strong>The package is not on npm yet.</strong> Until the first release, <code>npm install --save-dev @golpoaudio/plugin-sdk</code> fails. Build the package file from the repository instead:</p>
+<pre tabindex="0"><code class="language-sh">git clone https://github.com/gamesbrainiac/golpo.git
+cd golpo/packages/plugin_sdk
+npm ci
 npm pack</code></pre>
-<p><code>npm pack</code> writes <code>golpo-plugin-sdk-0.1.0.tgz</code>. The tutorial check does this for you: it puts the file in the working folder before the first step. The commands below expect the file in the folder where you run them.</p>
+<p><code>npm pack</code> writes <code>golpoaudio-plugin-sdk-0.1.0.tgz</code>. Copy that file to an empty folder and go there. The commands below expect the file in the folder where you run them.</p>
 <p>The SDK has a command line tool, <code>golpo-plugin</code>. A project gets it from the SDK, which it lists as a dependency. Before a project exists, run the tool from the package file. This creates the project in step 2.</p>
 <h2 id="2-create-the-project">2. Create the project</h2>
-<pre tabindex="0"><code class="language-sh">npx --yes --package ./golpo-plugin-sdk-0.1.0.tgz golpo-plugin init books --id org.example.books --name &quot;Example Books&quot;</code></pre>
+<pre tabindex="0"><code class="language-sh">npx --yes --package ./golpoaudio-plugin-sdk-0.1.0.tgz golpo-plugin init books --id org.example.books --name &quot;Example Books&quot;</code></pre>
 <pre tabindex="0"><code class="language-text">created books (org.example.books, Example Books):
   README.md
   conformance.json
@@ -100,15 +154,15 @@ npm pack</code></pre>
 
 Next, in that directory:
   cd books
-  npm install        # installs @golpo/plugin-sdk, which provides golpo-plugin
+  npm install        # installs @golpoaudio/plugin-sdk, which provides golpo-plugin
   npm run validate   # checks manifest.json
   npm run build      # bundles src/index.ts into plugin.js
   npm run test       # runs the conformance suite offline</code></pre>
 <p><code>--id</code> is the plugin's id and <code>--name</code> is its display name. The two <code>SKILL.md</code> files are the same skill for an AI agent that helps you write the plugin, one folder for each agent tool. The project holds no path of your machine. It names the SDK as a dependency, so you can move it or share it. Go into the folder and install the SDK from the package file:</p>
 <pre tabindex="0"><code class="language-sh">cd books
-npm install --save-dev ../golpo-plugin-sdk-0.1.0.tgz</code></pre>
+npm install --save-dev ../golpoaudio-plugin-sdk-0.1.0.tgz</code></pre>
 <pre tabindex="0"><code class="language-text">added {{count}} packages in {{time}}</code></pre>
-<p>Because the SDK comes from a file, npm records the path of that file in <code>package.json</code>. Until the SDK is published, edit that path if you move the file. Now <code>golpo-plugin</code> is in the project:</p>
+<p>Because the SDK comes from a file, npm records the path of that file in <code>package.json</code>. Until the first release, edit that path if you move the file. Now <code>golpo-plugin</code> is in the project:</p>
 <pre tabindex="0"><code class="language-sh">npx golpo-plugin --version</code></pre>
 <pre tabindex="0"><code class="language-text">0.1.0</code></pre>
 <h2 id="3-implement-search">3. Implement search</h2>
@@ -128,7 +182,7 @@ npm install --save-dev ../golpo-plugin-sdk-0.1.0.tgz</code></pre>
 <p><code>validate</code> checks <code>manifest.json</code> with the rules of the app. Exit code 0 means the <a href="glossary.html#manifest">manifest</a> is valid.</p>
 <h2 id="5-build-the-bundle">5. Build the bundle</h2>
 <pre tabindex="0"><code class="language-sh">npx golpo-plugin build</code></pre>
-<pre tabindex="0"><code class="language-text">built plugin.js: 5808 bytes (5.7 KB)
+<pre tabindex="0"><code class="language-text">built plugin.js: 5813 bytes (5.7 KB)
 sha256: {{sha256}}
 updated &lt;work&gt;/books/manifest.json</code></pre>
 <p><code>build</code> bundles <code>src/index.ts</code> into <code>plugin.js</code>. It writes the bundle's SHA-256 into <code>manifest.json</code>, so the package states which bundle it holds.</p>
@@ -162,6 +216,7 @@ Conformant: 9 passed, 0 failed, 0 skipped, 0 warnings</code></pre>
 wrote public key id signing.key.pub
 public key: {{public-key}}
 key id: ed25519:{{public-key}}</code></pre>
+<p>This key is yours. It is fine for trying things out on your own device. For a plugin that you publish, make one publisher key and keep it: every update must carry the same key.</p>
 <p><code>keygen</code> writes the private key to <code>signing.key</code> and the key id to <code>signing.key.pub</code>. The <code>.gitignore</code> that <code>init</code> wrote already excludes <code>*.key</code>. Keep the private key out of version control. See <a href="publishing.html#signing-keys">publishing</a> for key custody.</p>
 <h2 id="8-sign-and-pack">8. Sign and pack</h2>
 <pre tabindex="0"><code class="language-sh">npx golpo-plugin sign --key signing.key</code></pre>
@@ -172,8 +227,8 @@ key id: ed25519:{{public-key}}
 bundle sha256: {{sha256}}</code></pre>
 <p><code>sign</code> adds your key id to <code>manifest.json</code> and writes a <code>signature</code> file beside it. The signature covers the manifest, and the manifest holds the bundle hash. After you change any file, build and sign again.</p>
 <pre tabindex="0"><code class="language-sh">npx golpo-plugin pack</code></pre>
-<pre tabindex="0"><code class="language-text">packed &lt;work&gt;/books/org.example.books-0.1.0.golpo: 6844 bytes
-files: manifest.json (550 bytes), plugin.js (5808 bytes), signature (174 bytes)
+<pre tabindex="0"><code class="language-text">packed &lt;work&gt;/books/org.example.books-0.1.0.golpo: 6849 bytes
+files: manifest.json (550 bytes), plugin.js (5813 bytes), signature (174 bytes)
 bundle sha256: {{sha256}}
 signed by key id: ed25519:{{public-key}}</code></pre>
 <p><code>pack</code> writes <code>org.example.books-0.1.0.golpo</code>. It holds the manifest, the bundle and the signature. <code>pack --sign --key signing.key</code> does both steps at once.</p>
@@ -182,17 +237,19 @@ signed by key id: ed25519:{{public-key}}</code></pre>
 <pre tabindex="0"><code class="language-text">&lt;work&gt;/books/org.example.books-0.1.0.golpo: valid (org.example.books 0.1.0)
   signed by key id: ed25519:{{public-key}}
   the signature verifies; the app gives first-party trust only to keys in its own keyring, otherwise the package is unverified
-  bundle: plugin.js, 5808 bytes, sha256 {{sha256}}</code></pre>
+  bundle: plugin.js, 5813 bytes, sha256 {{sha256}}</code></pre>
 <p><code>verify</code> checks the package the way the app does. Exit code 0 means the app would accept it. The app gives the first-party <a href="glossary.html#trust-level">trust level</a> only to keys in its own keyring, so your plugin installs as unverified. This is correct for a plugin you sign yourself. See <a href="security.html">security</a> for what the user sees.</p>
 <h2 id="10-install-it-in-the-app">10. Install it in the app</h2>
-<p>This step needs an Android device or emulator and a build of the open edition of the app. Golpo has two editions. The store edition installs only the plugins bundled in it, so it cannot install yours. The open edition installs a plugin from a file, a link or a QR code. The steps below describe a build from the Golpo repository.</p>
+<p>Golpo has two editions. The store edition installs only the plugins bundled in it, so it cannot install yours. The open edition installs a plugin from a file or a link.</p>
+<p>There is no public release of the app yet. You build the open edition from the repository. You need an Android device or emulator, and the tools that the repository's README lists.</p>
 <ol>
-<li>Build and install the open edition: <code>make install-android-open</code>. To test against the repository's mock store, build the development build with <code>make build-android-dev</code> instead. The mock store README in <code>tools/mock-store/README.md</code> says how to run the store and reach it from an emulator.</li>
+<li>Connect the device, then build and install the open edition. Run <code>make install-android-open</code> in the root folder of the repository.</li>
 <li>In the app, open Settings, then Plugins, then Add plugin.</li>
-<li>Use one of three controls. &quot;Install from link&quot; takes the address of a <code>.golpo</code> package, or of a repository whose latest release holds one. &quot;Scan a QR code&quot; shows only when the device can scan. &quot;Choose a package file&quot; picks the <code>.golpo</code> file you made in step 8. The ways to host a package are in <a href="publishing.html#distributing-without-a-registry">publishing</a>.</li>
+<li>Tap &quot;Choose a package file&quot; and pick the <code>.golpo</code> file you made in step 8. Or paste the address of a hosted package and tap &quot;Install from link&quot;. The ways to host a package are in <a href="publishing.html#distributing-without-a-registry">publishing</a>.</li>
 </ol>
-<p>The app checks the hash, the signature and the manifest rules again. Then it asks the user to confirm the permissions your manifest declares. You signed the package with a test key, so the app shows the plugin as unverified. The confirmation names the risk, and the user must tick &quot;I understand the risk&quot; before the plugin installs. This is correct for a plugin you sign yourself.</p>
-<p>This guide does not cover iOS.</p>
+<p>The app checks the hash, the signature and the manifest rules again. Then it asks the user to confirm the permissions your manifest declares. Golpo did not sign the package, so the app shows the plugin as unverified. The confirmation names the risk, and the user must tick &quot;I understand the risk&quot; before the plugin installs. This is correct for a plugin you sign yourself.</p>
+<p>The open edition does not build for iOS yet, so you cannot install your plugin there.</p>
+<p><strong>Development only.</strong> The repository also has a mock store and a development build of the app, <code>make build-android-dev</code>. They exist to test a plugin with sign-in and <a href="glossary.html#credit">credits</a> on an emulator. You do not need them for this tutorial. The development build accepts a test certificate and a private address that the normal app refuses, so never give it to a listener. <code>tools/mock-store/README.md</code> in the repository explains both.</p>
 <h2 id="next-steps">Next steps</h2>
 <ul>
 <li><a href="publishing.html">Publishing a plugin</a>: versions, updates and where to host the package.</li>

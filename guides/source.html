@@ -4,84 +4,136 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Source guide | Golpo plugin docs</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22116%22%20fill%3D%22%23F7AE33%22%2F%3E%3Crect%20x%3D%22136%22%20y%3D%22112%22%20width%3D%22250%22%20height%3D%22304%22%20rx%3D%2234%22%20fill%3D%22%230E6B5E%22%2F%3E%3Cpath%20d%3D%22M166%20372%20H386%20V398%20a18%2018%200%200%201%20-18%2018%20H166%20a22%2022%200%200%201%200%20-44%20Z%22%20fill%3D%22%23FFF4DC%22%2F%3E%3Cpath%20d%3D%22M318%20372%20V446%20L340%20428%20L362%20446%20V372%20Z%22%20fill%3D%22%23F0785A%22%2F%3E%3Cpath%20d%3D%22M112%20258%20C112%20140%20176%2076%20261%2076%20C346%2076%20410%20140%20410%20258%22%20fill%3D%22none%22%20stroke%3D%22%231B2233%22%20stroke-width%3D%2226%22%20stroke-linecap%3D%22round%22%2F%3E%3Crect%20x%3D%2280%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Crect%20x%3D%22380%22%20y%3D%22206%22%20width%3D%2262%22%20height%3D%22112%22%20rx%3D%2231%22%20fill%3D%22%23F0785A%22%2F%3E%3Cg%20fill%3D%22%23FFF4DC%22%3E%3Ccircle%20cx%3D%22216%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3Ccircle%20cx%3D%22306%22%20cy%3D%22234%22%20r%3D%2217%22%2F%3E%3C%2Fg%3E%3Cpath%20d%3D%22M231%20272%20q30%2030%2060%200%22%20fill%3D%22none%22%20stroke%3D%22%23FFF4DC%22%20stroke-width%3D%2214%22%20stroke-linecap%3D%22round%22%2F%3E%3Cg%20fill%3D%22%23F0785A%22%20opacity%3D%22.8%22%3E%3Cellipse%20cx%3D%22186%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3Cellipse%20cx%3D%22336%22%20cy%3D%22274%22%20rx%3D%2218%22%20ry%3D%2212%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
 <style>
-:root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1d1d1f; --muted: #53535a; --accent: #0b5cad; --code-bg: #f0eee8; --border: #d6d2c8; --focus: #0b5cad; --banner-bg: #e9f1fa; --banner-fg: #0b3d70; }
+:root { color-scheme: light dark; --bg: #ffffff; --fg: #1b2233; --muted: #4f5a6b; --side: #eaf4ef; --head: #0e6b5e; --head-fg: #fff4dc; --link: #0b5f53; --mark: #f7ae33; --here: #ffe2a8; --here-fg: #1b2233; --code-bg: #f3f7f5; --border: #cfe0d8; --focus: #b3432a; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #161618; --fg: #ececee; --muted: #b5b5bc; --accent: #9cc4ff; --code-bg: #27272c; --border: #3d3d44; --focus: #9cc4ff; --banner-bg: #1d2a3a; --banner-fg: #d3e5ff; }
+  :root:not([data-theme="light"]) { --bg: #101b19; --fg: #eef3ef; --muted: #b3c4bd; --side: #16302a; --head: #0b4f45; --head-fg: #fff4dc; --link: #f9c367; --mark: #f7ae33; --here: #f7ae33; --here-fg: #1b2233; --code-bg: #182925; --border: #2f4a43; --focus: #ffb39c; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.6; }
-a { color: var(--accent); }
-:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.25rem; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 1rem; line-height: 1.65; }
+h1, h2, h3, h4, .brand { font-weight: 750; letter-spacing: -0.018em; text-wrap: balance; }
+a { color: var(--link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 3px; text-decoration-color: var(--mark); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 0.25rem; }
+.skip-link { position: absolute; left: 1rem; top: -4rem; padding: 0.5rem 1rem; background: var(--bg); color: var(--fg); border: 2px solid var(--focus); border-radius: 0.5rem; z-index: 1; }
 .skip-link:focus { top: 1rem; }
-.banner { margin: 0; padding: 0.6rem 1rem; background: var(--banner-bg); color: var(--banner-fg); border-bottom: 1px solid var(--border); font-size: 0.9rem; }
-.layout { display: grid; grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr); gap: 2rem; max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
-nav ul { list-style: none; margin: 0; padding: 0; }
-nav li { margin: 0 0 0.4rem; }
-nav a[aria-current="page"] { font-weight: 700; color: var(--fg); }
-main { min-width: 0; max-width: 45rem; }
-h1 { font-size: 1.9rem; line-height: 1.25; }
-h2 { font-size: 1.4rem; margin-top: 2rem; }
-h3 { font-size: 1.15rem; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; padding: 0.7rem 1.5rem; background: var(--head); color: var(--head-fg); }
+.brand { display: flex; align-items: center; gap: 0.7rem; min-height: 2.75rem; color: var(--head-fg); font-size: 1.35rem; text-decoration: none; }
+.brand svg { width: 2.75rem; height: 2.75rem; }
+.top :focus-visible { outline-color: var(--head-fg); }
+.banner { margin: 0; font-size: 0.95rem; }
+.layout { display: grid; grid-template-columns: 17rem minmax(0, 1fr); min-height: 80vh; }
+.side { padding: 1.5rem 1rem 3rem 1.5rem; background: var(--side); }
+.nav-group + .nav-group { margin-top: 1.6rem; }
+.nav-title { margin: 0 0 0.3rem; padding-left: 0.7rem; color: var(--muted); font-size: 0.95rem; font-weight: 700; }
+.side ul { list-style: none; margin: 0; padding: 0; }
+.side a { display: block; padding: 0.3rem 0.7rem; color: var(--fg); line-height: 1.4; text-decoration: none; border-radius: 0.6rem; }
+.side a:hover { text-decoration: underline; text-decoration-color: var(--mark); text-decoration-thickness: 3px; }
+.side a[aria-current="page"] { background: var(--here); color: var(--here-fg); font-weight: 700; }
+main { min-width: 0; max-width: 52rem; padding: 1.75rem 3rem 5rem; }
+main > * { max-width: 44rem; }
+main > .table-wrap, main > pre { max-width: none; }
+.mascot { float: right; width: 11.5rem; margin: 0.5rem -1rem 1rem 2rem; }
+.mascot svg { display: block; width: 100%; height: auto; }
+h1 { margin: 0 0 1rem; font-size: 2.3rem; line-height: 1.15; }
+h2 { margin: 2.6rem 0 0.6rem; font-size: 1.5rem; line-height: 1.25; }
+h3 { margin: 1.8rem 0 0.4rem; font-size: 1.15rem; }
 p, li { overflow-wrap: anywhere; }
+li { margin: 0.25rem 0; }
+li::marker { color: var(--mark); }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-pre { overflow-x: auto; margin: 1rem 0; padding: 0.75rem 1rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.375rem; }
-pre code { font-size: 0.85rem; }
-.table-wrap { overflow-x: auto; margin: 1rem 0; }
+:not(pre) > code { padding: 0.1em 0.3em; background: var(--code-bg); border-radius: 0.3rem; }
+pre { overflow-x: auto; margin: 1.2rem 0; padding: 1rem 1.2rem; background: var(--code-bg); border: 1px solid var(--border); border-radius: 0.8rem; line-height: 1.55; }
+pre code { font-size: 0.87rem; }
+.table-wrap { overflow-x: auto; margin: 1.2rem 0; }
 table { border-collapse: collapse; }
-th, td { border: 1px solid var(--border); padding: 0.4rem 0.6rem; text-align: left; vertical-align: top; }
-blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 3px solid var(--border); color: var(--muted); }
+th, td { padding: 0.5rem 0.9rem 0.5rem 0; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+th { border-bottom: 3px solid var(--mark); }
+blockquote { margin: 1.2rem 0; padding: 0.2rem 1.2rem; background: var(--side); border-radius: 0.8rem; }
 img { max-width: 100%; height: auto; }
-hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
-@media (max-width: 40rem) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1rem; }
-  main { max-width: 100%; }
+hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+@media (max-width: 56rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .side { padding: 1rem; }
+  .side nav { columns: 15rem; }
+  .nav-group, .nav-group + .nav-group { break-inside: avoid; margin: 0 0 1rem; }
+  main { max-width: 100%; padding: 1.5rem 1rem 3rem; }
+  .mascot { width: 7rem; margin: 0 0 0.5rem 1rem; }
+  h1 { font-size: 1.9rem; }
 }
 </style>
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to content</a>
-<header>
-<p class="banner">Golpo plugin docs for host API <strong>1.1</strong>.</p>
+<header class="top">
+<a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
+<p class="banner">For host API <strong>1.2</strong></p>
 </header>
 <div class="layout">
+<div class="side">
 <nav aria-label="Documentation pages">
-  <ul>
+  <div class="nav-group">
+    <p class="nav-title">Start here</p>
+    <ul>
       <li><a href="../README.html">Plugin author docs</a></li>
-      <li><a href="../STYLE.html">Writing style</a></li>
-      <li><a href="account.html">Account guide</a></li>
-      <li><a href="combined.html">Combined capabilities guide</a></li>
       <li><a href="getting-started.html">Getting started</a></li>
-      <li><a href="glossary.html">Glossary</a></li>
-      <li><a href="metadata.html">Metadata guide</a></li>
-      <li><a href="progress-sync.html">Progress-sync guide</a></li>
-      <li><a href="publishing.html">Publishing a plugin</a></li>
-      <li><a href="search.html">Search guide</a></li>
-      <li><a href="security.html">Security, privacy and sandbox</a></li>
-      <li><a href="source.html" aria-current="page">Source guide</a></li>
-      <li><a href="texts.html">Texts guide</a></li>
       <li><a href="troubleshooting.html">Troubleshooting</a></li>
+      <li><a href="glossary.html">Glossary</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">What a plugin can do</p>
+    <ul>
+      <li><a href="search.html">Search guide</a></li>
+      <li><a href="source.html" aria-current="page">Source guide</a></li>
+      <li><a href="account.html">Account guide</a></li>
+      <li><a href="metadata.html">Metadata guide</a></li>
+      <li><a href="texts.html">Texts guide</a></li>
+      <li><a href="progress-sync.html">Progress-sync guide</a></li>
+      <li><a href="combined.html">Combined capabilities guide</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Before you publish</p>
+    <ul>
+      <li><a href="security.html">Security, privacy and sandbox</a></li>
+      <li><a href="publishing.html">Publishing a plugin</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">Reference</p>
+    <ul>
+      <li><a href="../reference/manifest.html">Manifest reference</a></li>
+      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/entry-points.html">Entry points reference</a></li>
       <li><a href="../reference/errors.html">Error code reference</a></li>
-      <li><a href="../reference/host-api.html">Host API reference</a></li>
       <li><a href="../reference/limits.html">Limits, permissions and trust levels</a></li>
-      <li><a href="../reference/manifest.html">Manifest reference</a></li>
-  </ul>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <p class="nav-title">About these docs</p>
+    <ul>
+      <li><a href="../STYLE.html">Writing style</a></li>
+      <li><a href="../LICENSE.html">Licence</a></li>
+    </ul>
+  </div>
 </nav>
+</div>
 <main id="content">
 <h1 id="source-guide">Source guide</h1>
 <p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>source</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs one <a href="glossary.html#entry-point">entry point</a>: <code>getDownload</code>.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.1, and marks the parts that need 1.1. It builds one small plugin, included from <code>examples/source/</code>, and explains each part. The example follows two first-party plugins. <code>plugins/org.golpo.librivox/</code> serves free files with no protection. <code>plugins/org.golpo.mockstore/</code> serves protected files. If you have not made a plugin yet, do <a href="getting-started.html">getting-started.md</a> first.</p>
-<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">entry-points.md</a>, <a href="../reference/errors.html">errors.md</a> and <a href="../reference/limits.html">limits.md</a>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.2, and marks the parts that need 1.1 or 1.2. It builds one small plugin, included from <code>examples/source/</code>, and explains each part. The example follows two plugins in the repository. <code>plugins/org.golpo.librivox/</code> comes with the app and serves free files with no protection. <code>plugins/org.golpo.mockstore/</code> is a development-only plugin for a test store, and serves protected files. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first.</p>
+<p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/limits.html">Limits, permissions and trust levels</a>.</p>
 <h2 id="when-to-use-source">When to use source</h2>
 <p>Use <code>source</code> when your plugin can hand the host the files of an audiobook. The title can be free or owned by the user. The host downloads the files itself. Your plugin only says where they are and how to read them.</p>
 <p>The host calls <code>getDownload</code> with the id of one title. You return a <a href="glossary.html#descriptor">descriptor</a>: the list of files, and for protected files the <a href="glossary.html#content-key">content key</a>. The host checks the whole descriptor before it starts any transfer. A problem rejects it, so a transfer never starts from a half-checked answer.</p>
-<p><code>source</code> gives files and nothing else. To list titles for the user to find, use the <code>search</code> capability, described in <a href="search.html">search.md</a>. A plugin usually declares both, as the LibriVox plugin does. To sign in or to obtain a title, use <code>account</code>. The <code>source</code> capability never charges anything. Golpo supports no purchase with money, and Golpo does no circumvention of copy protection.</p>
+<p><code>source</code> gives files and nothing else. To list titles for the user to find, use the <code>search</code> capability, described in <a href="search.html">Search guide</a>. A plugin usually declares both, as the LibriVox plugin does. To sign in or to obtain a title, use <code>account</code>. The <code>source</code> capability never charges anything. Golpo supports no purchase with money, and Golpo does no circumvention of copy protection.</p>
 <p>Your plugin never downloads or decrypts a file. Do not fetch the audio bytes in <code>getDownload</code>. The host transfers each file, checks it and decrypts it with its own code.</p>
-<p>What is built so far: the host side. The host API document and the host tests state how the host checks a descriptor, refreshes it and decrypts with a content key. The app's download manager, which consumes descriptors, comes after the first milestone. This guide describes the host as those documents state it. Behaviour that the app does not exercise yet is marked &quot;not exercised in the app yet&quot;.</p>
+<p>The app's download manager does this work: it checks the descriptor, refreshes it when it expires, transfers the files and decrypts them.</p>
 <h2 id="entry-point-contract">Entry-point contract</h2>
-<p><code>getDownload</code> is an exported async function. The host calls one entry point at a time for your plugin. A call has 120 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">limits.md</a> for the rest.</p>
+<p><code>getDownload</code> is an exported async function. The host calls one entry point at a time for your plugin. A call has 120 seconds of wall-clock time and 2 seconds of CPU time. See <a href="../reference/limits.html">Limits, permissions and trust levels</a> for the rest.</p>
 <h3 id="getdownloadid"><code>getDownload(id)</code></h3>
 <p>The host sends the <code>id</code> of a title, as a search result or the details gave it. You return one descriptor. When the user does not own the title, throw <code>not-entitled</code>. The host may itself fail the call with a <code>plugin-fault</code>. The reason is <code>invalid-descriptor</code> for a bad descriptor and <code>unsupported-cipher</code> for an unknown content key scheme. You never throw <code>plugin-fault</code>.</p>
 <p>The descriptor is all or nothing. One bad file rejects every file. The only exception is <code>chapters</code>, which the host drops alone.</p>
@@ -239,9 +291,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><code>expiresAt</code> is the time when the descriptor needs a refresh. Store links are often signed and valid for a short time. Set <code>expiresAt</code> to the time when the first of them stops working.</p>
 <p>When <code>expiresAt</code> is within 60 seconds of the start of a transfer, the host asks the plugin for a fresh descriptor. It calls <code>getDownload</code> again with the same id, and uses the new answer. Leave <code>expiresAt</code> out when your links never expire. The host then keeps the descriptor.</p>
 <p>So every call must return links that work now. Do not cache a descriptor, a licence or a signed link between calls, in <code>host.storage</code> or in a variable. A cached answer after <code>expiresAt</code> makes the host loop on a stale link. The key and IVs of a purchase can stay the same across calls. Only the signed addresses change.</p>
-<p>The host does not wait or retry for you. The <a href="glossary.html#sandbox">sandbox</a> has no timers, and the host does not space calls. Not exercised in the app yet: the app's download manager does not read <code>expiresAt</code> until it lands after the first milestone. The host API document and the host tests state this behaviour.</p>
+<p>The host does not wait or retry for you. The <a href="glossary.html#sandbox">sandbox</a> has no timers, and the host does not space calls.</p>
 <h3 id="keys-the-user-types">Keys the user types</h3>
-<p>A source plugin may need a key that the user owns, such as an API key of a download service. Declare it as a <code>secret</code> setting and read it with <code>host.settings.secret(key)</code>. This needs <code>apiVersion</code> 1.1 or later. <a href="security.html">security.md</a> says when to use a <code>secret</code> setting and what the host keeps out of logs and backups.</p>
+<p>A source plugin may need a key that the user owns, such as an API key of a download service. Declare it as a <code>secret</code> setting and read it with <code>host.settings.secret(key)</code>. This needs <code>apiVersion</code> 1.1 or later. <a href="security.html">Security, privacy and sandbox</a> says when to use a <code>secret</code> setting and what the host keeps out of logs and backups.</p>
 <p>A service may want the key in the address of a file, as a <code>token</code> in the query. The host then narrows the allowed hosts of that one file:</p>
 <ul>
 <li>The host looks for each registered secret in the file URL. It reads the URL as written, with one round of percent-decoding, and in the encoded forms that log redaction hides.</li>
@@ -252,22 +304,60 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p>List every download host in <code>permissions.network</code>, because the host refuses a file on any other host. A wildcard still covers exactly one label. The LibriVox plugin lists the five European TorBox regions, such as <code>*.weur.tb-cdn.st</code>, and no other <code>tb-cdn</code> domain.</p>
 <h3 id="waiting-for-the-source">Waiting for the source</h3>
 <p>Some sources must prepare the files first. A download service may need minutes to fetch a title. The sandbox has no timers, so do not wait inside <code>getDownload</code>. Throw <code>rate-limited</code> with <code>retryAfterSeconds</code> and return.</p>
-<p>The app shows &quot;Preparing download&quot; and calls <code>getDownload</code> again by itself:</p>
+<p>The app shows &quot;Preparing download&quot; in the Downloads tab and on the book screen, and calls <code>getDownload</code> again by itself:</p>
 <ul>
 <li>The wait before each call is <code>retryAfterSeconds</code>, held between 10 and 120 seconds.</li>
-<li>The app stops after 30 minutes. It then shows &quot;This is taking longer than usual&quot; with &quot;Try again&quot; and &quot;Plugin settings&quot;.</li>
-<li>The app keeps nothing across a restart. Store the id of the prepared item in <code>host.storage</code> so that a new tap continues where the last one stopped. That id is not a secret.</li>
-<li>The user can cancel while the app shows &quot;Preparing download&quot;.</li>
+<li>The app stops after 30 minutes. It then shows &quot;This is taking longer than usual&quot; with &quot;Try again&quot;, &quot;Plugin settings&quot; and &quot;Remove&quot;.</li>
+<li>The app keeps the waiting download across a restart and asks again once when it opens. The plugin must not start a second transfer then. Store the id of the prepared item in <code>host.storage</code>, so that the next call only reads its status. That id is not a secret.</li>
+<li>The user can cancel while the app shows &quot;Preparing download&quot;. The app then makes no more calls and removes its entry. It does not delete anything at the source.</li>
+<li>The app polls only while it runs. When the process is gone, the source keeps preparing and the app catches up when it opens.</li>
 </ul>
+<h3 id="telling-the-user-where-the-files-are">Telling the user where the files are</h3>
+<p>Since API 1.2 a <code>rate-limited</code> error of <code>getDownload</code> may carry a <code>preparing</code> detail. The app then shows lines such as &quot;Sent to Example Service. Preparing: 42%&quot; under &quot;Preparing download&quot;. The detail is optional. Without it the app shows &quot;{plugin} is preparing this download.&quot;</p>
+<pre tabindex="0"><code class="language-ts">export async function getDownload(): Promise&lt;never&gt; {
+  throw host.PluginError(&#39;rate-limited&#39;, &#39;The service is still fetching the files&#39;, {
+    retryAfterSeconds: 30,
+    preparing: { provider: &#39;Example Service&#39;, progress: 0.42, stage: &#39;fetching&#39; },
+  });
+}</code></pre>
+<p>Every member is optional and advisory. The host keeps a member only when it passes its rule. A member that fails is dropped without an error, a fault or a strike, and the rest of the detail stays.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>The host keeps it when</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>provider</code></td>
+<td>After trimming it has at most 40 characters of one line, with no control, bidi or zero-width character. The secret redaction leaves it unchanged. It equals, character for character, the <code>label</code> of an option of one of your own <code>enum</code> settings.</td>
+<td>The listener has already seen that label in Plugin settings. A plugin cannot show free text such as a phone number as host text.</td>
+</tr>
+<tr>
+<td><code>progress</code></td>
+<td>It is a finite number from 0 to 1.</td>
+<td>The app shows <code>floor(progress × 100)</code> percent, never above 99 while it is preparing. NaN, negative values and values above 1 mean unknown. The host does not clamp them.</td>
+</tr>
+<tr>
+<td><code>stage</code></td>
+<td>It is <code>queued</code>, <code>fetching</code> or <code>finalising</code>.</td>
+<td>The three words choose a fixed sentence when there is no progress, such as &quot;Waiting in its queue.&quot; or &quot;Almost ready.&quot;</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The host honours the detail only on a <code>getDownload</code> answer of <code>rate-limited</code> that also has <code>retryAfterSeconds</code>. It ignores it on every other code and entry point, and drops it for a plugin that declares an API version before 1.2. The detail never reaches a notification or a log, and the app shows it only inside its own sentences, as plain text. The plugin's message is never shown. Never put a key or a link in it.</p>
 <p>A plugin without the <code>account</code> capability cannot send the user to a sign-in page. When <code>getDownload</code> throws <code>auth-required</code> or <code>not-entitled</code>, the host offers &quot;Plugin settings&quot; and, for <code>not-entitled</code>, &quot;Try again&quot;. &quot;Plugin settings&quot; opens the plugin's own screen, where the user can change a setting or a key.</p>
 <h3 id="a-refreshed-link-on-another-domain">A refreshed link on another domain</h3>
 <p>When the host asks for a fresh descriptor, it requires the same files in the same order with the same sizes. Suppose a refreshed link for a file moves to a different registrable domain. The host then discards that file's partial bytes and starts it again from byte 0. It never joins one file from two servers. Files that are already complete stay.</p>
 <p>One gap remains. Change the route and then restart the app, and a partial file may resume from bytes of the earlier source. The host stores no links. The size check at the end still applies.</p>
 <h2 id="checksums">Checksums</h2>
 <p><code>sha256</code> is the SHA-256 of the file as the server sends it, in lower-case hex. For a protected file that means the encrypted bytes. The host uses it to check the file it downloaded.</p>
-<p>Debrid routes of the LibriVox plugin also send no <code>sha256</code>. The host checks the size of each file and nothing else, so a provider that serves other bytes of the same length is not detected. The plugin takes every size from the archive's own data, never from the provider. Pass the digest on when your source gives a SHA-256. Convert upper-case hex to lower case first, because the host rejects other forms. Omit <code>sha256</code> when the source offers none, or a different hash. The host then checks the size and no digest. The LibriVox plugin does this: the Internet Archive lists MD5 and SHA-1 only, so it sets no <code>sha256</code>. Never compute a digest of a file you did not read, and never set a made-up value. A wrong digest makes a good download fail.</p>
+<p>Pass the digest on when your source gives a SHA-256. Convert upper-case hex to lower case first, because the host rejects other forms. Omit <code>sha256</code> when the source offers none, or a different hash. The host then checks the size and no digest. The LibriVox plugin does this: the Internet Archive lists MD5 and SHA-1 only, so it sets no <code>sha256</code>. Without a digest, a server that sends other bytes of the same length is not detected. Never compute a digest of a file you did not read, and never set a made-up value. A wrong digest makes a good download fail.</p>
 <h2 id="worked-example">Worked example</h2>
-<p>The example plugin serves a sample store at <code>shop.example.org</code>. The store gives each owned title a licence: the files, a key and an expiry. The files live on <code>cdn.example.org</code>. The example lives in <code>examples/source/</code> and has its own manifest, fixtures, conformance file and tests:</p>
+<p>The example plugin serves a sample store at <code>shop.example.org</code>. The store gives each owned title a licence: the files, a key and an expiry. The files live on <code>cdn.example.org</code>. The example lives in <code>docs/plugins/examples/source/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a> and has its own manifest, fixtures, conformance file and tests:</p>
 <pre tabindex="0"><code class="language-text">examples/source/
   manifest.json
   package.json
@@ -277,7 +367,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
   src/index.ts
   src/golpo-grants.d.ts
   test/source.test.ts</code></pre>
-<p>The example is one file against a fictional store with fixtures only. The first-party plugins do more. LibriVox pairs the recording's sections with archive files from two sources and has no key. The mock store plugin also reads a quality setting, signs requests with a token and builds chapter titles from the public title. Read <code>plugins/org.golpo.librivox/src/download.ts</code> and <code>plugins/org.golpo.mockstore/src/download.ts</code> after this guide.</p>
+<p>The example is one file against a fictional store with fixtures only. The two plugins in the repository do more. LibriVox pairs the recording's sections with archive files from two sources and has no key. The mock store plugin also reads a quality setting, signs requests with a token and builds chapter titles from the public title. Read <code>plugins/org.golpo.librivox/src/download.ts</code> and <code>plugins/org.golpo.mockstore/src/download.ts</code> after this guide.</p>
 <p>The manifest declares the capability and the two network hosts the plugin may reach:</p>
 <pre tabindex="0"><code class="language-json">{
   &quot;id&quot;: &quot;org.example.booksource&quot;,
@@ -306,8 +396,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 <p><code>src/golpo-grants.d.ts</code> repeats what the manifest grants, as <code>golpo-plugin init</code> writes it. <code>definePlugin</code> checks the two against each other. Here is the whole plugin. The page runs it on the SDK harness. It calls <code>getDownload</code> for the title <code>dracula</code>. The store's licence comes from <code>fixtures/store.json</code>, and the network is never used. The call and its result follow the code:</p>
 <pre tabindex="0"><code class="language-ts">// The worked example of the source guide: a source plugin for a sample store whose files are encrypted. It maps the
 // store&#39;s licence of an owned title to the host&#39;s download descriptor. It never downloads or decrypts a file.
-import { definePlugin } from &#39;@golpo/plugin-sdk&#39;;
-import type { Chapter, DownloadDescriptor, DownloadFile } from &#39;@golpo/plugin-sdk&#39;;
+import { definePlugin } from &#39;@golpoaudio/plugin-sdk&#39;;
+import type { Chapter, DownloadDescriptor, DownloadFile } from &#39;@golpoaudio/plugin-sdk&#39;;
 
 const SHOP = &#39;https://shop.example.org&#39;;
 const CDN = &#39;https://cdn.example.org/&#39;;
@@ -462,7 +552,7 @@ export default definePlugin(
 <p><strong>The expiry.</strong> The plugin passes the store's expiry as <code>expiresAt</code>, written as a canonical RFC 3339 time. It caches nothing, so a call after the expiry reads a new licence with new signed addresses.</p>
 <p><strong>The chapters.</strong> The plugin builds one chapter for each file from the store's titles and durations. When any title is missing, it leaves out <code>chapters</code>. The host would only drop a bad list, but there is no reason to send one.</p>
 <h2 id="error-handling">Error handling</h2>
-<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">errors.md</a> show what the host does for each.</p>
+<p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. The host knows five codes. The tables in <a href="../reference/errors.html">Error code reference</a> show what the host does for each.</p>
 <p>A source plugin may set only the reasons <code>cancelled</code> and <code>not-found</code>. It never throws <code>plugin-fault</code>. For any other failure, pick the nearest of the other codes and put the detail in the message. The host cuts the message to 200 characters and hides secrets in it.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -508,7 +598,7 @@ export default definePlugin(
 </div>
 <p>LibriVox uses <code>not-entitled</code> for a recording that cannot be downloaded in full, and not <code>network</code>, because the state lasts. The host does not retry a lasting state as it retries a transient failure. A failure of <code>host.fetch</code> itself rejects with a <code>network</code> error that the host made, with a reason such as <code>offline</code> or <code>timeout</code>. Let it pass through.</p>
 <p>Do not throw <code>plugin-fault</code> or a value that is not a <code>host.PluginError</code>. The host reports both as a fault with the reason <code>exception</code>. A plugin that makes 5 faults within 10 minutes is suspended.</p>
-<p>The host can still fail your call. If your descriptor breaks a rule, the host fails the call with <code>plugin-fault</code> and the reason <code>invalid-descriptor</code>. If the scheme is unknown, the reason is <code>unsupported-cipher</code>. These two are your bugs to fix. The log of the plugin names the field. Look in <a href="troubleshooting.html">troubleshooting.md</a> for both reasons.</p>
+<p>The host can still fail your call. If your descriptor breaks a rule, the host fails the call with <code>plugin-fault</code> and the reason <code>invalid-descriptor</code>. If the scheme is unknown, the reason is <code>unsupported-cipher</code>. These two are your bugs to fix. The log of the plugin names the field. Look in <a href="troubleshooting.html">Troubleshooting</a> for both reasons.</p>
 <h2 id="testing-with-the-harness">Testing with the harness</h2>
 <p>The SDK runs your bundle in the same sandbox as the app, with the network replaced by recorded fixtures. You have two tools. Run them from the plugin folder:</p>
 <pre tabindex="0"><code class="language-sh">npm run validate
@@ -560,7 +650,7 @@ npm test</code></pre>
 }</code></pre>
 <p>It downloads the title <code>dracula</code>. It then expects five failures: a title the account does not own, an unknown title, a file with no size, a 429 and a 500. Each <code>host.fetch</code> request must have a fixture in <code>fixtures/</code>, or the call fails. The fixtures also include a key of the wrong length, which only the tests use.</p>
 <p>The conformance suite cannot check everything. It does not run a download. It cannot see whether a SHA-256 is right, whether the key opens the file or whether a link works when the host uses it. It cannot check that you cache nothing or that you never log the key. Write your own tests for the rest.</p>
-<p>The example has such tests in <code>test/source.test.ts</code>. They use <code>bundlePlugin</code>, <code>MockHost</code> and <code>MockClock</code> from the SDK, load the bundle in the harness, and call <code>getDownload</code> with the fixtures. The content key tests check the scheme, the 32-byte key, the 16-byte IV of each file and that no key reaches the log. Other tests check the checksum rule, that every call asks the store again, and each error. Run them with <code>npx vitest run</code>. This repository runs them in <code>npm run test:docs -- guides/source</code>, together with the samples and the structure check of this page.</p>
+<p>The example has such tests in <code>test/source.test.ts</code>. They use <code>bundlePlugin</code>, <code>MockHost</code> and <code>MockClock</code> from the SDK, load the bundle in the harness, and call <code>getDownload</code> with the fixtures. The content key tests check the scheme, the 32-byte key, the 16-byte IV of each file and that no key reaches the log. Other tests check the checksum rule, that every call asks the store again, and each error. Copy the pattern for your own plugin: add <code>vitest</code> to your project and run <code>npx vitest run</code>.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
 <ul>
 <li><strong>Leaving out <code>sizeBytes</code>.</strong> The host rejects the descriptor. If the source does not know the size, say <code>not-entitled</code> with the detail in the message, as LibriVox does. Never invent a size.</li>
