@@ -140,7 +140,7 @@ make help                   # every target
 
 ### iPhone
 
-There is no way to put Golpo on an iPhone yet. `make build-ios-store` makes an unsigned build for the iOS simulator (macOS with Xcode), and nothing in the repository signs or installs on a real iPhone. The open edition does not build for iOS at all.
+There is no way to put Golpo on an iPhone yet. `make build-ios-store` makes an unsigned build for the iOS simulator (macOS with Xcode), and nothing in the repository signs or installs on a real iPhone. `make build-ios-open` makes the same for the open edition, which has its own bundle id and name; neither has been run on a device.
 
 ### Building in a container
 

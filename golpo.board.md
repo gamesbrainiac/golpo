@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ply-706: { model: sonnet, role: builder }
+  opn-307: { model: sonnet, role: builder }
   plg-127: { model: sonnet, role: builder }
   srd-324: { model: sonnet, role: builder }
   opn-105: { model: sonnet, role: builder }
@@ -5189,17 +5191,26 @@ Log:
 - 2026-12-17T13:48:34Z ply-705: moved to done
 
 ### PLY-706 Add the iOS `AVRoutePickerView` platform view as the "AirPlay and Bluetooth" button in the picker sheet header
-status: backlog
+status: doing
+agent: ply-706
+lease: 2026-12-26T16:20:33Z
 depends: PLY-704, PLY-705
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-26T15:35:33Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.6. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/platform/route_picker_view_test.dart` passes (platform-view widget test) and `cd app && flutter build ios --debug --no-codesign` succeeds; owner-run: the button opens the system picker on an iPhone
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T15:18:01Z ply-706: claimed
+- 2026-12-26T15:18:20Z ply-706: heartbeat
+- 2026-12-26T15:32:38Z ply-706: heartbeat
+- 2026-12-26T15:35:33Z ply-706: heartbeat
 
 ### PLY-707 Implement automatic switch on connect, pause on disconnect for wired, Bluetooth and lost Cast speaker, and position and speed retention on switch
 status: done
@@ -10035,12 +10046,12 @@ Log:
 ### SRD-324 Turn every @downloads step definition green, remove the `@wip` tags and document the download pipeline, platform limits and device checklist in `docs/downloads.md`
 status: doing
 agent: srd-324
-lease: 2026-12-26T15:24:16Z
+lease: 2026-12-26T16:20:30Z
 depends: SRD-323, SRD-318, SRD-330, SRD-331, SRD-332, SRD-333, SRD-334
 group: add-search-and-downloads
 priority: low
 tags: model:haiku, downloads
-updated: 2026-12-26T14:39:16Z
+updated: 2026-12-26T15:35:30Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 3.24. Model tier: haiku.
 
@@ -10050,6 +10061,10 @@ Acceptance:
 
 Log:
 - 2026-12-26T14:39:16Z srd-324: claimed
+- 2026-12-26T14:50:11Z srd-324: heartbeat
+- 2026-12-26T15:05:21Z srd-324: heartbeat
+- 2026-12-26T15:18:17Z srd-324: heartbeat
+- 2026-12-26T15:35:30Z srd-324: heartbeat
 
 ### SRD-325 Tag the notification, Live Activity, Dynamic Island, notification-settings and text-kind scenarios written in 3.1 with `@wip <task-id>` of their implementing tasks (3.26 to 3.32) so the main branch stays green
 status: done
@@ -15272,20 +15287,19 @@ Log:
 - 2026-12-24T23:57:00Z opn-104: done
 
 ### OPN-105 Add iOS configurations and schemes for `store` and `open` with bundle ids, display names, minimum iOS 16.1 and the Live Activity extension id suffix
-status: doing
+status: done
 agent: opn-105
-lease: 2026-12-26T15:22:45Z
 depends: OPN-102, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
-updated: 2026-12-26T14:37:45Z
+updated: 2026-12-26T15:09:16Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] on the macOS developer host `xcodebuild -list -project app/ios/Runner.xcodeproj` shows both schemes and `tools/release/print-bundle-ids.sh` prints the two bundle ids
-- [ ] `make check` passes
+- [x] on the macOS developer host `xcodebuild -list -project app/ios/Runner.xcodeproj` shows both schemes and `tools/release/print-bundle-ids.sh` prints the two bundle ids
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T13:53:37Z opn-105: claimed
@@ -15293,6 +15307,11 @@ Log:
 - 2026-12-26T14:03:54Z opn-105: heartbeat
 - 2026-12-26T14:17:44Z opn-105: heartbeat
 - 2026-12-26T14:37:45Z opn-105: heartbeat
+- 2026-12-26T15:05:17Z opn-105: heartbeat
+- 2026-12-26T15:09:15Z opn-105: checked acceptance item 1
+- 2026-12-26T15:09:16Z opn-105: checked acceptance item 2
+- 2026-12-26T15:09:16Z opn-105: iOS store/open schemes, configs, ids+names, build.sh checks, print-bundle-ids.sh; both sim builds ok; gate green
+- 2026-12-26T15:09:16Z opn-105: done
 
 ### OPN-106 Generate a placeholder open icon variant with a shape badge from one SVG source with `tools/release/icons/generate.mjs` (Android all densities, adaptive and monochrome layers, iOS icon sets) until the owner supplies artwork, with a check that every required size exists
 status: backlog
@@ -15652,12 +15671,12 @@ Log:
 ### OPN-205 Implement the signing step script `tools/release/sign-apk.sh` using apksigner with key material read from the environment into a tmpfs path, masked output and fingerprint-only logging
 status: doing
 agent: opn-205
-lease: 2026-12-26T15:22:48Z
+lease: 2026-12-26T16:20:27Z
 depends: OPN-204
 group: add-open-distribution
 priority: low
 tags: model:opus, open distribution for android
-updated: 2026-12-26T14:37:48Z
+updated: 2026-12-26T15:35:27Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.5. Model tier: opus.
 
@@ -15673,6 +15692,10 @@ Log:
 - 2026-12-26T14:17:45Z opn-205: heartbeat
 - 2026-12-26T14:37:25Z opn-205: heartbeat
 - 2026-12-26T14:37:48Z opn-205: heartbeat
+- 2026-12-26T14:40:12Z opn-205: heartbeat
+- 2026-12-26T15:05:18Z opn-205: heartbeat
+- 2026-12-26T15:18:13Z opn-205: heartbeat
+- 2026-12-26T15:35:27Z opn-205: heartbeat
 
 ### OPN-206 Add asset naming, `SHA256SUMS` generation and checking, and the release-notes template with certificate fingerprint and guide link
 status: done
@@ -15954,17 +15977,26 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
-status: backlog
+status: doing
+agent: opn-307
+lease: 2026-12-26T16:20:32Z
 depends: OPN-301, SRD-328
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
+updated: 2026-12-26T15:35:32Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.7. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd app && flutter test test/features/downloads/live_activity_absent_test.dart` passes and a simulator build with the extension target removed passes the extension-absent journey on the macOS developer host
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T15:18:00Z opn-307: claimed
+- 2026-12-26T15:18:19Z opn-307: heartbeat
+- 2026-12-26T15:31:25Z opn-307: heartbeat
+- 2026-12-26T15:35:32Z opn-307: heartbeat
 
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
 status: backlog
@@ -18563,15 +18595,19 @@ Log:
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
 status: doing
 agent: plg-125
-lease: 2026-12-26T15:23:53Z
+lease: 2026-12-26T16:20:28Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T14:38:53Z
+updated: 2026-12-26T15:35:28Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
 - 2026-12-26T14:38:27Z plg-125: claimed
 - 2026-12-26T14:38:53Z plg-125: heartbeat
+- 2026-12-26T14:47:54Z plg-125: heartbeat
+- 2026-12-26T15:05:20Z plg-125: heartbeat
+- 2026-12-26T15:18:15Z plg-125: heartbeat
+- 2026-12-26T15:35:28Z plg-125: heartbeat
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
@@ -18583,12 +18619,11 @@ Log:
 - 2026-12-26T13:15:39Z lead: added by lead
 
 ### SRD-347 A tap on the iPhone Live Activity opens the Downloads tab, with no URL scheme registered (task 3.47)
-status: doing
+status: done
 agent: srd-347
-lease: 2026-12-26T15:22:50Z
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-26T14:37:50Z
+updated: 2026-12-26T15:09:15Z
 
 Log:
 - 2026-12-26T13:31:31Z lead: added by lead
@@ -18598,18 +18633,25 @@ Log:
 - 2026-12-26T13:57:46Z srd-347: heartbeat
 - 2026-12-26T14:17:46Z srd-347: heartbeat
 - 2026-12-26T14:37:50Z srd-347: heartbeat
+- 2026-12-26T15:05:19Z srd-347: heartbeat
+- 2026-12-26T15:09:15Z srd-347: Fixed address golpo-activity://downloads via widgetURL, scene delegate opens Downloads; ios-rules 443 checks, build ok, gate 2 5 PASS
+- 2026-12-26T15:09:15Z srd-347: done
 
 ### PLG-127 Fix the package fuzz test's own RangeError (seed 1971543933)
 status: doing
 agent: plg-127
-lease: 2026-12-26T15:24:16Z
+lease: 2026-12-26T16:20:31Z
 group: add-plugin-runtime
 priority: low
-updated: 2026-12-26T14:39:16Z
+updated: 2026-12-26T15:35:31Z
 
 Log:
 - 2026-12-26T14:38:26Z lead: added by lead
 - 2026-12-26T14:39:16Z plg-127: claimed
+- 2026-12-26T14:56:39Z plg-127: heartbeat
+- 2026-12-26T15:05:21Z plg-127: heartbeat
+- 2026-12-26T15:18:18Z plg-127: heartbeat
+- 2026-12-26T15:35:31Z plg-127: heartbeat
 
 ### TXT-329 A text file with thousands of chapter headings takes seconds to prepare
 status: backlog

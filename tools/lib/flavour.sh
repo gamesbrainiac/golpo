@@ -58,3 +58,7 @@ flavour_apk_debug_path() {
 flavour_app_id() {
   case "$1" in store) echo "$APP_ID" ;; open) echo "$APP_ID_OPEN" ;; esac
 }
+# The iOS display name of a flavour (CFBundleDisplayName; app/ios/Flutter/Store.xcconfig and Open.xcconfig).
+flavour_ios_display_name() {
+  case "$1" in store) echo "Golpo" ;; open) echo "Golpo Open" ;; esac
+}

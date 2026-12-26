@@ -8,8 +8,8 @@
 //
 // With `--tutorial` (`npm run test:tutorial`) the same runner runs docs/plugins/guides/getting-started.md instead:
 // every `sh run` block in order, in a clean temporary folder (or the folder given with `--workdir`, which is kept), with
-// no network. Before the first step it builds the SDK package file with `npm pack` into that folder, which is what the
-// page installs the SDK from. After each step it compares the output with the page's `text output` block (rules in
+// no network. Before the first step it builds the SDK package file with `npm pack` into that folder, and an `npm` or `npx`
+// command that names `@golpoaudio/plugin-sdk` gets that file instead of the registry's package. After each step it compares the output with the page's `text output` block (rules in
 // dist/docs/walkthrough.js: exact lines, the folder shown as `<work>`, `{{name}}` for values that vary) and stops at the
 // first command that fails or output that differs, naming the step. `--docs <dir>` names another docs/plugins folder.
 //
@@ -98,6 +98,10 @@ function runTutorial() {
       return;
     }
     console.log(`built the SDK package file ${packed.stdout.trim()} in the working folder`);
+    const tarball = join(work, packed.stdout.trim().split('\n').at(-1));
+    // The page installs from the registry; offline, the same command takes the file built above.
+    const fromFile = (text) =>
+      /^(npm|npx)\s/.test(text) ? text.replace(/(?<=\s)@golpoaudio\/plugin-sdk(?=\s|$)/g, () => quote(tarball)) : text;
     let cwd = work;
     for (const step of steps) {
       const where = `guides/getting-started.md:${step.line}`;
@@ -118,7 +122,7 @@ function runTutorial() {
           fail(`step ${step.number}, the ${ordinal(step.number)} \`sh run\` block (${where})`, text, 'only `cd <directory>` is supported in the tutorial');
           return;
         }
-        const result = spawnSync('/bin/sh', ['-c', `exec 2>&1; ${text}`], { cwd, env, encoding: 'utf8' });
+        const result = spawnSync('/bin/sh', ['-c', `exec 2>&1; ${fromFile(text)}`], { cwd, env, encoding: 'utf8' });
         const output = result.stdout ?? '';
         process.stdout.write(output);
         if (result.error !== undefined || result.status !== 0) {

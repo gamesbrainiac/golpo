@@ -34,7 +34,7 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       maxPluginValueItems: 'Most array items in such a value, summed over the whole value. Object properties do not count: the byte limit bounds them.',
       pluginHeapLimitBytes: 'Heap of one plugin runtime. A plugin that needs more is stopped.',
       pluginStackLimitBytes: 'JavaScript stack of one plugin runtime.',
-      maxHostCallsInFlight: 'Most host requests one call may have outstanding: sent and not yet answered. Beyond it the promise is rejected with reason `host-call-limit`.',
+      maxHostCallsInFlight: 'Most host requests one call may have outstanding: sent and not yet answered. Beyond it the promise is rejected with reason `host-call-limit`. Await every host request: when the entry point returns, requests without an answer are cancelled, and some may never have started.',
       pluginMaxJobsPerRun: ['count', 'Most pending promise jobs the sandbox runs in one turn.'],
       maxWorkerErrorChars: 'Longest diagnostic text an error message from the sandbox may carry.',
       maxHostMemberChars: 'Longest name of a member of `host`.',
