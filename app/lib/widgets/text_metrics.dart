@@ -64,15 +64,22 @@ int charactersThatFit(
   double width,
 ) {
   if (textWidthOf(context, text, style) <= width) return text.length;
+  // An emoji is two code units: a cut between them is not valid text.
+  int whole(int end) {
+    final last = end > 0 ? text.codeUnitAt(end - 1) : 0;
+    return last >= 0xD800 && last <= 0xDBFF ? end - 1 : end;
+  }
+
   var low = 0;
   var high = text.length;
   while (low < high) {
     final mid = (low + high + 1) ~/ 2;
-    if (textWidthOf(context, '${text.substring(0, mid)}…', style) <= width) {
+    if (textWidthOf(context, '${text.substring(0, whole(mid))}…', style) <=
+        width) {
       low = mid;
     } else {
       high = mid - 1;
     }
   }
-  return low;
+  return whole(low);
 }

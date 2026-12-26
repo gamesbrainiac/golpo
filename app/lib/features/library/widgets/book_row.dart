@@ -106,13 +106,13 @@ bool bookRowStacksStatus(
   required String title,
   required String status,
 }) {
+  if (!_titleRoomIsNarrow(context, rowWidth, _statusMaxWidth)) return false;
   final text = Theme.of(context).textTheme;
   final statusWidth = textWidthOf(context, status, _statusStyle(text, null));
   final room = _titleRoom(
     rowWidth,
     statusWidth > _statusMaxWidth ? _statusMaxWidth : statusWidth,
   );
-  if (!_titleRoomIsNarrow(context, rowWidth, _statusMaxWidth)) return false;
   final kept = charactersThatFit(context, title, text.titleSmall, room);
   return kept <
       (title.length < libraryRowMinTitleCharacters
