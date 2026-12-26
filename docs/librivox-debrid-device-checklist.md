@@ -138,7 +138,7 @@ The app must never write your key into a log or a backup. You check this on the 
     - Expect: an entry that names a download server. Write the server's host name here, and tell the lead. Do not copy the whole log. The plugin needs an update to add that region.
     - Result: ______________________
 
-### I. The preparing state in Downloads (LibriVox 0.2.5, host API 1.2)
+### I. The preparing state in Downloads (LibriVox 0.2.6, host API 1.2)
 
 **None of steps 22 to 28 has been run on a device.** They are written from the design and the tests, and the result lines are empty. Each step that sends an uncached book creates **one transfer in your TorBox or Premiumize account. The app never deletes it.** Remove those transfers in the provider's dashboard when you finish. Use "Beacon Second Reader" or another book that is not cached. These steps need your real key, so keep it on the tablet.
 

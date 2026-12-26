@@ -139,6 +139,26 @@ void main() {
         'LibriVox is preparing this download: 50%',
       ),
       (
+        // Task 7.7, the tablet's Premiumize transfer of 2026-12-26: 99.8% from peers, then the second step, whose answers
+        // carry no figure; the plugin (0.2.6) reports the stage finalising for them, so the row says "Almost ready"
+        // and not "Waiting for it to prepare the files".
+        'the end of the fetch: 99.8% from peers',
+        const PreparingDetail(
+          provider: 'Premiumize',
+          progress: 0.998,
+          stage: PreparingStage.fetching,
+        ),
+        'Sent to Premiumize. Preparing: 99%',
+      ),
+      (
+        'the second step after the fetch, as the plugin 0.2.6 reports it',
+        const PreparingDetail(
+          provider: 'Premiumize',
+          stage: PreparingStage.finalising,
+        ),
+        'Sent to Premiumize. Almost ready.',
+      ),
+      (
         'never 100% while preparing',
         const PreparingDetail(provider: 'Premiumize', progress: 0.999),
         'Sent to Premiumize. Preparing: 99%',

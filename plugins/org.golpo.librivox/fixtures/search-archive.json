@@ -1,0 +1,157 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22dracula%22%20OR%20creator%3A%22dracula%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 0,
+              "start": 0,
+              "docs": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22zzz%22%20OR%20creator%3A%22zzz%22%29%20AND%20%28title%3A%22no%22%20OR%20creator%3A%22no%22%29%20AND%20%28title%3A%22such%22%20OR%20creator%3A%22such%22%29%20AND%20%28title%3A%22recording%22%20OR%20creator%3A%22recording%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 0,
+              "start": 0,
+              "docs": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22one%22%20OR%20creator%3A%22one%22%29%20AND%20%28title%3A%22malformed%22%20OR%20creator%3A%22malformed%22%29%20AND%20%28title%3A%22record%22%20OR%20creator%3A%22record%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 0,
+              "start": 0,
+              "docs": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22frankenstein%22%20OR%20creator%3A%22frankenstein%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 0,
+              "start": 0,
+              "docs": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22cached%22%20OR%20creator%3A%22cached%22%29%20AND%20%28title%3A%22search%22%20OR%20creator%3A%22search%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 0,
+              "start": 0,
+              "docs": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22bram%22%20OR%20creator%3A%22bram%22%29%20AND%20%28title%3A%22stoker%22%20OR%20creator%3A%22stoker%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 5,
+              "start": 0,
+              "docs": [
+                {
+                  "call_number": "271",
+                  "title": "Dracula",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "4091",
+                  "title": "Dracula (version 2)",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "10747",
+                  "title": "Dracula",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "12966",
+                  "title": "Dracula (version 4)",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "14425",
+                  "title": "Dracula (version 5)",
+                  "creator": "Bram Stoker"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -4,7 +4,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=cached-search"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Ecached-search"
       },
       "response": {
         "status": 200,
@@ -41,7 +41,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=cached-search"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Ecached-search"
       },
       "failure": {
         "reason": "offline"
@@ -50,7 +50,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=uncached-offline"
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Euncached-offline"
       },
       "failure": {
         "reason": "offline"

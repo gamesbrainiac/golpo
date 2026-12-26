@@ -32,6 +32,12 @@ export interface ChosenFile {
 interface Stored {
   id: string;
   at: number;
+  /**
+   * Task 7.7: the provider has fetched the files (a fetch figure of 99% or more, or a message about copying them) and is
+   * on its second step. Kept with the transfer id in the plugin's storage, so it survives a restart of the app and goes
+   * with the record when the transfer is forgotten. Absent until reached; never cleared.
+   */
+  reached?: true;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -80,8 +86,11 @@ const storageKey = (provider: DebridProvider, identifier: string): string => `de
 async function readStored(provider: DebridProvider, identifier: string): Promise<Stored | undefined> {
   const value = await host.storage.get(storageKey(provider, identifier));
   if (!isRecord(value) || typeof value['id'] !== 'string' || value['id'] === '' || typeof value['at'] !== 'number') return undefined;
-  return { id: value['id'], at: value['at'] };
+  return { id: value['id'], at: value['at'], ...(value['reached'] === true ? { reached: true as const } : {}) };
 }
+
+/** The share of the fetch from which the provider's answers without a figure are "almost ready" (task 7.7). */
+export const FETCH_REACHED = 0.99;
 
 async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier: string): Promise<{ infoHash: string; base64: string }> {
   const url = `https://archive.org/download/${identifier}/${identifier}_archive.torrent`;
@@ -102,21 +111,30 @@ async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier
   return { infoHash, base64: res.body };
 }
 
+/** True when the provider's answer shows that the fetch is over: its figure reached 99%, or it is copying the files. */
+function fetchOver(status: Extract<TransferStatus, { state: 'running' }>): boolean {
+  if (status.stage === 'finalising') return true;
+  return status.stage === 'fetching' && status.progress !== undefined && status.progress >= FETCH_REACHED;
+}
+
 /**
  * The detail of a still-preparing answer (design D15): the route's own label, the stage, and the provider's fraction
- * only while the stage is `fetching` (task 7.6: no figure until it is about fetching the files). Nothing else leaves this function.
+ * only while the stage is `fetching` (task 7.6: no figure until it is about fetching the files). Once the fetch is
+ * `reached` (task 7.7), an answer without a fetch figure says `finalising`, whatever the provider's state word is:
+ * the row then reads "Almost ready" and never "Waiting for it to prepare the files". Nothing else leaves this function.
  */
-function preparingDetail(provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>): PreparingDetail {
-  const { stage, progress } = status;
-  const shown = progress !== undefined && stage === 'fetching';
+function preparingDetail(provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>, reached: boolean): PreparingDetail {
+  const { progress } = status;
+  const shown = progress !== undefined && status.stage === 'fetching';
+  const stage = reached && !shown ? 'finalising' : status.stage;
   return { provider: PROVIDER_LABEL[provider.id], ...(stage === undefined ? {} : { stage }), ...(shown ? { progress } : {}) };
 }
 
 /** The `not-ready` error: the host asks again after 30 seconds. */
-const preparing = (provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>): Error =>
+const preparing = (provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>, reached: boolean): Error =>
   new host.PluginError('rate-limited', `Preparing at ${provider.label}${status.percent === undefined ? '' : `: ${Math.round(status.percent)}%`}`, {
     retryAfterSeconds: NOT_READY_RETRY_SECONDS,
-    preparing: preparingDetail(provider, status),
+    preparing: preparingDetail(provider, status, reached),
   });
 
 const matches = (files: readonly ProviderFile[], name: string): ProviderFile | undefined => files.find((f) => f.name === name);
@@ -190,7 +208,18 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
       throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
     }
     if (status.state === 'running') {
-      if ((status.percent ?? 0) <= 0 && now - stored.at > STALL_MS) {
+      // A transfer whose fetch is over has started: only one that never got going is a stall.
+      const reached = stored.reached === true || fetchOver(status);
+      if (reached && stored.reached !== true) {
+        stored = { ...stored, reached: true };
+        try {
+          await host.storage.set(storageKey(provider, identifier), stored as unknown as JsonValue);
+        } catch (error) {
+          // Not remembering only means the next answer without a figure may say "waiting" again; say so in the log.
+          host.log.warn('the fetch state of a provider transfer could not be kept', { provider: provider.id, error: String(error) });
+        }
+      }
+      if (!reached && (status.percent ?? 0) <= 0 && now - stored.at > STALL_MS) {
         logFailure(provider.id, `${provider.label} did not start this recording in time`, {
           state: 'stalled',
           providerState: cleanWord(status.providerState),
@@ -200,7 +229,7 @@ async function run(provider: DebridProvider, key: string, identifier: string, ch
         await host.storage.remove(storageKey(provider, identifier));
         throw new host.PluginError('network', `${provider.label} could not fetch this recording`);
       }
-      throw preparing(provider, status);
+      throw preparing(provider, status, reached);
     }
     break;
   }

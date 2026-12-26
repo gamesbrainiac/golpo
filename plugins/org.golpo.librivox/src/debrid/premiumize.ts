@@ -198,9 +198,11 @@ export const premiumizeFactory: ProviderFactory = (key: string): DebridProvider 
       }
       // Design D15: queued is `queued`; running is `fetching`, or `finalising` while the message says files are uploaded.
       const stage: PreparingStage | undefined = found.status === 'queued' ? 'queued' : found.status === 'running' ? (found.copying ? 'finalising' : 'fetching') : undefined;
-      // Task 7.6: Premiumize's `progress` is passed on only while its message says the files come from peers. Which
-      // message the early 99% of a transfer the provider did not hold belongs to is not proven; any other running
-      // answer (metadata, the move to its cloud, a message the plugin does not know) has a stage and no figure.
+      // Task 7.6: Premiumize's `progress` is passed on only while its message says the files come from peers. Recorded on
+      // the tablet 2026-12-26: that message ran 0 to 99.8% ("0.30 KB/s from 0 peer, 69 MB of 69.1 MB") with the 99% being
+      // the genuine end of the fetch, then the transfer showed a second step for about 45 seconds before `finished`. The
+      // message of that second step is NOT known (the recorder missed it); the app had no figure then, so it was not
+      // "from N peers". Task 7.7 (route.ts) remembers that the fetch is over and reports `finalising` from then on.
       const fraction = stage === 'fetching' && found.fromPeers && found.progress !== undefined && Number.isFinite(found.progress) && found.progress >= 0 && found.progress <= 1 ? found.progress : undefined;
       return {
         state: 'running',

@@ -1,7 +1,7 @@
 {
   "id": "org.golpo.librivox",
   "name": "LibriVox",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "author": {
     "name": "Golpo"
   },
@@ -65,7 +65,7 @@
   ],
   "bundle": {
     "file": "plugin.js",
-    "sha256": "871a8d09b24089984b70165abda51f3bc2621f7d3d1691a7ef74f49e29c79f04"
+    "sha256": "958ab6451064fdfe8c6de5b2fab297fd604a7aa4d3b0171156107e048f2b0b0e"
   },
   "icon": {
     "file": "icon.svg",

@@ -86,25 +86,25 @@ describe('429 and 503', () => {
   });
 
   it.each([429, 503])('defaults to 60 seconds when a %i has no Retry-After', async (status) => {
-    const s = await session(answer(`${API}&title=slow`, status, 'busy'));
+    const s = await session(answer(`${API}&title=%5Eslow`, status, 'busy'));
     expect(await thrown(s.search('slow'))).toMatchObject({ code: 'rate-limited', retryAfterSeconds: 60 });
   });
 
   it('honours Retry-After on a 503', async () => {
-    const s = await session(answer(`${API}&title=slow`, 503, 'busy', { 'retry-after': '7' }));
+    const s = await session(answer(`${API}&title=%5Eslow`, 503, 'busy', { 'retry-after': '7' }));
     expect(await thrown(s.search('slow'))).toMatchObject({ code: 'rate-limited', retryAfterSeconds: 7 });
   });
 
   it('reads an HTTP date and falls back to 60 for nonsense', async () => {
     const date = new Date(Date.UTC(2026, 0, 1, 0, 2, 0)).toUTCString();
-    const s = await session(answer(`${API}&title=slow`, 429, 'x', { 'retry-after': date }));
+    const s = await session(answer(`${API}&title=%5Eslow`, 429, 'x', { 'retry-after': date }));
     expect((await thrown(s.search('slow'))).retryAfterSeconds).toBe(120);
-    const t = await session(answer(`${API}&title=slow`, 429, 'x', { 'retry-after': 'soon' }));
+    const t = await session(answer(`${API}&title=%5Eslow`, 429, 'x', { 'retry-after': 'soon' }));
     expect((await thrown(t.search('slow'))).retryAfterSeconds).toBe(60);
   });
 
   it('does not cache a 429, so a later call asks again', async () => {
-    const s = await session(answer(`${API}&title=slow`, 429, 'x', { 'retry-after': '5' }));
+    const s = await session(answer(`${API}&title=%5Eslow`, 429, 'x', { 'retry-after': '5' }));
     await thrown(s.search('slow'));
     await thrown(s.later(2000, 'slow'));
     expect(s.urls()).toHaveLength(2);
@@ -121,7 +121,7 @@ describe('error mapping', () => {
   });
 
   it('maps a 502 and a 5xx with a JSON body to network', async () => {
-    const s = await session(answer(`${API}&title=bad`, 502, { json: { error: 'x' } }));
+    const s = await session(answer(`${API}&title=%5Ebad`, 502, { json: { error: 'x' } }));
     expect(await thrown(s.search('bad'))).toMatchObject({ code: 'network' });
   });
 
@@ -159,7 +159,7 @@ describe('the 10 minute cache', () => {
     const s = await session();
     const first = await s.search('cached-search');
     expect(await s.later(5 * MINUTE, 'cached-search')).toEqual(first);
-    expect(s.urls()).toHaveLength(1);
+    expect(s.urls()).toHaveLength(2); // the feed and archive.org's search, both cached
   });
 
   it('returns the cached results when the device is offline', async () => {
@@ -174,7 +174,7 @@ describe('the 10 minute cache', () => {
     const s = await session();
     await s.search('cached-search');
     expect(await thrown(s.later(10 * MINUTE, 'cached-search'))).toMatchObject({ code: 'network', reason: 'offline' });
-    expect(s.urls()).toHaveLength(2);
+    expect(s.urls()).toHaveLength(3); // the first search's two, then the feed again
   });
 
   it('rejects with network reason offline when nothing is cached', async () => {
@@ -186,7 +186,7 @@ describe('the 10 minute cache', () => {
     const s = await session();
     await s.search('dracula');
     await s.later(1000, 'zzz-no-such-recording');
-    expect(s.urls()).toHaveLength(2);
+    expect(s.urls()).toHaveLength(4); // two requests each: the feed and archive.org's search
   });
 
   it('does not cache an answer that is not a catalogue page', async () => {
@@ -201,12 +201,12 @@ describe('the 10 minute cache', () => {
     await s.search('dracula');
     s.clock.set(Date.UTC(2025, 0, 1));
     await s.search('dracula');
-    expect(s.urls()).toHaveLength(2);
+    expect(s.urls()).toHaveLength(4);
   });
 
   it('stays within the storage quota, evicting the oldest entries', async () => {
     const fixtures = Array.from({ length: 70 }, (_, i) =>
-      answer(`${API}&title=q${i}`, 200, { json: { books: books(20, i * 20 + 1).map((b) => ({ ...b, description: 'd'.repeat(9000) })) } }),
+      answer(`${API}&title=%5Eq${i}`, 200, { json: { books: books(20, i * 20 + 1).map((b) => ({ ...b, description: 'd'.repeat(9000) })) } }),
     ).flat();
     const s = await session(fixtures);
     for (let i = 0; i < 70; i += 1) await s.later(1000, `q${i}`);

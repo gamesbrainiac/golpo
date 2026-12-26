@@ -1,0 +1,504 @@
+{
+  "format": 1,
+  "fixtures": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5EPurcell"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "20958",
+                "title": "Purcell Ode and Other Poems",
+                "url_librivox": "https://librivox.org/purcell-ode-and-other-poems-by-robert-bridges/",
+                "url_iarchive": "https://archive.org/details/purcellodeandotherpoems_2410_librivox",
+                "language": "English",
+                "num_sections": "5",
+                "totaltimesecs": 1505,
+                "authors": [
+                  {
+                    "id": "277",
+                    "first_name": "Robert",
+                    "last_name": "Bridges"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=Purcell"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Epurcell%20ode"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "20958",
+                "title": "Purcell Ode and Other Poems",
+                "url_librivox": "https://librivox.org/purcell-ode-and-other-poems-by-robert-bridges/",
+                "url_iarchive": "https://archive.org/details/purcellodeandotherpoems_2410_librivox",
+                "language": "English",
+                "num_sections": "5",
+                "totaltimesecs": 1505,
+                "authors": [
+                  {
+                    "id": "277",
+                    "first_name": "Robert",
+                    "last_name": "Bridges"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5EPleasant%20Grove"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "21095",
+                "title": "Pleasant Grove",
+                "url_librivox": "https://librivox.org/a-pleasant-grove-by-william-browne/",
+                "url_iarchive": "https://archive.org/details/apleasantgrove_2411.poem_librivox",
+                "language": "English",
+                "num_sections": "11",
+                "totaltimesecs": 1762,
+                "authors": [
+                  {
+                    "id": "3443",
+                    "first_name": "William",
+                    "last_name": "Browne"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Egrove"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5EA%20Pleasant%20Grove"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Emis%C3%A9rables"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "894",
+                "title": "Misérables, Volume 1",
+                "url_librivox": "https://librivox.org/les-miserables-vol-1-by-victor-hugo/",
+                "url_iarchive": "https://www.archive.org/details/les_mis_vol01_0810_librivox",
+                "language": "English",
+                "num_sections": "71",
+                "totaltimesecs": 49558,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              },
+              {
+                "id": "2614",
+                "title": "Misérables, Volume 2",
+                "url_librivox": "https://librivox.org/les-miserables-volume-02-by-victor-hugo/",
+                "url_iarchive": "https://www.archive.org/details/les_mis_vol02_0906_librivox",
+                "language": "English",
+                "num_sections": "76",
+                "totaltimesecs": 46484,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              },
+              {
+                "id": "2660",
+                "title": "Misérables - tome 1",
+                "url_librivox": "https://librivox.org/les-miserables-tome-1-by-victor-hugo-0910-di/",
+                "url_iarchive": "https://www.archive.org/details/les_miserables_tome_1_di_0910_librivox",
+                "language": "French",
+                "num_sections": "70",
+                "totaltimesecs": 50947,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              },
+              {
+                "id": "2728",
+                "title": "Misérables - tome 2",
+                "url_librivox": "https://librivox.org/les-miserables-tome-2-by-victor-hugo-1008/",
+                "url_iarchive": "https://www.archive.org/details/les_miserables_tome_2_1008_librivox",
+                "language": "French",
+                "num_sections": "76",
+                "totaltimesecs": 41134,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Emiserables"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "books": [
+              {
+                "id": "894",
+                "title": "Misérables, Volume 1",
+                "url_librivox": "https://librivox.org/les-miserables-vol-1-by-victor-hugo/",
+                "url_iarchive": "https://www.archive.org/details/les_mis_vol01_0810_librivox",
+                "language": "English",
+                "num_sections": "71",
+                "totaltimesecs": 49558,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              },
+              {
+                "id": "2614",
+                "title": "Misérables, Volume 2",
+                "url_librivox": "https://librivox.org/les-miserables-volume-02-by-victor-hugo/",
+                "url_iarchive": "https://www.archive.org/details/les_mis_vol02_0906_librivox",
+                "language": "English",
+                "num_sections": "76",
+                "totaltimesecs": 46484,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              },
+              {
+                "id": "2660",
+                "title": "Misérables - tome 1",
+                "url_librivox": "https://librivox.org/les-miserables-tome-1-by-victor-hugo-0910-di/",
+                "url_iarchive": "https://www.archive.org/details/les_miserables_tome_1_di_0910_librivox",
+                "language": "French",
+                "num_sections": "70",
+                "totaltimesecs": 50947,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              },
+              {
+                "id": "2728",
+                "title": "Misérables - tome 2",
+                "url_librivox": "https://librivox.org/les-miserables-tome-2-by-victor-hugo-1008/",
+                "url_iarchive": "https://www.archive.org/details/les_miserables_tome_2_1008_librivox",
+                "language": "French",
+                "num_sections": "76",
+                "totaltimesecs": 41134,
+                "authors": [
+                  {
+                    "id": "706",
+                    "first_name": "Victor",
+                    "last_name": "Hugo"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Epurcell%20xyz"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&author=%5EStok"
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "error": "Audiobooks could not be found"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://librivox.org/api/feed/audiobooks?format=json&extended=1&limit=20&title=%5Edracula&author=Stoker"
+      },
+      "response": {
+        "status": 500,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {}
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22grove%22%20OR%20creator%3A%22grove%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 3,
+              "start": 0,
+              "docs": [
+                {
+                  "call_number": "4350",
+                  "title": "The Hall in the Grove"
+                },
+                {
+                  "call_number": "21095",
+                  "title": "A Pleasant Grove"
+                },
+                {
+                  "call_number": "21019",
+                  "title": "Within a Budding Grove"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22miserables%22%20OR%20creator%3A%22miserables%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 16,
+              "start": 0,
+              "docs": [
+                {
+                  "call_number": "894",
+                  "title": "Les Misérables, Vol. 1",
+                  "creator": "Victor Hugo"
+                },
+                {
+                  "call_number": "2660",
+                  "title": "Les Misérables, tome 1",
+                  "creator": "Victor Hugo"
+                },
+                {
+                  "call_number": "2614",
+                  "title": "Les Misérables, Vol. 2",
+                  "creator": "Victor Hugo"
+                },
+                {
+                  "call_number": "11240",
+                  "title": "Los Miserables",
+                  "creator": "Victor Hugo"
+                },
+                {
+                  "call_number": "3158",
+                  "title": "Les Misérables, Vol. 3",
+                  "creator": "Victor Hugo"
+                },
+                {
+                  "call_number": "12300",
+                  "title": "Los Miserables: Tomo II",
+                  "creator": "Victor Hugo"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "https://archive.org/advancedsearch.php?q=collection%3Alibrivoxaudio%20AND%20%28title%3A%22dracula%22%20OR%20creator%3A%22dracula%22%29%20AND%20%28title%3A%22stoker%22%20OR%20creator%3A%22stoker%22%29&fl%5B%5D=call_number&fl%5B%5D=title&fl%5B%5D=creator&sort%5B%5D=downloads+desc&rows=20&output=json"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "json": {
+            "response": {
+              "numFound": 5,
+              "start": 0,
+              "docs": [
+                {
+                  "call_number": "271",
+                  "title": "Dracula",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "4091",
+                  "title": "Dracula (version 2)",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "10747",
+                  "title": "Dracula",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "12966",
+                  "title": "Dracula (version 4)",
+                  "creator": "Bram Stoker"
+                },
+                {
+                  "call_number": "14425",
+                  "title": "Dracula (version 5)",
+                  "creator": "Bram Stoker"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}
