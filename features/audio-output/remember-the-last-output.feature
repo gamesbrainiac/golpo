@@ -1,7 +1,7 @@
 @audio-output @domain
 Feature: Remember the last output
-  The last output of each kind is remembered and offered first in the picker, and remote
-  playback never starts by itself at launch.
+  On Android the last output of each kind is remembered and offered first in the picker,
+  and remote playback never starts by itself at launch.
 
   Scenario: Last Cast speaker
     Given the user last cast to "Kitchen"
