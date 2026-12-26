@@ -761,6 +761,13 @@ void main() {
         await tester.tapAt(const Offset(2, 2));
         await tester.pumpAndSettle();
         await longPressRow(tester, 'Dune');
+        // The bar scrolls in a short window; its last row of buttons is
+        // brought into the bar so the audit does not sample the rows that
+        // the clipped half of a button lies over.
+        if (size.height <= 400) {
+          await tester.ensureVisible(find.byKey(selectionDeleteKey));
+          await tester.pump();
+        }
         await _audit(
           tester,
           'selection at $name',

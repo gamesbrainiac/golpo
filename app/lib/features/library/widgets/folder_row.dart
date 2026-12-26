@@ -1,4 +1,6 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:golpo/features/library/widgets/book_row.dart'
+    show libraryRowLineGap;
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -99,7 +101,7 @@ class FolderRow extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.titleSmall,
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: libraryRowLineGap),
                             Text(
                               'Folder · $books · $percent% played',
                               maxLines: 1,

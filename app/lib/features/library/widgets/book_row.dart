@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/theme/golpo_palette.dart';
+import 'package:golpo/widgets/text_metrics.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +28,27 @@ final class BookInProgress extends BookProgress {
 final class BookFinished extends BookProgress {
   const BookFinished();
 }
+
+/// The height a [BookRow] or [FolderRow] needs at the text scale of [context]:
+/// its padding, the taller of the cover and the two lines of text, and the
+/// divider. A list of fixed-height cells (`AdaptiveColumnList`) gives its cells
+/// at least this.
+double libraryRowContentHeight(BuildContext context) {
+  final text = Theme.of(context).textTheme;
+  final lines =
+      lineHeightOf(context, text.titleSmall) +
+      libraryRowLineGap +
+      lineHeightOf(context, text.bodySmall);
+  return 2 * GolpoSpacing.md +
+      (lines > libraryRowCoverSize ? lines : libraryRowCoverSize) +
+      1;
+}
+
+/// The space between the title and the subtitle of a row.
+const libraryRowLineGap = 3.0;
+
+/// The side of the cover or folder tile of a row.
+const libraryRowCoverSize = 52.0;
 
 /// One book in the Library list: cover, title, `author · source` subtitle and
 /// a trailing progress status. A single tappable semantic node.
@@ -120,7 +142,7 @@ class BookRow extends StatelessWidget {
                               style: theme.textTheme.titleSmall,
                             ),
                             if (subtitle.isNotEmpty) ...[
-                              const SizedBox(height: 3),
+                              const SizedBox(height: libraryRowLineGap),
                               Text(
                                 subtitle,
                                 maxLines: 1,

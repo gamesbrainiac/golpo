@@ -77,6 +77,9 @@ class BookCover extends StatelessWidget {
           child: Text(
             coverInitials(title),
             maxLines: 1,
+            // Decoration: it grows with the cover, not with the text size
+            // (two letters at twice the size do not fit a small cover).
+            textScaler: TextScaler.noScaling,
             style: TextStyle(
               fontFamily: GolpoFonts.display,
               fontSize: size * 0.42,

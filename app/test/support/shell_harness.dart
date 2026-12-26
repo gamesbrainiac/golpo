@@ -45,6 +45,17 @@ SemanticsHandle? screenReaderHandle;
 /// The version info every scenario sees unless it asks for other values.
 const testAppInfo = AppInfo(version: '1.2.3', buildNumber: '45');
 
+/// Put around the app root by [pumpGolpoApp] (a test's own text scaler, see
+/// `real_font_harness.dart`); reset after each test.
+Widget Function(Widget app) get appWrapper => _appWrapper;
+Widget Function(Widget app) _appWrapper = (app) => app;
+
+/// Makes [wrap] the wrapper of the current test's app.
+void wrapAppForThisTest(Widget Function(Widget app) wrap) {
+  _appWrapper = wrap;
+  addTearDown(() => _appWrapper = (app) => app);
+}
+
 /// Pumps the real app root, starting at [location], and waits for it to settle.
 /// The app version is [appInfo] (the fixed [testAppInfo] by default). The
 /// in-memory test library is under the app; [database] replaces the override
@@ -100,7 +111,7 @@ Future<void> pumpGolpoApp(
         ...libraryOverrides(database: database, storagePath: storagePath),
         ...overrides,
       ],
-      child: GolpoApp(initialLocation: location),
+      child: appWrapper(GolpoApp(initialLocation: location)),
     ),
   );
   if (settle) await tester.pumpAndSettle();

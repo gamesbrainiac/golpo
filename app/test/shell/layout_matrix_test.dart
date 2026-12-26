@@ -96,6 +96,28 @@ void main() {
       expect(ShellLayout.columnsFor(1144), 3);
       expect(ShellLayout.columnsFor(5000), ShellLayout.maxColumns);
     });
+
+    test(
+      'larger text asks for wider columns, the default size is as before',
+      () {
+        expect(ShellLayout.minColumnWidthFor(1), ShellLayout.minColumnWidth);
+        expect(ShellLayout.minColumnWidthFor(0.8), ShellLayout.minColumnWidth);
+        var last = ShellLayout.minColumnWidth;
+        for (final growth in [1.05, 1.15, 1.3, 1.5, 2.0]) {
+          final width = ShellLayout.minColumnWidthFor(growth);
+          expect(width, greaterThan(last), reason: 'growth $growth');
+          last = width;
+        }
+        // A tablet in landscape (1144 wide) keeps three columns only at the
+        // default size; at text 2.0 it has one wide column.
+        expect(ShellLayout.columnsFor(1144, textGrowth: 1), 3);
+        expect(ShellLayout.columnsFor(1144, textGrowth: 2), 1);
+        expect(ShellLayout.columnsFor(768, textGrowth: 1.3), 1);
+        expect(ShellLayout.textGrowthOf(TextScaler.noScaling), 1);
+        expect(ShellLayout.textGrowthOf(const TextScaler.linear(2)), 2);
+        expect(ShellLayout.textGrowthOf(const TextScaler.linear(0.8)), 1);
+      },
+    );
   });
 
   for (final c in _cases) {

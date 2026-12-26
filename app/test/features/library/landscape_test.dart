@@ -138,11 +138,20 @@ void main() {
           final columns = _columns(tester);
           expect(
             columns,
-            ShellLayout.columnsFor(list.width),
+            ShellLayout.columnsFor(
+              list.width,
+              textGrowth: ShellLayout.textGrowthOf(TextScaler.linear(scale)),
+            ),
             reason: 'columns of a ${list.width} point list at $name',
           );
-          if (size.width == 1280) expect(columns, 3);
-          if (size.width == 800 && size.height == 1280) expect(columns, 2);
+          // Large text asks for wider columns (LIB-321), so a tablet keeps
+          // its three and two columns at the default size only.
+          if (scale == 1) {
+            if (size.width == 1280) expect(columns, 3);
+            if (size.width == 800 && size.height == 1280) expect(columns, 2);
+          } else {
+            expect(columns, lessThanOrEqualTo(size.width == 1280 ? 3 : 2));
+          }
           if (size.width == 360) expect(columns, 1);
           expectRowsLaidOutCleanly(tester);
 

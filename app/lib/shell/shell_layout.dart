@@ -42,11 +42,36 @@ abstract final class ShellLayout {
   /// between one and [maxColumns]. With the shell's 16 point screen padding:
   /// phone portrait 1, phone landscape 2 (also with a notch on both sides),
   /// tablet portrait 2, tablet landscape (1280 wide) 3.
+  ///
+  /// [textGrowth] is how much larger the text is than at the default size
+  /// ([textGrowthOf]); a column then needs [minColumnWidthFor] that growth, so
+  /// a title does not shrink to a few letters beside empty room.
   static int columnsFor(
     double availableWidth, {
     double gap = GolpoSpacing.xxl,
+    double textGrowth = 1,
   }) {
-    final fit = ((availableWidth + gap) / (minColumnWidth + gap)).floor();
+    final min = minColumnWidthFor(textGrowth);
+    final fit = ((availableWidth + gap) / (min + gap)).floor();
     return fit.clamp(1, maxColumns);
+  }
+
+  /// How much larger body text is than at the default size under [scaler]:
+  /// 1 at the default size and below. Measured on a 14 point size, because
+
+  static double textGrowthOf(TextScaler scaler) {
+    final growth = scaler.scale(14) / 14;
+    return growth < 1 ? 1 : growth;
+  }
+
+  /// The narrowest column of a list at [textGrowth]: [minColumnWidth] at the
+  /// default size, then wide enough for about 20 characters of a row title
+  /// next to the cover, the progress and the menu button (the cover, padding
+  /// and menu do not grow with the text, the title and progress do).
+  static double minColumnWidthFor(double textGrowth) {
+    if (textGrowth <= 1) return minColumnWidth;
+    final forTitle = 164 + 210 * textGrowth;
+    final eased = minColumnWidth + 523 * (textGrowth - 1);
+    return forTitle < eased ? forTitle : eased;
   }
 }

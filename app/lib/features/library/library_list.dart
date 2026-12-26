@@ -218,7 +218,14 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
           // Dragging needs one column: a grid has no reorderable form, so in
           // columns the rows keep the menu and screen reader actions only.
           final drag =
-              manual && ShellLayout.columnsFor(constraints.maxWidth) == 1;
+              manual &&
+              ShellLayout.columnsFor(
+                    constraints.maxWidth,
+                    textGrowth: ShellLayout.textGrowthOf(
+                      MediaQuery.textScalerOf(context),
+                    ),
+                  ) ==
+                  1;
           if (_dragging != null && _dragging != drag) _restoreOffset();
           _dragging = drag;
           if (drag) {
@@ -246,6 +253,7 @@ class _LibraryItemsListState extends ConsumerState<LibraryItemsList> {
             key: parentId == null ? libraryListKey : libraryFolderListKey,
             itemCount: count,
             rowHeight: libraryRowHeight,
+            contentHeight: libraryRowContentHeight,
             itemBuilder: (context, i) => LibraryRow(
               key: ValueKey(items[i].id),
               item: items[i],

@@ -7,8 +7,9 @@ import 'package:material_ui/material_ui.dart';
 /// One column on a phone in portrait, two in phone landscape and tablet
 /// portrait, three on a tablet in landscape, and so on: the number of columns
 /// is [ShellLayout.columnsFor] of the width this widget is laid out in, so it
-/// follows rotation and window resizing. Rows keep [rowHeight], grown with the
-/// text scale so large text is not clipped. The scroll position is kept when
+/// follows rotation and window resizing; with large text each column needs
+/// more width ([ShellLayout.minColumnWidthFor]). Rows keep [rowHeight], grown
+/// with the text scale and, when given, to [contentHeight]. The scroll position is kept when
 /// the column count changes, because the same [GridView] stays in the tree.
 class AdaptiveColumnList extends StatelessWidget {
   const AdaptiveColumnList({
@@ -16,6 +17,7 @@ class AdaptiveColumnList extends StatelessWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.rowHeight = GolpoSizes.listRowHeight,
+    this.contentHeight,
     this.controller,
   });
 
@@ -25,18 +27,31 @@ class AdaptiveColumnList extends StatelessWidget {
   /// Height of a row at the default text scale.
   final double rowHeight;
 
+  /// The height the row's own content needs at the current text scale, when
+  /// that is more than [rowHeight] grown by the scale. Android scales large
+  /// sizes (a 76 point row) much less than small ones (the text in it), so the
+  /// row's height has to come from its text, not from scaling [rowHeight].
+  final double Function(BuildContext context)? contentHeight;
+
   final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
-    final height = MediaQuery.textScalerOf(context).scale(rowHeight);
+    final scaler = MediaQuery.textScalerOf(context);
+    var height = scaler.scale(rowHeight);
+    final content = contentHeight?.call(context);
+    if (content != null && content > height) height = content;
+    final growth = ShellLayout.textGrowthOf(scaler);
     return LayoutBuilder(
       builder: (context, constraints) {
         return GridView.builder(
           controller: controller,
           itemCount: itemCount,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: ShellLayout.columnsFor(constraints.maxWidth),
+            crossAxisCount: ShellLayout.columnsFor(
+              constraints.maxWidth,
+              textGrowth: growth,
+            ),
             mainAxisExtent: height < rowHeight ? rowHeight : height,
             crossAxisSpacing: GolpoSpacing.xxl,
           ),
