@@ -2079,12 +2079,12 @@ Log:
 ### FND-708 Add `tools/ci/repo-settings.sh` (squash merges only, merged branches deleted, no workflow for outsiders without approval) and document outside pull requests in `docs/ci.md`
 status: doing
 agent: fnd-708
-lease: 2026-12-26T18:02:45Z
+lease: 2026-12-26T18:22:44Z
 depends: FND-723
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, ci pipeline and protection
-updated: 2026-12-26T17:17:45Z
+updated: 2026-12-26T17:37:44Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 7.8. Model tier: sonnet.
 
@@ -2096,6 +2096,7 @@ Log:
 - 2026-12-26T16:40:46Z fnd-708: claimed
 - 2026-12-26T16:57:45Z fnd-708: heartbeat
 - 2026-12-26T17:17:45Z fnd-708: heartbeat
+- 2026-12-26T17:37:44Z fnd-708: heartbeat
 
 ### FND-709 Tune caching and job parallelism to the 10 minute budget and record timings
 status: done
@@ -10356,12 +10357,12 @@ Log:
 ### SRD-401 Write `features/search-to-listen/journey.feature` covering search, detail, credit acquisition, download, play-while-downloading, completion and library hand-off using fake plugins and the fake range server, tagging scenarios that are not yet implemented `@wip <task-id>` and registering the capability in `tools/trace/in-progress.txt` so the main branch stays green
 status: doing
 agent: srd-401
-lease: 2026-12-26T18:04:34Z
+lease: 2026-12-26T18:22:45Z
 depends: SRD-114, SRD-215, SRD-324
 group: add-search-and-downloads
 priority: low
 tags: model:sonnet, integration
-updated: 2026-12-26T17:19:34Z
+updated: 2026-12-26T17:37:45Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.1. Model tier: sonnet.
 
@@ -10373,6 +10374,7 @@ Log:
 - 2026-12-26T17:12:07Z srd-401: claimed
 - 2026-12-26T17:17:47Z srd-401: heartbeat
 - 2026-12-26T17:19:34Z srd-401: heartbeat
+- 2026-12-26T17:37:45Z srd-401: heartbeat
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: backlog
@@ -15783,12 +15785,12 @@ Log:
 ### OPN-207 Write the signing key custody runbook and generate-and-backup procedure in `docs/releasing.md` (including committing the published fingerprint to `tools/release/signing-fingerprint.txt`) and add the secret-scan rule for keystores to gitleaks configuration
 status: doing
 agent: opn-207
-lease: 2026-12-26T18:07:09Z
+lease: 2026-12-26T18:22:46Z
 depends: OPN-205, FND-503
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T17:22:09Z
+updated: 2026-12-26T17:37:46Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.7. Model tier: sonnet.
 
@@ -15798,6 +15800,8 @@ Acceptance:
 
 Log:
 - 2026-12-26T17:22:09Z opn-207: claimed
+- 2026-12-26T17:32:48Z opn-207: heartbeat
+- 2026-12-26T17:37:46Z opn-207: heartbeat
 
 ### OPN-208 Implement `UpdateChecker` in `app/lib/features/updates/` with the releases lookup, ETag, 24-hour throttle, semantic version comparison, pre-release exclusion, a no-release (404) state and offline and rate-limit states
 status: done
@@ -15908,12 +15912,12 @@ Acceptance:
 ### OPN-213 Add a release structure test for updater compatibility (one release per tag, stable names, latest stays stable when a pre-release is newer) against a fake releases API
 status: doing
 agent: opn-213
-lease: 2026-12-26T18:02:44Z
+lease: 2026-12-26T18:22:43Z
 depends: OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for android
-updated: 2026-12-26T17:17:44Z
+updated: 2026-12-26T17:37:43Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 2.13. Model tier: sonnet.
 
@@ -15927,6 +15931,7 @@ Log:
 - 2026-12-26T16:37:45Z opn-213: heartbeat
 - 2026-12-26T16:57:44Z opn-213: heartbeat
 - 2026-12-26T17:17:44Z opn-213: heartbeat
+- 2026-12-26T17:37:43Z opn-213: heartbeat
 
 ### OPN-214 Remove the `@wip 2.14` tags from the @open-distribution-android scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
@@ -16026,12 +16031,12 @@ Log:
 ### OPN-305 Add source validation and consistency checks (schema validation, size equals asset size, URL resolves to an asset, IPA hash listed in `SHA256SUMS`) as `make release-check-source`
 status: doing
 agent: opn-305
-lease: 2026-12-26T18:02:46Z
+lease: 2026-12-26T18:22:44Z
 depends: OPN-304, OPN-206
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T17:17:46Z
+updated: 2026-12-26T17:37:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.5. Model tier: sonnet.
 
@@ -16044,6 +16049,7 @@ Log:
 - 2026-12-26T16:54:51Z opn-305: heartbeat
 - 2026-12-26T16:57:46Z opn-305: heartbeat
 - 2026-12-26T17:17:46Z opn-305: heartbeat
+- 2026-12-26T17:37:44Z opn-305: heartbeat
 
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: backlog
@@ -18681,12 +18687,11 @@ Log:
 - 2026-12-26T13:22:36Z plg-124: done
 
 ### PLG-125 Patch the QuickJS crash on a full heap (resize_properties) in the app and SDK engine (task 1.25)
-status: doing
+status: done
 agent: plg-125
-lease: 2026-12-26T18:02:43Z
 group: add-plugin-runtime
 priority: urgent
-updated: 2026-12-26T17:17:43Z
+updated: 2026-12-26T17:37:27Z
 
 Log:
 - 2026-12-26T13:15:38Z lead: added by lead
@@ -18704,6 +18709,8 @@ Log:
 - 2026-12-26T16:37:43Z plg-125: heartbeat
 - 2026-12-26T16:57:42Z plg-125: heartbeat
 - 2026-12-26T17:17:43Z plg-125: heartbeat
+- 2026-12-26T17:37:26Z plg-125: patch 0002 (OOM shape GC list) + wasm rebuilt; oom_shape_test sweep; fuzz clean; gate green
+- 2026-12-26T17:37:27Z plg-125: done
 
 ### PLG-126 CPU budget and cancel hold during loops of heavy native calls (task 1.26)
 status: backlog
