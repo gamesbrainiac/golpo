@@ -15678,17 +15678,23 @@ Log:
 - 2026-12-25T06:17:08Z opn-116: done
 
 ### OPN-117 Add the isolation check to the guard: no shared user id, no queries or app groups naming the other flavour
-status: backlog
+status: doing
+agent: opn-117
+lease: 2026-12-26T22:02:13Z
 depends: OPN-104, OPN-105
 group: add-open-distribution
 priority: low
 tags: model:sonnet, build flavours
+updated: 2026-12-26T21:17:13Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 1.17. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- isolation` passes on fixture manifests and fails on a shared user id
 - [ ] `make check` passes
+
+Log:
+- 2026-12-26T21:17:13Z opn-117: claimed
 
 ### OPN-201 Write `features/open-distribution-android/*.feature` mirroring every open-distribution-android spec scenario (tagged `@open-distribution-android`, script and workflow scenarios `@tooling`, device scenarios `@owner-run`, the rest `@wip 2.14`) with failing steps, and register the capability in `in-progress.txt`
 status: done
