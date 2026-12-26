@@ -17971,17 +17971,18 @@ Log:
 - 2026-12-26T04:32:34Z fnd-725: done
 
 ### FND-726 Re-plan the open tasks that still name CircleCI
-status: doing
+status: done
 agent: fnd-726
-lease: 2026-12-26T06:02:54Z
 group: bootstrap-foundation
-updated: 2026-12-26T05:17:54Z
+updated: 2026-12-26T05:26:05Z
 
 Log:
 - 2026-12-26T03:55:00Z lead: added by lead
 - 2026-12-26T04:02:14Z fnd-726: claimed
 - 2026-12-26T04:14:51Z fnd-726: heartbeat
 - 2026-12-26T05:17:54Z fnd-726: heartbeat
+- 2026-12-26T05:26:05Z fnd-726: Re-planned CircleCI tasks; gate green; owner questions in report
+- 2026-12-26T05:26:05Z fnd-726: done
 
 ### FND-727 The estimate journey hangs on the tablet: the pause command never returns after opening a book
 status: doing
