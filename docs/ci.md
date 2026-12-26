@@ -41,8 +41,8 @@ The lead runs these on the developer's Mac. A target with a task number in the l
 | a release | `make release-prepare`; then only the owner signs and publishes | add-open-distribution group 4 |
 
 The owner gives the word for every push to `main`. Nothing runs on a schedule. Owner decisions of 2026-12-26: pull
-requests from outsiders get no automatic check (see "Pull requests from outsiders" below) and iOS builds run only on
-the developer's Mac. Still open with the owner: whether release builds also run on GitHub; until then the answer is no.
+requests from outsiders get no automatic check (see "Pull requests from outsiders" below), and iOS builds and release
+builds run only on the owner's Mac.
 
 ## Pull requests from outsiders
 
