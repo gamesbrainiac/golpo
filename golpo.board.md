@@ -18105,16 +18105,17 @@ Log:
 - 2026-12-26T06:10:33Z fnd-727: done
 
 ### DBR-707 LibriVox 0.2.6: search by part of a title; Almost ready after the provider has fetched the files
-status: doing
+status: done
 agent: dbr-707
-lease: 2026-12-26T06:42:52Z
 group: add-librivox-debrid
-updated: 2026-12-26T05:57:52Z
+updated: 2026-12-26T06:15:21Z
 
 Log:
 - 2026-12-26T04:47:18Z lead: added by lead
 - 2026-12-26T05:04:14Z dbr-707: claimed
 - 2026-12-26T05:57:52Z dbr-707: heartbeat
+- 2026-12-26T06:15:21Z dbr-707: heartbeat
+- 2026-12-26T06:15:21Z dbr-707: done
 
 ### FND-728 The open-source licences page lists native code too, QuickJS first
 status: done
