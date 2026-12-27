@@ -44,7 +44,8 @@ final class _Recorded {
       json['response'] as Map<String, Object?>?;
 }
 
-/// A started host over a fresh device with Open Library seeded and enabled.
+/// A started host over a fresh device, by default with Open Library seeded and
+/// enabled.
 final class OpenLibraryWorld {
   OpenLibraryWorld._(
     this.device,
@@ -56,8 +57,13 @@ final class OpenLibraryWorld {
 
   /// Starts the world. With [coverImage] the host also gets the library's
   /// storage folder (so it downloads covers) and every cover address of the
-  /// recorded answers serves [coverImage] (JPEG or PNG bytes).
-  static Future<OpenLibraryWorld> start({Uint8List? coverImage}) async {
+  /// recorded answers serves [coverImage] (JPEG or PNG bytes). With
+  /// [bundledPlugins] `offer` it starts as the store edition does, without a
+  /// plugin.
+  static Future<OpenLibraryWorld> start({
+    Uint8List? coverImage,
+    BundledPluginMode bundledPlugins = BundledPluginMode.seed,
+  }) async {
     final device = await HostWorld.create();
     final https = await HttpsHarness.start();
     _serveFixtures(https);
@@ -76,6 +82,7 @@ final class OpenLibraryWorld {
           FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
       revocationList: () async => shippedRevocationBytes(),
       catalog: FolderBundledCatalog.app(),
+      bundledPlugins: bundledPlugins,
       secureStore: device.secureStore,
       signInPresenter: NoSignInPresenter(),
       appVersion: '1.0.0',

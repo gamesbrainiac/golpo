@@ -25,6 +25,14 @@ The iOS ids and names are set by Xcode configurations (see [iOS](#ios) below), n
 `tools/release/print-bundle-ids.sh` prints what Xcode resolves for each edition and a test checks it against
 `tools/versions.env`.
 
+## Plugins at the first start
+
+The `open` edition installs the three plugins it ships at its first start. The `store` edition starts without plugins and
+offers them under Settings, Plugins and Settings, Plugins, Add plugin; each is installed only after the listener accepts
+its consent screen. An update of either edition keeps the installed plugins, their settings and their keys.
+`editionBundledPlugins` in `app/lib/features/plugins/host/plugin_host_providers.dart` is the one place that decides it.
+Device checks on a store build therefore start with installing the plugin they need.
+
 ## Build defines
 
 `tools/lib/flavour.sh` is the one place that knows the flavours and the defines each passes. Every build script sources

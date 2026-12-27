@@ -38,7 +38,6 @@ Feature: Plugins of the store edition
     Then Open Library is offered and not installed
     And a plugin that is new in the update is offered and not installed
 
-  @wip @OSP-205
   Scenario: Restore into a store edition without plugins
     Given a backup made in an installation with plugins
     And a fresh installation of the store edition

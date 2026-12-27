@@ -4,7 +4,6 @@ Feature: Open Library in the store edition
   Open Library in Settings, and a plugin that is not installed is never asked
   about an imported book.
 
-  @wip @OSP-205
   Scenario: Store edition offers Open Library
     Given the store edition was launched for the first time
     When a book is imported into the store edition
