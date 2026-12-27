@@ -10,6 +10,11 @@
 /// it is not attached to the media session, so no notification or now-playing
 /// card appears for it.
 ///
+/// The audio player resolves names and follows redirects itself. For a plugin
+/// that may contact any website no list limits that, so its sample is never
+/// streamed: the plugin host downloads it under its own rules ([SampleLoader])
+/// and the player gets the file, which is deleted when the sample ends.
+///
 /// **Rules.** Starting pauses the book if it is playing and never resumes it
 /// afterwards (the spec is silent). The sample stops on [stop], [dispose]
 /// (leaving the screen), [appHidden], and when the book starts playing. A
@@ -17,6 +22,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +31,7 @@ import 'package:golpo/platform/audio/audio_session_adapter.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo/platform/audio/spoken_audio_session.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show SampleFetcher;
 
 /// What the sample control shows.
 enum SamplePhase {
@@ -107,6 +114,10 @@ bool sampleUrlAllowed(Uri? url, DomainAllowlist? allowlist) =>
     url.scheme == 'https' &&
     allowlist.allowsUri(url);
 
+/// Downloads a sample to a temporary file; null when it was refused, failed
+/// or cancelled.
+typedef SampleLoader = Future<File?> Function(Uri url, Future<void> cancelled);
+
 /// One preview player; owned by the sample control of one open screen.
 final class SamplePreview {
   SamplePreview({
@@ -122,6 +133,10 @@ final class SamplePreview {
 
   final AudioBackend Function() _factory;
   final SampleBookGate _gate;
+
+  /// The downloaded sample being played, and what stops a download.
+  File? _file;
+  Completer<void>? _download;
   StreamSubscription<bool>? _bookSub;
   AudioBackend? _backend;
   final _subs = <StreamSubscription<Object?>>[];
@@ -136,8 +151,9 @@ final class SamplePreview {
     if (!_disposed && state.value != s) state.value = s;
   }
 
-  /// Starts [url] from the beginning (also the retry after a failure).
-  Future<void> play(Uri url) async {
+  /// Starts [url] from the beginning (also the retry after a failure). With
+  /// a [loader] the sample is downloaded first and never streamed.
+  Future<void> play(Uri url, {SampleLoader? loader}) async {
     if (_disposed || _starting) return;
     final generation = ++_generation;
     _starting = true;
@@ -146,6 +162,21 @@ final class SamplePreview {
     try {
       await _gate.pauseBook();
       if (_cancelled(generation)) return;
+      var source = url.toString();
+      if (loader != null) {
+        final cancel = _download = Completer<void>();
+        final file = await loader(url, cancel.future);
+        if (_cancelled(generation)) {
+          if (file != null) unawaited(SampleFetcher.discard(file));
+          return;
+        }
+        if (file == null) {
+          await _fail(generation);
+          return;
+        }
+        _file = file;
+        source = file.path;
+      }
       final backend = _backend = _factory();
       _subs
         ..add(backend.statuses.listen((s) => _onStatus(generation, s)))
@@ -173,7 +204,7 @@ final class SamplePreview {
             );
           }),
         );
-      await backend.load([BackendSource(url.toString())]);
+      await backend.load([BackendSource(source)]);
       if (_cancelled(generation)) return;
       if (backend.status.phase == BackendPhase.failed) {
         await _fail(generation);
@@ -264,6 +295,11 @@ final class SamplePreview {
       unawaited(s.cancel());
     }
     _subs.clear();
+    final download = _download;
+    _download = null;
+    if (download != null && !download.isCompleted) download.complete();
+    final file = _file;
+    _file = null;
     final b = _backend;
     _backend = null;
     if (b != null) {
@@ -273,6 +309,7 @@ final class SamplePreview {
         // Releasing a player that is already gone is not an error here.
       }
     }
+    if (file != null) unawaited(SampleFetcher.discard(file));
   }
 
   /// Leaving the screen: stops the sample and detaches from the book.

@@ -28,31 +28,39 @@ let vectors = try JSONSerialization.jsonObject(with: data) as! [String: Any]
 
 // MARK: Shared vectors
 
-let hostPatterns = vectors["hostPatterns"] as! [String]
-let urlPatterns = vectors["urlPatterns"] as! [String]
-for key in ["hostPatterns", "urlPatterns"] {
-  let patterns = vectors[key] as! [String]
-  expect(Allowlist.parse(patterns)?.patterns.map { $0.text } == patterns, "\(key) in normal form")
+// The second pair is `*`, any public website: the matcher checks the host's
+// shape itself.
+for (patternsKey, hostsKey) in [("hostPatterns", "hosts"), ("anyHostPatterns", "anyHosts")] {
+  let patterns = vectors[patternsKey] as! [String]
+  expect(Allowlist.parse(patterns)?.patterns.map { $0.text } == patterns, "\(patternsKey) in normal form")
+  let list = Allowlist.parse(patterns)!
+  for v in vectors[hostsKey] as! [[String: Any]] {
+    let host = v["host"] as! String
+    let normalized = v["normalized"] as? String
+    let got = HostRules.normalizeHostName(host)
+    expect(got == normalized, "normalize \(host): Dart \(normalized ?? "nil"), Swift \(got ?? "nil")")
+    let allowed = v["allowed"] as! Bool
+    expect(list.allowsHost(host) == allowed, "\(patternsKey) allow \(host): Dart \(allowed)")
+  }
 }
-let hostList = Allowlist.parse(hostPatterns)!
-for v in vectors["hosts"] as! [[String: Any]] {
-  let host = v["host"] as! String
-  let normalized = v["normalized"] as? String
-  let got = HostRules.normalizeHostName(host)
-  expect(got == normalized, "normalize \(host): Dart \(normalized ?? "nil"), Swift \(got ?? "nil")")
-  let allowed = v["allowed"] as! Bool
-  expect(hostList.allowsHost(host) == allowed, "allow \(host): Dart \(allowed)")
+for (patternsKey, urlsKey) in [("urlPatterns", "urls"), ("anyHostPatterns", "anyUrls")] {
+  let patterns = vectors[patternsKey] as! [String]
+  expect(Allowlist.parse(patterns)?.patterns.map { $0.text } == patterns, "\(patternsKey) in normal form")
+  let list = Allowlist.parse(patterns)!
+  for v in vectors[urlsKey] as! [[String: Any]] {
+    let url = v["url"] as! String
+    let dart = v["allowed"] as! Bool
+    let native = v["native"] as? Bool ?? dart
+    expect(!native || dart, "\(url): a native answer may only refuse more")
+    var got = false
+    if case .allowed = UrlRules.check(url, allowlist: list) { got = true }
+    expect(got == native, "\(patternsKey) url \(url): expected \(native) (Dart \(dart)), Swift \(got)")
+  }
 }
-let urlList = Allowlist.parse(urlPatterns)!
-for v in vectors["urls"] as! [[String: Any]] {
-  let url = v["url"] as! String
-  let dart = v["allowed"] as! Bool
-  let native = v["native"] as? Bool ?? dart
-  expect(!native || dart, "\(url): a native answer may only refuse more")
-  var got = false
-  if case .allowed = UrlRules.check(url, allowlist: urlList) { got = true }
-  expect(got == native, "url \(url): expected \(native) (Dart \(dart)), Swift \(got)")
+for bad in ["**", "*.*", "*x", "*.", "* ", "*.com."] {
+  expect(Allowlist.parse([bad]) == nil, "\(bad) is no pattern")
 }
+expect(Allowlist.parse(["*", "*"]) == nil, "* twice is refused")
 for v in vectors["addresses"] as! [[String: Any]] {
   let text = v["address"] as! String
   let category = v["category"] as! String
@@ -63,6 +71,7 @@ expect(AddressRules.classify(text: "not an address") == .reserved, "text that is
 
 // MARK: URL rules beyond the vectors
 
+let urlList = Allowlist.parse(vectors["urlPatterns"] as! [String])!
 func allowedURL(_ text: String) -> String? {
   if case .allowed(let t) = UrlRules.check(text, allowlist: urlList) { return t.url.absoluteString }
   return nil
@@ -253,6 +262,28 @@ expect(
 expect(
   audit([HopFact(url: "http://librivox.org/a", remoteAddress: "93.184.216.34", headerNames: [], status: 200)]).refusal
     == "not an https link", "a cleartext hop is caught")
+
+// `*`, any public website: other hosts pass, every other rule stays.
+func anyAudit(_ url: String, address: String? = "93.184.216.35", headers: [String] = [], redirects: Int = 1) -> String? {
+  var r = record
+  r.allowlist = ["*"]
+  let hops = Array(
+    repeating: HopFact(url: origin, remoteAddress: "93.184.216.34", headerNames: ["Authorization"], status: 302),
+    count: redirects)
+  return HopAudit.judge(
+    hops: hops + [HopFact(url: url, remoteAddress: address, headerNames: headers, status: 200)], record: r
+  ).refusal
+}
+expect(anyAudit("https://x7.cdn.net/a") == nil, "* follows a redirect to a host nobody listed")
+expect(anyAudit("https://x7.cdn.net/a", headers: ["authorization"]) == "descriptor headers were sent to another host", "* keeps the header rule")
+expect(anyAudit("https://x7.cdn.net/a", address: nil) == "a redirect the engine could not check", "* keeps the vetting rule")
+expect(anyAudit(origin, redirects: 6) == "too many redirects", "* keeps the redirect limit")
+for address in ["10.0.0.1", "127.0.0.1", "169.254.169.254", "100.64.0.1", "224.0.0.1", "0.0.0.0", "::1", "::ffff:192.168.1.1", "64:ff9b::a00:1"] {
+  expect(anyAudit("https://nas.example.net/a", address: address)?.hasPrefix("connected to a ") == true, "* keeps the address rule: \(address)")
+}
+for url in ["http://x7.cdn.net/a", "https://x7.cdn.net:8443/a", "https://user@x7.cdn.net/a", "https://8.8.8.8/a", "https://2130706433/a", "https://localhost/a", "https://printer/a", "https://nas.local/a", "https://mock-store.golpo.test/a"] {
+  expect(anyAudit(url) != nil, "* refuses \(url)")
+}
 
 // MARK: Response rules
 

@@ -17,9 +17,10 @@ Status markers used below:
 
 ## 1. Overview and versioning
 
-The host supports API 1.0, 1.1 and 1.2. This page is written for 1.0,
-and the parts added later are marked "Added in API 1.1" or "Added in
-API 1.2". The host constant is `hostSupportedApi` (major 1, minor 2) in
+The host supports API 1.0, 1.1, 1.2 and 1.3. This page is written for
+1.0, and the parts added later are marked "Added in API 1.1", "Added in
+API 1.2" or "Added in API 1.3". The host constant is
+`hostSupportedApi` (major 1, minor 3) in
 `packages/golpo_core/lib/src/plugins/api_compatibility.dart`.
 
 ### Declaring the version
@@ -38,12 +39,12 @@ parser accepts only this pattern (`ApiVersion.tryParse` in
 The host calls `checkApiCompatibility` with the declared version
 (`api_compatibility.dart`):
 
-| Declared version compared with the host (1.2) | Result |
+| Declared version compared with the host (1.3) | Result |
 | --- | --- |
-| Major 1, minor 0 to 2 (`1.0`, `1.1`, `1.2`) | Compatible |
+| Major 1, minor 0 to 3 (`1.0`, `1.1`, `1.2`, `1.3`) | Compatible |
 | Major less than 1 | `package.api-unsupported` (a retired major; the plugin must be updated) |
 | Major greater than 1 | `package.api-too-new` (the app must be updated) |
-| Major 1, minor greater than 2 | `package.api-too-new` (the app must be updated) |
+| Major 1, minor greater than 3 | `package.api-too-new` (the app must be updated) |
 
 The plugin then runs with the version it declared. `host.apiVersion`
 is that declared version as a string, so a plugin declaring `"1.0"`
@@ -61,7 +62,9 @@ These rules come from the spec ("Host API surface and versioning"):
   1.0 every member has `since` 1.0. `host.settings.secret` has
   `since` 1.1. API 1.2 adds no member: it adds the `preparing` option
   of a `rate-limited` error (5.1), which the host drops from a plugin
-  that declares an earlier minor.
+  that declares an earlier minor. API 1.3 adds no member either: it adds
+  the network permission `"*"` (7.1), which is refused in a manifest that
+  declares an earlier minor.
 - Installation and launch refuse a plugin whose version is not
   compatible, before any member is granted.
 
@@ -1809,6 +1812,21 @@ A list of host names. Each entry is an exact host or a single-level
 wildcard such as `*.example.org`. A wildcard covers exactly one more
 label. The host refuses a `*` anywhere else, a wildcard on a public
 suffix, duplicates, and more than 64 entries (`DomainAllowlist.maxPatterns`).
+
+#### Added in API 1.3: `"*"`, any public website
+
+The entry `"*"`, alone or beside named hosts, allows every public host
+name. A manifest that declares it with an `apiVersion` below `1.3` is
+refused with `manifest.invalid-permission`. It covers `host.fetch`,
+every redirect hop, descriptor files, covers and samples, and nothing
+else changes: HTTPS, port 443, no user info, no IP address in any
+spelling, no single-label, local or special-use name (nor `.test`), the
+address check on every hop, 5 redirects at most, and credential headers
+dropped on a redirect to another host. A name under `.test`, and the
+development hosts of a development build, need an entry that names
+them. `permissions.signIn` never accepts `"*"`. The host downloads the
+sample of such a plugin itself, under these rules, before it plays it.
+The user reads "Can contact any website" before installing.
 
 An empty list means no network access. Then `host.fetch` is not
 granted (section 3.1). Descriptor and sample URLs are checked against

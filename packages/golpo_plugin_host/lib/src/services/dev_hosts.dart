@@ -10,7 +10,7 @@
 /// [devHostsMarker] are tree-shaken out. The release guardrail (task 4.15)
 /// checks a release artefact for the absence of [devHostsMarker].
 ///
-/// With the define on, three things hold, each only for a name on the fixed
+/// With the define on, these things hold, each only for a name on the fixed
 /// list ([devHostNames]):
 ///
 /// - **Trust**: the connection is verified against the development CA only
@@ -21,6 +21,9 @@
 ///   if it is exactly the address configured at build time
 ///   ([golpoDevHostAddress]; loopback or private literals only). Any other
 ///   non-public address of a listed name is refused as before.
+/// - Both hold only for a host the plugin's allowlist names. The entry `*`
+///   (any public website) does not name one, so it never reaches the
+///   development server.
 /// - Nothing else changes: HTTPS only, port 443 only, the plugin's
 ///   allowlist, header rules, limits and per-hop redirect checks all apply.
 ///

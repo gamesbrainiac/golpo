@@ -326,6 +326,8 @@ export const GROUPS: Readonly<Record<string, GroupDescription>> = {
       removeSignOutGraceMs: 'Extra time, on top of the call deadline, that removing a plugin waits for its remote sign-out.',
       maxBundledIndexBytes: 'Largest index file of the bundled plugins that the app parses.',
       maxBundledPlugins: ['count', 'Most packages a bundled-plugin index may list.'],
+      maxBundledNameChars: 'Longest plugin name in a bundled-plugin index.',
+      maxBundledDescriptionChars: 'Longest plugin description in a bundled-plugin index.',
       maxFirstPartyKeysBytes: 'Largest first-party key file the app accepts.',
       maxFirstPartyKeys: ['count', 'Most keys the first-party key file may list.'],
       maxRotationStatementBytes: 'Largest key-rotation statement file.',

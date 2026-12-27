@@ -113,6 +113,25 @@ const noFeaturesYetLine = 'No features available yet';
 /// "Signs in at login.mockstore.test".
 String signInDomainLine(String domain) => 'Signs in at $domain';
 
+/// The line of a plugin whose network permissions include `*`
+/// ([anyHostPermission]): the consent sheets, the detail screen and the
+/// search sources sheet all show this one.
+const anyWebsiteLine = 'Can contact any website';
+
+/// What [anyWebsiteLine] means. [keys]: the plugin has secret settings or
+/// secure storage, so it may hold keys the user entered.
+String anyWebsiteExplanation({required bool keys}) => keys
+    ? "This plugin isn't limited to a list of websites. It can send what you "
+          'type into it, including keys you enter, to any site.'
+    : "This plugin isn't limited to a list of websites. It can send what you "
+          'type into it to any site.';
+
+/// The declared [domains] that name a website: all but `*`.
+List<String> namedDomains(List<String> domains) => [
+  for (final d in domains)
+    if (d != anyHostPermission) d,
+];
+
 /// Whether [domain] is a wildcard pattern such as `*.example.com`.
 bool isWildcardDomain(String domain) => domain.startsWith('*.');
 

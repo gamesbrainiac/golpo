@@ -15,7 +15,9 @@
 ///   same exact host or by an old single-label wildcard that matches it
 ///   (`*.example.com` covers `api.example.com`); a wildcard is covered only
 ///   by the same wildcard (no finite list of hosts covers a wildcard, and a
-///   single-label wildcard never covers another one). So
+///   single-label wildcard never covers another one). The entry `*` (any
+///   public website) is covered only by itself and covers every public
+///   name, so gaining it is an addition and dropping it a removal only. So
 ///   `api.example.com` -> `*.example.com` is an addition (widening), and
 ///   `*.example.com` -> `api.example.com` is a removal only. Removed
 ///   patterns are computed the same way in the other direction. Patterns
@@ -236,7 +238,7 @@ List<_Pattern> _patterns(List<String> declared) {
   for (final text in declared) {
     DomainPattern? parsed;
     try {
-      parsed = DomainPattern.parse(text);
+      parsed = DomainPattern.parse(text, allowAnyHost: true);
     } on DomainPatternException {
       parsed = null;
     }
@@ -255,6 +257,13 @@ bool _covered(_Pattern p, List<_Pattern> by) {
     if (other == null) continue;
     if (other == pattern) return true;
     if (!pattern.isWildcard && other.matches(pattern.host)) return true;
+    // Every host of a wildcard ends in the same labels, so one stands for
+    // all of them.
+    if (pattern.isWildcard &&
+        other.isAnyHost &&
+        other.matches('www.${pattern.host}')) {
+      return true;
+    }
   }
   return false;
 }

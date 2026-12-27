@@ -13,22 +13,16 @@ import 'dart:ui' show Size, Tristate;
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
-import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/settings/about/about_section.dart';
 import 'package:golpo/features/settings/app_info.dart';
 import 'package:golpo/features/updates/release_version.dart';
 import 'package:golpo/features/updates/releases_transport.dart';
 import 'package:golpo/features/updates/update_banner.dart';
 import 'package:golpo/features/updates/update_check_policy.dart';
-import 'package:golpo/features/updates/update_controller.dart';
 import 'package:golpo/features/updates/update_download.dart';
-import 'package:golpo/features/updates/update_providers.dart';
 import 'package:golpo/features/updates/update_rows.dart';
 import 'package:golpo/flavour/flavour.dart';
-import 'package:golpo/platform/device_abis/device_abis.dart';
-import 'package:golpo/platform/external_links/external_link_providers.dart';
 import 'package:golpo/shell/destinations.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,108 +30,8 @@ import '../../support/device_fixtures.dart';
 import '../../support/outbound_requests.dart';
 import '../../support/shell_harness.dart';
 import '../../support/update_check_harness.dart';
+import '../../support/update_ui_harness.dart';
 import '../../theme/font_loader.dart';
-
-const _download150 =
-    'https://github.com/$testReleasesRepo/releases/download/v1.5.0/';
-
-final class _Launcher implements ExternalLinkLauncher {
-  final opened = <Uri>[];
-  bool answer = true;
-
-  @override
-  Future<bool> open(Uri address) async {
-    opened.add(address);
-    return answer;
-  }
-}
-
-final class _Abis implements DeviceAbis {
-  _Abis(this.abis);
-  final List<String> abis;
-
-  @override
-  Future<List<String>> supportedAbis() async => abis;
-}
-
-/// One app run: the fakes of the update check and what they recorded.
-final class _Rig {
-  _Rig({
-    this.installed = '1.4.0',
-    List<String> abis = const ['arm64-v8a', 'armeabi-v7a'],
-    List<Object>? script,
-  }) : transport = FakeReleasesTransport(
-         script ?? [okJson(_release('v1.5.0'))],
-       ),
-       abiLookup = _Abis(abis);
-
-  final String installed;
-  final FakeReleasesTransport transport;
-  final _Abis abiLookup;
-  final settings = MemorySettingsStore();
-  final clock = FakeClock(DateTime.utc(2026, 12, 25, 8, 30));
-  final launcher = _Launcher();
-
-  List<Override> get overrides => [
-    updateReleasesRepoProvider.overrideWithValue(testReleasesRepo),
-    releasesTransportProvider.overrideWithValue(transport),
-    updateSettingsProvider.overrideWith((ref) async => settings),
-    updateClockProvider.overrideWithValue(clock.call),
-    deviceAbisProvider.overrideWithValue(abiLookup),
-    updateLocalTimeProvider.overrideWithValue((time) => time),
-  ];
-
-  /// Pumps the app on [location] (the first pump is an app start).
-  Future<void> start(
-    WidgetTester tester, {
-    String location = AppRoutes.library,
-    bool dark = false,
-  }) async {
-    tester.platformDispatcher.platformBrightnessTestValue = dark
-        ? Brightness.dark
-        : Brightness.light;
-    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-    await pumpGolpoApp(
-      tester,
-      location: location,
-      appInfo: AppInfo(version: installed, buildNumber: '45'),
-      overrides: overrides,
-      quietUpdates: false,
-      externalLinks: externalLinkLauncherProvider.overrideWithValue(launcher),
-    );
-  }
-
-  /// Closes the app and starts it again on the same stored settings.
-  Future<void> restart(WidgetTester tester, {String? location}) async {
-    await tester.pumpWidget(const SizedBox.shrink());
-    await start(tester, location: location ?? AppRoutes.settings);
-  }
-}
-
-Map<String, Object?> _release(String tag, {String notes = _notes}) => {
-  'tag_name': tag,
-  'draft': false,
-  'prerelease': false,
-  'body': notes,
-};
-
-const _notes = '## What is new\n- Chapters can be renamed.\n- Sleep timer.\n';
-
-Future<void> _showRows(WidgetTester tester) async {
-  await tester.scrollUntilVisible(
-    find.byKey(updateCheckNowKey),
-    200,
-    scrollable: find
-        .descendant(
-          of: find.byType(ListView),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  // The list builds a little past the screen: bring the rows fully in.
-  await tester.ensureVisible(find.byKey(updateCheckNowKey));
-  await tester.pumpAndSettle();
-}
 
 String _text(WidgetTester tester, Key key) =>
     tester.widget<Text>(find.byKey(key)).data!;
@@ -149,7 +43,7 @@ void main() {
     testWidgets('announces the version with the notes and a Download action', (
       tester,
     ) async {
-      final rig = _Rig();
+      final rig = UpdateRig();
       await rig.start(tester);
 
       expect(find.byKey(updateBannerKey), findsOneWidget);
@@ -164,7 +58,7 @@ void main() {
     testWidgets('is not shown when the installed version is current', (
       tester,
     ) async {
-      final rig = _Rig(installed: '1.5.0');
+      final rig = UpdateRig(installed: '1.5.0');
       await rig.start(tester);
 
       expect(find.byKey(updateBannerKey), findsNothing);
@@ -173,7 +67,7 @@ void main() {
     testWidgets('is not shown after a failed or rate-limited check', (
       tester,
     ) async {
-      final rig = _Rig(script: [status(429)]);
+      final rig = UpdateRig(script: [status(429)]);
       await rig.start(tester);
 
       expect(find.byKey(updateBannerKey), findsNothing);
@@ -181,33 +75,33 @@ void main() {
 
     testWidgets('Download hands the APK of the first supported ABI to the '
         'browser', (tester) async {
-      final rig = _Rig(abis: ['x86', 'x86_64', 'arm64-v8a']);
+      final rig = UpdateRig(abis: ['x86', 'x86_64', 'arm64-v8a']);
       await rig.start(tester);
       await tester.tap(find.byKey(updateBannerDownloadKey));
       await tester.pumpAndSettle();
 
       expect(rig.launcher.opened, [
-        Uri.parse('${_download150}golpo-open-1.5.0-x86_64.apk'),
+        Uri.parse('${updateDownload150}golpo-open-1.5.0-x86_64.apk'),
       ]);
     });
 
     testWidgets('Download takes the universal APK when no ABI matches', (
       tester,
     ) async {
-      final rig = _Rig(abis: const []);
+      final rig = UpdateRig(abis: const []);
       await rig.start(tester);
       await tester.tap(find.byKey(updateBannerDownloadKey));
       await tester.pumpAndSettle();
 
       expect(rig.launcher.opened, [
-        Uri.parse('${_download150}golpo-open-1.5.0-universal.apk'),
+        Uri.parse('${updateDownload150}golpo-open-1.5.0-universal.apk'),
       ]);
     });
 
     testWidgets('a browser that does not open the address is said so', (
       tester,
     ) async {
-      final rig = _Rig()..launcher.answer = false;
+      final rig = UpdateRig()..launcher.answer = false;
       await rig.start(tester);
       await tester.tap(find.byKey(updateBannerDownloadKey));
       await tester.pumpAndSettle();
@@ -217,7 +111,7 @@ void main() {
 
     testWidgets('dismissing hides it for that version, also after a restart, '
         'but a newer version shows it again', (tester) async {
-      final rig = _Rig(script: [okJson(_release('v1.5.0'))]);
+      final rig = UpdateRig(script: [okJson(updateRelease('v1.5.0'))]);
       await rig.start(tester);
       await tester.tap(find.byKey(updateBannerDismissKey));
       await tester.pumpAndSettle();
@@ -231,13 +125,13 @@ void main() {
 
       // A day later a newer release is announced again.
       rig.clock.advance(const Duration(hours: 25));
-      rig.transport.then(okJson(_release('v1.6.0')));
+      rig.transport.then(okJson(updateRelease('v1.6.0')));
       await rig.restart(tester, location: AppRoutes.library);
       expect(find.text('Version 1.6.0 is available'), findsOneWidget);
     });
 
     testWidgets('does not block the screen under it', (tester) async {
-      final rig = _Rig();
+      final rig = UpdateRig();
       await rig.start(tester, location: AppRoutes.settings);
 
       expect(find.byKey(updateBannerKey), findsOneWidget);
@@ -253,9 +147,9 @@ void main() {
     testWidgets('show the version available, the last check and Download', (
       tester,
     ) async {
-      final rig = _Rig();
+      final rig = UpdateRig();
       await rig.start(tester, location: AppRoutes.settings);
-      await _showRows(tester);
+      await showUpdateRows(tester);
 
       expect(_text(tester, updateStatusKey), 'Version 1.5.0 available');
       expect(
@@ -270,9 +164,9 @@ void main() {
 
     testWidgets('say Up to date, and after Check now "You have the latest '
         'version"', (tester) async {
-      final rig = _Rig(installed: '1.5.0')..transport.then(status(404));
+      final rig = UpdateRig(installed: '1.5.0')..transport.then(status(404));
       await rig.start(tester, location: AppRoutes.settings);
-      await _showRows(tester);
+      await showUpdateRows(tester);
       expect(_text(tester, updateStatusKey), 'Up to date');
 
       await tester.tap(find.byKey(updateCheckNowKey));
@@ -284,11 +178,11 @@ void main() {
     testWidgets('Check now finds a newer version and the banner follows', (
       tester,
     ) async {
-      final rig = _Rig(installed: '1.5.0')
-        ..transport.then(okJson(_release('v1.6.0')));
+      final rig = UpdateRig(installed: '1.5.0')
+        ..transport.then(okJson(updateRelease('v1.6.0')));
       await rig.start(tester, location: AppRoutes.settings);
       expect(find.byKey(updateBannerKey), findsNothing);
-      await _showRows(tester);
+      await showUpdateRows(tester);
       await tester.tap(find.byKey(updateCheckNowKey));
       await tester.pumpAndSettle();
 
@@ -299,9 +193,9 @@ void main() {
     testWidgets('say Could not check right now when offline or rate limited', (
       tester,
     ) async {
-      final rig = _Rig(script: [ReleasesTransportFailure.offline]);
+      final rig = UpdateRig(script: [ReleasesTransportFailure.offline]);
       await rig.start(tester, location: AppRoutes.settings);
-      await _showRows(tester);
+      await showUpdateRows(tester);
 
       expect(_text(tester, updateStatusKey), 'Could not check right now');
       expect(find.byKey(updateBannerKey), findsNothing);
@@ -311,11 +205,11 @@ void main() {
         'restart, and Check now does nothing', (tester) async {
       final recorder = OutboundRecorder();
       addTearDown(recorder.install());
-      final rig = _Rig(script: const []);
+      final rig = UpdateRig(script: const []);
       await rig.start(tester, location: AppRoutes.settings);
       // The start-up check ran with no scripted answer: it failed quietly.
       final before = rig.transport.requests.length;
-      await _showRows(tester);
+      await showUpdateRows(tester);
       await tester.tap(find.byKey(updateSwitchKey));
       await tester.pumpAndSettle();
 
@@ -326,7 +220,7 @@ void main() {
 
       rig.clock.advance(const Duration(days: 3));
       await rig.restart(tester);
-      await _showRows(tester);
+      await showUpdateRows(tester);
       await rig.restart(tester, location: AppRoutes.library);
       expect(find.byKey(updateBannerKey), findsNothing);
 
@@ -338,10 +232,10 @@ void main() {
     testWidgets('turning the switch off hides a shown banner at once', (
       tester,
     ) async {
-      final rig = _Rig();
+      final rig = UpdateRig();
       await rig.start(tester, location: AppRoutes.settings);
       expect(find.byKey(updateBannerKey), findsOneWidget);
-      await _showRows(tester);
+      await showUpdateRows(tester);
       await tester.tap(find.byKey(updateSwitchKey));
       await tester.pumpAndSettle();
 
@@ -350,10 +244,11 @@ void main() {
     });
 
     testWidgets('turning the switch back on checks again', (tester) async {
-      final rig = _Rig()..settings.values[UpdateControlKeys.enabled] = 'false';
+      final rig = UpdateRig()
+        ..settings.values[UpdateControlKeys.enabled] = 'false';
       await rig.start(tester, location: AppRoutes.settings);
       expect(rig.transport.requests, isEmpty);
-      await _showRows(tester);
+      await showUpdateRows(tester);
       await tester.tap(find.byKey(updateSwitchKey));
       await tester.pumpAndSettle();
 
@@ -366,7 +261,7 @@ void main() {
     ) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      final rig = _Rig();
+      final rig = UpdateRig();
       await rig.start(tester, location: AppRoutes.settings);
 
       expect(find.byKey(updateBannerKey), findsNothing);
@@ -376,7 +271,7 @@ void main() {
 
     testWidgets('are absent when the About section is built as the store '
         'edition', (tester) async {
-      final rig = _Rig();
+      final rig = UpdateRig();
       useDevice(tester, phone);
       await tester.pumpWidget(
         ProviderScope(
@@ -416,14 +311,14 @@ void main() {
           version: v150,
           supported: ['armeabi-v7a'],
         ).toString(),
-        '${_download150}golpo-open-1.5.0-armeabi-v7a.apk',
+        '${updateDownload150}golpo-open-1.5.0-armeabi-v7a.apk',
       );
     });
 
     test('is accepted only as HTTPS on the releases host', () {
       bool ok(String address) =>
           isAllowedDownloadAddress(Uri.parse(address), testReleasesRepo);
-      expect(ok('${_download150}golpo-open-1.5.0-universal.apk'), isTrue);
+      expect(ok('${updateDownload150}golpo-open-1.5.0-universal.apk'), isTrue);
       expect(
         ok(
           'http://github.com/$testReleasesRepo/releases/download/'
@@ -459,7 +354,10 @@ void main() {
         ),
         isFalse,
       );
-      expect(ok('${_download150}golpo-open-1.5.0-universal.apk?x=1'), isFalse);
+      expect(
+        ok('${updateDownload150}golpo-open-1.5.0-universal.apk?x=1'),
+        isFalse,
+      );
       expect(
         ok(
           'https://github.com/other/repo/releases/download/v1.5.0/'
@@ -467,12 +365,12 @@ void main() {
         ),
         isFalse,
       );
-      expect(ok('${_download150}evil.sh'), isFalse);
+      expect(ok('${updateDownload150}evil.sh'), isFalse);
       expect(ok('file:///sdcard/golpo-open-1.5.0-universal.apk'), isFalse);
     });
 
     test('a refused address opens nothing', () async {
-      final launcher = _Launcher();
+      final launcher = UpdateLauncher();
       for (final address in [
         'http://github.com/$testReleasesRepo/releases/download/v1.5.0/'
             'golpo-open-1.5.0-universal.apk',
@@ -491,7 +389,7 @@ void main() {
       expect(launcher.opened, isEmpty);
       expect(
         await openUpdateDownload(
-          Uri.parse('${_download150}golpo-open-1.5.0-universal.apk'),
+          Uri.parse('${updateDownload150}golpo-open-1.5.0-universal.apk'),
           repo: testReleasesRepo,
           launcher: launcher,
         ),
@@ -500,7 +398,7 @@ void main() {
     });
 
     test('the notes summary is short plain text', () {
-      expect(notesSummary(_notes), 'What is new Chapters can be renamed.');
+      expect(notesSummary(updateNotes), 'What is new Chapters can be renamed.');
       expect(notesSummary(''), '');
       expect(
         notesSummary('x' * 400).length,
@@ -514,7 +412,7 @@ void main() {
     testWidgets('the banner is announced with version, notes and Download, '
         'on 48 dp targets', (tester) async {
       final handle = tester.ensureSemantics();
-      final rig = _Rig();
+      final rig = UpdateRig();
       await rig.start(tester);
 
       final banner = find.bySemanticsLabel(
@@ -535,9 +433,9 @@ void main() {
     testWidgets('the switch, status and buttons are labelled on 48 dp '
         'targets', (tester) async {
       final handle = tester.ensureSemantics();
-      final rig = _Rig();
+      final rig = UpdateRig();
       await rig.start(tester, location: AppRoutes.settings);
-      await _showRows(tester);
+      await showUpdateRows(tester);
 
       final data = tester
           .getSemantics(find.byKey(updateSwitchKey))
@@ -571,13 +469,13 @@ void main() {
     ]) {
       testWidgets('200% text has no overflow, $name', (tester) async {
         useDevice(tester, phone, textScale: 2, size: size);
-        final rig = _Rig();
+        final rig = UpdateRig();
         await rig.start(tester);
         expect(find.byKey(updateBannerKey), findsOneWidget);
         expect(tester.takeException(), isNull);
 
         await rig.restart(tester, location: AppRoutes.settings);
-        await _showRows(tester);
+        await showUpdateRows(tester);
         await tester.tap(find.byKey(updateCheckNowKey));
         await tester.pump();
         expect(tester.takeException(), isNull);
@@ -591,7 +489,7 @@ void main() {
         tester,
       ) async {
         useDevice(tester, phone);
-        final rig = _Rig();
+        final rig = UpdateRig();
         await rig.start(tester, dark: dark);
         await expectLater(
           find.byKey(updateBannerKey),
@@ -604,7 +502,7 @@ void main() {
         tags: ['golden'],
         (tester) async {
           useDevice(tester, tablet, landscape: true);
-          final rig = _Rig();
+          final rig = UpdateRig();
           await rig.start(tester, dark: dark);
           await expectLater(
             find.byKey(updateBannerKey),
@@ -617,9 +515,9 @@ void main() {
         tester,
       ) async {
         useDevice(tester, phone);
-        final rig = _Rig();
+        final rig = UpdateRig();
         await rig.start(tester, location: AppRoutes.settings, dark: dark);
-        await _showRows(tester);
+        await showUpdateRows(tester);
         await expectLater(
           find.byType(Scaffold).first,
           matchesGoldenFile('goldens/update_rows_phone_$name.png'),
@@ -631,9 +529,9 @@ void main() {
         tags: ['golden'],
         (tester) async {
           useDevice(tester, tablet, landscape: true);
-          final rig = _Rig();
+          final rig = UpdateRig();
           await rig.start(tester, location: AppRoutes.settings, dark: dark);
-          await _showRows(tester);
+          await showUpdateRows(tester);
           await expectLater(
             find.byType(Scaffold).first,
             matchesGoldenFile('goldens/update_rows_tablet_$name.png'),

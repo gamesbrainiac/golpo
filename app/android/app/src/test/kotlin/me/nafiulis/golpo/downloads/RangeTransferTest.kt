@@ -141,6 +141,44 @@ class RangeTransferTest {
         assertEquals(1, net.exchanges.size)
     }
 
+    /** `*`, any public website: other hosts are followed, every other rule stays. */
+    @Test
+    fun anyWebsiteKeepsEveryOtherRule() {
+        val any = listOf("*")
+        // Every run starts without the part file of the one before.
+        fun fresh(s: TransferSpec) = s.also { it.partFile.delete() }
+        val good = FakeNet(mapOf("librivox.org" to listOf(public), "x7.cdn.net" to listOf(public)))
+        good.responses.add("HTTP/1.1 302 Found\nLocation: https://x7.cdn.net/a\nContent-Length: 0\n\n")
+        good.bodies.add(ByteArray(0))
+        good.responses.add(ok("0123456789"))
+        good.bodies.add("0123456789".toByteArray())
+        val done = run(spec(allowlist = any, headers = mapOf("authorization" to "Bearer secret", "cookie" to "c=1")), good)
+        assertEquals(NativeEvent.Completed(10), done)
+        assertEquals("x7.cdn.net", good.exchanges[1].host)
+        val sent = good.exchanges[1].head.headers.map { it.first }
+        assertFalse(sent.contains("authorization"))
+        assertFalse(sent.contains("cookie"))
+
+        for (bad in listOf("10.0.0.1", "127.0.0.1", "169.254.169.254", "100.64.0.1", "224.0.0.1", "0.0.0.0", "::1", "::ffff:192.168.1.1", "64:ff9b::a00:1")) {
+            val net = FakeNet(mapOf("librivox.org" to listOf(public), "nas.example.net" to listOf(public, bad)))
+            net.responses.add("HTTP/1.1 302 Found\nLocation: https://nas.example.net/a\nContent-Length: 0\n\n")
+            val last = run(fresh(spec(allowlist = any)), net)
+            assertTrue("$bad: $last", last is NativeEvent.Failed && last.kind == FailureKind.unsafeLink)
+            assertEquals(bad, 1, net.exchanges.size)
+        }
+        for (location in listOf("http://x7.cdn.net/a", "https://x7.cdn.net:8443/a", "https://user@x7.cdn.net/a", "https://8.8.8.8/a", "https://2130706433/a", "https://localhost/a", "https://printer/a", "https://nas.local/a", "https://mock-store.golpo.test/a")) {
+            val net = FakeNet(mapOf("librivox.org" to listOf(public)))
+            net.responses.add("HTTP/1.1 302 Found\nLocation: $location\nContent-Length: 0\n\n")
+            val last = run(fresh(spec(allowlist = any)), net)
+            assertTrue("$location: $last", last is NativeEvent.Failed && last.kind == FailureKind.unsafeLink)
+            assertEquals(location, listOf("librivox.org"), net.lookups)
+        }
+        val loop = FakeNet(mapOf("librivox.org" to listOf(public)))
+        repeat(10) { loop.responses.add("HTTP/1.1 302 Found\nLocation: /a.mp3\nContent-Length: 0\n\n") }
+        assertEquals(NativeEvent.Failed(FailureKind.unknown, "too many redirects"), run(fresh(spec(allowlist = any)), loop))
+        assertEquals(NativeTransferLimits.MAX_TRANSFER_REDIRECTS + 1, loop.exchanges.size)
+    }
+
     @Test
     fun redirectLimitAndLoops() {
         val net = FakeNet(mapOf("librivox.org" to listOf(public)))

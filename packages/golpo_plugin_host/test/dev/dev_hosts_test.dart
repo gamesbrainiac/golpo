@@ -115,7 +115,7 @@ void main() {
     bool fixtures = false,
     bool developmentHosts = true,
   }) => SecureHttpClient(
-    allowlist: DomainAllowlist.parse(allow),
+    allowlist: DomainAllowlist.parse(allow, allowAnyHost: true),
     resolver: h.resolver,
     connector: h.connector,
     trustedRootsForTesting: testCaContext(),
@@ -299,6 +299,50 @@ void main() {
         _fails(SecureHttpFailure.domainNotAllowed),
       );
       expect(h.resolver.lookups, isEmpty);
+    });
+
+    test('* alone never reaches the store', () async {
+      h.resolver.answer(_store, [_emulator]);
+      await expectLater(
+        get(client(allow: ['*']), 'https://$_store/hello'),
+        _fails(SecureHttpFailure.domainNotAllowed),
+      );
+      expect(h.resolver.lookups, isEmpty);
+    });
+
+    test('* alone gives a recorded name no exemption and no development CA, '
+        'also as a redirect target', () async {
+      h.resolver.answer('librivox.org', [_emulator]);
+      await expectLater(
+        get(client(allow: ['*'], fixtures: true), 'https://librivox.org/hello'),
+        _fails(SecureHttpFailure.addressNotAllowed),
+      );
+      expect(h.connector.connected, isEmpty);
+      // A public answer is verified against the platform roots, which do
+      // not vouch for the development server.
+      h.resolver.answer('librivox.org', [publicAddress]);
+      await expectLater(
+        get(client(allow: ['*'], fixtures: true), 'https://librivox.org/hello'),
+        _fails(SecureHttpFailure.tlsFailed),
+      );
+    });
+
+    test('* beside the named store: the store as before, nothing else at '
+        'its address', () async {
+      h.resolver
+        ..answer(_store, [_emulator])
+        ..answer('nas.example.net', [_emulator]);
+      final c = client(allow: ['*', _store]);
+      final r = get(c, 'https://$_store/hello');
+      if (_on) {
+        expect((await r).statusCode, 200);
+      } else {
+        await expectLater(r, _fails(SecureHttpFailure.addressNotAllowed));
+      }
+      await expectLater(
+        get(c, 'https://nas.example.net/hello'),
+        _fails(SecureHttpFailure.addressNotAllowed),
+      );
     });
 
     test('port 443 only: the mock store port 8443 is refused', () async {

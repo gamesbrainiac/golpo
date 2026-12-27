@@ -24,14 +24,14 @@ void main() {
         tester,
         'Version 1.5.0 is available',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Already current''', (tester) async {
       await theInstalledVersionEqualsTheLatest(tester);
       await theAppShowsAfterAManualCheckAndNothingOtherwise(
         tester,
         'You have the latest version',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Rate limit or offline''', (tester) async {
       await theLookupFailsBecauseTheDeviceIsOfflineOrTheServiceLimitsRequests(
         tester,
@@ -39,14 +39,14 @@ void main() {
       await theAppSaysTheCheckCouldNotBeDoneRightNowAndTriesAgainNoSoonerThanTheNextDayUnlessTheUserRetries(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''No stable release yet''', (tester) async {
       await theReleasesRepositoryHasNoStableRelease(tester);
       await theAppShowsNoBannerAndAManualCheckSays(
         tester,
         'You have the latest version',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Checks at most daily''', (tester) async {
       await theAppStartsTwiceWithinHours(tester, 24);
       await onlyTheFirstStartMakesARequest(tester);

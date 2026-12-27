@@ -463,6 +463,38 @@ void _registerManifestSteps(StepRegistry registry) {
         detailContains: 'needs apiVersion 1.1 or later',
       );
     })
+    ..define('the error says any website needs API 1.3', (ctx, args) {
+      _expectError(
+        ctx,
+        'manifest.invalid-permission',
+        detailContains: 'needs apiVersion 1.3 or later',
+      );
+    })
+    ..define(
+      'a manifest is validated for each network permission of {string}',
+      (ctx, args) {
+        ctx['each'] = {
+          for (final entry in _csv(args[0]! as String))
+            entry: () {
+              _setPermissions(ctx, {
+                'network': [entry],
+              });
+              return validateManifest(_fixture(ctx).manifestJson());
+            }(),
+        };
+      },
+    )
+    ..define('each one fails with error {string} naming its entry', (
+      ctx,
+      args,
+    ) {
+      final results = ctx['each']! as Map<String, ManifestParseResult>;
+      _expect(results.isNotEmpty, 'Nothing was validated');
+      for (final MapEntry(key: entry, value: result) in results.entries) {
+        ctx['result'] = result;
+        _expectError(ctx, args[0]! as String, naming: entry);
+      }
+    })
     ..define('the setting {string} is available to the settings screen', (
       ctx,
       args,

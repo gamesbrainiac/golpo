@@ -110,7 +110,7 @@ When the descriptor is accepted, the same entry (same id and book id) becomes `q
 Every request of a download, on every engine, follows these rules (design D12; the iOS table is in [ios-transfer-engine.md](ios-transfer-engine.md)):
 
 - HTTPS only, the default port, no user info, no IP-address links.
-- The host must match the plugin's allowlist, on the first request and on every redirect (at most 5 redirects).
+- The host must match the plugin's allowlist, on the first request and on every redirect (at most 5 redirects). The entry `*` (plugin API 1.3) matches every public host name: never an IP address, a single-label name, a local or special-use name, or a name under `.test`. All other rules here apply to it unchanged, and a development host is reached only by an entry that names it.
 - No address in a private or special range: loopback, private, link-local, carrier-grade NAT, multicast, reserved, IPv4-mapped, and the like. The Dart and Android engines pin the connection to the vetted address (Android with its own DNS); iOS cannot, so it checks before the task and on each redirect and audits the connected address afterwards. A DNS-rebinding window remains on iOS and is accepted in the design.
 - Headers from the descriptor go only to the file's own host, never to a redirect target, and are kept in secure storage, not the database. Keys are read from secure storage and deleted at completion or cancel.
 - A size limit: the transfer stops when more bytes arrive than the descriptor said; hash and length are checked before anything reaches the library.

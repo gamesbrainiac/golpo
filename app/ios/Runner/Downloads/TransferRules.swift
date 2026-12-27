@@ -188,6 +188,13 @@ enum HostRules {
     return false
   }
 
+  /// `isPublicLookingHost` of domain_allowlist.dart: [normalized] has at
+  /// least two labels and no special-use top label.
+  static func isPublicLookingHost(_ normalized: String) -> Bool {
+    let labels = normalized.split(separator: ".", omittingEmptySubsequences: false)
+    return labels.count >= 2 && !specialUseNames.contains(String(labels.last!))
+  }
+
   /// Lowercase ASCII with A-labels and no trailing dot, or nil: exactly
   /// `normalizeHostName` of host_name.dart.
   static func normalizeHostName(_ host: String) -> String? {
@@ -209,14 +216,25 @@ enum HostRules {
 }
 
 /// One allowlist entry as Dart sends it (`DomainPattern.toString()`).
+/// [isAnyHost] is the entry `*` (any public website, plugin API 1.3): [host]
+/// is then empty.
 struct AllowlistPattern: Equatable {
+  /// `anyHostPermission` in domain_allowlist.dart.
+  static let anyHost = "*"
+
   let host: String
   let isWildcard: Bool
+  var isAnyHost = false
 
   /// `DomainPattern.matches`: [normalizedHost] is already normalised. A
   /// wildcard matches exactly one more label, never the bare domain and
   /// never a deeper name, and never a name that merely ends in the text.
+  /// `*` checks the shape a named entry gives by itself: no single label,
+  /// no special-use name, no `.test` name (an IP address has no normal form).
   func matches(_ normalizedHost: String) -> Bool {
+    if isAnyHost {
+      return HostRules.isPublicLookingHost(normalizedHost) && !normalizedHost.hasSuffix(".test")
+    }
     if !isWildcard { return normalizedHost == host }
     let suffix = "." + host
     if !normalizedHost.hasSuffix(suffix) { return false }
@@ -224,19 +242,18 @@ struct AllowlistPattern: Equatable {
     return !label.isEmpty && !label.contains(".")
   }
 
-  var text: String { isWildcard ? "*." + host : host }
+  var text: String { isAnyHost ? Self.anyHost : isWildcard ? "*." + host : host }
 
-  /// The pattern [text], which must already be in the normal form the Dart
+  /// The pattern [text]: exactly `*`, or a named entry, which must already be in the normal form the Dart
   /// allowlist records (lowercase A-labels, `*.` only as the whole first
   /// label, at least two labels, no special-use top label). Nil for
   /// anything else: the engine never repairs a pattern.
   static func parse(_ text: String) -> AllowlistPattern? {
+    if text == anyHost { return AllowlistPattern(host: "", isWildcard: false, isAnyHost: true) }
     let wildcard = text.hasPrefix("*.")
     let rest = wildcard ? String(text.dropFirst(2)) : text
     guard let normalized = HostRules.normalizeHostName(rest), normalized == rest else { return nil }
-    let labels = normalized.split(separator: ".", omittingEmptySubsequences: false)
-    if labels.count < 2 { return nil }
-    if HostRules.specialUseNames.contains(String(labels.last!)) { return nil }
+    if !HostRules.isPublicLookingHost(normalized) { return nil }
     return AllowlistPattern(host: normalized, isWildcard: wildcard)
   }
 }
@@ -255,6 +272,12 @@ struct Allowlist {
   func checkedHost(_ host: String) -> String? {
     guard let normalized = HostRules.normalizeHostName(host) else { return nil }
     return patterns.contains(where: { $0.matches(normalized) }) ? normalized : nil
+  }
+
+  /// `DomainAllowlist.namesHost`: an entry other than `*` covers [host].
+  func namesHost(_ host: String) -> Bool {
+    guard let normalized = HostRules.normalizeHostName(host) else { return false }
+    return patterns.contains(where: { !$0.isAnyHost && $0.matches(normalized) })
   }
 
   /// Nil when any entry is not a valid, normalised pattern or repeats.

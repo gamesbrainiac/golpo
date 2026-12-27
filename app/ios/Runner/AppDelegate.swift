@@ -43,6 +43,9 @@ import WebKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoIncomingFiles") {
       IncomingFiles.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoDocuments") {
+      DocumentsChannel.register(messenger: registrar.messenger())
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoFreeSpace") {
       FreeSpace.register(messenger: registrar.messenger())
     }

@@ -17,7 +17,8 @@
 /// below only name the core value.
 library;
 
-import 'package:golpo_core/golpo_core.dart' show DomainAllowlist;
+import 'package:golpo_core/golpo_core.dart'
+    show DomainAllowlist, ManifestLimits;
 
 export 'package:golpo_core/golpo_core.dart' show maxManifestBytes;
 
@@ -801,6 +802,14 @@ const int maxBundledIndexBytes = 64 * 1024;
 /// Most packages a bundled-plugin index may list (task 5.5).
 const int maxBundledPlugins = 64;
 
+/// Longest plugin name in a bundled-plugin index, in characters (the manifest
+/// limit; open-store-plugins design D3).
+const int maxBundledNameChars = ManifestLimits.nameMaxLength;
+
+/// Longest plugin description in a bundled-plugin index, in characters (the
+/// manifest limit; open-store-plugins design D3).
+const int maxBundledDescriptionChars = ManifestLimits.descriptionMaxLength;
+
 /// Largest accepted first-party key file, in bytes.
 const int maxFirstPartyKeysBytes = 4 * 1024;
 
@@ -939,6 +948,18 @@ abstract final class SearchCoverLimits {
   /// Largest cover image the host downloads for a result row: 2 MB, counted
   /// after decompression. A larger cover shows the placeholder.
   static const int maxBytes = 2 * 1024 * 1024;
+}
+
+/// Limits of a sample the host downloads itself, for a plugin that may
+/// contact any website (allow-any-host design D7). App-only, like
+/// [SearchCoverLimits].
+abstract final class SampleLimits {
+  /// Largest sample, counted after decompression: 20 MB.
+  static const int maxBytes = 20 * 1024 * 1024;
+
+  /// Longest download of a sample, from the first name lookup to the last
+  /// byte.
+  static const Duration timeout = Duration(seconds: 60);
 }
 
 /// Limits of the plugin detail screen's acquisition history (add-search-and-

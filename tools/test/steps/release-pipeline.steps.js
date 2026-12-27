@@ -27,12 +27,6 @@ stub("one BDD scenario fails on the tagged commit", "^one BDD scenario fails on 
 stub("no artefact is published and the failing scenario is named in the summary", "^no artefact is published and the failing scenario is named in the summary$");
 stub("a scenario of a released capability is marked work in progress", "^a scenario of a released capability is marked work in progress$");
 stub("the release run fails", "^the release run fails$");
-stub("commits include `feat:`, `fix:` and `chore:` messages", "^commits include `feat:`, `fix:` and `chore:` messages$");
-stub("the notes list features and fixes in separate groups and omit chores", "^the notes list features and fixes in separate groups and omit chores$");
-stub("a commit carries a `!` or a `BREAKING CHANGE:` footer", "^a commit carries a `!` or a `BREAKING CHANGE:` footer$");
-stub("the notes list it under breaking changes and the release requires a minor bump while the major version is 0 and a major bump otherwise", "^the notes list it under breaking changes and the release requires a minor bump while the major version is 0 and a major bump otherwise$");
-stub("a commit message since the last tag is not a Conventional Commit", "^a commit message since the last tag is not a Conventional Commit$");
-stub("the changelog step fails naming the commit", "^the changelog step fails naming the commit$");
 stub("the build steps finish", "^the build steps finish$");
 stub("the release run holds store and open artefacts for both platforms", "^the release run holds store and open artefacts for both platforms$");
 stub("the publish step runs", "^the publish step runs$");

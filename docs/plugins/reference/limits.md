@@ -1,6 +1,6 @@
 ---
 title: Limits, permissions and trust levels
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Limits, permissions and trust levels
@@ -11,7 +11,7 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 213 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 215 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
@@ -33,7 +33,7 @@ A limit name is also an anchor: every limit has a heading with that name in lowe
 | [Spend confirmation](#spend-confirmation) | 2 | The one-shot confirmation that authorises an `acquire` call that may spend credit. |
 | [Credit ledger](#credit-ledger) | 2 | The balance monitoring around `acquire`. |
 | [Sign-in](#sign-in) | 5 | `host.auth.openSignIn` and its sheet. |
-| [Installer, trust and revocation](#installer-trust-and-revocation) | 18 | The bounds the app applies while it installs, pins keys and checks revocation. |
+| [Installer, trust and revocation](#installer-trust-and-revocation) | 20 | The bounds the app applies while it installs, pins keys and checks revocation. |
 
 ### Sandbox and values
 
@@ -907,6 +907,14 @@ Value: 64 KiB (65536 bytes). Largest index file of the bundled plugins that the 
 
 Value: 64. Most packages a bundled-plugin index may list.
 
+#### `maxBundledNameChars`
+
+Value: 40 characters. Longest plugin name in a bundled-plugin index.
+
+#### `maxBundledDescriptionChars`
+
+Value: 300 characters. Longest plugin description in a bundled-plugin index.
+
 #### `maxFirstPartyKeysBytes`
 
 Value: 4 KiB (4096 bytes). Largest first-party key file the app accepts.
@@ -967,7 +975,7 @@ A manifest declares at least one capability: `search`, `source`, `account`, `met
 
 | Manifest field | Type | What it means |
 | --- | --- | --- |
-| `permissions.network` | `readonly string[]` | The manifest's `permissions.network`: a non-empty list grants `host.fetch`. |
+| `permissions.network` | `readonly string[]` | The manifest's `permissions.network`: a non-empty list grants `host.fetch`. `"*"` means any public website (API 1.3). |
 | `permissions.secureStorage` | `boolean` | The manifest's `permissions.secureStorage`: `true` grants `host.secureStorage`. |
 | `permissions.signIn` | `readonly string[]` | The manifest's `permissions.signIn`: required (non-empty) with `account`, absent without it. |
 
@@ -998,11 +1006,12 @@ The user reads a plain-language line for each capability and permission before i
 | `progress-sync` | "Progress sync: save your listening progress with its service" |
 | `texts` | "Texts: find and download ebooks to read alongside audiobooks" |
 | `permissions.network` with entries | "Connects to these websites", then every entry, in manifest order. A wildcard entry also shows "Any subdomain of" and its domain. |
+| `permissions.network` with `"*"` | A warning, "Can contact any website", with "This plugin isn't limited to a list of websites. It can send what you type into it to any site." With secret settings or secure storage the second sentence says "what you type into it, including keys you enter,". Named entries are still listed. |
 | `permissions.network` empty | "This plugin can't connect to any website." |
 | `permissions.secureStorage` is `true` | "Stores sign-in tokens securely on this device" |
 | `permissions.signIn` | "Signs in at" and each sign-in domain |
 
-The user always sees every domain in full. Declare only the domains the plugin needs.
+The user always sees every domain in full. Declare only the domains the plugin needs, and use `"*"` only when you cannot know them in advance.
 
 ### Network access
 
@@ -1012,6 +1021,7 @@ The user always sees every domain in full. Declare only the domains the plugin n
 - A wildcard entry, such as `*.archive.org`, allows hosts exactly one label below it, and not the host itself. List both to allow both.
 - The host normalises each entry: it lowercases ASCII, removes one trailing dot and turns a Unicode label into its A-label. Two entries that are equal after normalising are duplicates.
 - The host refuses an IP address, a local or reserved name, a public suffix and a wildcard on a public suffix.
+- The entry `*`, since API 1.3, allows any public website. It may stand beside named hosts. It never allows an IP address, a single-label name, a local or reserved name, or a name under `.test`. A manifest that declares an earlier API version is refused. See [Contact any website](../guides/security.md#contact-any-website).
 
 Entries the host accepts and refuses:
 
@@ -1034,7 +1044,7 @@ Entries the host accepts and refuses:
 | `myhost` | refused: a single label, such as a top-level domain | A single label. |
 | `co.uk` | refused: a public suffix | co.uk is a public suffix. |
 | `*.com` | refused: a wildcard on a public suffix | A wildcard on a top-level domain. |
-| `*` | refused: a wildcard that is not one leading `*.` label | A bare star. |
+| `**.example.org` | refused: a wildcard that is not one leading `*.` label | Two stars in the first label. |
 | `a.*.example.org` | refused: a wildcard that is not one leading `*.` label | A wildcard in the middle. |
 | `exa_mple.org` | refused: not a valid host name | An underscore. |
 
@@ -1051,6 +1061,10 @@ How an allowlist matches a host:
 | `example.org`, `*.cdn.example.org`, `bücher.example` | `example.org.evil.com` | refused | The allowed name inside an attacker domain. |
 | `example.org`, `*.cdn.example.org`, `bücher.example` | `example.org:443` | refused | A port in the host. |
 | `example.org`, `*.cdn.example.org`, `bücher.example` | `127.0.0.1` | refused | IPv4 literal. |
+| `*` | `example.net` | allowed | A public name nobody listed. |
+| `*` | `printer` | refused | A single label is a name on the local network. |
+| `*` | `93.184.216.34` | refused | An IPv4 literal. |
+| `*` | `mock-store.golpo.test` | refused | A name under test must be named. |
 
 The host checks every redirect hop against the allowlist again, and every hop must use `https` on port 443 and carry no user info. A redirect target of these kinds:
 

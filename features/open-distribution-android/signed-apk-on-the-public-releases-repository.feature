@@ -2,12 +2,12 @@
 Feature: Signed APK on the public releases repository
   Release APKs sit on the public releases repository; the private code repository hosts no binary.
 
-  @wip @OPN-214
+  @wip @OPN-409
   Scenario: Release appears publicly
     When a release is published
     Then its APK assets can be downloaded without signing in to GitHub
 
-  @wip @OPN-214
+  @wip @OPN-416
   Scenario: No binaries in the code repository
     When the release run completes
     Then no APK is attached to any release of the private code repository

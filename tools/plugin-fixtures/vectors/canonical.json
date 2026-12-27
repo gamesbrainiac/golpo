@@ -3032,6 +3032,70 @@
       }
     },
     {
+      "name": "any-host-api-1-3",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-api-1-3, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "3ced9f7ef6738575d1bd864460b1d3e8d3d135ed81e78288aea9edf62fd4920a"
+      }
+    },
+    {
+      "name": "any-host-beside-named-api-1-3",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-beside-named-api-1-3, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "834db3c94454e71a1047802282d9ca4f312b2c70f020f4f9b3bbe987587c2224"
+      }
+    },
+    {
+      "name": "any-host-covers-sign-in-host",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-covers-sign-in-host, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "91df21fd3319bd99b046ff11f5f90302093010bdc694228fab9bdf025eb64b4a"
+      }
+    },
+    {
+      "name": "any-host-api-1-0",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-api-1-0, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "e3bb86096a236569428590bb9a6cdd0e1accbd5014cfa8e55f66ae53bb5334a1"
+      }
+    },
+    {
+      "name": "any-host-api-1-1",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-api-1-1, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "12926cd036018efcb93899851fbd88706b2601d51fafef24608d3fb1b8be599f"
+      }
+    },
+    {
+      "name": "any-host-api-1-2",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-api-1-2, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "a7de78aac48189ff8ae8f25f091d8da003d5ca2e53c48ef26aa044c8891b40c9"
+      }
+    },
+    {
+      "name": "any-host-as-sign-in-domain",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-as-sign-in-domain, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "dd3d4c583b8d1d9dfa814ac2c74badeda8c9a5918951a7c84d81204b5f7daf16"
+      }
+    },
+    {
+      "name": "any-host-does-not-cover-a-local-sign-in-host",
+      "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case any-host-does-not-cover-a-local-sign-in-host, as the host computes it.",
+      "expected": {
+        "ok": true,
+        "sha256": "afba1c3a72deb14eb6986d5b0d0351a340f748f1f9eb30a4fe2dbe78028cb9ee"
+      }
+    },
+    {
       "name": "bundle-missing",
       "description": "Canonical form (SHA-256) or strict-read verdict of manifest.json case bundle-missing, as the host computes it.",
       "expected": {

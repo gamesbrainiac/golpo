@@ -14,6 +14,11 @@ enum DocumentErrorKind {
   /// be read in place; the import copies it once instead (Q2), through [openStream].
   notSeekable,
 
+  /// The file is there, but its content is only in a cloud service (iOS:
+  /// iCloud Drive), so it cannot be read until the user downloads it.
+  /// `stat` answers for such a file; `open` fails with this.
+  notDownloaded,
+
   /// A folder listing went over the depth or entry limit.
   limitExceeded,
 
@@ -32,7 +37,8 @@ final class DocumentException implements Exception {
   String toString() => 'DocumentException(${kind.name}): $message';
 }
 
-/// A persisted, read-only grant: one document or one whole tree.
+/// A persisted, read-only grant: one document or one whole tree. On iOS it
+/// is a security-scoped bookmark, `bookmark:<id>` (design L11).
 final class DocumentGrant {
   const DocumentGrant(this.uri, {this.persistedAtMs});
 

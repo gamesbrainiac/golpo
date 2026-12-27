@@ -37,7 +37,7 @@ companion text tables and the `companionTexts` backup section in use), [chapter-
 | Table | Purpose and key columns | Foreign keys |
 | --- | --- | --- |
 | `items` | books and folders in one tree: `id`, `kind` (`book` or `folder`), `parent_id`, `sort_order`, `title`, `title_normalized`, `author`, `author_normalized` (v3), `cover_path` (relative), `source_id`, `source_url`, `content_hash`, `added_at` | `parent_id` to `items`, cascade: deleting a folder deletes what is inside it |
-| `book_parts` | the audio files of a book in play order: `book_id`, `part_index` (unique with `book_id`), `relative_path`, `duration_ms`, `size_bytes`; linked files (v2) also `document_uri`, `grant_uri`, `display_name`, `modified_at_ms`, all null for a copied part | `book_id` to `items`, cascade |
+| `book_parts` | the audio files of a book in play order: `book_id`, `part_index` (unique with `book_id`), `relative_path`, `duration_ms`, `size_bytes`; linked files (v2) also `document_uri` (Android `content:`, iOS `bookmark:<id>`), `grant_uri`, `display_name`, `modified_at_ms`, all null for a copied part | `book_id` to `items`, cascade |
 | `linked_grants` (v2) | the access grants Golpo holds for linked files and folders: `uri` (key), `kind` (`document` or `tree`), `taken_at` | none |
 | `chapters` | chapters on the book's own timeline: `book_id`, `chapter_index` (unique with `book_id`), `title`, `start_ms`, `end_ms` | `book_id`, cascade |
 | `progress` | one row per book: `position_ms`, `finished`, `position_before_finish_ms`, `last_pause_at`, `speed`, `last_played_at` | `book_id` (the key), cascade |

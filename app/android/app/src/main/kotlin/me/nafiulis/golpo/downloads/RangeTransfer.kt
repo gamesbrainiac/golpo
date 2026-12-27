@@ -63,7 +63,8 @@ sealed class HopDecision {
  * the URL rules ([UrlRules.check]), then ONE lookup of the normalised host;
  * if ANY address is not public the hop is refused and nothing connects
  * (in a development build, unless [TransferSpec.devHosts] exempts that
- * exact address for that listed name);
+ * exact address for that listed name, which the allowlist must name: `*`
+ * never reaches a development host);
  * the vetted addresses (at most [NativeTransferLimits.MAX_RESOLVED_ADDRESSES])
  * are the only ones the hop may connect to. A failed or empty lookup is an
  * [IOException] (a network error, retried), never a refusal.
@@ -78,7 +79,7 @@ class HopPolicy(private val resolver: HostResolver) {
         if (addresses.isEmpty()) throw IOException("name lookup returned no address")
         // Development builds only: spec.devHosts is null in every other
         // build (add-reference-plugins task 4.19, [AddressExemption]).
-        val dev = spec.devHosts
+        val dev = spec.devHosts?.takeIf { spec.allowlist.namesHost(checked.host) }
         for (a in addresses) {
             val category = AddressRules.classify(a)
             if (category.isPublic) continue

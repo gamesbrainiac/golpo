@@ -249,7 +249,8 @@ final class DownloadManagerRig {
       paths: DownloadPaths(downloadsRoot),
       finisher: this.finisher,
       handoff: registry,
-      allowlistFor: (_) => DomainAllowlist.parse(allowlist ?? [rigFileHost]),
+      allowlistFor: (_) =>
+          DomainAllowlist.parse(allowlist ?? [rigFileHost], allowAnyHost: true),
       descriptorLookup: (entry) async {
         descriptorLookups++;
         return await descriptorLookup?.call(entry) ??

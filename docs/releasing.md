@@ -595,6 +595,40 @@ node tools/release/assets.mjs notes --version 1.4.0 [--changes <text file, one c
   fingerprint in the `AB:CD:...` form; the guide link). It refuses while the fingerprint file is missing, empty or malformed,
   and a change line holding a ticket number or only a commit hash.
 
+## The change list of a release (task 4.3): drafted by a command, approved by the owner
+
+The list of changes that a release page shows is not generated and published as it comes. Three steps, three people
+(owner decision of 2026-12-27):
+
+1. **Draft** (anyone; the lead). `make release-notes-draft` reads the commit messages since the last stable release tag
+   (`v1.2.3`; a `-rc` tag does not count; every commit when there is no stable tag yet) and writes
+   `build/release/notes-draft.md`: breaking changes, new, fixed and other. A message that does not follow the
+   Conventional Commit style goes to "other" and never fails the run. Merge commits, `chore`, `test`, `docs(openspec)` and
+   ticket numbers are left out. A breaking change (`type!:` or a `BREAKING CHANGE:` line) is flagged with the bump it needs:
+   at least a minor bump while the major version is 0, a major bump after. Commit messages are untrusted text, so every
+   line is plain text with control characters removed, at most 200 characters, Markdown escaped, links broken and
+   `@mentions` made to mention nobody. The first line of the file says `status=draft` and the heading says
+   `DRAFT, NOT APPROVED`. The command will not overwrite a file that exists (`FORCE=1` does, `OUT=<file>` writes elsewhere).
+2. **Rewrite** (the lead). Rewrite the text in plain language for a reader of the release page, and delete the
+   paragraph and the words `DRAFT, NOT APPROVED` that the draft starts with.
+3. **Read and approve** (the owner only, by hand, at a terminal). Read the file, correct it, then:
+
+   ```sh no-check
+   make release-notes-approve FILE=build/release/notes-draft.md
+   ```
+
+   It prints the whole text and asks you to type `approve`. It refuses when input or output is not a terminal, when
+   you type anything else, and while the words `NOT APPROVED` are still in the text. On success the first line becomes
+   `status=approved sha256=<hash of everything below that line>`. No script, test route or tool approves; only this
+   command does, and a test scans the repository for any other caller.
+
+`make release-notes-check FILE=<file>` is the check that `make release-prepare` makes before it builds anything. It
+refuses a file that is missing (and says to make a draft), a file that is still a draft (and says the owner approves
+it by hand) and a file that was changed after approval, by a single character or a status line put back by hand (and
+says the owner reads it again and approves it again). The hash is the only seal, and there is no key in it: it shows that
+the text changed after the owner approved it, not who changed it. Practice runs (`DRY_RUN=1`, tests) use their own
+throwaway notes in a temporary folder and never the real file.
+
 ## The unsigned IPA for iPhone (task 3.2)
 
 ```sh no-check
@@ -714,6 +748,19 @@ attempts) and a key that is not the published one. After a failure or a signal n
 program is started after that. The key is opened in that memory and never written; there is no temporary file. The
 passphrase is overwritten once the key is open; the open key cannot be overwritten from JavaScript and is gone when the
 process ends, a moment later. Both could still be seen where the Android key could (section on signing, above).
+
+### Checksums and signatures only: the attestation seam (task 4.15)
+
+A release ships SHA-256 checksums (`SHA256SUMS`) and the two signatures above, and nothing more: **no hosted build
+attestation is made** (owner decision of 2026-12-23), and nothing asks a host whether it could make one. To keep the
+pipeline's shape for later, `tools/release/attest.mjs` exports `attest(assets)`, which returns no records. The publish step
+calls it through `attestBeforePublish` in the same file, in this order: checksums and signing are done (`SHA256SUMS`,
+`provenance.json` and both `.sig` files are among the assets, or nothing runs), then `attest`, then the draft release is
+published. If `attest` throws, nothing is published and the message names the asset (the `asset` property of the error it
+throws; without one, every asset is named). **To add a hosted attestation, implement `attest`**: nothing else changes.
+
+`release-publish` itself is **planned, not built** (task 4.9): the function and the order check exist and are tested with a
+stubbed releases API (`cd tools/release && npm test -- attestations`); the publish step will call `attestBeforePublish`.
 
 ### Checking a release as a stranger
 

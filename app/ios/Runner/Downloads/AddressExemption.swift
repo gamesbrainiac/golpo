@@ -39,3 +39,12 @@ extension AddressExemption {
     return lists(host) ? self.refusal(category) : refusal
   }
 }
+
+extension Allowlist {
+  /// The exemption a hop to [host] may use: [exemption] only when an entry
+  /// names the host. `*` (any public website) never reaches a development
+  /// host.
+  func exemption(_ exemption: AddressExemption?, for host: String) -> AddressExemption? {
+    namesHost(host) ? exemption : nil
+  }
+}

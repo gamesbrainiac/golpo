@@ -23,6 +23,7 @@ import 'dart:async';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
+import '../support/host_world.dart' show FolderBundledCatalog;
 import '../support/package_signer.dart';
 import '../support/same_id_rig.dart';
 
@@ -491,6 +492,110 @@ void main() {
       final pin = (await rig.trustStore.pinFor(_id))!;
       expect(pin.key?.keyId, record.signerKeyId);
       expect(pin.isUnsigned, record.signerKeyId == null);
+    });
+  });
+
+  // open-store-plugins design D6: the ids of the shipped bundled index.
+  group('an id reserved for a Golpo plugin', () {
+    const reserved = 'org.golpo.librivox';
+
+    setUp(() {
+      rig.link.reservedIds = FolderBundledCatalog.app().reservedIds;
+    });
+
+    Matcher refusesReserved(String id) => isA<ReservedPluginId>()
+        .having((o) => o.pluginId, 'pluginId', id)
+        .having(
+          (o) => o.userMessage,
+          'userMessage',
+          'This plugin uses the id of a Golpo plugin, but it was not made by '
+              'Golpo',
+        );
+
+    for (final source in SameIdSource.values) {
+      for (final signed in [false, true]) {
+        final kind = signed ? 'foreign-signed' : 'unsigned';
+        test('from ${source.name}: an $kind package is refused before consent '
+            'and nothing is stored', () async {
+          for (final id in await rig.link.reservedIds()) {
+            await expectRefusedUntouched(
+              source,
+              OfferedPackage(
+                signed ? rig.publisher : null,
+                version: '9.0.0',
+                id: id,
+              ),
+              refusesReserved(id),
+              ids: [id],
+            );
+            expect(await rig.installer.installed.contains(id), isFalse);
+            expect(await rig.trustStore.pinFor(id), isNull);
+            expect(rig.installer.layout.pluginDir(id).existsSync(), isFalse);
+          }
+        });
+      }
+
+      test('from ${source.name}: a first-party-signed package is '
+          'installed', () async {
+        final delivery = await rig.deliver(
+          source,
+          OfferedPackage(rig.firstParty, version: '9.0.0', id: reserved),
+        );
+        expect(delivery.outcome, isA<Installed>());
+        expect(
+          (delivery.outcome! as Installed).plugin.trust,
+          TrustLevel.firstParty,
+        );
+      });
+
+      if (source != SameIdSource.bundled) {
+        test('from ${source.name}: the development-only '
+            'org.golpo.mockstore can still be installed', () async {
+          final delivery = await rig.deliver(
+            source,
+            const OfferedPackage(
+              null,
+              version: '1.0.0',
+              id: 'org.golpo.mockstore',
+            ),
+          );
+          expect(delivery.outcome, isA<Installed>());
+          expect(delivery.consents.single.requiresRiskAcknowledgement, isTrue);
+        });
+      }
+    }
+
+    test('a stranger\'s plugin installed before its id was reserved is not '
+        'updated by the stranger', () async {
+      rig.link.reservedIds = () async => const {};
+      await installWithData(rig.publisher, id: reserved);
+      rig.link.reservedIds = () async => {reserved};
+      await expectRefusedUntouched(
+        SameIdSource.url,
+        OfferedPackage(rig.publisher, version: '9.0.0', id: reserved),
+        refusesReserved(reserved),
+        ids: [reserved],
+      );
+    });
+
+    test('reserved ids that cannot be read refuse every package that is not '
+        'first-party', () async {
+      rig.link.reservedIds = () async => throw StateError('no index');
+      await expectRefusedUntouched(
+        SameIdSource.file,
+        OfferedPackage(rig.publisher, version: '1.0.0', id: _otherId),
+        isA<InstallFailed>().having(
+          (o) => o.failure,
+          'failure',
+          InstallFailure.reservedIdsUnreadable,
+        ),
+        ids: const [_otherId],
+      );
+      final own = await rig.deliver(
+        SameIdSource.file,
+        OfferedPackage(rig.firstParty, version: '1.0.0', id: _otherId),
+      );
+      expect(own.outcome, isA<Installed>());
     });
   });
 }

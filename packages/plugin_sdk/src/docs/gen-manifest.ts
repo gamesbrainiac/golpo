@@ -272,6 +272,7 @@ export function generateManifestPage(layout: Layout): string {
     'The validator enforces these rules, and a schema cannot express them. The shared test vectors cover each one.',
     [
       '- The grammar of a `permissions.network` entry: public suffixes, IP addresses, schemes, ports, escapes and duplicates after normalisation. See [Limits, permissions and trust levels](limits.md).',
+      '- That the entry `*` of `permissions.network` needs `apiVersion` `1.3` or later.',
       '- That each `permissions.signIn` entry is one exact host, that a `permissions.network` entry matches it, and that no entry repeats.',
       '- That setting keys are unique, that option values are unique within a setting, and that the default of an `enum` setting is one of its option values.',
       '- That each number of `version` fits in a signed 64-bit integer.',
