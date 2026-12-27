@@ -19682,11 +19682,11 @@ Log:
 ### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
 status: doing
 agent: osp-301
-lease: 2026-12-27T06:49:04Z
+lease: 2026-12-27T07:18:19Z
 depends: OSP-302
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T06:04:04Z
+updated: 2026-12-27T06:33:19Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
@@ -19694,6 +19694,8 @@ Log:
 - 2026-12-27T05:47:05Z osp-301: heartbeat
 - 2026-12-27T05:50:41Z osp-301: heartbeat
 - 2026-12-27T06:04:04Z osp-301: heartbeat
+- 2026-12-27T06:23:48Z osp-301: heartbeat
+- 2026-12-27T06:33:19Z osp-301: heartbeat
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: backlog
@@ -19798,27 +19800,33 @@ Log:
 - 2026-12-27T00:32:12Z lead: added by lead
 
 ### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
-status: doing
+status: done
 agent: osp-601
-lease: 2026-12-27T07:02:56Z
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T06:17:56Z
+updated: 2026-12-27T06:25:33Z
 
 Log:
 - 2026-12-27T00:32:13Z lead: added by lead
 - 2026-12-27T06:17:56Z osp-601: claimed
+- 2026-12-27T06:23:47Z osp-601: heartbeat
+- 2026-12-27T06:25:33Z osp-601: two scenarios written (deferred to OSP-602/604), contact steps on fixtures; trace OK; registration waits for store-edition.feature of OSP-201
+- 2026-12-27T06:25:33Z osp-601: done
 
 ### OSP-602 Bring `plugins/org.golpo.gutenberg/POLICY.md` sections 1 to 8 up to date for the owner's review with the contact `https://github.com/gamesbrainiac/golpo`, without touching the "Owner sign-off" lines; ... [opus; tasks.md 6.2]
-status: backlog
+status: doing
+agent: osp-601
+lease: 2026-12-27T07:15:19Z
 depends: OSP-601
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:13Z
+updated: 2026-12-27T06:30:19Z
 
 Log:
 - 2026-12-27T00:32:13Z lead: added by lead
+- 2026-12-27T06:25:34Z osp-601: claimed
+- 2026-12-27T06:30:19Z osp-601: heartbeat
 
 ### OSP-603 Owner-run: read the updated `POLICY.md` and write by hand in "Owner sign-off" the line `Contact: https://github.com/gamesbrainiac/golpo` and today's date; no agent may do this [haiku; tasks.md 6.3]
 status: backlog
@@ -19994,12 +20002,11 @@ Log:
 - 2026-12-27T05:30:01Z txt-330: done
 
 ### SRD-420 iPhone: a way out of the keyboard in Search and every other text field
-status: doing
+status: done
 agent: srd-420
-lease: 2026-12-27T06:49:00Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T06:04:00Z
+updated: 2026-12-27T06:42:40Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -20009,15 +20016,19 @@ Log:
 - 2026-12-27T05:49:02Z srd-420: heartbeat
 - 2026-12-27T05:50:36Z srd-420: heartbeat
 - 2026-12-27T06:04:00Z srd-420: heartbeat
+- 2026-12-27T06:23:41Z srd-420: heartbeat
+- 2026-12-27T06:42:40Z srd-420: heartbeat
+- 2026-12-27T06:42:40Z srd-420: 8523c355: root rule closes the iOS keyboard on tap/drag for every field, Done in Search; gate green (1586 BDD passed); simulator journey ios-keyboard not run yet
+- 2026-12-27T06:42:40Z srd-420: done
 
 ### TXT-331 Suggest a correction when chapter lengths show a shift
 status: doing
 agent: txt-331
-lease: 2026-12-27T07:01:14Z
+lease: 2026-12-27T07:08:44Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T06:16:14Z
+updated: 2026-12-27T06:23:44Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -20027,14 +20038,15 @@ Log:
 - 2026-12-27T06:04:03Z txt-331: heartbeat
 - 2026-12-27T06:10:08Z txt-331: heartbeat
 - 2026-12-27T06:16:14Z txt-331: heartbeat
+- 2026-12-27T06:23:44Z txt-331: heartbeat
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
 status: doing
 agent: dbr-709
-lease: 2026-12-27T06:54:59Z
+lease: 2026-12-27T07:08:43Z
 group: add-librivox-debrid
 priority: high
-updated: 2026-12-27T06:09:59Z
+updated: 2026-12-27T06:23:43Z
 
 Log:
 - 2026-12-27T05:43:47Z lead: added by lead
@@ -20044,19 +20056,22 @@ Log:
 - 2026-12-27T06:03:05Z dbr-709: heartbeat
 - 2026-12-27T06:04:01Z dbr-709: heartbeat
 - 2026-12-27T06:09:59Z dbr-709: heartbeat
+- 2026-12-27T06:23:43Z dbr-709: heartbeat
 
 ### REF-739 Prepare SDK 0.2.0 (API 1.3, any website) for npm; the owner publishes
 status: doing
 agent: ref-739
-lease: 2026-12-27T06:59:54Z
+lease: 2026-12-27T07:08:45Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T06:14:54Z
+updated: 2026-12-27T06:23:45Z
 
 Log:
 - 2026-12-27T06:07:24Z lead: added by lead
 - 2026-12-27T06:08:47Z ref-739: claimed
 - 2026-12-27T06:14:54Z ref-739: claimed
+- 2026-12-27T06:20:37Z ref-739: heartbeat
+- 2026-12-27T06:23:45Z ref-739: heartbeat
 
 ### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
 status: backlog
