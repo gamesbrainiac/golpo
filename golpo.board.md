@@ -20433,10 +20433,10 @@ Log:
 ### LOC-201 Find recognised words in the companion text (pure Dart)
 status: doing
 agent: loc-201
-lease: 2026-12-27T15:28:45Z
+lease: 2026-12-27T15:32:52Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:43:45Z
+updated: 2026-12-27T14:47:52Z
 
 Log:
 - 2026-12-27T14:00:32Z lead: added by lead
@@ -20451,6 +20451,7 @@ Log:
 - 2026-12-27T14:32:06Z loc-201: heartbeat
 - 2026-12-27T14:43:41Z loc-201: heartbeat
 - 2026-12-27T14:43:45Z loc-201: heartbeat
+- 2026-12-27T14:47:52Z loc-201: heartbeat
 
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
@@ -20473,11 +20474,11 @@ Log:
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:29:31Z
+lease: 2026-12-27T15:42:50Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:44:31Z
+updated: 2026-12-27T14:57:50Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20491,6 +20492,10 @@ Log:
 - 2026-12-27T14:43:42Z loc-301: heartbeat
 - 2026-12-27T14:43:46Z loc-301: heartbeat
 - 2026-12-27T14:44:31Z loc-301: heartbeat
+- 2026-12-27T14:49:02Z loc-301: heartbeat
+- 2026-12-27T14:52:37Z loc-301: heartbeat
+- 2026-12-27T14:56:28Z loc-301: heartbeat
+- 2026-12-27T14:57:50Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
@@ -20720,15 +20725,16 @@ Log:
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:28:47Z
+lease: 2026-12-27T15:42:51Z
 depends: PLY-607
 group: add-playback
 priority: high
-updated: 2026-12-27T14:43:47Z
+updated: 2026-12-27T14:57:51Z
 
 Log:
 - 2026-12-27T14:32:03Z lead: added by lead
 - 2026-12-27T14:32:08Z loc-301: claimed
 - 2026-12-27T14:32:56Z loc-301: heartbeat
 - 2026-12-27T14:43:47Z loc-301: heartbeat
+- 2026-12-27T14:57:51Z loc-301: heartbeat
 
