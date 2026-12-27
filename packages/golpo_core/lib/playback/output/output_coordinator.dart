@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'cast_client.dart';
 import 'output_route.dart';
+import 'remote_playback_session.dart';
 import 'remote_transport.dart';
 
 /// The operating system the picker follows (the platform rules differ).
@@ -193,17 +194,19 @@ abstract interface class OutputCoordinator {
 /// [OutputPlatform.offersCast]); on Android every local output and the Cast
 /// speakers.
 ///
-/// Choosing a remote row is [OutputSwitchOutcome.failed] until the remote
-/// backend swap (the `RemoteAudioBackend` tasks) lands: this class only lists
-/// receivers.
+/// Choosing a remote row starts the [RemotePlaybackSession] there (task 7.9);
+/// choosing a local row while a receiver plays ends it, which leaves the book
+/// paused on the phone. Without a session a remote row is
+/// [OutputSwitchOutcome.failed]. With a session the receiver counts as current
+/// once the session says so: while it connects the phone still plays, and
+/// while it reconnects the receiver stays current.
 ///
 /// **Lost outputs** ([lostOutputs], task 7.7). Nothing is reported while a
 /// [select] runs (a deliberate move is not a loss), and the phone itself is
 /// never lost.
-/// - A remote row is lost when it stops being current: the transport's
-///   `connected` becomes null or another receiver, announced by a
-///   `devicesChanges` event (the real `CastClient` must emit one when a
-///   session ends).
+/// - A remote row is lost when it stops being current: the session ended
+///   and the listener did not choose that. Without a session the transport's
+///   `connected` tells, announced by a `devicesChanges` event.
 /// - A local row is lost, on Android only, when its device leaves the
 ///   [LocalOutputPort] list: Android lists every connected output, so a
 ///   device that is still listed but no longer current was moved away from
@@ -214,15 +217,17 @@ abstract interface class OutputCoordinator {
 ///   there the platform's becoming-noisy signal (`oldDeviceUnavailable`,
 ///   handled by `AudioSessionController`) is the only disconnect signal.
 final class DefaultOutputCoordinator implements OutputCoordinator {
-  /// Creates a coordinator; [remote] is ignored where the platform does not
-  /// offer Cast ([OutputPlatform.offersCast]) and is null where Cast is not
-  /// built.
+  /// Creates a coordinator; [remote] and [session] are ignored where the
+  /// platform does not offer Cast ([OutputPlatform.offersCast]) and null where
+  /// Cast is not built. [remote] is the session's transport when left out.
   DefaultOutputCoordinator({
     required this.platform,
     required this.local,
     RemoteTransport? remote,
+    RemotePlaybackSession? session,
     LastOutputMemory? memory,
-  }) : remote = platform.offersCast ? remote : null,
+  }) : remote = platform.offersCast ? remote ?? session?.transport : null,
+       session = platform.offersCast ? session : null,
        _memory = memory ?? LastOutputMemory();
 
   @override
@@ -233,6 +238,9 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
 
   /// The Cast transport, or null where Cast is not built or not offered.
   final RemoteTransport? remote;
+
+  /// The Cast session, which outlives this object (the picker), or null.
+  final RemotePlaybackSession? session;
 
   final LastOutputMemory _memory;
   final _changes = StreamController<List<OutputChoice>>.broadcast();
@@ -278,28 +286,59 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
     final remote = this.remote;
     if (remote != null) {
       _subscriptions.add(
-        remote.devicesChanges.listen((_) {
-          final before = current;
-          _rebuild();
-          if (before != null && before.isRemote && current?.id != before.id) {
-            _reportLost(before);
-          }
-        }),
+        remote.devicesChanges.listen((_) => _onRemoteChange()),
       );
     }
+    final session = this.session;
+    if (session != null) {
+      _subscriptions.add(session.changes.listen((_) => _onRemoteChange()));
+    }
+  }
+
+  void _onRemoteChange() {
+    final before = current;
+    _rebuild();
+    if (before == null || !before.isRemote || current?.id == before.id) return;
+    // The session's news may arrive after the select that ended it returned.
+    final end = session?.state.lastEnd;
+    if (end?.reason == RemoteSessionEndReason.chosen) return;
+    _reportLost(before);
+  }
+
+  /// The receiver that is the output now, or null while the phone is.
+  RemoteDevice? get _remoteCurrent {
+    final session = this.session;
+    if (session == null) return remote?.connected;
+    return session.state.isRemote ? session.state.device : null;
   }
 
   @override
   Future<OutputSwitchOutcome> select(String id) async {
     if (!_choices.any((c) => c.id == id)) return OutputSwitchOutcome.failed;
-    if (id.startsWith(OutputCoordinator.remotePrefix)) {
-      return OutputSwitchOutcome.failed;
-    }
+    final session = this.session;
     _selecting++;
     try {
-      return await local.switchTo(
-        id.substring(OutputCoordinator.localPrefix.length),
-      );
+      if (id.startsWith(OutputCoordinator.remotePrefix)) {
+        if (session == null) return OutputSwitchOutcome.failed;
+        final outcome = await session.start(
+          id.substring(OutputCoordinator.remotePrefix.length),
+        );
+        _rebuild();
+        return outcome == RemoteStartOutcome.started
+            ? OutputSwitchOutcome.moved
+            : OutputSwitchOutcome.failed;
+      }
+      final localId = id.substring(OutputCoordinator.localPrefix.length);
+      if (session != null && session.state.phase != RemoteSessionPhase.idle) {
+        await session.end();
+        _rebuild();
+        // The phone's own output may be the chosen one already; asking the
+        // platform for it again could open the system switcher.
+        if (_localOutputs.any((o) => o.id == localId && o.isCurrent)) {
+          return OutputSwitchOutcome.moved;
+        }
+      }
+      return await local.switchTo(localId);
     } finally {
       _selecting--;
     }
@@ -320,7 +359,7 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
   /// see the class documentation.
   bool _localDeviceGone(List<LocalOutput> next) {
     if (platform != OutputPlatform.android) return false;
-    if (remote?.connected != null) return false;
+    if (_remoteCurrent != null) return false;
     final was = _localOutputs.where((o) => o.isCurrent).firstOrNull;
     if (was == null || was.route.kind == OutputKind.phoneSpeaker) return false;
     return !next.any((o) => o.id == was.id);
@@ -333,11 +372,20 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
 
   void _rebuild({bool publish = true}) {
     final remote = this.remote;
-    final remoteCurrent = remote?.connected?.id;
+    final connected = _remoteCurrent;
+    final remoteCurrent = connected?.id;
+    final found = remote?.devices ?? const <RemoteDevice>[];
     final rows = <OutputChoice>[
       ..._localRows(remoteActive: remoteCurrent != null),
       if (remote != null)
-        for (final device in _castOrder(labelCastDevices(remote.devices)))
+        for (final device in _castOrder(
+          labelCastDevices([
+            ...found,
+            // A receiver that plays keeps its row when discovery stops.
+            if (connected != null && !found.any((d) => d.id == remoteCurrent))
+              connected,
+          ]),
+        ))
           OutputChoice(
             id: '${OutputCoordinator.remotePrefix}${device.id}',
             route: OutputRoute(kind: OutputKind.cast, name: device.name),

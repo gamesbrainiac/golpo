@@ -8,7 +8,6 @@ Feature: Remember the last output
     When the picker opens and "Kitchen" is available
     Then it is listed first among Cast devices
 
-  @wip @PLY-709
   Scenario: No automatic cast
     Given the last session was on "Kitchen"
     When the app is launched
