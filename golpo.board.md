@@ -20962,28 +20962,41 @@ Log:
 - 2026-12-27T20:19:10Z nrl-302: done
 
 ### LOC-604 Ear and position as icon buttons in the top row of the Text tab, states by colour, messages that go by themselves
-status: doing
+status: done
 agent: loc-604
-lease: 2026-12-27T21:02:59Z
 depends: LOC-603
 group: locate-by-listening
 priority: urgent
-updated: 2026-12-27T20:17:59Z
+updated: 2026-12-27T21:21:22Z
 
 Log:
 - 2026-12-27T20:17:01Z lead: added by lead
 - 2026-12-27T20:17:59Z loc-604: claimed
+- 2026-12-27T20:20:10Z loc-604: claimed
+- 2026-12-27T20:36:44Z loc-604: heartbeat
+- 2026-12-27T20:44:33Z loc-604: heartbeat
+- 2026-12-27T20:46:11Z loc-604: heartbeat
+- 2026-12-27T21:03:39Z loc-604: heartbeat
+- 2026-12-27T21:21:22Z loc-604: 5d420712 + merge 88a938d6: ear and position in the top row, passing messages, Undo under the text; make check 5 PASS, android host build ok; journeys updated but not run
+- 2026-12-27T21:21:22Z loc-604: done
 
 ### LOC-605 Explain a failure of listening: own messages, one more try, the last attempts in Settings, and the cause found
 status: doing
 agent: loc-605
-lease: 2026-12-27T21:02:53Z
+lease: 2026-12-27T22:06:21Z
 depends: LOC-603
 group: locate-by-listening
 priority: urgent
-updated: 2026-12-27T20:17:53Z
+updated: 2026-12-27T21:21:21Z
 
 Log:
 - 2026-12-27T20:17:01Z lead: added by lead
 - 2026-12-27T20:17:53Z loc-605: claimed
+- 2026-12-27T20:20:10Z loc-605: claimed
+- 2026-12-27T20:41:09Z loc-605: heartbeat
+- 2026-12-27T20:44:33Z loc-605: heartbeat
+- 2026-12-27T21:02:05Z loc-605: heartbeat
+- 2026-12-27T21:03:40Z loc-605: heartbeat
+- 2026-12-27T21:06:04Z loc-605: heartbeat
+- 2026-12-27T21:21:21Z loc-605: heartbeat
 
