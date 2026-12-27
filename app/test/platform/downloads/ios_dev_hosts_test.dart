@@ -328,6 +328,7 @@ void main() {
         'Profile',
         'Debug-store',
         'Release-store',
+        'Profile-store',
         'Debug-open',
         'Release-open',
       });

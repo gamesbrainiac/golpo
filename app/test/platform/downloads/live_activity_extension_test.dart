@@ -37,14 +37,14 @@ void main() {
     expect(
       ids,
       List.filled(
-        7,
+        8,
         r'me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX).LiveActivity',
       ),
       reason:
-          'Debug, Release and Profile, and Debug and Release of each '
-          'edition',
+          'Debug, Release and Profile, Debug and Release of each edition, '
+          'and Profile of the store edition',
     );
-    // The three base configurations set the store values themselves; the four
+    // The three base configurations set the store values themselves; the five
     // edition configurations get them from Flutter/Store.xcconfig and
     // Flutter/Open.xcconfig (platform/ios_editions_test.dart).
     expect(
