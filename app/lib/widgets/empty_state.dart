@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Colours come from the theme and the [GolpoPalette] extension only. The
 /// title is announced as a heading, followed by the message and then the
-/// optional action.
+/// optional actions.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -15,6 +15,8 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.actionLabel,
     this.onAction,
+    this.secondaryLabel,
+    this.onSecondary,
   });
 
   final IconData icon;
@@ -25,6 +27,11 @@ class EmptyState extends StatelessWidget {
   /// [onAction] are both given.
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Label of a second, quieter action below the first; shown only when this
+  /// and [onSecondary] are both given.
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +92,13 @@ class EmptyState extends StatelessWidget {
           if (label != null && action != null) ...[
             const SizedBox(height: GolpoSpacing.xxl),
             FilledButton(onPressed: action, child: Text(label)),
+          ],
+          if ((secondaryLabel, onSecondary) case (
+            final secondLabel?,
+            final second?,
+          )) ...[
+            const SizedBox(height: GolpoSpacing.lg),
+            OutlinedButton(onPressed: second, child: Text(secondLabel)),
           ],
         ],
       ),

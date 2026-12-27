@@ -28,7 +28,7 @@ void main() {
         'Search looks in your library. Add a plugin to search catalogues too.',
       );
       await onTheSearchTabOpensThePluginsScreen(tester, 'Add a plugin');
-    }, tags: ['wip']);
+    });
     testWidgets('''Search tab when plugins could not start''', (tester) async {
       await thePluginHostCouldNotStartWithTheReason(
         tester,
@@ -41,7 +41,7 @@ void main() {
         'Add a plugin',
       );
       await searchingForFindsTheBookInTheLibrary(tester, 'Dune', 'Dune');
-    }, tags: ['wip']);
+    });
     testWidgets('''Add a plugin from Search is accessible''', (tester) async {
       await noPluginIsInstalled(tester);
       await aScreenReaderIsOn(tester);
@@ -52,6 +52,6 @@ void main() {
         'Search looks in your library. Add a plugin to search catalogues too.',
       );
       await isAButtonWithATargetOfAtLeastPoints(tester, 'Add a plugin', 48);
-    }, tags: ['wip']);
+    });
   });
 }

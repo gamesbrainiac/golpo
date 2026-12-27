@@ -45,12 +45,12 @@ void main() {
         'Add a plugin',
       );
       await inTheEmptyLibraryOpensThePluginsScreen(tester, 'Add a plugin');
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty library with a plugin installed''', (tester) async {
       await thePluginIsEnabled(tester, 'LibriVox');
       await theLibraryIsOpenedWithNoBooks(tester);
       await theEmptyLibraryOffersOnly(tester, 'Import audiobooks');
-    }, tags: ['wip']);
+    });
     testWidgets('''Empty library when plugins could not start''', (
       tester,
     ) async {
@@ -61,6 +61,6 @@ void main() {
       await theLibraryIsOpenedWithNoBooks(tester);
       await theEmptyLibraryOffersOnly(tester, 'Import audiobooks');
       await theLibraryTabShowsNoError(tester);
-    }, tags: ['wip']);
+    });
   });
 }

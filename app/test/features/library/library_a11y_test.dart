@@ -12,6 +12,7 @@ library;
 import 'dart:ui' show Brightness, CheckedState, Offset, Size;
 
 import 'package:flutter/semantics.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/book_launcher_provider.dart';
 import 'package:golpo/features/library/delete_flow.dart';
@@ -37,6 +38,7 @@ import '../../support/import_harness.dart';
 import '../../support/landscape_harness.dart';
 import '../../support/library_checks.dart';
 import '../../support/library_harness.dart';
+import '../../support/plugin_ui_harness.dart' show pluginScenario;
 import '../../support/relocate_harness.dart';
 import '../../support/rendered_contrast.dart';
 import '../../support/selection_checks.dart';
@@ -203,6 +205,7 @@ Future<void> _pump(
   WidgetTester tester,
   Brightness brightness, {
   Size size = _phone,
+  List<Override> overrides = const [],
 }) async {
   setWindow(tester, size, scale: 2);
   tester.platformDispatcher.platformBrightnessTestValue = brightness;
@@ -211,6 +214,7 @@ Future<void> _pump(
     overrides: [
       bookLauncherProvider.overrideWithValue(testLauncher),
       ...relocateOverrides(),
+      ...overrides,
     ],
   );
 }
@@ -557,6 +561,16 @@ void main() {
         await _audit(tester, 'empty');
         expect(find.byKey(libraryEmptyStateKey), findsOneWidget);
         expect(find.bySemanticsLabel('Import audiobooks'), findsOneWidget);
+        handle.dispose();
+      });
+
+      testWidgets('the empty state without a plugin', (tester) async {
+        pluginScenario.plugins.clear();
+        final handle = tester.ensureSemantics();
+        await _pump(tester, brightness, overrides: pluginScenario.overrides());
+        await _audit(tester, 'empty, no plugin');
+        expect(find.bySemanticsLabel('Import audiobooks'), findsOneWidget);
+        expect(find.bySemanticsLabel('Add a plugin'), findsOneWidget);
         handle.dispose();
       });
 

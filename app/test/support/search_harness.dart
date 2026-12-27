@@ -24,6 +24,7 @@ import 'package:golpo_core/search/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'library_harness.dart';
+import 'plugin_host_harness.dart';
 import 'plugin_ui_harness.dart';
 import 'shell_harness.dart';
 
@@ -251,7 +252,11 @@ class SearchScenario {
     bool recordOpened = true,
     SearchConnectivity? connectivityOverride,
   }) => [
-    pluginHostPortProvider.overrideWithValue(pluginScenario.host),
+    // The app's own port over a host that did not start, or the scripted one.
+    if (pluginHostStartFails)
+      ...pluginHostOverrides()
+    else
+      pluginHostPortProvider.overrideWithValue(pluginScenario.host),
     searchPluginPortProvider.overrideWithValue(port),
     searchTextPortProvider.overrideWithValue(textPort),
     searchClockProvider.overrideWithValue(clock),

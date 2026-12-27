@@ -20,6 +20,10 @@ abstract final class SearchScreenText {
   static const initialMessage =
       'Search your library and every plugin you have turned on at once.';
 
+  /// Message of the initial state while no plugin can search.
+  static const libraryOnlyMessage =
+      'Search looks in your library. Add a plugin to search catalogues too.';
+
   /// Heading of the recent searches list.
   static const recentHeading = 'Recent searches';
 
@@ -60,7 +64,8 @@ abstract final class SearchScreenText {
   /// First suggestion under [noResults].
   static const checkSpelling = 'Check the spelling';
 
-  /// Second suggestion under [noResults] (opens the plugin list).
+  /// Second suggestion under [noResults], and the action beside
+  /// [libraryOnlyMessage] (opens the plugin list).
   static const addPlugin = 'Add a plugin';
 
   /// The note of a section: "Mock Store, 20 results".
