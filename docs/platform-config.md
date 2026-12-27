@@ -18,6 +18,7 @@ Native configuration for background audio (task PLY-202). Configured for `audio_
 | `res/raw/keep.xml` | `tools:keep` of `ic_stat_golpo`, both bookmark icons and `audio_service_*` | audio_service looks these drawables up by name at run time, so the release resource shrinker must keep them | release builds |
 | `build.gradle.kts` | `minSdk = 26` | Project minimum | config.yaml |
 | iOS `Info.plist` | `UIBackgroundModes` = `audio` | Keep playing in the background and with the screen locked | audio_service, just_audio |
+| iOS `PrivacyInfo.xcprivacy` | free space `E174.1`, file dates `C617.1` and `3B52.1`, stored settings `CA92.1`; no tracking, no collected data | Apple's declaration for the app's own Swift code; add a reason when new code uses another listed function | the app itself; packages bring their own |
 | iOS project | deployment target 16.1 | Project minimum | config.yaml |
 
 The audio session (iOS category `playback`, mode `spokenAudio`; Android usage media, content speech) is set from Dart with `audio_session` 0.2.4 at the first load (`app/lib/platform/audio/spoken_audio_session.dart`), not natively. AirPlay needs no key.

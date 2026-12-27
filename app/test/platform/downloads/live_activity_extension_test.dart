@@ -30,21 +30,21 @@ void main() {
     final all = RegExp(
       r'PRODUCT_BUNDLE_IDENTIFIER = "(me\.nafiulis\.golpo\$[^"]*)";',
     ).allMatches(project).map((m) => m.group(1)!).toList();
-    // The app's own four edition configurations have the suffix without
+    // The app's own five edition configurations have the suffix without
     // `.LiveActivity`; every other one is the extension's.
     final ids = all.where((id) => id.endsWith('.LiveActivity')).toList();
-    expect(all.length - ids.length, 4, reason: 'the app, per edition');
+    expect(all.length - ids.length, 5, reason: 'the app, per edition');
     expect(
       ids,
       List.filled(
-        7,
+        8,
         r'me.nafiulis.golpo$(GOLPO_BUNDLE_ID_SUFFIX).LiveActivity',
       ),
       reason:
-          'Debug, Release and Profile, and Debug and Release of each '
-          'edition',
+          'Debug, Release and Profile, Debug and Release of each edition, '
+          'and Profile of the store edition',
     );
-    // The three base configurations set the store values themselves; the four
+    // The three base configurations set the store values themselves; the five
     // edition configurations get them from Flutter/Store.xcconfig and
     // Flutter/Open.xcconfig (platform/ios_editions_test.dart).
     expect(
