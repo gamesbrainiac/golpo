@@ -221,6 +221,61 @@ void main() {
       expect((await failed(null)).cause, isNull);
     });
 
+    test('has what is known about the audio, names and numbers only', () async {
+      answer = (_) => {
+        'failure': 'audioUnreadable',
+        'cause': 'open-audio 2003334207; AVFoundationErrorDomain -11829',
+        'audio': {
+          'kind': 'mp4',
+          'codec': 'aach',
+          'rate': 44100,
+          'channels': 2,
+          'ms': 15000,
+          'megabytes': 450,
+          'minutes': 620,
+          'openMs': 210,
+        },
+        'times': {'wait': 400, 'cut': 260, 'recognise': 480},
+      };
+      final failed =
+          await recogniser.recognise(_request()) as SpeechWindowFailed;
+      expect(
+        failed.cause,
+        'open-audio 2003334207; AVFoundationErrorDomain -11829',
+      );
+      final audio = failed.audio!;
+      expect((audio.kind, audio.codec), ('mp4', 'aach'));
+      expect((audio.sampleRate, audio.channels), (44100, 2));
+      expect(audio.read, const Duration(seconds: 15));
+      expect((audio.megabytes, audio.minutes), (450, 620));
+      expect(
+        [audio.opened, audio.waited, audio.cut, audio.recognised],
+        [
+          for (final ms in [210, 400, 260, 480]) Duration(milliseconds: ms),
+        ],
+      );
+
+      answer = (_) => {
+        'words': <Object?>[],
+        'audio': {'kind': '/books/a.mp3', 'codec': 7, 'rate': 'x'},
+      };
+      final words = await recogniser.recognise(_request()) as SpeechWindowWords;
+      expect(words.audio!.kind, isNull);
+      expect(words.audio!.codec, isNull);
+      expect(words.audio!.sampleRate, isNull);
+    });
+
+    test('a second try names the recogniser to leave out', () async {
+      answer = (_) => {'words': <Object?>[]};
+      await recogniser.recognise(_request());
+      expect(argumentsOf('recognise').containsKey('avoiding'), isFalse);
+      calls.clear();
+      await recogniser.recognise(
+        _request().again(avoiding: 'SpeechTranscriber'),
+      );
+      expect(argumentsOf('recognise')['avoiding'], 'SpeechTranscriber');
+    });
+
     test('an unknown answer or an error is a failure', () async {
       for (final odd in <Object?>[
         null,

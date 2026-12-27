@@ -8,9 +8,11 @@ import Foundation
 /// - `prepare(language, languagesInUse)`: `{support, cause, system}`, after the system asked for its
 ///   permission or loaded the language data; the last two say what went wrong and are safe to log.
 ///   Dart calls it only after the listener agreed.
-/// - `recognise(id, location, startMs, endMs, language)`: `{words: [{text, startMs, endMs,
+/// - `recognise(id, location, startMs, endMs, language, avoiding)`: `{words: [{text, startMs, endMs,
 ///   confidence}], system}` (times after the window's start, nil ones left out), `{failure, cause,
-///   system}` with a `SpeechWindowFailure` and what is safe to log, or `{cancelled}`.
+///   system}` with a `SpeechWindowFailure` and what is safe to log, or `{cancelled}`; each with
+///   `audio: {kind, codec, rate, channels, ms}` as far as the file was read (`AudioFacts`).
+///   `avoiding` is the `system` that has just failed; another one is used when it is ready.
 /// - `cancel(id)`.
 /// - `load()`: `{lowPower, hot}`.
 /// - `facts(language)`: what each system says about a language, `[{system, ...}]` with names and
@@ -56,10 +58,10 @@ enum ListeningChannel {
       Task { result(await engines.facts(language)) }
     case "recognise":
       guard let window = SpeechWindow(arguments) else {
-        result(SpeechWindowOutcome.failure(.failed).wire)
+        result(SpeechWindowOutcome.failure(.failed, cause: "bad-request").wire())
         return
       }
-      listener.recognise(window) { result($0.wire) }
+      listener.recognise(window) { result($0.wire($1)) }
     case "cancel":
       listener.cancel(arguments["id"] as? Int ?? 0)
       result(nil)

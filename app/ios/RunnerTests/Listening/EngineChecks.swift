@@ -251,6 +251,23 @@ func checkEngines() async {
   expect(new.log.contains("recognise en-US"), true, "the first engine is taken")
   expect(old.log, [], "the second is left alone")
 
+  // The second try after a failure.
+  let first = StandInAnalyzer("first")
+  let second = StandInAnalyzer("second")
+  let two = SpeechEngines(inOrder: [AnalyzerEngine(system: first), AnalyzerEngine(system: second)])
+  first.here = ["en-US"]
+  second.here = ["en-US"]
+  var used: [String] = []
+  func again(_ avoiding: String?) async {
+    _ = try? await two.recognise("en-US", avoiding: avoiding, using: { used.append($0) }, noAudio)
+  }
+  await again("first")
+  await again("second")
+  second.here = []
+  await again("first")
+  expect(used, ["second", "first", "first"], "another engine, or the same when no other is ready")
+  expect(second.log.contains { $0.hasPrefix("download") }, false, "and nothing is loaded for it")
+
   new.known = ["en-US"]
   expect(await engines.choose("nl-NL").support, .ready, "the second knows a language more")
   new.isAvailable = false
@@ -274,6 +291,10 @@ func checkEngines() async {
   expect(old.log, [], "has nothing to do")
 }
 
+/// What the last answer said about the audio.
+@MainActor var lastAudio: AudioFacts?
+@MainActor var lastTimes = SpeechTimes()
+
 /// Asks for a window and gives the answer; `then` runs on the main thread right after the request.
 @MainActor
 func ask(
@@ -283,7 +304,13 @@ func ask(
     let window = SpeechWindow([
       "id": id, "location": location, "startMs": 0, "endMs": 2000, "language": "en-US",
     ])!
-    listener.recognise(window) { answer.resume(returning: $0) }
+    listener.recognise(window) {
+      // How long it took to open differs each time.
+      lastAudio = $1.audio
+      lastAudio?.openMs = nil
+      lastTimes = $1.times
+      answer.resume(returning: $0)
+    }
     then()
   }
 }
@@ -305,6 +332,11 @@ func checkRequests() async {
   expect(await ask(listener, 1, book.path), .words([word], by: "cutting"), "a copied file")
   expect(await ask(listener, 2, linked), .words([word], by: "cutting"), "a linked file")
   expect(engine.seconds, [2, 2], "both were cut to the window")
+  expect(
+    lastAudio, AudioFacts(kind: "wav", codec: "lpcm", rate: 44100, channels: 2, ms: 2000, megabytes: 1),
+    "with what kind of audio it was")
+  expect(lastTimes.cut != nil && lastTimes.recognise != nil, true, "and how long the steps took")
+  expect(lastTimes.wait, nil, "nothing was in its way")
   expect(await files.heldCount, 0, "access to the linked file is given back")
   engine.answer = { throw SpeechWindowFailure.failed }
   expect(
@@ -318,6 +350,13 @@ func checkRequests() async {
   for gone in ["/nowhere/a.mp3", "bookmark:0f8fad5b-d9cb-469f-a165-70867728950e", "bookmark:x"] {
     expect(await ask(listener, 5, gone), .failure(.audioNotOnDevice), "missing \(gone)")
   }
+
+  let text = work.appendingPathComponent("no.mp3")
+  expect(
+    await ask(listener, 5, text.path),
+    .failure(.audioUnreadable, cause: "open-audio 1954115647", by: "cutting"),
+    "a file without audio, and why")
+  expect(lastAudio, AudioFacts(), "nothing is known about its audio")
 
   // A file in which the player's time is no moment of the audio.
   let uncertain = work.appendingPathComponent("variable.mp3")
@@ -358,7 +397,8 @@ func checkRequests() async {
         SpeechWindow([
           "id": id, "location": book.path, "startMs": 0, "endMs": 1000, "language": "en-US",
         ])!
-      ) { outcome in
+      ) { outcome, facts in
+        if id == 12 { expect(facts.times.wait != nil, true, "it says that it had to wait") }
         order.append("\(id) \(outcome == .cancelled ? "cancelled" : "done")")
         if order.count == 3 { done.resume() }
       }
@@ -367,15 +407,25 @@ func checkRequests() async {
   expect(order.sorted(), ["10 cancelled", "11 cancelled", "12 done"], "only the newest gets through")
   expect(engine.most, 1, "never two at a time")
 
-  let wire = SpeechWindowOutcome.words([word]).wire["words"] as? [[String: Any]]
+  let wire = SpeechWindowOutcome.words([word]).wire()["words"] as? [[String: Any]]
   expect(wire?.first?["startMs"] as? Int, 123, "times are whole milliseconds")
   expect(wire?.first?.keys.sorted(), ["startMs", "text"], "unknown values are left out")
-  expect(SpeechWindowOutcome.cancelled.wire["cancelled"] as? Bool, true, "cancelled")
+  expect(SpeechWindowOutcome.cancelled.wire()["cancelled"] as? Bool, true, "cancelled")
   expect(
-    SpeechWindowOutcome.failure(.audioNotOnDevice).wire["failure"] as? String, "audioNotOnDevice",
+    SpeechWindowOutcome.failure(.audioNotOnDevice).wire()["failure"] as? String, "audioNotOnDevice",
     "a reason")
-  let failed = SpeechWindowOutcome.failure(.failed, cause: "a 1", by: "b").wire
+  let failed = SpeechWindowOutcome.failure(.failed, cause: "a 1", by: "b").wire()
   expect(failed as? [String: String], ["failure": "failed", "cause": "a 1", "system": "b"], "why")
+  let facts = SpeechWindowOutcome.cancelled.wire(
+    SpeechFacts(audio: AudioFacts(kind: "mp4", codec: "aac")))["audio"]
+  expect(facts as? [String: String], ["kind": "mp4", "codec": "aac"], "the audio, as far as known")
+  let times = SpeechFacts(times: SpeechTimes(wait: 1, cut: 2, recognise: 3))
+  expect(
+    SpeechWindowOutcome.cancelled.wire(times)["times"] as? [String: Int],
+    ["wait": 1, "cut": 2, "recognise": 3], "and the times")
+  expect(
+    [1_234.5, 456, 96, 7.6, 0.4, .infinity].map { AudioFacts.rough($0) },
+    [1200, 460, 96, 8, nil, nil], "size and length in two digits")
   expect(SpeechWindow(["id": 1, "location": "a"]) == nil, true, "an incomplete request is refused")
 }
 

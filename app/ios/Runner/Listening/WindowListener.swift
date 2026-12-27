@@ -8,6 +8,8 @@ struct SpeechWindow: Equatable {
   let start: Double
   let end: Double
   let language: String
+  /// The recogniser that has just failed on this window, by its name; nil on the first try.
+  let avoiding: String?
 
   init?(_ arguments: [String: Any]) {
     guard let id = arguments["id"] as? Int, let location = arguments["location"] as? String,
@@ -19,6 +21,7 @@ struct SpeechWindow: Equatable {
     self.start = Double(start) / 1000
     self.end = Double(end) / 1000
     self.language = language
+    avoiding = arguments["avoiding"] as? String
   }
 }
 
@@ -31,7 +34,7 @@ enum SpeechWindowOutcome: Equatable {
   case cancelled
 
   /// The answer of the channel. Times are whole milliseconds after the window's start.
-  var wire: [String: Any] {
+  private var answer: [String: Any] {
     switch self {
     case .cancelled: return ["cancelled": true]
     case .failure(let failure, let cause, let by):
@@ -54,10 +57,43 @@ enum SpeechWindowOutcome: Equatable {
     }
   }
 
+  /// `answer` with what is known about the audio and the time it took.
+  func wire(_ facts: SpeechFacts = SpeechFacts()) -> [String: Any] {
+    var map = answer
+    map["audio"] = facts.audio?.wire
+    if facts.times != SpeechTimes() { map["times"] = facts.times.wire }
+    return map
+  }
+
   private static func ms(_ seconds: Double?) -> Int? {
     guard let seconds = seconds, seconds.isFinite else { return nil }
     return Int((seconds * 1000).rounded())
   }
+}
+
+/// How long the steps of a request took, in milliseconds; nil for one that did not run.
+struct SpeechTimes: Equatable {
+  /// Waiting for an earlier request that was cancelled for this one, or just before it.
+  var wait: Int?
+  var cut: Int?
+  /// The rest of the recognition: getting it ready, the words, and its end.
+  var recognise: Int?
+
+  static func ms(since began: Date) -> Int { max(0, Int(Date().timeIntervalSince(began) * 1000)) }
+
+  var wire: [String: Int] {
+    var map: [String: Int] = [:]
+    map["wait"] = wait
+    map["cut"] = cut
+    map["recognise"] = recognise
+    return map
+  }
+}
+
+/// What is known about a request beside its outcome.
+struct SpeechFacts: Equatable {
+  var audio: AudioFacts?
+  var times = SpeechTimes()
 }
 
 /// Runs one request at a time: finds the file, cuts the window and has it recognised. Everything
@@ -67,7 +103,7 @@ enum SpeechWindowOutcome: Equatable {
 final class WindowListener {
   private let engines: SpeechEngines
   private let files: LinkedFileAccess
-  private var running: (id: Int, task: Task<SpeechWindowOutcome, Never>)?
+  private var running: (id: Int, task: Task<(SpeechWindowOutcome, SpeechFacts), Never>)?
 
   init(engines: SpeechEngines, files: LinkedFileAccess) {
     self.engines = engines
@@ -76,19 +112,27 @@ final class WindowListener {
 
   /// Answers exactly once. A request that still runs is cancelled, and this one begins when that
   /// has ended, so two never run together.
-  func recognise(_ window: SpeechWindow, _ answer: @escaping (SpeechWindowOutcome) -> Void) {
+  func recognise(
+    _ window: SpeechWindow, _ answer: @escaping (SpeechWindowOutcome, SpeechFacts) -> Void
+  ) {
     let previous = running?.task
     previous?.cancel()
     let task = Task.detached(priority: .utility) { [engines, files] in
-      _ = await previous?.value
-      return await Self.run(window, engines, files)
+      var facts = SpeechFacts()
+      if let previous = previous {
+        let began = Date()
+        _ = await previous.value
+        facts.times.wait = SpeechTimes.ms(since: began)
+      }
+      let outcome = await Self.run(window, engines, files, &facts)
+      return (outcome, facts)
     }
     running = (window.id, task)
     Task {
-      let outcome = await task.value
+      let (outcome, facts) = await task.value
       if running?.id == window.id { running = nil }
       // A result that came although nobody wants it any more is not given.
-      answer(task.isCancelled ? .cancelled : outcome)
+      answer(task.isCancelled ? .cancelled : outcome, facts)
     }
   }
 
@@ -97,17 +141,34 @@ final class WindowListener {
   }
 
   nonisolated private static func run(
-    _ window: SpeechWindow, _ engines: SpeechEngines, _ files: LinkedFileAccess
+    _ window: SpeechWindow, _ engines: SpeechEngines, _ files: LinkedFileAccess,
+    _ facts: inout SpeechFacts
   ) async -> SpeechWindowOutcome {
     var system: String?
+    var audio: AudioFacts?
+    var cut: Int?
+    var began: Date?
+    defer {
+      facts.audio = audio
+      facts.times.cut = cut
+      if let began = began { facts.times.recognise = SpeechTimes.ms(since: began) - (cut ?? 0) }
+    }
     do {
       try Task.checkCancellation()
       guard try await files.isClockTrusted(window.location) else {
         return .failure(.clockUncertain)
       }
-      let words = try await engines.recognise(window.language, using: { system = $0 }) { format in
-        try await files.withFile(window.location) { file in
-          try SpeechWindowCutter.cut(file, from: window.start, to: window.end, as: format)
+      began = Date()
+      let words = try await engines.recognise(
+        window.language, avoiding: window.avoiding, using: { system = $0 }
+      ) { format in
+        let start = Date()
+        defer { cut = SpeechTimes.ms(since: start) }
+        return try await files.withFile(window.location) { file in
+          var known = AudioFacts()
+          defer { audio = known }
+          return try await SpeechWindowCutter.cut(
+            file, from: window.start, to: window.end, as: format, facts: &known)
         }
       }
       return .words(words, by: system)
@@ -115,7 +176,7 @@ final class WindowListener {
       if Task.isCancelled { return .cancelled }
       if let failure = error as? SpeechWindowFailure { return .failure(failure, by: system) }
       let failed = error as? SpeechFailed ?? SpeechFailed(error)
-      return .failure(.failed, cause: failed.cause, by: system)
+      return .failure(failed.reason, cause: failed.cause, by: system)
     }
   }
 }

@@ -16,6 +16,8 @@ func expect<T: Equatable>(_ got: T, _ want: T, _ what: String) {
 let work = URL(fileURLWithPath: CommandLine.arguments[1]).resolvingSymlinksInPath()
 
 await checkCut()
+await checkOddFiles()
+await checkJoinedFiles()
 checkClock()
 await checkLanguages()
 await checkEngines()

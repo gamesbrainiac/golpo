@@ -18,13 +18,13 @@ void main() {
       await theReasonSaysThatThisAudioFileCannotBeReadNotThatSomethingDidNotWork(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''The last attempts''', (tester) async {
       await aRecognitionFailedWithATechnicalCause(tester);
       await theListenerOpensTheLastAttemptsInSettings(tester);
       await theAttemptIsListedWithItsTimeAndCauseWithoutAnyWordThatWasHeardAndWithoutTheNameOfTheBook(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

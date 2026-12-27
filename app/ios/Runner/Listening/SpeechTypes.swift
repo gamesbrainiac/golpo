@@ -13,28 +13,36 @@ enum SpeechWindowFailure: String, Error {
   case notReady, audioNotOnDevice, audioUnreadable, clockUncertain, failed
 }
 
-/// `SpeechWindowFailure.failed` with a short technical cause, so that a failure on somebody's iPhone
-/// can be explained. The cause goes into the app's log: it is a fixed word of ours, or the domain
-/// and code of a system error and of the errors under it, and never a text the system wrote.
+/// `SpeechWindowFailure.failed` or `audioUnreadable` with a short technical cause, so that a failure
+/// on somebody's iPhone can be explained. The cause goes into the app's log and its list of last
+/// attempts: it is a fixed word of ours, with the code of a system call where there is one, or the
+/// domain and code of a system error and of the errors under it, and never a text the system wrote.
 struct SpeechFailed: Error, Equatable {
   let cause: String
+  let reason: SpeechWindowFailure
 
   /// Only a word that stands in this source.
-  init(_ word: StaticString) { cause = "\(word)" }
-
-  init(_ error: Error) {
-    let error = error as NSError
-    cause = ([error] + error.underlyingErrors.prefix(2).map { $0 as NSError })
-      .map { "\(Self.name($0.domain)) \($0.code)" }.joined(separator: " < ")
+  init(_ word: StaticString, _ code: OSStatus? = nil, reason: SpeechWindowFailure = .failed) {
+    self.init(cause: code.map { "\(word) \($0)" } ?? "\(word)", reason)
   }
 
-  private init(cause: String) { self.cause = cause }
+  init(_ error: Error, reason: SpeechWindowFailure = .failed) {
+    let error = error as NSError
+    self.init(
+      cause: ([error] + error.underlyingErrors.prefix(2).map { $0 as NSError })
+        .map { "\(Self.name($0.domain)) \($0.code)" }.joined(separator: " < "), reason)
+  }
+
+  private init(cause: String, _ reason: SpeechWindowFailure) {
+    self.cause = cause
+    self.reason = reason
+  }
 
   /// Says in which step it happened, such as `download NSURLErrorDomain -1009`.
-  func during(_ step: StaticString) -> SpeechFailed { SpeechFailed(cause: "\(step) \(cause)") }
+  func during(_ step: StaticString) -> SpeechFailed { SpeechFailed(cause: "\(step) \(cause)", reason) }
 
   func and(_ other: SpeechFailed) -> SpeechFailed {
-    SpeechFailed(cause: "\(cause); \(other.cause)")
+    SpeechFailed(cause: "\(cause); \(other.cause)", reason)
   }
 
   /// A domain is a name. Whatever looks like more than one is left out.
@@ -148,11 +156,21 @@ struct SpeechEngines {
     return facts
   }
 
-  /// `using` is told the engine's name before it starts.
+  /// `using` is told the engine's name before it starts. The engine called `avoiding` has just
+  /// failed: another one that is ready is used instead, and it again only when there is none.
   func recognise(
-    _ language: String, using: (String) -> Void = { _ in }, _ audio: SpeechAudio
+    _ language: String, avoiding: String? = nil, using: (String) -> Void = { _ in },
+    _ audio: SpeechAudio
   ) async throws -> [SpokenWord] {
-    let (engine, support) = await choose(language)
+    var (engine, support) = await choose(language)
+    if let avoiding = avoiding {
+      for other in inOrder where other.name != avoiding {
+        if await other.support(language) == .ready {
+          (engine, support) = (other, .ready)
+          break
+        }
+      }
+    }
     guard let engine = engine, support == .ready else { throw SpeechWindowFailure.notReady }
     try Task.checkCancellation()
     using(engine.name)

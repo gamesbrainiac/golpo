@@ -1,10 +1,15 @@
 import AVFoundation
 
-func cutFailure(_ url: URL, _ start: Double, _ end: Double) async -> SpeechWindowFailure? {
+func cutFailed(_ url: URL, _ start: Double, _ end: Double) async -> SpeechFailed? {
+  var facts = AudioFacts()
   do {
-    _ = try SpeechWindowCutter.cut(url, from: start, to: end, as: formats[0])
+    _ = try await SpeechWindowCutter.cut(url, from: start, to: end, as: formats[0], facts: &facts)
     return nil
-  } catch { return error as? SpeechWindowFailure }
+  } catch { return error as? SpeechFailed }
+}
+
+func cutFailure(_ url: URL, _ start: Double, _ end: Double) async -> SpeechWindowFailure? {
+  await cutFailed(url, start, end)?.reason
 }
 
 /// What the recognisers ask for: 16 kHz in whole numbers or in floats.
@@ -22,8 +27,10 @@ func floats(_ audio: AVAudioPCMBuffer) -> [Float] {
 func blocksHeard(_ url: URL, _ start: Double, _ end: Double, _ format: AVAudioFormat) async
   -> [Int?]
 {
+  var facts = AudioFacts()
   guard
-    let audio = try? SpeechWindowCutter.cut(url, from: start, to: end, as: format)
+    let audio = try? await SpeechWindowCutter.cut(
+      url, from: start, to: end, as: format, facts: &facts)
   else { return [] }
   let samples = floats(audio)
   let length = Int(Tones.blockLength * 16000)
@@ -55,10 +62,13 @@ func checkCut() async {
       }
     }
     let end = Double(blocks) * Tones.blockLength
-    let last = try? SpeechWindowCutter.cut(file, from: end - 5, to: end + 10, as: formats[0])
+    var facts = AudioFacts()
+    let last = try? await SpeechWindowCutter.cut(
+      file, from: end - 5, to: end + 10, as: formats[0], facts: &facts)
     expect(
       last.map { abs(Double($0.frameLength) / 16000 - 5) < 0.2 }, true, "\(name), ends with the file")
     expect(await cutFailure(file, end + 20, end + 35), .audioUnreadable, "\(name), after its end")
+    expect(await cutFailed(file, end + 20, end + 35)?.cause, "no-audio-here", "\(name), why")
   }
 
   let stereo = work.appendingPathComponent("stereo.wav")

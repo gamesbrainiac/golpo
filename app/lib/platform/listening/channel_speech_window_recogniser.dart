@@ -15,10 +15,13 @@ const listeningChannelName = 'golpo/listening';
 /// - `support({language})` -> a [SpeechSupport] name.
 /// - `prepare({language, languagesInUse})` -> `{support, cause, system}`: the
 ///   same, afterwards, and what went wrong on the way.
-/// - `recognise({id, location, startMs, endMs, language})` ->
+/// - `recognise({id, location, startMs, endMs, language, avoiding})` ->
 ///   `{words: [{text, startMs, endMs, confidence}], system}` (only `text` is
 ///   always there; times count from the window's start), `{failure, cause,
-///   system}` with a [SpeechWindowFailure] name, or `{cancelled: true}`.
+///   system}` with a [SpeechWindowFailure] name, or `{cancelled: true}`; the
+///   first two with `audio: {kind, codec, rate, channels, ms, megabytes,
+///   minutes, openMs}` and `times: {wait, cut, recognise}` in milliseconds, see
+///   [SpeechAudioFacts].
 /// - `cancel({id})`.
 /// - `load()` -> `{lowPower, hot}`.
 /// - `facts({language})` -> `[{system, ...}]`, see [facts].
@@ -63,10 +66,10 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     try {
       final answer = await _channel.invokeMethod<Object?>(method, arguments);
       if (answer is Map && answer['cause'] != null) {
-        final system = _technical(answer['system']) ?? 'unknown system';
+        final system = technicalCause(answer['system']) ?? 'unknown system';
         _onProblem?.call(
           'Language data for listening: $system: '
-          '${_technical(answer['cause'])}',
+          '${technicalCause(answer['cause'])}',
         );
       }
       final name = answer is Map ? answer['support'] : answer;
@@ -111,6 +114,7 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
         'startMs': request.start.inMilliseconds,
         'endMs': request.end.inMilliseconds,
         'language': request.language,
+        'avoiding': ?request.avoiding,
       });
       return _resultOf(answer);
     } on MissingPluginException {
@@ -169,8 +173,8 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
                   ..sort((a, b) => _order(a.key).compareTo(_order(b.key))))
               if (_facts.contains(key))
                 key == 'system'
-                    ? _technical(value)
-                    : '$key=${_technical(value)}',
+                    ? technicalCause(value)
+                    : '$key=${technicalCause(value)}',
           ].join(' '),
       ].join('; ');
     } on Object {
@@ -203,27 +207,33 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     if (answer is Map) {
       if (answer['cancelled'] == true) return const SpeechWindowCancelled();
       final reason = SpeechWindowFailure.values.asNameMap()[answer['failure']];
-      final system = _technical(answer['system']);
+      final system = technicalCause(answer['system']);
+      final audio = _audioOf(answer['audio'], answer['times']);
       if (reason != null) {
         return SpeechWindowFailed(
           reason,
-          cause: _technical(answer['cause']),
+          cause: technicalCause(answer['cause']),
           system: system,
+          audio: audio,
         );
       }
       final words = answer['words'];
       if (words is List) {
-        return SpeechWindowWords([
-          for (final word in words)
-            if (word is Map)
-              if (word['text'] case final String text)
-                RecognisedWord(
-                  text,
-                  startMs: _number(word['startMs'])?.round(),
-                  endMs: _number(word['endMs'])?.round(),
-                  confidence: _number(word['confidence'])?.toDouble(),
-                ),
-        ], system: system);
+        return SpeechWindowWords(
+          [
+            for (final word in words)
+              if (word is Map)
+                if (word['text'] case final String text)
+                  RecognisedWord(
+                    text,
+                    startMs: _number(word['startMs'])?.round(),
+                    endMs: _number(word['endMs'])?.round(),
+                    confidence: _number(word['confidence'])?.toDouble(),
+                  ),
+          ],
+          system: system,
+          audio: audio,
+        );
       }
     }
     return const SpeechWindowFailed(
@@ -232,22 +242,29 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     );
   }
 
-  /// What may go into a log: a fixed word or a class name, or names of errors
-  /// with their numbers (`SFSpeechErrorDomain 1 < com.apple.x -7`), after the
-  /// step they belong to (`reserve a 1; download b 2`). Anything else could be
-  /// a sentence, and only says that there was something.
-  static String? _technical(Object? value) {
-    if (value == null) return null;
-    return value is String && _technicalForm.hasMatch(value)
-        ? value
-        : 'unclear';
-  }
+  static SpeechAudioFacts? _audioOf(Object? audio, Object? steps) {
+    if (audio is! Map && steps is! Map) return null;
+    final facts = audio is Map ? audio : const <Object?, Object?>{};
+    final times = steps is Map ? steps : const <Object?, Object?>{};
+    Duration? time(Object? value) {
+      final ms = _number(value);
+      return ms == null ? null : Duration(milliseconds: ms.round());
+    }
 
-  static const _cause =
-      r'[\w.-]{1,80}( -?\d{1,20}( < [\w.-]{1,80} -?\d{1,20}){0,2})?';
-  static final _technicalForm = RegExp(
-    '^((reserve|download) )?$_cause(; (reserve|download) $_cause)?\$',
-  );
+    return SpeechAudioFacts(
+      kind: SpeechAudioFacts.formatName(facts['kind']),
+      codec: SpeechAudioFacts.formatName(facts['codec']),
+      sampleRate: _number(facts['rate'])?.round(),
+      channels: _number(facts['channels'])?.round(),
+      read: time(facts['ms']),
+      megabytes: _number(facts['megabytes'])?.round(),
+      minutes: _number(facts['minutes'])?.round(),
+      opened: time(facts['openMs']),
+      waited: time(times['wait']),
+      cut: time(times['cut']),
+      recognised: time(times['recognise']),
+    );
+  }
 
   static num? _number(Object? value) =>
       value is num && value.isFinite ? value : null;

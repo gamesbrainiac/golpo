@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
@@ -87,11 +88,35 @@ void main() {
     )(window(), book.estimateFor(longest()), never);
     expect(
       result,
-      isA<ListeningNothing>().having(
-        (r) => r.reason,
-        'reason',
-        ListeningNothingReason.textUnreadable,
-      ),
+      isA<ListeningNothing>()
+          .having(
+            (r) => r.reason,
+            'reason',
+            ListeningNothingReason.textUnreadable,
+          )
+          .having((r) => r.cause, 'cause', 'chapter-missing'),
     );
+  });
+
+  test('a text that is not the one that was counted says so', () async {
+    final result = await isolateListeningSearch(
+      store: store,
+      manifest: manifest,
+      index: WordIndex(
+        converterVersion: 1,
+        chapters: [
+          for (final c in book.index.chapters)
+            ChapterWordIndex(
+              id: c.id,
+              totalWords: c.totalWords + 1,
+              matter: c.matter,
+              blockStarts: Int32List.fromList([
+                for (final s in c.blockStarts) s == 0 ? 0 : s + 1,
+              ]),
+            ),
+        ],
+      ),
+    )(window(), null, never);
+    expect((result as ListeningNothing).cause, 'chapter-changed');
   });
 }

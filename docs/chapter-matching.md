@@ -588,7 +588,7 @@ through it. This is optional and off by default. The decision is in
   1.5 seconds at 7 minutes, 11 seconds at an hour on the test Mac). So such a file is used only up to
   7 minutes. A longer one is not used at all, and neither is one without a usable header (there the
   error was 188 seconds in a file of 1000). M4B and M4A files,
-  WAV files and MP3 files with a constant bit rate are used at any length.
+  WAV files and MP3 files with a constant bit rate are used at any length. Ogg files (Opus, Vorbis) are not used.
 - **Not sure means nothing changes.** Golpo moves nothing on a weak guess. Words that stand in two places
   of the text, music, silence and an announcement that is not in the text all end as "not sure".
 - **Found places are in no backup.** They can be found again, like the automatic chapter matches, which
@@ -626,7 +626,8 @@ through it. This is optional and off by default. The decision is in
 2. **Recognition.** The system turns the window into words on the phone. iOS 26 and later use
    `SpeechTranscriber`, or `DictationTranscriber` on phones where the first is not available. iOS 16.1 to 18 use
    `SFSpeechRecognizer`, and only when the system says it can recognise on the device, always with the
-   request set to stay there. There is no model in the app and no server. The microphone is never used.
+   request set to stay there. A recognition that fails is tried once more, with another of these if one is
+   ready. There is no model in the app and no server. The microphone is never used.
    The Swift code is in `app/ios/Runner/Listening/`.
 3. **Search.** `packages/golpo_core/lib/src/companion/listening/` looks for the words in the text:
    numbers as digits and as words count alike. It looks around the estimate first, then in the matched chapter, its neighbours and
@@ -636,8 +637,9 @@ through it. This is optional and off by default. The decision is in
 4. **A place.** A sure answer inside the matched chapter becomes an automatic correction point. It ties
    the time of the last agreeing word to that word (the last words of a window are often cut off, so
    the end of the window is not used). The points are in their own table, `text_heard_points`, apart from the listener's.
-   The estimate (`ChapterEstimateSource`) uses both kinds. Nothing about the recognised words is kept: they
-   are not stored, logged, shown or exported.
+   The estimate (`ChapterEstimateSource`) uses both kinds. The recognised words are not kept: they
+   are not stored, logged, shown or exported. Settings, "Last attempts", shows how many there were, with the
+   result, the cause and the format of the audio, until the app closes or the switch is turned off.
 
 ### When it listens
 

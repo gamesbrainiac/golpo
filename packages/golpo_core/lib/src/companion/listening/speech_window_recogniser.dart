@@ -35,6 +35,7 @@ final class SpeechWindowRequest {
     required this.start,
     required this.end,
     required this.language,
+    this.avoiding,
   });
 
   /// The window of [length] that ends at [position] in the file, cut off at
@@ -76,6 +77,20 @@ final class SpeechWindowRequest {
   /// BCP 47 language of the text, such as `en` or `en-GB`.
   final String language;
 
+  /// The system's recogniser that has just failed on this window
+  /// ([SpeechWindowFailed.system]): another one that is ready is used, and the
+  /// same again only when there is none. Null on the first try.
+  final String? avoiding;
+
+  /// The same window for a second try, without the recogniser [system].
+  SpeechWindowRequest again({String? avoiding}) => SpeechWindowRequest(
+    location: location,
+    start: start,
+    end: end,
+    language: language,
+    avoiding: avoiding,
+  );
+
   /// How long the window is.
   Duration get duration => end - start;
 
@@ -108,6 +123,82 @@ final class RecognisedWord {
   String toString() => 'RecognisedWord($startMs to $endMs)';
 }
 
+/// What kind of audio a window was cut from: names and numbers of formats, to
+/// explain a failure. Nothing in it tells which file it is.
+final class SpeechAudioFacts {
+  /// Names are kept only when they look like one ([formatName]).
+  SpeechAudioFacts({
+    String? kind,
+    String? codec,
+    this.sampleRate,
+    this.channels,
+    this.read,
+    this.megabytes,
+    this.minutes,
+    this.opened,
+    this.waited,
+    this.cut,
+    this.recognised,
+  }) : kind = formatName(kind),
+       codec = formatName(codec);
+
+  /// The kind of file by its first bytes, such as `mp4` or `mp3`.
+  final String? kind;
+
+  /// The system's name of the coding, such as `aac` or `aach` (HE-AAC).
+  final String? codec;
+
+  /// Samples in a second.
+  final int? sampleRate;
+
+  /// How many channels.
+  final int? channels;
+
+  /// How much audio was read.
+  final Duration? read;
+
+  /// Size and length of the whole file, rounded to two digits: they tell a
+  /// large file from a small one, and not which book it is.
+  final int? megabytes;
+
+  /// See [megabytes].
+  final int? minutes;
+
+  /// How long the system took to open the file.
+  final Duration? opened;
+
+  /// How long this request waited for an earlier one that was cancelled; null
+  /// when none was in its way.
+  final Duration? waited;
+
+  /// How long the window took, with [opened].
+  final Duration? cut;
+
+  /// How long the recognition took after that.
+  final Duration? recognised;
+
+  static final _name = RegExp(r'^[A-Za-z0-9.-]{1,8}$');
+
+  /// [value] when it can be the name of a format, else null.
+  static String? formatName(Object? value) =>
+      value is String && _name.hasMatch(value) ? value : null;
+}
+
+const _step = '(reserve|download|support|estimate|recognise|search|store) ';
+const _cause = r'[\w.-]{1,80}( -?\d{1,20}( < [\w.-]{1,80} -?\d{1,20}){0,2})?';
+final _technicalForm = RegExp('^($_step)?$_cause(; ($_step)?$_cause){0,2}\$');
+
+/// [value] when it may go into a log or the list of last attempts: a fixed word
+/// or a class name, or names of errors with their numbers (`SFSpeechErrorDomain
+/// 1 < com.apple.x -7`), after the step they belong to (`reserve a 1; download
+/// b 2`). Anything else could be a sentence, and only says that there was
+/// something (`unclear`). Null stays null.
+String? technicalCause(Object? value) => value == null
+    ? null
+    : value is String && _technicalForm.hasMatch(value)
+    ? value
+    : 'unclear';
+
 /// How a recognition ended.
 sealed class SpeechWindowResult {
   const SpeechWindowResult();
@@ -116,13 +207,16 @@ sealed class SpeechWindowResult {
 /// The window was recognised.
 final class SpeechWindowWords extends SpeechWindowResult {
   /// The result with [words], in the order they were spoken.
-  const SpeechWindowWords(this.words, {this.system});
+  const SpeechWindowWords(this.words, {this.system, this.audio});
 
   /// Empty for silence and music.
   final List<RecognisedWord> words;
 
   /// The name of the system's recogniser that was used, when known.
   final String? system;
+
+  /// The audio it was cut from, when known.
+  final SpeechAudioFacts? audio;
 
   @override
   String toString() => 'SpeechWindowWords(${words.length})';
@@ -160,7 +254,7 @@ enum SpeechWindowFailure {
 /// Nothing was recognised.
 final class SpeechWindowFailed extends SpeechWindowResult {
   /// No result because of [reason].
-  const SpeechWindowFailed(this.reason, {this.cause, this.system});
+  const SpeechWindowFailed(this.reason, {this.cause, this.system, this.audio});
 
   /// Why.
   final SpeechWindowFailure reason;
@@ -172,6 +266,9 @@ final class SpeechWindowFailed extends SpeechWindowResult {
 
   /// The name of the system's recogniser that was used, when known.
   final String? system;
+
+  /// The audio, as far as the file was read.
+  final SpeechAudioFacts? audio;
 
   @override
   String toString() =>

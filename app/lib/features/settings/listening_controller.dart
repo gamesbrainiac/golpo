@@ -147,6 +147,28 @@ final listeningEnabledProvider = Provider<bool>(
   (ref) => ref.watch(listeningSwitchProvider).value?.on ?? false,
 );
 
+/// The last attempts to listen, in memory for as long as the app runs or the
+/// switch is on: nothing of them is stored.
+final listeningAttemptLogProvider = Provider<ListeningAttemptLog>(
+  (ref) => ListeningAttemptLog(),
+);
+
+/// The attempts of [listeningAttemptLogProvider] as they are now, newest first.
+final listeningAttemptsProvider =
+    NotifierProvider.autoDispose<_Attempts, List<ListeningAttempt>>(
+      _Attempts.new,
+    );
+
+class _Attempts extends Notifier<List<ListeningAttempt>> {
+  @override
+  List<ListeningAttempt> build() {
+    final log = ref.watch(listeningAttemptLogProvider);
+    final changes = log.changes.listen((attempts) => state = attempts);
+    ref.onDispose(changes.cancel);
+    return log.attempts;
+  }
+}
+
 /// Reads and changes [listeningSwitchProvider].
 class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   @override
@@ -227,12 +249,13 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   }
 
   /// The listener turns the switch off: a running recognition is cancelled,
-  /// places already found stay.
+  /// places already found stay, the last attempts go.
   Future<void> turnOff() async {
     final current = await future;
     if (current.step != ListeningStep.idle || !current.on) return;
     await (await ref.read(listeningSettingProvider.future)).setOn(on: false);
     _set(current.copyWith(on: false, attemptFailed: false));
+    ref.read(listeningAttemptLogProvider).clear();
     await _recogniser.cancel();
   }
 

@@ -16,12 +16,18 @@
 ///   while the recognition ran ([HeardPointStore.add] looks inside its
 ///   transaction). Of two recognitions the newer wins: no automatic one runs
 ///   near an old point, so the listener has just asked for the newer one.
+/// * **Twice at most.** A recognition that failed for a passing reason is tried
+///   once more, within the same time limit, never after a cancel, and an
+///   automatic one not when the device is hot or in low power mode.
 /// * **Privacy.** The recognised words live in one local variable until the
 ///   search has answered. Neither [ListeningState] nor a reported problem
-///   holds one; of a failure the problem has only names and codes.
+///   holds one; of a failure the problem has only names and codes. The same is
+///   true of the [ListeningAttempt]s, which also count the words.
 library;
 
 import 'dart:async';
+
+import 'package:sqlite3/common.dart' show SqliteException;
 
 import '../../../library/db/library_database.dart';
 import '../../../playback/clock.dart';
@@ -35,6 +41,7 @@ import '../position/correction_points.dart';
 import '../position/heard_points.dart';
 import '../position/word_index.dart';
 import 'heard_window.dart';
+import 'listening_attempts.dart';
 import 'listening_policy.dart';
 import 'listening_result.dart';
 import 'listening_setting.dart';
@@ -87,6 +94,7 @@ final class ListeningService {
     required this._sleepTimer,
     this._clock = const SystemClock(),
     this._onProblem,
+    this._attempts,
     Set<String>? unsuitableFiles,
   }) : _heard = HeardPointStore(_database),
        _own = CorrectionPointStore(_database),
@@ -102,6 +110,7 @@ final class ListeningService {
   final SleepTimerState Function() _sleepTimer;
   final Clock _clock;
   final void Function(String problem)? _onProblem;
+  final ListeningAttemptLog? _attempts;
   final HeardPointStore _heard;
   final CorrectionPointStore _own;
   final ChapterEstimateSource _estimates;
@@ -449,12 +458,19 @@ final class ListeningService {
     final window = _window();
     final skip = ListeningPolicy.skip(trigger, _facts(trigger, window));
     if (skip != null) {
-      if (trigger == ListeningTrigger.request) _answerSkip(skip);
+      if (trigger == ListeningTrigger.request) {
+        final answer = _statusOf(skip);
+        _answer(answer);
+        _keepAttempt(null, answer, window?.duration ?? Duration.zero);
+      }
       return Future.value();
     }
-    final run = _run = _Run(trigger, window!, _text!);
+    final run = _run = _Run(trigger, window!, _text!, _clock.now());
     run.limit = _clock.schedule(ListeningPolicy.timeLimit, () {
-      _cancel(answer: const ListeningNotAvailable(ListeningProblem.tooSlow));
+      const answer = ListeningNotAvailable(ListeningProblem.tooSlow);
+      run.faults.add(ListeningFault('${run.step} too-slow'));
+      _keepAttempt(run, answer, run.window.duration);
+      _cancel(answer: answer);
     });
     if (run.requested) _answer(const ListeningNow());
     unawaited(_guarded(run));
@@ -468,10 +484,17 @@ final class ListeningService {
     } on Object catch (e) {
       // The type only: an error may quote what it was working on.
       _onProblem?.call('Listening failed (${e.runtimeType})');
-      answer = const ListeningNotAvailable(ListeningProblem.failed);
+      final code = e is SqliteException ? ' ${e.extendedResultCode}' : '';
+      run.faults.add(ListeningFault('${run.step} ${e.runtimeType}$code'));
+      answer = ListeningNotAvailable(switch (run.step) {
+        _Step.recognise => ListeningProblem.recognitionFailed,
+        _Step.search => ListeningProblem.textUnsearchable,
+        _ => ListeningProblem.failed,
+      });
     }
     if (!run.over) {
       _end(run);
+      _keepAttempt(run, answer, run.window.duration);
       if (answer is! ListeningPlaceFound) _rememberAttempt(run);
       if (answer != null && (run.requested || answer is ListeningPlaceFound)) {
         _answer(answer);
@@ -493,6 +516,7 @@ final class ListeningService {
     var skip = _skipOf(run, _facts(run.trigger, window, support: support));
     if (skip != null) return _statusOf(skip);
 
+    run.step = _Step.estimate;
     final whole = window.origin == AudioChapterOrigin.wholeBook;
     final wholeBookOff = whole && !await _wholeBook.isOn(bookId);
     if (run.over) return over;
@@ -524,8 +548,9 @@ final class ListeningService {
     if (skip != null) return _statusOf(skip);
 
     final location = _locationOf(window)!;
-    run.recognising = true;
-    final heard = await _recogniser.recognise(
+    run.step = _Step.recognise;
+    final heard = await _recognise(
+      run,
       SpeechWindowRequest(
         location: location,
         start: window.fileStart,
@@ -533,16 +558,12 @@ final class ListeningService {
         language: text.language,
       ),
     );
-    run.recognising = false;
     if (run.over) return over;
     final List<RecognisedWord> words;
     switch (heard) {
       case SpeechWindowCancelled():
-        return const ListeningNotAvailable(ListeningProblem.failed);
-      case SpeechWindowFailed(:final reason, :final cause):
-        // Names and codes only, so that a failure on a real device can be
-        // explained; see [SpeechWindowFailed.cause].
-        if (cause != null) _onProblem?.call('Listening: $heard');
+        return const ListeningNotAvailable(ListeningProblem.recognitionFailed);
+      case SpeechWindowFailed(:final reason):
         if (_holdsForFile(reason)) {
           _unsuitableFiles.add(location);
           return const ListeningNotAvailable(ListeningProblem.fileUnsuitable);
@@ -551,8 +572,11 @@ final class ListeningService {
       case SpeechWindowWords(words: final recognised):
         words = recognised;
     }
-    if (words.isEmpty) return const ListeningNotSure();
+    run.words = words.length;
+    run.confidence = _meanConfidence(words);
+    if (words.isEmpty) return const ListeningNotSure(ListeningDoubt.noWords);
 
+    run.step = _Step.search;
     final spoken = HeardWindow(
       words: words,
       startMs: window.startMs,
@@ -560,21 +584,150 @@ final class ListeningService {
     );
     final result = await text.search(spoken, estimate, run.cancelled.future);
     if (run.over) return over;
-    if (result is! ListeningFound) return const ListeningNotSure();
+    if (result is! ListeningFound) return _notFound(run, result);
     final word = result.correctionWordFor(estimate);
     if (word == null || result.outsideMatchedChapter) {
-      if (!_mayBeOffered(window, result)) return const ListeningNotSure();
+      const unclear = ListeningNotSure(ListeningDoubt.otherChapter);
+      if (!_mayBeOffered(window, result)) return unclear;
       // The search stops at the nearest place. Before another chapter is
       // offered, the whole text is read for a second one.
       final again = await text.search(spoken, null, run.cancelled.future);
       if (run.over) return over;
-      if (again is! ListeningFound || again.chapter != result.chapter) {
-        return const ListeningNotSure();
-      }
+      if (again is! ListeningFound) return _notFound(run, again);
+      if (again.chapter != result.chapter) return unclear;
       _suggest(window, result);
       return null;
     }
+    run.step = _Step.store;
     return _store(run, estimate, result.audioMs, word);
+  }
+
+  /// Asks the device, and once more when it failed for a reason that can pass.
+  Future<SpeechWindowResult> _recognise(
+    _Run run,
+    SpeechWindowRequest request,
+  ) async {
+    final first = await _ask(run, request);
+    if (run.over || !await _mayPass(first, request.language)) return first;
+    if (run.over) return first;
+    if (!run.requested) {
+      final load = await _recogniser.load();
+      if (run.over || load.lowPower || load.hot) return first;
+    }
+    return _ask(
+      run,
+      request.again(
+        avoiding: first is SpeechWindowFailed ? first.system : null,
+      ),
+    );
+  }
+
+  Future<SpeechWindowResult> _ask(_Run run, SpeechWindowRequest request) async {
+    run.recognising = true;
+    final heard = await _recogniser.recognise(request);
+    run.recognising = false;
+    if (run.over) return heard;
+    switch (heard) {
+      case SpeechWindowWords(:final system, :final audio):
+        run
+          ..system = system
+          ..audio = audio;
+      case SpeechWindowCancelled():
+        // Nobody here cancelled it, or the run would be over.
+        run.faults.add(ListeningFault('ended-by-the-system'));
+      case SpeechWindowFailed(:final reason, :final cause, :final system):
+        run
+          ..system = system ?? run.system
+          ..audio = heard.audio ?? run.audio
+          ..faults.add(ListeningFault(cause ?? reason.name, system: system));
+        // Names and codes only, so that a failure on a real device can be
+        // explained; see [SpeechWindowFailed.cause].
+        if (cause != null) _onProblem?.call('Listening: $heard');
+    }
+    return heard;
+  }
+
+  /// Whether the same request can go better a moment later. Not for a file
+  /// that cannot be read, is not here or has no sure clock.
+  Future<bool> _mayPass(SpeechWindowResult result, String language) async =>
+      switch (result) {
+        SpeechWindowWords() => false,
+        SpeechWindowCancelled() => true,
+        SpeechWindowFailed(:final reason) => switch (reason) {
+          SpeechWindowFailure.failed => true,
+          SpeechWindowFailure.notReady =>
+            await _recogniser.support(language) == SpeechSupport.ready,
+          SpeechWindowFailure.audioNotOnDevice ||
+          SpeechWindowFailure.audioUnreadable ||
+          SpeechWindowFailure.clockUncertain => false,
+        },
+      };
+
+  static double? _meanConfidence(List<RecognisedWord> words) {
+    final known = [
+      for (final word in words)
+        if (word.confidence case final c? when c > 0 && c <= 1) c,
+    ];
+    if (known.isEmpty) return null;
+    return known.reduce((a, b) => a + b) / known.length;
+  }
+
+  ListeningStatus _notFound(_Run run, ListeningResult result) {
+    switch (result) {
+      case ListeningNothing(reason: ListeningNothingReason.notInText):
+        return const ListeningNotSure(ListeningDoubt.notInText);
+      case ListeningNothing(:final cause):
+        run.faults.add(ListeningFault('search ${cause ?? 'text-unreadable'}'));
+        return const ListeningNotAvailable(ListeningProblem.textUnsearchable);
+      case ListeningUnsure(:final reason, :final agreeing):
+        run.agreeing = agreeing;
+        return ListeningNotSure(switch (reason) {
+          ListeningUnsureReason.tooFewWords => ListeningDoubt.tooFewWords,
+          ListeningUnsureReason.severalPlaces => ListeningDoubt.severalPlaces,
+          ListeningUnsureReason.tooLittleAgreement =>
+            ListeningDoubt.tooLittleAgreement,
+        });
+      case ListeningFound():
+        return const ListeningNotSure(ListeningDoubt.otherChapter);
+    }
+  }
+
+  /// Keeps how an attempt ended ([answer] is null when another chapter was
+  /// offered). An automatic one that recognised nothing is not worth a line;
+  /// neither is one that was cancelled, which does not come here.
+  void _keepAttempt(_Run? run, ListeningStatus? answer, Duration window) {
+    final log = _attempts;
+    if (log == null || answer is ListeningIdle) return;
+    if (run != null &&
+        !run.requested &&
+        run.step.index < _Step.recognise.index &&
+        run.faults.isEmpty) {
+      return;
+    }
+    final now = _clock.now();
+    final at = run?.startedAt ?? now;
+    log.add(
+      ListeningAttempt(
+        at: at,
+        trigger: run?.trigger ?? ListeningTrigger.request,
+        result: switch (answer) {
+          null => ListeningAttemptResult.otherChapter,
+          ListeningPlaceFound() => ListeningAttemptResult.found,
+          ListeningNotSure() => ListeningAttemptResult.notSure,
+          _ => ListeningAttemptResult.notAvailable,
+        },
+        problem: answer is ListeningNotAvailable ? answer.problem : null,
+        doubt: answer is ListeningNotSure ? answer.doubt : null,
+        window: window,
+        took: now.difference(at),
+        faults: List.unmodifiable(run?.faults ?? const <ListeningFault>[]),
+        system: run?.system,
+        audio: run?.audio,
+        words: run?.words,
+        confidence: run?.confidence,
+        agreeing: run?.agreeing,
+      ),
+    );
   }
 
   Future<ListeningStatus> _store(
@@ -664,12 +817,12 @@ final class ListeningService {
   ) async => switch (reason) {
     SpeechWindowFailure.audioNotOnDevice => ListeningProblem.audioNotOnDevice,
     SpeechWindowFailure.clockUncertain => ListeningProblem.fileUnsuitable,
-    SpeechWindowFailure.audioUnreadable ||
-    SpeechWindowFailure.failed => ListeningProblem.failed,
+    SpeechWindowFailure.audioUnreadable => ListeningProblem.audioUnreadable,
+    SpeechWindowFailure.failed => ListeningProblem.recognitionFailed,
     SpeechWindowFailure.notReady => switch (await _recogniser.support(
       language,
     )) {
-      SpeechSupport.ready => ListeningProblem.failed,
+      SpeechSupport.ready => ListeningProblem.recognitionFailed,
       SpeechSupport.needsDownload => ListeningProblem.needsDownload,
       SpeechSupport.needsPermission => ListeningProblem.needsPermission,
       SpeechSupport.permissionRefused => ListeningProblem.permissionRefused,
@@ -715,7 +868,9 @@ final class ListeningService {
   // ------------------------------------------------------------------ answers
 
   ListeningStatus _statusOf(ListeningSkip skip) => switch (skip) {
-    ListeningSkip.tooLittleAudio => const ListeningNotSure(),
+    ListeningSkip.tooLittleAudio => const ListeningNotSure(
+      ListeningDoubt.tooLittleAudio,
+    ),
     ListeningSkip.audioNotOnDevice => const ListeningNotAvailable(
       ListeningProblem.audioNotOnDevice,
     ),
@@ -755,8 +910,6 @@ final class ListeningService {
     ListeningSkip.lowPower ||
     ListeningSkip.hot => const ListeningIdle(),
   };
-
-  void _answerSkip(ListeningSkip skip) => _answer(_statusOf(skip));
 
   void _answer(ListeningStatus status) {
     if (status is! ListeningPlaceFound) _undo = null;
@@ -830,9 +983,21 @@ final class ListeningService {
   }
 }
 
+/// What a run is doing; the names stand before a technical cause.
+enum _Step {
+  support,
+  estimate,
+  recognise,
+  search,
+  store;
+
+  @override
+  String toString() => name;
+}
+
 /// One recognition from its trigger to its end.
 final class _Run {
-  _Run(this.trigger, this.window, this.text)
+  _Run(this.trigger, this.window, this.text, this.startedAt)
     : textChapter = window.origin == AudioChapterOrigin.wholeBook
           ? null
           : text.matches.textFor(window.audioChapter);
@@ -840,6 +1005,16 @@ final class _Run {
   final ListeningTrigger trigger;
   final ListeningWindow window;
   final ListeningText text;
+  final DateTime startedAt;
+
+  // For the list of last attempts: never a word that was heard.
+  _Step step = _Step.support;
+  final List<ListeningFault> faults = [];
+  String? system;
+  SpeechAudioFacts? audio;
+  int? words;
+  double? confidence;
+  int? agreeing;
 
   /// The text chapter the audio chapter was matched to at the start.
   final int? textChapter;

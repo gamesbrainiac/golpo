@@ -40,8 +40,44 @@ enum ListeningProblem {
   /// No result within the time limit.
   tooSlow,
 
-  /// The system's recognition failed.
+  /// This audio file, or this place in it, cannot be read. Another moment or
+  /// another file of the book may do.
+  audioUnreadable,
+
+  /// The system's recognition failed, also when it was tried once more.
+  recognitionFailed,
+
+  /// The linked text could not be read or searched.
+  textUnsearchable,
+
+  /// Anything else went wrong.
   failed,
+}
+
+/// Why no sure place was found.
+enum ListeningDoubt {
+  /// Too few seconds since the start of the chapter or of the file.
+  tooLittleAudio,
+
+  /// Nothing was recognised: silence, music, or a voice the system does not
+  /// understand.
+  noWords,
+
+  /// Too few words, or only words that say nothing about the place.
+  tooFewWords,
+
+  /// The words are at several places.
+  severalPlaces,
+
+  /// A place looks similar, but too many words differ.
+  tooLittleAgreement,
+
+  /// Nothing in the text resembles the words: another edition, an
+  /// announcement, or another language.
+  notInText,
+
+  /// The words are in another chapter, not clearly enough to suggest it.
+  otherChapter,
 }
 
 /// What became of the last recognition.
@@ -75,8 +111,11 @@ final class ListeningPlaceFound extends ListeningStatus {
 
 /// "Find my place" found no sure place.
 final class ListeningNotSure extends ListeningStatus {
-  /// The one value.
-  const ListeningNotSure();
+  /// Because of [doubt], when known.
+  const ListeningNotSure([this.doubt]);
+
+  /// Why; for the list of last attempts.
+  final ListeningDoubt? doubt;
 }
 
 /// "Find my place" could not run or not be used.

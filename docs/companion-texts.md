@@ -342,11 +342,13 @@ What a contributor and a listener should know:
 - **Only on the device.** The audio comes from the audiobook's file, never from the microphone, and goes to
   nothing but the system's recognition on the phone. No model is shipped; nothing is stored or logged
   of the audio or the words. When the system's recognition fails, the app log gets the name and number
-  of the error, never its text. See [platform-config.md](platform-config.md) for the store declarations.
+  of the error, never its text. "Last attempts" in Settings shows the same names and numbers for the newest 20
+  attempts, with the format of the audio and without any word, title or path; it is in memory only. See [platform-config.md](platform-config.md) for the store declarations.
 - **iPhone only for now.** Android has no switch and no code for this.
 - **Only audio that is on the device.** A part of the book that is not downloaded is not listened to.
 - **Some MP3 files do not qualify.** MP3 files with a variable bit rate are used only up to 7 minutes,
   because the player's clock is not exact in them. M4B, M4A, WAV and constant-rate MP3 files qualify at any length.
+  Ogg files (Opus, Vorbis) do not qualify.
 - **Not sure means nothing changes.**
 - **Found places are in no backup,** and unlinking the text removes them, also with "Keep file". The
   listener's own points ("I'm hearing this") always win over them.
@@ -356,7 +358,8 @@ What a contributor and a listener should know:
 How it works, what it needs and when it does nothing, with the reasons, is in
 [chapter-matching.md](chapter-matching.md) ("Finding the place by listening"). The code is in
 `packages/golpo_core/lib/src/companion/listening/` (search, policy, service, the port to the device),
-`app/ios/Runner/Listening/` (the iPhone side) and `app/lib/features/settings/listening_*.dart` (the switch).
+`app/ios/Runner/Listening/` (the iPhone side) and `app/lib/features/settings/listening_*.dart` (the switch
+and the last attempts).
 
 ### Links in book text
 
