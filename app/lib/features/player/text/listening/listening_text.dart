@@ -1,0 +1,74 @@
+import 'package:golpo/features/companion_text/card_state.dart'
+    show CompanionCardText;
+import 'package:golpo_core/golpo_core.dart';
+
+// The words of "Find my place" in the Text tab (locate-by-listening tasks 6.2
+// and 6.3, spec "What the Text tab shows" and "Another chapter is only
+// suggested").
+
+/// The button.
+const String findMyPlaceLabel = 'Find my place';
+
+/// While a recognition the listener asked for runs.
+const String listeningLabel = 'Listening...';
+
+/// The place was found; said and shown once.
+const String placeFoundLabel = 'Place found';
+
+/// Takes the found place back.
+const String placeUndoLabel = 'Undo';
+
+/// The spoken name of [placeUndoLabel].
+const String placeUndoSpoken = 'Undo, the place that was found';
+
+/// Said after [placeUndoLabel].
+const String placeUndone = 'The place is as it was before';
+
+/// No sure place.
+const String placeNotSureLabel =
+    'The place was not found. Trying again a little later can help.';
+
+/// Accepts the suggested chapter.
+const String matchThisChapterLabel = 'Match this chapter';
+
+/// Leaves the match as it is.
+const String notNowLabel = 'Not now';
+
+/// Said after [notNowLabel].
+const String notNowSaid = 'The chapter match stays as it is';
+
+/// "This sounds like chapter 7, The Arrival." [label] is the chapter as the
+/// reader names it ("Chapter 7, The Arrival").
+String soundsLike(String label) {
+  final said = label.startsWith('Chapter ')
+      ? 'chapter ${label.substring('Chapter '.length)}'
+      : label;
+  return 'This sounds like $said.';
+}
+
+/// Why "Find my place" could not answer, and what helps.
+String listeningProblemText(ListeningProblem problem) => switch (problem) {
+  ListeningProblem.notReady => 'This is not ready yet. Try again in a moment.',
+  ListeningProblem.wholeBookOff =>
+    'This audiobook has no chapters. First turn on '
+        '"${CompanionCardText.wholeBookSwitch}" on the audiobook page.',
+  ListeningProblem.audioNotOnDevice =>
+    'This part of the audiobook is not on this device.',
+  ListeningProblem.fileUnsuitable =>
+    'This does not work with this audio file.',
+  ListeningProblem.deviceUnsupported =>
+    'This device or system version cannot recognise speech by itself.',
+  ListeningProblem.languageUnsupported =>
+    'This device does not recognise the language of this text.',
+  ListeningProblem.needsDownload =>
+    'The language data for this text is not on this device. Turn "Find the '
+        'place by listening" off and on again in Settings to load it.',
+  ListeningProblem.needsPermission ||
+  ListeningProblem.permissionRefused =>
+    'Golpo may not use speech recognition. You can allow it in the system '
+        'settings.',
+  ListeningProblem.ownPointStays =>
+    'You marked another place near here yourself, and that stays.',
+  ListeningProblem.tooSlow => 'That took too long. Nothing has changed.',
+  ListeningProblem.failed => 'That did not work. Nothing has changed.',
+};
