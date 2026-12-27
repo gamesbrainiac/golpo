@@ -9,7 +9,8 @@
 /// are signed with the TEST ONLY placeholder first-party key and so marked
 /// `placeholder`: this adapter never lists a placeholder in a product build
 /// (release builds set `dart.vm.product`), the same guard `FirstPartyKeys`
-/// applies to the placeholder key (docs/first-party-key.md).
+/// applies to the placeholder key (docs/first-party-key.md). Nor does it list
+/// a plugin that no finished version has (`neverReleasedPluginIds`).
 library;
 
 import 'package:flutter/foundation.dart' show kReleaseMode;
@@ -33,8 +34,8 @@ final class AssetBundledPluginCatalog implements BundledPluginCatalog {
     );
   }
 
-  /// Every id of the index: a product build that leaves a placeholder out of
-  /// [packages] still reserves its id.
+  /// Every id of the index and of the fixed rule: a product build that leaves
+  /// a plugin out of [packages] still reserves its id.
   @override
   Future<Set<String>> reservedIds() async => (await _index()).ids;
 
@@ -46,15 +47,14 @@ final class AssetBundledPluginCatalog implements BundledPluginCatalog {
       bundledIndexAssetKey.lastIndexOf('/') + 1,
     );
     return [
-      for (final entry in index.entries)
-        if (!(entry.placeholder && _productBuild))
-          BundledPluginPackage(
-            id: entry.id,
-            version: entry.version,
-            name: entry.name,
-            description: entry.description,
-            open: () => _read('$base${entry.file}'),
-          ),
+      for (final entry in index.offeredEntries(productBuild: _productBuild))
+        BundledPluginPackage(
+          id: entry.id,
+          version: entry.version,
+          name: entry.name,
+          description: entry.description,
+          open: () => _read('$base${entry.file}'),
+        ),
     ];
   }
 

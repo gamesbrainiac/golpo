@@ -4,7 +4,7 @@
 
 ## What the plugin is
 
-This plugin is a DEMO. It is not shipped for real use. It shows how a texts plugin searches a catalogue, offers downloads and is bundled with the app. Its User-Agent contact is a placeholder (`src/contact.ts`), and the release gate keeps it out of release builds (see the placeholder-contact rule below).
+This plugin is an example. It shows how a texts plugin searches a catalogue, offers downloads and is bundled with the app. Development builds of Golpo have it; no finished version does (see the rule below).
 
 ## The frozen catalogue
 
@@ -45,14 +45,18 @@ Downloads use only `www.gutenberg.org`. The URL patterns come from `plugins/org.
 
 The download descriptor carries no file size, checksum or content key. `getTextDownload` in `src/download.ts` builds it from the frozen index only.
 
-## The placeholder-contact rule
+## Never in a finished version
 
-The contact is in `plugins/org.golpo.gutenberg/src/contact.ts`. It is a placeholder when it is empty, when its host ends in `.invalid`, or when its host is `example.*`. `tools/guardrails/gutenberg-contact.sh` checks this:
+The owner decided on 2026-12-27 that no finished version of Golpo, of either edition, has this plugin. The rule is the list `neverReleasedPluginIds` in `packages/golpo_plugin_host/lib/src/install/never_released.dart`. It does not depend on the contact, on `POLICY.md` or on a signing key:
 
-- A placeholder contact prints `placeholder` and passes. The bundler then marks the Gutenberg index entry `"placeholder": true`, so release builds omit it.
-- A real contact passes only when the `## Owner sign-off` section of `plugins/org.golpo.gutenberg/POLICY.md` has an equal `Contact:` line. Only the owner writes that line. Without it the guard refuses.
+- `tools/bundle-plugins.sh --release` leaves the plugin out, and refuses it when it is asked for.
+- `make sign-first-party` never signs it.
+- The check of the committed plugins refuses it once the app holds the owner's key.
+- A release build of the app ignores the package even if it were there.
 
-`POLICY.md` also says that nothing in it lets the plugin ship until the owner signs off.
+## The contact
+
+The contact in the User-Agent is in `plugins/org.golpo.gutenberg/src/contact.ts`. It is a placeholder. `tools/guardrails/gutenberg-contact.sh` refuses an email address and anything else that is not a plain `https` web address.
 
 ## Running the tests offline
 

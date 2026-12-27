@@ -320,6 +320,35 @@ void registerStoreEditionSteps(StepRegistry registry) {
       'Project Gutenberg is offered and not installed',
       (ctx, args) => _store(ctx).expectOffered(_gutenberg),
     )
+    ..define(
+      'a finished build whose bundle holds a signed Project Gutenberg package',
+      (ctx, args) async {
+        final catalog = FolderBundledCatalog.finishedApp();
+        final held = catalog.index.entries.singleWhere(
+          (e) => e.id == _gutenberg,
+        );
+        expect(held.placeholder, isFalse);
+        expect(File('${catalog.dir.path}/${held.file}').existsSync(), isTrue);
+        (await _device(ctx)).world.catalog = catalog;
+      },
+    )
+    ..define('Project Gutenberg is neither installed nor offered', (
+      ctx,
+      args,
+    ) async {
+      final store = _store(ctx);
+      final seeding = (store.world.handle! as PluginHostReady).seeding!;
+      expect(seeding.problems, isEmpty);
+      expect(seeding.of(_gutenberg), isNull);
+      expect(seeding.of(_librivox)!.status, BundledSeedStatus.offered);
+      expect(await store.world.installedRows(), isEmpty);
+      final asked = await store.world.ready.installOffered(
+        _gutenberg,
+        consent: store.accept,
+      );
+      expect(asked.status, BundledSeedStatus.notBundled);
+      expect(store.asked, isEmpty);
+    })
     ..define('the store edition was launched for the first time', (
       ctx,
       args,

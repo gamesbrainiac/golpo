@@ -6,6 +6,7 @@
 /// `app/assets/plugins/` (signed with the TEST ONLY placeholder key).
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -38,7 +39,7 @@ final class _Ctx implements MigrationContext {
 
 /// The catalog the app builds over its assets, over the asset folder.
 final class FolderBundledCatalog implements BundledPluginCatalog {
-  FolderBundledCatalog(this.dir, this.index);
+  FolderBundledCatalog(this.dir, this.index, {this.productBuild = false});
 
   /// The app's bundled plugins.
   factory FolderBundledCatalog.app() {
@@ -51,15 +52,44 @@ final class FolderBundledCatalog implements BundledPluginCatalog {
     );
   }
 
+  /// The app's bundled plugins as a finished build finds them if all of them,
+  /// the never released ones too, were in it and properly signed: no entry is
+  /// a placeholder.
+  factory FolderBundledCatalog.finishedApp() {
+    final dir = _appAssets();
+    final json = jsonDecode(
+      File('${dir.path}/index.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    final entries = (json['plugins']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    return FolderBundledCatalog(
+      dir,
+      BundledPluginIndex.parse(
+        utf8.encode(
+          jsonEncode({
+            ...json,
+            'plugins': [
+              for (final e in entries) {...e, 'placeholder': false},
+            ],
+          }),
+        ),
+      ),
+      productBuild: true,
+    );
+  }
+
   final Directory dir;
   final BundledPluginIndex index;
+
+  /// Whether to list only what a product build lists.
+  final bool productBuild;
 
   @override
   Future<Set<String>> reservedIds() async => index.ids;
 
   @override
   Future<List<BundledPluginPackage>> packages() async => [
-    for (final e in index.entries)
+    for (final e in index.offeredEntries(productBuild: productBuild))
       BundledPluginPackage(
         id: e.id,
         version: e.version,

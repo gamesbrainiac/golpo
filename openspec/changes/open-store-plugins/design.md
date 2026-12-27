@@ -12,7 +12,7 @@ Owner decision, verbatim: "The store version will be just like the open version 
 
 The following are ASSUMPTIONS. The lead told the owner about them with "unless you object"; the owner has not answered. They are not owner decisions.
 
-- **A1.** The three plugins stay inside the app package, so installing one needs no download.
+- **A1.** The offered plugins (LibriVox and Open Library, D14) stay inside the app package, so installing one needs no download.
 - **A2.** Someone who already uses the store edition keeps the installed plugins and their settings when the app updates.
 
 If A1 falls, D3, D4 and D9 change (a download and a hosting place are needed, and Apple's rules on downloaded code then cover our own plugins too). If A2 falls, only D5 changes.
@@ -112,7 +112,7 @@ Both apply to both editions, because the host has no edition.
 
 **Guard** (`tools/release/guard/markers.json`, `guard.mjs`). The open-only list keeps the distribution texts: `about-open-line`, `about-direct-install`, `about-releases-page`, `about-altstore`, `update-*`, `installer-lookup-native`, and both `addresses`. A new list, `inBoth`, takes `link-install-ui`, `link-field-ui`, `link-install-code`, `package-download-code`, `repository-install-*`, `manifest-link-*`, `file-install-*`, `manifest-file-*`, `unverified-warning`, `unverified-risk-tick` and `link-update-checks`. A build of either edition without one of them fails. So the guard stops proving "the store edition cannot install" and starts proving "no edition can install without the warning". `inNoBuild` (`qr-install-ui`) is empty for the store edition as well: the entry stays as "in no build", and its text changes from "open-only" to "not built".
 
-**Parity** (`tools/flavour-parity/safety-set.mjs`, `make flavour-parity`). The tests that were left out because "the file route is absent in store" join the compared set. `store-routes-absent` is replaced by two jobs that each run in one edition: the first start of the store edition installs nothing, and the first start of the open edition installs the bundled ones. What stays excluded needs a reason that is not the edition.
+**Parity** (`tools/flavour-parity/safety-set.mjs`, `make flavour-parity`). The tests that were left out because "the file route is absent in store" join the compared set. `store-routes-absent` is replaced by two jobs that each run in one edition: the first start of the store edition installs nothing, and the first start of the open edition installs the bundled ones (in these tests a development bundle, with Project Gutenberg; D14 has its own tests). What stays excluded needs a reason that is not the edition.
 
 **Store-only tests** (`tools/test.sh`). `safe_mode_test.dart` goes. `update_checker_store_build_test.dart` and `no_releases_requests_test.dart` stay and matter more, since the store edition now talks to GitHub for plugins. The second one forbids whole hosts for release files (`release-assets.githubusercontent.com`); that stays right only while no recorded journey installs a plugin from a repository, so no such journey is added to it.
 
@@ -158,7 +158,7 @@ Read on 2026-12-26 as plain page reads. The owner has decided and was told of th
 **Likely a problem (Apple).**
 
 1. 2.5.2. A plugin from a link is downloaded code that adds a catalogue. This is the most likely reason for a refusal. The answer is 4.7, which names plug-ins, and 3.3.1(B), which allows interpreted code.
-2. The conditions of 4.7. Golpo cannot vouch for, filter, list or age-rate software that a user brings by link. 4.7.4 asks for an index of all software offered. Golpo can say that it offers three plugins and that a link is the user's own choice; whether Apple accepts that is unknown.
+2. The conditions of 4.7. Golpo cannot vouch for, filter, list or age-rate software that a user brings by link. 4.7.4 asks for an index of all software offered. Golpo can say that it offers two plugins and that a link is the user's own choice; whether Apple accepts that is unknown.
 3. 5.2.3. A plugin by someone else could download audio without permission, and Apple holds the app responsible.
 4. 3.1.1. Keys typed for TorBox or Premiumize, and credits of a store plugin, may be read as unlocking content outside in-app purchase. That exposure exists today; plugins by others widen it.
 
@@ -192,11 +192,11 @@ Outside that change: `add-reference-plugins` 2.11 (signing with the owner's key)
 
 ### D12. Open questions for the owner
 
-Two questions of the first draft are answered (owner decisions of 2026-12-27, `openspec/config.yaml`) and built by this change: the Gutenberg contact (D14) and the report button (D15).
+Two questions of the first draft are answered (owner decisions of 2026-12-27, `openspec/config.yaml`) and built by this change: Project Gutenberg, which finished versions leave out (D14), and the report button (D15).
 
 Two are left for the time of the store submission. No task waits for them.
 
-1. **If Apple refuses the iPhone app because people can add plugins from anywhere, what then?** Recommended: submit it the way you decided. If Apple refuses, we stop and show you their words, and you choose. The likely fallback is an iPhone store version that offers only the three Golpo plugins, while Android and Golpo Open stay as they are.
+1. **If Apple refuses the iPhone app because people can add plugins from anywhere, what then?** Recommended: submit it the way you decided. If Apple refuses, we stop and show you their words, and you choose. The likely fallback is an iPhone store version that offers only the two Golpo plugins, while Android and Golpo Open stay as they are.
 2. **Which age rating will you choose in the stores?** You fill in that questionnaire. Recommended: answer it as an app that can show content by others that you have not checked, even if the rating comes out higher; a rating that looks too low is one more reason to refuse the app.
 
 ### D13. Inventory: every place that states or enforces the old rule
@@ -227,26 +227,29 @@ Found with a search for the constant, its define, "safe mode", "bundled", "built
 | `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, and the tests `tools/android/test/build_android_test.sh`, `tools/ios/test/build_ios_test.sh`, `tools/e2e-android/test/run.test.mjs`, `tools/e2e-ios/test/run.test.mjs`, `tools/release/test/make-ipa-command.test.mjs`, `tools/release/test/release-android-open.test.mjs` | 4.3 |
 | `tools/check-docs/check-docs.mjs` and its test, `docs/store-safe-mode.md` | 4.3 |
 | `docs/plugins/guides/` (`publishing.md`, `getting-started.md`, `troubleshooting.md`, `glossary.md`, `account.md`), `docs/plugins/reference/` (`errors.md`, `limits.md`, generated), `packages/plugin_sdk/README.md`, `src/docs/limit-descriptions.ts`, `src/docs/fragments/trust-levels.md`, `skills/golpo-plugin/SKILL.md` with its copies in `.claude/skills/` and `.agents/skills/`, `tools/test/steps/plugin-author-docs.steps.js`, `features/plugin-author-docs/authoring-guidance.feature` | 5.1, 5.2 |
-| `plugins/org.golpo.gutenberg/` (`src/contact.ts`, `POLICY.md`, `README.md`, `FILE-HOSTS.md`, `manifest.json`, `package.json`, `test/generator.test.ts`), `tools/guardrails/gutenberg-contact.sh` and its test, `tools/test/steps/plugin-gutenberg.steps.js`, `add-companion-texts` design D13: the placeholder contact, not the old edition rule | 6.1 to 6.4 |
+| `plugins/org.golpo.gutenberg/` (`src/contact.ts`, `POLICY.md`, `README.md`, `FILE-HOSTS.md`, `manifest.json`, `package.json`, `test/generator.test.ts`), `tools/guardrails/gutenberg-contact.sh` and its test, `tools/test/steps/plugin-gutenberg.steps.js`, `add-companion-texts` design D13: the rule of D14, not the old edition rule | 6.1 to 6.4 |
 | `README.md`, `docs/flavours.md`, `docs/device-tests.md`, `docs/dev-container.md`, `docs/platform-config.md`, `docs/downloads-device-checklist.md`, `docs/librivox-debrid-device-checklist.md` | 5.3 |
 | `packages/golpo_plugin_host/doc/trust-and-policy.md`, `doc/host-api-v1.md`, `tool/check_trust_doc.dart`, `test/trust/trust_doc_test.dart`; `add-plugin-runtime` `design.md` D10, D11, W8 and the risk list | 5.4 |
 | `openspec/config.yaml` (context lines on the two flavours, manifest links, distribution, "Store builds install bundled plugins only", the parity decision of 2026-12-25), the specs, designs and proposals of `add-plugin-runtime`, `add-open-distribution`, `add-reference-plugins`, `add-companion-texts` | 5.5 |
 
 Read and right as they are: `docs/plugins/guides/security.md`, `docs/plugins/reference/host-api.md` and `packages/plugin_sdk/types/host.d.ts` (they describe the two callback addresses), `docs/first-party-key.md`, `docs/releasing.md`, `tools/build-check/verify.mjs` (the packages stay in both builds), `app/android/app/src/open/README.md`. Ticked tasks in `tasks.md` files are history and stay.
 
-### D14. Project Gutenberg's contact
+### D14. No finished version has Project Gutenberg
 
-Owner decision of 2026-12-27: the contact is `https://github.com/gamesbrainiac/golpo`, never a personal email address. Today `plugins/org.golpo.gutenberg/src/contact.ts` holds a made-up `.invalid` address, and `tools/guardrails/gutenberg-contact.sh` makes release builds leave the plugin out.
+Owner decision of 2026-12-27: Project Gutenberg is left out of finished versions for good. They offer only LibriVox and Open Library, the owner signs no policy, and nobody writes to Project Gutenberg. The plugin stays in the repository and in development builds as an example. This replaces the plan of the same day (Golpo's GitHub page as contact, the owner's `Contact:` line in `POLICY.md`, version 0.2.0), of which only the ban on an email address as contact is left.
 
-A real contact is accepted only when the "Owner sign-off" section of `plugins/org.golpo.gutenberg/POLICY.md` has an equal `Contact:` line, and that file says that no tool or agent may write there. The owner's decision names the address but is not that signature. So the work has three steps, and `main` passes its checks after each:
+**The rule** is one list, `neverReleasedPluginIds` in `packages/golpo_plugin_host/lib/src/install/never_released.dart`. It depends on no contact, policy file or key. The app is built from that file and the tools read the same file (`neverReleased` in `tools/release/first-party-packages.mjs`), so there is no second list to forget; a tool that cannot read it stops. It holds in four places:
 
-1. An agent brings the review up to date (task 6.2). It re-reads the pages that `POLICY.md` quotes and corrects what is out of date: "No Gutenberg plugin code exists yet", the weekly snapshot (the catalogue is frozen), and the questions already answered. It lists what is left for the owner, among them the name "Project Gutenberg" as a trademark and that Gutenberg blocks applications "that do not respond to our inquiries", so somebody must read the GitHub page. The test that forbids any `Contact:` line changes to: a line, if there is one, is exactly this address.
-2. The owner reads it and writes the `Contact:` line and a new date by hand (task 6.3).
-3. An agent changes the contact, raises the plugin's version from 0.1.0 to 0.2.0 and rebuilds the bundle (task 6.4). A new version is needed because the packed code changes, and the same version with other content is refused as an update.
+1. `tools/bundle-plugins.sh --release` leaves the plugin out, refuses it when asked for by name, and removes the package that an earlier development bundle left in the folder.
+2. `make sign-first-party` builds a release bundle, and refuses to use the owner's key if the plugin is in it all the same.
+3. Once the app holds a real key, the committed bundle is a release bundle: its check refuses the plugin as a file and as an index entry.
+4. At run time a product build lists `BundledPluginIndex.offeredEntries`, which leaves the plugin out even when its package is in the app, signed and not marked as a placeholder. Its id stays reserved for Golpo's key (D6), also when the index no longer names it.
 
-What the guard demands afterwards: the committed contact is `real`, not only "allowed"; its test fails if it becomes a placeholder again. An email address, or an address that is not `https` or has a user part, is refused even with an equal line. The placeholder rule itself stays, tested on fixtures.
+**What went.** The sign-off gate (`gutenberg-policy-signoff.sh`) made sure that the owner had reviewed the access policy in the last 180 days before the plugin could be packed, and the contact rule kept a plugin with a made-up address out of finished versions. Both protected a release that now cannot happen. A development bundle marks the plugin's entry as a placeholder in any case.
 
-The committed index still marks the plugin as a placeholder after this, because it is signed with the TEST ONLY key like the other two. Finished builds carry all three only with the owner's signing key (`add-reference-plugins` 2.11). This applies to both editions: finished builds of the open edition then have Project Gutenberg built in. Until step 3, a finished store edition offers two plugins; the screens take the list from the index and need no change.
+**Until the owner's key is in the app** the committed `app/assets/plugins` is a development bundle, and Flutter puts the whole folder into every build. A release build of that tree therefore holds the package as a file, without listing it. It is no finished version: it refuses the TEST ONLY key, and `make release-prepare` refuses the tree. **Afterwards** development builds hold the same two plugins as finished ones; the example is then built from `plugins/org.golpo.gutenberg` only.
+
+**Companion texts in a finished version** have no source of their own. A listener adds an EPUB, MOBI or TXT file; a plugin that they add can offer texts. The card and the Link a text screen say so.
 
 ### D15. "Report a problem with this plugin"
 
@@ -276,15 +279,16 @@ This answers a part of Apple's 4.7.1 ("a mechanism to report content and timely 
 - [Apple refuses the app] → D9; the owner chooses the next step; two commits bring the gates back; the open edition is not affected.
 - [A sign-in hangs because Dart and Gradle disagree on the callback scheme] → one commit, one test comparing both, a required argument instead of a default.
 - [A new user finds no way to books] → hints in Library and Search, the offered list one tap away; task 8.4 tries it on a device.
-- [Project Gutenberg stays out of finished builds until the owner signs] → D14; the other two are offered meanwhile.
+- [A finished version has no online source of texts] → decided (D14); the screens name the file from the device first.
+- [A release build of a tree with the TEST ONLY key still holds the Project Gutenberg package as a file] → it is never listed, and no release is made from such a tree (D14).
 - [Reports are public and need a GitHub account] → said under the button; a person without an account cannot report from the app.
 - [The parity run gets longer] → it is outside `make check`; the task reports the time.
 - [Old spec text and new spec text side by side] → D10 and task 5.5.
 
 ## Migration Plan
 
-Order: host support, screens, switch the store edition to `offer`, open the routes with guard and parity, one constant, documents, Gutenberg contact and report button (independent of the rest), closing. `main` works after every task. Rollback of the plugin decision: revert tasks 3.3 and 3.2, in that order (and first 4.3 and 4.2 if they are in). No data migration in either direction.
+Order: host support, screens, switch the store edition to `offer`, open the routes with guard and parity, one constant, documents, Project Gutenberg and report button (independent of the rest), closing. `main` works after every task. Rollback of the plugin decision: revert tasks 3.3 and 3.2, in that order (and first 4.3 and 4.2 if they are in). No data migration in either direction.
 
 ## Open Questions
 
-The two questions of D12, both for the time of the store submission, and assumptions A1 and A2, which the owner has not answered. No task waits for them. Task 6.3 needs the owner's hand, not an answer.
+The two questions of D12, both for the time of the store submission, and assumptions A1 and A2, which the owner has not answered. No task waits for them.
