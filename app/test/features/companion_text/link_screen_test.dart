@@ -16,8 +16,11 @@ import 'package:golpo/features/companion_text/link/link_text_row.dart';
 import 'package:golpo/features/companion_text/link/link_text_screen.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show PluginDisabledByUser;
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/keyboard_harness.dart';
 import '../../support/link_text_harness.dart';
 import '../../support/plugin_ui_harness.dart';
 import '../../support/search_harness.dart';
@@ -110,6 +113,116 @@ void main() {
       await _open(tester);
       expect(searchScenario.port.calls, isEmpty);
       expect(find.text('Mock Store'), findsNothing);
+    });
+  });
+
+  group('the search field', () {
+    testWidgets('is not there without a texts plugin, nor for a reader', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      addSearchPlugin('Mock Store');
+      await _open(tester);
+      expect(_field, findsNothing);
+      expect(find.bySemanticsLabel('Search for a text'), findsNothing);
+      expect(find.text('No text source is enabled'), findsOneWidget);
+      expect(find.byKey(linkTextChooseFileKey), findsOneWidget);
+      expect(find.byKey(linkTextOpenPluginsKey), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('is there first, before Choose a file, with a plugin', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      addTextsPlugin(_gutenberg);
+      await _open(tester);
+      expect(_field, findsOneWidget);
+      expect(find.bySemanticsLabel('Search for a text'), findsOneWidget);
+      expect(
+        tester.getTopLeft(_field).dy,
+        lessThan(tester.getTopLeft(find.byKey(linkTextChooseFileKey)).dy),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('does not flash while the plugins load', (tester) async {
+      final gate = Completer<void>();
+      pluginScenario.host.pluginsGate = gate.future;
+      addTextsPlugin(_gutenberg);
+      await _open(tester);
+      expect(_field, findsNothing);
+      expect(find.text('No text source is enabled'), findsNothing);
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(_field, findsOneWidget);
+      expect(
+        tester.widget<TextField>(_field).controller!.text,
+        'Dracula Bram Stoker',
+      );
+    });
+
+    testWidgets(
+      'comes back filled in, and searches, when a plugin is enabled',
+      (tester) async {
+        await _open(tester);
+        expect(_field, findsNothing);
+        expect(searchScenario.textPort.calls, isEmpty);
+        addTextsPlugin(_gutenberg);
+        _answer(_gid, [_item('g345')]);
+        pluginScenario.host.announceChange();
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<TextField>(_field).controller!.text,
+          'Dracula Bram Stoker',
+        );
+        expect(searchScenario.textPort.calls.map((c) => c.query), [
+          'Dracula Bram Stoker',
+        ]);
+        expect(_result(_gid, 'g345'), findsOneWidget);
+        expect(find.text('No text source is enabled'), findsNothing);
+        expect(find.byKey(linkTextChooseFileKey), findsOneWidget);
+      },
+    );
+
+    testWidgets('goes when the last plugin is disabled: focus moves to Choose '
+        'a file and the keyboard closes', (tester) async {
+      addTextsPlugin(_gutenberg);
+      await _open(tester);
+      useOnScreenKeyboard(tester);
+      await tester.tap(_field);
+      await tester.pumpAndSettle();
+      expect(textFieldFocused, isTrue);
+      expect(keyboardIsUp(tester), isTrue);
+
+      pluginScenario.plugin(_gutenberg).state = const PluginDisabledByUser();
+      pluginScenario.host.announceChange();
+      await tester.pumpAndSettle();
+
+      expect(_field, findsNothing);
+      expect(textFieldFocused, isFalse);
+      expect(keyboardIsUp(tester), isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+      final button = tester.widget<OutlinedButton>(
+        find.byKey(linkTextChooseFileKey),
+      );
+      expect(button.focusNode!.hasPrimaryFocus, isTrue);
+      expect(find.text('No text source is enabled'), findsOneWidget);
+    });
+
+    testWidgets('going while it has no focus leaves the focus alone', (
+      tester,
+    ) async {
+      addTextsPlugin(_gutenberg);
+      await _open(tester);
+      pluginScenario.plugin(_gutenberg).state = const PluginDisabledByUser();
+      pluginScenario.host.announceChange();
+      await tester.pumpAndSettle();
+      expect(_field, findsNothing);
+      final button = tester.widget<OutlinedButton>(
+        find.byKey(linkTextChooseFileKey),
+      );
+      expect(button.focusNode!.hasPrimaryFocus, isFalse);
     });
   });
 
