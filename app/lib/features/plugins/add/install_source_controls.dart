@@ -6,7 +6,7 @@ import 'package:golpo/features/plugins/add/install_sources.dart';
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
-    show ReleaseAsset, RepositoryRelease, golpoStoreSafe;
+    show ReleaseAsset, RepositoryRelease;
 import 'package:material_ui/material_ui.dart';
 
 /// Keys of the controls, for tests.
@@ -26,8 +26,7 @@ const double _minTarget = 48;
 
 /// The link entry points of the Add plugin screen: a package URL field, a QR
 /// scan button (only when a scanner is available) and a package file button.
-/// Shown only outside App Store-safe mode; the screen decides that, and the
-/// compile-time flag removes the controls from store builds as well.
+/// The same in both editions.
 class InstallSourceControls extends ConsumerStatefulWidget {
   const InstallSourceControls({super.key});
 
@@ -153,7 +152,6 @@ class _InstallSourceControlsState extends ConsumerState<InstallSourceControls> {
 
   @override
   Widget build(BuildContext context) {
-    if (golpoStoreSafe) return const SizedBox.shrink();
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final hasScanner = ref.watch(pluginQrScannerProvider) != null;

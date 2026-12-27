@@ -153,12 +153,6 @@ enum PackageErrorCode {
   packageBundleMissing(
     'package.bundle-missing',
     "The plugin's code file could not be found.",
-  ),
-
-  /// Unpacked installs are refused in App Store-safe mode (task 1.14).
-  packageUnpackedDisabled(
-    'package.unpacked-disabled',
-    "Installing plugins from links isn't available in this version.",
   );
 
   const PackageErrorCode(this.code, this.userMessage);

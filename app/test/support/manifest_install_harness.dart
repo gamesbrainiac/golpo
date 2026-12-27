@@ -52,10 +52,8 @@ PackageInvalid manifestInvalid(PackageErrorCode code) =>
 
 PluginInstallEntry manifestEntry(
   ManifestRig rig, {
-  bool storeSafe = false,
   bool withFileSource = true,
 }) => PluginInstallEntry(
-  storeSafe: storeSafe,
   consent: (r) async => ConsentDecision.decline,
   manifestSource: (url) {
     rig.manifestLinks.add(url);

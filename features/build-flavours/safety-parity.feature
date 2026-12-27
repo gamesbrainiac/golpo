@@ -14,6 +14,13 @@ Feature: Safety behaviour is identical in both flavours
     Then the full unverified warning is required
     And the risk tick is required
 
+  @wip @OSP-305
+  Scenario: Unverified warning in both editions
+    Given the flavour under test
+    When an unsigned plugin is installed
+    Then the full unverified warning is required
+    And the risk tick is required
+
   @wip @OPN-114
   Scenario: Spending confirmation in both flavours
     Given the flavour under test
@@ -26,4 +33,4 @@ Feature: Safety behaviour is identical in both flavours
     Given the safety scenarios run against the store flavour and the open flavour
     When the observable results are compared
     Then each safety scenario produces the same result in both flavours
-    And the store flavour has none of the open-only install routes
+    And installs from a file, a link, a repository and a manifest are among them

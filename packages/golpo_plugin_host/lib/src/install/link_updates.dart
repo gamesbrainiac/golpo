@@ -66,8 +66,7 @@ import 'update_check_store.dart';
 /// The one thing update checks need to know about the network: whether the
 /// device is on Wi-Fi. The app supplies the real implementation (the
 /// platform connectivity service) when it schedules the daily check; no task
-/// of add-plugin-runtime does yet (5.20 only compiles the checker out of
-/// store builds), so tests use a fake.
+/// of add-plugin-runtime does yet, so tests use a fake.
 abstract interface class UpdateNetwork {
   /// Whether the device is connected through Wi-Fi (or another unmetered
   /// connection) right now.
@@ -99,9 +98,6 @@ enum UpdateCheckSkip {
 
   /// A scheduled check, and the device is not on Wi-Fi.
   notOnWifi,
-
-  /// App Store-safe build: update sources are never contacted (task 5.20).
-  notInThisBuild,
 }
 
 /// Why a check gave no answer.
@@ -255,8 +251,6 @@ final class LinkUpdateChecker {
   Future<List<UpdateCheckResult>> checkAll({
     UpdateCheckTrigger trigger = UpdateCheckTrigger.scheduled,
   }) async {
-    // Task 5.20: a store build asks no update source (compiled out).
-    if (golpoStoreSafe) return const [];
     final List<InstalledPlugin> plugins;
     try {
       plugins = await _updater.installer.installed.all();
@@ -274,10 +268,6 @@ final class LinkUpdateChecker {
     String pluginId, {
     UpdateCheckTrigger trigger = UpdateCheckTrigger.scheduled,
   }) async {
-    // Task 5.20: a store build asks no update source (compiled out).
-    if (golpoStoreSafe) {
-      return CheckSkipped(pluginId, UpdateCheckSkip.notInThisBuild);
-    }
     final InstalledPlugin? plugin;
     try {
       plugin = await _updater.installer.installed.byId(pluginId);
@@ -373,10 +363,6 @@ final class LinkUpdateChecker {
     String pluginId, {
     required ConsentHook consent,
   }) async {
-    // Task 5.20: a store build reads no update source (compiled out).
-    if (golpoStoreSafe) {
-      return const SourceNotAllowed(InstallSourceKind.url);
-    }
     final plugin = await _updater.installer.installed.byId(pluginId);
     final source = plugin?.updateSource;
     if (plugin == null || source == null) {

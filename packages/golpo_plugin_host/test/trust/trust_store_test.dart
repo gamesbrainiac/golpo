@@ -344,13 +344,6 @@ void main() {
       expect(classifyTrust(_fp.key, keys), TrustLevel.unverified);
     });
 
-    test('store-safe mode allows only first-party', () {
-      expect(isTrustAllowed(TrustLevel.firstParty, storeSafe: true), isTrue);
-      expect(isTrustAllowed(TrustLevel.unverified, storeSafe: true), isFalse);
-      expect(isTrustAllowed(TrustLevel.firstParty, storeSafe: false), isTrue);
-      expect(isTrustAllowed(TrustLevel.unverified, storeSafe: false), isTrue);
-    });
-
     group('through the package verifier', () {
       late Directory tmp;
       setUp(() => tmp = Directory.systemTemp.createTempSync('golpo_trust_'));

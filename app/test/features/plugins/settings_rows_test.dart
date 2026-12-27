@@ -27,7 +27,7 @@ class _Host implements PluginHostPort {
   PluginState state;
 
   @override
-  bool get storeSafe => false;
+  BundledPluginMode get bundledPlugins => BundledPluginMode.seed;
   @override
   Stream<void> get pluginChanges => const Stream.empty();
   @override

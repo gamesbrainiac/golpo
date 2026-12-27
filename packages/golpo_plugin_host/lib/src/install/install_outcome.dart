@@ -5,11 +5,9 @@ library;
 import 'package:golpo_core/golpo_core.dart';
 
 import '../trust/trust_store.dart';
-import 'install_source.dart';
 import 'installed_plugins.dart';
 import 'package_fetch.dart';
 import 'permission_diff.dart';
-import 'publisher_keys.dart';
 import 'repo_resolver.dart';
 
 /// Spec text for a package that fails integrity or signature checks
@@ -36,14 +34,6 @@ const String differentPublisherInstalledMessage =
 /// "Different key for an installed id").
 const String differentPublisherUpdateMessage =
     'This update is from a different publisher';
-
-/// Spec text for a file install in App Store-safe mode.
-const String fileInstallUnavailableMessage =
-    "Installing plugins from files isn't available in this version";
-
-/// Spec text for a link install in App Store-safe mode.
-const String linkInstallUnavailableMessage =
-    "Installing plugins from links isn't available in this version";
 
 /// Spec text for a package that uses the id of a bundled plugin and is not
 /// signed by the first-party key (plugin-management spec, "Stranger's package
@@ -100,23 +90,6 @@ sealed class InstallRefused extends InstallOutcome {
 
   /// Plain-language reason for the user.
   String get userMessage;
-}
-
-/// App Store-safe mode allows only bundled packages; the source was not
-/// read and nothing was staged.
-final class SourceNotAllowed extends InstallRefused {
-  const SourceNotAllowed(this.kind);
-
-  final InstallSourceKind kind;
-
-  @override
-  String get userMessage => switch (kind) {
-    InstallSourceKind.file => fileInstallUnavailableMessage,
-    _ => linkInstallUnavailableMessage,
-  };
-
-  @override
-  String toString() => 'SourceNotAllowed(${kind.wireName})';
 }
 
 /// The package could not be downloaded from its link (task 5.15): an
@@ -197,21 +170,6 @@ final class ApiIncompatibleRefused extends InstallRefused {
 
   @override
   String toString() => 'ApiIncompatibleRefused(${error.codeName})';
-}
-
-/// The trust level is not allowed here (App Store-safe mode allows only
-/// first-party packages).
-final class TrustNotAllowed extends InstallRefused {
-  const TrustNotAllowed(this.trust);
-
-  final TrustLevel trust;
-
-  @override
-  String get userMessage =>
-      'Only the built-in Golpo plugins can be installed in this version.';
-
-  @override
-  String toString() => 'TrustNotAllowed(${trust.name})';
 }
 
 /// The package's bundle, or its plugin id and version, is on the revocation

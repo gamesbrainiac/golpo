@@ -335,3 +335,18 @@ typedef TextResultOpener = void Function(SearchResultVm result);
 final textResultOpenerProvider = Provider<TextResultOpener>(
   (ref) => openChooseAudiobookOn(ref.watch(rootNavigatorKeyProvider)),
 );
+
+/// Whether the plugins are known and none of them can search now: the Search
+/// tab then looks in the library only. False while they load and when they
+/// could not start, because adding one would not help then.
+final noPluginSearchesProvider = Provider.autoDispose<bool>((ref) {
+  final plugins = ref.watch(installedPluginsProvider).value;
+  if (plugins == null) return false;
+  return !plugins.any(
+    (p) =>
+        p.state.isEnabled &&
+        p.suspension == null &&
+        (p.capabilities.contains(PluginCapability.search) ||
+            p.capabilities.contains(PluginCapability.texts)),
+  );
+});

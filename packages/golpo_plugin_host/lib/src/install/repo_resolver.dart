@@ -40,7 +40,7 @@ import 'package:golpo_core/net_io.dart';
 
 import '../policy.dart';
 import '../services/secure_http_client.dart';
-import 'archive_reader.dart' show StagedPackage, unpackedDisabledException;
+import 'archive_reader.dart' show StagedPackage;
 import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installer.dart' show InstallCancellation;
@@ -279,13 +279,6 @@ final class RepositoryResolver {
     RepositoryAddress address, {
     String? etag,
   }) async {
-    // Task 5.20: a store build makes no repository request (compiled out).
-    if (golpoStoreSafe) {
-      throw RepositoryLookupException(
-        RepositoryLookupFailure.unavailable,
-        'repository lookups are not available in App Store-safe mode',
-      );
-    }
     final client = SecureHttpClient(
       allowlist: DomainAllowlist.parse([_apiHost]),
       resolver: _resolver,
@@ -478,8 +471,6 @@ final class RepositoryManifestSource implements StagingInstallSource {
     Directory stagingBase,
     InstallCancellation cancellation,
   ) async {
-    // Task 5.27: a store build resolves no manifest release (compiled out).
-    if (golpoStoreSafe) throw unpackedDisabledException();
     return _link.stage(stagingBase, cancellation);
   }
 }

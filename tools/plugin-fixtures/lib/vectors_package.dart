@@ -38,9 +38,6 @@ const packageCoverageExceptions = <String, String>{
   'package.bundle-other-host':
       'Raised only by the unpacked-form adapter (add-plugin-runtime 1.14), '
       'which has no archive to describe.',
-  'package.unpacked-disabled':
-      'Raised only when an unpacked install is refused in App Store-safe '
-      'mode (task 1.14); no archive is involved.',
   'package.signature-unavailable':
       'Raised only when the signature request of an unpacked package fails '
       'for a reason other than not found (task 1.19); see '

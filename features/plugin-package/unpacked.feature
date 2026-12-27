@@ -36,13 +36,6 @@ Feature: Unpacked package form
     Then the install fails with error "package.signature-unavailable"
     And the package is not shown as unverified
 
-  Scenario: Unpacked form in App Store-safe mode
-    Given App Store-safe mode is on
-    And an unpacked package is offered
-    When the host stages the unpacked package
-    Then the host refuses it with "Installing plugins from links isn't available in this version"
-    And nothing is staged
-
   Scenario: Bundle beside the manifest
     Given a manifest at "https://example.org/p/manifest.json" that names the bundle "plugin.js"
     When the host resolves the bundle

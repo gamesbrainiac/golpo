@@ -33,7 +33,7 @@ class _Host implements PluginHostPort {
   final acknowledged = <int>[];
 
   @override
-  bool get storeSafe => false;
+  BundledPluginMode get bundledPlugins => BundledPluginMode.seed;
   @override
   Stream<void> get pluginChanges => const Stream.empty();
   @override

@@ -233,9 +233,8 @@ A case is `{ name, description, archive, expected }`. `archive` is one of
 of the first error is pinned. Rejection leaves nothing behind in staging.
 
 Error codes (`package_error.dart`) that no case can raise are listed with the
-reason in `coverageExceptions`: `package.bundle-other-host`,
-`package.unpacked-disabled` and `package.signature-unavailable` belong to the
-unpacked form, which has no archive; `package.api-too-new` and
+reason in `coverageExceptions`: `package.bundle-other-host` and
+`package.signature-unavailable` belong to the unpacked form, which has no archive; `package.api-too-new` and
 `package.api-unsupported` are decided by the API compatibility check
 (`manifest.json`, `apiCompatibility`), not by reading an archive.
 

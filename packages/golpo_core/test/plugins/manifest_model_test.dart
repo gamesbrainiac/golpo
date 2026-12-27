@@ -391,7 +391,6 @@ void main() {
         'package.bundle-other-host',
         'package.bundle-path-invalid',
         'package.bundle-missing',
-        'package.unpacked-disabled',
       ]);
     });
 

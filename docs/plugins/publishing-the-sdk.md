@@ -50,7 +50,7 @@ npm publish
 - Turn on two-factor authentication for the account and for publishing (`npm profile enable-2fa auth-and-writes`). npm then asks for a one-time code at `npm publish`. Do not use a long-lived token on a shared machine.
 - `npm publish` runs `prepack`, which builds `dist/`, `docs-dist/` and `docs-src/` again. It publishes with public access because of `publishConfig`; you do not need `--access public`.
 - The first release was made from the `golpoaudio` organisation on npmjs.com.
-- Tag the commit after the publish succeeds, for example `git tag sdk-v0.1.0`, and push the tag. The tag is for people. The registry is the record.
+- Tag the commit after the publish succeeds, for example `git tag sdk-v0.2.0`, and push the tag. The tag is for people. The registry is the record.
 - Check the result from a clean folder: `npm view @golpoaudio/plugin-sdk version` and then, in an empty project, `npm install --save-dev @golpoaudio/plugin-sdk` and `npx golpo-plugin --version`.
 
 A published version cannot be changed or reused. If something is wrong, you publish a new version.
@@ -59,7 +59,7 @@ A published version cannot be changed or reused. If something is wrong, you publ
 
 Two version numbers are in play, and they are independent.
 
-- The **package version** is the `version` in `packages/plugin_sdk/package.json`. It versions the SDK itself: the command line tool, the harness, the types and the documentation. It follows semantic versioning of that surface. A bug fix in the tool is a patch. A new command, option or helper is a minor. A change that breaks a plugin project's scripts or imports is a major. While the version starts with 0, a minor may break. The project template depends on `^0.1.0` (in `templates/default/package.json`), which covers only that minor. Raise it when you raise the minor.
+- The **package version** is the `version` in `packages/plugin_sdk/package.json`. It versions the SDK itself: the command line tool, the harness, the types and the documentation. It follows semantic versioning of that surface. A bug fix in the tool is a patch. A new command, option or helper is a minor. A change that breaks a plugin project's scripts or imports is a major. While the version starts with 0, a minor may break. The project template depends on `^0.2.0` (in `templates/default/package.json`), which covers only that minor. Raise it when you raise the minor.
 - The **host API version** is `major.minor`, the `HOST_API` constant in `src/manifest/versions.ts` and the `apiVersion` that a plugin's `manifest.json` declares. It versions the contract between a plugin and the Golpo app. A plugin runs when its major equals the app's and its minor is not higher than the app's.
 
 The two move for different reasons:
@@ -67,7 +67,7 @@ The two move for different reasons:
 - A new host API minor needs an SDK release that targets it, so authors get its types. Make that a minor release of the package at least.
 - An SDK release does not change the host API. The same host API version can ship in many package versions, and the package version says nothing about which apps run a plugin. Do not read `0.3.0` as API 0.3, or API 1.2 as package 1.2.
 - A host API major version is a package major version too, because the types change.
-- State the host API version in the release notes of every release.
+- State the host API version in the release notes of every release. Add a section to `packages/plugin_sdk/CHANGELOG.md`, which the package ships. Its top version must equal `version` in `package.json` (`test/changelog.test.ts` checks it).
 
 ## If a release is bad
 

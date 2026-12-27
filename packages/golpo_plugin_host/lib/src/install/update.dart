@@ -261,14 +261,12 @@ final class PluginUpdateHook {
 /// an update, and [update] for updates found by an update check or shipped
 /// in the app.
 final class PluginUpdater {
-  /// The parameters are the installer's ([PluginInstaller]; [storeSafe]
-  /// defaults to the compile-time App Store-safe flag); [hooks] run after
-  /// each applied update, in order.
+  /// The parameters are the installer's ([PluginInstaller]); [hooks] run
+  /// after each applied update, in order.
   PluginUpdater({
     required LibraryDatabase db,
     required this.trustStore,
     required Directory root,
-    bool? storeSafe,
     DateTime Function()? clock,
     HostApiSupport hostApi = hostSupportedApi,
     Duration consentTimeout = installConsentTimeout,
@@ -286,7 +284,6 @@ final class PluginUpdater {
       db: db,
       trustStore: trustStore,
       root: root,
-      storeSafe: storeSafe,
       clock: _clock,
       hostApi: hostApi,
       consentTimeout: consentTimeout,

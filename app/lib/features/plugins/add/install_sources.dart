@@ -2,14 +2,13 @@
 /// add-plugin-runtime): a package URL, a scanned QR code and a package file.
 ///
 /// Every source ends in the one install path, `PluginHost.install`, which
-/// checks App Store-safe mode, validates the package and only then asks the
-/// consent hook ([pluginConsentHookProvider]). Nothing here installs, trusts
-/// or fetches on its own.
+/// validates the package and only then asks the consent hook
+/// ([pluginConsentHookProvider]). Both editions have every entry point.
+/// Nothing here installs, trusts or fetches on its own.
 ///
 /// Seams still open, each a provider that tests and later tasks override:
 /// * [pluginUrlSourceFactoryProvider]: the HTTPS package fetcher (5.15),
 ///   which follows redirects under the host's HTTPS, address and size rules;
-///   null in store builds, where link installs are compiled out;
 /// * [pluginConsentHookProvider]: the consent sheet (task 6.8); nothing is
 ///   installed without the user seeing what the plugin can access and tapping
 ///   Install;
@@ -24,7 +23,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
-import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 /// Spec text for a link that is not HTTPS.
@@ -198,34 +196,24 @@ final pluginBundlePickerProvider = Provider<PluginPackagePicker>(
 /// control. Overridden in tests with a fake.
 final pluginQrScannerProvider = Provider<PluginQrScanner?>((ref) => null);
 
-/// The URL source factory: the host's package fetcher (task 5.15), or null in
-/// a store build (link installs are refused before this is used, and the
-/// constant condition lets the compiler drop the fetcher there).
+/// The URL source factory: the host's package fetcher (task 5.15). Tests
+/// override it, with null for an app without one.
 final pluginUrlSourceFactoryProvider = Provider<PluginUrlSourceFactory?>(
-  (ref) => golpoStoreSafe ? null : _fetchedUrlSource,
+  (ref) => _fetchedUrlSource,
 );
 
-/// The repository lookup, or null in a store build (repository installs are
-/// refused before this is used, and the constant condition lets the compiler
-/// drop the resolver there).
+/// The repository lookup: the host's resolver and package fetcher.
 final pluginRepositoryLookupProvider = Provider<PluginRepositoryLookup?>(
-  (ref) => golpoStoreSafe ? null : HostRepositoryLookup(),
+  (ref) => HostRepositoryLookup(),
 );
 
-/// The manifest-link source factory, or null in a store build (manifest
-/// installs are refused before this is used, and the constant condition lets
-/// the compiler drop the source there).
+/// The manifest-link source factory.
 final pluginManifestSourceFactoryProvider =
-    Provider<PluginManifestSourceFactory?>(
-      (ref) => golpoStoreSafe ? null : _manifestLinkSource,
-    );
+    Provider<PluginManifestSourceFactory?>((ref) => _manifestLinkSource);
 
-/// The manifest-file source factory, or null in a store build (the constant
-/// condition lets the compiler drop the source there).
+/// The manifest-file source factory.
 final pluginManifestFileSourceFactoryProvider =
-    Provider<PluginManifestFileSourceFactory?>(
-      (ref) => golpoStoreSafe ? null : _manifestFileSource,
-    );
+    Provider<PluginManifestFileSourceFactory?>((ref) => _manifestFileSource);
 
 InstallSource _manifestFileSource(File manifest, File bundle) =>
     ManifestFileSource.files(manifest: manifest, bundle: bundle);
@@ -246,7 +234,6 @@ final pluginConsentHookProvider = Provider<ConsentHook>(
 final class PluginInstallEntry {
   PluginInstallEntry({
     required this.install,
-    required this.storeSafe,
     required this.consent,
     this.urlSource,
     this.repository,
@@ -262,20 +249,17 @@ final class PluginInstallEntry {
   )
   install;
 
-  /// Whether App Store-safe mode is on.
-  final bool storeSafe;
-
   final ConsentHook consent;
 
   final PluginUrlSourceFactory? urlSource;
 
-  /// The manifest-link source (task 6.15); null where it is not available.
+  /// The manifest-link source (task 6.15); null without one (tests).
   final PluginManifestSourceFactory? manifestSource;
 
-  /// The manifest-file source (task 6.16); null where it is not available.
+  /// The manifest-file source (task 6.16); null without one (tests).
   final PluginManifestFileSourceFactory? manifestFileSource;
 
-  /// The repository lookup (task 6.13); null where it is not available.
+  /// The repository lookup (task 6.13); null without one (tests).
   final PluginRepositoryLookup? repository;
 
   /// Installs from [text], an HTTPS package link or a GitHub repository
@@ -283,9 +267,6 @@ final class PluginInstallEntry {
   Future<PluginInstallResult> installFromUrl(String text) async {
     final address = RepositoryAddress.tryParse(text);
     if (address != null) return _installFromRepository(address);
-    if (!_allowed(InstallSourceKind.url)) {
-      return const PluginInstallResult(linkInstallUnavailableMessage);
-    }
     final uri = Uri.tryParse(text.trim());
     if (uri == null ||
         uri.scheme.toLowerCase() != 'https' ||
@@ -309,9 +290,6 @@ final class PluginInstallEntry {
   Future<PluginInstallResult> _installFromRepository(
     RepositoryAddress address,
   ) async {
-    if (!_allowed(InstallSourceKind.repo)) {
-      return const PluginInstallResult(linkInstallUnavailableMessage);
-    }
     final lookup = repository;
     if (lookup == null) {
       return const PluginInstallResult(repositoryInstallNotReadyMessage);
@@ -342,8 +320,8 @@ final class PluginInstallEntry {
     ReleaseAsset asset,
   ) async {
     final lookup = repository;
-    if (!_allowed(InstallSourceKind.repo) || lookup == null) {
-      return const PluginInstallResult(linkInstallUnavailableMessage);
+    if (lookup == null) {
+      return const PluginInstallResult(repositoryInstallNotReadyMessage);
     }
     return _install(() => lookup.source(release, asset));
   }
@@ -362,12 +340,8 @@ final class PluginInstallEntry {
       };
 
   /// Installs the package [file] (picked, or shared to the app).
-  Future<PluginInstallResult> installFromFile(File file) async {
-    if (!_allowed(InstallSourceKind.file)) {
-      return const PluginInstallResult(fileInstallUnavailableMessage);
-    }
-    return _install(() => PackageFileSource(file));
-  }
+  Future<PluginInstallResult> installFromFile(File file) =>
+      _install(() => PackageFileSource(file));
 
   /// Installs the shared `manifest.json` [manifest] with the [bundle] file
   /// the user picked for it.
@@ -375,9 +349,6 @@ final class PluginInstallEntry {
     File manifest,
     File bundle,
   ) async {
-    if (!_allowed(InstallSourceKind.file)) {
-      return const PluginInstallResult(fileInstallUnavailableMessage);
-    }
     final factory = manifestFileSource;
     if (factory == null) {
       return const PluginInstallResult(manifestFileNotReadyMessage);
@@ -385,9 +356,6 @@ final class PluginInstallEntry {
     if (!bundle.existsSync()) return _manifestFailure(bundleMissingMessage);
     return _install(() => factory(manifest, bundle), manifest: true);
   }
-
-  bool _allowed(InstallSourceKind kind) =>
-      !golpoStoreSafe && isInstallSourceAllowed(kind, storeSafe: storeSafe);
 
   Future<PluginInstallResult> _install(
     InstallSource Function() source, {
@@ -468,7 +436,6 @@ final pluginInstallEntryProvider = Provider<PluginInstallEntry>((ref) {
       if (handle is! PluginHostReady) return null;
       return handle.host.install(source, consent: consent);
     },
-    storeSafe: ref.watch(pluginStoreSafeProvider),
     consent: ref.watch(pluginConsentHookProvider),
     urlSource: ref.watch(pluginUrlSourceFactoryProvider),
     repository: ref.watch(pluginRepositoryLookupProvider),

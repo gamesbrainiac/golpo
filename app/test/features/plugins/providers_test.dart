@@ -18,7 +18,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 /// tests can check that no listener is left after the container is disposed.
 class FakeHost implements PluginHostPort {
   @override
-  bool storeSafe = false;
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
 
   final changes = StreamController<void>.broadcast();
   final accountStream = StreamController<PluginAccountChange>.broadcast();
@@ -910,14 +910,14 @@ void main() {
       expect(sub.read().requireValue.single.status, BuiltInStatus.installed);
     });
 
-    test('store-safe mode is exposed and lists the same entries', () async {
+    test('offering the plugins lists the same entries', () async {
       host
-        ..storeSafe = true
+        ..bundledPlugins = BundledPluginMode.offer
         ..packages = [_package('a', '1.0.0')];
       final c = _container(host);
       final sub = _keep(c, builtInPluginsProvider);
       await _pump();
-      expect(c.read(pluginStoreSafeProvider), isTrue);
+      expect(c.read(bundledPluginsOfferedProvider), isTrue);
       expect(sub.read().requireValue, hasLength(1));
     });
 

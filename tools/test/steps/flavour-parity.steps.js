@@ -133,11 +133,7 @@ Then('each safety scenario produces the same result in both flavours', function 
   assert.equal(this.parity.exit, 0, 'the parity runner failed');
 });
 
-Then('the store flavour has none of the open-only install routes', function () {
-  const check = this.parity.result.checks['store-routes-absent'];
-  assert.ok(check, 'the store-only routes check did not run');
-  assert.equal(check.flavour, 'store');
-  const passed = check.tests.filter((t) => t.status === 'passed');
-  assert.ok(passed.length > 0, 'no store-safe guard test passed');
-  assert.deepEqual(check.tests.filter((t) => t.status === 'failed'), []);
+// The file, link, repository and manifest tests join the compared set with open-store-plugins 3.5 (OSP-305).
+Then('installs from a file, a link, a repository and a manifest are among them', function () {
+  throw new Error('pending (OSP-305): the install routes are not compared yet');
 });

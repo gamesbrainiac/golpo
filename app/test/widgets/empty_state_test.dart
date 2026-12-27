@@ -12,6 +12,7 @@ Future<void> _pump(
   required ThemeData theme,
   VoidCallback? onAction,
   bool withAction = true,
+  VoidCallback? onSecondary,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1;
@@ -28,6 +29,8 @@ Future<void> _pump(
             message: 'Add audiobooks from your device to start listening.',
             actionLabel: withAction ? 'Import audiobooks' : null,
             onAction: withAction ? (onAction ?? () {}) : null,
+            secondaryLabel: onSecondary == null ? null : 'Add a plugin',
+            onSecondary: onSecondary,
           ),
         ),
       ),
@@ -79,6 +82,50 @@ void main() {
 
     expect(find.text('Your library is empty'), findsOneWidget);
     expect(find.byType(FilledButton), findsNothing);
+  });
+
+  testWidgets('a second action stands below the first and is its own button', (
+    tester,
+  ) async {
+    var first = 0;
+    var second = 0;
+    await _pump(
+      tester,
+      theme: GolpoTheme.dark(),
+      onAction: () => first++,
+      onSecondary: () => second++,
+    );
+    final button = find.widgetWithText(OutlinedButton, 'Add a plugin');
+    expect(
+      tester.getTopLeft(button).dy,
+      greaterThan(
+        tester
+            .getBottomLeft(
+              find.widgetWithText(FilledButton, 'Import audiobooks'),
+            )
+            .dy,
+      ),
+    );
+    await tester.tap(button);
+    expect((first, second), (0, 1));
+  });
+
+  testWidgets('empty state with two actions', tags: ['golden'], (tester) async {
+    await _pump(tester, theme: GolpoTheme.dark(), onSecondary: () {});
+    await expectLater(
+      find.byType(EmptyState),
+      matchesGoldenFile('goldens/empty_state_two_actions_dark.png'),
+    );
+  });
+
+  testWidgets('empty state with two actions, light', tags: ['golden'], (
+    tester,
+  ) async {
+    await _pump(tester, theme: GolpoTheme.light(), onSecondary: () {});
+    await expectLater(
+      find.byType(EmptyState),
+      matchesGoldenFile('goldens/empty_state_two_actions_light.png'),
+    );
   });
 
   for (final (name, theme) in [

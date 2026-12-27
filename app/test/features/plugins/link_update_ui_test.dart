@@ -33,7 +33,7 @@ const _unsignedWarning =
 class _Host implements PluginHostPort, PluginUpdatePort {
   _Host({
     this.fullConsent = false,
-    this.storeSafe = false,
+    this.noUpdates = false,
     this.builtIn = false,
   }) {
     info = builtIn
@@ -44,7 +44,7 @@ class _Host implements PluginHostPort, PluginUpdatePort {
               availableVersion: '1.3.0',
             ),
           }
-        : storeSafe
+        : noUpdates
         ? {}
         : {
             'a': PluginUpdateInfo(
@@ -66,10 +66,13 @@ class _Host implements PluginHostPort, PluginUpdatePort {
 
   final bool fullConsent;
 
+  /// The host knows of no update for any plugin (bundled ones).
+  final bool noUpdates;
+
   /// `a` is a built-in plugin whose newer version asks for new access.
   final bool builtIn;
   @override
-  final bool storeSafe;
+  BundledPluginMode get bundledPlugins => BundledPluginMode.seed;
   late Map<String, PluginUpdateInfo> info;
   final changes = StreamController<void>.broadcast();
   var scheduledChecks = 0;
@@ -339,14 +342,11 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a store build shows no update label', (tester) async {
-      final host = await _open(
-        tester,
-        pluginsLocation,
-        host: _Host(storeSafe: true),
-      );
+    testWidgets('a plugin without an update source has no update label', (
+      tester,
+    ) async {
+      await _open(tester, pluginsLocation, host: _Host(noUpdates: true));
       expect(find.byKey(pluginUpdateAvailableKey('a')), findsNothing);
-      expect(host.storeSafe, isTrue);
     });
   });
 
@@ -412,22 +412,24 @@ void main() {
       expect(find.byKey(updateButtonKey), findsNothing);
     });
 
-    testWidgets('a store build shows no update controls', (tester) async {
+    testWidgets('a plugin without an update source has no update controls', (
+      tester,
+    ) async {
       await _open(
         tester,
         pluginDetailLocation('a'),
-        host: _Host(storeSafe: true),
+        host: _Host(noUpdates: true),
       );
       expect(find.byKey(updateSectionKey), findsNothing);
       expect(find.byKey(updatedByHandKey), findsNothing);
     });
 
-    testWidgets('a built-in plugin offers its newer version, in a store '
-        'build too, and says when it was updated', (tester) async {
+    testWidgets('a built-in plugin offers its newer version, '
+        'and says when it was updated', (tester) async {
       final host = await _open(
         tester,
         pluginDetailLocation('a'),
-        host: _Host(storeSafe: true, builtIn: true),
+        host: _Host(builtIn: true),
       );
       await _scrollTo(tester, find.byKey(updateButtonKey));
       expect(_text('Update available'), findsOneWidget);

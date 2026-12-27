@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/plugins/sign_in/sign_in_controller.dart';
 import 'package:golpo/features/settings/app_info.dart';
+import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
 import 'package:golpo/platform/plugin_trust/first_party_keys_loader.dart';
 import 'package:golpo/platform/plugin_trust/revocation_list_loader.dart';
@@ -32,6 +33,13 @@ import 'package:path/path.dart' as p;
 /// Name of the install root's directory inside the storage root
 /// (`<application support>/plugins/`, beside the library database; W6).
 const pluginInstallDirectoryName = 'plugins';
+
+/// What this edition does with the plugins it ships (open-store-plugins design
+/// D3): the store edition starts without plugins and offers them, the open
+/// edition installs them at its first start.
+const editionBundledPlugins = golpoFlavour == Flavour.store
+    ? BundledPluginMode.offer
+    : BundledPluginMode.seed;
 
 /// Writes what the host reports to the app log (the debug console; the app
 /// has no log file yet). Messages are fixed text; errors carry no secrets
@@ -48,12 +56,12 @@ void logPluginHostProblem(String message, [Object? error, StackTrace? _]) {
 /// the shipped first-party keys, revocation list and bundled catalog from
 /// [bundle] (default: the root bundle), [secureStore] (default: the app's
 /// `flutter_secure_storage`), the sign-in [presenter], [appVersion] for the
-/// User-Agent, the compile-time `golpoStoreSafe` and the app log.
+/// User-Agent and the app log.
 ///
 /// [productBuild] defaults to whether this is a release build: a release
 /// build holding the TEST ONLY key starts as
 /// `PluginHostUnavailable(releaseKeyRefusedReason)` and installs nothing
-/// (W5); debug and profile builds seed the bundled plugins.
+/// (W5). [bundledPlugins] is the edition's; only tests pass another one.
 PluginHost buildAppPluginHost({
   required LibraryDatabase database,
   required Directory root,
@@ -64,6 +72,7 @@ PluginHost buildAppPluginHost({
   AssetBundle? bundle,
   SecureKeyValueStore? secureStore,
   bool productBuild = kReleaseMode,
+  BundledPluginMode bundledPlugins = editionBundledPlugins,
   PluginHostProblemSink onProblem = logPluginHostProblem,
 }) {
   return PluginHost(
@@ -80,7 +89,7 @@ PluginHost buildAppPluginHost({
     appVersion: appVersion,
     library: library,
     storageRoot: storageRoot,
-    storeSafe: golpoStoreSafe,
+    bundledPlugins: bundledPlugins,
     productBuild: productBuild,
     onProblem: onProblem,
   );

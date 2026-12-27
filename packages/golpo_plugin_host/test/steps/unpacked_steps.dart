@@ -24,8 +24,6 @@ import '../support/package_archive.dart';
 import '../support/package_signer.dart';
 import '../support/unpacked_host.dart';
 import '../support/zip_builder.dart';
-import 'store_safe_steps.dart'
-    show isStoreSafeScenario, offerUnpackedInSafeMode;
 
 /// Every unpacked phrase this file defines (the stub list of
 /// `plugin_package_steps.dart` must not repeat them).
@@ -422,7 +420,6 @@ FakeUnpackedHost _host(ScenarioContext ctx) {
 /// reads the archive" does: `staged` and `verifiedPackage` when accepted,
 /// `errors` when refused by either step.
 Future<void> _stage(ScenarioContext ctx) async {
-  if (isStoreSafeScenario(ctx)) return offerUnpackedInSafeMode(ctx);
   final scratch = Directory.systemTemp.createTempSync('golpo_bdd_unpacked_');
   final base = Directory('${scratch.path}/staging')..createSync();
   ctx

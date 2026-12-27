@@ -11,6 +11,9 @@ void failPluginHostStart(String reason) {
   addTearDown(() => _unavailableReason = null);
 }
 
+/// Whether the scenario's plugin host fails to start.
+bool get pluginHostStartFails => _unavailableReason != null;
+
 /// The provider overrides the scenario's plugin host asks for (none when it
 /// has no special start).
 List<Override> pluginHostOverrides() => [

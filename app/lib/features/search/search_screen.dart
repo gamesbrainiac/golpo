@@ -285,7 +285,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _body(SearchState state) {
     if (!_queryable) {
-      return RecentSearchesList(onRerun: _rerun);
+      return RecentSearchesList(onRerun: _rerun, onAddPlugin: _openPlugins);
     }
     if (state.sections.isEmpty) {
       // Inside the debounce window nothing has been issued yet.

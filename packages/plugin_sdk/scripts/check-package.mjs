@@ -24,6 +24,7 @@ export const MAX_FILES = 500;
 export const REQUIRED = [
   /^bin\/golpo-plugin\.js$/,
   /^dist\/cli\.js$/,
+  /^CHANGELOG\.md$/,
   /^docs-dist\/index\.html$/,
   /^docs-src\/README\.md$/,
   /^docs-src\/guides\/getting-started\.md$/,
@@ -46,7 +47,7 @@ export const FORBIDDEN = [
 /** The only files the package may hold. Anything else is reported as an offender. */
 export const ALLOWLIST = [
   /^package\.json$/,
-  /^(LICENSE|README\.md|THIRD_PARTY_NOTICES\.md|WALKTHROUGH\.md)$/,
+  /^(LICENSE|README\.md|CHANGELOG\.md|THIRD_PARTY_NOTICES\.md|WALKTHROUGH\.md)$/,
   /^bin\/golpo-plugin\.js$/,
   /^dist\/(.+\/)?[^/]+\.(js|d\.ts)$/, // compiled code and its declarations; no .map files
   /^types\/[^/]+\.d\.ts$/,

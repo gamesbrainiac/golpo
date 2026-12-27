@@ -97,7 +97,7 @@ The flavours SHALL NOT differ in the plugin sandbox and its limits, the capabili
 
 #### Scenario: Parity test
 - **WHEN** the safety scenarios run against both flavours
-- **THEN** each produces the same observable result in both, and the store build has none of the open-only install routes
+- **THEN** each produces the same observable result in both, installs from a file, a link, a repository and a manifest included
 
 ### Requirement: Data is not shared between flavours
 Each flavour SHALL keep its own library, settings, plugins, plugin secrets and downloads in its own sandbox. Neither flavour SHALL read or write the other's data, and the app SHALL say so where backup and restore are explained.

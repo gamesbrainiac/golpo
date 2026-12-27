@@ -122,7 +122,7 @@ export function scanFiles(dir, names, exceptions, used) {
 export const publicDocs = (docs) => filesUnder(docs).filter((name) => !MAINTAINER_PAGES.has(name));
 
 /** The sources of what the package ships (`dist/` is compiled from `src/`, `docs-dist/` and `docs-src/` from the docs). */
-const SHIPPED = ['README.md', 'WALKTHROUGH.md', 'THIRD_PARTY_NOTICES.md', 'LICENSE', 'package.json', 'bin', 'engine/provenance.json', 'policy', 'schema', 'skills', 'src', 'templates', 'types'];
+const SHIPPED = ['README.md', 'CHANGELOG.md', 'WALKTHROUGH.md', 'THIRD_PARTY_NOTICES.md', 'LICENSE', 'package.json', 'bin', 'engine/provenance.json', 'policy', 'schema', 'skills', 'src', 'templates', 'types'];
 
 /**
  * @param {string} root the package folder

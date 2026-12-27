@@ -55,17 +55,6 @@ for package in golpo_bdd golpo_plugin_host; do
   fi
 done
 
-# App Store-safe mode (task 5.10): the safe-mode tests again with the build
-# define on. `dart test` has no -D option, so the define goes to the VM and
-# the tests are compiled from source in this isolate (--compiler=source).
-if (cd "$REPO_ROOT/packages/golpo_plugin_host" &&
-  watched "safe mode" dart_cmd -DGOLPO_STORE_SAFE=true test --reporter json --compiler=source test/install/safe_mode_test.dart); then
-  echo "golpo_plugin_host safe mode (GOLPO_STORE_SAFE=true): PASS"
-else
-  echo "golpo_plugin_host safe mode (GOLPO_STORE_SAFE=true): FAIL"
-  status=1
-fi
-
 # Development hosts (add-reference-plugins tasks 4.14, 4.18): the
 # development-host tests and the secure client's and package fetcher's own
 # tests again with GOLPO_DEV_HOSTS on, so
@@ -124,6 +113,22 @@ if (cd "$REPO_ROOT/app" &&
   echo "app store edition requests (GOLPO_FLAVOUR=store): PASS"
 else
   echo "app store edition requests (GOLPO_FLAVOUR=store): FAIL"
+  status=1
+fi
+
+# Store edition (open-store-plugins task 2.5): it starts without plugins and an update keeps what an
+# older store installation has; a restored backup installs none. It installs any plugin (task 3.3): the
+# entry points, a package file on an iPhone's settings, and an unsigned file through the real host, which
+# needs the warning and the risk tick. The app suite below runs these files as the open edition.
+if (cd "$REPO_ROOT/app" &&
+  watched "app store first start" flutter_cmd test --reporter json --dart-define=GOLPO_FLAVOUR=store \
+    --dart-define=GOLPO_STORE_SAFE=true test/flavour/first_start_test.dart \
+    test/flavour/backup_migration_test.dart test/features/plugins/install_sources_test.dart \
+    test/features/plugins/iphone_package_file_test.dart test/features/plugins/consent_sheet_test.dart \
+    test/bdd/features/plugin-management/add-plugin_test.dart); then
+  echo "app store edition first start and plugin installs (GOLPO_FLAVOUR=store): PASS"
+else
+  echo "app store edition first start and plugin installs (GOLPO_FLAVOUR=store): FAIL"
   status=1
 fi
 

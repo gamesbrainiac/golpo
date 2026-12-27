@@ -230,7 +230,6 @@ final class ManagementRig {
       db: db,
       trustStore: trust,
       root: root,
-      storeSafe: false,
       hostApi: api,
       hooks: [
         PluginUpdateHook('state', (event) async {

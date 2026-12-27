@@ -22,7 +22,6 @@ import 'package:golpo_core/golpo_core.dart';
 import 'archive_steps.dart';
 import 'reload_integrity_steps.dart';
 import 'signature_steps.dart';
-import 'store_safe_steps.dart';
 import 'trust_steps.dart';
 import 'unpacked_steps.dart';
 
@@ -35,7 +34,6 @@ const _pluginPackageSteps = <String>[];
 void registerPluginPackageSteps(StepRegistry registry) {
   registerArchiveSteps(registry);
   registerSignatureSteps(registry);
-  registerStoreSafeSteps(registry);
   registerReloadIntegritySteps(registry);
   registerTrustSteps(registry);
   registerUnpackedSteps(registry);

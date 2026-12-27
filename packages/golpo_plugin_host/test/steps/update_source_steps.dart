@@ -42,7 +42,6 @@ void registerUpdateSourceSteps(StepRegistry registry) {
           firstParty: FirstPartyKeys.of([firstParty.key], productBuild: false),
         ),
         root: scratch,
-        storeSafe: false,
       );
       final outcome = await installer.install(
         PackageBytesSource(
