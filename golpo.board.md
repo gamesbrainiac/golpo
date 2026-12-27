@@ -20026,13 +20026,12 @@ Log:
 - 2026-12-27T06:43:03Z srd-420: Lead: merged; ios-keyboard journey PASS on the simulator with the real iOS keyboard; in TestFlight 1.0.0 (4)
 
 ### TXT-331 Suggest a correction when chapter lengths show a shift
-status: doing
+status: done
 agent: txt-331
-lease: 2026-12-27T07:31:00Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T06:46:00Z
+updated: 2026-12-27T06:57:57Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -20044,6 +20043,9 @@ Log:
 - 2026-12-27T06:16:14Z txt-331: heartbeat
 - 2026-12-27T06:23:44Z txt-331: heartbeat
 - 2026-12-27T06:46:00Z txt-331: heartbeat
+- 2026-12-27T06:57:56Z txt-331: heartbeat
+- 2026-12-27T06:57:57Z txt-331: Gap check suggests one correction on the card and the review screen; refusal kept in the match details row, no schema change; branch worktree-agent-a11761746b8f271d8, commit 07e992b6; gate green
+- 2026-12-27T06:57:57Z txt-331: done
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
 status: done
