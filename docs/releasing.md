@@ -537,8 +537,9 @@ the releases page. Old releases are not signed again with the new key; the files
 
 LibriVox, Open Library and Project Gutenberg are part of the app, and a release build offers them only when they are signed with
 the owner's plugin key. That is another key than the two above, `golpo-first-party.key`, kept in the same folder and on the same
-stick with the same password. [The key that signs Golpo's own plugins](first-party-key.md) says how to make it, once. Before a
-release, when one of these plugins has changed:
+stick with the same password. [The key that signs Golpo's own plugins](first-party-key.md) says how to make it, once. You sign
+only before a release, and only when one of these plugins has changed since you last did; `make check` names them in a line with
+`NOTICE`, and `make release-prepare` refuses until it is done:
 
 ```sh no-check
 make sign-first-party KEY="$KEYS/golpo-first-party.key"
@@ -660,12 +661,13 @@ changelog has a heading for the version already. Read the diff, commit it, then 
 names it and ends in "Nothing was built." Today there is one step, `verify`, which checks in this order: the tag shape;
 that the tag exists, is the checked-out commit and is on the default branch (`origin/main`); that `app/pubspec.yaml` and
 `CHANGELOG.md` agree with the tag; that the app holds the owner's plugin key and not the TEST ONLY one
-([how to put it in](first-party-key.md)); that no release of the code repository carries an APK (read from the public
+([how to put it in](first-party-key.md)); that every plugin in the app is signed with that key and is what its sources give now
+(it names the ones that are not); that no release of the code repository carries an APK (read from the public
 GitHub API; `CODE_REPO=<owner/name>` names the repository when `origin` does not); the docker guard; that no deferred
 (`@wip`) scenario belongs to a released capability; then `make check`, `make flavour-parity`, `make coverage` and
 `make audit`. The test steps run on the developer machine whatever the owner chooses. With no network the APK check says
 it could not check and the run stops. `DRY_RUN=1` runs the same steps on a branch with no tag: no tag is needed, the
-default branch is not asked, and the TEST ONLY plugin key and a "could not check" of the APK check are reported and
+default branch is not asked, and the TEST ONLY plugin key (with it no plugin can be signed yet) and a "could not check" of the APK check are reported and
 passed; an APK that is seen still stops it. The build, plan and publish steps are added after `verify`.
 
 ## The unsigned IPA for iPhone (task 3.2)

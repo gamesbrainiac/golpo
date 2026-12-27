@@ -65,7 +65,7 @@ export const runTool = (f, args, lines = [], env = {}) => finish(spawnSync('bash
 /** `make sign-first-party KEY=...` as the tests can run it: with the passphrase on standard input. */
 export const runSignPlugins = (f, key, { passphrase = key.passphrase, dryRun = false } = {}) => runTool(f, ['sign'], [passphrase], { GOLPO_SIGN_KEY: key.file, ...(dryRun && { GOLPO_SIGN_DRY_RUN: '1' }) });
 
-const must = (r) => {
+export const must = (r) => {
   if (r.code !== 0) throw new Error(r.out);
   return r;
 };

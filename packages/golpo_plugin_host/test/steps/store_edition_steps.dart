@@ -359,7 +359,7 @@ void registerStoreEditionSteps(StepRegistry registry) {
         database: lab.db,
         root: Directory('${lab.dir.path}/plugins'),
         firstPartyKeys: () async =>
-            FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
+            FirstPartyKeys.ofApp(shippedKeyBytes(), productBuild: false),
         revocationList: () async => shippedRevocationBytes(),
         catalog: FolderBundledCatalog.app(),
         secureStore: lab.keychain,

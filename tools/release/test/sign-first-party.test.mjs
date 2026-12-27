@@ -170,8 +170,7 @@ describe('with the public half of the key in the app', TIMEOUT, () => {
 
   it('a release bundle without signed plugins is refused, and so is a bundle signed with the TEST ONLY key', () => {
     refused(runMake(f, 'bundle-plugins', 'RELEASE=1'), /there are no signed plugins in .*make sign-first-party/, 2);
-    refused(runMake(f, 'bundle-plugins'), /only packages signed by the owner are of use/, 2);
-    const check = keep(runMake(f, 'bundle-plugins', 'PLUGINS=--check'));
+    const check = keep(runMake(f, 'bundle-plugins', 'RELEASE=1', 'PLUGINS=--check'));
     assert.match(check.out, /org\.golpo\.librivox: signed with ed25519:\S+, which is not the key in the app/);
   });
 
@@ -229,7 +228,7 @@ describe('with the public half of the key in the app', TIMEOUT, () => {
     writeFileSync(signed('org.golpo.mockstore'), package_);
     refused(release(), /org\.golpo\.mockstore\.golpo does not belong/, 2);
     rmSync(signed('org.golpo.mockstore'));
-    refused(runMake(f, 'bundle-plugins', 'RELEASE=1', 'PLUGINS=org.golpo.librivox'), /takes every signed plugin/, 2);
+    refused(runMake(f, 'bundle-plugins', 'RELEASE=1', 'PLUGINS=org.golpo.librivox'), /takes every plugin/, 2);
   });
 
   it('the release bundle takes the signed plugins, byte for byte, and the drift check then holds them against the sources', () => {
@@ -242,9 +241,8 @@ describe('with the public half of the key in the app', TIMEOUT, () => {
     const part = keep(runMake(f, 'bundle-plugins', 'PLUGINS=--check org.golpo.librivox'));
     assert.equal(part.code, 0, part.out);
     changed(at('plugins/org.golpo.librivox/manifest.json'), (t) => t.replace('"name": "', '"name": "New '), () => {
-      const stale = check();
-      assert.equal(stale.code, 2);
-      assert.match(stale.out, /the signed package is not what the sources give now/);
+      refused(runMake(f, 'bundle-plugins', 'RELEASE=1', 'PLUGINS=--check'), /the signed package is not what the sources give now/, 2);
+      assert.match(check().out, /NOTICE: the owner has to sign before the next release: org\.golpo\.librivox;/);
     });
   });
 

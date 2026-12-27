@@ -159,7 +159,7 @@ final class HostWorld {
     firstPartyKeys:
         keys ??
         () async =>
-            FirstPartyKeys.parse(shippedKeyBytes(), productBuild: productBuild),
+            FirstPartyKeys.ofApp(shippedKeyBytes(), productBuild: productBuild),
     revocationList: () async => revocationList(),
     catalog: catalog,
     bundledPlugins: bundledPlugins,

@@ -63,6 +63,15 @@ or make the check depend on a flag, an environment variable or a build
 flavour. If a release build "needs" the placeholder to work, the right fix is
 the production key (section 7), not a change to the guard.
 
+**Development builds.** The owner signs only before a release (decision of
+2026-12-27), so a plugin that changed since is bundled with the TEST ONLY
+signature. `FirstPartyKeys.ofApp`, with which the app loads its keys, trusts
+`developmentKeyId` beside the shipped key, but only when `isProductBuild`, a
+compile-time constant, is false; no caller can turn it on in a release build.
+There every key in `testOnlyKeyIds` counts as revoked
+(`RevocationService.refusedKeyIds`), also for a plugin that a development build
+installed before.
+
 Consequence today: the bundled plugins in `app/assets/plugins/` are signed with
 the placeholder key, and their index marks each entry `"placeholder": true`
 (`tools/bundle-plugins.sh`). A product build never lists them. This is why only

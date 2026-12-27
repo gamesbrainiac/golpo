@@ -90,7 +90,7 @@ void main() {
   });
 
   BundledPluginSeeder seeder() {
-    final keys = FirstPartyKeys.parse(
+    final keys = FirstPartyKeys.ofApp(
       File('${trust.path}/first_party_keys.json').readAsBytesSync(),
     );
     return BundledPluginSeeder(
