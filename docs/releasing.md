@@ -533,6 +533,21 @@ the releases page. Old releases are not signed again with the new key; the files
   `sign-release.sh` turns the display off itself, before it asks.)
 - Never photograph the sheets: a phone sends its pictures to a cloud.
 
+## The plugins inside the app: a third key
+
+LibriVox, Open Library and Project Gutenberg are part of the app, and a release build offers them only when they are signed with
+the owner's plugin key. That is another key than the two above, `golpo-first-party.key`, kept in the same folder and on the same
+stick with the same password. [The key that signs Golpo's own plugins](first-party-key.md) says how to make it, once. Before a
+release, when one of these plugins has changed:
+
+```sh no-check
+make sign-first-party KEY="$KEYS/golpo-first-party.key"
+make bundle-plugins RELEASE=1
+```
+
+Then commit `app/assets/plugins`, before the tag: the builds below take the plugins from there and check that they are the
+committed ones. **The key does not exist yet**, so an app built today offers none of these plugins.
+
 ## Signing (task 2.5): only the owner, on the owner's Mac
 
 ```sh no-check

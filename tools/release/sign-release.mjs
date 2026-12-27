@@ -51,7 +51,7 @@ const USAGE = `usage: sign-release.sh <tag> --dir DIR --key FILE [--passphrase-s
 const tell = (text) => process.stderr.write(`sign-release: ${text}\n`);
 
 /** Reads the key file, still encrypted: { bytes, testOnly }. Refuses a file that is not encrypted or of another format. */
-function readKeyFile(file) {
+export function readKeyFile(file) {
   const real = checkSecretFile(file, 'key file');
   const bytes = Buffer.alloc(MAX_KEY_FILE + 1);
   const fd = openSync(real, 'r');
@@ -66,10 +66,10 @@ function readKeyFile(file) {
   return { bytes: bytes.subarray(0, length), testOnly: /test[ _.-]*only/i.test(text) };
 }
 
-/** Asks for the passphrase and opens the key. */
-async function openKey(state, bytes, { fromStdin, say, output }) {
+/** Asks for the passphrase and opens the key; `what` names the key in the question. */
+export async function openKey(state, bytes, { fromStdin, say, output, what = 'release signing key' }) {
   const key = await withSecret(state, {
-    fromStdin, secret: 'passphrase', prompt: 'Passphrase of the release signing key (nothing is shown while you type): ', wrong: 'the passphrase is wrong (or the key file is damaged)', say, output,
+    fromStdin, secret: 'passphrase', prompt: `Passphrase of the ${what} (nothing is shown while you type): `, wrong: 'the passphrase is wrong (or the key file is damaged)', say, output,
   }, (secret) => {
     try {
       return createPrivateKey({ key: bytes, format: 'pem', passphrase: secret.subarray(0, -1) });
