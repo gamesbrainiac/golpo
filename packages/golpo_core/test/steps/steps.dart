@@ -26,6 +26,7 @@ import 'library_link_import_steps.dart';
 import 'library_link_steps.dart';
 import 'library_organization_steps.dart';
 import 'library_persistence_steps.dart';
+import 'locate_by_listening_steps.dart';
 import 'playback_background_steps.dart';
 import 'playback_engine_steps.dart';
 import 'registry.dart';
@@ -62,5 +63,6 @@ StepRegistry buildDomainRegistry() {
   registerDownloadsPreparingEntrySteps(registry);
   registerTextReaderSteps(registry);
   registerSearchToListenSteps(registry);
+  registerLocateByListeningSteps(registry);
   return registry;
 }
