@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-503: { model: sonnet, role: builder }
   ref-214: { model: opus, role: builder }
   osp-501: { model: opus, role: builder }
   osp-701: { model: opus, role: builder }
@@ -19835,14 +19836,17 @@ Log:
 - 2026-12-27T09:42:41Z osp-501: done
 
 ### OSP-503 Listener and developer documents: the edition table and texts in `README.md`, `docs/flavours.md` (what differs, the guard, first start, update, backup), `docs/device-tests.md` and the comment in `tools/e2e-android/build.sh`, ... [sonnet; tasks.md 5.3]
-status: backlog
+status: doing
+agent: osp-503
+lease: 2026-12-27T12:18:00Z
 depends: OSP-403
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:12Z
+updated: 2026-12-27T11:33:00Z
 
 Log:
 - 2026-12-27T00:32:12Z lead: added by lead
+- 2026-12-27T11:33:00Z osp-503: claimed
 
 ### OSP-504 Review position: rewrite sections 8 to 10 of `packages/golpo_plugin_host/doc/trust-and-policy.md` and `doc/host-api-v1.md` from design D9, with draft review notes that name plugin installs plainly, replace D10, D11, W8 and the ... [opus; tasks.md 5.4]
 status: done
