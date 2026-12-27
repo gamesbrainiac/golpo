@@ -11366,21 +11366,20 @@ Log:
 - 2026-12-15T22:10:48Z ref-210: lead: make check on main exit 0 (779 scenarios, 480 passed); no @wip left in features/plugin-librivox, no code change needed
 - 2026-12-15T22:10:48Z ref-210: done
 
-### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
-status: doing
+### REF-211 Add `make sign-first-party`: the owner signs the first-party packages on their own Mac with an encrypted key file (no hosted workflow, owner decision)
+status: done
 agent: ref-211
-lease: 2026-12-27T06:48:58Z
 depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-27T06:15:18Z
+updated: 2026-12-27T06:17:39Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/sign-first-party.yml` passes and `make sign-first-party KEY=tools/plugin-fixtures/keys/test-first-party.key DRY_RUN=1` produces packages that `npx golpo-plugin verify` accepts against the test key
-- [ ] `make check` passes
+- [x] `make sign-first-party DRY_RUN=1` with the TEST ONLY key signs all bundled plugins, and `first_party_signing_test.dart` and `sign-first-party.test.mjs` pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T05:05:08Z ref-211: claimed
@@ -11390,6 +11389,9 @@ Log:
 - 2026-12-27T05:50:32Z ref-211: heartbeat
 - 2026-12-27T06:03:58Z ref-211: heartbeat
 - 2026-12-27T06:15:18Z ref-211: Lead: merged; gate ref-211-gate-1.log read by the lead, exit 0, all five stages PASS. The old acceptance (GitHub workflow) is replaced by the owner's decision of a local command, see task 2.11.
+- 2026-12-27T06:17:38Z ref-211: checked acceptance item 1
+- 2026-12-27T06:17:38Z ref-211: checked acceptance item 2
+- 2026-12-27T06:17:39Z ref-211: done
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
