@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, visibleForTesting;
 import 'package:just_audio/just_audio.dart';
 
 /// The handful of just_audio `AudioPlayer` members [JustAudioBackend] uses,
@@ -151,14 +152,30 @@ final class JustAudioPlayerPort implements AudioPlayerPort {
 
   /// The just_audio source for [location]: a path, a `file:` URI, or any
   /// other URI (a linked `content:` document, add-library design L6).
+  ///
+  /// On iOS a file on the device is opened with precise timing (add-playback
+  /// design decision 2): without it AVPlayer guesses where a time is in an MP3
+  /// with a variable rate, and its clock is wrong from the first seek on. A
+  /// stream is not, because the system could then read all of it first.
   @visibleForTesting
   static AudioSource sourceFor(String location) {
     final uri = Uri.tryParse(location);
     if (uri != null && uri.hasScheme && uri.scheme != 'file') {
       return AudioSource.uri(uri);
     }
-    return AudioSource.file(
-      uri != null && uri.scheme == 'file' ? uri.toFilePath() : location,
+    final path = uri != null && uri.scheme == 'file'
+        ? uri.toFilePath()
+        : location;
+    if (defaultTargetPlatform != TargetPlatform.iOS) {
+      return AudioSource.file(path);
+    }
+    return ProgressiveAudioSource(
+      Uri.file(path),
+      options: const ProgressiveAudioSourceOptions(
+        darwinAssetOptions: DarwinAssetOptions(
+          preferPreciseDurationAndTiming: true,
+        ),
+      ),
     );
   }
 
