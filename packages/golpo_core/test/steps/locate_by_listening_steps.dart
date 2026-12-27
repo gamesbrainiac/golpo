@@ -4,12 +4,58 @@
 /// deferred; the task that implements the scenario makes it real.
 library;
 
+import 'package:golpo_core/golpo_core.dart';
+import 'package:test/test.dart';
+
+import '../support/playback_backup_device.dart';
 import 'registry.dart';
 
 /// Registers the locate-by-listening steps.
 void registerLocateByListeningSteps(StepRegistry registry) {
   for (final text in _deferred) {
     registry.define(text, (ctx, args) => throw UnimplementedError(text));
+  }
+  registry
+    ..define('a backup made while the switch was on', (ctx, args) async {
+      final world = _SwitchBackup.of(ctx);
+      await ListeningSetting(world.source.settingsStore).setOn(on: true);
+      expect(await ListeningSetting(world.source.settingsStore).isOn(), isTrue);
+    })
+    ..define('it is restored on another device', (ctx, args) async {
+      final world = _SwitchBackup.of(ctx);
+      await world.target.import(
+        await world.source.export(),
+        BackupImportMode.merge,
+      );
+    })
+    ..define('the switch is off there', (ctx, args) async {
+      final world = _SwitchBackup.of(ctx);
+      expect(
+        await ListeningSetting(world.target.settingsStore).isOn(),
+        isFalse,
+      );
+      // The row is not even in the restored settings.
+      expect(
+        await world.target.settingsStore.getString(listeningSettingKey),
+        isNull,
+      );
+    });
+}
+
+/// Two devices: the first makes the backup, the second restores it.
+final class _SwitchBackup {
+  final PlaybackBackupDevice source = PlaybackBackupDevice();
+  final PlaybackBackupDevice target = PlaybackBackupDevice();
+
+  static _SwitchBackup of(ScenarioContext ctx) {
+    final existing = ctx.state['listeningBackup'] as _SwitchBackup?;
+    if (existing != null) return existing;
+    final world = _SwitchBackup();
+    addTearDown(() async {
+      await world.source.close();
+      await world.target.close();
+    });
+    return ctx.state['listeningBackup'] = world;
   }
 }
 
@@ -18,9 +64,6 @@ const _deferred = <String>[
   'a recognition is running',
   'the listener switches the feature off',
   'the recognition is cancelled and no place is stored',
-  'a backup made while the switch was on',
-  'it is restored on another device',
-  'the switch is off there',
   'a book paused at 12:00 of a chapter',
   'Golpo listens',
   "the audio given to the system is 11:45 to 12:00 of that book's file",

@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo_core/golpo_core.dart';
+
+import '../support/listening_harness.dart';
 
 /// Usage: the language is supported but its data is not on the device
 Future<void> theLanguageIsSupportedButItsDataIsNotOnTheDevice(
   WidgetTester tester,
 ) async {
-  throw UnimplementedError(
-    'Step not implemented: the language is supported but its data is not on the device',
-  );
+  testRecogniser
+    ..supportNow = SpeechSupport.needsDownload
+    ..supportAfterPrepare = SpeechSupport.ready;
+  await openListeningSettings(tester);
 }

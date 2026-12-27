@@ -46,6 +46,9 @@ final class PlaybackBackupDevice {
   late final DriftProgressStore progress;
   late final DriftBookmarkStore store;
   late final DriftPlaybackSettingsStore settings;
+
+  /// The library's key/value settings, as the backup reads them.
+  SettingsStore get settingsStore => DriftSettingsStore(db);
   final MemoryImportFileSystem fs = MemoryImportFileSystem();
   final FakeDocumentAccess docs = FakeDocumentAccess();
 
