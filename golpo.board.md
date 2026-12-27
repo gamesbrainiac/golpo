@@ -19782,16 +19782,17 @@ Log:
 ### OSP-403 Remove `GOLPO_STORE_SAFE`: the constant and `resolveStoreSafe` in `policy.dart`, the define in `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, ... [sonnet; tasks.md 4.3]
 status: doing
 agent: osp-401
-lease: 2026-12-27T10:48:44Z
+lease: 2026-12-27T10:52:36Z
 depends: OSP-304,OSP-305,OSP-402
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:03:44Z
+updated: 2026-12-27T10:07:36Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
 - 2026-12-27T09:52:32Z osp-401: claimed
 - 2026-12-27T10:03:44Z osp-401: heartbeat
+- 2026-12-27T10:07:36Z osp-401: heartbeat
 
 ### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
 status: done
