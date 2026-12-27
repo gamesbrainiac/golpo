@@ -21,13 +21,6 @@ A git hook installed by `make setup` SHALL, on commit, scan the staged content f
 - **WHEN** the commit message is "fixed stuff"
 - **THEN** the commit is accepted, since the subject is checked only by the push report
 
-### Requirement: Pre-push gate
-On push the hooks SHALL run `make check` for the affected packages and block the push on failure.
-
-#### Scenario: Failing test on push
-- **WHEN** a contributor pushes a branch with a failing unit test
-- **THEN** the push is blocked and the failing test is named
-
 ### Requirement: CI runs the same gates
 Every push to main SHALL trigger a GitHub Actions run, in a container with the pinned toolchain (CI runs no docker or podman command and builds no image), of the checks that include no test about BitTorrent, torrent links or debrid providers (format, analysis, traceability, plugin documentation, the plugin SDK and the mock store), and the run SHALL fail if any of them fails. The full `make check` runs on the developer's machine; no hosted service runs a torrent or debrid related test.
 

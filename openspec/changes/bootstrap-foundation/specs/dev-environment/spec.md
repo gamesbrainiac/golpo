@@ -37,10 +37,6 @@ The repository SHALL provide a container image definition, built and run with po
 - **WHEN** any make target or script in the repository runs
 - **THEN** no `docker` command is executed
 
-#### Scenario: Rootless and offline-tolerant
-- **WHEN** the image already exists and the host has no network
-- **THEN** `make container-check` still runs using cached dependencies inside the image
-
 ### Requirement: Android build in container
 The container SHALL be able to produce a debug Android APK from the working tree.
 
