@@ -515,7 +515,6 @@ void main() {
       db: rig.db,
       trustStore: rig.trustStore,
       root: rig.scratch,
-      storeSafe: false,
       onStage: (stage) async {
         if (stage != at) return;
         // Until the rename the staged directory is still under staging.

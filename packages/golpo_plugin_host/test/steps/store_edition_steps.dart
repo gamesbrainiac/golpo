@@ -9,24 +9,56 @@
 /// placeholders, never a real key.
 library;
 
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Variable;
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/testing.dart';
 import 'package:plugin_fixtures/generator.dart'
     show firstPartyLabel, pinnedLabel;
 import 'package:test/test.dart';
 
-import '../support/host_world.dart';
 import '../support/install_residue.dart';
 import '../support/package_signer.dart';
 import '../support/zip_builder.dart';
 
 const _librivox = 'org.golpo.librivox';
 const _openLibrary = 'org.golpo.openlibrary';
+const _gutenberg = 'org.golpo.gutenberg';
 const _newInUpdate = 'org.golpo.new-in-update';
 
 const _routeKey = 'downloadRoute';
 const _secretKey = 'torboxApiKey';
 const _secretValue = 'TEST-ONLY-store-edition-key';
+
+/// Creates a feature's tables on the scenario's database, as the app does when
+/// it opens the library.
+final class _Tables implements MigrationContext {
+  _Tables(this.db);
+  final LibraryDatabase db;
+
+  @override
+  Future<void> execute(String sql, [List<Object?> parameters = const []]) =>
+      db.customStatement(sql, parameters);
+
+  @override
+  Future<List<Map<String, Object?>>> select(
+    String sql, [
+    List<Object?> parameters = const [],
+  ]) async => [
+    for (final r
+        in await db
+            .customSelect(
+              sql,
+              variables: [for (final v in parameters) Variable<Object>(v)],
+            )
+            .get())
+      r.data,
+  ];
+}
 
 /// The packages of an app build: the shipped ones, with [changed] replacing
 /// or following them.
@@ -282,4 +314,127 @@ void registerStoreEditionSteps(StepRegistry registry) {
         }, bundledPluginIds.toSet()..remove(_openLibrary));
       },
     );
+
+  registry
+    ..define(
+      'Project Gutenberg is offered and not installed',
+      (ctx, args) => _store(ctx).expectOffered(_gutenberg),
+    )
+    ..define('the store edition was launched for the first time', (
+      ctx,
+      args,
+    ) async {
+      final world = await OpenLibraryWorld.start(
+        bundledPlugins: BundledPluginMode.offer,
+      );
+      addTearDown(world.close);
+      ctx['store.library'] = world;
+    })
+    ..define('a book is imported into the store edition', (ctx, args) async {
+      final world = ctx['store.library']! as OpenLibraryWorld;
+      await world.importAndEnrich('Dracula', author: 'Bram Stoker');
+    })
+    ..define('Open Library is not installed and is offered', (ctx, args) async {
+      final world = ctx['store.library']! as OpenLibraryWorld;
+      expect(await world.device.installedRows(), isEmpty);
+      final seeding = await world.host.restoreBuiltIns();
+      expect(seeding.of(_openLibrary)!.status, BundledSeedStatus.offered);
+      expect(await world.device.installedRows(), isEmpty);
+    })
+    ..define('no request is made to Open Library from the store edition', (
+      ctx,
+      args,
+    ) {
+      final world = ctx['store.library']! as OpenLibraryWorld;
+      expect(world.https.requests, isEmpty);
+    })
+    ..define('a backup made in an installation with plugins', (
+      ctx,
+      args,
+    ) async {
+      final lab = await SecretLeakLab.create();
+      addTearDown(lab.dispose);
+      final host = PluginHost(
+        database: lab.db,
+        root: Directory('${lab.dir.path}/plugins'),
+        firstPartyKeys: () async =>
+            FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
+        revocationList: () async => shippedRevocationBytes(),
+        catalog: FolderBundledCatalog.app(),
+        secureStore: lab.keychain,
+        signInPresenter: NoSignInPresenter(),
+        appVersion: '1.0.0',
+        productBuild: false,
+      );
+      expect(await host.start(), isA<PluginHostReady>());
+      await host.settings.set(_librivox, _routeKey, 'torbox');
+      await host.dispose();
+      expect(await InstalledPluginStore(lab.db).all(), hasLength(3));
+
+      await lab.addLibraryContent();
+      final book = (await DriftLibraryRepository(
+        lab.db,
+        features: lab.features,
+      ).listChildren(null)).single;
+      final progress = DriftProgressStore(lab.db);
+      await progress.setPosition(book.id, 42000);
+      await progress.flush();
+      await DriftBookmarkStore(lab.db).insert(
+        bookId: book.id,
+        positionMs: 12000,
+        createdAt: DateTime.utc(2026, 12, 24),
+        kind: BookmarkKind.manual,
+        note: 'the beacon',
+      );
+      ctx['store.backup'] = await lab.exportBackup();
+    })
+    ..define('the backup is imported into the store edition', (
+      ctx,
+      args,
+    ) async {
+      final store = _store(ctx);
+      final db = store.world.db;
+      final playback = playbackLibraryFeature(database: () => db);
+      for (final step in playback.steps) {
+        await step.apply(_Tables(db));
+      }
+      await store.launch();
+      final features = LibraryFeatureRegistry()
+        ..register(playback)
+        ..register(pluginLibraryFeature())
+        ..register(companionLibraryFeature(database: () => db));
+      final sections = BackupSectionRegistry();
+      features.registerBackupSections(sections);
+      final storage = Directory('${store.world.tmp.path}/storage')
+        ..createSync();
+      final result =
+          await BackupImporter(
+            database: db,
+            storage: StorageResolver(FixedStorageRoot(storage.path)),
+            fileSystem: const IoImportFileSystem(),
+            registry: sections,
+            features: features,
+            progress: DriftProgressStore(db),
+            inflater: createIoZipInflater,
+          ).import(
+            const IoImportFileSystem(),
+            (ctx['store.backup']! as File).path,
+            mode: BackupImportMode.merge,
+          );
+      expect(result, isA<BackupImported>(), reason: '$result');
+      // Nor does the next start install what the backup knew of.
+      await store.launch();
+    })
+    ..define('the books, progress and bookmarks of the backup appear', (
+      ctx,
+      args,
+    ) async {
+      final db = _store(ctx).world.db;
+      final book = (await DriftLibraryRepository(db).listChildren(null)).single;
+      expect(book.title, 'Beacon Second Reader');
+      final progress = await DriftProgressStore(db).getProgress(book.id);
+      expect(progress?.positionMs, 42000);
+      final marks = await DriftBookmarkStore(db).list(book.id);
+      expect(marks.map((b) => (b.positionMs, b.note)), [(12000, 'the beacon')]);
+    });
 }

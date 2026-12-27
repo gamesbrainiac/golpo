@@ -96,7 +96,6 @@ void main() {
         db: db,
         trustStore: TrustStore(db, firstParty: keys, clock: () => now),
         root: Directory('${tmp.path}/root')..createSync(),
-        storeSafe: true,
         clock: () => now,
       ),
       catalog: _FolderCatalog(assets, index),

@@ -59,7 +59,6 @@ class _Rig {
 
 PluginInstallEntry _entry(_Rig rig, PluginRepositoryLookup? lookup) =>
     PluginInstallEntry(
-      storeSafe: false,
       consent: (r) async => ConsentDecision.decline,
       urlSource: (url) => throw StateError('not a package link: $url'),
       repository: lookup,
@@ -183,9 +182,7 @@ Future<void> _pumpSheet(
 }
 
 void main() {
-  const forcedSafe = golpoStoreSafe;
-
-  group('repository install', skip: forcedSafe, () {
+  group('repository install', () {
     testWidgets('one package installs from the repository source', (
       tester,
     ) async {
@@ -268,7 +265,6 @@ void main() {
           PackageError(PackageErrorCode.packageUnreadable),
         ]);
       final entry = PluginInstallEntry(
-        storeSafe: false,
         consent: (r) async => ConsentDecision.decline,
         urlSource: (url) =>
             UrlPackageSource(url.toString(), fetcher: PackageFetcher()),
@@ -291,7 +287,6 @@ void main() {
       await _pump(
         tester,
         PluginInstallEntry(
-          storeSafe: false,
           consent: (r) async => ConsentDecision.decline,
           urlSource: (url) =>
               UrlPackageSource(url.toString(), fetcher: PackageFetcher()),
@@ -302,30 +297,6 @@ void main() {
       await _enter(tester, 'https://plugins.example.org/a.golpo');
       expect(_result(tester), repositoryUnavailableMessage);
       expect(find.byKey(installRetryKey), findsOneWidget);
-    });
-  });
-
-  group('store builds', () {
-    test('a repository address is refused without a lookup', () async {
-      final lookup = _Lookup([_release(_two)]);
-      final entry = PluginInstallEntry(
-        storeSafe: true,
-        consent: (r) async => ConsentDecision.decline,
-        repository: lookup,
-        install: (s, c) async => fail('nothing may be installed'),
-      );
-      final result = await entry.installFromUrl(_repo);
-      expect(result.message, linkInstallUnavailableMessage);
-      expect(lookup.calls, 0);
-    });
-
-    test('there is no resolver when the build is store-safe', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      expect(
-        container.read(pluginRepositoryLookupProvider),
-        forcedSafe ? isNull : isNotNull,
-      );
     });
   });
 
@@ -350,7 +321,7 @@ void main() {
     });
   });
 
-  group('accessibility', skip: forcedSafe, () {
+  group('accessibility', () {
     testWidgets('each state has a label and targets are 44 pt', (tester) async {
       final handle = tester.ensureSemantics();
       final rig = _Rig();
@@ -397,7 +368,6 @@ void main() {
     testWidgets('not-a-repository has its own label', (tester) async {
       final handle = tester.ensureSemantics();
       final entry = PluginInstallEntry(
-        storeSafe: false,
         consent: (r) async => ConsentDecision.decline,
         urlSource: (url) =>
             UrlPackageSource(url.toString(), fetcher: PackageFetcher()),
@@ -427,7 +397,7 @@ void main() {
     });
   });
 
-  group('goldens', skip: forcedSafe, () {
+  group('goldens', () {
     for (final (name, dark) in [('dark', true), ('light', false)]) {
       for (final (state, answer) in <(String, Object)>[
         ('chooser', _release(_two)),

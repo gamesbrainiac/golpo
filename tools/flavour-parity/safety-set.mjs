@@ -89,13 +89,11 @@ const BUNDLED_TRUST = 'packages/golpo_plugin_host/test/security/bundled_route_tr
  * `bundledVersion` names the compared file that proves, through the bundled route both flavours
  * share (task 1.18, OPN-118), the properties of an entry that also exist in a store build; what the
  * entry proves beyond that needs a route the store flavour removes and stays open-only.
+ *
+ * Out of date since open-store-plugins 3.2 and 3.3: both editions have every install route, so a
+ * reason below that names a route the store lacks no longer holds. Task 3.5 (OSP-305) compares them.
  */
 export const EXCLUDED = [
-  {
-    what: 'packages/golpo_plugin_host/test/install/safe_mode_test.dart',
-    reason: 'the store-safe guard: asserts the install-route difference itself and names the flavour in ' +
-      'its test names; run in the store flavour as the "routes absent" check below, and by tools/test.sh',
-  },
   {
     what: 'packages/golpo_plugin_host/test/install/{installer,update}_test.dart',
     reason: 'install and update consent, conflicts and recovery, all installed from a package file: ' +
@@ -157,10 +155,8 @@ export const EXCLUDED = [
   })),
   {
     what: 'app consent_sheet_test.dart group "install from the file picker through the real host"',
-    reason: 'opens the consent sheet through the file picker route (SourceNotAllowed(file) in store). Open-only: ' +
-      'a store build shows no install consent sheet through the real host (a bundled plugin installs without ' +
-      'one and the app declines a bundled update that needs approval, held as the trust file proves); the ' +
-      'sheet itself over a first-party request is compared in the other groups of this file',
+    reason: 'not compared yet: both editions install a package file through this sheet (tools/test.sh runs the ' +
+      'group with the store defines too); joins the comparison with open-store-plugins 3.5',
     appNameExcluded: 'install from the file picker through the real host ',
   },
 ];
@@ -235,10 +231,6 @@ export function safetyJobs(repo) {
       part: 'core-acquisition', tool: 'dart', dir: 'packages/golpo_core',
       args: ['--tags', 'book-acquisition', 'test/bdd/domain_features_test.dart'],
     },
-    {
-      part: 'store-routes-absent', tool: 'dart', dir: 'packages/golpo_plugin_host', onlyIn: 'store',
-      args: ['test/install/safe_mode_test.dart'],
-    },
   ];
 }
 
@@ -252,7 +244,4 @@ export const PART_DESCRIPTIONS = {
     `plugin-management features ${HOST_DOMAIN_MANAGEMENT_FEATURES.map((f) => `"${f}"`).join(', ')}`,
   'core-acquisition': 'golpo_core @domain book-acquisition scenarios (host-owned confirmation before spending, ' +
     'confirmation cannot be skipped, single-use token)',
-  'store-routes-absent': 'store flavour only, not compared: packages/golpo_plugin_host safe_mode_test.dart ' +
-    'with the real store defines (only the bundled route is allowed; link, repository, manifest-link, ' +
-    'file and unpacked routes are refused or compiled out)',
 };

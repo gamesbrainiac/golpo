@@ -23,8 +23,8 @@
 ///   -> [PublisherSigned], trust `unverified`, key recorded for pinning
 ///   (design D9: "Signed unverified plugins still have their key pinned");
 /// * no signature file and no `keyId` in the manifest -> [Unsigned], trust
-///   `unverified`. Whether an unverified package may be installed at all
-///   (App Store-safe mode, update rules) is decided by the installer;
+///   `unverified`. Whether it may be installed (update rules, the risk tick)
+///   is decided by the installer;
 /// * anything else is `package.bad-signature` and never downgrades to
 ///   unsigned: a malformed signature file, an unsupported algorithm, a
 ///   signature that does not verify, a signature file without a manifest

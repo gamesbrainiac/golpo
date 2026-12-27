@@ -1,5 +1,6 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/library/continue_listening.dart';
 import 'package:golpo/features/library/delete_book.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
@@ -13,6 +14,9 @@ import 'package:golpo/features/library/widgets/library_filter_button.dart';
 import 'package:golpo/features/library/widgets/library_search_field.dart';
 import 'package:golpo/features/library/widgets/library_search_results.dart';
 import 'package:golpo/features/library/widgets/library_sort_button.dart';
+import 'package:golpo/features/plugins/list/plugin_list_screen.dart'
+    show pluginsLocation;
+import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -98,13 +102,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         data.items.isEmpty && libraryFilterActive(ref)
                         ? const LibraryFilterNoMatches()
                         : data.items.isEmpty
-                        ? EmptyState(
-                            key: libraryEmptyStateKey,
-                            icon: Icons.library_books,
-                            title: 'Your library is empty',
-                            message: 'Add audiobooks from your device to start listening.',
-                            actionLabel: 'Import audiobooks',
-                            onAction: () => startImport(
+                        ? _EmptyLibrary(
+                            onImport: () => startImport(
                               context,
                               ref,
                               returnFocusTo: _addFocus,
@@ -115,6 +114,34 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The library without a book: how to add one, and where to get a plugin
+/// while none is installed. It watches the plugins only while it is shown,
+/// and says nothing about them when they could not start.
+class _EmptyLibrary extends ConsumerWidget {
+  const _EmptyLibrary({required this.onImport});
+
+  final VoidCallback onImport;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final noPlugins =
+        ref.watch(installedPluginsProvider).value?.isEmpty ?? false;
+    return EmptyState(
+      key: libraryEmptyStateKey,
+      icon: Icons.library_books,
+      title: 'Your library is empty',
+      message: noPlugins
+          ? 'Add audiobooks from your device, or add a plugin to find books '
+                'online.'
+          : 'Add audiobooks from your device to start listening.',
+      actionLabel: 'Import audiobooks',
+      onAction: onImport,
+      secondaryLabel: noPlugins ? 'Add a plugin' : null,
+      onSecondary: noPlugins ? () => context.go(pluginsLocation) : null,
     );
   }
 }

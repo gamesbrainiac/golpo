@@ -119,7 +119,6 @@ Each code has one table row and one entry below. A run-time code comes from the 
 | `package.bundle-other-host` | validation |
 | `package.bundle-path-invalid` | validation |
 | `package.bundle-missing` | validation |
-| `package.unpacked-disabled` | validation |
 
 ### Run-time codes
 
@@ -288,12 +287,6 @@ Fix: use a plain file name with no folder, such as `bundle.js`.
 Cause: the bundle file that the manifest names is not beside the manifest.
 
 Fix: run `golpo-plugin build`, then check that the manifest names the file the build wrote.
-
-### `package.unpacked-disabled`
-
-Cause: the store edition of the app was asked to install an unpacked plugin. The store edition installs only the plugins that come with it.
-
-Fix: install the plugin in the open edition of the app. A packed `.golpo` file does not help in the store edition.
 
 ## FAQ
 

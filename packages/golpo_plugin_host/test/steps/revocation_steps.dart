@@ -75,7 +75,6 @@ final class _Device {
       secureStore: world.secureStore,
       signInPresenter: NoSignInPresenter(),
       appVersion: '1.0.0',
-      storeSafe: false,
       productBuild: false,
       onProblem: (message, [error, stack]) => world.problems.add(message),
     );

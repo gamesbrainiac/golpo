@@ -1,4 +1,4 @@
-/// Steps of the update, trust, App Store-safe and bundled-plugin scenarios of
+/// Steps of the update, trust and bundled-plugin scenarios of
 /// `features/plugin-management/` (task PLG-513): the real installer, update
 /// path, trust store, bundled seeder, remover and plugin host.
 ///
@@ -29,8 +29,6 @@ import '../support/management_rig.dart';
 import '../support/package_signer.dart';
 import '../support/same_id_rig.dart';
 import 'management_lifecycle_steps.dart';
-import 'release_server_steps.dart' show releaseServer;
-import 'store_safe_steps.dart' show attemptInstall;
 
 const _id = 'org.librivox.catalog';
 const _managedId = 'org.example.managed';
@@ -108,7 +106,6 @@ final class _Catalog implements BundledPluginCatalog {
 void registerManagementUpdateSteps(StepRegistry registry) {
   _registerUpdates(registry);
   _registerTrust(registry);
-  _registerSafeMode(registry);
   _registerBundled(registry);
 }
 
@@ -338,40 +335,6 @@ void _registerTrust(StepRegistry registry) {
         expect(pin.trust, TrustLevel.unverified);
       },
     );
-}
-
-void _registerSafeMode(StepRegistry registry) {
-  registry
-    ..define('a plugin package file is shared to the app', (ctx, args) async {
-      final server = await releaseServer(ctx);
-      await attemptInstall(
-        ctx,
-        PackageBytesSource(
-          server.package('unsigned-minimal'),
-          name: 'shared.golpo',
-        ),
-        storeSafe: ctx['storeSafe'] == true,
-      );
-    })
-    ..define('the install is declined with the message {string}', (ctx, args) {
-      final outcome = ctx['installOutcome'];
-      if (outcome is! InstallRefused || outcome.userMessage != args[0]) {
-        throw StateError('Expected the refusal ${args[0]}, got $outcome');
-      }
-      expect(outcome, isA<SourceNotAllowed>());
-    })
-    ..define('the device is online', (ctx, args) {
-      ctx['deviceOffline'] = false;
-    })
-    ..define('no request is made to any plugin directory or package host', (
-      ctx,
-      args,
-    ) async {
-      final server = await releaseServer(ctx);
-      expect(ctx['entryPointOutcomes'], isNotNull, reason: 'sources resolved');
-      expect(server.requests, isEmpty);
-      expect(server.harness.resolver.lookups, isEmpty);
-    });
 }
 
 void _registerBundled(StepRegistry registry) {

@@ -83,8 +83,8 @@ abstract interface class PluginUpdatePort {
   Stream<void> get updateChanges;
 
   /// Update facts for every installed plugin that is installed from a link
-  /// or a file (none in a store build), and for a built-in plugin whose newer
-  /// version waits for the user's approval.
+  /// or a file, and for a built-in plugin whose newer version waits for the
+  /// user's approval.
   Future<Map<String, PluginUpdateInfo>> updateInfo();
 
   /// "Check for updates": a check started by hand, asking the plugin's

@@ -385,18 +385,12 @@ void main() {
       final before = await capture();
       final asked = _Consents();
       await d.launch(bundledConsent: asked.call);
-      // Store refuses the trust level before the pin is read, open reaches
-      // the pin, which refuses the other key: both refuse, ask nothing and
-      // change nothing.
       expect(
         d.seeded(_id).outcome,
-        anyOf(
-          isA<TrustNotAllowed>(),
-          isA<PublisherRefused>().having(
-            (o) => o.decision,
-            'decision',
-            isA<DifferentPublisher>(),
-          ),
+        isA<PublisherRefused>().having(
+          (o) => o.decision,
+          'decision',
+          isA<DifferentPublisher>(),
         ),
       );
       expect(asked.requests, isEmpty);

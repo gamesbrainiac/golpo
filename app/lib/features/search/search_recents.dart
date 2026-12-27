@@ -20,20 +20,31 @@ const recentClearAllKey = ValueKey('recent-clear-all');
 /// The recent searches (up to 10, newest first): shown while the field holds
 /// fewer than the minimum characters. Tapping an entry runs it at once
 /// ([onRerun]); each entry can be removed and the list cleared after
-/// confirming. With none, the tab's initial explanation shows instead.
+/// confirming. With none, the tab's initial explanation shows instead; while
+/// no plugin can search it says so and leads to the plugins ([onAddPlugin]).
 class RecentSearchesList extends ConsumerWidget {
-  const RecentSearchesList({required this.onRerun, super.key});
+  const RecentSearchesList({
+    required this.onRerun,
+    required this.onAddPlugin,
+    super.key,
+  });
 
   final void Function(String query) onRerun;
+  final VoidCallback onAddPlugin;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final recent = ref.watch(recentSearchesProvider).value ?? const <String>[];
     if (recent.isEmpty) {
-      return const EmptyState(
+      final libraryOnly = ref.watch(noPluginSearchesProvider);
+      return EmptyState(
         icon: Icons.search,
         title: SearchScreenText.initialTitle,
-        message: SearchScreenText.initialMessage,
+        message: libraryOnly
+            ? SearchScreenText.libraryOnlyMessage
+            : SearchScreenText.initialMessage,
+        actionLabel: libraryOnly ? SearchScreenText.addPlugin : null,
+        onAction: libraryOnly ? onAddPlugin : null,
       );
     }
     final theme = Theme.of(context);

@@ -134,7 +134,6 @@ void main() {
           firstParty: FirstPartyKeys.of([firstParty.key], productBuild: false),
         ),
         root: scratch,
-        storeSafe: false,
       );
     });
 

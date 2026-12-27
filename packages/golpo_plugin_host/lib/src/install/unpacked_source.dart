@@ -65,8 +65,7 @@
 /// reason other than not found raises [UnpackedFetchException] (the
 /// manifest-link task maps it to "could not be reached"); cancellation
 /// raises [UnpackedStagingCancelled]. On every failure the staging directory
-/// is removed, so nothing is left behind. The adapter is refused with
-/// `package.unpacked-disabled` in App Store-safe mode before any request.
+/// is removed, so nothing is left behind.
 library;
 
 import 'dart:async';
@@ -221,7 +220,6 @@ final class UnpackedSource {
     Uri manifestUrl, {
     InstallCancellation? cancellation,
   }) async {
-    if (golpoStoreSafe) throw unpackedDisabledException();
     final base = _checkedManifestUrl(manifestUrl);
     final cancel = cancellation ?? InstallCancellation();
     final run = _Run(this, base, cancel);

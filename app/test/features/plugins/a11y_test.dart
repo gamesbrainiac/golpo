@@ -7,6 +7,7 @@
 // a golden. Regenerate them from the `app/` directory with:
 //   fvm flutter test --update-goldens test/features/plugins/a11y_test.dart
 import 'dart:async';
+import 'dart:io' show File;
 import 'dart:typed_data';
 import 'dart:ui' show CheckedState, Tristate;
 
@@ -155,9 +156,19 @@ void _expectStateAnnounced(WidgetTester tester) {
 // ------------------------------------------------------- full-app fixtures
 
 class _Host implements PluginHostPort, PluginUpdatePort {
-  _Host({this.listFails = false});
+  _Host({this.listFails = false, this.none = false, this.packages = const []});
+
+  /// The store edition's host with nothing installed, offering the plugins
+  /// the app ships.
+  factory _Host.offering() =>
+      _Host(none: true, packages: _shipped)
+        ..bundledPlugins = BundledPluginMode.offer;
 
   final bool listFails;
+
+  /// No plugin is installed.
+  final bool none;
+  final List<BundledPluginPackage> packages;
   final alerts = [
     CreditAlert(
       id: 1,
@@ -174,7 +185,7 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   ];
 
   @override
-  bool get storeSafe => false;
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
   @override
   Stream<void> get pluginChanges => const Stream.empty();
   @override
@@ -187,6 +198,8 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   @override
   Future<List<PluginInstallInfo>> installedPlugins() async => listFails
       ? throw StateError('database closed')
+      : none
+      ? const []
       : [
           PluginInstallInfo(
             pluginId: 'a',
@@ -251,28 +264,30 @@ class _Host implements PluginHostPort, PluginUpdatePort {
         ];
 
   @override
-  Future<List<PluginStatus>> statuses() async => [
-    PluginStatus(
-      pluginId: 'a',
-      state: const PluginEnabled(),
-      userEnabled: true,
-      suspension: PluginSuspension(
-        pluginId: 'a',
-        reason: SuspensionReason.unexplainedCreditDrop,
-        since: _now,
-      ),
-    ),
-    const PluginStatus(
-      pluginId: 'b',
-      state: PluginEnabled(),
-      userEnabled: true,
-    ),
-    const PluginStatus(
-      pluginId: 'c',
-      state: PluginDisabledByUser(),
-      userEnabled: false,
-    ),
-  ];
+  Future<List<PluginStatus>> statuses() async => none
+      ? const []
+      : [
+          PluginStatus(
+            pluginId: 'a',
+            state: const PluginEnabled(),
+            userEnabled: true,
+            suspension: PluginSuspension(
+              pluginId: 'a',
+              reason: SuspensionReason.unexplainedCreditDrop,
+              since: _now,
+            ),
+          ),
+          const PluginStatus(
+            pluginId: 'b',
+            state: PluginEnabled(),
+            userEnabled: true,
+          ),
+          const PluginStatus(
+            pluginId: 'c',
+            state: PluginDisabledByUser(),
+            userEnabled: false,
+          ),
+        ];
 
   @override
   Future<PluginAccountSnapshot> account(String pluginId) async =>
@@ -301,7 +316,7 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   @override
   Future<bool> acknowledgeCreditAlert(int id) async => true;
   @override
-  Future<List<BundledPluginPackage>> bundledPackages() async => const [];
+  Future<List<BundledPluginPackage>> bundledPackages() async => packages;
   @override
   Future<Set<String>> seededBundledIds() async => const {};
   @override
@@ -342,6 +357,21 @@ class _Host implements PluginHostPort, PluginUpdatePort {
     ConsentHook consent,
   ) async => const PluginUpdateApplyResult('nothing');
 }
+
+/// The plugins the app ships, with the words of its index.
+final _shipped = [
+  for (final e in BundledPluginIndex.parse(
+    File('assets/plugins/index.json').readAsBytesSync(),
+  ).entries)
+    BundledPluginPackage(
+      id: e.id,
+      // Not the shipped version: a plugin release would change the pictures.
+      version: '1.0.0',
+      name: e.name,
+      description: e.description,
+      open: () => const Stream<List<int>>.empty(),
+    ),
+];
 
 class _Settings implements PluginSettingsPort {
   @override
@@ -412,12 +442,18 @@ Future<void> _app(
   List<StoredPluginLog> log = const [],
   _Host? host,
   List<Override> extra = const [],
+  bool wide = false,
 }) async {
   tester.platformDispatcher.platformBrightnessTestValue = dark
       ? Brightness.dark
       : Brightness.light;
   addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
-  useDevice(tester, phone, textScale: 2);
+  // A tablet on its side at the normal text size, or a phone at 200%.
+  if (wide) {
+    useDevice(tester, tablet, landscape: true);
+  } else {
+    useDevice(tester, phone, textScale: 2);
+  }
   await pumpGolpoApp(
     tester,
     location: location,
@@ -598,7 +634,6 @@ RepositoryRelease _release(List<String> assets) => RepositoryRelease(
 );
 
 PluginInstallEntry _repoEntry(Object answer) => PluginInstallEntry(
-  storeSafe: false,
   consent: (r) async => ConsentDecision.decline,
   urlSource: (url) => throw StateError('not a package link: $url'),
   repository: _Lookup(answer),
@@ -641,6 +676,33 @@ void main() {
         await _app(tester, pluginsLocation, dark: dark);
         await _audit(tester, 'list', dark, scroller: find.byKey(pluginListKey));
       });
+
+      testWidgets('empty list, offered plugins', tags: ['golden'], (
+        tester,
+      ) async {
+        await _app(tester, pluginsLocation, dark: dark, host: _Host.offering());
+        await _audit(
+          tester,
+          'list_offered',
+          dark,
+          scroller: find.byKey(pluginListEmptyKey),
+        );
+      });
+
+      testWidgets(
+        'empty list, offered plugins, tablet at normal text size',
+        tags: ['golden'],
+        (tester) async {
+          await _app(
+            tester,
+            pluginsLocation,
+            dark: dark,
+            host: _Host.offering(),
+            wide: true,
+          );
+          await _audit(tester, 'list_offered_wide', dark);
+        },
+      );
 
       testWidgets('plugin list, host fails', tags: ['golden'], (tester) async {
         await _app(
@@ -734,6 +796,41 @@ void main() {
         await _app(tester, addPluginLocation, dark: dark);
         await _audit(tester, 'add', dark);
       });
+
+      testWidgets('add plugin, offered plugins', tags: ['golden'], (
+        tester,
+      ) async {
+        await _app(
+          tester,
+          addPluginLocation,
+          dark: dark,
+          host: _Host.offering(),
+        );
+        await _audit(
+          tester,
+          'add_offered',
+          dark,
+          scroller: find.byType(ListView),
+        );
+      });
+
+      for (final (name, host) in [
+        ('add_offered_wide', _Host.offering),
+        ('add_wide', () => _Host(packages: _shipped)),
+      ]) {
+        testWidgets('$name, tablet at normal text size', tags: ['golden'], (
+          tester,
+        ) async {
+          await _app(
+            tester,
+            addPluginLocation,
+            dark: dark,
+            host: host(),
+            wide: true,
+          );
+          await _audit(tester, name, dark);
+        });
+      }
 
       testWidgets('add: repository not found', tags: ['golden'], (
         tester,

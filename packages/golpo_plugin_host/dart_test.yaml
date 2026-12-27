@@ -5,6 +5,8 @@ tags:
   plugin-sandbox:
   plugin-host-api:
   plugin-management:
+  plugin-gutenberg:
+  plugin-librivox:
   plugin-open-library:
   # Fuzz tests (test/fuzz/): never part of the normal run. tools/test.sh passes `-x fuzz`;
   # `make fuzz` and `dart test <file> --tags fuzz` run them (docs/ci.md, "Fuzz tests").

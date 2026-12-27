@@ -3,6 +3,7 @@
 // scenario's plugins, its consent request and the entry points of the Add
 // plugin screen, plus helpers that open each screen.
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/rendering.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
+import 'package:golpo/features/plugins/add/offered_plugins.dart';
 import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
@@ -23,7 +25,6 @@ import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
-import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -41,8 +42,8 @@ final scenarioNow = DateTime.utc(2026, 12, 10, 12);
 /// One plugin of the scenario, with what the screens read of it. The
 /// defaults describe the mock store: an enabled first-party account plugin.
 class ScenarioPlugin {
-  ScenarioPlugin(this.name)
-    : id = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-');
+  ScenarioPlugin(this.name, {String? id})
+    : id = id ?? name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-');
 
   final String name;
   final String id;
@@ -99,6 +100,18 @@ class _FakeQr implements PluginQrScanner {
   Future<String?> scan() async => scenario.qrText;
 }
 
+class _FakePicker implements PluginPackagePicker {
+  _FakePicker(this.scenario);
+  final PluginScenario scenario;
+  @override
+  Future<File?> pick() async => switch (scenario.pickedFile) {
+    final name? => File('picked/$name'),
+    _ => null,
+  };
+  @override
+  Future<void> discard(File file) async {}
+}
+
 class _EmptyLogPort implements PluginLogPort {
   @override
   Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
@@ -119,7 +132,10 @@ class PluginScenario {
   final plugins = <ScenarioPlugin>[];
   final consent = ScenarioConsent();
   final settingsStore = InMemoryPluginSettingsStore();
-  bool storeSafe = false;
+
+  /// What the app does with the plugins it ships (`offer` in the store
+  /// edition).
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
   bool offline = false;
 
   /// The plugin whose row or toggle a screen reader focused.
@@ -127,6 +143,9 @@ class PluginScenario {
 
   /// The acquisition records the detail screens list (any plugin's).
   final acquisitionHistory = <AcquisitionAttempt>[];
+
+  /// The name of the file the fake package picker hands out.
+  String? pickedFile;
 
   /// What the fake QR scanner reads.
   String? qrText;
@@ -136,6 +155,23 @@ class PluginScenario {
 
   /// The built-in packages the Add plugin screen lists.
   final builtIns = ['golpo.librivox', 'golpo.gutenberg'];
+
+  /// The plugins the store edition offers: id to name and sentence. When set,
+  /// they are the built-in packages of the scenario.
+  Map<String, ({String name, String sentence})> offered = const {};
+
+  /// Ids of offered plugins whose package cannot be read.
+  final damaged = <String>{};
+
+  /// The id of the offered plugin called [name].
+  String offeredId(String name) =>
+      offered.entries.firstWhere((e) => e.value.name == name).key;
+
+  /// Makes this the store edition with the three plugins of Golpo offered.
+  void offerPlugins() {
+    bundledPlugins = BundledPluginMode.offer;
+    offered = offeredByGolpo;
+  }
 
   /// The plugin called [name], created with the mock store's defaults.
   ScenarioPlugin plugin(String name) {
@@ -197,9 +233,9 @@ class PluginScenario {
       ],
     ),
     pluginQrScannerProvider.overrideWithValue(_FakeQr(this)),
+    pluginPackagePickerProvider.overrideWithValue(_FakePicker(this)),
     pluginInstallEntryProvider.overrideWith(
       (ref) => PluginInstallEntry(
-        storeSafe: ref.watch(pluginStoreSafeProvider),
         consent: ref.watch(pluginConsentHookProvider),
         urlSource: _ScenarioUrlSource.new,
         install: (source, consent) async {
@@ -217,6 +253,50 @@ class PluginScenario {
   ];
 }
 
+/// What the shipped index lists, in short.
+const offeredByGolpo = {
+  'org.golpo.librivox': (
+    name: 'LibriVox',
+    sentence: 'Free public-domain audiobooks from the LibriVox catalogue.',
+  ),
+  'org.golpo.openlibrary': (
+    name: 'Open Library',
+    sentence: 'Book descriptions, authors, dates and covers.',
+  ),
+  'org.golpo.gutenberg': (
+    name: 'Project Gutenberg',
+    sentence: 'Searches a copy of the Project Gutenberg catalogue.',
+  ),
+};
+
+/// What the consent sheet is asked to show for an offered plugin.
+ConsentRequest offeredConsentRequest(String id, String name) {
+  final parsed = PluginManifest.fromJson({
+    'id': id,
+    'name': name,
+    'version': '1.0.0',
+    'author': {'name': 'Golpo'},
+    'description': 'Finds books.',
+    'apiVersion': '1.3',
+    'capabilities': ['search', 'source'],
+    'permissions': {
+      'network': ['librivox.org', anyHostPermission],
+      'secureStorage': false,
+    },
+    'bundle': {'file': 'plugin.js', 'sha256': 'a' * 64},
+  });
+  final manifest = switch (parsed) {
+    ManifestParsed(:final manifest) => manifest,
+    _ => fail('manifest refused: $parsed'),
+  };
+  return ConsentRequest.of(
+    manifest: manifest,
+    trust: TrustLevel.firstParty,
+    signer: null,
+    source: PackageBytesSource(const [], name: '$id.golpo'),
+  );
+}
+
 class _ScenarioUrlSource implements InstallSource {
   _ScenarioUrlSource(this.url);
   final Uri url;
@@ -229,15 +309,40 @@ class _ScenarioUrlSource implements InstallSource {
 }
 
 /// The host behind the screens' port: the scenario's plugins.
-class ScenarioHost implements PluginHostPort {
+class ScenarioHost implements PluginHostPort, OfferedPluginPort {
   ScenarioHost(this.scenario);
 
   final PluginScenario scenario;
   @override
-  bool get storeSafe => scenario.storeSafe;
+  BundledPluginMode get bundledPlugins => scenario.bundledPlugins;
 
   @override
-  Stream<void> get pluginChanges => const Stream.empty();
+  Stream<void> get pluginChanges => _changes.stream;
+
+  final _changes = StreamController<void>.broadcast();
+
+  /// Like the real host: a damaged package is refused before [consent] is
+  /// asked, and an accepted one is installed and enabled.
+  @override
+  Future<BundledSeedResult> installOffered(
+    String pluginId,
+    ConsentHook consent,
+  ) async {
+    BundledSeedResult result(BundledSeedStatus status) =>
+        BundledSeedResult(pluginId, '1.0.0', status);
+    if (scenario.damaged.contains(pluginId)) {
+      return result(BundledSeedStatus.failed);
+    }
+    final name = scenario.offered[pluginId]!.name;
+    final decision = await consent(offeredConsentRequest(pluginId, name));
+    if (decision != ConsentDecision.accept) {
+      return result(BundledSeedStatus.cancelled);
+    }
+    scenario.plugins.add(ScenarioPlugin(name, id: pluginId));
+    _changes.add(null);
+    return result(BundledSeedStatus.installed);
+  }
+
   @override
   Future<List<PluginInstallInfo>> installedPlugins() async => [
     for (final p in scenario.plugins) p.info,
@@ -278,12 +383,21 @@ class ScenarioHost implements PluginHostPort {
   Future<bool> acknowledgeCreditAlert(int id) async => false;
   @override
   Future<List<BundledPluginPackage>> bundledPackages() async => [
-    for (final id in scenario.builtIns)
+    for (final MapEntry(key: id, value: o) in scenario.offered.entries)
       BundledPluginPackage(
         id: id,
         version: '1.0.0',
+        name: o.name,
+        description: o.sentence,
         open: () => const Stream<List<int>>.empty(),
       ),
+    if (scenario.offered.isEmpty)
+      for (final id in scenario.builtIns)
+        BundledPluginPackage(
+          id: id,
+          version: '1.0.0',
+          open: () => const Stream<List<int>>.empty(),
+        ),
   ];
   @override
   Future<Set<String>> seededBundledIds() async => const {};
@@ -722,4 +836,55 @@ Future<void> expectToggleIsSwitch(WidgetTester tester, num points) async {
   expect(area.width, greaterThanOrEqualTo(points));
   expect(area.height, greaterThanOrEqualTo(points));
   releaseScreenReader();
+}
+
+// ---- offered plugins ----
+
+/// The texts of the entry of [name], its button apart.
+Iterable<String> _offeredTexts(WidgetTester tester, String name) => tester
+    .widgetList<Text>(
+      find.descendant(
+        of: find.byKey(offeredEntryKey(pluginScenario.offeredId(name))),
+        matching: find.byType(Text),
+      ),
+    )
+    .map((t) => t.data!);
+
+/// The Install button of [name].
+Finder offeredInstallButton(String name) =>
+    find.byKey(offeredInstallKey(pluginScenario.offeredId(name)));
+
+/// Every offered plugin has its name, its sentence and an Install button.
+void expectOfferedEntries(WidgetTester tester) {
+  expect(find.text(offeredPluginsHeading), findsOneWidget);
+  expect(pluginScenario.offered, hasLength(3));
+  for (final o in pluginScenario.offered.values) {
+    expect(_offeredTexts(tester, o.name), [
+      o.name,
+      o.sentence,
+      offeredInstallLabel,
+    ]);
+    expect(
+      tester.widget<FilledButton>(offeredInstallButton(o.name)).onPressed,
+      isNotNull,
+    );
+  }
+}
+
+/// Taps Install on [name] and lets the consent sheet arm, if one opened.
+Future<void> tapOfferedInstall(WidgetTester tester, String name) async {
+  await tester.ensureVisible(offeredInstallButton(name));
+  await tester.tap(offeredInstallButton(name));
+  await tester.pumpAndSettle();
+  await tester.pump(consentArmDelay);
+  await tester.pumpAndSettle();
+}
+
+/// Answers the open consent sheet with the button [key].
+Future<void> answerConsent(WidgetTester tester, Key key) async {
+  expect(find.byKey(consentSheetKey), findsOneWidget);
+  await tester.ensureVisible(find.byKey(key));
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
+  expect(find.byKey(consentSheetKey), findsNothing);
 }

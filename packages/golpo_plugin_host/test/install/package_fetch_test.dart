@@ -356,7 +356,6 @@ void main() {
           firstParty: FirstPartyKeys.of([fp.key], productBuild: false),
         ),
         root: tmp,
-        storeSafe: false,
         onStage: (stage) async => stages.add(stage),
       );
     });
@@ -389,7 +388,6 @@ void main() {
         expect(consents.single.sourceKind, InstallSourceKind.url);
         expect(consents.single.sourceOrigin, first);
       },
-      skip: golpoStoreSafe ? 'link installs are compiled out' : false,
     );
 
     test('maps a refused download to its message, leaving nothing', () async {
@@ -414,7 +412,7 @@ void main() {
       expect(stages, isNot(contains(InstallStage.validating)));
       expect(consents, isEmpty);
       await expectNoResidue(tmp, db, before);
-    }, skip: golpoStoreSafe ? 'link installs are compiled out' : false);
+    });
 
     test(
       'an oversized download is package.too-large, never validated',
@@ -435,7 +433,6 @@ void main() {
         expect(stages, [InstallStage.staging]);
         await expectNoResidue(tmp, db, before);
       },
-      skip: golpoStoreSafe ? 'link installs are compiled out' : false,
     );
   });
 }

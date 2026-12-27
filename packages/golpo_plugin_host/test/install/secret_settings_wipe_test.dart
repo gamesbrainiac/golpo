@@ -117,7 +117,6 @@ final class _Rig {
       db: db,
       trustStore: trust,
       root: root,
-      storeSafe: false,
       hostApi: const HostApiSupport(major: 1, minor: 5),
       hooks: [
         PluginUpdateHook('state', (e) => state.refresh(e.pluginId)),

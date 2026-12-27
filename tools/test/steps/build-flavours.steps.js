@@ -128,6 +128,14 @@ Then('no request went to the releases repository', function () {
 
 // Real steps (task OPN-111, add-open-distribution 1.11): the artefact guard on stand-in APKs made here. The real builds
 // are checked by `make guard-flavours`. OPN-114 removes the @wip tags of these scenarios.
+const pendingGuard = (text) => Given(text, () => {
+  throw new Error(`pending (OSP-304): ${text}`);
+});
+pendingGuard('an artefact of each flavour with the plugin install routes but without the unverified warning');
+pendingGuard('the guard test scans both artefacts');
+pendingGuard('the guard test fails for each of them');
+pendingGuard('it names the missing warning text');
+
 const LEAKED = 'RepositoryResolver';
 const artefact = (flavour, options) => function () {
   this.artefact = { flavour, bytes: zip(apkFiles(flavour, options)) };

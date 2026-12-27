@@ -93,6 +93,14 @@ void main() {
         await _audit(tester, 'recent', dark);
       });
 
+      testWidgets('no recent searches, no plugin', tags: ['golden'], (
+        tester,
+      ) async {
+        pluginScenario.plugins.clear();
+        await _open(tester, dark: dark);
+        await _audit(tester, 'initial_no_plugin', dark);
+      });
+
       testWidgets('no recent searches', tags: ['golden'], (tester) async {
         pluginScenario.plugin('Mock Store');
         await _open(tester, dark: dark);

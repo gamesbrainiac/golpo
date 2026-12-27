@@ -43,7 +43,10 @@ final class _NoSheets implements SignInPresenter {
 
 late LibraryDatabase _startedDb;
 
-Future<PluginHostReady> _startedHost() async {
+Future<PluginHostReady> _startedHost({
+  // Both editions run this file.
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed,
+}) async {
   final dir = Directory.systemTemp.createTempSync('golpo-host-port-');
   final container = ProviderContainer();
   final db = openLibraryDatabase(
@@ -60,6 +63,7 @@ Future<PluginHostReady> _startedHost() async {
     appVersion: '9.9.9',
     secureStore: InMemorySecureKeyValueStore(),
     productBuild: false,
+    bundledPlugins: bundledPlugins,
     onProblem: (message, [error, stack]) {},
   );
   addTearDown(() async {
@@ -77,7 +81,7 @@ void main() {
     late HostPluginPort port;
 
     setUp(() async {
-      port = HostPluginPort((await _startedHost()).host, storeSafe: true);
+      port = HostPluginPort((await _startedHost()).host);
     });
 
     test('lists the installed plugins with their access fields', () async {
@@ -91,7 +95,7 @@ void main() {
       expect(librivox.trust, PluginTrust.firstParty);
       expect(librivox.networkDomains, isNotEmpty);
       expect(librivox.name, isNotEmpty);
-      expect(port.storeSafe, isTrue);
+      expect(port.bundledPlugins, BundledPluginMode.seed);
       final statuses = await port.statuses();
       expect(statuses.map((s) => s.pluginId), contains(_librivox));
     });
@@ -123,6 +127,24 @@ void main() {
         );
         final report = await port.restoreBuiltIns();
         expect(report.of(_librivox)?.status, BundledSeedStatus.installed);
+
+        // The same plugin, chosen from the offered ones: only with consent.
+        expect(await port.remove(_librivox), isA<Removed>());
+        final asked = <String>[];
+        Future<BundledSeedStatus> install(ConsentDecision answer) async =>
+            (await port.installOffered(_librivox, (request) async {
+              asked.add(request.pluginId);
+              return answer;
+            })).status;
+        expect(
+          await install(ConsentDecision.decline),
+          BundledSeedStatus.cancelled,
+        );
+        expect(
+          await install(ConsentDecision.accept),
+          BundledSeedStatus.installed,
+        );
+        expect(asked, [_librivox, _librivox]);
       },
     );
 
@@ -179,7 +201,6 @@ void main() {
       final host = (await _startedHost()).host;
       port = HostPluginPort(
         host,
-        storeSafe: false,
         checker: LinkUpdateChecker(
           updater: host.updater,
           db: _startedDb,
@@ -192,11 +213,6 @@ void main() {
 
     test('bundled plugins have no update controls', () async {
       expect(await port.updateInfo(), isEmpty);
-    });
-
-    test('a store build reports nothing', () async {
-      final store = HostPluginPort(port.host, storeSafe: true);
-      expect(await store.updateInfo(), isEmpty);
     });
 
     test('the switch is stored and announced', () async {
@@ -251,7 +267,9 @@ void main() {
           },
         ),
       );
-      expect(await host.remove(_librivox), isA<Removed>());
+      if (host.bundledPlugins == BundledPluginMode.seed) {
+        expect(await host.remove(_librivox), isA<Removed>());
+      }
       final outcome = await host.install(
         BundledPluginSource(
           BundledPluginPackage(
@@ -265,67 +283,66 @@ void main() {
       expect(outcome, isA<Installed>(), reason: '$outcome');
     }
 
-    for (final storeSafe in [true, false]) {
-      test(
-        'is offered and updated, keeping its key (store: $storeSafe)',
-        () async {
-          final port = HostPluginPort(
-            (await _startedHost()).host,
-            storeSafe: storeSafe,
-          );
-          await installOlder(port.host);
-          await port.host.secretSettings.write(
-            _librivox,
-            'torboxApiKey',
-            'TEST-KEY',
-          );
-          final shipped = (await port.bundledPackages())
-              .firstWhere((b) => b.id == _librivox)
-              .version;
-          final offered = PluginUpdateInfo(
-            pluginId: _librivox,
-            kind: PluginUpdateKind.bundled,
-            availableVersion: shipped,
-          );
-          expect(await port.updateInfo(), {_librivox: offered});
+    for (final mode in BundledPluginMode.values) {
+      test('is offered and updated, keeping its key (${mode.name})', () async {
+        final port = HostPluginPort(
+          (await _startedHost(bundledPlugins: mode)).host,
+        );
+        await installOlder(port.host);
+        await port.host.secretSettings.write(
+          _librivox,
+          'torboxApiKey',
+          'TEST-KEY',
+        );
+        final shipped = (await port.bundledPackages())
+            .firstWhere((b) => b.id == _librivox)
+            .version;
+        final offered = PluginUpdateInfo(
+          pluginId: _librivox,
+          kind: PluginUpdateKind.bundled,
+          availableVersion: shipped,
+        );
+        expect(await port.updateInfo(), {_librivox: offered});
 
-          // Cancel changes nothing, and the update stays offered.
-          final declined = await port.applyUpdate(
-            _librivox,
-            (_) async => ConsentDecision.decline,
-          );
-          expect(declined.updated, isFalse);
-          expect(
-            declined.message,
-            'The update was cancelled and nothing was changed',
-          );
-          expect(await port.updateInfo(), {_librivox: offered});
+        // Cancel changes nothing, and the update stays offered.
+        final declined = await port.applyUpdate(
+          _librivox,
+          (_) async => ConsentDecision.decline,
+        );
+        expect(declined.updated, isFalse);
+        expect(
+          declined.message,
+          'The update was cancelled and nothing was changed',
+        );
+        expect(await port.updateInfo(), {_librivox: offered});
 
-          final events = <void>[];
-          final sub = port.updateChanges.listen(events.add);
-          addTearDown(sub.cancel);
-          final done = await port.applyUpdate(
-            _librivox,
-            (_) async => ConsentDecision.accept,
-          );
-          expect(done.updated, isTrue);
-          expect(done.message, 'Updated LibriVox to $shipped');
-          await pumpEventQueue();
-          expect(events, isNotEmpty);
-          expect(await port.updateInfo(), isEmpty);
-          expect(
-            await port.host.secretSettings.read(_librivox, 'torboxApiKey'),
-            'TEST-KEY',
-          );
-        },
-      );
+        final events = <void>[];
+        final sub = port.updateChanges.listen(events.add);
+        addTearDown(sub.cancel);
+        final done = await port.applyUpdate(
+          _librivox,
+          (_) async => ConsentDecision.accept,
+        );
+        expect(done.updated, isTrue);
+        expect(done.message, 'Updated LibriVox to $shipped');
+        await pumpEventQueue();
+        expect(events, isNotEmpty);
+        expect(await port.updateInfo(), isEmpty);
+        expect(
+          await port.host.secretSettings.read(_librivox, 'torboxApiKey'),
+          'TEST-KEY',
+        );
+      });
     }
   });
 
   group('the deferred ports', () {
     test('wait for the host to start', () async {
       final start = Completer<PluginHostHandle>();
-      final port = DeferredPluginHostPort(start.future);
+      final port = DeferredPluginHostPort(
+        start.future,
+        bundledPlugins: BundledPluginMode.seed,
+      );
       var answered = false;
       unawaited(port.installedPlugins().then((_) => answered = true));
       await pumpEventQueue();
@@ -339,6 +356,7 @@ void main() {
         'streams', () async {
       final port = DeferredPluginHostPort(
         Future.value(const PluginHostUnavailable('No keys')),
+        bundledPlugins: BundledPluginMode.seed,
       );
       await expectLater(
         port.installedPlugins(),

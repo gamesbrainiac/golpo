@@ -30,7 +30,7 @@ final _now = DateTime.utc(2026, 12, 10, 12);
 /// does.
 class DetailHost implements PluginHostPort {
   @override
-  bool storeSafe = false;
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
 
   final changes = StreamController<void>.broadcast();
   final accountStream = StreamController<PluginAccountChange>.broadcast();

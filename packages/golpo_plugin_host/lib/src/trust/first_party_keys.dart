@@ -198,13 +198,6 @@ TrustLevel classifyPackageTrust(
   FirstPartyKeys firstParty,
 ) => classifyTrust(trust.publisherKey, firstParty);
 
-/// Whether a package of trust [level] may be installed at all. In App
-/// Store-safe mode only first-party packages (the bundled plugins) may be;
-/// elsewhere both levels may, unverified ones after the warning and the risk
-/// tick (task 5.10 owns the mode itself and the install-source gating).
-bool isTrustAllowed(TrustLevel level, {required bool storeSafe}) =>
-    !resolveStoreSafe(storeSafe) || level == TrustLevel.firstParty;
-
 /// A first-party key file that does not follow the format. [reason] is
 /// fixed text, never content from the file.
 final class FirstPartyKeysException implements Exception {

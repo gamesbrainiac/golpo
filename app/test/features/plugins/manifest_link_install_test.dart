@@ -47,10 +47,8 @@ class _Lookup implements PluginRepositoryLookup {
 PluginInstallEntry _entry(
   _Rig rig, {
   bool withManifest = true,
-  bool storeSafe = false,
   PluginRepositoryLookup? repository,
 }) => PluginInstallEntry(
-  storeSafe: storeSafe,
   consent: (r) async => ConsentDecision.decline,
   urlSource: (url) {
     rig.packageLinks.add(url);
@@ -184,9 +182,7 @@ Future<void> _pumpSheet(
 }
 
 void main() {
-  const forcedSafe = golpoStoreSafe;
-
-  group('manifest link install', skip: forcedSafe, () {
+  group('manifest link install', () {
     testWidgets('a manifest link installs through the manifest source', (
       tester,
     ) async {
@@ -273,7 +269,7 @@ void main() {
     });
   });
 
-  group('repository release with only a manifest', skip: forcedSafe, () {
+  group('repository release with only a manifest', () {
     testWidgets('installs through the app from the manifest asset', (
       tester,
     ) async {
@@ -301,25 +297,6 @@ void main() {
     });
   });
 
-  group('store builds', () {
-    test('a manifest link is refused and no source is built', () async {
-      final rig = _Rig();
-      final result = await _entry(rig, storeSafe: true).installFromUrl(_link);
-      expect(result.message, linkInstallUnavailableMessage);
-      expect(rig.manifestLinks, isEmpty);
-      expect(rig.installed, isEmpty);
-    });
-
-    test('there is no manifest source when the build is store-safe', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      expect(
-        container.read(pluginManifestSourceFactoryProvider),
-        forcedSafe ? isNull : isNotNull,
-      );
-    });
-  });
-
   group('consent sheet', () {
     testWidgets('names the link, the update check and the warning', (
       tester,
@@ -344,7 +321,7 @@ void main() {
     });
   });
 
-  group('accessibility', skip: forcedSafe, () {
+  group('accessibility', () {
     testWidgets('the manifest messages have labels', (tester) async {
       final handle = tester.ensureSemantics();
       final rig = _Rig()
@@ -373,7 +350,7 @@ void main() {
     });
   });
 
-  group('goldens', skip: forcedSafe, () {
+  group('goldens', () {
     for (final (name, dark) in [('dark', true), ('light', false)]) {
       for (final (state, code) in [
         ('bundle_missing', PackageErrorCode.packageBundleMissing),

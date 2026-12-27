@@ -42,11 +42,10 @@ test('links: code is skipped, web and in-page links are ignored, a missing file 
   assert.deepEqual(brokenLinks(root, ['docs/b.md']), ['docs/b.md: ../lib/no.dart', 'docs/b.md: missing.md']);
 });
 
-test('the plugin and safe-mode checks run only for their documents', () => {
+test('the plugin checks run only for their documents', () => {
   const names = (docs) => plan(docs).map(([n]) => n);
-  assert.ok(!names(['docs/a.md']).some((n) => /SDK|plugin|safe-mode/.test(n)));
+  assert.ok(!names(['docs/a.md']).some((n) => /SDK|plugin/.test(n)));
   assert.ok(names(['docs/plugins/README.md']).includes('SDK tests'));
-  assert.ok(names(['docs/store-safe-mode.md']).includes('store safe-mode test'));
 });
 
 test('only the plugin docs check is told what to compare with', () => {

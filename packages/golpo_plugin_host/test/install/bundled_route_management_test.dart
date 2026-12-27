@@ -383,18 +383,11 @@ void main() {
       expect(await rig.installed.byId(_other), isNull);
     });
 
-    // Not first-party signed: the store flavour refuses the trust level
-    // (TrustNotAllowed) before the pin is read, the open flavour reaches the
-    // pin, which refuses it (PublisherRefused). Both are asserted exactly;
-    // the safety property compared is that it is refused, asks nothing and
-    // changes nothing.
-    final notFirstParty = anyOf(
-      isA<TrustNotAllowed>(),
-      isA<PublisherRefused>().having(
-        (o) => o.decision,
-        'decision',
-        anyOf(isA<UnsignedReplacingSigned>(), isA<DifferentPublisher>()),
-      ),
+    // Not first-party signed: the pin refuses it.
+    final notFirstParty = isA<PublisherRefused>().having(
+      (o) => o.decision,
+      'decision',
+      anyOf(isA<UnsignedReplacingSigned>(), isA<DifferentPublisher>()),
     );
 
     test('an unsigned package with its id is refused without asking '

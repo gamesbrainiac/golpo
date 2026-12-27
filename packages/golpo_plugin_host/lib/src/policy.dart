@@ -849,32 +849,16 @@ const int maxRevocationSequence = 0x7fffffff;
 const int maxRevocationListDepth = 5;
 
 // ==========================================================================
-// Store policy
+// Edition
 // ==========================================================================
 
-/// App Store-safe mode (design D10): on in the store flavour, where only the
-/// bundled first-party plugins exist and every other way of adding code is
-/// absent. It is a compile-time constant read from the build define
-/// `GOLPO_STORE_SAFE` (`--dart-define=GOLPO_STORE_SAFE=true`), so the
-/// sideloading paths are unreachable in a store build and nothing at run time
-/// can change it. This is the only place the define is read; everything else
-/// asks this constant or [resolveStoreSafe].
-///
-/// A build that passes no define is the open flavour (`false`), the same
-/// default `flutter test` and `dart test` use. The store flavour must pass
-/// `true` explicitly. The app's flavour constants
-/// (`app/lib/flavour/flavour.dart`, add-open-distribution task 1.2) take
-/// this constant rather than reading the define again, and a build whose
-/// `GOLPO_FLAVOUR` disagrees with it does not compile; the flavoured build
-/// targets always pass both (see docs/store-safe-mode.md).
+/// Whether this is the store edition, from the build define
+/// `GOLPO_STORE_SAFE`. It restricts no plugin: both editions install any
+/// plugin under the same rules (open-store-plugins design D1). What still
+/// reads it is about distribution (the app's flavour and the sign-in callback
+/// scheme), until task 4.3 of that change removes it. This is the only place
+/// the define is read (docs/store-safe-mode.md).
 const bool golpoStoreSafe = bool.fromEnvironment('GOLPO_STORE_SAFE');
-
-/// Whether safe mode applies when a caller asks for [requested] (null: the
-/// build's own setting). The result is never weaker than [golpoStoreSafe]:
-/// an explicit `false` cannot relax a store build, while an explicit `true`
-/// still turns safe mode on in an open build (tests, previews).
-bool resolveStoreSafe(bool? requested) =>
-    golpoStoreSafe || (requested ?? false);
 
 // ==========================================================================
 // Development hosts (add-reference-plugins design D9)
