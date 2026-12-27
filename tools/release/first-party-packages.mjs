@@ -10,8 +10,8 @@
 //     holds exactly what `fresh` (the same plugins just built from the sources, without a signature) holds. With --part
 //     `fresh` is only some of the plugins and the others are not looked at. With --development (the owner signs only before a
 //     release, task 2.13) a plugin that changed after it was signed passes too, in one of two forms: the package that the owner
-//     signed, or one with the TEST ONLY key that holds what the sources give now. One line on standard output names them. A plugin of the fixed
-//     rule is refused in any case.
+//     signed, or one with the TEST ONLY key that holds what the sources give now. One line on standard output names them.
+//     A plugin of the fixed rule is refused in any case.
 //   node first-party-packages.mjs develop --root REPO --fresh DIR --signed DIR
 //     turns the unsigned plugins in `fresh` into a development bundle, in their place: a plugin that is in `signed` as the
 //     sources give it now keeps the owner's signature, the others are signed with the TEST ONLY key and marked placeholder.

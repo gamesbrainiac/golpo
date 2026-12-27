@@ -15,11 +15,11 @@ import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
-/// The bundled plugins the app ships.
-const bundledPluginIds = [
-  'org.golpo.librivox',
-  'org.golpo.openlibrary',
-  'org.golpo.gutenberg',
+/// The plugins in the app's bundle now: a development bundle also holds the
+/// ones that no finished version has ([neverReleasedPluginIds]). Read from the
+/// repository, so not for a test on a device.
+final List<String> bundledPluginIds = [
+  for (final e in FolderBundledCatalog.app().index.entries) e.id,
 ];
 
 final class _Ctx implements MigrationContext {
@@ -54,7 +54,7 @@ final class FolderBundledCatalog implements BundledPluginCatalog {
 
   /// The app's bundled plugins as a finished build finds them if all of them,
   /// the never released ones too, were in it and properly signed: no entry is
-  /// a placeholder.
+  /// a placeholder. (A release bundle has no file for a never released one.)
   factory FolderBundledCatalog.finishedApp() {
     final dir = _appAssets();
     final json = jsonDecode(
@@ -70,6 +70,16 @@ final class FolderBundledCatalog implements BundledPluginCatalog {
             ...json,
             'plugins': [
               for (final e in entries) {...e, 'placeholder': false},
+              for (final id in neverReleasedPluginIds)
+                if (!entries.any((e) => e['id'] == id))
+                  {
+                    'id': id,
+                    'version': '1.0.0',
+                    'name': id,
+                    'description': 'Not in this bundle.',
+                    'file': '$id.golpo',
+                    'placeholder': false,
+                  },
             ],
           }),
         ),

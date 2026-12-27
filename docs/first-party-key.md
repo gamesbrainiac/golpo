@@ -97,8 +97,8 @@ sign-first-party: PRACTICE RUN, nothing in the project was changed. Signed with 
 
    Do this step again every year, with both files, when you check the other keys.
 
-Now sign the plugins (next section). Then commit everything together, and tell the lead that the key is in the app. Some
-tests still expect Project Gutenberg among the committed plugins; the lead changes them in the same commit (end of this page).
+Now sign the plugins (next section). Then commit everything together, and tell the lead that the key is in the app. No test
+has to change: `make check` stays green with your key.
 
 ## Sign the plugins
 
@@ -202,12 +202,12 @@ When this key is lost or may have leaked, it can be replaced, unlike the Android
 
 ## For the lead: what changes with the key
 
-Only the tests that expect Project Gutenberg in `app/assets/plugins`. `make bundle-plugins RELEASE=1` removes it, and a trial
-on 2026-12-27 without it failed in `packages/golpo_plugin_host/test/` (`install/bundled_seeding_test.dart`,
-`host/plugin_host_test.dart`, `bdd/domain_features_test.dart`) and in `app/test/` (`platform/plugin_bundled/`,
-`features/plugins/host/`, `flavour/first_start_test.dart`, `flavour/backup_migration_test.dart`). The trial did not run
-everything. Nothing depends on which key the app holds:
+Nothing in the tests. `make bundle-plugins RELEASE=1` removes Project Gutenberg from `app/assets/plugins`, and `make check` is
+the same with three plugins and the TEST ONLY key as with two and the owner's:
 
+- a test about "the bundled plugins" takes the list from the index (`bundledPluginIds`), never from a list of its own; a test
+  that needs Project Gutenberg builds it when the bundle does not have it (`tools/e2e-android/fixtures.mjs` does this for the
+  device journeys);
 - a test that signs a first-party package itself, or that needs a release build to refuse the TEST ONLY key, brings an app
   with that key: `packages/golpo_plugin_host/test/support/test_only_app.dart` and `app/test/support/test_only_app_bundle.dart`;
 - a test about the files that the app ships reads those files and holds for either key: the key file parses, the list of

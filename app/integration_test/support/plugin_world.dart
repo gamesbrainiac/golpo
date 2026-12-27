@@ -48,10 +48,36 @@ final class JourneyPlugins implements BundledPluginCatalog {
   Future<Set<String>> reservedIds() async => {for (final p in _packages) p.id};
 }
 
+/// The app's own plugins and, while its bundle is that of a release, those that
+/// only a development bundle has: `tools/e2e-android/fixtures.mjs` puts them
+/// beside the journey's fixtures.
+final class WithDevelopmentPlugins implements BundledPluginCatalog {
+  final _app = AssetBundledPluginCatalog(productBuild: false);
+
+  @override
+  Future<List<BundledPluginPackage>> packages() async {
+    final folder = Directory('../development-plugins');
+    return [
+      ...await _app.packages(),
+      if (folder.existsSync())
+        ...await FolderBundledCatalog(
+          folder,
+          BundledPluginIndex.parse(
+            File('${folder.path}/index.json').readAsBytesSync(),
+          ),
+        ).packages(),
+    ];
+  }
+
+  @override
+  Future<Set<String>> reservedIds() => _app.reservedIds();
+}
+
 /// The app's plugin host as `buildAppPluginHost` builds it (keys, revocation
 /// list and plugin packages from the app's own assets), except that plugins
 /// reach [https] in place of the internet. [own] replaces the app's plugins,
-/// key and revocation list by a journey's own. [signIn] stands in for the
+/// key and revocation list by a journey's own, [catalog] only the plugins.
+/// [signIn] stands in for the
 /// sign-in sheet; without one every sign-in is cancelled. [secureStore] is a
 /// [journeySecureStore] the journey looks into itself.
 PluginHost journeyPluginHost({
@@ -61,6 +87,7 @@ PluginHost journeyPluginHost({
   LibraryRepository? library,
   StorageRoot? storageRoot,
   JourneyPlugins? own,
+  BundledPluginCatalog? catalog,
   SignInPresenter? signIn,
   SecureKeyValueStore? secureStore,
 }) => PluginHost(
@@ -70,7 +97,7 @@ PluginHost journeyPluginHost({
   revocationList: own == null
       ? loadShippedRevocationList
       : () async => own.revocationList,
-  catalog: own ?? AssetBundledPluginCatalog(productBuild: false),
+  catalog: own ?? catalog ?? AssetBundledPluginCatalog(productBuild: false),
   secureStore: secureStore ?? journeySecureStore(),
   signInPresenter: signIn ?? NoSignInPresenter(),
   appVersion: '1.0.0',

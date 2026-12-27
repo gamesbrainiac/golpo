@@ -105,14 +105,18 @@ void main() {
     );
   }
 
-  const ids = [
+  // With the owner's key in the app the bundle is that of a finished version,
+  // which never has Project Gutenberg.
+  late final ids = [
     'org.golpo.librivox',
     'org.golpo.openlibrary',
-    'org.golpo.gutenberg',
+    if (FirstPartyKeys.parse(
+      File('${trust.path}/first_party_keys.json').readAsBytesSync(),
+    ).isDevelopmentPlaceholder)
+      'org.golpo.gutenberg',
   ];
 
-  test('the index lists the three first-party plugins and no fixture '
-      'plugin', () {
+  test('the index lists exactly the first-party plugins of this bundle', () {
     expect(index.entries.map((e) => e.id), ids);
   });
 
@@ -147,34 +151,31 @@ void main() {
     },
   );
 
-  test(
-    'first launch installs all three plugins as enabled first-party plugins, '
-    'from the bundle, with intact files',
-    () async {
-      final report = await seeder().seedOnFirstLaunch();
-      expect(report.problems, isEmpty);
-      expect(report.results.map((r) => (r.pluginId, r.status)), [
-        for (final id in ids) (id, BundledSeedStatus.installed),
-      ]);
+  test('first launch installs all of them as enabled first-party plugins, '
+      'from the bundle, with intact files', () async {
+    final report = await seeder().seedOnFirstLaunch();
+    expect(report.problems, isEmpty);
+    expect(report.results.map((r) => (r.pluginId, r.status)), [
+      for (final id in ids) (id, BundledSeedStatus.installed),
+    ]);
 
-      final store = InstalledPluginStore(db);
-      for (final id in ids) {
-        final plugin = (await store.byId(id))!;
-        expect(plugin.trust, TrustLevel.firstParty, reason: id);
-        expect(plugin.sourceKind, InstallSourceKind.bundled, reason: id);
-        expect(plugin.enabled, isTrue, reason: id);
-        expect(
-          await store.checkFiles(
-            plugin,
-            InstallLayout(Directory('${tmp.path}/root')),
-          ),
-          isA<InstalledFilesIntact>(),
-          reason: id,
-        );
-      }
-      expect((await store.all()).map((p) => p.pluginId).toSet(), ids.toSet());
-    },
-  );
+    final store = InstalledPluginStore(db);
+    for (final id in ids) {
+      final plugin = (await store.byId(id))!;
+      expect(plugin.trust, TrustLevel.firstParty, reason: id);
+      expect(plugin.sourceKind, InstallSourceKind.bundled, reason: id);
+      expect(plugin.enabled, isTrue, reason: id);
+      expect(
+        await store.checkFiles(
+          plugin,
+          InstallLayout(Directory('${tmp.path}/root')),
+        ),
+        isA<InstalledFilesIntact>(),
+        reason: id,
+      );
+    }
+    expect((await store.all()).map((p) => p.pluginId).toSet(), ids.toSet());
+  });
 
   test('a removed plugin is restored from the bundle and enabled', () async {
     final s = seeder();
