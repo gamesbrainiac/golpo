@@ -27,6 +27,7 @@ import 'package:path/path.dart' as p;
 import '../../../support/device_fixtures.dart';
 import '../../../support/library_harness.dart';
 import '../../../support/shell_harness.dart';
+import '../../../support/test_only_app_bundle.dart';
 
 const _bundledIds = [
   'org.golpo.gutenberg',
@@ -70,11 +71,13 @@ Future<(Directory, LibraryDatabase)> _storage() async {
 PluginHost _appHost(
   LibraryDatabase db,
   Directory root, {
+  AssetBundle? bundle,
   bool productBuild = false,
   List<String>? problems,
 }) => buildAppPluginHost(
   database: db,
   root: root,
+  bundle: bundle,
   presenter: _NoSheets(),
   appVersion: '9.9.9',
   secureStore: InMemorySecureKeyValueStore(),
@@ -114,7 +117,12 @@ void main() {
         'nothing', () async {
       final (dir, db) = await _storage();
       final root = Directory(p.join(dir.path, pluginInstallDirectoryName));
-      final host = _appHost(db, root, productBuild: true);
+      final host = _appHost(
+        db,
+        root,
+        bundle: TestOnlyAppBundle(),
+        productBuild: true,
+      );
       addTearDown(host.dispose);
 
       final handle = await host.start();

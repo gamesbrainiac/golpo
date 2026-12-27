@@ -659,13 +659,14 @@ changelog has a heading for the version already. Read the diff, commit it, then 
 `make release-prepare TAG=v1.4.0` runs its steps in order and stops at the first that fails, with one sentence that
 names it and ends in "Nothing was built." Today there is one step, `verify`, which checks in this order: the tag shape;
 that the tag exists, is the checked-out commit and is on the default branch (`origin/main`); that `app/pubspec.yaml` and
-`CHANGELOG.md` agree with the tag; that no release of the code repository carries an APK (read from the public GitHub
-API; `CODE_REPO=<owner/name>` names the repository when `origin` does not); the docker guard; that no deferred
+`CHANGELOG.md` agree with the tag; that the app holds the owner's plugin key and not the TEST ONLY one
+([how to put it in](first-party-key.md)); that no release of the code repository carries an APK (read from the public
+GitHub API; `CODE_REPO=<owner/name>` names the repository when `origin` does not); the docker guard; that no deferred
 (`@wip`) scenario belongs to a released capability; then `make check`, `make flavour-parity`, `make coverage` and
 `make audit`. The test steps run on the developer machine whatever the owner chooses. With no network the APK check says
 it could not check and the run stops. `DRY_RUN=1` runs the same steps on a branch with no tag: no tag is needed, the
-default branch is not asked, and a "could not check" of the APK check is reported and passed; an APK that is seen still
-stops it. The build, plan and publish steps are added after `verify`.
+default branch is not asked, and the TEST ONLY plugin key and a "could not check" of the APK check are reported and
+passed; an APK that is seen still stops it. The build, plan and publish steps are added after `verify`.
 
 ## The unsigned IPA for iPhone (task 3.2)
 

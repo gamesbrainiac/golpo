@@ -14,6 +14,7 @@ import 'package:test/test.dart';
 import '../support/host_world.dart';
 import '../support/install_residue.dart';
 import '../support/package_signer.dart';
+import '../support/test_only_app.dart';
 import '../support/zip_builder.dart';
 
 const _storing = '''
@@ -345,6 +346,12 @@ void main() {
   });
 
   group('release builds', () {
+    // An app that holds the TEST ONLY key, whatever the shipped one is.
+    setUp(() async {
+      await world.close();
+      world = await testOnlyWorld();
+    });
+
     test('the TEST ONLY key refused by the loader makes the host '
         'unavailable and installs nothing', () async {
       world.productBuild = true;
@@ -362,7 +369,7 @@ void main() {
       world
         ..productBuild = true
         ..keys = () async =>
-            FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false);
+            FirstPartyKeys.parse(await testOnlyKeyBytes(), productBuild: false);
       final handle = await world.launch();
       expect((handle as PluginHostUnavailable).reason, releaseKeyRefusedReason);
       expect(await world.installedRows(), isEmpty);
@@ -370,7 +377,8 @@ void main() {
 
     test('plugins installed by a debug build are not loaded by a release '
         'build with the TEST ONLY key', () async {
-      await world.launch();
+      expect(await world.launch(), isA<PluginHostReady>());
+      expect(await world.installedRows(), hasLength(bundledPluginIds.length));
       await world.host!.dispose();
       world.productBuild = true;
       final handle = await world.launch();
