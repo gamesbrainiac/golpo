@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ref-213: { model: sonnet, role: builder }
   osp-604: { model: sonnet, role: builder }
   osp-304: { model: opus, role: builder }
   ref-212: { model: sonnet, role: builder }
@@ -20122,12 +20123,15 @@ Log:
 - 2026-12-27T08:34:11Z ref-212: done
 
 ### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
-status: backlog
+status: doing
+agent: ref-213
+lease: 2026-12-27T09:21:37Z
 depends: REF-212
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T07:59:59Z
+updated: 2026-12-27T08:36:37Z
 
 Log:
 - 2026-12-27T07:59:59Z lead: added by lead
+- 2026-12-27T08:36:37Z ref-213: claimed
 
