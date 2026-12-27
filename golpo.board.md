@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  loc-501: { model: sonnet, role: builder }
+  loc-301: { model: sonnet, role: builder }
+  loc-102: { model: sonnet, role: builder }
   loc-201: { model: sonnet, role: builder }
   loc-101: { model: sonnet, role: builder }
   ply-714: { model: sonnet, role: builder }
@@ -20422,4 +20425,217 @@ Log:
 - 2026-12-27T14:03:46Z loc-201: heartbeat
 - 2026-12-27T14:03:49Z loc-201: heartbeat
 - 2026-12-27T14:16:01Z loc-201: heartbeat
+
+### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
+status: backlog
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:49Z
+
+Log:
+- 2026-12-27T14:16:49Z lead: added by lead
+
+### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
+status: doing
+agent: loc-301
+lease: 2026-12-27T15:02:01Z
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:17:01Z
+
+Log:
+- 2026-12-27T14:16:50Z lead: added by lead
+- 2026-12-27T14:17:01Z loc-301: claimed
+
+### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
+status: backlog
+depends: LOC-301
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:50Z
+
+Log:
+- 2026-12-27T14:16:50Z lead: added by lead
+
+### LOC-303 Add SFSpeechRecognizer for iOS 16.1 to 18, only on the device, with NSSpeechRecognitionUsageDescription and th
+status: backlog
+depends: LOC-302
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:51Z
+
+Log:
+- 2026-12-27T14:16:51Z lead: added by lead
+
+### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
+status: backlog
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:51Z
+
+Log:
+- 2026-12-27T14:16:51Z lead: added by lead
+
+### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
+status: backlog
+depends: LOC-501
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:52Z
+
+Log:
+- 2026-12-27T14:16:52Z lead: added by lead
+
+### LOC-503 Add ListeningPolicy and the service that joins trigger, recogniser, search and store in packages/golpo_core/li
+status: backlog
+depends: LOC-201,LOC-301,LOC-501
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:52Z
+
+Log:
+- 2026-12-27T14:16:52Z lead: added by lead
+
+### LOC-601 Add the switch to Settings with its sentence, the reasons why it cannot be on, the question before language da
+status: backlog
+depends: LOC-301,LOC-102
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:53Z
+
+Log:
+- 2026-12-27T14:16:53Z lead: added by lead
+
+### LOC-602 Text tab
+status: backlog
+depends: LOC-502,LOC-503,LOC-102
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:54Z
+
+Log:
+- 2026-12-27T14:16:54Z lead: added by lead
+
+### LOC-603 The line for another chapter with "Match this chapter" and "Not now"
+status: backlog
+depends: LOC-602
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:54Z
+
+Log:
+- 2026-12-27T14:16:54Z lead: added by lead
+
+### LOC-701 Privacy
+status: backlog
+depends: LOC-303
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:55Z
+
+Log:
+- 2026-12-27T14:16:55Z lead: added by lead
+
+### LOC-702 Documents
+status: backlog
+depends: LOC-503
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:56Z
+
+Log:
+- 2026-12-27T14:16:56Z lead: added by lead
+
+### LOC-801 Journey listening for the iPhone simulator
+status: backlog
+depends: LOC-303,LOC-603
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:56Z
+
+Log:
+- 2026-12-27T14:16:56Z lead: added by lead
+
+### LOC-802 The same journey on the tablet, with the fake at the port, and a check that Android shows no switch and starts
+status: backlog
+depends: LOC-801
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:57Z
+
+Log:
+- 2026-12-27T14:16:57Z lead: added by lead
+
+### LOC-803 Write docs/listening-iphone-checklist.md, at most one page
+status: backlog
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:57Z
+
+Log:
+- 2026-12-27T14:16:57Z lead: added by lead
+
+### LOC-804 Owner-run
+status: backlog
+depends: LOC-801,LOC-803
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:58Z
+
+Log:
+- 2026-12-27T14:16:58Z lead: added by lead
+
+### LOC-805 Record what the iPhone showed in design D9 and D11
+status: backlog
+depends: LOC-804
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:58Z
+
+Log:
+- 2026-12-27T14:16:58Z lead: added by lead
+
+### LOC-806 Remove the last @wip tags of this change and run every proof on the finished state
+status: backlog
+depends: LOC-601,LOC-701,LOC-702,LOC-801,LOC-802
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:59Z
+
+Log:
+- 2026-12-27T14:16:59Z lead: added by lead
+
+### LOC-401 Owner's answer
+status: backlog
+depends: LOC-805
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:59Z
+
+Log:
+- 2026-12-27T14:16:59Z lead: added by lead
+
+### LOC-402 Recognise a window on Android 13 and later in ListeningChannel.kt
+status: backlog
+depends: LOC-301,LOC-401
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:17:00Z
+
+Log:
+- 2026-12-27T14:17:00Z lead: added by lead
+
+### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
+status: backlog
+depends: LOC-402,LOC-601,LOC-802
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:17:00Z
+
+Log:
+- 2026-12-27T14:17:00Z lead: added by lead
 

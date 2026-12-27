@@ -6,7 +6,7 @@ Can run at the same time without touching the same files: 1.2, 2.1, 3.1 and 5.1 
 
 ## 1. Plan and scenarios
 
-- [ ] 1.1 Try the system's recognition on a Mac and write this change (verify: `npx openspec validate locate-by-listening --strict` passes; model: opus; depends: none)
+- [x] 1.1 Try the system's recognition on a Mac and write this change (verify: `npx openspec validate locate-by-listening --strict` passes; model: opus; depends: none)
 - [ ] 1.2 Write `features/locate-by-listening/*.feature` with every scenario of the spec, tagged `@wip` with the id of the implementing task, with failing steps, and register `locate-by-listening:locate-by-listening` in `tools/trace/in-progress.txt` (verify: `make trace` passes, `bash tools/bdd/sync-features.sh --check` exits 0 and `make bdd` lists the scenarios as deferred, none undefined; model: sonnet; depends: 1.1)
 
 ## 2. Search
