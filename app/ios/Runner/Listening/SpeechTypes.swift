@@ -28,6 +28,15 @@ struct SpeechFailed: Error, Equatable {
       .map { "\(Self.name($0.domain)) \($0.code)" }.joined(separator: " < ")
   }
 
+  private init(cause: String) { self.cause = cause }
+
+  /// Says in which step it happened, such as `download NSURLErrorDomain -1009`.
+  func during(_ step: StaticString) -> SpeechFailed { SpeechFailed(cause: "\(step) \(cause)") }
+
+  func and(_ other: SpeechFailed) -> SpeechFailed {
+    SpeechFailed(cause: "\(cause); \(other.cause)")
+  }
+
   /// A domain is a name. Whatever looks like more than one is left out.
   private static func name(_ domain: String) -> String {
     let allowed = domain.utf8.allSatisfy {
@@ -58,11 +67,25 @@ protocol SpeechEngine {
   func support(_ language: String) async -> SpeechSupport
 
   /// Makes `language` ready as far as possible: the only place that lets the system ask for a
-  /// permission or load language data. What came of it is what `support` says next.
-  func prepare(_ language: String, languagesInUse: Set<String>) async
+  /// permission or load language data. What came of it is what `support` says next; the answer is
+  /// what went wrong on the way, for the log.
+  func prepare(_ language: String, languagesInUse: Set<String>) async -> SpeechFailed?
+
+  /// The system calls `language` installed and has no model for it. Another engine that is ready is
+  /// then better than this one.
+  func isStuck(_ language: String) async -> Bool
+
+  /// What the system says about `language`, as names and numbers, to explain a failure. Changes
+  /// nothing.
+  func facts(_ language: String) async -> [String: String]
 
   /// Called only while `support` says `ready`. Ends soon after its task is cancelled.
   func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord]
+}
+
+extension SpeechEngine {
+  func isStuck(_ language: String) async -> Bool { false }
+  func facts(_ language: String) async -> [String: String] { ["system": name] }
 }
 
 /// Which engine is used: the first that knows the language.
@@ -85,23 +108,44 @@ struct SpeechEngines {
   /// language would work.
   func choose(_ language: String) async -> (engine: SpeechEngine?, support: SpeechSupport) {
     var without = SpeechSupport.deviceUnsupported
+    var stuck: (SpeechEngine, SpeechSupport)?
     for engine in inOrder {
       switch await engine.support(language) {
       case .deviceUnsupported: continue
       case .languageUnsupported: without = .languageUnsupported
-      case let support: return (engine, support)
+      case .ready: return (engine, .ready)
+      case let support:
+        if stuck != nil { continue }
+        guard await engine.isStuck(language) else { return (engine, support) }
+        stuck = (engine, support)
       }
     }
-    return (nil, without)
+    return stuck ?? (nil, without)
   }
 
-  func prepare(_ language: String, languagesInUse: Set<String>) async -> SpeechSupport {
-    let (engine, support) = await choose(language)
-    guard let engine = engine, support != .ready, support != .permissionRefused else {
-      return support
+  /// `failed` is what went wrong on the way, `system` the engine that was prepared last.
+  func prepare(_ language: String, languagesInUse: Set<String>) async
+    -> (support: SpeechSupport, failed: SpeechFailed?, system: String?)
+  {
+    var failed: SpeechFailed?
+    var last: String?
+    // When an engine turns out to be of no use, the next one has its turn at once: the listener has
+    // agreed already.
+    for _ in inOrder {
+      let (engine, support) = await choose(language)
+      guard let engine = engine, support == .needsDownload || support == .needsPermission,
+        engine.name != last
+      else { break }
+      last = engine.name
+      failed = await engine.prepare(language, languagesInUse: languagesInUse)
     }
-    await engine.prepare(language, languagesInUse: languagesInUse)
-    return await choose(language).support
+    return (await choose(language).support, failed, last)
+  }
+
+  func facts(_ language: String) async -> [[String: String]] {
+    var facts: [[String: String]] = []
+    for engine in inOrder { facts.append(await engine.facts(language)) }
+    return facts
   }
 
   /// `using` is told the engine's name before it starts.

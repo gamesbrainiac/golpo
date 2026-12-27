@@ -97,6 +97,29 @@ void main() {
       expect(recogniser.requests, hasLength(1));
     });
 
+    test('SPEECH_DATA=1: one line of facts, and none without it', () async {
+      for (final (support, loadData) in [
+        (SpeechSupport.needsDownload, true),
+        (SpeechSupport.languageUnsupported, true),
+        (SpeechSupport.ready, true),
+        (SpeechSupport.ready, false),
+      ]) {
+        recogniser.supportNow = support;
+        final lines = <String>[];
+        await tryRealRecognition(
+          recogniser,
+          story: story,
+          audio: audio,
+          loadData: loadData,
+          note: lines.add,
+          facts: (language) async => 'TestSystem language=$language',
+        );
+        expect(lines, [
+          if (loadData) '$realRecognitionFacts: TestSystem language=en',
+        ]);
+      }
+    });
+
     test('SPEECH_DATA=1: only missing data is loaded', () async {
       for (final support in SpeechSupport.values) {
         if (support == SpeechSupport.needsDownload) continue;

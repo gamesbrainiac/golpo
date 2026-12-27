@@ -49,13 +49,19 @@ A Swift program outside the repository ran Apple's on-device recognition on a Ma
 ### D1. One port, three engines on iPhone
 `SpeechWindowRecogniser` (Dart, in `golpo_core`) has five calls: `support(language)`, `prepare(language)` (permission, language data), `recognise(request)`, `cancel()` and `load()` (low power mode and heat, for D5). The adapter speaks to the channel `golpo/listening`. Native code cuts the window and recognises it in one call, so audio never passes through Dart.
 
-A recognition that failed carries a technical cause for the app's problem log, so that a failure on a real iPhone can be explained: a fixed word of ours, or domain and code of the system's error and of the one under it, and the name of Apple's class that was used. The text of a system error is never passed on, because it could quote what was heard; the channel adapter drops everything that does not have this form. The listener sees nothing of it.
+A recognition that failed carries a technical cause for the app's problem log, so that a failure on a real iPhone can be explained: a fixed word of ours, or domain and code of the system's error and of the one under it, and the name of Apple's class that was used. The text of a system error is never passed on, because it could quote what was heard; the channel adapter drops everything that does not have this form. The listener sees nothing of it. A `prepare` whose reservation or download failed says so in the same form.
 
 `support` answers `ready`, `needsDownload`, `needsPermission`, `permissionRefused`, `languageUnsupported` or `deviceUnsupported`. iPhone takes the first engine that supports the language:
 
 1. iOS 26 and later: `SpeechTranscriber`, when `isAvailable`. Users in Apple's forum report `false` on iPhone 11 and iPhone SE (2nd generation); Apple's page only says to ask.
 2. iOS 26 and later: `DictationTranscriber`, which Apple calls "compatible with older devices". This is an addition to the lead's design: it closes the gap of those iPhones without a permission dialog.
 3. iOS 16.1 to 18: `SFSpeechRecognizer`, only if `supportsOnDeviceRecognition` is true, always with `requiresOnDeviceRecognition = true`. Apple: "The request only honors this setting if the supportsOnDeviceRecognition property is also true", so the check comes before every request.
+
+**`ready` needs more than an installed language.** Seen on 2026-12-27 in a new iPhone simulator (iOS 27.2): `installedLocales` of `DictationTranscriber` named English, `bestAvailableAudioFormat(compatibleWith:)` was nil, and no recognition could run. Apple: the format is nil "if the specified modules require you to install additional assets". So an engine is `ready` only when the language is installed and there is a format for exactly the module we use. Asking for it on a Mac the same day took 1 to 8 ms, reserved nothing, and was right for both transcribers: a format for the installed languages, also without a reservation, and nil for German, Dutch and French, which were not installed. Installed without a format:
+
+- An engine after it that is `ready` is used instead. This is the only case in which a language whose data could be loaded gives way to the next engine.
+- Otherwise the answer is `needsDownload`, and `prepare` reserves the language and installs what the module needs.
+- When `prepare` ended without an error and there is still no format, that engine answers `languageUnsupported`, and the next one is prepared at once, because the listener has agreed already. When none works, the listener reads that this device does not recognise the language, and is not asked to download again and again. This is remembered in memory only: the next start of the app tries again, and a format that appears later counts at once. After a `prepare` with an error it stays `needsDownload`.
 
 Nothing else is tried. Alternatives: a shipped model such as Whisper (excluded by the owner); `SFSpeechRecognizer` alone (a permission dialog for everybody, and older models).
 
@@ -118,6 +124,8 @@ The switch is stored on the device (`companion.listening`) and left out of the b
 | iOS 16.1 to 18 | Once: "Golpo would like to access Speech Recognition", with our reason |
 | Android 13 and later, if the owner agrees | Once: allow Golpo to record audio. Golpo explains first why. Perhaps one by the system for the language data |
 | Android 12 and older | None, no switch |
+
+The question about language data comes at most once for a language that the system says it has but cannot use (a simulator on 2026-12-27, see D1): when the download ends without an error and changes nothing, the switch goes on with the note that this device does not recognise the language, as for any language it does not know.
 
 Apple writes that the permission process "only applies to speech recognition using SFSpeechRecognizer", and the trial agrees; the owner's iPhone has to confirm it (task 8.4). `NSSpeechRecognitionUsageDescription`, needed because "your app will crash" without it on the old way: "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone." No microphone key on iPhone.
 

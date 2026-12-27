@@ -18,6 +18,9 @@ const realRecognitionNotRun = 'real recognition: NOT RUN';
 /// The system said that it is ready, and it did not work: the journey fails.
 const realRecognitionFailed = 'real recognition: FAILED';
 
+/// Names and numbers of the system, printed with `SPEECH_DATA=1`.
+const realRecognitionFacts = 'speech systems';
+
 /// Far from the text around it: a real voice does not keep a steady pace, so
 /// the place where it is worked out from the clock is only right to so many
 /// words.
@@ -37,13 +40,15 @@ const _loadLimit = Duration(minutes: 5);
 ///
 /// The line has counts, names and places only, never a recognised word. [note]
 /// gets it before a failed recognition fails the test, so that the command
-/// shows it then too.
+/// shows it then too. With [loadData] it also gets one line of [facts], what
+/// the systems themselves say, before the recognition starts.
 Future<String> tryRealRecognition(
   SpeechWindowRecogniser recogniser, {
   required List<NarratedChapter> story,
   required File audio,
   bool loadData = false,
   void Function(String line) note = _toNobody,
+  Future<String> Function(String language)? facts,
 }) async {
   const language = 'en';
   Future<SpeechSupport> ask() => recogniser
@@ -55,6 +60,15 @@ Future<String> tryRealRecognition(
 
   var support = await ask();
   var loaded = '';
+  Future<void> noteFacts() async {
+    if (!loadData || facts == null) return;
+    final line = await facts(language).timeout(
+      const Duration(seconds: 30),
+      onTimeout: () => 'no answer in 30 seconds',
+    );
+    note('$realRecognitionFacts: $line');
+  }
+
   if (loadData && support == SpeechSupport.needsDownload) {
     final watch = Stopwatch()..start();
     final answer = await recogniser
@@ -62,6 +76,7 @@ Future<String> tryRealRecognition(
         .then<SpeechSupport?>((s) => s)
         .timeout(_loadLimit, onTimeout: () => null);
     support = await ask();
+    await noteFacts();
     if (answer == null) {
       return '$realRecognitionNotRun, loading the language data took longer '
           'than ${_loadLimit.inMinutes} minutes, support for "$language" is '
@@ -75,6 +90,8 @@ Future<String> tryRealRecognition(
     loaded =
         ' (language data loaded for this run in '
         '${watch.elapsed.inSeconds} s)';
+  } else {
+    await noteFacts();
   }
   if (support != SpeechSupport.ready) {
     return '$realRecognitionNotRun, support for "$language" is '

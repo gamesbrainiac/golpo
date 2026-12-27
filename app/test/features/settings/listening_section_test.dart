@@ -152,6 +152,26 @@ void main() {
     expect(find.byKey(listeningStatusKey), findsNothing);
   });
 
+  testWidgets('data that changes nothing: a note, on, no second question', (
+    tester,
+  ) async {
+    testRecogniser
+      ..supportNow = SpeechSupport.needsDownload
+      ..supportAfterPrepare = SpeechSupport.languageUnsupported;
+    await openListeningSettings(tester);
+    await tapListeningSwitch(tester);
+    await tester.tap(find.byKey(listeningDownloadYesKey));
+    await tester.pumpAndSettle();
+    expect(testRecogniser.prepared, ['en-US']);
+    expect(listeningSwitchIsOn(tester), isTrue);
+    expect(
+      listeningStatusText(tester),
+      listeningLanguageUnsupported('English'),
+    );
+    expect(find.byKey(listeningDownloadYesKey), findsNothing);
+    expect(find.byKey(listeningTryAgainKey), findsNothing);
+  });
+
   testWidgets('permission is asked only after the switch is turned on', (
     tester,
   ) async {

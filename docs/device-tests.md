@@ -196,6 +196,12 @@ make e2e-ios ONLY=listening SPEECH_DATA=1
 (unless `KEEP=1`), and then runs the real recognition. It needs the internet and waits for at most five minutes. Data that
 does not come is `NOT RUN` with the reason, not a failure. A question for a permission is never answered.
 
+With `SPEECH_DATA=1` a line `speech systems:` comes first. It says for each of Apple's two systems, by names and numbers only:
+whether it is available, the state of the language data (`status`), whether the language is `installed`, the audio `format` or
+`none`, how many languages are `reserved` and the `limit`, and how the last `reserve` and `download` ended (`nothing-to-load`
+means that the system had no installation to offer; both are missing when nothing was loaded in this run). A language that is
+installed without a format has no usable model; the app then does not call it ready.
+
 `RAN` is followed by the number of words, the time and the place that was found. When the system
 says that it is ready and the recognition fails, hears nothing or finds a wrong place, the journey fails; `FAILED` then
 names the cause (names and codes of the system's errors) and the system that was used, such as `DictationTranscriber`. No recognised word

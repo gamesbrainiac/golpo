@@ -57,15 +57,15 @@ func checkLegacy() async {
   expect(
     await failure { try await engines.recognise("en", system.audio) }, .notReady,
     "a recognition does not ask for it")
-  expect(await engines.prepare("nl", languagesInUse: []), .languageUnsupported, "Dutch by server")
+  expect(await engines.prepare("nl", languagesInUse: []).support, .languageUnsupported, "Dutch by server")
   expect(system.questions, 0, "nobody was asked yet")
-  expect(await engines.prepare("en", languagesInUse: []), .ready, "prepare asks")
-  expect(await engines.prepare("en", languagesInUse: []), .ready, "and has it then")
+  expect(await engines.prepare("en", languagesInUse: []).support, .ready, "prepare asks")
+  expect(await engines.prepare("en", languagesInUse: []).support, .ready, "and has it then")
   expect(system.questions, 1, "asked once")
   for refused in [SFSpeechRecognizerAuthorizationStatus.denied, .restricted] {
     system.permission = refused
     expect(await engine.support("en"), .permissionRefused, "refused")
-    expect(await engines.prepare("en", languagesInUse: []), .permissionRefused, "stays refused")
+    expect(await engines.prepare("en", languagesInUse: []).support, .permissionRefused, "stays refused")
   }
   expect(system.questions, 1, "a refusal is not asked again")
   system.permission = .authorized

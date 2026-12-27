@@ -140,9 +140,13 @@ void main() {
       isTrue,
       reason: 'make e2e-ios puts a voice into the files of the journey',
     );
+    final recogniser = ChannelSpeechWindowRecogniser(
+      onProblem: (problem) => report('app log: $problem'),
+    );
     report(
       await tryRealRecognition(
-        ChannelSpeechWindowRecogniser(),
+        recogniser,
+        facts: recogniser.facts,
         story: story,
         audio: story.first.writeAudio(folder),
         loadData: wantsSpeechData,

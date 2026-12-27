@@ -13,24 +13,29 @@ const listeningChannelName = 'golpo/listening';
 /// file and recognises it in one call, so no audio crosses the channel.
 ///
 /// - `support({language})` -> a [SpeechSupport] name.
-/// - `prepare({language, languagesInUse})` -> the same, afterwards.
+/// - `prepare({language, languagesInUse})` -> `{support, cause, system}`: the
+///   same, afterwards, and what went wrong on the way.
 /// - `recognise({id, location, startMs, endMs, language})` ->
 ///   `{words: [{text, startMs, endMs, confidence}], system}` (only `text` is
 ///   always there; times count from the window's start), `{failure, cause,
 ///   system}` with a [SpeechWindowFailure] name, or `{cancelled: true}`.
 /// - `cancel({id})`.
 /// - `load()` -> `{lowPower, hot}`.
+/// - `facts({language})` -> `[{system, ...}]`, see [facts].
 ///
 /// Where nobody answers (Android for now, an old build) the device counts as
-/// one that cannot recognise speech. Nothing here logs: a platform error could
-/// carry a path or a word.
+/// one that cannot recognise speech. A platform error could carry a path or a
+/// word, so nothing of it is passed on but names and numbers.
 final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
-  /// Creates the adapter; [channel] is a seam for tests.
+  /// Creates the adapter; [channel] is a seam for tests. [onProblem] gets why
+  /// language data could not be loaded, for the app's log.
   ChannelSpeechWindowRecogniser({
     this._channel = const MethodChannel(listeningChannelName),
+    this._onProblem,
   });
 
   final MethodChannel _channel;
+  final void Function(String problem)? _onProblem;
 
   /// Shared, so that a late answer of one adapter's request cannot be taken
   /// for another's.
@@ -56,7 +61,15 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     Map<String, Object?> arguments,
   ) async {
     try {
-      final name = await _channel.invokeMethod<Object?>(method, arguments);
+      final answer = await _channel.invokeMethod<Object?>(method, arguments);
+      if (answer is Map && answer['cause'] != null) {
+        final system = _technical(answer['system']) ?? 'unknown system';
+        _onProblem?.call(
+          'Language data for listening: $system: '
+          '${_technical(answer['cause'])}',
+        );
+      }
+      final name = answer is Map ? answer['support'] : answer;
       return SpeechSupport.values.asNameMap()[name] ??
           SpeechSupport.deviceUnsupported;
     } on Object {
@@ -140,6 +153,46 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     return const DeviceLoad();
   }
 
+  /// What each speech recognition of the system says about [language], one
+  /// line of names and numbers, to explain a failure in a test. It changes
+  /// nothing, and the app itself never asks.
+  Future<String> facts(String language) async {
+    try {
+      final answer = await _channel.invokeMethod<Object?>('facts', {
+        'language': language,
+      });
+      return [
+        for (final system in answer! as List)
+          [
+            for (final MapEntry(:key, :value)
+                in (system as Map).cast<String, Object?>().entries.toList()
+                  ..sort((a, b) => _order(a.key).compareTo(_order(b.key))))
+              if (_facts.contains(key))
+                key == 'system'
+                    ? _technical(value)
+                    : '$key=${_technical(value)}',
+          ].join(' '),
+      ].join('; ');
+    } on Object {
+      return 'none';
+    }
+  }
+
+  static const _facts = [
+    'system',
+    'available',
+    'language',
+    'status',
+    'installed',
+    'format',
+    'reserved',
+    'limit',
+    'reserve',
+    'download',
+  ];
+
+  static int _order(String fact) => _facts.indexOf(fact);
+
   /// What the native side opens: a linked file's address or a path; null for
   /// an address that is not a file on this device.
   static String? _fileOf(String location) => isBookmarkAddress(location)
@@ -180,8 +233,9 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
   }
 
   /// What may go into a log: a fixed word or a class name, or names of errors
-  /// with their numbers (`SFSpeechErrorDomain 1 < com.apple.x -7`). Anything
-  /// else could be a sentence, and only says that there was something.
+  /// with their numbers (`SFSpeechErrorDomain 1 < com.apple.x -7`), after the
+  /// step they belong to (`reserve a 1; download b 2`). Anything else could be
+  /// a sentence, and only says that there was something.
   static String? _technical(Object? value) {
     if (value == null) return null;
     return value is String && _technicalForm.hasMatch(value)
@@ -189,8 +243,10 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
         : 'unclear';
   }
 
+  static const _cause =
+      r'[\w.-]{1,80}( -?\d{1,20}( < [\w.-]{1,80} -?\d{1,20}){0,2})?';
   static final _technicalForm = RegExp(
-    r'^[\w.-]{1,80}( -?\d{1,20}( < [\w.-]{1,80} -?\d{1,20}){0,2})?$',
+    '^((reserve|download) )?$_cause(; (reserve|download) $_cause)?\$',
   );
 
   static num? _number(Object? value) =>

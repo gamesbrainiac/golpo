@@ -293,6 +293,10 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     switch (support) {
       case SpeechSupport.ready:
         await _switchOn(current.copyWith(support: support));
+      case SpeechSupport.languageUnsupported:
+        // The system has nothing for this language after all: a note, as in
+        // [_continueWith].
+        await _switchOn(current.copyWith(support: support));
       case SpeechSupport.needsDownload:
         // Permission came, the data did not (offline, refused by the system).
         _set(

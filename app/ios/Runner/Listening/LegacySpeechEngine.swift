@@ -42,8 +42,9 @@ struct LegacySpeechEngine: SpeechEngine {
   }
 
   /// Only the permission: there is no call that loads a language here.
-  func prepare(_ language: String, languagesInUse: Set<String>) async {
+  func prepare(_ language: String, languagesInUse: Set<String>) async -> SpeechFailed? {
     if await support(language) == .needsPermission { await system.askPermission() }
+    return nil
   }
 
   func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {

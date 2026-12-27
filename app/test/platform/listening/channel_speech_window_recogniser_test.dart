@@ -62,6 +62,70 @@ void main() {
     });
   }
 
+  group('prepare says why language data did not come', () {
+    late List<String> problems;
+    setUp(() {
+      problems = [];
+      recogniser = ChannelSpeechWindowRecogniser(onProblem: problems.add);
+    });
+
+    test('by names and numbers', () async {
+      for (final cause in [
+        'download NSURLErrorDomain -1009',
+        'reserve SFSpeechErrorDomain 16; download a.B 1 < c.D -2',
+      ]) {
+        answer = (_) => {
+          'support': 'needsDownload',
+          'cause': cause,
+          'system': 'DictationTranscriber',
+        };
+        expect(await recogniser.prepare('en'), SpeechSupport.needsDownload);
+        expect(
+          problems.removeLast(),
+          'Language data for listening: DictationTranscriber: $cause',
+        );
+      }
+    });
+
+    test('and never by a sentence', () async {
+      for (final cause in ['the words of it', 'download the words', 7]) {
+        answer = (_) => {'support': 'needsDownload', 'cause': cause};
+        await recogniser.prepare('en');
+        expect(
+          problems.removeLast(),
+          'Language data for listening: unknown system: unclear',
+        );
+      }
+    });
+
+    test('and nothing when all went well', () async {
+      answer = (_) => {'support': 'ready', 'system': 'SpeechTranscriber'};
+      expect(await recogniser.prepare('en'), SpeechSupport.ready);
+      expect(problems, isEmpty);
+    });
+  });
+
+  test('facts are one line of names and numbers', () async {
+    answer = (_) => [
+      {
+        'download': 'NSURLErrorDomain -1009',
+        'format': '16000x1',
+        'system': 'SpeechTranscriber',
+        'status': 'the words of the book',
+        'other': 'x',
+      },
+      {'system': 'DictationTranscriber', 'installed': 'yes'},
+    ];
+    expect(
+      await recogniser.facts('en'),
+      'SpeechTranscriber status=unclear format=16000x1 '
+      'download=NSURLErrorDomain -1009; DictationTranscriber installed=yes',
+    );
+    expect(argumentsOf('facts'), {'language': 'en'});
+    answer = (_) => 'x';
+    expect(await recogniser.facts('en'), 'none');
+  });
+
   test('an unknown, missing or failing answer means unsupported', () async {
     for (final odd in <Object?>['later', null, 7]) {
       answer = (_) => odd;
