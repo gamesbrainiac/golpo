@@ -676,6 +676,33 @@ void main() {
         await _audit(tester, 'list', dark, scroller: find.byKey(pluginListKey));
       });
 
+      testWidgets('empty list, offered plugins', tags: ['golden'], (
+        tester,
+      ) async {
+        await _app(tester, pluginsLocation, dark: dark, host: _Host.offering());
+        await _audit(
+          tester,
+          'list_offered',
+          dark,
+          scroller: find.byKey(pluginListEmptyKey),
+        );
+      });
+
+      testWidgets(
+        'empty list, offered plugins, tablet at normal text size',
+        tags: ['golden'],
+        (tester) async {
+          await _app(
+            tester,
+            pluginsLocation,
+            dark: dark,
+            host: _Host.offering(),
+            wide: true,
+          );
+          await _audit(tester, 'list_offered_wide', dark);
+        },
+      );
+
       testWidgets('plugin list, host fails', tags: ['golden'], (tester) async {
         await _app(
           tester,

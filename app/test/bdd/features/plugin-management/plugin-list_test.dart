@@ -60,6 +60,6 @@ void main() {
         'Add plugin',
         'Restore built-in plugins',
       );
-    }, tags: ['wip']);
+    });
   });
 }

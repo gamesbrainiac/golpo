@@ -23,7 +23,6 @@ Feature: Plugin list screen
     When the Plugins screen is opened
     Then the empty state offers "Add plugin" and "Restore built-in plugins"
 
-  @wip
   Scenario: Empty list in the store edition
     Given the store edition offers its plugins and none is installed
     When the Plugins screen is opened

@@ -4,6 +4,9 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/plugins/add/add_plugin_screen.dart';
+import 'package:golpo/features/plugins/add/consent_sheet.dart';
+import 'package:golpo/features/plugins/add/offered_plugins.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart'
     show detailNameKey;
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
@@ -19,6 +22,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
+import '../../support/plugin_ui_harness.dart' as ui;
 import '../../support/shell_harness.dart';
 
 /// A scripted host behind the port, with just what the list reads and does.
@@ -649,6 +653,62 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(pluginListEmptyKey), findsNothing);
       expect(find.text('Mock Store'), findsOneWidget);
+    });
+
+    group('where the plugins are offered', () {
+      setUp(() => ui.pluginScenario.offerPlugins());
+
+      testWidgets('they come first, then "Add plugin", and no restore', (
+        tester,
+      ) async {
+        useDevice(tester, phone);
+        await ui.openPluginScreen(tester, pluginsLocation);
+        expect(find.text('No plugins installed'), findsOneWidget);
+        ui.expectOfferedEntries(tester);
+        expect(find.text('Restore built-in plugins'), findsNothing);
+        final add = find.byKey(pluginAddKey);
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(add).dy,
+          greaterThan(tester.getBottomLeft(find.byKey(offeredPluginsKey)).dy),
+        );
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        expect(find.byType(AddPluginScreen), findsOneWidget);
+      });
+
+      testWidgets('installing one leads to the list, which says so; the '
+          'others are under "Add plugin"', (tester) async {
+        useDevice(tester, phone);
+        await ui.openPluginScreen(tester, pluginsLocation);
+        await ui.tapOfferedInstall(tester, 'LibriVox');
+        await ui.answerConsent(tester, consentInstallKey);
+        expect(find.byKey(pluginListEmptyKey), findsNothing);
+        expect(find.byKey(pluginRowKey('org.golpo.librivox')), findsOneWidget);
+        expect(find.text('LibriVox is installed'), findsOneWidget);
+        expect(find.byKey(offeredPluginsKey), findsNothing);
+      });
+
+      testWidgets('a cancelled and a damaged one leave the screen as it was', (
+        tester,
+      ) async {
+        ui.pluginScenario.damaged.add('org.golpo.openlibrary');
+        useDevice(tester, phone);
+        await ui.openPluginScreen(tester, pluginsLocation);
+        await ui.tapOfferedInstall(tester, 'LibriVox');
+        await ui.answerConsent(tester, consentCancelKey);
+        await ui.tapOfferedInstall(tester, 'Open Library');
+        expect(
+          find.text(
+            'Open Library could not be installed. Nothing was changed.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.byKey(pluginListEmptyKey), findsOneWidget);
+        expect(ui.offeredInstallButton('LibriVox'), findsOneWidget);
+        expect(ui.pluginScenario.plugins, isEmpty);
+      });
     });
 
     testWidgets('shows progress while loading', (tester) async {
