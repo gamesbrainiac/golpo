@@ -3,7 +3,7 @@
 // `Uri`, which normalises what it keeps (escapes, dot segments, host case, default port); the parts of
 // that which show in a verdict are reproduced here and pinned by the shared vectors.
 import type { DomainAllowlist } from '../manifest/allowlist.js';
-import { SPECIAL_USE_NAMES } from '../manifest/allowlist.js';
+import { isPublicLookingHost } from '../manifest/allowlist.js';
 import { normalizeHostName } from '../manifest/host-name.js';
 import { getLimits } from '../policy/limits.js';
 import type { ContractReason } from './result.js';
@@ -158,7 +158,6 @@ export function checkContractUrl(text: string, allowlist?: DomainAllowlist): Url
     return normalized !== undefined && allowlist.allowsHost(normalized) ? finish(normalized) : fail('url-not-allowed');
   }
   if (normalized === undefined) return fail('invalid-url');
-  const labels = normalized.split('.');
-  if (labels.length < 2 || SPECIAL_USE_NAMES.has(labels[labels.length - 1] as string)) return fail('url-not-allowed');
+  if (!isPublicLookingHost(normalized)) return fail('url-not-allowed');
   return finish(normalized);
 }
