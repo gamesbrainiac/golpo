@@ -25,6 +25,7 @@ import 'package:golpo_plugin_host/src/policy.dart';
 import 'package:golpo_plugin_host/src/runtime/quickjs_sandbox.dart';
 import 'package:test/test.dart';
 
+import '../support/native_child.dart';
 import 'builtin_sweep_cases.dart';
 
 /// What a call may use past its budget: several times the worst measured
@@ -32,8 +33,13 @@ import 'builtin_sweep_cases.dart';
 /// engine needed (from half a second to for ever).
 const _bound = Duration(milliseconds: 250);
 
-/// Without a line from the child for this long, it hangs.
+/// Without a line from the child for this long, it hangs. Counted from its
+/// first line: before that no engine code has run.
 const _hang = Duration(seconds: 60);
+
+/// How long the child may take to its first line, on a machine busy with
+/// other work.
+const _start = Duration(minutes: 3);
 
 const _workers = 4;
 
@@ -59,6 +65,9 @@ Directory get _packageDir {
   throw StateError('package folder not found from ${Directory.current}');
 }
 
+/// The child, built once for all its runs.
+late String _program;
+
 typedef _Row = ({
   String name,
   int code,
@@ -73,28 +82,23 @@ Future<List<_Row>> _child(String mode, List<String> names) async {
   final dir = Directory.systemTemp.createTempSync('golpo-sweep');
   addTearDown(() => dir.deleteSync(recursive: true));
   final list = File('${dir.path}/names')..writeAsStringSync(names.join('\n'));
-  final p = await Process.start(Platform.resolvedExecutable, [
-    'run',
-    'test/native/builtin_sweep_child.dart',
-    mode,
-    list.path,
-  ], workingDirectory: _packageDir.path);
+  final p = await Process.start(_program, [mode, list.path]);
   final errors = p.stderr.transform(utf8.decoder).join();
   final rows = <_Row>[];
   var current = 'the start';
   var hung = false;
   var done = false;
-  Timer arm() => Timer(_hang, () {
+  Timer arm(Duration limit) => Timer(limit, () {
     hung = true;
     p.kill(ProcessSignal.sigkill);
   });
-  var dog = arm();
+  var dog = arm(_start);
   final lines = p.stdout
       .transform(utf8.decoder)
       .transform(const LineSplitter());
   await for (final line in lines) {
     dog.cancel();
-    dog = arm();
+    dog = arm(_hang);
     final f = line.split('\t');
     switch (f.first) {
       case 'START':
@@ -118,7 +122,7 @@ Future<List<_Row>> _child(String mode, List<String> names) async {
   final exit = await p.exitCode;
   dog.cancel();
   final stderr = await errors;
-  expect(hung, isFalse, reason: 'no end after $_hang: $current');
+  expect(hung, isFalse, reason: 'no line in time: $current');
   expect(done, isTrue, reason: 'the child died ($exit) in $current:\n$stderr');
   return rows;
 }
@@ -150,6 +154,13 @@ void _expectBounded(List<_Row> rows) {
 }
 
 void main() {
+  setUpAll(() async {
+    _program = await buildNativeChild(
+      _packageDir,
+      'test/native/builtin_sweep_child.dart',
+    );
+  });
+
   test('every built-in of the sweep ends within a small overshoot of its CPU '
       'budget', () async {
     final names = [for (final c in sweepCases) c.name];

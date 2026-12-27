@@ -711,7 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
-  txt-331: { model: sonnet, role: builder }
+  txt-331: { model: opus, role: builder }
   dbr-709: { model: sonnet, role: builder }
   srd-420: { model: sonnet, role: builder }
   ref-211: { model: sonnet, role: builder }
@@ -11368,12 +11368,12 @@ Log:
 ### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
 status: doing
 agent: ref-211
-lease: 2026-12-27T06:17:01Z
+lease: 2026-12-27T06:48:58Z
 depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-27T05:32:01Z
+updated: 2026-12-27T06:03:58Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
@@ -11386,6 +11386,8 @@ Log:
 - 2026-12-27T05:20:42Z ref-211: heartbeat
 - 2026-12-27T05:25:20Z ref-211: heartbeat
 - 2026-12-27T05:32:01Z ref-211: heartbeat
+- 2026-12-27T05:50:32Z ref-211: heartbeat
+- 2026-12-27T06:03:58Z ref-211: heartbeat
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
@@ -19675,16 +19677,18 @@ Log:
 ### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
 status: doing
 agent: osp-301
-lease: 2026-12-27T06:32:05Z
+lease: 2026-12-27T06:49:04Z
 depends: OSP-302
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T05:47:05Z
+updated: 2026-12-27T06:04:04Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
 - 2026-12-27T05:45:38Z osp-301: claimed
 - 2026-12-27T05:47:05Z osp-301: heartbeat
+- 2026-12-27T05:50:41Z osp-301: heartbeat
+- 2026-12-27T06:04:04Z osp-301: heartbeat
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: backlog
@@ -19921,12 +19925,11 @@ Log:
 - 2026-12-27T00:40:16Z lead: added by lead
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
-status: doing
+status: done
 agent: plg-221
-lease: 2026-12-27T06:16:58Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T05:31:58Z
+updated: 2026-12-27T06:08:02Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
@@ -19942,6 +19945,10 @@ Log:
 - 2026-12-27T04:57:50Z plg-221: heartbeat
 - 2026-12-27T05:22:35Z plg-221: heartbeat
 - 2026-12-27T05:31:58Z plg-221: heartbeat
+- 2026-12-27T05:50:27Z plg-221: heartbeat
+- 2026-12-27T06:03:55Z plg-221: heartbeat
+- 2026-12-27T06:08:02Z plg-221: Manifest-only updates take effect at once; plugin journey waits for its own search (10 of 10 under load); engine child processes built once; gate 2 green, five PASS
+- 2026-12-27T06:08:02Z plg-221: done
 
 ### TXT-328 A corrected chapter match moves the later chapters too, with Undo
 status: done
@@ -19981,10 +19988,10 @@ Log:
 ### SRD-420 iPhone: a way out of the keyboard in Search and every other text field
 status: doing
 agent: srd-420
-lease: 2026-12-27T06:34:02Z
+lease: 2026-12-27T06:49:00Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T05:49:02Z
+updated: 2026-12-27T06:04:00Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -19992,29 +19999,47 @@ Log:
 - 2026-12-27T05:32:02Z srd-420: heartbeat
 - 2026-12-27T05:38:23Z srd-420: heartbeat
 - 2026-12-27T05:49:02Z srd-420: heartbeat
+- 2026-12-27T05:50:36Z srd-420: heartbeat
+- 2026-12-27T06:04:00Z srd-420: heartbeat
 
 ### TXT-331 Suggest a correction when chapter lengths show a shift
 status: doing
 agent: txt-331
-lease: 2026-12-27T06:34:58Z
+lease: 2026-12-27T06:49:03Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T05:49:58Z
+updated: 2026-12-27T06:04:03Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
 - 2026-12-27T05:49:58Z txt-331: claimed
+- 2026-12-27T05:50:40Z txt-331: heartbeat
+- 2026-12-27T05:52:30Z txt-331: claimed
+- 2026-12-27T06:04:03Z txt-331: heartbeat
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
 status: doing
 agent: dbr-709
-lease: 2026-12-27T06:34:57Z
+lease: 2026-12-27T06:49:01Z
 group: add-librivox-debrid
 priority: high
-updated: 2026-12-27T05:49:57Z
+updated: 2026-12-27T06:04:01Z
 
 Log:
 - 2026-12-27T05:43:47Z lead: added by lead
 - 2026-12-27T05:49:57Z dbr-709: claimed
+- 2026-12-27T05:50:38Z dbr-709: heartbeat
+- 2026-12-27T05:54:04Z dbr-709: heartbeat
+- 2026-12-27T06:03:05Z dbr-709: heartbeat
+- 2026-12-27T06:04:01Z dbr-709: heartbeat
+
+### REF-739 Prepare SDK 0.2.0 (API 1.3, any website) for npm; the owner publishes
+status: backlog
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T06:07:24Z
+
+Log:
+- 2026-12-27T06:07:24Z lead: added by lead
 
