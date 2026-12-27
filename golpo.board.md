@@ -713,6 +713,8 @@ agents:
   opn-203: { model: sonnet, role: builder }
   loc-801: { model: opus, role: builder }
   nrl-101: { model: opus, role: builder }
+  nrl-201: { model: opus, role: builder }
+  nrl-301: { model: sonnet, role: builder }
   loc-503: { model: opus, role: builder }
   loc-803: { model: sonnet, role: builder }
   loc-601: { model: sonnet, role: builder }
@@ -20604,18 +20606,20 @@ Log:
 - 2026-12-27T15:53:39Z loc-501: done
 
 ### LOC-503 Add ListeningPolicy and the service that joins trigger, recogniser, search and store in packages/golpo_core/li
-status: review
+status: done
 agent: loc-503
 depends: LOC-201,LOC-301,LOC-501
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T16:44:23Z
+updated: 2026-12-27T17:43:54Z
 
 Log:
 - 2026-12-27T14:16:52Z lead: added by lead
 - 2026-12-27T16:44:17Z loc-503: claimed
 - 2026-12-27T16:44:23Z loc-503: Commit 8c544202, on main. golpo_core suite, scenarios, trace, analyze and format green. No full make check of its own: stopped in the queue at the lead's request, the lead gate over main decides.
 - 2026-12-27T16:44:23Z loc-503: sent to review
+- 2026-12-27T17:43:53Z loc-503: merged; lead gate m green on 4b19ff83
+- 2026-12-27T17:43:54Z loc-503: done
 
 ### LOC-601 Add the switch to Settings with its sentence, the reasons why it cannot be on, the question before language da
 status: done
@@ -20632,24 +20636,32 @@ Log:
 - 2026-12-27T17:17:00Z loc-601: done
 
 ### LOC-602 Text tab
-status: backlog
+status: done
+agent: lead
 depends: LOC-502,LOC-503,LOC-102
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:54Z
+updated: 2026-12-27T17:43:55Z
 
 Log:
 - 2026-12-27T14:16:54Z lead: added by lead
+- 2026-12-27T17:43:54Z lead: claimed
+- 2026-12-27T17:43:55Z lead: merged; lead gate m green on 4b19ff83
+- 2026-12-27T17:43:55Z lead: done
 
 ### LOC-603 The line for another chapter with "Match this chapter" and "Not now"
-status: backlog
+status: done
+agent: lead
 depends: LOC-602
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:54Z
+updated: 2026-12-27T17:43:56Z
 
 Log:
 - 2026-12-27T14:16:54Z lead: added by lead
+- 2026-12-27T17:43:55Z lead: claimed
+- 2026-12-27T17:43:56Z lead: merged; lead gate m green on 4b19ff83
+- 2026-12-27T17:43:56Z lead: done
 
 ### LOC-701 Privacy
 status: done
@@ -20666,24 +20678,32 @@ Log:
 - 2026-12-27T17:03:58Z osp-801: done
 
 ### LOC-702 Documents
-status: backlog
+status: done
+agent: lead
 depends: LOC-503
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:56Z
+updated: 2026-12-27T17:43:57Z
 
 Log:
 - 2026-12-27T14:16:56Z lead: added by lead
+- 2026-12-27T17:43:56Z lead: claimed
+- 2026-12-27T17:43:57Z lead: merged; lead gate m green on 4b19ff83
+- 2026-12-27T17:43:57Z lead: done
 
 ### LOC-801 Journey listening for the iPhone simulator
-status: backlog
+status: done
+agent: lead
 depends: LOC-303,LOC-603
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:56Z
+updated: 2026-12-27T17:43:58Z
 
 Log:
 - 2026-12-27T14:16:56Z lead: added by lead
+- 2026-12-27T17:43:57Z lead: claimed
+- 2026-12-27T17:43:58Z lead: merged; lead gate m green on 4b19ff83
+- 2026-12-27T17:43:58Z lead: done
 
 ### LOC-802 The same journey on the tablet, with the fake at the port, and a check that Android shows no switch and starts
 status: backlog
@@ -20770,13 +20790,12 @@ Log:
 - 2026-12-27T14:17:00Z lead: added by lead
 
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
-status: doing
+status: done
 agent: srd-404
-lease: 2026-12-27T17:28:45Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T16:44:00Z
+updated: 2026-12-27T17:43:53Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
@@ -20793,6 +20812,9 @@ Log:
 - 2026-12-27T16:24:02Z srd-404: heartbeat
 - 2026-12-27T16:43:45Z srd-404: heartbeat
 - 2026-12-27T16:44:00Z srd-404: Merged by the lead as 423d370c. My own full make check never left the gate queue; I stopped it on the lead's decision and the lead gate over main replaces it. Left claimed for the lead to close.
+- 2026-12-27T17:25:15Z srd-404: heartbeat
+- 2026-12-27T17:43:53Z srd-404: merged; lead gate m green on 4b19ff83
+- 2026-12-27T17:43:53Z srd-404: done
 
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
 status: backlog
@@ -20843,33 +20865,53 @@ Log:
 - 2026-12-27T16:44:41Z lead: added by lead
 
 ### NRL-101 Log every request made for a plugin, with the exact cause of a failure
-status: backlog
+status: done
+agent: nrl-101
 group: log-plugin-requests
 priority: high
-updated: 2026-12-27T17:24:12Z
+updated: 2026-12-27T18:46:37Z
 
 Log:
 - 2026-12-27T17:24:12Z lead: added by lead
+- 2026-12-27T17:24:56Z nrl-101: claimed
+- 2026-12-27T17:39:11Z nrl-101: heartbeat
+- 2026-12-27T17:49:30Z nrl-101: heartbeat
+- 2026-12-27T17:55:54Z nrl-101: heartbeat
+- 2026-12-27T18:01:13Z nrl-101: heartbeat
+- 2026-12-27T18:04:41Z nrl-101: heartbeat
+- 2026-12-27T18:14:28Z nrl-101: heartbeat
+- 2026-12-27T18:43:42Z nrl-101: heartbeat
+- 2026-12-27T18:45:23Z nrl-101: heartbeat
+- 2026-12-27T18:46:37Z nrl-101: 9d708004 on branch worktree-agent-a969092ef4f203ad1, not merged; make check exit 0, make build-android-host exit 0 at f0945f0f
+- 2026-12-27T18:46:37Z nrl-101: done
 
 ### NRL-102 Log audiobook and text downloads without their private links
-status: backlog
+status: done
+agent: nrl-101
 depends: NRL-101
 group: log-plugin-requests
 priority: high
-updated: 2026-12-27T17:24:13Z
+updated: 2026-12-27T18:46:38Z
 
 Log:
 - 2026-12-27T17:24:13Z lead: added by lead
+- 2026-12-27T18:46:38Z nrl-101: claimed
+- 2026-12-27T18:46:38Z nrl-101: 43d397a7 on branch worktree-agent-a969092ef4f203ad1, not merged; make check exit 0, make build-android-host exit 0 at f0945f0f; no native code changed
+- 2026-12-27T18:46:38Z nrl-101: done
 
 ### NRL-103 Detailed log per plugin that ends after 24 hours
-status: backlog
+status: done
+agent: nrl-101
 depends: NRL-101
 group: log-plugin-requests
 priority: high
-updated: 2026-12-27T17:24:13Z
+updated: 2026-12-27T18:46:38Z
 
 Log:
 - 2026-12-27T17:24:13Z lead: added by lead
+- 2026-12-27T18:46:37Z nrl-101: claimed
+- 2026-12-27T18:46:37Z nrl-101: eff7f33a on branch worktree-agent-a969092ef4f203ad1, not merged; make check exit 0, make build-android-host exit 0 at f0945f0f
+- 2026-12-27T18:46:38Z nrl-101: done
 
 ### NRL-201 Requests on the activity log screen: narrow, open, copy, export
 status: backlog
