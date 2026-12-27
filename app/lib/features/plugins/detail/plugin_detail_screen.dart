@@ -9,6 +9,7 @@ import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo/features/plugins/detail/plugin_include_in_search.dart';
 import 'package:golpo/features/plugins/detail/plugin_network_override.dart';
 import 'package:golpo/features/plugins/detail/plugin_remove_dialog.dart';
+import 'package:golpo/features/plugins/detail/plugin_report_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
@@ -444,6 +445,8 @@ class _Loaded extends ConsumerWidget {
         PluginAcquisitionHistory(pluginId: p.pluginId),
         heading(activityHeading),
         _LogLink(plugin: p),
+        heading(reportHeading),
+        PluginReportSection(name: p.name, version: p.version),
         const SizedBox(height: GolpoSpacing.xxl),
         if (state._removeFailed)
           Padding(

@@ -49,8 +49,8 @@ Order: group 1, then 2, then 3, then 4; group 5 after 4 except 5.1 and 5.2; grou
 
 ## 7. Report a problem with a plugin (owner decision of 2026-12-27, design D15)
 
-- [ ] 7.1 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs (verify: `bash tools/bdd/sync-features.sh --check` exits 0 and `make trace` lists them as deferred; model: haiku; depends: 1.1)
-- [ ] 7.2 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text for a device without a browser (verify: `cd app && fvm flutter test test/features/plugins/plugin_detail_test.dart` and a new test of the address pass for a name with `&body=`, a line break, a backtick, `@someone`, a direction mark and 40 emoji, an overlong version, Cancel and no browser, the real launcher's `isLaunchable` accepts each address, and a test fails when a file under `.github/ISSUE_TEMPLATE` mentions the open edition or the releases repository; model: opus; depends: 7.1)
+- [x] 7.1 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs (verify: `bash tools/bdd/sync-features.sh --check` exits 0 and `make trace` lists them as deferred; model: haiku; depends: 1.1)
+- [x] 7.2 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text for a device without a browser (verify: `cd app && fvm flutter test test/features/plugins/plugin_detail_test.dart` and a new test of the address pass for a name with `&body=`, a line break, a backtick, `@someone`, a direction mark and 40 emoji, an overlong version, Cancel and no browser, the real launcher's `isLaunchable` accepts each address, and a test fails when a file under `.github/ISSUE_TEMPLATE` mentions the open edition or the releases repository; model: opus; depends: 7.1)
 
 ## 8. Store review and close
 

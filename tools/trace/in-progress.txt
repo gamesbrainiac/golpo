@@ -48,3 +48,4 @@ open-store-plugins:library-organization
 open-store-plugins:plugin-librivox
 open-store-plugins:plugin-open-library
 open-store-plugins:plugin-gutenberg
+open-store-plugins:plugin-management

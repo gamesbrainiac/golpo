@@ -962,3 +962,26 @@ abstract final class AcquisitionHistoryLimits {
   static const int maxShownTitleChars = 200;
   static const int maxShownCodeChars = 40;
 }
+
+/// Limits of what the address of "Report a problem with this plugin" holds of
+/// a plugin's name and version (open-store-plugins design D15). App-only, like
+/// [SearchCoverLimits].
+///
+/// The character limits count what a person sees (an emoji is one). The
+/// encoded limits count the text as it stands in the address, percent-escapes
+/// included, and keep the whole address below the longest one the app opens
+/// (`CompanionTextLimits.maxExternalUrlChars`) even for characters built from
+/// many code points.
+abstract final class PluginReportLimits {
+  /// Longest name, in visible characters: what a manifest allows.
+  static const int maxNameCharacters = ManifestLimits.nameMaxLength;
+
+  /// Longest name in its percent-encoded form.
+  static const int maxNameEncodedChars = 720;
+
+  /// Longest version, in visible characters.
+  static const int maxVersionCharacters = 32;
+
+  /// Longest version in its percent-encoded form.
+  static const int maxVersionEncodedChars = 96;
+}

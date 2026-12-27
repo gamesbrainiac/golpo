@@ -8,5 +8,5 @@ Future<void> isAnnouncedAsAButtonWithAPtTarget(
   String param1,
   num param2,
 ) async {
-  await expectRemoveAnnounced(tester, param1, param2);
+  await expectDetailButtonAnnounced(tester, param1, param2);
 }

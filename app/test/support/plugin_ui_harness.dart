@@ -17,6 +17,7 @@ import 'package:golpo/features/plugins/detail/plugin_account_card.dart';
 import 'package:golpo/features/plugins/detail/plugin_acquisition_history.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
+import 'package:golpo/features/plugins/detail/plugin_report_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
@@ -47,6 +48,7 @@ class ScenarioPlugin {
 
   final String name;
   final String id;
+  String version = '1.2.0';
   PluginTrust trust = PluginTrust.firstParty;
   Set<PluginCapability> capabilities = {
     PluginCapability.search,
@@ -63,7 +65,7 @@ class ScenarioPlugin {
   PluginInstallInfo get info => PluginInstallInfo(
     pluginId: id,
     name: name,
-    version: '1.2.0',
+    version: version,
     trust: trust,
     publisher: 'Acme',
     capabilities: capabilities,
@@ -779,19 +781,21 @@ Future<void> expectSettingRowsSpoken(WidgetTester tester) async {
   expect(rows, greaterThan(0));
 }
 
-/// The Remove action reads [label], is a button and is [points] big.
-Future<void> expectRemoveAnnounced(
+/// The button that reads [label] is announced as one and is [points] big: the
+/// report button, or else the Remove action.
+Future<void> expectDetailButtonAnnounced(
   WidgetTester tester,
   String label,
   num points,
 ) async {
-  await _scrollDetailTo(tester, detailRemoveKey);
-  final node = tester.getSemantics(find.byKey(detailRemoveKey));
+  final key = label == reportSpoken ? detailReportKey : detailRemoveKey;
+  await _scrollDetailTo(tester, key);
+  final node = tester.getSemantics(find.byKey(key));
   expect(node.label, label);
   final data = node.getSemanticsData();
   expect(data.flagsCollection.isButton, isTrue);
   expect(data.hasAction(SemanticsAction.tap), isTrue);
-  final size = tester.getSize(find.byKey(detailRemoveKey));
+  final size = tester.getSize(find.byKey(key));
   expect(size.width, greaterThanOrEqualTo(points));
   expect(size.height, greaterThanOrEqualTo(points));
   releaseScreenReader();

@@ -296,6 +296,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(host.acknowledged, [1]);
       expect(find.byKey(detailAlertKey(1)), findsNothing);
+      // The status is in the header, above what was scrolled to.
+      await tester.drag(find.byKey(detailListKey), const Offset(0, 5000));
+      await tester.pumpAndSettle();
       expect(
         _text(
           find.byKey(detailStatusKey),
