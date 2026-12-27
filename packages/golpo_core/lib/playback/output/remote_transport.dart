@@ -139,7 +139,9 @@ abstract interface class RemoteTransport {
   Future<void> connect(String id);
 
   /// Loads [url] at [position], paused. The rate goes back to 1.
-  Future<void> load(Uri url, Duration position);
+  /// [contentType] is the MIME type of the file where it is known: the Cast
+  /// protocol asks for one, and the address of a served file does not tell it.
+  Future<void> load(Uri url, Duration position, {String? contentType});
 
   /// Plays.
   Future<void> play();

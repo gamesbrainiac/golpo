@@ -45,7 +45,7 @@ final class _Transport implements RemoteTransport {
   @override
   Future<void> connect(String id) async {}
   @override
-  Future<void> load(Uri url, Duration position) async {}
+  Future<void> load(Uri url, Duration position, {String? contentType}) async {}
   @override
   Future<void> play() async {}
   @override
