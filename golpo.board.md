@@ -20914,14 +20914,21 @@ Log:
 - 2026-12-27T18:46:38Z nrl-101: done
 
 ### NRL-201 Requests on the activity log screen: narrow, open, copy, export
-status: backlog
+status: done
+agent: nrl-201
 depends: NRL-103
 group: log-plugin-requests
 priority: high
-updated: 2026-12-27T17:24:13Z
+updated: 2026-12-27T19:46:14Z
 
 Log:
 - 2026-12-27T17:24:13Z lead: added by lead
+- 2026-12-27T18:53:12Z nrl-201: claimed
+- 2026-12-27T19:11:27Z nrl-201: heartbeat
+- 2026-12-27T19:43:43Z nrl-201: heartbeat
+- 2026-12-27T19:45:15Z nrl-201: heartbeat
+- 2026-12-27T19:46:14Z nrl-201: 0f473c4f: requests narrowed, opened, copied, exported, cleared, detailed log switch; make check 5 PASS, Android host build ok
+- 2026-12-27T19:46:14Z nrl-201: done
 
 ### NRL-301 Request log in the SDK's test harness
 status: backlog
