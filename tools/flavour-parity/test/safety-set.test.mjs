@@ -2,12 +2,13 @@
 // left out silently, and never because of the edition. The suites themselves run in `make flavour-parity`.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   APP_PATHS, EXCLUDED, FIRST_START, FIRST_START_FILE, FLAVOUR_SPECIFIC, HOST_FILES, HOST_PACKAGE, HOST_WHOLE_DIRS, PART_DESCRIPTIONS,
-  hostDomainScenarios, safetyJobs,
+  EDITION_FREE_PACKAGES, editionReaders, hostDomainScenarios, safetyJobs,
 } from '../safety-set.mjs';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -51,8 +52,42 @@ test('the tests design D7 names are all compared', () => {
 test('each edition has its own first-start job, whose required test exists', () => {
   const source = readFileSync(join(repo, 'app', FIRST_START_FILE), 'utf8').replace(/'\s*\n\s*'/g, '');
   const names = [...source.matchAll(/test\(\s*'([^']+)'/g)].map((m) => m[1]);
-  const jobs = safetyJobs(repo).filter((j) => j.onlyIn);
+  const jobs = safetyJobs(repo).filter((j) => j.onlyIn && !j.once);
   assert.deepEqual(jobs.map((j) => [j.onlyIn, j.part]), [['store', 'store-first-start'], ['open', 'open-first-start']]);
   for (const j of jobs) assert.equal(names.filter((n) => FIRST_START[j.onlyIn].mustPass.test(n)).length, 1, `${j.part}: ${names.join(' | ')}`);
   assert.deepEqual(new Set(safetyJobs(repo).map((j) => j.part)), new Set(Object.keys(PART_DESCRIPTIONS)));
+});
+
+test('the plugin host and the core read no edition define: a package that does must run its jobs twice', () => {
+  for (const pkg of EDITION_FREE_PACKAGES) {
+    assert.deepEqual(editionReaders(repo, pkg), [], `${pkg} reads an edition define (GOLPO_FLAVOUR, GOLPO_RELEASES_REPO, GOLPO_STORE_SAFE) `
+      + 'or the app\'s flavour constants: the parity run would run its jobs once, which is only right while it reads none. '
+      + 'Remove the read, or review the package and take it out of EDITION_FREE_PACKAGES so its jobs run in both flavours.');
+  }
+});
+
+test('jobs of those packages run once, in the store run, and the app and first-start jobs do not', () => {
+  const jobs = safetyJobs(repo);
+  for (const j of jobs) {
+    const free = EDITION_FREE_PACKAGES.includes(j.dir);
+    assert.equal(j.once === true, free, j.part);
+    if (free) assert.equal(j.onlyIn, 'store', j.part);
+  }
+  assert.deepEqual(jobs.filter((j) => j.once).map((j) => j.part), ['plugin-host', 'plugin-host-domain', 'core-acquisition']);
+  assert.equal(jobs.find((j) => j.part === 'app').onlyIn, undefined);
+});
+
+test('a package that reads an edition define is found by editionReaders; a comment about it is not', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'golpo-edition-'));
+  try {
+    mkdirSync(join(tmp, 'pkg/lib'), { recursive: true });
+    writeFileSync(join(tmp, 'pkg/lib/ok.dart'), '/// GOLPO_FLAVOUR is read by the app only\nconst a = 1;\n');
+    assert.deepEqual(editionReaders(tmp, 'pkg'), []);
+    writeFileSync(join(tmp, 'pkg/lib/bad.dart'), "const f = String.fromEnvironment('GOLPO_FLAVOUR');\n");
+    assert.deepEqual(editionReaders(tmp, 'pkg').map((r) => r.file), ['pkg/lib/bad.dart']);
+    writeFileSync(join(tmp, 'pkg/lib/bad.dart'), 'final x = golpoFlavour;\n');
+    assert.equal(editionReaders(tmp, 'pkg').length, 1);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

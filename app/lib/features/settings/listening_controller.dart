@@ -24,7 +24,7 @@ enum ListeningStep {
 
 /// What stops listening, or what is wrong with it, in order of the words the
 /// section shows.
-enum ListeningProblem {
+enum ListeningSwitchProblem {
   /// The device or system version has no speech recognition of its own.
   deviceUnsupported,
 
@@ -65,14 +65,16 @@ final class ListeningSwitchState {
   final bool attemptFailed;
 
   /// What the section says is wrong, if anything.
-  ListeningProblem? get problem => switch (support) {
-    SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
-    SpeechSupport.languageUnsupported => ListeningProblem.languageUnsupported,
-    SpeechSupport.permissionRefused => ListeningProblem.permissionRefused,
-    SpeechSupport.needsPermission when on => ListeningProblem.permissionLost,
+  ListeningSwitchProblem? get problem => switch (support) {
+    SpeechSupport.deviceUnsupported => ListeningSwitchProblem.deviceUnsupported,
+    SpeechSupport.languageUnsupported =>
+      ListeningSwitchProblem.languageUnsupported,
+    SpeechSupport.permissionRefused => ListeningSwitchProblem.permissionRefused,
+    SpeechSupport.needsPermission when on =>
+      ListeningSwitchProblem.permissionLost,
     SpeechSupport.needsDownload when on || attemptFailed =>
-      ListeningProblem.downloadMissing,
-    _ => attemptFailed ? ListeningProblem.downloadMissing : null,
+      ListeningSwitchProblem.downloadMissing,
+    _ => attemptFailed ? ListeningSwitchProblem.downloadMissing : null,
   };
 
   /// Whether the listener may touch the switch: not while something runs, and
@@ -81,9 +83,9 @@ final class ListeningSwitchState {
       step == ListeningStep.idle &&
       (on ||
           switch (problem) {
-            ListeningProblem.deviceUnsupported ||
-            ListeningProblem.languageUnsupported ||
-            ListeningProblem.permissionRefused => false,
+            ListeningSwitchProblem.deviceUnsupported ||
+            ListeningSwitchProblem.languageUnsupported ||
+            ListeningSwitchProblem.permissionRefused => false,
             _ => true,
           });
 
@@ -207,9 +209,9 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     if (current.step != ListeningStep.idle) return;
     if (!current.on) return turnOn();
     switch (current.problem) {
-      case ListeningProblem.downloadMissing:
+      case ListeningSwitchProblem.downloadMissing:
         _set(current.copyWith(step: ListeningStep.asking));
-      case ListeningProblem.permissionLost:
+      case ListeningSwitchProblem.permissionLost:
         await _prepare();
       case _:
         await recheck();

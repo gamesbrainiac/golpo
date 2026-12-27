@@ -3,7 +3,6 @@ Feature: Store flavour never references open channels
   The store artefact holds neither the releases repository address nor the
   AltStore source address, and the store build never contacts them.
 
-  @wip @OPN-114
   Scenario: No channel strings in the store artefact
     Given a store artefact
     When it is scanned for the releases repository address and the AltStore source address
