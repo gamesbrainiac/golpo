@@ -1,7 +1,7 @@
 @unified-search @widget
 Feature: Search without a search plugin
-  When no plugin can search, the Search tab says that it looks in the library
-  and how to get a plugin.
+  The Search tab says that it looks in the library, and how to get a plugin,
+  while no plugin can search.
 
   Scenario: Search tab without plugins
     Given no plugin is installed

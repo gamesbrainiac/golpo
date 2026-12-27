@@ -663,7 +663,7 @@ describe('end to end in the harness engine', () => {
     expect(host.calls).toEqual([expect.objectContaining({ member: 'fetch', ok: false })]);
   });
 
-  it('a redirect to another host drops Authorization and Cookie, and the log never shows them', async () => {
+  it('a redirect to another host keeps only the safe headers, and the log never shows the credentials', async () => {
     const host = netHost(
       ['example.org', 'cdn.example.org'],
       [
@@ -673,7 +673,7 @@ describe('end to end in the harness engine', () => {
     );
     const bundle = `async function search() {
       const token = 'Bearer s3cr3t-token-value';
-      const res = await host.fetch('https://example.org/a', { headers: { Authorization: token, Cookie: 'sid=cookie-secret-1', 'X-Keep': 'kept' } });
+      const res = await host.fetch('https://example.org/a', { headers: { Authorization: token, Cookie: 'sid=cookie-secret-1', 'X-Api-Key': 'api-key-secret-1', Accept: 'text/plain' } });
       host.log.info('sent ' + token + ' and sid=cookie-secret-1', { auth: token });
       return { status: res.status, url: res.url, body: res.body };
     }`;
@@ -681,10 +681,11 @@ describe('end to end in the harness engine', () => {
       expect(await engine.call('search')).toEqual({ status: 200, url: 'https://cdn.example.org/b', body: 'done' });
     });
     const [first, second] = sent(host);
-    expect(first?.headers).toMatchObject({ authorization: 'Bearer s3cr3t-token-value', cookie: 'sid=cookie-secret-1', 'x-keep': 'kept' });
+    expect(first?.headers).toMatchObject({ authorization: 'Bearer s3cr3t-token-value', cookie: 'sid=cookie-secret-1', 'x-api-key': 'api-key-secret-1', accept: 'text/plain' });
     expect(second?.headers['authorization']).toBeUndefined();
     expect(second?.headers['cookie']).toBeUndefined();
-    expect(second?.headers['x-keep']).toBe('kept');
+    expect(second?.headers['x-api-key']).toBeUndefined();
+    expect(second?.headers['accept']).toBe('text/plain');
     const [entry] = host.log.entries;
     expect(entry?.message).toBe('sent [REDACTED] and [REDACTED]');
     expect(entry?.fields).toEqual({ auth: '[REDACTED]' });

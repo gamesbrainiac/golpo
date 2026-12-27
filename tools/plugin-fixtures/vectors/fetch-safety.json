@@ -2344,6 +2344,53 @@
       ]
     },
     {
+      "name": "301 POST to the same host",
+      "description": "301 turns POST into GET without a body.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 301,
+          "location": "https://api.example.org/to"
+        },
+        {
+          "url": "https://api.example.org/to",
+          "status": 200,
+          "body": ""
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "POST",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        },
+        {
+          "url": "https://api.example.org/to",
+          "method": "GET",
+          "body": "",
+          "headers": {
+            "content-type": null,
+            "authorization": "Bearer redirect-token"
+          }
+        }
+      ]
+    },
+    {
       "name": "302 POST to another host",
       "description": "302 turns POST into GET without a body.",
       "request": {
@@ -2386,6 +2433,53 @@
           "headers": {
             "content-type": null,
             "authorization": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "302 POST to the same host",
+      "description": "302 turns POST into GET without a body.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 302,
+          "location": "https://api.example.org/to"
+        },
+        {
+          "url": "https://api.example.org/to",
+          "status": 200,
+          "body": ""
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "POST",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        },
+        {
+          "url": "https://api.example.org/to",
+          "method": "GET",
+          "body": "",
+          "headers": {
+            "content-type": null,
+            "authorization": "Bearer redirect-token"
           }
         }
       ]
@@ -2438,6 +2532,53 @@
       ]
     },
     {
+      "name": "303 POST to the same host",
+      "description": "303 turns POST into GET without a body.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 303,
+          "location": "https://api.example.org/to"
+        },
+        {
+          "url": "https://api.example.org/to",
+          "status": 200,
+          "body": ""
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "POST",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        },
+        {
+          "url": "https://api.example.org/to",
+          "method": "GET",
+          "body": "",
+          "headers": {
+            "content-type": null,
+            "authorization": "Bearer redirect-token"
+          }
+        }
+      ]
+    },
+    {
       "name": "303 PUT to another host",
       "description": "303 turns PUT into GET without a body.",
       "request": {
@@ -2480,6 +2621,53 @@
           "headers": {
             "content-type": null,
             "authorization": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "303 PUT to the same host",
+      "description": "303 turns PUT into GET without a body.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "PUT",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 303,
+          "location": "https://api.example.org/to"
+        },
+        {
+          "url": "https://api.example.org/to",
+          "status": 200,
+          "body": ""
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "PUT",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        },
+        {
+          "url": "https://api.example.org/to",
+          "method": "GET",
+          "body": "",
+          "headers": {
+            "content-type": null,
+            "authorization": "Bearer redirect-token"
           }
         }
       ]
@@ -2532,8 +2720,55 @@
       ]
     },
     {
+      "name": "303 DELETE to the same host",
+      "description": "303 turns DELETE into GET without a body.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "DELETE",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 303,
+          "location": "https://api.example.org/to"
+        },
+        {
+          "url": "https://api.example.org/to",
+          "status": 200,
+          "body": ""
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "DELETE",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        },
+        {
+          "url": "https://api.example.org/to",
+          "method": "GET",
+          "body": "",
+          "headers": {
+            "content-type": null,
+            "authorization": "Bearer redirect-token"
+          }
+        }
+      ]
+    },
+    {
       "name": "301 PUT to another host",
-      "description": "301 keeps the method and the body.",
+      "description": "301 would repeat the body at another host: not followed, the 301 response is returned.",
       "request": {
         "url": "https://api.example.org/from",
         "method": "PUT",
@@ -2548,9 +2783,42 @@
           "url": "https://api.example.org/from",
           "status": 301,
           "location": "https://cdn.example.org/to"
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "PUT",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "301 PUT to the same host",
+      "description": "301 keeps the method, the body and the headers.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "PUT",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 301,
+          "location": "https://api.example.org/to"
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "status": 200,
           "body": ""
         }
@@ -2568,19 +2836,19 @@
           }
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "method": "PUT",
           "body": "user=me&card=4111",
           "headers": {
             "content-type": "application/x-www-form-urlencoded",
-            "authorization": null
+            "authorization": "Bearer redirect-token"
           }
         }
       ]
     },
     {
       "name": "302 PATCH to another host",
-      "description": "302 keeps the method and the body.",
+      "description": "302 would repeat the body at another host: not followed, the 302 response is returned.",
       "request": {
         "url": "https://api.example.org/from",
         "method": "PATCH",
@@ -2595,9 +2863,42 @@
           "url": "https://api.example.org/from",
           "status": 302,
           "location": "https://cdn.example.org/to"
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "PATCH",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "302 PATCH to the same host",
+      "description": "302 keeps the method, the body and the headers.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "PATCH",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 302,
+          "location": "https://api.example.org/to"
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "status": 200,
           "body": ""
         }
@@ -2615,19 +2916,19 @@
           }
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "method": "PATCH",
           "body": "user=me&card=4111",
           "headers": {
             "content-type": "application/x-www-form-urlencoded",
-            "authorization": null
+            "authorization": "Bearer redirect-token"
           }
         }
       ]
     },
     {
       "name": "307 POST to another host",
-      "description": "307 keeps the method and the body.",
+      "description": "307 would repeat the body at another host: not followed, the 307 response is returned.",
       "request": {
         "url": "https://api.example.org/from",
         "method": "POST",
@@ -2642,9 +2943,42 @@
           "url": "https://api.example.org/from",
           "status": 307,
           "location": "https://cdn.example.org/to"
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "POST",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "307 POST to the same host",
+      "description": "307 keeps the method, the body and the headers.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "POST",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 307,
+          "location": "https://api.example.org/to"
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "status": 200,
           "body": ""
         }
@@ -2662,19 +2996,19 @@
           }
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "method": "POST",
           "body": "user=me&card=4111",
           "headers": {
             "content-type": "application/x-www-form-urlencoded",
-            "authorization": null
+            "authorization": "Bearer redirect-token"
           }
         }
       ]
     },
     {
       "name": "308 PUT to another host",
-      "description": "308 keeps the method and the body.",
+      "description": "308 would repeat the body at another host: not followed, the 308 response is returned.",
       "request": {
         "url": "https://api.example.org/from",
         "method": "PUT",
@@ -2689,9 +3023,42 @@
           "url": "https://api.example.org/from",
           "status": 308,
           "location": "https://cdn.example.org/to"
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/from",
+          "method": "PUT",
+          "body": "user=me&card=4111",
+          "headers": {
+            "authorization": "Bearer redirect-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "308 PUT to the same host",
+      "description": "308 keeps the method, the body and the headers.",
+      "request": {
+        "url": "https://api.example.org/from",
+        "method": "PUT",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "Authorization": "Bearer redirect-token"
+        },
+        "body": "user=me&card=4111"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/from",
+          "status": 308,
+          "location": "https://api.example.org/to"
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "status": 200,
           "body": ""
         }
@@ -2709,12 +3076,12 @@
           }
         },
         {
-          "url": "https://cdn.example.org/to",
+          "url": "https://api.example.org/to",
           "method": "PUT",
           "body": "user=me&card=4111",
           "headers": {
             "content-type": "application/x-www-form-urlencoded",
-            "authorization": null
+            "authorization": "Bearer redirect-token"
           }
         }
       ]
@@ -2761,15 +3128,16 @@
       ]
     },
     {
-      "name": "credentials are dropped on a cross-host hop and never restored",
-      "description": "Authorization, Proxy-Authorization and a plugin Cookie do not follow a hop to another host, nor come back on a hop back; other headers stay. Proxy-Authorization is never sent at all.",
+      "name": "headers are dropped on a cross-host hop and never restored",
+      "description": "Only the safe headers follow a hop to another host. Credentials and custom headers do not, nor do they come back on a hop back. Proxy-Authorization is never sent at all.",
       "request": {
         "url": "https://api.example.org/a",
         "headers": {
           "Authorization": "Bearer hop-token",
           "Proxy-Authorization": "Basic aG9wOnRva2Vu",
           "Cookie": "plugin=hop-cookie",
-          "X-Trace": "kept"
+          "X-Trace": "first-host-only",
+          "Accept": "application/json"
         }
       },
       "server": [
@@ -2800,7 +3168,8 @@
             "authorization": "Bearer hop-token",
             "cookie": "plugin=hop-cookie",
             "proxy-authorization": null,
-            "x-trace": "kept"
+            "x-trace": "first-host-only",
+            "accept": "application/json"
           }
         },
         {
@@ -2810,7 +3179,8 @@
             "authorization": null,
             "proxy-authorization": null,
             "cookie": null,
-            "x-trace": "kept"
+            "x-trace": null,
+            "accept": "application/json"
           }
         },
         {
@@ -2820,8 +3190,191 @@
             "authorization": null,
             "proxy-authorization": null,
             "cookie": null,
-            "x-trace": "kept"
+            "x-trace": null,
+            "accept": "application/json"
           }
+        }
+      ]
+    },
+    {
+      "name": "only the safe headers follow a redirect to another host",
+      "description": "Every other name is dropped, whatever it is called and however it is spelled; a hop on the same host keeps them all.",
+      "request": {
+        "url": "https://api.example.org/k",
+        "headers": {
+          "Accept": "text/plain",
+          "Accept-Language": "en",
+          "If-Match": "\"v1\"",
+          "If-Modified-Since": "Sat, 26 Dec 2026 10:00:00 GMT",
+          "If-None-Match": "\"v0\"",
+          "If-Range": "\"v2\"",
+          "If-Unmodified-Since": "Sat, 26 Dec 2026 11:00:00 GMT",
+          "Range": "bytes=0-9",
+          "User-Agent": "VectorPlugin/1.0",
+          "Authorization": "Bearer vector-key",
+          "Cookie": "sid=vector-key",
+          "X-Api-Key": "vector-key",
+          "x-aUTH-tOKEN": "vector-key",
+          "Idempotency-Key": "vector-key",
+          "Referer": "https://api.example.org/?key=vector-key",
+          "Content-Type": "text/plain"
+        }
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/k",
+          "status": 302,
+          "location": "/l"
+        },
+        {
+          "url": "https://api.example.org/l",
+          "status": 302,
+          "location": "https://cdn.example.org/m"
+        },
+        {
+          "url": "https://cdn.example.org/m",
+          "status": 200,
+          "body": "done"
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/k",
+          "method": "GET",
+          "headers": {
+            "accept": "text/plain",
+            "accept-language": "en",
+            "if-match": "\"v1\"",
+            "if-modified-since": "Sat, 26 Dec 2026 10:00:00 GMT",
+            "if-none-match": "\"v0\"",
+            "if-range": "\"v2\"",
+            "if-unmodified-since": "Sat, 26 Dec 2026 11:00:00 GMT",
+            "range": "bytes=0-9",
+            "user-agent": "VectorPlugin/1.0",
+            "authorization": "Bearer vector-key",
+            "cookie": "sid=vector-key",
+            "x-api-key": "vector-key",
+            "x-auth-token": "vector-key",
+            "idempotency-key": "vector-key",
+            "referer": "https://api.example.org/?key=vector-key",
+            "content-type": "text/plain"
+          }
+        },
+        {
+          "url": "https://api.example.org/l",
+          "method": "GET",
+          "headers": {
+            "accept": "text/plain",
+            "accept-language": "en",
+            "if-match": "\"v1\"",
+            "if-modified-since": "Sat, 26 Dec 2026 10:00:00 GMT",
+            "if-none-match": "\"v0\"",
+            "if-range": "\"v2\"",
+            "if-unmodified-since": "Sat, 26 Dec 2026 11:00:00 GMT",
+            "range": "bytes=0-9",
+            "user-agent": "VectorPlugin/1.0",
+            "authorization": "Bearer vector-key",
+            "cookie": "sid=vector-key",
+            "x-api-key": "vector-key",
+            "x-auth-token": "vector-key",
+            "idempotency-key": "vector-key",
+            "referer": "https://api.example.org/?key=vector-key",
+            "content-type": "text/plain"
+          }
+        },
+        {
+          "url": "https://cdn.example.org/m",
+          "method": "GET",
+          "headers": {
+            "accept": "text/plain",
+            "accept-language": "en",
+            "if-match": "\"v1\"",
+            "if-modified-since": "Sat, 26 Dec 2026 10:00:00 GMT",
+            "if-none-match": "\"v0\"",
+            "if-range": "\"v2\"",
+            "if-unmodified-since": "Sat, 26 Dec 2026 11:00:00 GMT",
+            "range": "bytes=0-9",
+            "user-agent": "VectorPlugin/1.0",
+            "authorization": null,
+            "cookie": null,
+            "x-api-key": null,
+            "x-auth-token": null,
+            "idempotency-key": null,
+            "referer": null,
+            "content-type": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a request without a body follows a 307 to another host",
+      "description": "Only a body stops the hop: the method stays, the custom header goes.",
+      "request": {
+        "url": "https://api.example.org/del",
+        "method": "DELETE",
+        "headers": {
+          "X-Api-Key": "vector-key"
+        }
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/del",
+          "status": 307,
+          "location": "https://cdn.example.org/del"
+        },
+        {
+          "url": "https://cdn.example.org/del",
+          "status": 200,
+          "body": ""
+        }
+      ],
+      "expected": {
+        "ok": true
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/del",
+          "method": "DELETE",
+          "headers": {
+            "x-api-key": "vector-key"
+          }
+        },
+        {
+          "url": "https://cdn.example.org/del",
+          "method": "DELETE",
+          "headers": {
+            "x-api-key": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a 307 with a body to a host off the list is refused",
+      "description": "The target is checked before the body rule.",
+      "request": {
+        "url": "https://api.example.org/off",
+        "method": "POST",
+        "body": "user=me"
+      },
+      "server": [
+        {
+          "url": "https://api.example.org/off",
+          "status": 307,
+          "location": "https://evil.test/off"
+        }
+      ],
+      "expected": {
+        "ok": false,
+        "code": "network",
+        "reason": "domain-not-allowed"
+      },
+      "received": [
+        {
+          "url": "https://api.example.org/off",
+          "method": "POST"
         }
       ]
     },

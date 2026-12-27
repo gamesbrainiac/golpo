@@ -71,8 +71,8 @@
 /// Caller headers the client owns, hop-by-hop headers and every `Proxy-*`
 /// header are dropped silently ([stripPluginHeaders]); everything else is
 /// the plugin's. `Cookie` set by the plugin is allowed: every request goes to
-/// an allowlisted host and the client already drops it on a redirect to
-/// another host. A plugin `User-Agent` of 1 to [fetchMaxUserAgentChars]
+/// an allowlisted host, and on a redirect to another host the client keeps
+/// only the names in [crossOriginHeaders]. A plugin `User-Agent` of 1 to [fetchMaxUserAgentChars]
 /// printable ASCII characters is sent unchanged, any other (or none) is
 /// replaced by `Golpo/<app version> (plugin <plugin id>)`. `Authorization`
 /// and `Cookie` values are registered with the [SecretRegistry] so logs

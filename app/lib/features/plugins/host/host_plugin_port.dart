@@ -194,12 +194,20 @@ final class HostPluginPort
 
   @override
   Future<Map<String, PluginUpdateInfo>> updateInfo() async {
-    if (checker == null) return const {};
+    final bundled = await host.bundledUpdates();
     final all = await host.installed.all();
+    final links = checker != null;
     return {
       for (final plugin in all)
-        if (plugin.updateSource != null ||
-            plugin.sourceKind == InstallSourceKind.file)
+        if (bundled[plugin.pluginId] case final version?)
+          plugin.pluginId: PluginUpdateInfo(
+            pluginId: plugin.pluginId,
+            kind: PluginUpdateKind.bundled,
+            availableVersion: version,
+          )
+        else if (links &&
+            (plugin.updateSource != null ||
+                plugin.sourceKind == InstallSourceKind.file))
           plugin.pluginId: PluginUpdateInfo(
             pluginId: plugin.pluginId,
             kind: plugin.updateSource != null
@@ -266,12 +274,14 @@ final class HostPluginPort
     String pluginId,
     ConsentHook consent,
   ) async {
-    final checker = this.checker;
-    if (checker == null) {
-      return const PluginUpdateApplyResult(updateCouldNotCheckMessage);
-    }
     try {
-      final outcome = await checker.applyUpdate(pluginId, consent: consent);
+      final bundled = await host.updateBundled(pluginId, consent: consent);
+      final checker = this.checker;
+      if (bundled == null && checker == null) {
+        return const PluginUpdateApplyResult(updateCouldNotCheckMessage);
+      }
+      final outcome =
+          bundled ?? await checker!.applyUpdate(pluginId, consent: consent);
       switch (outcome) {
         case Updated(:final plugin):
           _found.remove(pluginId);

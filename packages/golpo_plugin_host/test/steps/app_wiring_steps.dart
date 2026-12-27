@@ -24,6 +24,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
 import '../support/host_world.dart';
+import '../support/older_librivox.dart';
 
 const _suspendedId = 'org.example.suspended';
 
@@ -126,6 +127,7 @@ _Restartable _world(ScenarioContext ctx) =>
 
 /// Registers the app wiring steps.
 void registerAppWiringSteps(StepRegistry registry) {
+  _registerBuiltInUpdateSteps(registry);
   registry
     ..given('a plugin suspended after an unexplained credit drop', (
       ctx,
@@ -253,5 +255,111 @@ void registerAppWiringSteps(StepRegistry registry) {
       // The re-enabling is stored: another restart does not suspend again.
       await world.restart();
       expect(world.scheduler.suspensionOf(_suspendedId), isNull);
+    });
+}
+
+/// TEST ONLY key values the user "entered" in the older version.
+const _torboxKey = 'TEST-KEY';
+const _premiumizeKey = 'TEST-KEY-B';
+
+/// A built-in plugin whose newer version asks for any-website access
+/// (NET-102; allow-any-host D11), over the shipped LibriVox package.
+void _registerBuiltInUpdateSteps(StepRegistry registry) {
+  registry
+    ..given(
+      'the built-in LibriVox plugin from before it asked for any website, '
+      'with a setting and a key the user entered',
+      (ctx, args) async {
+        final world = await _hostWorld(ctx);
+        await world.launch();
+        final host = world.ready;
+        expect(await host.remove(librivoxId), isA<Removed>());
+        final outcome = await host.install(
+          BundledPluginSource(await olderLibrivox()),
+          consent: (_) async => ConsentDecision.accept,
+        );
+        expect(outcome, isA<Installed>(), reason: '$outcome');
+        await host.settings.set(librivoxId, 'downloadRoute', 'torbox');
+        await host.secretSettings.write(librivoxId, 'torboxApiKey', _torboxKey);
+        await host.secretSettings.write(
+          librivoxId,
+          'premiumizeApiKey',
+          _premiumizeKey,
+        );
+      },
+    )
+    ..define('the app launches with the version that asks for any website', (
+      ctx,
+      args,
+    ) async {
+      final handle = await _startedHost(ctx).restart() as PluginHostReady;
+      final result = handle.seeding!.of(librivoxId)!;
+      expect(result.status, BundledSeedStatus.updateHandled);
+      expect(result.outcome, isA<InstallCancelled>());
+    })
+    ..then('the older version is still installed and enabled', (
+      ctx,
+      args,
+    ) async {
+      final host = _startedHost(ctx).ready;
+      final row = (await host.installed.byId(librivoxId))!;
+      expect(row.version, olderLibrivoxVersion);
+      expect(row.manifest.permissions.network, isNot(contains('*')));
+      expect(host.state.stateOf(librivoxId), isA<PluginEnabled>());
+    })
+    ..then('the app offers the newer built-in version', (ctx, args) async {
+      expect(await _startedHost(ctx).ready.bundledUpdates(), {
+        librivoxId: await shippedLibrivoxVersion(),
+      });
+    })
+    ..when('the user approves the update of the built-in plugin', (
+      ctx,
+      args,
+    ) async {
+      final asked = <ConsentRequest>[];
+      ctx['builtin.asked'] = asked;
+      final outcome = await _startedHost(ctx).ready.updateBundled(
+        librivoxId,
+        consent: (r) async {
+          asked.add(r);
+          return ConsentDecision.accept;
+        },
+      );
+      expect(outcome, isA<Updated>(), reason: '$outcome');
+    })
+    ..then('the user was asked about any-website access only', (ctx, args) {
+      final request = (ctx['builtin.asked']! as List<ConsentRequest>).single;
+      final update = request.update!;
+      expect(update.fullConsent, isFalse);
+      expect(update.installedVersion, olderLibrivoxVersion);
+      expect(update.diff.addedNetworkDomains, ['*']);
+      expect(update.diff.addedCapabilities, isEmpty);
+      expect(update.diff.removedNetworkDomains, isEmpty);
+      expect(update.diff.secureStorageGained, isFalse);
+    })
+    ..then('the newer built-in version is installed and enabled', (
+      ctx,
+      args,
+    ) async {
+      final host = _startedHost(ctx).ready;
+      final row = (await host.installed.byId(librivoxId))!;
+      expect(row.version, await shippedLibrivoxVersion());
+      expect(row.manifest.permissions.network, contains('*'));
+      expect(host.state.stateOf(librivoxId), isA<PluginEnabled>());
+      expect(await host.bundledUpdates(), isEmpty);
+    })
+    ..then('the setting and the key are kept', (ctx, args) async {
+      final host = _startedHost(ctx).ready;
+      expect(await host.settings.valuesFor(librivoxId), {
+        'downloadRoute': 'torbox',
+      });
+      expect(
+        await host.secretSettings.read(librivoxId, 'torboxApiKey'),
+        _torboxKey,
+      );
+      expect(
+        await host.secretSettings.read(librivoxId, 'premiumizeApiKey'),
+        _premiumizeKey,
+      );
     });
 }

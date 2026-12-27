@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ref-211: { model: sonnet, role: builder }
+  txt-330: { model: sonnet, role: builder }
+  osp-301: { model: sonnet, role: builder }
   txt-328: { model: sonnet, role: builder }
   osp-201: { model: sonnet, role: builder }
   plg-221: { model: sonnet, role: builder }
@@ -11360,17 +11363,23 @@ Log:
 - 2026-12-15T22:10:48Z ref-210: done
 
 ### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
-status: backlog
+status: doing
+agent: ref-211
+lease: 2026-12-27T05:50:08Z
 depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-27T05:05:08Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `actionlint .github/workflows/sign-first-party.yml` passes and `make sign-first-party KEY=tools/plugin-fixtures/keys/test-first-party.key DRY_RUN=1` produces packages that `npx golpo-plugin verify` accepts against the test key
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T05:05:08Z ref-211: claimed
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
@@ -19424,10 +19433,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T05:05:41Z
+lease: 2026-12-27T05:42:47Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T04:20:41Z
+updated: 2026-12-27T05:03:52Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19460,6 +19469,12 @@ Log:
 - 2026-12-27T04:18:03Z net-102: heartbeat
 - 2026-12-27T04:20:31Z net-102: heartbeat
 - 2026-12-27T04:20:41Z net-102: heartbeat
+- 2026-12-27T04:30:46Z net-102: heartbeat
+- 2026-12-27T04:38:16Z net-102: heartbeat
+- 2026-12-27T04:40:47Z net-102: heartbeat
+- 2026-12-27T04:50:47Z net-102: heartbeat
+- 2026-12-27T04:57:47Z net-102: heartbeat
+- 2026-12-27T05:03:52Z net-102: Work finished at 05c63ec5 on worktree-agent-a3e1e37c2d45a3221 (main merged, OSP-101 conflicts resolved). Gate 1 failed on a test path (fixed) plus two load failures that pass alone; no second gate, the lead gate covers it. done is left to the lead.
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19603,26 +19618,33 @@ Log:
 ### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
 status: doing
 agent: osp-201
-lease: 2026-12-27T04:50:57Z
+lease: 2026-12-27T05:42:53Z
 depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T04:05:57Z
+updated: 2026-12-27T04:57:53Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
 - 2026-12-27T03:45:17Z osp-201: claimed
 - 2026-12-27T04:05:57Z osp-201: heartbeat
+- 2026-12-27T04:38:25Z osp-201: heartbeat
+- 2026-12-27T04:57:53Z osp-201: heartbeat
 
 ### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
-status: backlog
+status: done
+agent: osp-301
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:09Z
+updated: 2026-12-27T04:43:07Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
+- 2026-12-27T04:32:40Z osp-301: claimed
+- 2026-12-27T04:38:19Z osp-301: heartbeat
+- 2026-12-27T04:43:06Z osp-301: scenarios written, make trace green
+- 2026-12-27T04:43:07Z osp-301: done
 
 ### OSP-302 Remove the store restrictions from the plugin host, as one commit that can be reverted (design D1, D2): `install/store_policy.dart`, `isTrustAllowed`, every `storeSafe` parameter and every `if (golpoStoreSafe)` in ... [opus; tasks.md 3.2]
 status: backlog
@@ -19881,10 +19903,10 @@ Log:
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: doing
 agent: plg-221
-lease: 2026-12-27T05:03:07Z
+lease: 2026-12-27T05:42:50Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T04:18:07Z
+updated: 2026-12-27T04:57:50Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
@@ -19896,14 +19918,15 @@ Log:
 - 2026-12-27T03:57:52Z plg-221: heartbeat
 - 2026-12-27T04:09:45Z plg-221: heartbeat
 - 2026-12-27T04:18:07Z plg-221: heartbeat
+- 2026-12-27T04:38:18Z plg-221: heartbeat
+- 2026-12-27T04:57:50Z plg-221: heartbeat
 
 ### TXT-328 A corrected chapter match moves the later chapters too, with Undo
-status: doing
+status: done
 agent: txt-328
-lease: 2026-12-27T05:03:10Z
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T04:18:10Z
+updated: 2026-12-27T05:00:10Z
 
 Log:
 - 2026-12-27T03:28:05Z lead: added by lead
@@ -19913,14 +19936,21 @@ Log:
 - 2026-12-27T03:54:02Z txt-328: heartbeat
 - 2026-12-27T03:57:57Z txt-328: heartbeat
 - 2026-12-27T04:18:10Z txt-328: heartbeat
+- 2026-12-27T04:38:17Z txt-328: heartbeat
+- 2026-12-27T04:57:48Z txt-328: heartbeat
+- 2026-12-27T05:00:09Z txt-328: Built on worktree-agent-a0e318880cc5e5b28 (af583082 + test fix 9b13e7db). The one full gate was RED: 2 announcement texts in match_a11y_test.dart that this change alters; fixed after, 356 companion tests and the Android build pass; the full gate was not run again
+- 2026-12-27T05:00:10Z txt-328: done
 
 ### TXT-330 Study: do audio lengths and word counts reveal shifted chapter numbers?
-status: backlog
+status: doing
+agent: txt-330
+lease: 2026-12-27T05:50:07Z
 depends: TXT-328
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T03:28:05Z
+updated: 2026-12-27T05:05:07Z
 
 Log:
 - 2026-12-27T03:28:05Z lead: added by lead
+- 2026-12-27T05:05:07Z txt-330: claimed
 

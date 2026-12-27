@@ -71,12 +71,18 @@
 /// (the Fetch standard's rules); a request turned into GET loses its body
 /// and its `Content-Type`, `Content-Encoding`, `Content-Language` and
 /// `Content-Location`. 307 and 308 keep method and body. When the target's
-/// host differs from the current hop's host, `Authorization`,
-/// `Proxy-Authorization` and the caller's `Cookie` are dropped for the
-/// rest of the request (also if a later hop returns to the first host).
-/// Port and scheme cannot differ (always https and 443), so "another host"
-/// and "another origin" are the same thing here. Statuses 300, 304, 305 and
-/// 306, and a redirect status without `Location`, are returned as they are.
+/// host differs from the current hop's host, only the caller's headers in
+/// [crossOriginHeaders] go along; every other one (`Authorization`,
+/// `Cookie`, `X-Api-Key`, any custom name) is dropped for the rest of the
+/// request, also if a later hop returns to the first host. A request body is
+/// never sent to another host: a redirect that would repeat it there (307 and
+/// 308, and 301 and 302 for methods other than POST) is not followed, and
+/// its response is returned as it is, so the caller sees the 3xx status and
+/// the `Location`. The target is still checked first, so one off the
+/// allowlist fails as always. Port and scheme cannot differ (always https
+/// and 443), so "another host" and "another origin" are the same thing here.
+/// Statuses 300, 304, 305 and 306, and a redirect status without `Location`,
+/// are returned as they are.
 ///
 /// ## Body, limits and cancellation
 ///
@@ -407,11 +413,21 @@ const Set<String> hostOwnedHeaders = {
   'upgrade',
 };
 
-/// Headers dropped when a redirect goes to another host.
-const Set<String> credentialHeaders = {
-  'authorization',
-  'cookie',
-  'proxy-authorization',
+/// The only caller headers that follow a redirect to another host: what the
+/// caller can read, who it says it is, the byte range and the conditions.
+/// A list of what is safe, because nobody can list every name that carries a
+/// key (`X-Api-Key`, `X-Auth-Token`, ...). The SDK's mock host has the same
+/// list (`mock-fetch.ts`); the shared fetch-safety vectors hold both to it.
+const Set<String> crossOriginHeaders = {
+  'accept',
+  'accept-language',
+  'if-match',
+  'if-modified-since',
+  'if-none-match',
+  'if-range',
+  'if-unmodified-since',
+  'range',
+  'user-agent',
 };
 
 /// Methods a request may use. CONNECT and TRACE are not among them.
@@ -564,11 +580,9 @@ final class SecureHttpClient {
           request.maxResponseBytes,
         );
       }
-      attempt.endHop();
       if (redirects == fetchMaxRedirects) {
         throw SecureHttpException(SecureHttpFailure.tooManyRedirects);
       }
-      redirects++;
       if (locations.length != 1) {
         throw SecureHttpException(
           SecureHttpFailure.protocolError,
@@ -576,6 +590,7 @@ final class SecureHttpClient {
         );
       }
       final next = _checkRedirectTarget(uri, locations.single);
+      final crossOrigin = next.host != uri.host;
       // not-a-limit: HTTP redirect statuses that switch the method to GET
       if ((status == 303 && method != 'GET' && method != 'HEAD') ||
           // not-a-limit: HTTP statuses 301 and 302 switch POST to GET
@@ -583,9 +598,21 @@ final class SecureHttpClient {
         method = 'GET';
         body = null;
         headers.removeWhere((name, _) => _bodyHeaders.contains(name));
+      } else if (crossOrigin && body != null && body.isNotEmpty) {
+        // Following it would hand the body to another host.
+        return _finish(
+          attempt,
+          hop,
+          uri,
+          method,
+          redirects,
+          request.maxResponseBytes,
+        );
       }
-      if (next.host != uri.host) {
-        headers.removeWhere((name, _) => credentialHeaders.contains(name));
+      attempt.endHop();
+      redirects++;
+      if (crossOrigin) {
+        headers.removeWhere((name, _) => !crossOriginHeaders.contains(name));
       }
       uri = next;
     }
