@@ -34,11 +34,16 @@ final class _FolderCatalog implements BundledPluginCatalog {
   final BundledPluginIndex index;
 
   @override
+  Future<Set<String>> reservedIds() async => index.ids;
+
+  @override
   Future<List<BundledPluginPackage>> packages() async => [
     for (final e in index.entries)
       BundledPluginPackage(
         id: e.id,
         version: e.version,
+        name: e.name,
+        description: e.description,
         open: () => Stream.value(
           Uint8List.fromList(File('${dir.path}/${e.file}').readAsBytesSync()),
         ),
@@ -111,6 +116,19 @@ void main() {
       expect(index.entries.map((e) => e.id), ids);
       // Signed with the public TEST ONLY key: a product build must not list it.
       expect(index.entries.every((e) => e.placeholder), isTrue);
+    },
+  );
+
+  test(
+    'the index names and describes each plugin as its manifest does',
+    () async {
+      await seeder().seedOnFirstLaunch();
+      final store = InstalledPluginStore(db);
+      for (final package in await _FolderCatalog(assets, index).packages()) {
+        final manifest = (await store.byId(package.id))!.manifest;
+        expect(package.name, manifest.name);
+        expect(package.description, manifest.description);
+      }
     },
   );
 

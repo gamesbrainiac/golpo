@@ -17,7 +17,9 @@
 #   2. builds and validates the plugin in a scratch copy (the committed manifest keeps its hash),
 #   3. signs it with the TEST ONLY first-party key from the host's fixture keys (see below),
 #   4. packs it (the SDK writes a byte-reproducible archive) and verifies the archive with the SDK,
-#   5. writes app/assets/plugins/<id>.golpo and app/assets/plugins/index.json.
+#   5. writes app/assets/plugins/<id>.golpo and app/assets/plugins/index.json. Each index entry carries the
+#      name and description of the plugin's manifest, so the app can show a plugin that is not installed
+#      (OSP-102; the consent screen shows the verified manifest, never the index).
 # The seeding test (packages/golpo_plugin_host/test/install/bundled_seeding_test.dart) then installs
 # the result through the real installer under the shipped first-party key, as the app does.
 #
@@ -115,7 +117,8 @@ export GOLPO_PLUGIN_KEY
 key_placeholder=true
 [ "${GOLPO_BUNDLE_KEY_IS_PRODUCTION:-0}" = 1 ] && key_placeholder=false
 
-index_entries=""
+index_entries="$work/index-entries.jsonl"
+: > "$index_entries"
 for id in $ids; do
   plugin_dir="$repo/plugins/$id"
   cli="$plugin_dir/node_modules/.bin/golpo-plugin"
@@ -132,19 +135,26 @@ for id in $ids; do
   "$cli" sign "$w"
   "$cli" pack "$w" --out "$stage/$id.golpo"
   "$cli" verify "$stage/$id.golpo"
-  version=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version)' "$w/manifest.json")
   placeholder=$key_placeholder
   [ "$id" = org.golpo.gutenberg ] && [ "$gutenberg_contact" = placeholder ] && placeholder=true
-  index_entries="$index_entries $id:$version:$placeholder"
+  node -e '
+    const [file, id, placeholder] = process.argv.slice(1);
+    const { version, name, description } = JSON.parse(require("fs").readFileSync(file, "utf8"));
+    for (const [field, text] of Object.entries({ name, description })) {
+      if (typeof text !== "string" || text.trim() === "") {
+        console.error(`bundle-plugins: the manifest of ${id} has no ${field}`);
+        process.exit(1);
+      }
+    }
+    const entry = { id, version, name, description, file: id + ".golpo", placeholder: placeholder === "true" };
+    process.stdout.write(JSON.stringify(entry) + "\n");
+  ' "$w/manifest.json" "$id" "$placeholder" >> "$index_entries"
 done
 
 node -e '
-  const entries = process.argv.slice(1).map((s) => {
-    const [id, version, placeholder] = s.split(":");
-    return { id, version, file: id + ".golpo", placeholder: placeholder === "true" };
-  });
+  const entries = require("fs").readFileSync(process.argv[1], "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l));
   process.stdout.write(JSON.stringify({ format: "golpo-bundled-plugins", version: 1, plugins: entries }, null, 2) + "\n");
-' $index_entries > "$stage/index.json"
+' "$index_entries" > "$stage/index.json"
 
 if [ "$check" -eq 1 ]; then
   # Compare against what is committed (only the plugins this run built, plus the index).

@@ -197,10 +197,11 @@ CreditAlert _alert({
   acknowledgedAt: acknowledged ? raisedAt : null,
 );
 
-BundledPluginPackage _package(String id, String version) =>
+BundledPluginPackage _package(String id, String version, {String? name}) =>
     BundledPluginPackage(
       id: id,
       version: version,
+      name: name,
       open: () => const Stream<List<int>>.empty(),
     );
 
@@ -861,8 +862,8 @@ void main() {
       () async {
         host
           ..packages = [
-            _package('new.one', '1.0.0'),
-            _package('gone.two', '1.0.0'),
+            _package('new.one', '1.0.0', name: 'New One'),
+            _package('gone.two', '1.0.0', name: 'Gone Two'),
             _package('have.three', '1.2.0'),
             _package('current.four', '1.0.0'),
           ]
@@ -882,7 +883,10 @@ void main() {
         expect(by['have.three']!.installedVersion, '1.0.0');
         expect(by['have.three']!.name, 'Three');
         expect(by['current.four']!.updateAvailable, isFalse);
-        // Sorted by name (the id stands in for a missing name), then id.
+        // One that is not installed is shown by its name, not by its id.
+        expect(by['new.one']!.name, 'New One');
+        expect(by['gone.two']!.name, 'Gone Two');
+        // Sorted by name, then id.
         expect(sub.read().requireValue.map((e) => e.pluginId), [
           'current.four',
           'gone.two',

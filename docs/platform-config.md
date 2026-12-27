@@ -91,7 +91,7 @@ Design decision 16 of `add-library`: audio and covers are not carried by the pla
 
 Asserted by `app/test/platform/backup_exclusion_test.dart` (both XML files, every section, the names against the Dart constants, and the iOS channel with a fake). Not observable without a device: that `bmgr` really leaves the paths out and that `isExcludedFromBackup` is set on the real directories (owner checks: `adb shell bmgr backupnow me.nafiulis.golpo` and `adb shell dumpsys backup` for Android; for iOS, check the Settings > iCloud > Manage Storage backup size, or read the resource value in a debug build).
 
-iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens.
+iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens. The installer does this (`PluginInstaller.wipeLeftoverSecrets`, wired in `PluginHost`): it deletes the secure storage and the secret settings under the id before a fresh install writes anything, never before an update, and the install fails when they cannot be deleted.
 
 ## Linked files on iOS (LIB-230)
 

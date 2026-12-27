@@ -458,8 +458,8 @@ final class BuiltInPluginEntry {
 
   final String pluginId;
 
-  /// The installed plugin's name; the catalog carries none, so a built-in
-  /// that is not installed is named by its id.
+  /// The installed plugin's name, or the name the bundled index gives one
+  /// that is not installed.
   final String name;
   final String bundledVersion;
   final String? installedVersion;

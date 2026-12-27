@@ -42,6 +42,15 @@ void main() {
     final packages = await AssetBundledPluginCatalog(productBuild: false)
         .packages();
     expect(packages.map((p) => p.id), index.entries.map((e) => e.id));
+    expect(packages.map((p) => p.name), [
+      'LibriVox',
+      'Open Library',
+      'Project Gutenberg',
+    ]);
+    expect(
+      packages.map((p) => p.description),
+      index.entries.map((e) => e.description),
+    );
     for (final p in packages) {
       final bytes = await _bytes(p);
       expect(bytes, isNotEmpty);
@@ -57,9 +66,22 @@ void main() {
     );
   });
 
+  test('a product build reserves the ids of placeholder entries too', () async {
+    expect(await AssetBundledPluginCatalog(productBuild: true).reservedIds(), {
+      'org.golpo.librivox',
+      'org.golpo.openlibrary',
+      'org.golpo.gutenberg',
+    });
+  });
+
   test('a missing index is an error the seeder reports', () async {
     await expectLater(
       AssetBundledPluginCatalog(bundle: _EmptyBundle()).packages(),
+      throwsA(isA<FlutterError>()),
+    );
+    // The installer then refuses packages that are not first-party.
+    await expectLater(
+      AssetBundledPluginCatalog(bundle: _EmptyBundle()).reservedIds(),
       throwsA(isA<FlutterError>()),
     );
   });

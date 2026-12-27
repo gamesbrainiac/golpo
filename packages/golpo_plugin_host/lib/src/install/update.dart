@@ -274,6 +274,8 @@ final class PluginUpdater {
     Duration consentTimeout = installConsentTimeout,
     PackageRevocationCheck? isPackageRevoked,
     PluginRevocationCheck? isPluginRevoked,
+    ReservedPluginIds? reservedIds,
+    LeftoverSecretsWipe? wipeLeftoverSecrets,
     InstallStageObserver? onInstallStage,
     List<PluginUpdateHook> hooks = const [],
     this.onStage,
@@ -290,6 +292,8 @@ final class PluginUpdater {
       consentTimeout: consentTimeout,
       isPackageRevoked: isPackageRevoked,
       isPluginRevoked: isPluginRevoked,
+      reservedIds: reservedIds,
+      wipeLeftoverSecrets: wipeLeftoverSecrets,
       onUpdate: handle,
       onStage: onInstallStage,
     );
