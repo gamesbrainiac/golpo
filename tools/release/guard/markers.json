@@ -26,10 +26,10 @@
     { "id": "manifest-file-code", "text": "https://picked.invalid/manifest.json", "proves": "the install source for a manifest file is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/manifest_file.dart" },
     { "id": "unverified-warning", "text": "Unverified plugin — Golpo cannot confirm who made this", "proves": "the install path of an unverified plugin, with its mandatory warning, is compiled in", "source": "app/lib/features/plugins/add/consent_sheet.dart" },
     { "id": "unverified-risk-tick", "text": "I understand the risk", "proves": "the risk tick an unverified install needs is compiled in", "source": "app/lib/features/plugins/add/consent_sheet.dart" },
+    { "id": "about-open-line", "text": "Plugins can be installed from links.", "proves": "About says that plugins can be installed from links, as design D9 of the open-store-plugins change counts on", "source": "app/lib/features/settings/about/about_text.dart" },
     { "id": "link-update-checks", "text": "Golpo looks for new versions of this plugin about once a day on Wi-Fi.", "proves": "update checks of plugins installed from a link or repository are offered", "source": "app/lib/features/plugins/update/link_update_text.dart" }
   ],
   "markers": [
-    { "id": "about-open-line", "text": "Plugins can be installed from links.", "proves": "About adds what the open edition is for", "source": "app/lib/features/settings/about/about_text.dart" },
     { "id": "about-open-name", "text": "Open edition", "proves": "About names the open edition", "source": "app/lib/features/settings/about/about_text.dart" },
     { "id": "about-direct-install", "text": "Installed directly from a downloaded file.", "proves": "About talks about installing outside a store", "source": "app/lib/features/settings/about/install_source_text.dart" },
     { "id": "about-releases-page", "text": "published on the releases page", "proves": "About names the releases page as the update path", "source": "app/lib/features/settings/about/install_source_text.dart" },

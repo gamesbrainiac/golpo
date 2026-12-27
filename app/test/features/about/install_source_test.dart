@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/about/about_section.dart';
+import 'package:golpo/features/settings/about/about_text.dart';
 import 'package:golpo/features/settings/about/install_source.dart';
 import 'package:golpo/features/settings/about/install_source_providers.dart';
 import 'package:golpo/features/settings/app_info.dart';
@@ -273,10 +274,12 @@ void main() {
         );
         expect(
           aboutTexts(tester).where(
-            (t) => RegExp(
-              'installed|updates|altstore|releases|github',
-              caseSensitive: false,
-            ).hasMatch(t),
+            (t) =>
+                t != pluginInstallLine &&
+                RegExp(
+                  'installed|updates|altstore|releases|github',
+                  caseSensitive: false,
+                ).hasMatch(t),
           ),
           isEmpty,
         );

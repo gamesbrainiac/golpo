@@ -5,7 +5,7 @@ import '../support/about_harness.dart';
 /// Usage: About mentions no open distribution channel
 Future<void> aboutMentionsNoOpenDistributionChannel(WidgetTester tester) async {
   final open = RegExp(
-    'open edition|from links|releases|altstore|github|sideload',
+    'open edition|releases|altstore|github|sideload',
     caseSensitive: false,
   );
   for (final text in aboutTexts(tester)) {

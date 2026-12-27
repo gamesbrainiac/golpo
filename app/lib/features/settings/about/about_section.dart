@@ -76,17 +76,16 @@ class AboutSection extends ConsumerWidget {
             ),
           ),
         ),
-        if (flavour == Flavour.open)
-          Semantics(
-            container: true,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: const Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(openEditionLine, key: ValueKey('about-open-line')),
-              ),
+        Semantics(
+          container: true,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: const Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(pluginInstallLine, key: ValueKey('about-open-line')),
             ),
           ),
+        ),
         if (flavour == Flavour.open)
           OpenInstallSourceLines(platform: platform ?? defaultTargetPlatform),
         // Update controls: open edition only, and compiled out of store builds.

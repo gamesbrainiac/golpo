@@ -10,6 +10,7 @@ library;
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/settings/about/about_text.dart';
 import 'package:golpo/features/settings/about/install_source_text.dart';
 import 'package:golpo/features/updates/update_controller.dart';
 import 'package:golpo/features/updates/update_providers.dart';
@@ -195,10 +196,12 @@ void main() {
         expect(find.byKey(const ValueKey('about-update-path')), findsNothing);
         expect(
           aboutTexts(tester).where(
-            (t) => RegExp(
-              '$_wording|open edition|github|releases|links',
-              caseSensitive: false,
-            ).hasMatch(t),
+            (t) =>
+                t != pluginInstallLine &&
+                RegExp(
+                  '$_wording|open edition|github|releases|links',
+                  caseSensitive: false,
+                ).hasMatch(t),
           ),
           isEmpty,
         );

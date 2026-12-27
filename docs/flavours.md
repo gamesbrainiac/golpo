@@ -180,8 +180,8 @@ Built today:
 - The sign-in callback address of plugins: `golpo-plugin://callback/<plugin id>` in `store`,
   `golpo-open-plugin://callback/<plugin id>` in `open`. Both editions install any plugin, by the same rules.
 - Application id and launcher label on Android, bundle id and home screen name on iOS (table above).
-- Settings, About names the edition ("Store edition" or "Open edition"), shows the version and build number, and in the
-  both editions add "Plugins can be installed from links."
+- Settings, About names the edition ("Store edition" or "Open edition"), shows the version and build number, and in
+  both editions adds "Plugins can be installed from links."
 - Update controls, open edition on Android only (compiled out of the store build, which has no update code path and
   makes no update request): a banner above the mini player when a newer stable version is known ("Version 1.5.0 is
   available", a short notes summary, **Download**, dismissible for that version), and in About the **Check for
@@ -230,7 +230,7 @@ the exact code. A **debug** build cannot be judged: the compiler drops unused co
 debug APKs of `make build-android-*` hold open-only code in both editions.
 
 What it looks for is `tools/release/guard/markers.json`, with what each text proves: `inBoth` (both editions),
-`markers` and `addresses` (open edition only) and `inNoBuild` (the QR code button, which neither edition has because no
+`markers` and `addresses` (open edition only: how it is distributed and updated, and its name) and `inNoBuild` (the QR code button, which neither edition has because no
 camera package is chosen; the guard fails when it turns up, so that the list is brought up to date). The texts were
 chosen by comparing a store and an open release build, because a text in the source need not be in any build. When a
 text is changed or removed in the code, `make check` fails and names it: choose a new one, and confirm it with
