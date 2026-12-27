@@ -145,6 +145,11 @@ enum SpeechWindowFailure {
   /// The file holds no audio that can be read for this window.
   audioUnreadable,
 
+  /// The player's clock can be wrong in this file, so what was heard cannot be
+  /// told from it: some MP3 files with a variable rate. It stays so for the
+  /// file; trying again does not help. No recognition ran.
+  clockUncertain,
+
   /// The system's recognition failed.
   failed,
 }
