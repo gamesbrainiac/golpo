@@ -12,7 +12,7 @@
       "bundleIdentifier": "me.nafiulis.golpo.open",
       "developerName": "Nafiul Islam",
       "subtitle": "Audiobook player for your own files",
-      "localizedDescription": "Golpo is an audiobook player for the files you already own. Import audiobooks from your iPhone, pick up where you left off, jump between chapters, change the speed, set a sleep timer and keep bookmarks. Optional plugins can add other places to find books; you choose which ones to install.\n\nGolpo Open is the edition for sideloading: unlike the App Store edition, it can install plugins from a file, a link or a QR code. Install only plugins you trust.\n\nGood to know:\n- Golpo cannot play on Chromecast from an iPhone. AirPlay works.\n- Downloads on iPhone run only while the app is open.\n- With a free Apple ID, AltStore and SideStore must refresh the app every 7 days.",
+      "localizedDescription": "Golpo is an audiobook player for the files you already own. Import audiobooks from your iPhone, pick up where you left off, jump between chapters, change the speed, set a sleep timer and keep bookmarks. Optional plugins can add other places to find books; you choose which ones to install.\n\nGolpo Open is the edition for sideloading. You can add plugins from a file or a link. Install only plugins you trust.\n\nGood to know:\n- Golpo cannot play on Chromecast from an iPhone. Use AirPlay instead.\n- Downloads on iPhone run only while the app is open.\n- With a free Apple ID, AltStore and SideStore must refresh the app every 7 days.",
       "iconURL": "https://raw.githubusercontent.com/gamesbrainiac/golpo-releases/main/altstore/art/icon.png",
       "tintColor": "#0E6B5E",
       "screenshotURLs": [

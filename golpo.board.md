@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ply-723: { model: sonnet, role: builder }
   opn-415: { model: sonnet, role: builder }
   opn-311: { model: sonnet, role: builder }
   opn-403: { model: sonnet, role: builder }
@@ -19659,14 +19660,17 @@ Log:
 - 2026-12-27T00:32:16Z lead: added by lead
 
 ### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
-status: backlog
+status: doing
+agent: ply-723
+lease: 2026-12-27T01:57:51Z
 depends: PLY-709
 group: add-playback
 priority: medium
-updated: 2026-12-27T00:40:16Z
+updated: 2026-12-27T01:12:51Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
+- 2026-12-27T01:12:51Z ply-723: claimed
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: backlog
