@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:golpo_core/golpo_core.dart';
 
-/// The method channel `DocumentsChannel.kt` answers on (Android only).
+/// The method channel `DocumentsChannel.kt` (Android) and
+/// `DocumentsChannel.swift` (iOS, over security-scoped bookmarks, design
+/// L11) answer on, with the same calls.
 const documentsChannelName = 'me.nafiulis.golpo/documents';
 
 /// golpo_core's [DocumentAccess] over the `documents` method channel
@@ -24,7 +26,8 @@ final class MethodChannelDocumentAccess
     ];
   }
 
-  /// 128 on Android 8 to 10, 512 from Android 11 (design L2); the safe 128
+  /// 128 on Android 8 to 10, 512 from Android 11 (design L2), a number
+  /// nobody reaches on iOS, which sets no limit; the safe 128
   /// when the platform does not answer.
   @override
   Future<int> platformGrantLimit() async {
@@ -141,6 +144,7 @@ final class MethodChannelDocumentAccess
     'revoked' => DocumentErrorKind.revoked,
     'notFound' => DocumentErrorKind.notFound,
     'notSeekable' => DocumentErrorKind.notSeekable,
+    'notDownloaded' => DocumentErrorKind.notDownloaded,
     'limitExceeded' => DocumentErrorKind.limitExceeded,
     _ => DocumentErrorKind.other,
   };

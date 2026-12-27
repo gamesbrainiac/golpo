@@ -25,8 +25,8 @@ enum CastDiscoveryState {
 /// design's discover, connect, load, play, pause, seek, set rate, set volume,
 /// status stream and disconnect. Task 7.8 implements discovery
 /// ([startDiscovery], [stopDiscovery], [devices]); the session calls are
-/// declared by [RemoteTransport] and implemented by the Cast session task
-/// (7.9).
+/// declared by [RemoteTransport] and used by `RemotePlaybackSession` (task
+/// 7.9).
 ///
 /// [devices] lists the receivers found while discovery runs and is empty
 /// while it does not.

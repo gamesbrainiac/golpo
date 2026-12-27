@@ -1,8 +1,9 @@
 /// Step definitions for the `audio-output` domain features (PLY-701, PLY-719).
 /// Every step throws until the task named by its scenario's `@wip` tag implements
 /// it: PLY-702 (output coordinator), PLY-703 (media controls), PLY-705 (route
-/// mapping), PLY-707 (switching and automatic route changes), PLY-709 (Cast
-/// session) and PLY-718 (Android output switcher). The scenarios use a
+/// mapping), PLY-707 (switching and automatic route changes) and PLY-718
+/// (Android output switcher). The Cast session steps (PLY-709) are in
+/// `audio_output_cast_steps.dart`. The scenarios use a
 /// `FakeOutputRouteSource` and a `FakeCastClient` from
 /// `package:golpo_core/playback/testing.dart`.
 ///
@@ -14,6 +15,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
 
+import 'audio_output_cast_steps.dart';
 import 'audio_output_serving_steps.dart';
 import 'playback_media_session_steps.dart';
 import 'playback_world.dart';
@@ -21,6 +23,7 @@ import 'registry.dart';
 
 /// Registers the steps of `features/audio-output` tagged `@domain`.
 void registerAudioOutputSteps(StepRegistry registry) {
+  registerAudioOutputCastSteps(registry);
   registerAudioOutputServingSteps(registry);
   // Supported outputs: AirPlay on Android (PLY-702).
   registry.define('the app runs on Android', (ctx, args) async {
@@ -285,50 +288,13 @@ void registerAudioOutputSteps(StepRegistry registry) {
     // Output indicator in the system media controls.
     'iOS and audio plays on a Bluetooth device',
     'it shows no output icon and the player still shows it',
-    // Automatic route changes: the lost Cast speaker (PLY-709).
-    'a book plays on a Cast speaker',
-    'the speaker is unplugged',
-    'playback pauses on the phone at the last position and the picker shows the phone as current',
     // Remote playback to the end of the capability (PLY-719); each throws until the
     // task named by its scenario's @wip tag implements it.
-    'a book plays on the phone at 20:00',
-    'the user picks Cast speaker "Kitchen"',
-    '"Kitchen" plays from about 20:00 and the phone is silent',
     'a book plays on an iPhone',
     'the user picks an AirPlay speaker in the system picker',
     'the speaker plays and Golpo shows it as the current output',
-    'Android and a book plays on "Kitchen"',
-    'the app is backgrounded',
-    'playback continues and the controls stay available',
     'iOS and a book plays on an AirPlay speaker',
     'playback continues',
-    'a book plays on "Kitchen"',
-    'the user drags the scrubber to 30:00',
-    '"Kitchen" plays from 30:00',
-    'a book plays on "Kitchen" for 10 seconds',
-    'the phone process is killed',
-    'the saved position is at most 5 seconds behind',
-    'the receiver supports speed',
-    'the user picks 1.5×',
-    'the receiver plays at 1.5×',
-    'the receiver clamps or ignores speed',
-    'the user picks 3×',
-    'the control shows the reported speed with the note "Limited by this device" and the chosen speed returns on the phone',
-    'the user adds a bookmark and pauses from the lock screen',
-    'the bookmark is stored at the remote position and "Kitchen" pauses',
-    'the user presses the phone volume up button',
-    'the volume of "Kitchen" rises and the phone\'s media volume does not change',
-    'Wi-Fi drops for 10 seconds and returns',
-    'Golpo shows "Reconnecting" and then resumes control of the same session',
-    'Golpo cannot reach "Kitchen" for 30 seconds',
-    'the time passes',
-    'playback ends on the phone, paused at the last position, with an explanation',
-    'a book plays on "Kitchen" at 45:10',
-    'the user chooses "This phone" in the picker',
-    'the receiver stops and the phone is current, paused at about 45:10',
-    'another app takes over "Kitchen"',
-    'the session ends',
-    'Golpo shows the phone as the output, paused at the last position',
     'a local book plays on "Kitchen"',
     'the phone leaves the Wi-Fi network',
     'playback pauses with the message "Phone is no longer on the same network" and resumes on rejoining',
@@ -342,9 +308,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
     'no boost is applied, the setting stays on and the picker notes "Boost unavailable on this output"',
     'volume boost is on and an AirPlay speaker is current',
     'boost is applied',
-    'the last session was on "Kitchen"',
-    'the app is launched',
-    'playback starts on the phone route',
     'the user picks a speaker that has just gone offline',
     'the connection is attempted',
     '"Kitchen is not available" is shown and playback stays on the current output',

@@ -279,3 +279,13 @@ abstract interface class UpdatableAudioBackend implements AudioBackend {
   /// Throws [StateError] before [load].
   Future<void> updateSources(List<BackendSource> sources);
 }
+
+/// An [AudioBackend] whose position can change without a call on it: somebody
+/// moved the playback on the receiver itself, or the sound went to another
+/// output that stands a little earlier. Optional: the engine checks for it.
+/// Without this signal a position that goes back is taken for a late tick.
+abstract interface class ExternallyMovedBackend implements AudioBackend {
+  /// Emits when [position] or [currentIndex] changed that way, before the
+  /// status and position events of the same change. A broadcast stream.
+  Stream<void> get externalMoves;
+}

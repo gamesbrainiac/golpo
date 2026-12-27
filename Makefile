@@ -104,9 +104,10 @@ coverage-baseline: ## Rewrite tools/coverage/baseline.json from a fresh coverage
 test-tools-coverage: ## Test make coverage against fixture lcov files (no suite runs)
 	node --test tools/coverage/test/*.test.mjs
 
-test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors and the Live Activity's text checks (macOS swiftc; no simulator)
+test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors, the Live Activity's text checks and the linked-file (bookmark) checks (macOS swiftc; no simulator)
 	app/ios/RunnerTests/TransferRules/run.sh
 	app/ios/RunnerTests/LiveActivity/run.sh
+	app/ios/RunnerTests/LinkedDocuments/run.sh
 
 ios-smoke: ## Run the opt-in "Building for the simulator" scenario (a real Xcode build, minutes; macOS)
 	GOLPO_IOS_SCENARIOS=1 npm --prefix tools test -- --name "Building for the simulator"
@@ -290,7 +291,9 @@ release-ios-open: ## UNSIGNED IPA of the open edition (for AltStore or SideStore
 # TAG=v1.4.0 [SOURCE=<source.json>] [ASSETS=<release assets dir>] [ART=<icon and screenshots dir>]
 SOURCE ?= build/release/altstore/source.json
 ASSETS ?= build/release/assets
-.PHONY: release-check-source
+.PHONY: release-check-source altstore-art
+altstore-art: ## Regenerate the placeholder screenshots of the AltStore source (needs Chrome or Chromium); the icon comes from make brand-icons
+	node tools/release/altstore-art.mjs
 release-check-source: ## Check the AltStore source against the pinned schema and the release assets (size, URL, IPA hash), warn on changed format notes: TAG=v1.4.0 [SOURCE=] [ASSETS=] [ART=]
 	@test -n "$(TAG)" || { echo "release-check-source: give TAG=v<version> (for example TAG=v1.4.0)" >&2; exit 2; }
 	@node tools/release/source-check.mjs --source "$(SOURCE)" --assets "$(ASSETS)" --version "$(patsubst v%,%,$(TAG))" $(if $(ART),--art "$(ART)") --notes-url official
@@ -381,3 +384,16 @@ container-smoke: ## Run the opt-in "Containerised check on a clean host" scenari
 container-%:
 	sh tools/container/run.sh make $*
 # --- dev container targets (FND-304, podman only) END ---
+
+# --- OPN-403: the change list of a release, drafted by a command, approved by the owner (start) ---
+# docs/releasing.md "The change list of a release". Nothing here publishes anything; only the owner approves.
+.PHONY: release-notes-draft release-notes-check release-notes-approve
+release-notes-draft: ## Draft the change list since the last stable release tag into build/release/notes-draft.md (NOT APPROVED): [OUT=<file>] [FORCE=1]
+	node tools/release/release-notes.mjs draft $(if $(OUT),--out "$(OUT)") $(if $(FORCE),--force)
+release-notes-check: ## Check that a notes file is approved and unchanged since: FILE=<notes file>
+	@test -n "$(FILE)" || { echo "release-notes-check: give FILE=<notes file>" >&2; exit 2; }
+	node tools/release/release-notes.mjs check "$(FILE)"
+release-notes-approve: ## OWNER ONLY, at a terminal: read a notes file and approve it: FILE=<notes file>
+	@test -n "$(FILE)" || { echo "release-notes-approve: give FILE=<notes file>" >&2; exit 2; }
+	node tools/release/release-notes.mjs approve "$(FILE)"
+# --- OPN-403: the change list of a release, drafted by a command, approved by the owner (end) ---

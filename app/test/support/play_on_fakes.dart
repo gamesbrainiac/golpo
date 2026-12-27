@@ -30,6 +30,14 @@ final class FakeRemoteTransport implements RemoteTransport {
   }
 
   @override
+  RemoteConnection get connection => connected == null
+      ? RemoteConnection.disconnected
+      : RemoteConnection.connected;
+  @override
+  Stream<RemoteConnection> get connectionChanges => const Stream.empty();
+  @override
+  Future<RemoteStatus?> requestStatus() async => null;
+  @override
   Stream<RemoteStatus> get status => client.status.map(
     (s) => RemoteStatus(
       position: s.position,
@@ -61,7 +69,8 @@ final class FakeRemoteTransport implements RemoteTransport {
   Future<void> setVolume(double volume) => client.setVolume(volume);
 
   @override
-  Future<void> disconnect() => client.disconnect();
+  Future<void> disconnect({bool stopReceiver = true}) =>
+      client.disconnect(stopReceiver: stopReceiver);
 }
 
 /// A [SystemVolumePort] holding a number.

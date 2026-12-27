@@ -42,6 +42,14 @@ final class _Transport implements RemoteTransport {
   @override
   Stream<List<RemoteDevice>> get devicesChanges => _changes.stream;
   @override
+  RemoteConnection get connection => connected == null
+      ? RemoteConnection.disconnected
+      : RemoteConnection.connected;
+  @override
+  Stream<RemoteConnection> get connectionChanges => const Stream.empty();
+  @override
+  Future<RemoteStatus?> requestStatus() async => null;
+  @override
   Stream<RemoteStatus> get status => const Stream.empty();
   @override
   Future<void> connect(String id) async {}
@@ -58,7 +66,7 @@ final class _Transport implements RemoteTransport {
   @override
   Future<void> setVolume(double volume) async {}
   @override
-  Future<void> disconnect() async {}
+  Future<void> disconnect({bool stopReceiver = true}) async {}
 }
 
 const _kitchen = RemoteDevice(id: 'kitchen', name: 'Kitchen');

@@ -2,7 +2,7 @@
 # Installing Golpo Open on Android
 
 This guide is for people who want to install the open edition of Golpo on an Android phone or tablet without a store.
-You do not need to be a developer. The few commands in it are optional checks.
+You do not need to be a developer. The few commands in it are optional checks. The iPhone part is part 8.
 
 > **Status: there is no release yet.** Nothing is published, so there is nothing to download today. This guide is
 > written ahead of the first release. Once it exists, the downloads will be on the releases page,
@@ -226,10 +226,162 @@ switch Play Protect off to get past the message. It also protects your other app
 **It installs, but the update check says nothing.** The check asks at most once a day, and only while the switch
 **Check for updates** is on. Tap **Check now**.
 
-## iPhone and iPad
+## 8. Golpo Open on an iPhone
 
-This guide covers Android only for now. The iPhone part will be added here.
-<!-- the iPhone section is added here -->
+> **Status: no iPhone release exists yet, and nothing here has been tried on a real iPhone.** The steps below are
+> written from the design of the app and from the official pages of AltStore, SideStore and Apple (read on
+> 2026-12-27), not from an install on a phone. Where only a real iPhone can show what happens, this part says so
+> with the words "not tried yet". Until the first iPhone release, every address, version number and file name here is
+> an example of what it will look like, and this notice will be removed then.
+
+On an iPhone there is no way to install an app from a file the way Android does. Apple allows two ways to put an app
+on a phone: the App Store, and signing the app yourself with your own Apple ID. The open edition uses the second way,
+through a helper app called **AltStore**. AltStore takes the app file (an IPA file), signs it with your Apple ID and
+installs it. Everything in part 1 about the two editions still holds: the open edition is the app called **Golpo
+Open** on your Home Screen, with its own library, and it needs iOS 16.1 or newer.
+
+This guide covers AltStore Classic, the version that works with a free Apple ID. AltStore also has a version called
+AltStore PAL, which is a different product; this guide does not cover it.
+
+### What you need
+
+- An iPhone with iOS 16.1 or newer.
+- An Apple ID. A free one is enough; you do not pay Apple anything.
+- AltStore on your iPhone. AltStore Classic is installed from a Mac or Windows computer that runs AltServer, a small
+  program from the AltStore makers. Follow their own instructions for that:
+  <https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos.md> (Mac) and
+  <https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows.md> (Windows). This guide does not repeat
+  them. AltStore's page says that on iOS 16 or newer you must also switch on **Developer Mode** (Settings, then
+  Privacy and Security, then Developer Mode).
+
+### Add the Golpo source
+
+A source is a list of apps that AltStore reads. Golpo Open has its own, which is also how updates arrive.
+
+1. Open AltStore on your iPhone and go to the **Sources** tab.
+2. Tap the **+** button and enter the source address:
+
+   > `<<ALTSTORE SOURCE ADDRESS NOT PUBLISHED YET. It will be in the notes of every release and in the README of the
+   > releases repository, https://github.com/gamesbrainiac/golpo-releases. Do not use an address from anywhere
+   > else.>>`
+
+3. AltStore shows the source and the apps in it. Golpo Open is the only one.
+
+AltStore's own page describes adding a source this way for AltStore PAL; its Classic pages do not spell out the
+steps, so the words on your screen may differ a little. Only add a source you trust: it decides which app AltStore
+installs for you.
+
+### Install
+
+1. In the Golpo source, open **Golpo Open** and tap **FREE** (AltStore's name for its install button).
+2. AltStore signs the app with your Apple ID and installs it. It uses AltServer on your computer for this, which must be
+   reachable (see "Refreshing" below). 
+3. Open **Golpo Open** from your Home Screen.
+
+### Trust the developer
+
+Because the app is signed with your own Apple ID, iPhone may refuse to open it the first time. AltStore's install
+page says what to do: on the iPhone go to Settings, then General, then **VPN & Device Management**, tap your Apple ID,
+tap **Trust**, then **Allow**. The menu is named a little differently in some iOS versions; it is usually near the
+bottom of General. You trust yourself here: the name shown is your own Apple ID, not ours. If AltStore reports it
+could not open an app, AltStore's error list says the cause can be that you still need to trust your Apple ID here.
+
+### Refreshing: every seven days
+
+This is the part of a free Apple ID that matters most to a listener.
+
+- An app signed with a free Apple ID **expires after seven days.** An expired app can no longer be opened
+  (AltStore's page: "Apps installed with AltStore expire after 7 days, at which point they can no longer be opened.").
+- AltStore **refreshes** the app, which signs it again for another seven days. It tries to do this in the background
+  during the week. For that, your iPhone must be on the same Wi-Fi network as a computer running AltServer, or
+  connected to it by USB. Leave AltServer running on the computer (AltStore recommends starting it with the
+  computer). If the computer is off or elsewhere for a week, the refresh does not happen.
+- You can refresh by hand: open AltStore, go to **My Apps** and tap **Refresh All**.
+- **If a refresh is missed**, the app stops opening once the seven days pass. Connect to AltServer and refresh from
+  AltStore; the app opens again. Whether your library and your place in each book survive an expired app is **not
+  tried yet**. To be safe, export a backup from time to time (part 5).
+- The app is meant to work normally until the signature expires. Background playback right after a refresh is **not
+  tried yet**.
+
+The app shows the same note in Settings, in the About page.
+
+### What a free Apple ID limits
+
+These are Apple's rules for free accounts, as AltStore and Apple describe them. They are not Golpo's choice.
+
+- **Three apps at a time.** Apple allows up to three apps per device that are installed this way (Apple, on its page
+  about memberships, read 2026-12-27). AltStore's page says only three sideloaded apps can be active at a time. If
+  you try a fourth, AltStore asks you to deactivate one; it backs the deactivated app's data up and restores it when
+  you activate it again. Whether AltStore itself counts as one of the three is not stated there.
+- **Ten app ids a week.** An app id is what Apple gives each app, and each app extension too. A free account can
+  register ten, and each lasts a week (AltStore's page on app ids; its error 1009 says "You cannot register more than
+  10 App IDs within a 7 day period."). If an app needs more than are free, AltStore says you have to wait for ids to
+  expire. Golpo Open should need one for the app and one more for its Live Activity extension (next part). 
+- **A paid account** removes these limits (SideStore's FAQ says it also extends signing to a year). It is not needed
+  for Golpo Open. Apple's page says that free accounts cannot "distribute apps or build more advanced capabilities".
+
+### The lock screen progress of downloads (the Live Activity)
+
+While a download runs, Golpo Open can show its progress on the lock screen and in the Dynamic Island. That small piece
+is a separate part of the app, called an extension, and it uses one of the app ids above.
+
+AltStore and SideStore may leave it out when your account has no room for it. The official pages read for this guide do
+not say when or how that happens, so what your tool does is **unknown**, and a free account holding the extension is
+**not tried yet**. Golpo Open is built to work either way:
+
+- **With** the extension: download progress appears on the lock screen.
+- **Without** it: no progress on the lock screen or in the Dynamic Island. Downloads start and finish as usual. You
+  still see progress inside the app, and you still get the notifications **Download finished** and **Needs
+  attention**. No error appears.
+
+### What is not on the iPhone
+
+The iPhone app asks Apple for no special permission, so a free account is enough to sign it. These things are not in
+the iPhone edition, or work differently:
+
+| Feature | On iPhone | Why |
+|---|---|---|
+| Push notifications (from a server) | None | The app uses no push service. The notifications it has come from the phone itself, like a finished download. |
+| Finding devices on your home network | None | The app does not ask for that permission. |
+| Chromecast | Not available | Chromecast is not part of the iPhone app. |
+| AirPlay | Included, not tried yet | Playing to an AirPlay speaker or TV is Apple's own feature and needs no special permission. |
+| CarPlay | **Not available** | The iPhone edition does not include CarPlay, and the source does not list it. |
+
+Playing in the background, the lock screen controls and background downloads are meant to work; they are **not tried
+yet** on a real iPhone, including after a refresh. If a feature the app needs is ever refused, the app switches it
+off, says so in plain words and does not crash.
+
+### Updating, and taking it away
+
+- **Updating.** New versions arrive through the Golpo source in AltStore, which lists the newest first. AltStore
+  shows available updates; its own pages say how to apply them. The open iPhone app makes no update
+  request of its own; it says "Updates arrive through the AltStore source". A test version (release candidate) is
+  never put into the source.
+- **Removing.** Touch and hold **Golpo Open** on the Home Screen and tap **Remove App**. That deletes its library.
+  Export a backup first (part 5).
+- **Keychain and re-signing:** whether what the app keeps in the iPhone's keychain (such as saved secrets) survives a
+  refresh or an update is **not tried yet**.
+
+### SideStore
+
+SideStore is a different tool, a community fork of AltStore. It signs with your Apple ID on the iPhone itself, using a
+loopback VPN, and refreshes apps in the background (SideStore's FAQ, https://docs.sidestore.io/docs/faq, read
+2026-12-27). That page gives the same free-account limits: three apps (itself included) and ten app ids a week.
+
+The Golpo source is written in AltStore's source format, and SideStore is a fork of AltStore, so **the same source may
+work in SideStore. It is not tested and not supported.** If something goes wrong there, we cannot help, and nothing in Golpo
+stops it from working.
+
+### If something goes wrong on an iPhone
+
+- **AltStore says you cannot activate more than 3 apps** (error 2009): deactivate one, or remove an app.
+- **AltStore says 10 app ids** (error 1009): wait until ids expire, a week after they were made.
+- **The app will not open and says the developer is not trusted:** see "Trust the developer".
+- **The app stopped opening after a week:** refresh from AltStore (see Refreshing).
+- **AltStore will not refresh over Wi-Fi:** plug the iPhone into the computer. AltStore's troubleshooting page also
+  says a firewall can block AltServer on Windows.
+- **AltStore refuses to install the app:** it checks the app's list of permissions against the file and refuses an app
+  that does not match (AltStore's page on making a source). Do not install it from anywhere else.
 
 ## How the commands in this guide are tested
 

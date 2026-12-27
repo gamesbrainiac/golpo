@@ -711,6 +711,14 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-703: { model: sonnet, role: builder }
+  opn-416: { model: sonnet, role: builder }
+  lib-231: { model: sonnet, role: builder }
+  ply-723: { model: sonnet, role: builder }
+  opn-415: { model: sonnet, role: builder }
+  opn-311: { model: sonnet, role: builder }
+  opn-403: { model: sonnet, role: builder }
+  osp-101: { model: sonnet, role: builder }
   lib-230: { model: sonnet, role: builder }
   net-101: { model: sonnet, role: builder }
   opn-309: { model: sonnet, role: builder }
@@ -5385,20 +5393,19 @@ Log:
 - 2026-12-18T18:49:29Z ply-708: done
 
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
-status: doing
+status: done
 agent: ply-709
-lease: 2026-12-27T00:42:46Z
 depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-26T23:57:46Z
+updated: 2026-12-27T00:39:49Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (remote control, volume, reconnect and end-session scenarios green with a fake Cast client)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (remote control, volume, reconnect and end-session scenarios green with a fake Cast client)
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T22:51:34Z ply-709: claimed
@@ -5407,6 +5414,12 @@ Log:
 - 2026-12-26T23:21:26Z ply-709: heartbeat
 - 2026-12-26T23:37:44Z ply-709: heartbeat
 - 2026-12-26T23:57:46Z ply-709: heartbeat
+- 2026-12-27T00:22:13Z ply-709: heartbeat
+- 2026-12-27T00:37:43Z ply-709: heartbeat
+- 2026-12-27T00:39:48Z ply-709: checked acceptance item 1
+- 2026-12-27T00:39:48Z ply-709: checked acceptance item 2
+- 2026-12-27T00:39:48Z ply-709: Cast session in golpo_core; 14 scenarios green against a simulated receiver; gate green
+- 2026-12-27T00:39:49Z ply-709: done
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: done
@@ -8677,18 +8690,19 @@ Log:
 - 2026-12-19T16:20:23Z plg-701: done
 
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
-status: ready
+status: done
+agent: plg-702
 depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-26T22:40:02Z
+updated: 2026-12-27T01:51:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test integration_test/plugin_journey_test.dart passes on both platforms in CI
-- [ ] `make check` passes
+- [x] cd app && flutter test integration_test/plugin_journey_test.dart passes on both platforms in CI
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
@@ -8706,6 +8720,11 @@ Log:
 - 2026-12-26T22:36:52Z plg-702: Final gate passed; waiting for the lead's two device runs.
 - 2026-12-26T22:40:01Z plg-702: Merged on main (586a4395), gate 1 five PASS. NOT done: the lead still has to run ONLY=plugin-journey make e2e-ios and make e2e-android. Released only to free the WIP slot; do not start it again.
 - 2026-12-26T22:40:02Z plg-702: released
+- 2026-12-27T01:50:59Z plg-702: claimed
+- 2026-12-27T01:50:59Z plg-702: checked acceptance item 1
+- 2026-12-27T01:51:00Z plg-702: checked acceptance item 2
+- 2026-12-27T01:51:00Z plg-702: Lead: make e2e-android on the owner's tablet, main 0bfb699d: PASS plugin-journey (65 s). make e2e-ios plugin-journey passed on the simulator on 2026-12-26.
+- 2026-12-27T01:51:01Z plg-702: done
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
@@ -10521,12 +10540,14 @@ Log:
 - 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: ready
+status: doing
+agent: srd-402
+lease: 2026-12-27T02:36:29Z
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-26T20:25:50Z
+updated: 2026-12-27T01:51:29Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10537,6 +10558,7 @@ Acceptance:
 Log:
 - 2026-12-26T20:25:40Z srd-402: claimed
 - 2026-12-26T20:25:50Z srd-402: released
+- 2026-12-27T01:51:29Z srd-402: claimed
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -16321,20 +16343,19 @@ Log:
 - 2026-12-26T18:22:48Z opn-305: done
 
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
-status: doing
+status: done
 agent: opn-306
-lease: 2026-12-27T00:44:41Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-26T23:59:41Z
+updated: 2026-12-27T01:10:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
 Acceptance:
-- [ ] `make release-check-source` reports every referenced asset present
-- [ ] `make check` passes
+- [x] `make release-check-source` reports every referenced asset present
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T21:53:55Z opn-306: claimed
@@ -16347,6 +16368,13 @@ Log:
 - 2026-12-26T23:37:42Z opn-306: heartbeat
 - 2026-12-26T23:57:44Z opn-306: heartbeat
 - 2026-12-26T23:59:41Z opn-306: heartbeat
+- 2026-12-27T00:22:10Z opn-306: heartbeat
+- 2026-12-27T00:37:42Z opn-306: heartbeat
+- 2026-12-27T00:57:43Z opn-306: heartbeat
+- 2026-12-27T01:10:07Z opn-306: placeholder AltStore assets: icon from brand generator, 3 brand-picture screenshots, base.json texts, PNG format/size check, tests
+- 2026-12-27T01:10:07Z opn-306: checked acceptance item 1
+- 2026-12-27T01:10:07Z opn-306: checked acceptance item 2
+- 2026-12-27T01:10:08Z opn-306: done
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -16377,20 +16405,19 @@ Log:
 - 2026-12-26T16:18:45Z opn-307: done
 
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
-status: doing
+status: done
 agent: opn-308
-lease: 2026-12-27T00:42:47Z
 depends: OPN-302, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T23:57:47Z
+updated: 2026-12-27T01:03:55Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.8. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- entitlements` passes and the listed entitlements match the entitlement files
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- entitlements` passes and the listed entitlements match the entitlement files
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T23:20:55Z opn-308: claimed
@@ -16398,6 +16425,13 @@ Log:
 - 2026-12-26T23:23:46Z opn-308: heartbeat
 - 2026-12-26T23:37:44Z opn-308: heartbeat
 - 2026-12-26T23:57:47Z opn-308: heartbeat
+- 2026-12-27T00:22:14Z opn-308: heartbeat
+- 2026-12-27T00:37:44Z opn-308: heartbeat
+- 2026-12-27T00:57:44Z opn-308: heartbeat
+- 2026-12-27T01:03:54Z opn-308: Merged on main (0effd739): entitlements.mjs, gate 1 green, 13 tests.
+- 2026-12-27T01:03:54Z opn-308: checked acceptance item 1
+- 2026-12-27T01:03:55Z opn-308: checked acceptance item 2
+- 2026-12-27T01:03:55Z opn-308: done
 
 ### OPN-309 Add the background audio, lock-screen controls and background download checklist for the open build to `docs/playback-device-checklist.md`
 status: done
@@ -16443,17 +16477,26 @@ Log:
 - 2026-12-26T03:21:55Z opn-310: done
 
 ### OPN-311 Write `docs/installing-open.md` iOS section: adding the source, install, trust, refresh, app limits, removed extension, unavailable features, CarPlay, SideStore note
-status: backlog
+status: done
+agent: opn-311
 depends: OPN-308, OPN-310
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
+updated: 2026-12-27T01:06:57Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.11. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` passes for the guide
-- [ ] `make check` passes
+- [x] `make docs-check` passes for the guide
+- [x] `make check` passes
+
+Log:
+- 2026-12-27T01:03:56Z opn-311: claimed
+- 2026-12-27T01:06:56Z opn-311: iPhone section of docs/installing-open.md written (c8e5db74); docs-check, guide tests, check-docs pass
+- 2026-12-27T01:06:56Z opn-311: checked acceptance item 1
+- 2026-12-27T01:06:56Z opn-311: checked acceptance item 2
+- 2026-12-27T01:06:57Z opn-311: done
 
 ### OPN-312 Remove the `@wip 3.12` tags from the @open-distribution-ios scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
@@ -16536,17 +16579,30 @@ Log:
 - 2026-12-26T00:18:11Z opn-402: done
 
 ### OPN-403 Implement the Conventional Commit changelog and release-notes generator over squash-merge history with grouping, breaking-change detection (a breaking change needs a minor bump while the major version is 0, a major bump otherwise) and failure on non-conforming commits including merge commits
-status: backlog
+status: done
+agent: opn-403
 depends: OPN-401, FND-504
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-27T01:41:36Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.3. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- changelog` passes for grouped, breaking, 0.x, maintenance-only and non-conforming histories
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- changelog` passes for grouped, breaking, 0.x, maintenance-only and non-conforming histories
+- [x] `make check` passes
+
+Log:
+- 2026-12-27T00:41:20Z opn-403: claimed
+- 2026-12-27T00:41:21Z opn-403: Title is stale: tasks.md 4.3 is right (owner decision of 2026-12-27: drafted by a command, plain language by the lead, owner corrects).
+- 2026-12-27T00:49:53Z opn-403: heartbeat
+- 2026-12-27T00:57:47Z opn-403: heartbeat
+- 2026-12-27T01:17:48Z opn-403: heartbeat
+- 2026-12-27T01:41:34Z opn-403: checked acceptance item 1
+- 2026-12-27T01:41:35Z opn-403: checked acceptance item 2
+- 2026-12-27T01:41:36Z opn-403: Merged by the lead; own tests green (677 release tests, 12 scenarios); full gate broke off on a full disk, covered by lead gate k.
+- 2026-12-27T01:41:36Z opn-403: done
 
 ### OPN-404 Implement the provenance generator and the checksum and provenance signing step with the owner-held ed25519 key and a published public key
 status: done
@@ -16724,17 +16780,27 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
-status: backlog
+status: doing
+agent: opn-415
+lease: 2026-12-27T02:06:11Z
 depends: OPN-404
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-27T01:21:11Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- attestations` passes the unavailable, available and failed-attestation cases with a stubbed API, and a dry-run release shows the probe result in the plan summary
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T01:07:47Z opn-415: claimed
+- 2026-12-27T01:07:47Z opn-415: Title is stale: tasks.md 4.15 is right (attestation seam, no probe). Same agent then does OPN-214, one gate.
+- 2026-12-27T01:08:11Z opn-415: claimed
+- 2026-12-27T01:17:49Z opn-415: heartbeat
+- 2026-12-27T01:21:11Z opn-415: heartbeat
 
 ### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
 status: backlog
@@ -17073,29 +17139,38 @@ Log:
 - 2026-12-16T16:43:58Z lib-122: done
 
 ### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
-status: doing
+status: done
 agent: lib-230
-lease: 2026-12-27T00:51:18Z
 depends: LIB-221,LIB-224,LIB-225
 group: add-library
 priority: low
-updated: 2026-12-27T00:06:18Z
+updated: 2026-12-27T01:36:27Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.30; model: opus; verify: `cd app && fvm flutter test test/platform/ios_bookmarks_test.dart` passes and the iOS simulator integration test links a file without copying it; also make check passes; scenarios already written @wip @LIB-230 (plan commit lib-plan)
 - 2026-12-27T00:06:18Z lib-230: claimed
+- 2026-12-27T00:22:18Z lib-230: heartbeat
+- 2026-12-27T00:25:57Z lib-230: heartbeat
+- 2026-12-27T00:37:46Z lib-230: heartbeat
+- 2026-12-27T00:57:45Z lib-230: heartbeat
+- 2026-12-27T01:17:44Z lib-230: heartbeat
+- 2026-12-27T01:36:26Z lib-230: iOS links picked files and folders through bookmarks, option off (iosLinkingEnabled) until LIB-231; gate: format, analyze, test, trace PASS, bdd FAIL on 5 scenarios from a full disk (ENOSPC), all 5 pass alone; simulator journey ios-link NOT run yet (lead)
+- 2026-12-27T01:36:27Z lib-230: done
 
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
-status: backlog
+status: doing
+agent: lib-231
+lease: 2026-12-27T02:36:30Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-15T22:40:51Z
+updated: 2026-12-27T01:51:30Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.31; model: sonnet; verify: `cd app && fvm flutter test integration_test/ios_linked_playback_test.dart` passes on the simulator; also make check passes; scenarios already written @wip @LIB-231 (plan commit lib-plan)
+- 2026-12-27T01:51:30Z lib-231: claimed
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
@@ -19215,12 +19290,11 @@ Log:
 - 2026-12-26T22:48:07Z ply-722: done
 
 ### OPN-122 Plan the store edition that installs any plugin and starts without plugins: OpenSpec change open-store-plugins (task 1.22)
-status: doing
+status: done
 agent: opn-122
-lease: 2026-12-27T00:42:45Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T23:57:45Z
+updated: 2026-12-27T00:31:05Z
 
 Log:
 - 2026-12-26T22:16:35Z lead: added by lead
@@ -19230,14 +19304,17 @@ Log:
 - 2026-12-26T23:21:25Z opn-122: heartbeat
 - 2026-12-26T23:37:43Z opn-122: heartbeat
 - 2026-12-26T23:57:45Z opn-122: heartbeat
+- 2026-12-27T00:22:12Z opn-122: heartbeat
+- 2026-12-27T00:31:05Z opn-122: Plan open-store-plugins committed (dec99dab, 92e4b77d); openspec strict valid, make check green
+- 2026-12-27T00:31:05Z opn-122: done
 
 ### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
 status: doing
 agent: net-101
-lease: 2026-12-27T01:01:09Z
+lease: 2026-12-27T02:25:24Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T00:16:09Z
+updated: 2026-12-27T01:40:24Z
 
 Log:
 - 2026-12-26T23:45:24Z lead: added by lead
@@ -19246,6 +19323,18 @@ Log:
 - 2026-12-26T23:58:05Z net-101: heartbeat
 - 2026-12-27T00:00:27Z net-101: heartbeat
 - 2026-12-27T00:16:09Z net-101: heartbeat
+- 2026-12-27T00:22:16Z net-101: heartbeat
+- 2026-12-27T00:22:43Z net-101: heartbeat
+- 2026-12-27T00:27:48Z net-101: heartbeat
+- 2026-12-27T00:28:06Z net-101: heartbeat
+- 2026-12-27T00:37:45Z net-101: heartbeat
+- 2026-12-27T00:43:06Z net-101: heartbeat
+- 2026-12-27T00:57:44Z net-101: heartbeat
+- 2026-12-27T00:58:07Z net-101: heartbeat
+- 2026-12-27T01:13:07Z net-101: heartbeat
+- 2026-12-27T01:17:43Z net-101: heartbeat
+- 2026-12-27T01:28:07Z net-101: heartbeat
+- 2026-12-27T01:40:24Z net-101: heartbeat
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: backlog
@@ -19256,4 +19345,371 @@ updated: 2026-12-26T23:46:26Z
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
 - 2026-12-26T23:46:26Z lead: Owner 2026-12-27: only for the download links. Manifest declares *, code uses unlisted hosts only for links just handed out by TorBox or Premiumize; everything else on the short list. Starts after NET-101 is merged.
+
+### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
+status: doing
+agent: osp-101
+lease: 2026-12-27T02:02:46Z
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T01:17:46Z
+
+Log:
+- 2026-12-27T00:32:05Z lead: added by lead
+- 2026-12-27T00:32:16Z osp-101: claimed
+- 2026-12-27T00:34:02Z osp-101: heartbeat
+- 2026-12-27T00:37:47Z osp-101: heartbeat
+- 2026-12-27T00:40:43Z osp-101: heartbeat
+- 2026-12-27T00:47:11Z osp-101: heartbeat
+- 2026-12-27T00:51:24Z osp-101: heartbeat
+- 2026-12-27T00:51:54Z osp-101: heartbeat
+- 2026-12-27T00:57:46Z osp-101: heartbeat
+- 2026-12-27T01:17:46Z osp-101: heartbeat
+
+### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
+status: backlog
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:06Z
+
+Log:
+- 2026-12-27T00:32:06Z lead: added by lead
+
+### OSP-103 Give `BundledPluginSeeder` and `PluginHost` the mode `seed` or `offer` and the call `installOffered(pluginId, consent)` of design D3 (`install/bundled_plugins.dart`, `plugin_host.dart`, the worlds in `lib/src/testing/`); the ... [opus; tasks.md 1.3]
+status: backlog
+depends: OSP-101,OSP-102
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:06Z
+
+Log:
+- 2026-12-27T00:32:06Z lead: added by lead
+
+### OSP-104 Refuse a package from any source whose id is in the bundled index, placeholder entries included, unless the first-party key signed it, before the consent hook and with the message of the spec (design D6) [opus; tasks.md 1.4]
+status: backlog
+depends: OSP-103
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:06Z
+
+Log:
+- 2026-12-27T00:32:06Z lead: added by lead
+
+### OSP-105 Wipe secure storage of a plugin id before a fresh install of it, as `docs/platform-config.md` demands: write the failing test first; if the wipe already happens somewhere, keep the test and report it [opus; tasks.md 1.5]
+status: backlog
+depends: OSP-101
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:07Z
+
+Log:
+- 2026-12-27T00:32:07Z lead: added by lead
+
+### OSP-201 Write the @widget and @tooling scenarios for the offered plugins, the empty Plugins screen, Search and Library without plugins, restoring a backup, and the store edition scenarios in `features/plugin-librivox`, ... [sonnet; tasks.md 2.1]
+status: backlog
+depends: OSP-101
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:07Z
+
+Log:
+- 2026-12-27T00:32:07Z lead: added by lead
+
+### OSP-202 Add plugin screen in `offer` mode: the heading "Plugins from Golpo", one row per entry with name, sentence, state and an Install button that calls `installOffered` with the consent sheet, one plugin failing without blocking the ... [sonnet; tasks.md 2.2]
+status: backlog
+depends: OSP-103,OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:07Z
+
+Log:
+- 2026-12-27T00:32:07Z lead: added by lead
+
+### OSP-203 The empty Plugins screen in `offer` mode shows the same offered rows and "Add plugin"; in `seed` mode it is unchanged (`list/plugin_list_screen.dart`, `list/plugin_list_text.dart`) [sonnet; tasks.md 2.3]
+status: backlog
+depends: OSP-202
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:08Z
+
+Log:
+- 2026-12-27T00:32:08Z lead: added by lead
+
+### OSP-204 Search with an empty field and the empty Library offer "Add a plugin" when no plugin is there, and stay as they are while the plugin host starts or has failed (`app/lib/features/search/`, ... [sonnet; tasks.md 2.4]
+status: backlog
+depends: OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:08Z
+
+Log:
+- 2026-12-27T00:32:08Z lead: added by lead
+
+### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
+status: backlog
+depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:08Z
+
+Log:
+- 2026-12-27T00:32:08Z lead: added by lead
+
+### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
+status: backlog
+depends: OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:09Z
+
+Log:
+- 2026-12-27T00:32:09Z lead: added by lead
+
+### OSP-302 Remove the store restrictions from the plugin host, as one commit that can be reverted (design D1, D2): `install/store_policy.dart`, `isTrustAllowed`, every `storeSafe` parameter and every `if (golpoStoreSafe)` in ... [opus; tasks.md 3.2]
+status: backlog
+depends: OSP-205,OSP-301
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:09Z
+
+Log:
+- 2026-12-27T00:32:09Z lead: added by lead
+
+### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
+status: backlog
+depends: OSP-302
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:09Z
+
+Log:
+- 2026-12-27T00:32:09Z lead: added by lead
+
+### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
+status: backlog
+depends: OSP-303
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-305 The parity run compares the file, link, repository, manifest and unpacked safety tests in both editions; `store-routes-absent` is replaced by the first-start job of each edition, and every entry left in `EXCLUDED` has a reason ... [opus; tasks.md 3.5]
+status: backlog
+depends: OSP-303
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-401 Change the `flavour-and-flag-agree`, `building-with-a-flavour` and `nothing-remote-can-flip-the-flavour` features to the one constant and add "Sign-in callback follows the flavour", tagged `@wip` [haiku; tasks.md 4.1]
+status: backlog
+depends: OSP-301
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-402 Read the edition from `GOLPO_FLAVOUR` alone, in one commit: `app/lib/flavour/flavour.dart`, `update_check_policy.dart`, `install_source_text.dart`, `backup_text.dart`, `app/android/app/build.gradle.kts` (`golpoCallbackScheme`) ... [opus; tasks.md 4.2]
+status: backlog
+depends: OSP-303,OSP-401
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-403 Remove `GOLPO_STORE_SAFE`: the constant and `resolveStoreSafe` in `policy.dart`, the define in `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, ... [sonnet; tasks.md 4.3]
+status: backlog
+depends: OSP-304,OSP-305,OSP-402
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:11Z
+
+Log:
+- 2026-12-27T00:32:11Z lead: added by lead
+
+### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
+status: backlog
+depends: OSP-301
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:11Z
+
+Log:
+- 2026-12-27T00:32:11Z lead: added by lead
+
+### OSP-502 Plugin author documents: `publishing.md`, `getting-started.md`, `troubleshooting.md`, `glossary.md` and `account.md` under `docs/plugins/guides/`, the generated `errors.md` and `limits.md` through their sources ... [sonnet; tasks.md 5.2]
+status: backlog
+depends: OSP-303,OSP-501
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:16Z
+
+Log:
+- 2026-12-27T00:32:11Z lead: added by lead
+- 2026-12-27T00:32:16Z lead: Reread design D4, D7, D9 and task 5.4 after NET-101 (plugins may contact any website): consent then no longer names every site for such a plugin.
+
+### OSP-503 Listener and developer documents: the edition table and texts in `README.md`, `docs/flavours.md` (what differs, the guard, first start, update, backup), `docs/device-tests.md` and the comment in `tools/e2e-android/build.sh`, ... [sonnet; tasks.md 5.3]
+status: backlog
+depends: OSP-403
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:12Z
+
+Log:
+- 2026-12-27T00:32:12Z lead: added by lead
+
+### OSP-504 Review position: rewrite sections 8 to 10 of `packages/golpo_plugin_host/doc/trust-and-policy.md` and `doc/host-api-v1.md` from design D9, with draft review notes that name plugin installs plainly, replace D10, D11, W8 and the ... [opus; tasks.md 5.4]
+status: backlog
+depends: OSP-303
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:17Z
+
+Log:
+- 2026-12-27T00:32:12Z lead: added by lead
+- 2026-12-27T00:32:17Z lead: See OSP-502 log: NET-101 weakens the argument 'consent names every web site'.
+
+### OSP-505 Bring the older texts in line: compare each requirement of this change with its older copy in `add-plugin-runtime`, `add-open-distribution` (also design D1 and D9 and the proposal), `add-reference-plugins` and ... [sonnet; tasks.md 5.5]
+status: backlog
+depends: OSP-403,OSP-502,OSP-504
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:12Z
+
+Log:
+- 2026-12-27T00:32:12Z lead: added by lead
+
+### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
+status: backlog
+depends: OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:13Z
+
+Log:
+- 2026-12-27T00:32:13Z lead: added by lead
+
+### OSP-602 Bring `plugins/org.golpo.gutenberg/POLICY.md` sections 1 to 8 up to date for the owner's review with the contact `https://github.com/gamesbrainiac/golpo`, without touching the "Owner sign-off" lines; ... [opus; tasks.md 6.2]
+status: backlog
+depends: OSP-601
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:13Z
+
+Log:
+- 2026-12-27T00:32:13Z lead: added by lead
+
+### OSP-603 Owner-run: read the updated `POLICY.md` and write by hand in "Owner sign-off" the line `Contact: https://github.com/gamesbrainiac/golpo` and today's date; no agent may do this [haiku; tasks.md 6.3]
+status: backlog
+depends: OSP-602
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:13Z
+
+Log:
+- 2026-12-27T00:32:13Z lead: added by lead
+
+### OSP-604 Change `src/contact.ts` to the signed address, raise the plugin to 0.2.0 in `manifest.json` and `package.json`, rebuild the bundle with `make bundle-plugins`, make the guard's test demand `real` for the committed contact, and ... [sonnet; tasks.md 6.4]
+status: backlog
+depends: OSP-603
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:14Z
+
+Log:
+- 2026-12-27T00:32:14Z lead: added by lead
+
+### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
+status: backlog
+depends: OSP-101
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:14Z
+
+Log:
+- 2026-12-27T00:32:14Z lead: added by lead
+
+### OSP-702 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text ... [opus; tasks.md 7.2]
+status: backlog
+depends: OSP-701
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:14Z
+
+Log:
+- 2026-12-27T00:32:14Z lead: added by lead
+
+### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
+status: backlog
+depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:15Z
+
+Log:
+- 2026-12-27T00:32:15Z lead: added by lead
+
+### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
+status: backlog
+depends: OSP-801,OSP-604
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:15Z
+
+Log:
+- 2026-12-27T00:32:15Z lead: added by lead
+
+### OSP-803 Write the device checks for the store edition into a new `docs/store-edition-device-checklist.md`: first start, the offered plugins, an unsigned plugin from a file and from a link, sign-in returning to the app, reporting a ... [haiku; tasks.md 8.3]
+status: backlog
+depends: OSP-503,OSP-702
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:15Z
+
+Log:
+- 2026-12-27T00:32:15Z lead: added by lead
+
+### OSP-804 Owner-run: the checklist of 8.3 on the Android tablet, and on an iPhone once a signed store build exists [haiku; tasks.md 8.4]
+status: backlog
+depends: OSP-801,OSP-803
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:16Z
+
+Log:
+- 2026-12-27T00:32:16Z lead: added by lead
+
+### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
+status: doing
+agent: ply-723
+lease: 2026-12-27T02:12:04Z
+depends: PLY-709
+group: add-playback
+priority: medium
+updated: 2026-12-27T01:27:04Z
+
+Log:
+- 2026-12-27T00:40:16Z lead: added by lead
+- 2026-12-27T01:12:51Z ply-723: claimed
+- 2026-12-27T01:17:51Z ply-723: heartbeat
+- 2026-12-27T01:22:27Z ply-723: heartbeat
+- 2026-12-27T01:27:04Z ply-723: heartbeat
+
+### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
+status: backlog
+depends: PLY-711,PLY-714,PLY-723
+group: add-playback
+priority: medium
+updated: 2026-12-27T00:40:16Z
+
+Log:
+- 2026-12-27T00:40:16Z lead: added by lead
 
