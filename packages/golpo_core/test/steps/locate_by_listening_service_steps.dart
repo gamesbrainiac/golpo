@@ -195,7 +195,7 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
         Matcher missing() => isA<ListeningNotAvailable>().having(
           (s) => s.problem,
           'problem',
-          ListeningObstacle.audioNotOnDevice,
+          ListeningProblem.audioNotOnDevice,
         );
         expect(rig.recogniser.requests, isEmpty);
         expect(rig.service.state.status, isA<ListeningIdle>());

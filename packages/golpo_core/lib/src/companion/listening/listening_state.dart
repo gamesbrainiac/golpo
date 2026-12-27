@@ -6,7 +6,7 @@ library;
 import 'listening_policy.dart' show ListeningSkip;
 
 /// Why "Find my place" could not answer.
-enum ListeningObstacle {
+enum ListeningProblem {
   /// See [ListeningSkip.noAudio] and [ListeningSkip.noText].
   notReady,
 
@@ -85,7 +85,7 @@ final class ListeningNotAvailable extends ListeningStatus {
   const ListeningNotAvailable(this.problem);
 
   /// Why.
-  final ListeningObstacle problem;
+  final ListeningProblem problem;
 }
 
 /// The words are surely in another text chapter than the matched one.
@@ -135,7 +135,7 @@ final class ListeningState {
   final ChapterSuggestion? suggestion;
 
   /// Set when the device has answered that it can never listen to this text
-  /// ([ListeningObstacle.deviceUnsupported] or
-  /// [ListeningObstacle.languageUnsupported]).
-  final ListeningObstacle? blocked;
+  /// ([ListeningProblem.deviceUnsupported] or
+  /// [ListeningProblem.languageUnsupported]).
+  final ListeningProblem? blocked;
 }

@@ -47,28 +47,28 @@ String soundsLike(String label) {
 }
 
 /// Why "Find my place" could not answer, and what helps.
-String listeningProblemText(ListeningObstacle problem) => switch (problem) {
-  ListeningObstacle.notReady => 'This is not ready yet. Try again in a moment.',
-  ListeningObstacle.wholeBookOff =>
+String listeningProblemText(ListeningProblem problem) => switch (problem) {
+  ListeningProblem.notReady => 'This is not ready yet. Try again in a moment.',
+  ListeningProblem.wholeBookOff =>
     'This audiobook has no chapters. First turn on '
         '"${CompanionCardText.wholeBookSwitch}" on the audiobook page.',
-  ListeningObstacle.audioNotOnDevice =>
+  ListeningProblem.audioNotOnDevice =>
     'This part of the audiobook is not on this device.',
-  ListeningObstacle.fileUnsuitable =>
+  ListeningProblem.fileUnsuitable =>
     'This does not work with this audio file.',
-  ListeningObstacle.deviceUnsupported =>
+  ListeningProblem.deviceUnsupported =>
     'This device or system version cannot recognise speech by itself.',
-  ListeningObstacle.languageUnsupported =>
+  ListeningProblem.languageUnsupported =>
     'This device does not recognise the language of this text.',
-  ListeningObstacle.needsDownload =>
+  ListeningProblem.needsDownload =>
     'The language data for this text is not on this device. Turn "Find the '
         'place by listening" off and on again in Settings to load it.',
-  ListeningObstacle.needsPermission ||
-  ListeningObstacle.permissionRefused =>
+  ListeningProblem.needsPermission ||
+  ListeningProblem.permissionRefused =>
     'Golpo may not use speech recognition. You can allow it in the system '
         'settings.',
-  ListeningObstacle.ownPointStays =>
+  ListeningProblem.ownPointStays =>
     'You marked another place near here yourself, and that stays.',
-  ListeningObstacle.tooSlow => 'That took too long. Nothing has changed.',
-  ListeningObstacle.failed => 'That did not work. Nothing has changed.',
+  ListeningProblem.tooSlow => 'That took too long. Nothing has changed.',
+  ListeningProblem.failed => 'That did not work. Nothing has changed.',
 };
