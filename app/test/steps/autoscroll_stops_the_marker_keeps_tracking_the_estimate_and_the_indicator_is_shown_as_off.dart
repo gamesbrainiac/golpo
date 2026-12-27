@@ -8,7 +8,7 @@ autoscrollStopsTheMarkerKeepsTrackingTheEstimateAndTheIndicatorIsShownAsOff(
   WidgetTester tester,
 ) async {
   final f = followScenario;
-  expect(f.indicatorText(tester), 'Estimated position  Off');
+  expect(f.indicatorText(tester), 'Estimated position, off');
   final before = f.markerFraction(tester);
   expect(before, isNotNull, reason: 'the marker is still in view');
   final offset = f.offset(tester);
@@ -20,5 +20,5 @@ autoscrollStopsTheMarkerKeepsTrackingTheEstimateAndTheIndicatorIsShownAsOff(
   // Even when the audio goes on for minutes, nothing scrolls.
   await f.advance(tester, const Duration(minutes: 3));
   expect(f.offset(tester), offset);
-  expect(f.indicatorText(tester), 'Estimated position  Off');
+  expect(f.indicatorText(tester), 'Estimated position, off');
 }

@@ -12,6 +12,7 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -49,7 +50,7 @@ void main() {
       await f.settle(tester);
       await _readChapter(tester, f, 5);
       expect(f.title(tester), 'Title 5');
-      expect(followIndicatorText(tester), 'Estimated position  Off');
+      expect(followIndicatorText(tester), 'Estimated position, off');
       final label = tester.getSemantics(find.byKey(listenFromChapterKey));
       expect(label.label, 'Listen from this chapter, Chapter 6, Title 5');
       expect(
@@ -68,7 +69,7 @@ void main() {
       expect(f.title(tester), 'Title 5');
       expect(f.controller.location, before, reason: 'no second jump');
       expect(f.source.loads, isEmpty);
-      expect(followIndicatorText(tester), 'Following the audio chapter');
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
       expect(
         find.byKey(listenFromChapterKey),
         findsNothing,
@@ -114,7 +115,7 @@ void main() {
       await tester.tap(find.byKey(listenFromChapterKey));
       await f.settle(tester);
       expect(f.engine.chapterSeeks, isEmpty);
-      expect(followIndicatorText(tester), 'Estimated position  Off');
+      expect(followIndicatorText(tester), 'Estimated position, off');
     });
 
     testWidgets('a text chapter with no audio shows the note and no action', (
@@ -143,14 +144,16 @@ void main() {
       final f = FollowRig(matches: [null, null, null], audio: 0);
       await f.pump(tester);
       await f.settle(tester);
-      // Neither the audio nor the text chapter has a match: the disabled
-      // indicator is the one notice, not three.
+      // Neither the audio nor the text chapter has a match: the red position
+      // button, explained once, is the one notice, not three.
       expect(
         followIndicatorText(tester),
         'No matching text for this audio chapter',
       );
       expect(f.noAudioNote(tester), isNull);
-      expect(find.byKey(followNoteKey), findsNothing);
+      expect(find.byKey(passingMessageKey), findsOneWidget);
+      await tester.pump(passingMessageTime);
+      expect(find.byKey(passingMessageKey), findsNothing);
       expect(find.byKey(listenFromChapterKey), findsNothing);
     });
 
@@ -181,7 +184,7 @@ void main() {
       await tester.tap(find.byKey(followIndicatorKey));
       await f.settle(tester);
       expect(f.title(tester), 'Title 1');
-      expect(followIndicatorText(tester), 'Following the audio chapter');
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
       f.audio(3);
       await f.settle(tester);
       node = tester.getSemantics(find.byKey(followIndicatorKey));
@@ -209,7 +212,6 @@ void main() {
       await f.settle(tester);
       expect(tester.takeException(), isNull);
       expect(find.byKey(listenFromChapterKey), findsOneWidget);
-      expect(find.byKey(followNoteKey), findsOneWidget);
       expect(
         tester.getSize(find.byKey(listenFromChapterKey)).width,
         lessThanOrEqualTo(320),

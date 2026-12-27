@@ -6,13 +6,16 @@ import 'package:golpo_core/golpo_core.dart';
 // and 6.3, spec "What the Text tab shows" and "Another chapter is only
 // suggested").
 
-/// The button.
+/// The name of the ear.
 const String findMyPlaceLabel = 'Find my place';
 
 /// While a recognition the listener asked for runs.
 const String listeningNowLabel = 'Listening...';
 
-/// The place was found; said and shown once.
+/// The ear before any place was found.
+const String placeNoneLabel = 'No place found yet';
+
+/// The place was found; said once.
 const String placeFoundLabel = 'Place found';
 
 /// Takes the found place back.
@@ -24,12 +27,24 @@ const String placeUndoSpoken = 'Undo, the place that was found';
 /// Said after [placeUndoLabel].
 const String placeUndone = 'The place is as it was before';
 
+/// The ear when "Find my place" did not find a place.
+const String placeNotFoundLabel = 'Place not found';
+
+/// The screen reader action that says again why there is no place.
+const String sayWhyLabel = 'Say why again';
+
+/// The text has no words that can be searched.
+const String textNotSearchable = 'This does not work with this text.';
+
 /// No sure place.
 const String placeNotSureLabel =
     'The place was not found. Trying again a little later can help.';
 
 /// Said after "Not now" to the language data.
 const String languageDataNotLoaded = 'No language data is loaded';
+
+/// Said after "Not now" to the permission.
+const String notAllowedNow = 'Speech recognition is not used';
 
 /// Accepts the suggested chapter.
 const String matchThisChapterLabel = 'Match this chapter';

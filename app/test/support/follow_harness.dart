@@ -2,7 +2,6 @@
 // the test drives (task 3.11), for the follow tests and their BDD steps.
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
@@ -10,10 +9,13 @@ import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/paragraph_actions_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
+import 'package:golpo/features/player/text/chrome/state_icon_button.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../features/player/text/reader_fixtures.dart';
 import 'chrome_harness.dart';
@@ -427,16 +429,27 @@ final class FollowRig {
   }
 }
 
-/// The visible text of the follow indicator.
-String followIndicatorText(WidgetTester tester) => tester
-    .widget<Text>(
-      find.descendant(
-        of: find.byKey(followIndicatorKey),
-        matching: find.byType(Text),
-      ),
-    )
-    .textSpan!
-    .toPlainText();
+/// What the position button says in its tooltip, "Estimated position, on",
+/// after checking that its icon and colour say the same.
+String followIndicatorText(WidgetTester tester) {
+  final button = find.byKey(followIndicatorKey);
+  Finder inside(Type type) =>
+      find.descendant(of: button, matching: find.byType(type));
+  final text = tester.widget<Tooltip>(inside(Tooltip)).message!;
+  final scheme = Theme.of(tester.element(button)).colorScheme;
+  expect(
+    (
+      tester.widget<Icon>(inside(Icon)).icon,
+      tester.widget<IconButton>(inside(IconButton)).color,
+    ),
+    text.endsWith(', on')
+        ? (Icons.my_location, scheme.primary)
+        : text.endsWith(', off')
+        ? (Icons.location_disabled, scheme.onSurfaceVariant)
+        : (Icons.wrong_location, topRowRed(scheme)),
+  );
+  return text;
+}
 
 /// The follow rig of the running BDD scenario.
 FollowRig? _scenario;

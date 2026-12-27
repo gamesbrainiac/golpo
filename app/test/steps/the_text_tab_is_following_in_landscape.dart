@@ -10,6 +10,6 @@ import '../support/auto_scroll_harness.dart';
 Future<void> theTextTabIsFollowingInLandscape(WidgetTester tester) async {
   final f = await openAutoScroll(tester, size: const Size(640, 360));
   await f.tick(tester, 3);
-  expect(f.indicatorText(tester), 'Estimated position  On');
+  expect(f.indicatorText(tester), 'Estimated position, on');
   f.marked = f.controller.location;
 }

@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
@@ -25,14 +26,13 @@ import '../../../support/follow_harness.dart';
 
 void main() {
   group('the indicator', () {
-    testWidgets('says "Following the audio chapter" in words, on', (
-      tester,
-    ) async {
+    testWidgets('says "Following the audio chapter, on" by icon, colour and '
+        'tooltip', (tester) async {
       final handle = tester.ensureSemantics();
       final f = FollowRig();
       await f.pump(tester);
       await f.settle(tester);
-      expect(followIndicatorText(tester), 'Following the audio chapter');
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
       expect(
         tester.getSize(find.byKey(followIndicatorKey)).height,
         greaterThanOrEqualTo(44),
@@ -61,7 +61,7 @@ void main() {
       expect(f.rig.said, ['Chapter 4, Title 3']);
       await tester.pump(const Duration(seconds: 3));
       expect(f.rig.said, hasLength(1));
-      expect(followIndicatorText(tester), 'Following the audio chapter');
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
       handle.dispose();
     });
 
@@ -92,7 +92,7 @@ void main() {
       f.matches([4, 1, 2, 3, 4, 5]);
       await f.settle(tester);
       expect(f.title(tester), 'Title 4');
-      expect(followIndicatorText(tester), 'Following the audio chapter');
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
     });
   });
 
@@ -104,7 +104,7 @@ void main() {
       await f.settle(tester);
       await f.userDrag(tester);
       await tester.pump(const Duration(seconds: 1));
-      expect(followIndicatorText(tester), 'Estimated position  Off');
+      expect(followIndicatorText(tester), 'Estimated position, off');
       final before = f.controller.location;
       f.audio(4);
       await f.settle(tester);
@@ -125,7 +125,7 @@ void main() {
       );
       await tester.sendEventToBinding(pointer.scroll(const Offset(0, 300)));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(followIndicatorText(tester), 'Estimated position  Off');
+      expect(followIndicatorText(tester), 'Estimated position, off');
       await tester.pump(const Duration(seconds: 1));
     });
 
@@ -139,7 +139,7 @@ void main() {
       await tester.tap(find.byKey(readerContentsRowKey(4)));
       await f.settle(tester);
       expect(f.title(tester), 'Title 4');
-      expect(followIndicatorText(tester), 'Estimated position  Off');
+      expect(followIndicatorText(tester), 'Estimated position, off');
       f.audio(1);
       await f.settle(tester);
       expect(f.title(tester), 'Title 4');
@@ -154,18 +154,18 @@ void main() {
       await f.settle(tester);
       await tester.tap(find.byKey(followIndicatorKey));
       await f.settle(tester);
-      expect(followIndicatorText(tester), 'Estimated position  Off');
+      expect(followIndicatorText(tester), 'Estimated position, off');
       await f.controller.jumpTo(const TextLocation(chapterIndex: 5));
       await f.settle(tester);
       expect(f.title(tester), 'Title 5');
       await tester.tap(find.byKey(followIndicatorKey));
       await f.settle(tester);
       expect(f.title(tester), 'Title 2');
-      expect(followIndicatorText(tester), 'Following the audio chapter');
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
       await tester.tap(find.byKey(followIndicatorKey));
       await f.settle(tester);
       expect(f.title(tester), 'Title 2');
-      expect(followIndicatorText(tester), 'Estimated position  Off');
+      expect(followIndicatorText(tester), 'Estimated position, off');
     });
 
     testWidgets('switching to Cover and back follows again', (tester) async {
@@ -183,7 +183,7 @@ void main() {
       f.shownNotifier.value = true;
       await f.settle(tester);
       expect(f.title(tester), 'Title 2');
-      expect(followIndicatorText(tester), 'Following the audio chapter');
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
     });
   });
 
@@ -249,6 +249,23 @@ void main() {
       await tester.tap(find.byKey(followIndicatorKey));
       await f.settle(tester);
       expect(f.title(tester), 'Title 2');
+      // The note goes by itself; the red button keeps saying it, and shows
+      // the note again on a tap and on a long press.
+      final note = find.text('No matching text for this chapter');
+      Future<void> gone() async {
+        await tester.pump(passingMessageTime);
+        expect(note, findsNothing);
+      }
+
+      await gone();
+      expect(
+        f.rig.said.where((s) => s == 'No matching text for this chapter'),
+        hasLength(2),
+        reason: 'when the chapter began and on the tap',
+      );
+      await tester.longPress(find.byKey(followIndicatorKey));
+      await tester.pump();
+      expect(note, findsOneWidget);
       f.audio(4);
       await f.settle(tester);
       expect(find.text('No matching text for this chapter'), findsNothing);
@@ -265,6 +282,7 @@ void main() {
       f.audio(3);
       await f.settle(tester);
       await f.readChapter(tester, 3);
+      await tester.pump(passingMessageTime);
       expect(f.title(tester), 'Title 3');
       expect(
         followIndicatorText(tester),
@@ -272,13 +290,13 @@ void main() {
       );
       final node = tester.getSemantics(find.byKey(followIndicatorKey));
       expect(node.flagsCollection.isEnabled.name, 'isFalse');
-      expect(find.byKey(followNoteKey), findsNothing);
+      expect(find.byKey(passingMessageKey), findsNothing);
       expect(find.byKey(noAudioNoteKey), findsNothing);
-      expect(find.text('No matching text for this chapter'), findsNothing);
-      expect(find.text('No matching audio chapter'), findsNothing);
-      // A matched text chapter in view brings the note back.
-      await f.readChapter(tester, 2);
-      expect(find.text('No matching text for this chapter'), findsOneWidget);
+      // The way out of it stays in reach.
+      await f.rig.openContents(tester);
+      await tester.tap(find.byKey(readerContentsRowKey(4)));
+      await f.settle(tester);
+      expect(f.title(tester), 'Title 4');
       handle.dispose();
     });
   });
@@ -396,7 +414,7 @@ void main() {
       );
       await until(() => find.text('Chapter One').evaluate().isNotEmpty);
       await until(() => find.byKey(followIndicatorKey).evaluate().isNotEmpty);
-      expect(find.text('Following the audio chapter'), findsOneWidget);
+      expect(followIndicatorText(tester), 'Following the audio chapter, on');
       // The audio enters its second file: the reader moves to chapter two.
       audio.value = 1;
       rig.container.invalidate(followAudioChapterProvider(bookId));

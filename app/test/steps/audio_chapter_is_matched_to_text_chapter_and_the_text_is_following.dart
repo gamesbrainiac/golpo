@@ -22,7 +22,7 @@ Future<void> audioChapterIsMatchedToTextChapterAndTheTextIsFollowing(
   );
   await f.tick(tester, 3);
   expect(f.title(tester), 'Title $text');
-  expect(f.indicatorText(tester), 'Estimated position  On');
+  expect(f.indicatorText(tester), 'Estimated position, on');
   f.marked = f.controller.location;
   f.markedBlock = f.markerBlock(tester);
 }

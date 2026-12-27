@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/auto_scroll_harness.dart';
@@ -12,7 +14,11 @@ Future<void> thereIsNoMarkerNoAutoscrollAndTheExistingNoteIsShown(
   expect(f.markerRect(tester), isNull);
   expect(f.scrollsSoFar, 0);
   expect(f.controller.location, f.marked);
-  final note = find.byKey(followNoteKey);
+  // Said and shown when the chapter began, and again on a long press.
+  expect(f.rig.said, contains(kFollowNoMatchNote));
+  await tester.longPress(find.byKey(followIndicatorKey));
+  await tester.pump();
+  final note = find.byKey(passingMessageKey);
   expect(note, findsOneWidget);
   expect(
     tester

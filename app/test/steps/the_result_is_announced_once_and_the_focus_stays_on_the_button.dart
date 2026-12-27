@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/listening/listening_bar.dart';
+import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
 
 import '../support/listening_tab_harness.dart';
