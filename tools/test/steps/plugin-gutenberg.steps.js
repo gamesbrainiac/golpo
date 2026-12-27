@@ -9,7 +9,6 @@ import {
   ALLOWED_HOSTS,
   BUNDLED_PACKAGE,
   CASES,
-  BUNDLED_INDEX,
   CONTACT_FILE,
   CONTACT_GUARD,
   DAY_MS,
@@ -171,23 +170,52 @@ const BUNDLER = join(PLUGIN_DIR, '../..', 'tools/bundle-plugins.sh');
 const POLICY_FILE = join(PLUGIN_DIR, 'POLICY.md');
 const sh = (file, args, env = {}) => spawnSync('sh', [file, ...args], { encoding: 'utf8', env: { ...process.env, ...env } });
 
-Given(/^the Gutenberg contact is the placeholder$/, function () {
-  const s = gb(this);
-  const r = sh(CONTACT_GUARD, [CONTACT_FILE, POLICY_FILE]);
-  assert.equal(r.status, 0, `the contact guard:\n${text(r)}`);
-  assert.equal(r.stdout.trim(), 'placeholder', 'the committed contact is the placeholder');
-  s.scratch = mkdtempSync(join(tmpdir(), 'golpo-contact-'));
-});
+// The day on which the fixture sign-off below was "signed" and on which the guards run.
+const FIXTURE_DAY = '2026-12-17';
 
-When(/^the bundling step packs the first-party plugins$/, function () {
-  const s = gb(this);
-  // Into a scratch folder, with the signing key treated as a production key so that only the
-  // contact rule can mark the Gutenberg entry (nothing under app/assets/plugins is written).
+/**
+ * Fixture copies of contact.ts and POLICY.md in a scratch folder, so that no contact scenario
+ * depends on the committed contact, or on whether and when the owner signed. The real files are
+ * only read. `contactLine` is the contact that the fixture sign-off names, if any.
+ */
+function contactFixture(s, contact, contactLine) {
+  s.scratch = mkdtempSync(join(tmpdir(), 'golpo-contact-'));
+  s.contactFile = join(s.scratch, 'contact.ts');
+  s.policyFile = join(s.scratch, 'POLICY.md');
+  writeFileSync(s.contactFile, `export const CONTACT = '${contact}';\n`);
+  const signed = readFileSync(POLICY_FILE, 'utf8')
+    .replace(/^Contact:.*\n?/gm, '')
+    .replace(/^Date:.*$/m, `Date: ${FIXTURE_DAY}${contactLine === undefined ? '' : `\nContact: ${contactLine}`}`);
+  writeFileSync(s.policyFile, signed);
+}
+
+/** Runs the bundler for Gutenberg on the fixture copies, into a scratch folder (nothing under app/assets/plugins is written). */
+function bundleFixture(s, env = {}) {
   s.out = join(s.scratch, 'out');
   s.bundled = spawnSync(BUNDLER, [PLUGIN_ID], {
     encoding: 'utf8',
-    env: { ...process.env, GOLPO_BUNDLE_OUT_DIR: s.out, GOLPO_BUNDLE_KEY_IS_PRODUCTION: '1' },
+    env: {
+      ...process.env,
+      GOLPO_TODAY: FIXTURE_DAY,
+      GOLPO_BUNDLE_OUT_DIR: s.out,
+      GOLPO_GUTENBERG_CONTACT_FILE: s.contactFile,
+      GOLPO_GUTENBERG_POLICY_FILE: s.policyFile,
+      ...env,
+    },
   });
+}
+
+Given(/^the Gutenberg contact is the placeholder$/, function () {
+  const s = gb(this);
+  contactFixture(s, 'https://contact.invalid/golpo-gutenberg-demo');
+  const r = sh(CONTACT_GUARD, [s.contactFile, s.policyFile]);
+  assert.equal(r.status, 0, `the contact guard:\n${text(r)}`);
+  assert.equal(r.stdout.trim(), 'placeholder', 'the fixture contact is the placeholder');
+});
+
+When(/^the bundling step packs the first-party plugins$/, function () {
+  // The signing key counts as a production key, so that only the contact rule can mark the entry.
+  bundleFixture(gb(this), { GOLPO_BUNDLE_KEY_IS_PRODUCTION: '1' });
 });
 
 Then(/^the bundled index marks Project Gutenberg as a placeholder entry, a release build does not list it and a development build still seeds it$/, function () {
@@ -195,42 +223,48 @@ Then(/^the bundled index marks Project Gutenberg as a placeholder entry, a relea
   assert.equal(s.bundled.status, 0, `the bundling step:\n${text(s.bundled)}`);
   const entry = JSON.parse(readFileSync(join(s.out, 'index.json'), 'utf8')).plugins.find((p) => p.id === PLUGIN_ID);
   assert.equal(entry?.placeholder, true, 'a placeholder contact marks the entry whatever key signed it');
-  // The committed index, which the app bundles, says the same; AssetBundledPluginCatalog drops
-  // placeholder entries in a product build and keeps them in a debug build (its own Dart tests).
-  const committed = JSON.parse(readFileSync(BUNDLED_INDEX, 'utf8')).plugins.find((p) => p.id === PLUGIN_ID);
-  assert.equal(committed?.placeholder, true);
+  // AssetBundledPluginCatalog drops placeholder entries in a product build and keeps them in a
+  // debug build (its own Dart tests); the package a debug build seeds is there. What the committed
+  // index says is checked by tools/guardrails/test/gutenberg-contact_test.sh.
+  assert.ok(existsSync(join(s.out, entry.file)), 'the package is bundled for development builds');
 });
 
 Given(/^the Gutenberg contact is changed to a real address$/, function () {
-  const s = gb(this);
-  s.scratch = mkdtempSync(join(tmpdir(), 'golpo-contact-'));
-  s.contactFile = join(s.scratch, 'contact.ts');
-  s.policyFile = join(s.scratch, 'POLICY.md');
-  writeFileSync(s.contactFile, "export const CONTACT = 'https://golpo.dev/contact';\n");
-  // A fixture copy of the signed policy without any Contact: line (the real file is never written).
-  writeFileSync(s.policyFile, readFileSync(POLICY_FILE, 'utf8').replace(/^Contact:.*\n/gm, ''));
+  contactFixture(gb(this), 'https://golpo.dev/contact');
 });
 
 When(/^the Gutenberg policy sign-off does not name that same contact$/, function () {
   const s = gb(this);
-  s.out = join(s.scratch, 'out');
-  s.bundled = spawnSync(BUNDLER, [PLUGIN_ID], {
-    encoding: 'utf8',
-    env: {
-      ...process.env,
-      GOLPO_TODAY: '2026-12-17',
-      GOLPO_BUNDLE_OUT_DIR: s.out,
-      GOLPO_GUTENBERG_CONTACT_FILE: s.contactFile,
-      GOLPO_GUTENBERG_POLICY_FILE: s.policyFile,
-    },
-  });
+  s.refusal = /gutenberg contact gate: REFUSED.*fresh owner review/s;
+  bundleFixture(s);
 });
 
 Then(/^the bundling step refuses the Gutenberg plugin and bundles nothing$/, function () {
   const s = gb(this);
   assert.notEqual(s.bundled.status, 0, 'the bundling step must fail');
-  assert.match(text(s.bundled), /gutenberg contact gate: REFUSED.*fresh owner review/s);
+  assert.ok(s.refusal, 'the scenario says which refusal it expects');
+  assert.match(text(s.bundled), s.refusal);
   assert.equal(existsSync(s.out), false, 'nothing is written');
+});
+
+const notImplemented = (task, what) => {
+  throw new Error(`Step not implemented (${task}): ${what}`);
+};
+
+Given(/^the Gutenberg contact is an email address that the sign-off names$/, function () {
+  notImplemented('OSP-602', 'the guard refuses an email address');
+});
+
+Given(/^the Gutenberg contact is Golpo's public GitHub page and the owner's sign-off names it$/, function () {
+  notImplemented('OSP-604', 'the committed contact is the signed address');
+});
+
+When(/^the bundling step packs the first-party plugins with a production key$/, function () {
+  notImplemented('OSP-604', 'pack with the committed contact and the owner\'s sign-off');
+});
+
+Then(/^the bundled index does not mark Project Gutenberg as a placeholder and a release build lists it$/, function () {
+  notImplemented('OSP-604', 'the entry is not a placeholder');
 });
 
 // ---------------------------------------------------------------- frozen catalogue

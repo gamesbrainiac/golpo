@@ -25,3 +25,17 @@ Feature: Gutenberg is bundled in development builds and enabled by default
     And the Gutenberg contact is changed to a real address
     When the Gutenberg policy sign-off does not name that same contact
     Then the bundling step refuses the Gutenberg plugin and bundles nothing
+
+  @wip @OSP-604
+  Scenario: Signed contact lets release builds carry Gutenberg
+    Given the Gutenberg plugin is loaded on the harness
+    And the Gutenberg contact is Golpo's public GitHub page and the owner's sign-off names it
+    When the bundling step packs the first-party plugins with a production key
+    Then the bundled index does not mark Project Gutenberg as a placeholder and a release build lists it
+
+  @wip @OSP-602
+  Scenario: Email address as contact is refused
+    Given the Gutenberg plugin is loaded on the harness
+    And the Gutenberg contact is an email address that the sign-off names
+    When the bundling step packs the first-party plugins
+    Then the bundling step refuses the Gutenberg plugin and bundles nothing
