@@ -13,7 +13,6 @@ Feature: Automatic route changes
     When they disconnect
     Then playback pauses and nothing plays on the speaker
 
-  @wip @PLY-709
   Scenario: Cast speaker lost
     Given a book plays on a Cast speaker
     When the speaker is unplugged

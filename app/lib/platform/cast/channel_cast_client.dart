@@ -12,9 +12,10 @@ import 'package:golpo_core/golpo_core.dart';
 /// `{id, name}` maps, the receivers found now, sent on every change while
 /// discovery runs). A platform without the channel (iOS, which has no Cast, and the
 /// host) or a failure answers `unavailable`, never an error. The session calls
-/// ([connect] and the rest) are sent as channel calls too and answered by the
-/// Cast session task (7.9); until then the platform replies "not implemented"
-/// and they throw [UnsupportedError].
+/// ([connect] and the rest) are sent as channel calls too, but the platform
+/// does not implement them yet: it replies "not implemented" and they throw
+/// [UnsupportedError], [connection] stays disconnected and [status] is silent.
+/// The rules for that side are the contract of [RemoteTransport].
 final class ChannelCastClient implements CastClient {
   /// Creates the client; [channel] is the test seam.
   ChannelCastClient([MethodChannel? channel])
@@ -50,7 +51,19 @@ final class ChannelCastClient implements CastClient {
   RemoteDevice? get connected => _connected;
 
   @override
+  RemoteConnection get connection => RemoteConnection.disconnected;
+
+  @override
+  Stream<RemoteConnection> get connectionChanges => const Stream.empty();
+
+  @override
   Stream<RemoteStatus> get status => _statuses.stream;
+
+  @override
+  Future<RemoteStatus?> requestStatus() async {
+    await _session('requestStatus');
+    return null;
+  }
 
   @override
   Future<void> startDiscovery() async {
@@ -161,8 +174,8 @@ final class ChannelCastClient implements CastClient {
       _session('setVolume', {'volume': volume});
 
   @override
-  Future<void> disconnect() async {
+  Future<void> disconnect({bool stopReceiver = true}) async {
     _connected = null;
-    await _session('disconnect');
+    await _session('disconnect', {'stopReceiver': stopReceiver});
   }
 }

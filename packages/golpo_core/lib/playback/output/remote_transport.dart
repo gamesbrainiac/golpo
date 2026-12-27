@@ -26,6 +26,37 @@ final class RemoteDevice {
   String toString() => 'RemoteDevice($id, $name)';
 }
 
+/// Whether a session with a receiver exists and can be used.
+enum RemoteConnection {
+  /// No session: never started, ended by Golpo, or ended by the receiver
+  /// (stopped, unplugged, taken over by another app).
+  disconnected,
+
+  /// A session runs and commands reach the receiver.
+  connected,
+
+  /// The session still exists but the receiver cannot be reached (the network
+  /// dropped). The transport keeps trying by itself and goes back to
+  /// [connected] for the same session, or to [disconnected].
+  reconnecting,
+}
+
+/// What the receiver does with the loaded item.
+enum RemoteItemState {
+  /// The item is loaded and plays or is paused.
+  loaded,
+
+  /// The item waits for data.
+  buffering,
+
+  /// The item played to its end. The reported position means nothing.
+  finished,
+
+  /// The receiver gave the item up (it cannot fetch or decode it). The
+  /// reported position means nothing.
+  failed,
+}
+
 /// What a receiver reports back while a session runs.
 final class RemoteStatus {
   /// Creates a status.
@@ -34,12 +65,15 @@ final class RemoteStatus {
     required this.playing,
     this.rate = 1,
     this.volume = 1,
+    this.item = RemoteItemState.loaded,
+    this.url,
+    this.duration,
   });
 
   /// The receiver's playback position in the loaded item.
   final Duration position;
 
-  /// Whether the receiver is playing.
+  /// Whether the receiver is playing, also while it buffers in order to play.
   final bool playing;
 
   /// The playback rate the receiver reports (it may differ from the one asked
@@ -48,28 +82,63 @@ final class RemoteStatus {
 
   /// The receiver volume from 0 to 1.
   final double volume;
+
+  /// What the receiver does with the item.
+  final RemoteItemState item;
+
+  /// The address of the item this is about, or null when the receiver does
+  /// not say. It tells a late report about the previous file from one about
+  /// the current file.
+  final Uri? url;
+
+  /// The length of the item, or null while the receiver does not know it.
+  final Duration? duration;
+
+  @override
+  String toString() =>
+      'RemoteStatus($position, playing: $playing, rate: $rate, '
+      'volume: $volume, ${item.name})';
 }
 
 /// The calls the remote backend makes on a receiver. Task 7.8's `CastClient`
 /// implements it (the Android local-output picker needs none: the coordinator
 /// takes a null transport there).
+///
+/// Every command completes when the receiver has accepted it and throws when
+/// it did not. A transport never starts or resumes a session by itself at
+/// launch (spec "No automatic cast").
 abstract interface class RemoteTransport {
   /// The receivers found now.
   List<RemoteDevice> get devices;
 
-  /// The receivers found, after each change. A broadcast stream.
+  /// The receivers found, after each change, and once when a session ends. A
+  /// broadcast stream.
   Stream<List<RemoteDevice>> get devicesChanges;
 
-  /// The receiver a session is connected to, or null.
+  /// The receiver a session is connected to (also while it reconnects), or
+  /// null.
   RemoteDevice? get connected;
 
-  /// The status the receiver reports during a session. A broadcast stream.
+  /// Whether the session can be used now.
+  RemoteConnection get connection;
+
+  /// [connection] after each change. A broadcast stream.
+  Stream<RemoteConnection> get connectionChanges;
+
+  /// The status the receiver reports during a session: on every change and
+  /// about once a second while it plays. A broadcast stream. Reports may be
+  /// late: the listener must not trust one that contradicts what it asked for
+  /// (see [requestStatus]).
   Stream<RemoteStatus> get status;
+
+  /// Asks the receiver for its status now. The answer reflects every command
+  /// that completed before the call. Null when nothing is loaded.
+  Future<RemoteStatus?> requestStatus();
 
   /// Starts a session on the receiver [id].
   Future<void> connect(String id);
 
-  /// Loads [url] at [position].
+  /// Loads [url] at [position], paused. The rate goes back to 1.
   Future<void> load(Uri url, Duration position);
 
   /// Plays.
@@ -81,12 +150,15 @@ abstract interface class RemoteTransport {
   /// Seeks to [position].
   Future<void> seek(Duration position);
 
-  /// Sets the playback [rate].
+  /// Sets the playback [rate]. A receiver may clamp or ignore it; the next
+  /// status says which rate it uses.
   Future<void> setRate(double rate);
 
   /// Sets the receiver [volume] from 0 to 1.
   Future<void> setVolume(double volume);
 
-  /// Ends the session.
-  Future<void> disconnect();
+  /// Ends the session, or a [connect] still under way. With [stopReceiver]
+  /// what the receiver plays stops too; without it Golpo only leaves (another
+  /// app took the receiver over).
+  Future<void> disconnect({bool stopReceiver = true});
 }

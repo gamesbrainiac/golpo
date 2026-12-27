@@ -6,6 +6,7 @@ import 'dart:async';
 
 import '../output/cast_client.dart';
 import '../output/remote_transport.dart';
+import 'simulated_cast_receiver.dart';
 
 /// One Cast speaker the fake finds (a [RemoteDevice]).
 typedef FakeCastDevice = RemoteDevice;
@@ -51,16 +52,36 @@ final class SimulatedCastNetwork {
 /// are the network's speakers while discovery scans and empty otherwise, as
 /// on a phone. [simulateUnavailable] makes discovery report "unavailable"
 /// like a phone without Google Play services.
+///
+/// Without a [receiver] the session calls are only recorded. With one they
+/// act on it and its reports arrive on [status] (synchronously). [gate],
+/// [refuse], [dropConnection], [restoreConnection] and [endSession] script
+/// what goes wrong.
 final class FakeCastClient implements CastClient {
   /// Creates a client, optionally looking at [network].
-  FakeCastClient({SimulatedCastNetwork? network}) : _network = network {
+  FakeCastClient({SimulatedCastNetwork? network, this.receiver})
+    : _network = network {
     network?._listeners.add(_networkChanged);
+    receiver?.onStatus = (s) {
+      if (connection == RemoteConnection.connected) report(s);
+    };
   }
+
+  /// The receiver behind every session, or null to only record the calls.
+  final SimulatedCastReceiver? receiver;
+
+  /// The calls that throw, by name (`load`).
+  final Set<String> refuse = {};
+
+  /// When set, every session call waits for it before it takes effect.
+  Future<void> Function(String call)? gate;
 
   final SimulatedCastNetwork? _network;
   final _devices = <FakeCastDevice>[];
   final _deviceChanges = StreamController<List<FakeCastDevice>>.broadcast();
-  final _statuses = StreamController<FakeCastStatus>.broadcast();
+  final _statuses = StreamController<FakeCastStatus>.broadcast(sync: true);
+  final _connections = StreamController<RemoteConnection>.broadcast(sync: true);
+  var _connection = RemoteConnection.disconnected;
   final _discoveryChanges = StreamController<CastDiscoveryState>.broadcast();
   var _discovery = CastDiscoveryState.idle;
   var _unavailable = false;
@@ -117,14 +138,19 @@ final class FakeCastClient implements CastClient {
   void _syncFromNetwork() {
     final network = _network;
     if (network == null) return;
+    final session = connected;
     final next = _discovery == CastDiscoveryState.scanning
         ? network.receivers
-        : const <RemoteDevice>[];
+        // The receiver of a running session stays listed.
+        : [?session];
     if (_sameList(next, _devices)) return;
     _devices
       ..clear()
       ..addAll(next);
-    if (connected != null && !_devices.contains(connected)) connected = null;
+    if (connected != null && !_devices.contains(connected)) {
+      connected = null;
+      _setConnection(RemoteConnection.disconnected);
+    }
     if (!_deviceChanges.isClosed) _deviceChanges.add(devices);
   }
 
@@ -167,8 +193,66 @@ final class FakeCastClient implements CastClient {
     final before = _devices.length;
     _devices.removeWhere((d) => d.id == id);
     if (_devices.length == before) return;
-    if (connected?.id == id) connected = null;
+    final lost = connected?.id == id;
+    if (lost) connected = null;
     _deviceChanges.add(devices);
+    if (lost) _setConnection(RemoteConnection.disconnected);
+  }
+
+  /// The list becomes empty although a session runs, as when a client drops
+  /// every speaker at the end of discovery.
+  void emptyList() {
+    _devices.clear();
+    _deviceChanges.add(devices);
+  }
+
+  @override
+  RemoteConnection get connection => _connection;
+
+  @override
+  Stream<RemoteConnection> get connectionChanges => _connections.stream;
+
+  void _setConnection(RemoteConnection next) {
+    if (_connection == next || _connections.isClosed) return;
+    _connection = next;
+    _connections.add(next);
+  }
+
+  /// The network drops: the receiver plays on, its reports are lost and
+  /// calls fail.
+  void dropConnection() => _setConnection(RemoteConnection.reconnecting);
+
+  /// The network is back and so is the session.
+  void restoreConnection() => _setConnection(RemoteConnection.connected);
+
+  /// The session ends on the receiver's side; the speaker stays listed.
+  void endSession() {
+    connected = null;
+    _setConnection(RemoteConnection.disconnected);
+    if (!_deviceChanges.isClosed) _deviceChanges.add(devices);
+  }
+
+  Future<void> _call(
+    String name,
+    String record,
+    void Function(SimulatedCastReceiver receiver) effect,
+  ) async {
+    calls.add(record);
+    await gate?.call(name);
+    if (refuse.contains(name)) throw StateError('$name refused');
+    final receiver = this.receiver;
+    if (receiver == null) return;
+    if (_connection != RemoteConnection.connected) {
+      throw StateError('$name: not connected');
+    }
+    effect(receiver);
+  }
+
+  @override
+  Future<FakeCastStatus?> requestStatus() async {
+    FakeCastStatus? answer;
+    await _call('requestStatus', 'requestStatus', (r) => answer = r.status);
+    return answer;
   }
 
   /// Scripts a status report from the receiver.
@@ -178,40 +262,55 @@ final class FakeCastClient implements CastClient {
   @override
   Future<void> connect(String id) async {
     calls.add('connect:$id');
+    await gate?.call('connect');
+    if (refuse.contains('connect')) throw StateError('connect refused');
     connected = _devices.firstWhere((d) => d.id == id);
+    _setConnection(RemoteConnection.connected);
   }
 
   /// Loads [url] at [position].
   @override
-  Future<void> load(Uri url, Duration position) async =>
-      calls.add('load:$url@${position.inMilliseconds}');
+  Future<void> load(Uri url, Duration position) => _call(
+    'load',
+    'load:$url@${position.inMilliseconds}',
+    (r) => r.load(url, position),
+  );
 
   /// Plays.
   @override
-  Future<void> play() async => calls.add('play');
+  Future<void> play() => _call('play', 'play', (r) => r.play());
 
   /// Pauses.
   @override
-  Future<void> pause() async => calls.add('pause');
+  Future<void> pause() => _call('pause', 'pause', (r) => r.pause());
 
   /// Seeks to [position].
   @override
-  Future<void> seek(Duration position) async =>
-      calls.add('seek:${position.inMilliseconds}');
+  Future<void> seek(Duration position) =>
+      _call('seek', 'seek:${position.inMilliseconds}', (r) => r.seek(position));
 
   /// Sets the playback [rate].
   @override
-  Future<void> setRate(double rate) async => calls.add('rate:$rate');
+  Future<void> setRate(double rate) =>
+      _call('setRate', 'rate:$rate', (r) => r.setRate(rate));
 
   /// Sets the receiver [volume] from 0 to 1.
   @override
-  Future<void> setVolume(double volume) async => calls.add('volume:$volume');
+  Future<void> setVolume(double volume) =>
+      _call('setVolume', 'volume:$volume', (r) => r.setVolume(volume));
 
   /// Ends the session.
   @override
-  Future<void> disconnect() async {
-    calls.add('disconnect');
+  Future<void> disconnect({bool stopReceiver = true}) async {
+    calls.add(stopReceiver ? 'disconnect' : 'leave');
+    await gate?.call('disconnect');
+    if (refuse.contains('disconnect')) throw StateError('disconnect refused');
+    // A receiver that cannot be reached plays on.
+    if (stopReceiver && _connection == RemoteConnection.connected) {
+      receiver?.stop();
+    }
     connected = null;
+    _setConnection(RemoteConnection.disconnected);
   }
 
   /// Closes the streams.
@@ -219,5 +318,6 @@ final class FakeCastClient implements CastClient {
     await _discoveryChanges.close();
     await _deviceChanges.close();
     await _statuses.close();
+    await _connections.close();
   }
 }
