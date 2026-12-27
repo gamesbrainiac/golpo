@@ -26,12 +26,21 @@ final class AssetBundledPluginCatalog implements BundledPluginCatalog {
   final AssetBundle _bundle;
   final bool _productBuild;
 
-  @override
-  Future<List<BundledPluginPackage>> packages() async {
+  Future<BundledPluginIndex> _index() async {
     final data = await _bundle.load(bundledIndexAssetKey);
-    final index = BundledPluginIndex.parse(
+    return BundledPluginIndex.parse(
       data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
     );
+  }
+
+  /// Every id of the index: a product build that leaves a placeholder out of
+  /// [packages] still reserves its id.
+  @override
+  Future<Set<String>> reservedIds() async => (await _index()).ids;
+
+  @override
+  Future<List<BundledPluginPackage>> packages() async {
+    final index = await _index();
     final base = bundledIndexAssetKey.substring(
       0,
       bundledIndexAssetKey.lastIndexOf('/') + 1,

@@ -132,6 +132,12 @@ abstract interface class BundledPluginCatalog {
   /// Every bundled package. May throw when the catalog cannot be read; the
   /// seeder reports that instead of failing.
   Future<List<BundledPluginPackage>> packages();
+
+  /// The id of every plugin in the index, including entries [packages] leaves
+  /// out (a placeholder in a product build): only the first-party key may
+  /// publish under them (open-store-plugins design D6). May throw; the
+  /// installer then refuses packages that are not first-party.
+  Future<Set<String>> reservedIds();
 }
 
 /// One entry of the index file.
@@ -237,6 +243,9 @@ final class BundledPluginIndex {
   }
 
   final List<BundledIndexEntry> entries;
+
+  /// The id of every entry, placeholders included.
+  Set<String> get ids => {for (final e in entries) e.id};
 
   /// Not blank and at most [max] characters, counted as the manifest rules
   /// count them.
@@ -620,7 +629,7 @@ final class BundledPluginSeeder {
         // Another install of the id won the race.
         await store.markSeeded(package.id);
         return result(BundledSeedStatus.current, outcome);
-      case TrustNotAllowed():
+      case TrustNotAllowed() || ReservedPluginId():
         return result(BundledSeedStatus.notFirstParty, outcome);
       case InstallCancelled() when declined != null:
         return result(declined!, outcome);

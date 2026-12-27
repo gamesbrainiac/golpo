@@ -44,6 +44,11 @@ final class _Build implements BundledPluginCatalog {
       ...changed,
     ];
   }
+
+  @override
+  Future<Set<String>> reservedIds() async => {
+    for (final p in await packages()) p.id,
+  };
 }
 
 Future<BundledPluginPackage> _entry(

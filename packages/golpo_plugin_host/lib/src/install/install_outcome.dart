@@ -45,6 +45,12 @@ const String fileInstallUnavailableMessage =
 const String linkInstallUnavailableMessage =
     "Installing plugins from links isn't available in this version";
 
+/// Spec text for a package that uses the id of a bundled plugin and is not
+/// signed by the first-party key (plugin-management spec, "Stranger's package
+/// with a Golpo plugin id").
+const String reservedPluginIdMessage =
+    'This plugin uses the id of a Golpo plugin, but it was not made by Golpo';
+
 /// The stages of an install, in order. `onStage` observers see each one
 /// before it runs.
 enum InstallStage {
@@ -243,6 +249,21 @@ final class PublisherRefused extends InstallRefused {
   String toString() => 'PublisherRefused(${decision.runtimeType})';
 }
 
+/// The package's id belongs to a plugin of the app's bundled index and the
+/// first-party key did not sign the package. Refused from every source,
+/// before consent; nothing was changed.
+final class ReservedPluginId extends InstallRefused {
+  const ReservedPluginId(this.pluginId);
+
+  final String pluginId;
+
+  @override
+  String get userMessage => reservedPluginIdMessage;
+
+  @override
+  String toString() => 'ReservedPluginId($pluginId)';
+}
+
 /// The manifest's id or version cannot be used as a directory name.
 final class UnsafeInstallPath extends InstallRefused {
   const UnsafeInstallPath(this.field, this.problem);
@@ -378,6 +399,10 @@ enum InstallFailure {
 
   /// A stored pin or install record is invalid (fail closed).
   corruptRecord,
+
+  /// The ids reserved for first-party plugins could not be read, so a package
+  /// that is not first-party cannot be checked against them (fail closed).
+  reservedIdsUnreadable,
 }
 
 /// The install failed; nothing was kept.

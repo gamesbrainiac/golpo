@@ -65,6 +65,9 @@ final class _Catalog implements BundledPluginCatalog {
     if (failure != null) throw failure!;
     return List.of(entries);
   }
+
+  @override
+  Future<Set<String>> reservedIds() async => {for (final e in entries) e.id};
 }
 
 const _firstId = 'org.librivox.catalog';

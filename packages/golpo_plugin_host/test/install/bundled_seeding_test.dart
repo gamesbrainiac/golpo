@@ -34,6 +34,9 @@ final class _FolderCatalog implements BundledPluginCatalog {
   final BundledPluginIndex index;
 
   @override
+  Future<Set<String>> reservedIds() async => index.ids;
+
+  @override
   Future<List<BundledPluginPackage>> packages() async => [
     for (final e in index.entries)
       BundledPluginPackage(

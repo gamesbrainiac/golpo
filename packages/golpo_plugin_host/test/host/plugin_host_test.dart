@@ -157,6 +157,20 @@ void main() {
       expect(await world.installedRows(), isEmpty);
     });
 
+    test('the host refuses a stranger\'s package with a bundled id', () async {
+      world.bundledPlugins = BundledPluginMode.offer;
+      await world.launch();
+      final bytes = buildZip(
+        await signedPackageEntries(null, overrides: {'id': id}),
+      );
+      final outcome = await world.ready.install(
+        PackageBytesSource(bytes, name: 'p.golpo'),
+        consent: (_) async => fail('asked'),
+      );
+      expect(outcome, isA<ReservedPluginId>());
+      expect(await world.installedRows(), isEmpty);
+    });
+
     test('the default is to seed', () {
       world.host = world.newHost();
       expect(world.host!.bundledPlugins, BundledPluginMode.seed);
