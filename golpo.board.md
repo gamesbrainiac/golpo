@@ -20184,13 +20184,12 @@ Log:
 - 2026-12-27T08:34:11Z ref-212: done
 
 ### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
-status: doing
+status: done
 agent: ref-213
-lease: 2026-12-27T11:08:39Z
 depends: REF-212
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T10:23:39Z
+updated: 2026-12-27T10:41:31Z
 
 Log:
 - 2026-12-27T07:59:59Z lead: added by lead
@@ -20204,6 +20203,8 @@ Log:
 - 2026-12-27T09:46:57Z ref-213: heartbeat
 - 2026-12-27T10:03:39Z ref-213: heartbeat
 - 2026-12-27T10:23:39Z ref-213: heartbeat
+- 2026-12-27T10:41:29Z ref-213: branch worktree-agent-a32773ce703b021ea at f7e74c74: make check exit 0 (one run), build-android-host exit 0, proof with a throwaway key done, clone and key deleted; ready to merge
+- 2026-12-27T10:41:31Z ref-213: done
 
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
 status: backlog
