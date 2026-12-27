@@ -19837,19 +19837,9 @@ Log:
 - 2026-12-27T07:36:07Z osp-601: policy sections 1-8 rewritten, sign-off untouched; guard refuses email, user part, non-https; one full make check green
 - 2026-12-27T07:36:07Z osp-601: done
 
-### OSP-603 Owner-run: read the updated `POLICY.md` and write by hand in "Owner sign-off" the line `Contact: https://github.com/gamesbrainiac/golpo` and today's date; no agent may do this [haiku; tasks.md 6.3]
+### OSP-604 Keep Project Gutenberg out of finished versions for good; the store edition offers LibriVox and Open Library only [opus; tasks.md 6.4]
 status: backlog
-depends: OSP-602
-group: open-store-plugins
-priority: high
-updated: 2026-12-27T00:32:13Z
-
-Log:
-- 2026-12-27T00:32:13Z lead: added by lead
-
-### OSP-604 Change `src/contact.ts` to the signed address, raise the plugin to 0.2.0 in `manifest.json` and `package.json`, rebuild the bundle with `make bundle-plugins`, make the guard's test demand `real` for the committed contact, and ... [sonnet; tasks.md 6.4]
-status: backlog
-depends: OSP-603
+depends: OSP-602,OSP-303
 group: open-store-plugins
 priority: high
 updated: 2026-12-27T00:32:14Z
@@ -20111,4 +20101,14 @@ Log:
 - 2026-12-27T07:23:43Z ref-212: heartbeat
 - 2026-12-27T07:36:25Z ref-212: heartbeat
 - 2026-12-27T07:43:41Z ref-212: heartbeat
+
+### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
+status: backlog
+depends: REF-212
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T07:59:59Z
+
+Log:
+- 2026-12-27T07:59:59Z lead: added by lead
 
