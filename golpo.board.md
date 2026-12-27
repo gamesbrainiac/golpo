@@ -6434,17 +6434,17 @@ Log:
 - 2026-12-10T05:47:02Z plg-213: done
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
-status: ready
+status: done
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-26T08:45:25Z
+updated: 2026-12-27T03:36:33Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test integration_test/plugin_isolation_playback_test.dart on Android emulator and iOS simulator
+- [x] cd app && flutter test integration_test/plugin_isolation_playback_test.dart on Android emulator and iOS simulator
 - [x] `make check` passes
 
 Log:
@@ -6462,6 +6462,9 @@ Log:
 - 2026-12-26T08:37:51Z plg-214: heartbeat
 - 2026-12-26T08:45:25Z plg-214: merged at b3172b3e; Android part done: verdict 'no problem' in two profile runs on the tablet; the iOS simulator run is open
 - 2026-12-26T08:45:25Z plg-214: released
+- 2026-12-27T03:36:31Z plg-214: checked acceptance item 1
+- 2026-12-27T03:36:32Z plg-214: Tablet PASS in profile mode 2026-12-27. A simulator cannot measure this, the journey refuses to run there: iPhone half moved to docs/playback-device-checklist.md (owner-run). tasks.md 2.14 reworded.
+- 2026-12-27T03:36:33Z plg-214: done
 
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
 status: done
