@@ -129,6 +129,22 @@ expect(
   try real.list(folder.address, maxDepth: 0, maxEntries: 9, ignoreDeeper: true).map { $0.path },
   ["03.mp3", "Disc 1", "cover.jpg"], "deeper levels ignored on request")
 
+// A player's list.
+func paths(_ files: [LinkedDocuments.Playable]) -> [String?] { files.map { try? $0.get() } }
+func failures(_ files: [LinkedDocuments.Playable]) -> [LinkedDocumentFailure?] {
+  files.map { file in failure { try file.get() } }
+}
+let parts = real.hold([listed[2].address, listed[3].address, folder.address + "/gone.mp3"])
+expect(
+  try paths(parts.files).map { try $0.map { try String(contentsOfFile: $0, encoding: .utf8) } },
+  ["one", "two", nil], "the player gets each file where it is")
+expect(failures(parts.files)[2], .notFound, "and learns which one is gone")
+real.close(parts.handle)
+expect(
+  failures(real.hold([listed[0].address, folder.address, "content://a", "/etc/hosts"]).files),
+  [.notDownloaded, .other, .revoked, .revoked], "what a player is refused")
+expect(listed.map { $0.isDownloaded }, [false, true, true, true, true], "which are only in iCloud")
+
 // A damaged entry is no entry.
 try Data("junk".utf8).write(
   to: store.folder.appendingPathComponent("\(String(folder.address.dropFirst(9))).plist"))
@@ -210,7 +226,43 @@ expect(counted.grants().count, 1, "nothing is stored for it")
 expect(system.active, 0, "after a refused link")
 system.refusesBookmark = false
 
+// A player's list: access from `hold` to `close`, whatever happens in between.
+let discs = work.appendingPathComponent("Counted/Discs")
+_ = write("Counted/Discs/1.mp3")
+_ = write("Counted/Discs/2.mp3")
+let tree = try counted.link(discs, isFolder: true)
+let before = system.begun
+let list = counted.hold([kept.address, tree.address + "/1.mp3", tree.address + "/2.mp3"])
+expect(list.files.count, 3, "an answer for each file")
+expect(paths(list.files).contains(nil), false, "all can be played")
+expect(system.begun - before, 2, "access is begun once for each picked item")
+expect(system.active, 2, "and kept while the player has the list")
+let next = counted.hold([kept.address])
+expect(system.active, 3, "the next list has its own access")
+try counted.release(tree.address)
+expect(system.active, 3, "a book that is deleted keeps it until the player lets go")
+counted.close(list.handle)
+counted.close(list.handle)
+expect(system.active, 1, "closing one list ends its access once, and not the other's")
+counted.close(next.handle)
+expect(system.active, 0, "after the player")
+expect(counted.heldCount, 0, "and nothing is left open")
+let none = counted.hold([tree.address + "/1.mp3", "bookmark:x"])
+expect(failures(none.files), [.revoked, .revoked], "a released folder cannot be played")
+expect(system.active, 0, "nothing is held for it")
+counted.close(none.handle)
+var owner: LinkedDocuments? = LinkedDocuments(
+  store: BookmarkStore(folder: work.appendingPathComponent("counted")), system: system)
+_ = owner?.hold([kept.address])
+expect(system.active, 1, "a list that nobody closes")
+owner = nil
+expect(system.active, 0, "ends with its owner")
+
 system.downloaded = false
+expect(try counted.info(kept.address).isDownloaded, false, "only in iCloud: said so")
+let cloud = counted.hold([kept.address])
+expect(failures(cloud.files), [.notDownloaded], "only in iCloud: not played, so not downloaded")
+counted.close(cloud.handle)
 expect(failure { try counted.open(kept.address) }, .notDownloaded, "only in iCloud: not opened")
 expect(failure { try counted.info(kept.address) }, nil, "only in iCloud: still there")
 expect(system.active, 0, "after a file that is only in iCloud")

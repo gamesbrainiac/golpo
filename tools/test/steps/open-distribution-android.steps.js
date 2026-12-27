@@ -6,6 +6,8 @@ import { After, Given, Then, When } from '@cucumber/cucumber';
 import { FINGERPRINT_FILE, SHIPPED_ABIS, checkAndroidOpen, readApkFacts } from '../../release/android-open-check.mjs';
 import { ABIS, AssetError, apkNames, assetName, checkChecksums, generateChecksums, stageAssets } from '../../release/assets.mjs';
 import { createCommandFixture, runCommand, tempDir, writeFour, writeManifestDump, writeRoot, writeSdk } from '../../release/test/android-open-fixture.mjs';
+import { runPrepare } from '../../release/prepare.mjs';
+import { createPrepareRepo, startFakeApi } from '../../release/test/prepare-fixture.mjs';
 import { createSignFixture, keyNeedles, leaksIn, runSign, signArgs } from '../../release/test/sign-apk-fixture.mjs';
 import { getJson, plannedRelease, publishedAssets, startFakeReleasesApi } from '../../release/test/updater-compat-model.mjs';
 
@@ -34,9 +36,7 @@ stub('OPN-409', "the GitHub Release is marked as a pre-release and the in-app up
 stub('OPN-407', "its notes list the user-visible changes since the previous release and the fingerprint", "^its notes list the user-visible changes since the previous release and the fingerprint$");
 stub('OPN-407', "only chores changed since the previous release", "^only chores changed since the previous release$");
 stub('OPN-407', "the notes say \"Maintenance release\" and still list the fingerprint", "^the notes say \"Maintenance release\" and still list the fingerprint$");
-// Not true yet: the check that no release of the code repository carries an APK (OPN-416), the releases repository and its scan (OPN-502).
-stub('OPN-416', "the release run completes", "^the release run completes$");
-stub('OPN-416', "no APK is attached to any release of the private code repository", "^no APK is attached to any release of the private code repository$");
+// Not true yet: the releases repository and its scan (OPN-502).
 stub('OPN-502', "the secret scanner runs over both repositories", "^the secret scanner runs over both repositories$");
 stub('OPN-502', "it finds no keystore or key password", "^it finds no keystore or key password$");
 // Owner-run: a device without Google Play services; the scenario is tagged @owner-run and no agent or CI run executes it.
@@ -401,4 +401,29 @@ Given(/^the minimum SDK is 26$/, function () {
   const r = runCommand(bad, ['v0.0.1-rc.1'], { FAKE_FAULT_ON: 'android-arm', FAKE_FAULT: JSON.stringify({ minSdk: 24 }) });
   assert.notEqual(r.code, 0);
   assert.match(r.out, /minimum SDK is 24; it should be 26/);
+});
+
+// Real steps (OPN-416): the release run is the `verify` step of release-prepare on a fixture repository (slow commands
+// replaced by stubs) against a fake releases API; one code repository without an APK, and one that carries an APK.
+async function verifyRun(releases) {
+  const repo = createPrepareRepo();
+  const api = await startFakeApi({ releases });
+  cleanups.push(async () => { repo.cleanup(); await api.close(); });
+  let text = '';
+  const result = await runPrepare({ root: repo.root, tag: 'v1.4.0', defaultBranch: 'main', codeRepo: 'owner/code', api: api.url, io: { write: (t) => { text += t; } } });
+  return { result, text, api, repo };
+}
+
+When('the release run completes', async function () {
+  this.cleanRun = await verifyRun([{ tag_name: 'v1.3.0', assets: [{ name: 'SHA256SUMS' }, { name: 'notes.md' }] }]);
+  this.apkRun = await verifyRun([{ tag_name: 'v1.3.0', assets: [{ name: 'golpo-open-1.3.0-universal.apk' }] }]);
+});
+
+Then('no APK is attached to any release of the private code repository', function () {
+  assert.equal(this.cleanRun.result.ok, true, this.cleanRun.text);
+  assert.deepEqual(this.cleanRun.api.requests, ['/repos/owner/code/releases?per_page=100&page=1']);
+  // and the check is real: a code repository that carries an APK stops the run before any slow step
+  assert.equal(this.apkRun.result.ok, false);
+  assert.match(this.apkRun.result.sentence, /carries an APK \(v1\.3\.0: golpo-open-1\.3\.0-universal\.apk\)/);
+  assert.deepEqual(this.apkRun.repo.ran(), []);
 });

@@ -105,7 +105,7 @@ Future<void> locateMissingFiles(
 
   final PickedFiles? picked;
   try {
-    picked = await ref.read(filePickerGatewayProvider).pickFiles();
+    picked = await ref.read(copyingFilePickerGatewayProvider).pickFiles();
   } on Object {
     say('Could not open the file picker.');
     return;

@@ -85,6 +85,9 @@ export const ALLOWED_HOSTS = [
   '*.ceur.tb-cdn.st',
   '*.nord.tb-cdn.st',
   '*.seur.tb-cdn.st',
+  // NET-102: any public website, for the links the providers hand out. `hostAllowed` below ignores it, so every
+  // request of the plugin is still held to the named hosts.
+  '*',
 ];
 
 let sdkModule;

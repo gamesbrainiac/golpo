@@ -1,6 +1,9 @@
 // The update permission-diff sheet (task 6.9 of add-plugin-runtime; spec
 // "Updates with permission re-consent"): what is added, removed and
 // unchanged, who is announced first, and how the sheet is chosen.
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/consent_parts.dart';
@@ -186,6 +189,62 @@ void main() {
         expect(decisions, [ConsentDecision.accept]);
       });
     }
+
+    // The exact words of the LibriVox update that adds any-website access for
+    // the links of TorBox and Premiumize (NET-102).
+    testWidgets('the LibriVox update says what is new', (tester) async {
+      PluginManifest librivox(String version, {required bool anyWebsite}) {
+        final json = jsonDecode(
+          File('../plugins/org.golpo.librivox/manifest.json')
+              .readAsStringSync(),
+        ) as Map<String, Object?>;
+        json['version'] = version;
+        final permissions = json['permissions']! as Map<String, Object?>;
+        final network = permissions['network']! as List<Object?>;
+        expect(network, contains('*'));
+        if (!anyWebsite) network.remove('*');
+        return (PluginManifest.fromJson(json) as ManifestParsed).manifest;
+      }
+
+      final decisions = await _pump(
+        tester,
+        _update(
+          before: librivox('0.2.7', anyWebsite: false),
+          after: librivox('0.2.8', anyWebsite: true),
+          trustBefore: TrustLevel.firstParty,
+          trustAfter: TrustLevel.firstParty,
+        ),
+        size: const Size(390, 1400),
+      );
+      final texts = [
+        for (final t in tester.widgetList<Text>(
+          find.descendant(
+            of: find.byKey(diffSheetKey),
+            matching: find.byType(Text),
+          ),
+        ))
+          t.data,
+      ];
+      expect(texts, [
+        'Update LibriVox to 0.2.8?',
+        'From version 0.2.7 to version 0.2.8',
+        'New access',
+        'New: can contact any website',
+        "This plugin isn't limited to a list of websites. It can send what you "
+            'type into it, including keys you enter, to any site.',
+        'Keys you can enter',
+        'TorBox API key',
+        'Premiumize API key',
+        "Stored in this device's keychain. Sent only by the plugin, which can "
+            'contact any website.',
+        'Stays the same (15)',
+        'Cancel',
+        'Update',
+      ]);
+      await tester.tap(find.byKey(diffUpdateKey));
+      await tester.pumpAndSettle();
+      expect(decisions, [ConsentDecision.accept]);
+    });
 
     testWidgets('removed and unchanged use the same words', (tester) async {
       await _pump(

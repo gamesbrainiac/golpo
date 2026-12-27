@@ -148,6 +148,16 @@ class ScoredTitle {
   TitleOrdinal? get finest => ordinals.isEmpty ? null : ordinals.last;
 }
 
+/// The titles of one chapter list, prepared for scoring.
+List<ScoredTitle> scoredTitles(List<String> titles) {
+  final normalised = normaliseChapterTitles(titles);
+  final matter = classifyMatterAll(normalised);
+  return [
+    for (var i = 0; i < titles.length; i++)
+      ScoredTitle(normalised[i], matter[i]),
+  ];
+}
+
 const _none = PairScore(0, PairEvidence.none);
 const _conflict = PairScore(0, PairEvidence.conflict);
 const _neutral = PairScore(kNeutralScore, PairEvidence.neutral);
@@ -207,6 +217,18 @@ PairScore scorePair(ScoredTitle audio, ScoredTitle text) {
     contained > jaccardScore ? contained : jaccardScore,
     PairEvidence.name,
   );
+}
+
+/// How well the names of [a] and [b] agree, whatever their numbers say: 1 for
+/// the same name, 0 when one has none or they share no word. From
+/// [kUncertainBelow] up it is a real match.
+double nameAgreement(ScoredTitle a, ScoredTitle b) {
+  if (a.names.isEmpty || b.names.isEmpty) return 0;
+  if (a.title.name == b.title.name) return 1;
+  final j = kNameJaccardWeight * _jaccard(a.names, b.names);
+  if (j == 0) return 0;
+  final contained = _containedScore(a.significant, b.significant);
+  return contained > j ? contained : j;
 }
 
 /// [kNameContainedScore] (or the one-word score) when every significant word

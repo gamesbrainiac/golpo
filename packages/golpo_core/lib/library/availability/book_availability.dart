@@ -32,8 +32,10 @@ final class BookAvailability {
     required this.fileCount,
     required List<int> missingFileIndexes,
     List<int> revokedFileIndexes = const [],
+    List<int> notDownloadedFileIndexes = const [],
   }) : missingFileIndexes = List.unmodifiable(missingFileIndexes),
-       revokedFileIndexes = List.unmodifiable(revokedFileIndexes);
+       revokedFileIndexes = List.unmodifiable(revokedFileIndexes),
+       notDownloadedFileIndexes = List.unmodifiable(notDownloadedFileIndexes);
 
   /// The checked book.
   final String bookId;
@@ -49,6 +51,17 @@ final class BookAvailability {
   /// missing files are gone (deleted, moved or renamed). Always empty for a
   /// copied file.
   final List<int> revokedFileIndexes;
+
+  /// The part of [missingFileIndexes] whose linked file is still where it was
+  /// but only in a cloud service (iOS: iCloud Drive), so it cannot be played
+  /// until the user downloads it. Golpo never starts that download.
+  final List<int> notDownloadedFileIndexes;
+
+  /// Whether every missing file only has to be downloaded: the book says
+  /// "Not downloaded" instead of "File missing".
+  bool get needsDownload =>
+      missingFileIndexes.isNotEmpty &&
+      notDownloadedFileIndexes.length >= missingFileIndexes.length;
 
   /// Whether every missing file is missing because access to it was removed:
   /// the screen reader text then says so instead of "file missing".
@@ -73,7 +86,8 @@ final class BookAvailability {
       other.bookId == bookId &&
       other.fileCount == fileCount &&
       _sameInts(other.missingFileIndexes, missingFileIndexes) &&
-      _sameInts(other.revokedFileIndexes, revokedFileIndexes);
+      _sameInts(other.revokedFileIndexes, revokedFileIndexes) &&
+      _sameInts(other.notDownloadedFileIndexes, notDownloadedFileIndexes);
 
   @override
   int get hashCode => Object.hash(bookId, fileCount, missingFileIndexes.length);

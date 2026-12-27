@@ -199,6 +199,52 @@ void registerSecureFetchSteps(StepRegistry registry) {
         });
       },
     )
+    ..when('the plugin fetches {string} with the headers:', (ctx, args) async {
+      await _fetch(ctx, args[0]! as String, {
+        'headers': {
+          for (final row in (ctx.table ?? const <List<String>>[]).skip(1))
+            row[0]: row[1],
+        },
+      });
+    })
+    ..given(
+      'the server at {string} answers {int} with a redirect to {string}',
+      (ctx, args) async {
+        (await _world(ctx)).redirect(
+          args[0]! as String,
+          args[2]! as String,
+          status: args[1]! as int,
+        );
+      },
+    )
+    ..when('the plugin posts {string} to {string}', (ctx, args) async {
+      await _fetch(ctx, args[1]! as String, {
+        'method': 'POST',
+        'body': args[0],
+      });
+      // The body reached the first host, so its absence elsewhere is the rule.
+      final h = await _world(ctx);
+      expect(String.fromCharCodes(h.requests.first.body), args[0]);
+    })
+    ..then('the plugin gets the answer with status {int}', (ctx, args) {
+      expect(ctx['fetch.error'], isNull, reason: 'the fetch failed');
+      final r = ctx['fetch.response']! as Map<String, Object?>;
+      expect(r['status'], args[0]);
+    })
+    ..then(
+      'the redirected request carries the header {string} set to {string}',
+      (ctx, args) async {
+        final h = await _world(ctx);
+        final others = [
+          for (final r in h.requests)
+            if (r.host != h.requests.first.host) r,
+        ];
+        expect(others, isNotEmpty, reason: 'no request to another host');
+        for (final r in others) {
+          expect(r.header((args[0]! as String).toLowerCase()), args[1]);
+        }
+      },
+    )
     ..when(
       'the plugin fetches {string} with no User-Agent or one with control characters',
       (ctx, args) async {

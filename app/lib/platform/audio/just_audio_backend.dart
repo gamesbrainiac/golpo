@@ -640,6 +640,7 @@ final class JustAudioBackend implements UpdatableAudioBackend {
     final valid = index >= 0 && index < _sources.length;
     final file = valid ? index : _index;
     final location = file < _sources.length ? _sources[file] : null;
+    final linked = location != null && _isLinked(location);
     final BackendErrorKind kind;
     if (code == justAudioAbortCode) {
       kind = BackendErrorKind.interrupted;
@@ -650,15 +651,23 @@ final class JustAudioBackend implements UpdatableAudioBackend {
       // A linked document that fails to load lost its grant or its file
       // (add-library design L6): it reports the book missing.
       kind = path == null
-          ? (Uri.tryParse(location)?.scheme == 'content'
-                ? BackendErrorKind.fileMissing
-                : BackendErrorKind.unknown)
+          ? (linked ? BackendErrorKind.fileMissing : BackendErrorKind.unknown)
           : (_fileExists(path)
                 ? BackendErrorKind.decode
                 : BackendErrorKind.fileMissing);
     }
-    return BackendError(kind, fileIndex: file, message: '($code) $message');
+    return BackendError(
+      kind,
+      fileIndex: file,
+      // The system's words for a linked file hold its name.
+      message: linked ? '($code)' : '($code) $message',
+    );
   }
+
+  /// Whether [location] is the address of a linked document: `content:` on
+  /// Android, `bookmark:` on iOS (add-library design L6, L11).
+  static bool _isLinked(String location) =>
+      const {'content', 'bookmark'}.contains(Uri.tryParse(location)?.scheme);
 
   /// The local path of [location], or null for a remote URI.
   static String? localPathOf(String location) {

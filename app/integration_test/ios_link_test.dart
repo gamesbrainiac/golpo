@@ -11,8 +11,8 @@
 // chosen that file, and from there on everything is the app's own: the Swift
 // code that keeps a security-scoped bookmark, the channel, the grant check,
 // the import (tags, chapters, hash through the file's descriptor), the
-// database and the screens. The option is switched off in the app until
-// LIB-231; the journey gives the app the linking gateway itself.
+// database and the screens. Playing such a book is journey
+// "ios-linked-playback".
 //
 //   1. "Add books", "Files": one m4b is linked,
 //   2. "Add books", "Folder": a folder of two mp3 files becomes one book,
@@ -38,67 +38,16 @@ library;
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart' show debugPrint, listEquals;
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/app.dart';
-import 'package:golpo/features/library/delete_book.dart'
-    show libraryFileSystemProvider;
-import 'package:golpo/features/library/import/file_picker_gateway.dart';
 import 'package:golpo/features/library/import/import_widgets.dart';
 import 'package:golpo/features/library/library_availability_providers.dart';
-import 'package:golpo/features/library/library_providers.dart';
-import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
-import 'package:golpo/features/settings/theme_mode_controller.dart';
-import 'package:golpo/features/settings/theme_mode_store.dart';
-import 'package:golpo/platform/documents/ios_document_picker.dart';
-import 'package:golpo/platform/documents/method_channel_document_access.dart';
-import 'package:golpo/platform/incoming_files/fake_incoming_files.dart';
-import 'package:golpo/platform/incoming_files/incoming_files_provider.dart';
-import 'package:golpo/platform/storage_root.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_core/library_db_io.dart';
 import 'package:golpo_core/library_import_io.dart';
-import 'package:material_ui/material_ui.dart'
-    show ScaffoldMessenger, ScaffoldMessengerState;
 
-import '../test/support/external_link_launcher_override.dart';
-import '../test/support/fake_connectivity_source.dart';
 import '../test/support/import_harness.dart';
-import '../test/support/library_harness.dart';
-import '../test/support/shell_harness.dart';
-
-/// The picker with the user's choice made: [chosen] is what they tapped.
-final class _ChosenPicker implements IosDocumentPicker {
-  static const _channel = MethodChannel(documentPickerChannelName);
-
-  late String chosen;
-
-  Future<IosPickedDocument> _link({required bool folder}) async {
-    final answer = await _channel.invokeListMethod<Object?>('linkForTest', {
-      'path': chosen,
-      'folder': folder,
-    });
-    return pickedDocumentOf(answer!.single! as Map);
-  }
-
-  @override
-  Future<List<IosPickedDocument>?> pickFiles({
-    void Function()? onPicked,
-  }) async {
-    onPicked?.call();
-    return [await _link(folder: false)];
-  }
-
-  @override
-  Future<IosPickedDocument?> pickFolder({void Function()? onPicked}) async {
-    onPicked?.call();
-    return _link(folder: true);
-  }
-}
+import 'support/ios_link_world.dart';
 
 const _audio = {'.mp3', '.m4a', '.m4b', '.aac', '.flac', '.opus', '.wav'};
 
@@ -133,94 +82,9 @@ void main() {
     File(fixturePath('cover-small.mp3')).copySync('${album.path}/02.mp3');
     final bytes = book.readAsBytesSync();
 
-    Future<T> real<T>(Future<T> Function() body) async =>
-        (await tester.runAsync(body)) as T;
-
-    final picker = _ChosenPicker();
-    final access = MethodChannelDocumentAccess();
-    late LibraryDatabase db;
-
-    Future<void> open() async {
-      db = await real(() async {
-        final registry = ProviderContainer();
-        final features = registry.read(libraryFeatureRegistryProvider);
-        registry.dispose();
-        final db = openLibraryDatabase(
-          '${storage.path}/${AppStorageRoot.databaseFileName}',
-          features: features,
-          executor: NativeDatabase.new,
-        );
-        await db.customSelect('SELECT 1').get();
-        return db;
-      });
-      final store = themeStore();
-      final mode = await loadThemeMode(store);
-      await tester.pumpWidget(
-        ProviderScope(
-          retry: (_, _) => null,
-          overrides: [
-            themeModeStoreProvider.overrideWithValue(store),
-            initialThemeModeProvider.overrideWithValue(mode),
-            appInfoProvider.overrideWithValue(testAppInfo),
-            quietConnectivityOverride(),
-            quietExternalLinkLauncherOverride(),
-            ...libraryOverrides(
-              database: libraryDatabaseProvider.overrideWith((ref) async => db),
-              storagePath: storage.path,
-            ).where((o) => o.origin != libraryFileSystemProvider),
-            libraryFileSystemProvider.overrideWithValue(
-              const IoImportFileSystem(),
-            ),
-            incomingFilesProvider.overrideWithValue(FakeIncomingFiles()),
-            // `documentAccessProvider` is the app's own: the real channel.
-            filePickerGatewayProvider.overrideWithValue(
-              PluginFilePickerGateway(
-                platform: PickerPlatform.ios,
-                documentAccess: access,
-                iosPicker: picker,
-              ),
-            ),
-          ],
-          child: const GolpoApp(),
-        ),
-      );
-      for (var i = 0; i < 6; i++) {
-        await real(
-          () => Future<void>.delayed(const Duration(milliseconds: 25)),
-        );
-        await tester.pump(const Duration(milliseconds: 100));
-      }
-    }
-
-    Future<void> close() async {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pump(const Duration(seconds: 1));
-      await real(db.close);
-    }
-
-    Future<void> add(Key choice, String path) async {
-      picker.chosen = path;
-      await runImport(tester, () async {
-        await tester.tap(find.byKey(importAddButtonKey));
-        await tester.pumpAndSettle();
-        await tester.tap(find.byKey(choice));
-        await tester.pump(const Duration(milliseconds: 100));
-      });
-      expect(find.text('1 book imported'), findsWidgets);
-      // It would lie over the "Files or Folder" sheet for eight seconds.
-      tester
-          .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger).first)
-          .clearSnackBars();
-      await tester.pumpAndSettle();
-    }
-
-    Future<List<BookDetails>> books() => real(() async {
-      final repository = DriftLibraryRepository(db);
-      return [
-        for (final item in await repository.listChildren(null))
-          (await repository.getBook(item.id))!,
-      ];
-    });
+    final world = IosLinkWorld(tester, storage);
+    final real = world.real;
+    final access = world.access;
 
     Future<String> read(String uri) => real(() async {
       final document = await access.open(uri);
@@ -236,16 +100,16 @@ void main() {
     });
 
     // ---- 1. and 2. a file, then a folder
-    await open();
-    await add(importChooseFilesKey, book.path);
-    final linked = (await books()).single;
+    await world.open();
+    await world.add(importChooseFilesKey, book.path);
+    final linked = (await world.books()).single;
     final link = linked.files.single.link;
     expect(linked.book.title, 'The Hobbit', reason: 'the tags were read');
     expect(link?.documentUri, startsWith('bookmark:'));
     debugPrint('LINK file: "${linked.book.title}" is linked');
 
-    await add(importChooseFolderKey, album.path);
-    final folderBook = (await books()).firstWhere(
+    await world.add(importChooseFolderKey, album.path);
+    final folderBook = (await world.books()).firstWhere(
       (b) => b.book.id != linked.book.id,
     );
     expect(folderBook.files.map((f) => f.link?.displayName), [
@@ -273,8 +137,8 @@ void main() {
     expect(same.map(_nameOf), ['Hobbit.m4b']);
 
     // ---- 4. restart
-    await close();
-    await open();
+    await world.close();
+    await world.open();
     final uri = link!.documentUri;
     final held = {for (final g in await real(access.persistedGrants)) g.uri};
     expect(held, {uri, folderBook.files.first.link!.grantUri});
@@ -302,6 +166,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('File missing'), findsWidgets);
     debugPrint('LINK deleted: the book says "File missing"');
-    await close();
+    await world.close();
   });
 }

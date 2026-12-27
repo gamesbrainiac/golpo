@@ -149,6 +149,95 @@ void main() {
       expect(a.availabilityOf(fine.id)!.isAvailable, isTrue);
     });
 
+    test('a file that is only in iCloud is told apart from a gone one, and '
+        'nothing is opened to find out', () async {
+      final cloud = await env.book('cloud', ['content://d/c.m4b']);
+      final mixed = await env.book('mixed', ['content://d/1', 'content://d/2']);
+      env.access
+        ..addDocument(
+          'content://d/c.m4b',
+          displayName: 'c.m4b',
+          downloaded: false,
+        )
+        ..addDocument('content://d/1', displayName: '1', downloaded: false)
+        ..removeDocument('content://d/2');
+      await env.availability.scanAll();
+
+      final state = env.availability.availabilityOf(cloud.id)!;
+      expect(state.status, AvailabilityStatus.missing);
+      expect(state.needsDownload, isTrue);
+      expect(state.accessRemoved, isFalse);
+      final both = env.availability.availabilityOf(mixed.id)!;
+      expect(both.missingFileIndexes, [0, 1]);
+      expect(both.notDownloadedFileIndexes, [0]);
+      expect(both.needsDownload, isFalse, reason: 'one is really gone');
+      expect(env.access.openHandles, isEmpty);
+
+      env.access.addDocument('content://d/c.m4b', displayName: 'c.m4b');
+      final later = (await env.availability.checkBook(cloud.id))!;
+      expect(later.isAvailable, isTrue, reason: 'downloaded in Files');
+      expect(later.needsDownload, isFalse);
+    });
+
+    test('opening a book that is only in iCloud says so', () async {
+      final cloud = await env.book('cloud', ['content://d/c.m4b']);
+      final mixed = await env.book('mixed', ['content://d/1', 'content://d/2']);
+      env.access
+        ..addDocument(
+          'content://d/c.m4b',
+          displayName: 'c.m4b',
+          downloaded: false,
+        )
+        ..addDocument('content://d/1', displayName: '1', downloaded: false)
+        ..removeDocument('content://d/2');
+      final source = LibraryBookSource(
+        env.repo,
+        const StorageResolver(FixedStorageRoot('/unused-root')),
+        documents: env.access,
+      );
+      Matcher missing({required bool notDownloaded}) => throwsA(
+        isA<BookSourceException>()
+            .having((e) => e.failure, 'failure', BookSourceFailure.missingFiles)
+            .having((e) => e.notDownloaded, 'notDownloaded', notDownloaded),
+      );
+      await expectLater(source.open(cloud.id), missing(notDownloaded: true));
+      await expectLater(source.open(mixed.id), missing(notDownloaded: false));
+    });
+
+    test(
+      'a linked file is named by its display name, not its address',
+      () async {
+        const uri = 'bookmark:0f8fad5b-d9cb-469f-a165-70867728950e';
+        env.access
+          ..addDocument(uri, displayName: 'Dune.m4b', sizeBytes: 5)
+          ..seedGrant(uri);
+        final book = await env.repo.createBook(
+          NewBook(
+            title: 'Dune',
+            files: [
+              NewBookFile(
+                relativePath: 'Dune.m4b',
+                durationMs: 60000,
+                link: LinkedLocation(
+                  documentUri: uri,
+                  grantUri: uri,
+                  displayName: 'Dune.m4b',
+                  modifiedAt: DateTime.utc(2026),
+                ),
+              ),
+            ],
+          ),
+        );
+        final playable = await LibraryBookSource(
+          env.repo,
+          const StorageResolver(FixedStorageRoot('/unused-root')),
+          documents: env.access,
+        ).open(book.id);
+        expect(playable.files.single.location, uri);
+        expect(playable.files.single.displayName, 'Dune.m4b');
+      },
+    );
+
     test('one grants call per scan, then stat in batches', () async {
       for (var i = 0; i < 5; i++) {
         await env.book('b$i', ['content://d/f$i.mp3']);
@@ -172,6 +261,43 @@ void main() {
   });
 
   group('relocateLinked', () {
+    test('a book that is only in iCloud can be linked to a downloaded copy, '
+        'but not to another file that is only there', () async {
+      final book = await env.book('b', ['content://d/f.m4b']);
+      env.access
+        ..addDocument(
+          'content://d/f.m4b',
+          displayName: 'f.m4b',
+          downloaded: false,
+        )
+        ..addDocument(
+          'content://e/f.m4b',
+          displayName: 'f.m4b',
+          sizeBytes: 1000,
+          downloaded: false,
+        )
+        ..seedGrant('content://e/f.m4b');
+      Future<RelocateOutcome> pick() async =>
+          (await env.relocator.relocateLinked(
+            bookId: book.id,
+            documentUris: ['content://e/f.m4b'],
+          )).items.single.outcome;
+      expect(
+        await pick(),
+        isA<RelocateRejected>().having(
+          (r) => r.reason,
+          'reason',
+          RejectionReason.notDownloaded,
+        ),
+      );
+      env.access.addDocument(
+        'content://e/f.m4b',
+        displayName: 'f.m4b',
+        sizeBytes: 1000,
+      );
+      expect(await pick(), isA<RelocatedPart>());
+    });
+
     test('links the picked document, releases the old grant, keeps '
         'progress', () async {
       final book = await env.book('Dune', ['content://old/dune.m4b']);

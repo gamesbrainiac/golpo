@@ -7,7 +7,6 @@ Feature: Signed APK on the public releases repository
     When a release is published
     Then its APK assets can be downloaded without signing in to GitHub
 
-  @wip @OPN-416
   Scenario: No binaries in the code repository
     When the release run completes
     Then no APK is attached to any release of the private code repository

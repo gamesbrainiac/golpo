@@ -1,14 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// THE SWITCH for linking files on iOS (add-library design L11).
+/// Whether picked files and folders are linked on iOS (add-library design
+/// L11): played from where they are, not copied. On since LIB-231, when
+/// linked books could be played, checked, found again and deleted there.
 ///
-/// While it is false, an iPhone or iPad keeps what it has today: the picked
-/// files are copied into Golpo and no folder can be chosen. Everything that
-/// links is in place and tested (LIB-230), but a linked book cannot be played
-/// there yet: LIB-231 (play, check, find again and delete through bookmarks)
-/// sets this to true, and nothing else has to change for the option to appear.
-/// Never turn it on before that: people would add books they cannot open.
-const bool iosLinkingEnabled = false;
+/// Off, an iPhone copies picked files again and offers no folder; books that
+/// are linked already keep working.
+const bool iosLinkingEnabled = true;
 
 /// [iosLinkingEnabled], replaceable in tests.
 final iosLinkingEnabledProvider = Provider<bool>((_) => iosLinkingEnabled);

@@ -4,7 +4,7 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:golpo_bdd/performance_budget.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_import_io.dart';
@@ -460,16 +460,18 @@ void main() {
       expect(e.snapshot.rows[2].text, 4);
       expect(e.snapshot.rows[2].manual, isTrue);
       expect(e.snapshot.rows[2].confidence, 1);
-      // Text chapter 4 was audio 4's: that automatic row is now unmatched.
-      expect(e.snapshot.rows[4].text, isNull);
-      expect(e.changedAudio, [2, 4]);
-      expect(e.snapshot.unmatchedText, [2]);
+      // The later chapters moved with it; the text ends before the last two.
+      expect(_texts_(e.snapshot), [0, 1, 4, 5, null, null]);
+      expect(e.changedAudio, [2, 3, 4, 5]);
+      expect(e.movedLater, 1);
+      expect(e.lost, [4, 5]);
+      expect(e.snapshot.unmatchedText, [2, 3]);
 
       final n = await _matcher.setNoMatch(_book, 0);
       expect(n.snapshot.rows[0].text, isNull);
       expect(n.snapshot.rows[0].manual, isTrue);
       expect(n.changedAudio, [0]);
-      expect(n.snapshot.summary.matched, 4);
+      expect(n.snapshot.summary.matched, 3);
 
       await expectLater(
         _matcher.setTextChapter(_book, 3, 4),
@@ -580,7 +582,7 @@ void main() {
     });
 
     test(
-      'a crossing anchor is not forced and out-of-range ones are ignored',
+      'a crossing row stays the user\'s and out-of-range ones are ignored',
       () {
         final r = alignChapters(
           _chapters(5),
@@ -588,7 +590,7 @@ void main() {
           fixed: {1: 3, 2: 1, 99: 0, 0: 99},
         );
         expect(r.pairFor(1)!.text, 3);
-        expect(r.pairFor(2), isNull);
+        expect(r.pairFor(2)!.text, 1);
         expect(r.pairFor(0)!.text, 0);
       },
     );
@@ -603,7 +605,212 @@ void main() {
       expect(r.overLimit, isTrue);
       expect(r.pairFor(0)!.text, 7);
       expect(r.pairFor(3), isNull);
-      expect(r.pairFor(7), isNull);
+      expect(r.pairFor(7)!.text, 14);
+    });
+  });
+
+  group('a correction moves the later chapters', () {
+    final half = [
+      for (var i = 1; i <= 5; i++) 'Chapter $i',
+      'Chapter 5.5',
+      for (var i = 6; i <= 8; i++) 'Chapter $i',
+    ];
+
+    /// Makes the stored fingerprint an old one, so [ChapterMatcher.ensure]
+    /// matches again from scratch.
+    Future<void> makeStale() => _w.db.customStatement(
+      'UPDATE settings SET value = replace(value, \'"fp":"\', '
+      '\'"fp":"old\') WHERE key = ?',
+      [matchMetaKey(_book)],
+    );
+
+    /// The rows as the version before this rule left them: only the
+    /// corrected row changed.
+    Future<void> storeOldRows(Map<int, int> corrected) async {
+      final store = ChapterMatchStore(_w.db);
+      final stored = (await store.read(_book))!;
+      await store.write(_book, [
+        for (final r in stored.rows)
+          if (corrected[r.audio] case final t?)
+            MatchRow(
+              audio: r.audio,
+              text: t,
+              confidence: 1,
+              uncertain: false,
+              manual: true,
+            )
+          else if (corrected.containsValue(r.text))
+            unmatchedRow(r.audio)
+          else
+            r,
+      ], stored.meta!);
+    }
+
+    Future<void> addPoint(int chapter, int word) => _w.db
+        .into(_w.db.textCorrectionPoints)
+        .insert(
+          TextCorrectionPointsCompanion.insert(
+            bookId: _book,
+            audioChapterId: audioChapterIdOf(chapter),
+            audioMs: 1000 * word,
+            textBlock: 0,
+            wordOffset: word,
+            createdAt: DateTime.utc(2026, 12, 1),
+          ),
+        );
+    Future<List<Object>> points() async => [
+      for (final p
+          in await (_w.db.select(_w.db.textCorrectionPoints)..orderBy([
+                (t) => OrderingTerm.asc(t.audioChapterId),
+                (t) => OrderingTerm.asc(t.audioMs),
+              ]))
+              .get())
+        (p.audioChapterId, p.audioMs, p.wordOffset, p.createdAt),
+    ];
+
+    test('the edit says how many moved; the rows are automatic', () async {
+      await _setUpBook(_chapters(9), half);
+      await _matcher.ensure(_book);
+
+      final e = await _matcher.setTextChapter(_book, 5, 5);
+
+      expect(_texts_(e.snapshot), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+      expect(e.movedLater, 3);
+      expect(e.lost, isEmpty);
+      expect(e.snapshot.rows.where((r) => r.manual).map((r) => r.audio), [5]);
+      expect(e.snapshot.summary.text, '9 of 9 audio chapters matched');
+    });
+
+    test('a re-match gives the rows of the edits', () async {
+      await _setUpBook(
+        ['Opening credits', ..._chapters(12)],
+        [...half, 'Chapter 9', 'Interlude', 'Chapter 11', 'Notes'],
+      );
+      await _matcher.ensure(_book);
+      await _matcher.setTextChapter(_book, 6, 5);
+      await _matcher.setNoMatch(_book, 8);
+      final e = await _matcher.setTextChapter(_book, 11, 10);
+
+      await makeStale();
+      final again = await _matcher.ensure(_book);
+
+      expect(again.status, MatchStatus.rematched);
+      expect(again.snapshot!.rows, e.snapshot.rows);
+    });
+
+    test('the shift survives a re-read that adds chapters', () async {
+      await _setUpBook(_chapters(9), half);
+      await _matcher.ensure(_book);
+      await _matcher.setTextChapter(_book, 5, 5);
+      _audio.titles = ['Opening credits', ..._chapters(9)];
+
+      final r = await _matcher.ensure(_book);
+
+      expect(_texts_(r.snapshot!), [null, 0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    });
+
+    test('a restored backup (the manual rows alone) gives the same rows and '
+        'keeps their correction points', () async {
+      await _setUpBook(_chapters(9), half);
+      await _matcher.ensure(_book);
+      final e = await _matcher.setTextChapter(_book, 5, 5);
+      await _w.db.customStatement(
+        "DELETE FROM text_chapter_matches WHERE origin <> 'manual'",
+      );
+      await _w.db.customStatement('DELETE FROM settings');
+      await addPoint(0, 3);
+      await addPoint(5, 7);
+      final before = await points();
+
+      final r = await _newMatcher().ensure(_book);
+
+      expect(r.snapshot!.rows, e.snapshot.rows);
+      expect(await points(), before);
+    });
+
+    test('undo restores rows, origins and correction points', () async {
+      await _setUpBook(_chapters(9), half);
+      await _matcher.ensure(_book);
+      await _matcher.setNoMatch(_book, 7);
+      final before = (await _matcher.snapshot(_book))!.rows;
+      for (final (c, w) in [(1, 4), (5, 7), (5, 9), (6, 2)]) {
+        await addPoint(c, w);
+      }
+      final pointsBefore = await points();
+
+      final e = await _matcher.setTextChapter(_book, 5, 5);
+      expect(await points(), hasLength(1));
+      // A point set on the moved chapter belongs to the match undone.
+      await addPoint(6, 50);
+      final undone = await _matcher.undo(_book, e.undo);
+
+      expect(undone.rows, before);
+      expect((await _matcher.snapshot(_book))!.rows, before);
+      expect(await points(), pointsBefore);
+      expect((await _matcher.ensure(_book)).status, MatchStatus.unchanged);
+    });
+
+    test('undo is refused after another change or without the text', () async {
+      await _setUpBook(_chapters(9), half);
+      await _matcher.ensure(_book);
+      final first = await _matcher.setTextChapter(_book, 5, 5);
+      final second = await _matcher.setNoMatch(_book, 0);
+      final expired = throwsA(
+        isA<MatchEditException>().having(
+          (x) => x.problem,
+          'problem',
+          MatchEditProblem.undoExpired,
+        ),
+      );
+      await expectLater(_matcher.undo(_book, first.undo), expired);
+      await _matcher.undo(_book, second.undo);
+      // Back at what the first edit left: that one can be undone again.
+      await _matcher.undo(_book, first.undo);
+
+      final third = await _matcher.setTextChapter(_book, 5, 5);
+      _texts.titles[_text] = [...half, 'Epilogue'];
+      await _matcher.ensure(_book);
+      await expectLater(_matcher.undo(_book, third.undo), expired);
+    });
+
+    test('reset to automatic discards everything', () async {
+      await _setUpBook(_chapters(9), half);
+      final auto = (await _matcher.ensure(_book)).snapshot!.rows;
+      await _matcher.setTextChapter(_book, 5, 5);
+      expect((await _matcher.resetToAutomatic(_book)).snapshot!.rows, auto);
+    });
+
+    group('rows saved before this rule', () {
+      test('stay as they are, also in a new session', () async {
+        await _setUpBook(_chapters(9), half);
+        await _matcher.ensure(_book);
+        await storeOldRows({5: 5});
+        final r = await _newMatcher().ensure(_book);
+        expect(r.status, MatchStatus.unchanged);
+        expect(_texts_(r.snapshot!), [0, 1, 2, 3, 4, 5, 7, 8, null]);
+      });
+
+      test('a new correction moves only the chapters after it', () async {
+        final text = [...half, 'Chapter 9', 'Chapter 10'];
+        await _setUpBook(_chapters(10), text);
+        await _matcher.ensure(_book);
+        await storeOldRows({2: 5, 8: 9});
+        final old = (await _matcher.snapshot(_book))!;
+        expect(_texts_(old), [0, 1, 5, 3, 4, 6, 7, 8, 9, 10]);
+
+        final e = await _matcher.setTextChapter(_book, 6, 6);
+
+        expect(_texts_(e.snapshot), [0, 1, 5, 3, 4, null, 6, 7, 9, 10]);
+        expect(await _matcher.undo(_book, e.undo).then(_texts_), _texts_(old));
+      });
+
+      test('"No match" there changes one row', () async {
+        await _setUpBook(_chapters(9), half);
+        await _matcher.ensure(_book);
+        await storeOldRows({5: 5});
+        final e = await _matcher.setNoMatch(_book, 6);
+        expect(_texts_(e.snapshot), [0, 1, 2, 3, 4, 5, null, 8, null]);
+      });
     });
   });
 

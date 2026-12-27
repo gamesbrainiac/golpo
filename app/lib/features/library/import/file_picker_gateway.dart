@@ -104,7 +104,7 @@ enum PickerPlatform {
 /// extension would hide `.m4b` and `.opus` files on devices whose MIME tables
 /// do not know them.
 ///
-/// With a [documentAccess] (Android) files are linked, not copied: the picker
+/// With a [documentAccess] on Android files are linked, not copied: the picker
 /// gets a lifetime grant and does not copy to its cache (design L1). iOS links
 /// with a [documentAccess] and an [iosPicker]: the plugin's own picker always
 /// copies there, so Golpo opens the system's picker itself (design L11).
@@ -127,9 +127,14 @@ class PluginFilePickerGateway implements FilePickerGateway {
   /// The platform documents; null where files are copied.
   final DocumentAccess? documentAccess;
 
-  /// The linking picker of iOS; null while linking is switched off there
-  /// (`iosLinkingEnabled`), and files are copied.
+  /// The linking picker of iOS; null with `iosLinkingEnabled` off, and files
+  /// are copied then.
   final IosDocumentPicker? iosPicker;
+
+  /// The same system picker, but handing out copies: for "Find the file" of a
+  /// book whose audio Golpo stores itself.
+  PluginFilePickerGateway get copying =>
+      PluginFilePickerGateway(platform: platform);
 
   bool get _linksOnIos =>
       platform == PickerPlatform.ios &&
@@ -310,4 +315,11 @@ final filePickerGatewayProvider = Provider<FilePickerGateway>((ref) {
         : null,
     iosPicker: linksOnIos ? IosDocumentPicker() : null,
   );
+});
+
+/// The picker that never links, for "Find the file" of a copied book: its
+/// files come back as copies into Golpo's storage.
+final copyingFilePickerGatewayProvider = Provider<FilePickerGateway>((ref) {
+  final gateway = ref.watch(filePickerGatewayProvider);
+  return gateway is PluginFilePickerGateway ? gateway.copying : gateway;
 });

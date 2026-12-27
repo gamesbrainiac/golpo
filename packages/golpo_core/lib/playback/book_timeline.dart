@@ -145,11 +145,14 @@ final class BookTimeline {
   }
 
   /// Builds a timeline from a [PlayableBook]: file titles come from the
-  /// file names (without extension), the book title from the book.
+  /// file names (without extension; [PlayableFile.name] for a linked file,
+  /// whose location says nothing), the book title from the book.
   factory BookTimeline.fromBook(PlayableBook book) => BookTimeline(
     fileDurations: [for (final f in book.files) f.duration],
     chapters: book.chapters,
-    fileTitles: [for (final f in book.files) _titleFromLocation(f.location)],
+    fileTitles: [
+      for (final f in book.files) _titleFromLocation(f.name ?? f.location),
+    ],
     bookTitle: book.title,
   );
 

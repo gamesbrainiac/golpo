@@ -75,10 +75,12 @@ Some services hand out links on servers that you cannot list in advance. A downl
 - No IP address in any notation, no single-label name such as `printer`, and no local or reserved name such as `nas.local`.
 - No name under `.test`. Name such a host yourself when you develop against a mock store.
 - No host that resolves to a loopback, private, link-local, shared, multicast or unspecified address. The app checks this again for every redirect.
-- At most 5 redirects. The host drops `Authorization`, `Proxy-Authorization` and `Cookie` when a redirect leaves the host.
+- At most 5 redirects. On a redirect to another host, `host.fetch` sends only a short list of your headers and never your request body.
 - `permissions.signIn` never accepts `"*"`. It always names exact hosts.
 
-**Take care with keys.** `host.fetch` sends your other headers, such as `X-Api-Key`, along with a redirect. With `"*"` the redirect may lead to any public host. Send a key only in `Authorization`, or only to an address that does not redirect. The headers of a download file never leave the file's first host. A file link that carries a key from the user's secrets may redirect only inside the link's own domain, also with `"*"`.
+**What a redirect carries.** On a redirect to another host, `Accept`, `Accept-Language`, `User-Agent` and `Range` go along. So do the conditional headers `If-Range`, `If-Match`, `If-None-Match`, `If-Modified-Since` and `If-Unmodified-Since`. The host drops every other header, such as `Authorization`, `Cookie` or `X-Api-Key`. A dropped header does not come back when a later redirect returns to the first host. The host does not follow a redirect that would send your request body to another host. You then get the 3xx answer itself, with its `location` header. This happens for 307 and 308, and for 301 and 302 when the method is not `POST`.
+
+**Take care with keys in an address.** A key in the query of a `host.fetch` address goes to the host that you name. Never copy it into an address that a server gives you. The headers of a download file never leave the file's first host. A file link that carries a key from the user's secrets may redirect only inside the link's own domain, also with `"*"`.
 
 ## Handle tokens and user data
 

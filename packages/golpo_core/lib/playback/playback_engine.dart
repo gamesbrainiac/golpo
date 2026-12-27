@@ -784,7 +784,10 @@ final class PlaybackEngine {
         switch (e.failure) {
           BookSourceFailure.unknownBook => PlaybackErrorKind.unknownBook,
           BookSourceFailure.noFiles => PlaybackErrorKind.noFiles,
-          BookSourceFailure.missingFiles => PlaybackErrorKind.missingFiles,
+          BookSourceFailure.missingFiles =>
+            e.notDownloaded
+                ? PlaybackErrorKind.notDownloaded
+                : PlaybackErrorKind.missingFiles,
         },
         fileIndex: e.missingIndexes.isEmpty ? null : e.missingIndexes.first,
         fileName: e.missingNames.isEmpty ? null : e.missingNames.first,

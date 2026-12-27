@@ -52,7 +52,7 @@ The host SHALL send a `User-Agent` header set by the plugin unchanged when it is
 - **THEN** the server receives `Golpo/<app version> (plugin <plugin id>)`
 
 ### Requirement: Fetch redirect and address safety
-The host SHALL follow at most 5 redirects and MUST re-check every hop against the allowlist and the HTTPS rule, rejecting with `domain-not-allowed` on the first hop that fails. The host MUST refuse connections whose resolved address is loopback, link-local, private, CGNAT, multicast or unspecified, including such IPv4 addresses embedded in IPv4-mapped IPv6 or NAT64 addresses. On a redirect to a different host it MUST drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` headers.
+The host SHALL follow at most 5 redirects and MUST re-check every hop against the allowlist and the HTTPS rule, rejecting with `domain-not-allowed` on the first hop that fails. The host MUST refuse connections whose resolved address is loopback, link-local, private, CGNAT, multicast or unspecified, including such IPv4 addresses embedded in IPv4-mapped IPv6 or NAT64 addresses. On a redirect to a different host only the caller's `Accept`, `Accept-Language`, `User-Agent`, `Range`, `If-Range`, `If-Match`, `If-None-Match`, `If-Modified-Since` and `If-Unmodified-Since` headers SHALL go along; the host MUST drop every other header the plugin set, for the rest of the request. The host MUST NOT send a request body to a different host: it SHALL NOT follow a redirect that would, and SHALL return that 3xx answer to the plugin.
 
 #### Scenario: Redirect off the allowlist is blocked
 - **WHEN** an allowed URL responds with a redirect to `https://tracker.example/`
@@ -69,6 +69,14 @@ The host SHALL follow at most 5 redirects and MUST re-check every hop against th
 #### Scenario: Authorization is not forwarded to another host
 - **WHEN** a request to `api.example.org` carrying an `Authorization` header redirects to the allowlisted `cdn.example.org`
 - **THEN** the redirected request carries no `Authorization` header
+
+#### Scenario: Only safe headers follow a redirect to another host
+- **WHEN** a request to `api.example.org` with the headers `X-Api-Key` and `Accept` redirects to the allowlisted `cdn.example.org`
+- **THEN** the redirected request carries `Accept` and no `X-Api-Key` header
+
+#### Scenario: Request body is not sent to another host
+- **WHEN** a `POST` with a body to `api.example.org` is answered with a 307 redirect to the allowlisted `cdn.example.org`
+- **THEN** `cdn.example.org` receives no request and the plugin gets the 307 answer
 
 ### Requirement: Fetch limits and isolation
 Each `host.fetch` SHALL be limited to a 10 MB response, a 20 second timeout, and 6 concurrent requests per plugin. Cookies SHALL be kept in a jar private to the plugin and wiped with it. The host MUST strip or refuse caller-set `Host`, `Cookie` for non-allowlisted domains, `Proxy-*` and hop-by-hop headers.

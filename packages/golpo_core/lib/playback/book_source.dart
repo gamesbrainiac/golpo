@@ -178,6 +178,7 @@ final class BookSourceException implements Exception {
     this.missingNames = const [],
     this.fileCount,
     this.downloadStop,
+    this.notDownloaded = false,
   });
 
   /// Why it failed.
@@ -200,6 +201,10 @@ final class BookSourceException implements Exception {
   /// For an error of [BookSource.watchAvailableFiles] about a download:
   /// why the download stopped; null otherwise.
   final DownloadStop? downloadStop;
+
+  /// For [BookSourceFailure.missingFiles]: every file in [missingIndexes] is
+  /// still there but only in a cloud service, so the user has to download it.
+  final bool notDownloaded;
 
   /// Whether every file of the book is missing (known only when the source
   /// gives [fileCount]).

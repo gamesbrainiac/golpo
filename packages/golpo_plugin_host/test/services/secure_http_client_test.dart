@@ -575,6 +575,53 @@ void main() {
       }
     });
 
+    test('a body is never sent to another host: the redirect is the '
+        'answer', () async {
+      for (final (status, method) in [
+        (307, 'POST'),
+        (308, 'PUT'),
+        (301, 'PUT'),
+        (302, 'PATCH'),
+      ]) {
+        h.requests.clear();
+        h.redirect(
+          'https://api.example.org/m',
+          'https://cdn.example.org/n',
+          status: status,
+        );
+        h.ok('https://cdn.example.org/n', 'ok');
+        final r = await get(
+          'https://api.example.org/m',
+          method: method,
+          body: utf8.encode('refresh_token=TEST-KEY'),
+        );
+        expect(r.statusCode, status);
+        expect(r.redirectCount, 0);
+        expect(r.url, Uri.parse('https://api.example.org/m'));
+        expect(r.headers['location'], ['https://cdn.example.org/n']);
+        await r.readBytes();
+        expect(h.requests.map((q) => q.host), ['api.example.org']);
+      }
+    });
+
+    test('an empty body does not stop a redirect to another host', () async {
+      h.redirect(
+        'https://api.example.org/m',
+        'https://cdn.example.org/n',
+        status: 307,
+      );
+      h.ok('https://cdn.example.org/n', 'ok');
+      final r = await get(
+        'https://api.example.org/m',
+        method: 'POST',
+        body: [],
+      );
+      expect(r.statusCode, 200);
+      await r.readBytes();
+      expect(h.requests.last.method, 'POST');
+      expect(h.requests.last.host, 'cdn.example.org');
+    });
+
     test('credentials are dropped on a host change and stay dropped', () async {
       h.redirect(
         'https://api.example.org/file',
@@ -591,16 +638,19 @@ void main() {
           'Authorization': 'Bearer abc',
           'Cookie': 'session=1',
           'X-Api-Key': 'k',
+          'Accept': 'text/plain',
         },
       )).readBytes();
       final [first, second, third] = h.requests;
       expect(first.header('authorization'), 'Bearer abc');
       expect(first.header('cookie'), 'session=1');
+      expect(first.header('x-api-key'), 'k');
       for (final later in [second, third]) {
         expect(later.header('authorization'), isNull);
         expect(later.header('cookie'), isNull);
         expect(later.header('proxy-authorization'), isNull);
-        expect(later.header('x-api-key'), 'k');
+        expect(later.header('x-api-key'), isNull);
+        expect(later.header('accept'), 'text/plain');
       }
     });
 

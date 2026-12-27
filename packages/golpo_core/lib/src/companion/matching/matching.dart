@@ -4,6 +4,8 @@ library;
 export 'align.dart';
 export 'audio_chapters.dart';
 export 'chapter_matcher.dart';
+export 'manual_shift.dart';
+export 'match_correction.dart';
 export 'match_store.dart';
 export 'matter.dart';
 export 'normalise.dart';

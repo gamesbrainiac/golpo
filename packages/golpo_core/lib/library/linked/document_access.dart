@@ -66,6 +66,7 @@ final class DocumentStat {
     this.lastModifiedMs,
     this.flags = 0,
     this.mimeType,
+    this.downloaded = true,
   }) : error = null,
        message = '';
 
@@ -77,7 +78,8 @@ final class DocumentStat {
        sizeBytes = null,
        lastModifiedMs = null,
        flags = 0,
-       mimeType = null;
+       mimeType = null,
+       downloaded = true;
 
   final String uri;
   final String? displayName;
@@ -87,10 +89,18 @@ final class DocumentStat {
   /// `DocumentsContract.Document.COLUMN_FLAGS` bits.
   final int flags;
   final String? mimeType;
+
+  /// False for a file whose content is only in a cloud service (iOS): it is
+  /// there, but [DocumentAccess.open] refuses it until the user downloads it.
+  /// Asking never starts a download.
+  final bool downloaded;
   final DocumentErrorKind? error;
   final String message;
 
   bool get isOk => error == null;
+
+  /// Whether the content can be read now.
+  bool get isReadable => isOk && downloaded;
 }
 
 /// One child found by [DocumentAccess.listTree].
