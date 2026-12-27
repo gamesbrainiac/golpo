@@ -114,8 +114,8 @@ the first-party plugin key.
    `"placeholder": true` flag).
 5. Re-sign `assets/trust/revoked.json` with the production key (section 6). A
    list that does not verify under the shipped keys is refused at launch.
-6. Have the tests updated that rely on the TEST ONLY key being in the app
-   (list at the end of `docs/first-party-key.md`).
+6. Commit the key, the list and the plugins together. No test changes:
+   `make check` passes with either key.
 7. Close `docs/first-party-key.md`, which is the open to-do for this.
 
 ## 6. Revocation-list releases

@@ -711,8 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ref-213: { model: sonnet, role: builder }
   osp-604: { model: sonnet, role: builder }
-  osp-304: { model: sonnet, role: builder }
+  osp-304: { model: opus, role: builder }
   ref-212: { model: sonnet, role: builder }
   osp-601: { model: sonnet, role: builder }
   ref-739: { model: sonnet, role: builder }
@@ -19709,15 +19710,18 @@ Log:
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: doing
 agent: osp-304
-lease: 2026-12-27T08:55:28Z
+lease: 2026-12-27T09:08:41Z
 depends: OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T08:10:28Z
+updated: 2026-12-27T08:23:41Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
 - 2026-12-27T08:10:28Z osp-304: claimed
+- 2026-12-27T08:11:45Z osp-304: claimed
+- 2026-12-27T08:22:36Z osp-304: heartbeat
+- 2026-12-27T08:23:41Z osp-304: heartbeat
 
 ### OSP-305 The parity run compares the file, link, repository, manifest and unpacked safety tests in both editions; `store-routes-absent` is replaced by the first-start job of each edition, and every entry left in `EXCLUDED` has a reason ... [opus; tasks.md 3.5]
 status: backlog
@@ -19847,15 +19851,18 @@ Log:
 ### OSP-604 Keep Project Gutenberg out of finished versions for good; the store edition offers LibriVox and Open Library only [opus; tasks.md 6.4]
 status: doing
 agent: osp-604
-lease: 2026-12-27T08:55:28Z
+lease: 2026-12-27T09:18:48Z
 depends: OSP-602,OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T08:10:28Z
+updated: 2026-12-27T08:33:48Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
 - 2026-12-27T08:10:28Z osp-604: claimed
+- 2026-12-27T08:23:43Z osp-604: heartbeat
+- 2026-12-27T08:30:19Z osp-604: heartbeat
+- 2026-12-27T08:33:48Z osp-604: heartbeat
 
 ### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
 status: backlog
@@ -20094,13 +20101,12 @@ Log:
 - 2026-12-27T07:46:09Z ref-739: full make check failed once on the tutorial scenario (getting-started.md showed 0.1.0); fixed with a version test; the tooling suite, SDK tests, lint, check:docs, pack check and trace pass on the merged tree; no second full gate
 
 ### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
-status: doing
+status: done
 agent: ref-212
-lease: 2026-12-27T08:48:40Z
 depends: REF-211
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T08:03:40Z
+updated: 2026-12-27T08:34:11Z
 
 Log:
 - 2026-12-27T06:15:19Z lead: added by lead
@@ -20112,14 +20118,20 @@ Log:
 - 2026-12-27T07:36:25Z ref-212: heartbeat
 - 2026-12-27T07:43:41Z ref-212: heartbeat
 - 2026-12-27T08:03:40Z ref-212: heartbeat
+- 2026-12-27T08:23:40Z ref-212: heartbeat
+- 2026-12-27T08:34:11Z ref-212: branch worktree-agent-a125a272b8ce94ca8: make check green on ec12c522 (5 PASS); then main merged again (store edition) and one test file changed, focused suites green, no second gate; proof with a throwaway key: plugin host and app suites green on both trees, tooling suites green on ce58fc2f; scratch copy and key deleted
+- 2026-12-27T08:34:11Z ref-212: done
 
 ### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
-status: backlog
+status: doing
+agent: ref-213
+lease: 2026-12-27T09:21:37Z
 depends: REF-212
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T07:59:59Z
+updated: 2026-12-27T08:36:37Z
 
 Log:
 - 2026-12-27T07:59:59Z lead: added by lead
+- 2026-12-27T08:36:37Z ref-213: claimed
 

@@ -23,6 +23,7 @@ import 'package:test/test.dart';
 
 import '../support/install_residue.dart';
 import '../support/package_signer.dart';
+import '../support/test_only_app.dart';
 import '../support/zip_builder.dart';
 
 const _librivox = 'org.golpo.librivox';
@@ -60,8 +61,8 @@ final class _Tables implements MigrationContext {
   ];
 }
 
-/// The packages of an app build: the shipped ones, with [changed] replacing
-/// or following them.
+/// The packages of an app build: those of [testOnlyWorld], with [changed]
+/// replacing or following them.
 final class _Build implements BundledPluginCatalog {
   _Build(this.changed);
 
@@ -71,7 +72,7 @@ final class _Build implements BundledPluginCatalog {
   Future<List<BundledPluginPackage>> packages() async {
     final ids = {for (final p in changed) p.id};
     return [
-      for (final p in await FolderBundledCatalog.app().packages())
+      for (final p in await TestOnlyBundledCatalog().packages())
         if (!ids.contains(p.id)) p,
       ...changed,
     ];
@@ -138,7 +139,7 @@ final class _Store {
 }
 
 Future<_Store> _device(ScenarioContext ctx) async {
-  final world = await HostWorld.create();
+  final world = await testOnlyWorld();
   addTearDown(world.close);
   final store = _Store(world);
   world.httpClientFor = (allowlist) {

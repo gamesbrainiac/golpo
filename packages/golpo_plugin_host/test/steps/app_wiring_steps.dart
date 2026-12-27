@@ -6,7 +6,7 @@
 ///
 /// The enrichment phrases live in `enrichment_steps.dart` (PLG-807,
 /// PLG-808). The "Plugin host in the app" steps of PLG-804 drive a real
-/// [PluginHost] over the real bundled plugins ([HostWorld]); the credit
+/// [PluginHost] over the bundled plugins of [testOnlyWorld]; the credit
 /// suspension scenario (PLG-802) drives the scheduler over the database
 /// store, and "the plugin host starts again" restarts whichever of the two
 /// the scenario built. "the device is offline" is reused from
@@ -25,6 +25,7 @@ import 'package:test/test.dart';
 
 import '../support/host_world.dart';
 import '../support/older_librivox.dart';
+import '../support/test_only_app.dart';
 
 const _suspendedId = 'org.example.suspended';
 
@@ -34,7 +35,7 @@ const _removedBundled = 'org.golpo.librivox';
 Future<HostWorld> _hostWorld(ScenarioContext ctx) async {
   final existing = ctx['host.world'];
   if (existing is HostWorld) return existing;
-  final world = await HostWorld.create();
+  final world = await testOnlyWorld();
   addTearDown(world.close);
   ctx['host.world'] = world;
   return world;
@@ -196,11 +197,12 @@ void registerAppWiringSteps(StepRegistry registry) {
       (ctx, args) async {
         final world = await _hostWorld(ctx);
         world.productBuild = true;
-        // The shipped bundled packages and key are the TEST ONLY ones.
-        expect(
-          FolderBundledCatalog.app().index.entries.every((e) => e.placeholder),
-          isTrue,
-        );
+        // Every package it bundles is signed with a key that is public.
+        final packages = await world.catalog.packages();
+        expect(packages.map((p) => p.id), bundledPluginIds);
+        for (final package in packages) {
+          expect(testOnlyKeyIds, contains(await signerOf(package)));
+        }
       },
     )
     ..when('the plugin host starts', (ctx, args) async {

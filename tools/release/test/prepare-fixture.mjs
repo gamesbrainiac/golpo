@@ -4,12 +4,20 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { APP_KEYS_FILE, TEST_KEYS_FILE, appKeysText } from '../first-party-packages.mjs';
+import { REAL_ROOT } from './android-open-fixture.mjs';
 
 const GIT = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false'];
 
-/** failing: { target: 'text it prints' } makes that stub print the text and exit 2. */
-export function createPrepareRepo({ version = '1.4.0', failing = {}, wipInReleased = false, tagIt = true, changelog = true } = {}) {
+/** A public key nobody signs with here (RFC 8032, test vector 1), in the place of the owner's plugin key. */
+const PLUGIN_KEY = 'ed25519:11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo';
+
+/**
+ * failing: { target: 'text it prints' } makes that stub print the text and exit 2. pluginKeys: the text of the app's key
+ * file, or null for none.
+ */
+export function createPrepareRepo({ version = '1.4.0', failing = {}, wipInReleased = false, tagIt = true, changelog = true, pluginKeys = appKeysText(PLUGIN_KEY) } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'golpo-prepare-'));
   const git = (...args) => {
     const r = spawnSync('git', ['-C', root, ...GIT, ...args], { encoding: 'utf8' });
@@ -28,6 +36,10 @@ export function createPrepareRepo({ version = '1.4.0', failing = {}, wipInReleas
   writeFileSync(join(root, 'openspec', 'specs', 'library', 'spec.md'), '## Requirements\n\n### Requirement: Shelf\n\n#### Scenario: Adding a book\n- **WHEN** a\n- **THEN** b\n');
   mkdirSync(join(root, 'features', 'library'), { recursive: true });
   writeFileSync(join(root, 'features', 'library', 'shelf.feature'), `@library @domain\nFeature: Shelf\n\n  ${wipInReleased ? '@wip @LIB-999\n  ' : ''}Scenario: Adding a book\n    When a\n    Then b\n`);
+  for (const [file, text] of [[TEST_KEYS_FILE, readFileSync(join(REAL_ROOT, TEST_KEYS_FILE), 'utf8')], [APP_KEYS_FILE, pluginKeys]]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    if (text !== null) writeFileSync(join(root, file), text);
+  }
   writeFileSync(join(root, '.gitignore'), '.ran\n');
   git('add', '-A');
   git('commit', '-q', '-m', 'chore: start');

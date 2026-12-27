@@ -2,9 +2,9 @@
 /// `features/plugin-management/revocation.feature` (task PLG-513): a real
 /// [PluginHost] (the documented startup sequence, the real revocation
 /// service, state service, installer and scheduler) over one database and
-/// install root that survive restarts ([HostWorld]), with the shipped
-/// revocation list replaced by lists signed with the TEST ONLY first-party
-/// key (or, for the tampered list, another TEST ONLY key).
+/// install root that survive restarts ([HostWorld]), in an app that holds the
+/// TEST ONLY first-party key and ships revocation lists signed with it (or,
+/// for the tampered list, with another TEST ONLY key).
 ///
 /// An app update or a restart is a new host over the same files: it loads
 /// the shipped list again. "the app restarts" (real in `storage_steps.dart`)
@@ -24,6 +24,7 @@ import 'package:test/test.dart';
 
 import '../support/host_world.dart';
 import '../support/package_signer.dart';
+import '../support/test_only_app.dart';
 import '../support/zip_builder.dart';
 
 const _id = 'org.example.revoked';
@@ -69,7 +70,7 @@ final class _Device {
       database: world.db,
       root: world.root,
       firstPartyKeys: () async =>
-          FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
+          FirstPartyKeys.parse(await testOnlyKeyBytes(), productBuild: false),
       revocationList: () async => shipped,
       catalog: _NoBundledPlugins(),
       secureStore: world.secureStore,

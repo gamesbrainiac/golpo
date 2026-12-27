@@ -310,6 +310,14 @@ else
   status=1
 fi
 
+# The verify step of make release-prepare (OPN-405; REF-212: it refuses the TEST ONLY plugin key): fixture repositories with stubs.
+if node --test "$REPO_ROOT/tools/release/test/prepare.test.mjs"; then
+  echo "release-prepare (node --test): PASS"
+else
+  echo "release-prepare (node --test): FAIL"
+  status=1
+fi
+
 # The release key (OPN-207): the secret scan finds planted keystores, and the owner's runbook works with a throwaway TEST ONLY key.
 if node --test "$REPO_ROOT/tools/release/test/keystore-scan.test.mjs" "$REPO_ROOT/tools/release/test/release-key-runbook.test.mjs"; then
   echo "release key runbook and keystore scan (node --test): PASS"

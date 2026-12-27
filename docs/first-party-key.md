@@ -97,8 +97,8 @@ sign-first-party: PRACTICE RUN, nothing in the project was changed. Signed with 
 
    Do this step again every year, with both files, when you check the other keys.
 
-Now sign the plugins (next section), and then tell the lead that the key is in the app: a few tests say on purpose that the app
-still holds the TEST ONLY key, and they have to be changed in the same commit (list at the end of this page).
+Now sign the plugins (next section). Then commit everything together, and tell the lead that the key is in the app. No test
+has to change: `make check` stays green with your key.
 
 ## Sign the plugins
 
@@ -179,22 +179,27 @@ installation blocks every plugin.
 When this key is lost or may have leaked, it can be replaced, unlike the Android key: section 7 of
 `packages/golpo_plugin_host/doc/trust-and-policy.md` has the steps.
 
-## For the lead: tests that change with the key
+## For the lead: what changes with the key
 
-These say on purpose that the app holds the TEST ONLY key or that its plugins are placeholders. Change them in the commit that
-brings the real public half, the signed list and the signed plugins:
+Nothing in the tests. `make check` is the same with the TEST ONLY key and with the owner's:
 
-- in `packages/golpo_plugin_host/test/`: `trust/trust_store_test.dart`, `host/plugin_host_test.dart` ("release builds"),
-  `install/bundled_seeding_test.dart` (every entry is a placeholder), and `bdd/domain_features_test.dart` (the scenarios of
-  revocation, of development-signed plugins in release builds, and of reserved ids);
-- in `app/test/`: `platform/plugin_trust/first_party_keys_loader_test.dart`, `platform/plugin_bundled/asset_bundled_catalog_test.dart`
-  and `features/plugins/host/plugin_host_provider_test.dart`.
+- a test that signs a first-party package itself, or that needs a release build to refuse the TEST ONLY key, brings an app
+  with that key: `packages/golpo_plugin_host/test/support/test_only_app.dart` and `app/test/support/test_only_app_bundle.dart`;
+- a test about the files that the app ships reads those files and holds for either key: the key file parses, the list of
+  withdrawn plugins is signed with that key, every plugin installs as first-party, and exactly the plugins that a finished
+  app may not have are marked as placeholders.
 
-This list comes from a trial on 2026-12-27 with a throwaway key: all tests of the plugin host, and in the app the folders
-`test/platform` and `test/features/plugins`. The other tests were not tried with a changed key.
+Write a new test in one of these two ways. A test that signs with the TEST ONLY key and gives the result to the app as it is
+shipped works today and fails on the day of the real key.
 
-`make bundle-plugins` without `RELEASE=1` refuses from then on, and `tools/bundle-plugins.sh --check` (part of `make check`)
-compares the committed, signed plugins with the sources instead of rebuilding them byte for byte.
+The commit that brings the key holds the public half, the signed list and the signed plugins **together**: with only some of
+them `make check` fails, and it should.
+
+Until then `make release-prepare` refuses a release, because the app holds the TEST ONLY key. A run with `DRY_RUN=1` only
+says so and goes on.
+
+`make bundle-plugins` without `RELEASE=1` refuses once the owner's key is in, and `tools/bundle-plugins.sh --check` (part of
+`make check`) compares the committed, signed plugins with the sources instead of rebuilding them byte for byte.
 
 While the app holds the TEST ONLY key, the development list is signed with
 `fvm dart run tools/plugin-fixtures/bin/sign_revocation_list.dart --list <file> --test-first-party-key --out <file>`.

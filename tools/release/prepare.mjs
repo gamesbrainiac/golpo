@@ -7,11 +7,12 @@
 // when `verify` fails, no later step runs. Step `plan` (4.7) calls approvedNotes() of release-notes.mjs itself.
 //
 // `verify` checks, cheapest first, and stops at the first that fails:
-//   tag shape, tag on the default branch and version match (check-version.mjs), no APK on a release of the code
-//   repository (no-binaries.mjs), the docker guard, no deferred scenario of a released capability, then the slow test
-//   steps `make check`, `make flavour-parity`, `make coverage` and `make audit` (they run on this machine whatever the
-//   owner chooses). DRY_RUN=1 runs it on a branch with no tag: the tag need not exist, the default branch is not asked,
-//   and a "could not check" of the no-APK check is reported and passed.
+//   tag shape, tag on the default branch and version match (check-version.mjs), the owner's plugin key in the app and not
+//   the TEST ONLY one (first-party-packages.mjs), no APK on a release of the code repository (no-binaries.mjs), the
+//   docker guard, no deferred scenario of a released capability, then the slow test steps `make check`,
+//   `make flavour-parity`, `make coverage` and `make audit` (they run on this machine whatever the owner chooses).
+//   DRY_RUN=1 runs it on a branch with no tag: the tag need not exist, the default branch is not asked, and the TEST ONLY
+//   plugin key and a "could not check" of the no-APK check are reported and passed.
 //
 // TAGS AND OUTPUT ARE UNTRUSTED TEXT: the tag must match a strict pattern before it goes anywhere, every command is
 // started with an argument list (no shell), and text printed from a command is stripped of control characters.
@@ -23,6 +24,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkVersion } from './check-version.mjs';
+import { APP_KEYS_FILE, PackagesError, appHoldsTestKey } from './first-party-packages.mjs';
 import { VersionError, computeVersion } from './version.mjs';
 import { apiBase, checkNoBinaries, codeRepoSlug, plain } from './no-binaries.mjs';
 
@@ -103,6 +105,19 @@ export const VERIFY_CHECKS = [
     async run(ctx) {
       const r = checkVersion(ctx.tag, { root: ctx.root, ancestry: false });
       return r.ok ? null : `the version does not match the tag: ${r.problems.map((p) => plain(p, 200)).join('; ')}`;
+    },
+  },
+  {
+    id: 'plugin-key', title: "the app holds the owner's plugin key, not the TEST ONLY key",
+    async run(ctx) {
+      let testOnly;
+      try { testOnly = appHoldsTestKey(ctx.root); } catch (e) {
+        if (e instanceof PackagesError) return `the plugin key of the app cannot be read: ${plain(e.message, 200)}`;
+        throw e;
+      }
+      if (!testOnly) return null;
+      const why = `the app still holds the TEST ONLY plugin key (${APP_KEYS_FILE}), so the plugins of a finished app would not work; the owner puts the real key in first, as docs/first-party-key.md says`;
+      return ctx.dryRun ? { skipped: `${why}; a real run stops here, a dry run goes on` } : why;
     },
   },
   {
