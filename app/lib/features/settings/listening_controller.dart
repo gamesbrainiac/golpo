@@ -28,7 +28,8 @@ enum ListeningSwitchProblem {
   /// The device or system version has no speech recognition of its own.
   deviceUnsupported,
 
-  /// The device cannot recognise the language.
+  /// The device cannot recognise the language. Only a note: it never keeps
+  /// the switch off.
   languageUnsupported,
 
   /// The listener refused the permission; only the system settings help.
@@ -47,6 +48,7 @@ final class ListeningSwitchState {
   const ListeningSwitchState({
     required this.on,
     this.support,
+    this.language,
     this.step = ListeningStep.idle,
     this.attemptFailed = false,
   });
@@ -57,6 +59,10 @@ final class ListeningSwitchState {
 
   /// What the device answered last; null before the first check.
   final SpeechSupport? support;
+
+  /// The language [support] is about: the one that is ready, or else the one
+  /// that was asked about first. Null before the first check.
+  final String? language;
 
   /// What is going on.
   final ListeningStep step;
@@ -83,8 +89,9 @@ final class ListeningSwitchState {
       step == ListeningStep.idle &&
       (on ||
           switch (problem) {
+            // A language the device does not know is a note, not a stop: the
+            // switch still works for books in other languages.
             ListeningSwitchProblem.deviceUnsupported ||
-            ListeningSwitchProblem.languageUnsupported ||
             ListeningSwitchProblem.permissionRefused => false,
             _ => true,
           });
@@ -93,11 +100,13 @@ final class ListeningSwitchState {
   ListeningSwitchState copyWith({
     bool? on,
     SpeechSupport? support,
+    String? language,
     ListeningStep? step,
     bool? attemptFailed,
   }) => ListeningSwitchState(
     on: on ?? this.on,
     support: support ?? this.support,
+    language: language ?? this.language,
     step: step ?? this.step,
     attemptFailed: attemptFailed ?? this.attemptFailed,
   );
@@ -110,8 +119,7 @@ final listeningSwitchShownProvider = Provider<bool>(
       ref.watch(watchedFolderPlatformProvider) == WatchedFolderPlatform.ios,
 );
 
-/// The language the switch asks the device about: the app's, because Settings
-/// has no text. A text in another language is handled by the Text tab.
+/// The app's language: asked about only when no linked text says its own.
 final listeningLanguageProvider = Provider<String>(
   (ref) => PlatformDispatcher.instance.locale.toLanguageTag(),
 );
@@ -146,6 +154,44 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     on: await (await ref.watch(listeningSettingProvider.future)).isOn(),
   );
 
+  /// What the device says for the languages of the linked texts, or for the
+  /// app's language when no text is linked (design D3). One ready language is
+  /// enough. Otherwise the answer that matters most wins: the device cannot
+  /// (a stop), the permission, language data to load, and last a language the
+  /// device does not know.
+  Future<({SpeechSupport support, String language, Set<String> all})>
+  _ask() async {
+    final db = await ref.read(libraryDatabaseProvider.future);
+    var languages = await linkedTextLanguages(db);
+    if (languages.isEmpty) languages = [ref.read(listeningLanguageProvider)];
+    int rank(SpeechSupport s) => switch (s) {
+      SpeechSupport.ready => 0,
+      SpeechSupport.deviceUnsupported => 1,
+      SpeechSupport.permissionRefused => 2,
+      SpeechSupport.needsPermission => 3,
+      SpeechSupport.needsDownload => 4,
+      SpeechSupport.languageUnsupported => 5,
+    };
+    var best = (
+      support: await _recogniser.support(languages.first),
+      language: languages.first,
+    );
+    for (final language in languages.skip(1)) {
+      if (best.support == SpeechSupport.ready) break;
+      final support = await _recogniser.support(language);
+      if (rank(support) < rank(best.support)) {
+        best = (support: support, language: language);
+      }
+    }
+    return (
+      support: best.support,
+      language: best.language,
+      all: languages.toSet(),
+    );
+  }
+
+  Set<String> _inUse = const {};
+
   SpeechWindowRecogniser get _recogniser =>
       ref.read(speechWindowRecogniserProvider);
 
@@ -160,13 +206,12 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   Future<void> recheck() async {
     final current = await future;
     if (current.step != ListeningStep.idle) return;
-    final support = await _recogniser.support(
-      ref.read(listeningLanguageProvider),
-    );
+    final asked = await _ask();
     final latest = _now;
     // Something started while the device was asked: it knows better.
     if (latest.step != ListeningStep.idle) return;
-    _set(latest.copyWith(support: support));
+    _inUse = asked.all;
+    _set(latest.copyWith(support: asked.support, language: asked.language));
   }
 
   /// The listener turns the switch on. Reads `support`, then does only what is
@@ -175,10 +220,10 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
     final current = await future;
     if (!current.canChange || current.on) return;
     _set(current.copyWith(step: ListeningStep.checking, attemptFailed: false));
-    final support = await _recogniser.support(
-      ref.read(listeningLanguageProvider),
-    );
-    await _continueWith(support);
+    final asked = await _ask();
+    _inUse = asked.all;
+    _set(_now.copyWith(language: asked.language));
+    await _continueWith(asked.support);
   }
 
   /// The listener turns the switch off: a running recognition is cancelled,
@@ -227,9 +272,11 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
         _set(current.copyWith(support: support, step: ListeningStep.asking));
       case SpeechSupport.needsPermission:
         await _prepare();
-      case SpeechSupport.permissionRefused ||
-          SpeechSupport.languageUnsupported ||
-          SpeechSupport.deviceUnsupported:
+      case SpeechSupport.languageUnsupported:
+        // No language of the texts is known to the device: it is a note and
+        // the switch goes on, for books in other languages.
+        await _switchOn(current.copyWith(support: support));
+      case SpeechSupport.permissionRefused || SpeechSupport.deviceUnsupported:
         _set(current.copyWith(support: support, step: ListeningStep.idle));
     }
   }
@@ -239,7 +286,8 @@ class ListeningSwitchController extends AsyncNotifier<ListeningSwitchState> {
   Future<void> _prepare() async {
     _set(_now.copyWith(step: ListeningStep.loading));
     final support = await _recogniser.prepare(
-      ref.read(listeningLanguageProvider),
+      _now.language ?? ref.read(listeningLanguageProvider),
+      languagesInUse: _inUse,
     );
     final current = _now;
     switch (support) {

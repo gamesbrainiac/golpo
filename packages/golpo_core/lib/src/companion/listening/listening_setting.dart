@@ -2,6 +2,7 @@
 /// design D9): one setting of this device, off until the listener turns it on.
 library;
 
+import '../../../library/db/library_database.dart';
 import '../../../library/settings_store.dart';
 
 /// The settings key of the switch. A row exists only while the switch is on.
@@ -31,4 +32,17 @@ final class ListeningSetting {
       .watchString(listeningSettingKey)
       .map((value) => value == 'true')
       .distinct();
+}
+
+/// The languages (BCP 47) of the texts that are linked to an audiobook, each
+/// once, in a stable order; empty when no linked text says its language. The
+/// switch asks the device about these first, and about the app's language only
+/// when this is empty (design D3).
+Future<List<String>> linkedTextLanguages(LibraryDatabase db) async {
+  final rows = await db.select(db.companionTexts).get();
+  return ({
+    for (final row in rows)
+      if (row.bookId != null && (row.language?.trim().isNotEmpty ?? false))
+        row.language!.trim(),
+  }.toList()..sort());
 }

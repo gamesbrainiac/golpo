@@ -29,10 +29,15 @@ Settings SHALL have a switch "Find the place by listening", off after installati
 - **THEN** the switch is off there
 
 ### Requirement: The switch says what the device can do
-Before the switch goes on, the system SHALL check the device, its system version and the language of the text or, when that is unknown, of the app. Where one is missing the switch SHALL stay off and SHALL say why and what helps. A condition lost later SHALL be shown in the same place.
+Before the switch goes on, the system SHALL check the device, its system version and the languages of the linked texts or, when no linked text says its language, the language of the app. One language that is ready SHALL be enough. Where the device or system version cannot recognise speech, or the permission is refused, the switch SHALL stay off and SHALL say why and what helps. A language that the device does not recognise SHALL NOT keep the switch off: it SHALL be a note that the feature works for books in other languages. A condition lost later SHALL be shown in the same place.
 
 #### Scenario: Ready at once
 - **GIVEN** the device supports recognition in the text's language and the language data is there
+- **WHEN** the listener turns the switch on
+- **THEN** it is on, without a download question
+
+#### Scenario: Device language without recognition
+- **GIVEN** the device runs in a language it cannot recognise and a linked text is in a language that is ready
 - **WHEN** the listener turns the switch on
 - **THEN** it is on, without a download question
 
