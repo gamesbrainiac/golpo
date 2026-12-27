@@ -20032,13 +20032,12 @@ Log:
 - 2026-12-27T10:56:45Z osp-701: done
 
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
-status: doing
+status: done
 agent: osp-801
-lease: 2026-12-27T16:09:03Z
 depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T15:24:03Z
+updated: 2026-12-27T15:30:35Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
@@ -20055,6 +20054,9 @@ Log:
 - 2026-12-27T15:04:05Z osp-801: heartbeat
 - 2026-12-27T15:23:55Z osp-801: heartbeat
 - 2026-12-27T15:24:03Z osp-801: heartbeat
+- 2026-12-27T15:30:34Z osp-801: claimed
+- 2026-12-27T15:30:34Z osp-801: 8.1: untagged guard-test and store-never-references; nothing-remote scenario real (widget); parity runs edition-free packages once; gate: only known flakes failed (iphone_package_file, doctor npm 2s), both pass alone
+- 2026-12-27T15:30:35Z osp-801: done
 
 ### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
 status: backlog
@@ -20483,11 +20485,11 @@ Log:
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T16:09:04Z
+lease: 2026-12-27T16:14:36Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:24:04Z
+updated: 2026-12-27T15:29:36Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20514,6 +20516,8 @@ Log:
 - 2026-12-27T15:20:12Z loc-301: heartbeat
 - 2026-12-27T15:23:58Z loc-301: heartbeat
 - 2026-12-27T15:24:04Z loc-301: heartbeat
+- 2026-12-27T15:29:29Z loc-301: heartbeat
+- 2026-12-27T15:29:36Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
