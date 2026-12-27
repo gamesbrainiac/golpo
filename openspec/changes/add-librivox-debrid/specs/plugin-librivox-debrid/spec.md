@@ -7,7 +7,7 @@ Lets the LibriVox plugin download a recording through the listener's own TorBox 
 ## ADDED Requirements
 
 ### Requirement: Download route and key settings
-The LibriVox manifest SHALL declare API `1.1` and three settings, in this order: `downloadRoute` (label "Download from", type `enum`, options `direct` "LibriVox (archive.org)", `torbox` "TorBox", `premiumize` "Premiumize", default `direct`), `torboxApiKey` (label "TorBox API key", type `secret`) and `premiumizeApiKey` (label "Premiumize API key", type `secret`). The route SHALL be read at every `getDownload` call. Search and details SHALL NOT depend on the route.
+The LibriVox manifest SHALL declare API `1.3` and three settings, in this order: `downloadRoute` (label "Download from", type `enum`, options `direct` "LibriVox (archive.org)", `torbox` "TorBox", `premiumize` "Premiumize", default `direct`), `torboxApiKey` (label "TorBox API key", type `secret`) and `premiumizeApiKey` (label "Premiumize API key", type `secret`). The route SHALL be read at every `getDownload` call. Search and details SHALL NOT depend on the route.
 
 #### Scenario: Fresh install downloads directly
 - **WHEN** the plugin is installed and the user never opens its settings
@@ -106,19 +106,23 @@ While the provider's copy is not complete, `getDownload` SHALL reject with `rate
 - **THEN** `getDownload` rejects with `network` and the stored id is removed
 
 ### Requirement: Provider links in the descriptor
-When the provider's copy is ready, the descriptor SHALL carry one HTTPS URL per chosen file on a CDN host declared in the manifest, an `expiresAt` 50 minutes after the call, and no `headers`. A Premiumize descriptor SHALL never contain the API key. A TorBox descriptor carries the key only as the `token` query parameter that TorBox's download hosts require (owner decision of 2026-12-23). Before returning, the plugin SHALL check every link host against its own network list; a host not on it SHALL make `getDownload` reject with `not-entitled` and the message "This TorBox download server is not on the plugin's list yet: <host>", and SHALL write one `warn` log entry naming the host only. Provider requests SHALL NOT use the plugin's response cache.
+When the provider's copy is ready, the descriptor SHALL carry one HTTPS URL per chosen file, exactly as the provider's API handed it out in answer to this call, an `expiresAt` 50 minutes after the call, and no `headers`. A Premiumize descriptor SHALL never contain the API key. A TorBox descriptor carries the key only as the `token` query parameter that TorBox's download hosts require (owner decision of 2026-12-23). The link may be on any public server (owner decision of 2026-12-27). Before returning, the plugin SHALL check that every link is `https` on port 443, has no user part and names a public host: no IP address in any spelling, no single label and no local or reserved name. Any other link SHALL make `getDownload` reject with `network` and the message "TorBox returned a link that is not usable" (or "Premiumize ..."), and SHALL write one `warn` log entry with no part of the link. Provider requests SHALL NOT use the plugin's response cache.
 
 #### Scenario: Ready descriptor
 - **WHEN** the provider's copy is ready
-- **THEN** every file URL is on a declared CDN host, `expiresAt` is set, no file has headers, and with Premiumize no URL contains the key
+- **THEN** every file URL is one the provider handed out, `expiresAt` is set, no file has headers, and with Premiumize no URL contains the key
 
 #### Scenario: Link expired before a file starts
 - **WHEN** the host refreshes a provider descriptor after `expiresAt`
 - **THEN** the plugin asks the provider for fresh links and returns the same files with new URLs
 
-#### Scenario: Link in an unlisted TorBox region
-- **WHEN** TorBox returns a link on `nexus-7.xyz.tb-cdn.st` and the manifest lists no `*.xyz.tb-cdn.st`
-- **THEN** `getDownload` rejects with `not-entitled` and a message naming the host, the activity log has one warn entry with the host name and no query, and no descriptor is returned
+#### Scenario: Link on a server nobody listed
+- **WHEN** TorBox returns a link on `node-3.cdn-of-the-day.net`, which no named entry of the manifest covers
+- **THEN** the descriptor carries that link, and the plugin itself sends no request to that server
+
+#### Scenario: Unsafe provider link refused
+- **WHEN** TorBox returns a link with plain `http`, port 8443, a user part, an IP address or a `.local` name
+- **THEN** `getDownload` rejects with `network` and "TorBox returned a link that is not usable", the activity log has one warn entry with no part of the link, and no descriptor is returned
 
 #### Scenario: Provider answers are not cached
 - **WHEN** a TorBox flow runs from add to ready
@@ -154,16 +158,23 @@ The plugin SHALL NOT switch to the direct route when a provider fails. A failure
 - **WHEN** the route is `torbox` and TorBox answers 500 to every request
 - **THEN** `getDownload` rejects with `network` and makes no request for archive.org file URLs
 
+### Requirement: Named hosts for the plugin's own requests
+The manifest SHALL name every host the plugin uses itself, and SHALL add `*` for the download links that TorBox and Premiumize hand out. One function of the plugin SHALL decide which host may be used. It SHALL allow a host outside the named entries only for a link that a provider's API has just handed out. Every request the plugin sends (search, details, archive.org, both provider APIs) and every direct archive.org file URL SHALL stay on the named hosts. A request to another host SHALL be stopped before it is sent, and an answer that a redirect fetched from another host SHALL NOT be used.
+
+#### Scenario: Own requests stay on the named hosts
+- **WHEN** a TorBox download runs from `getDownload` to a verified file
+- **THEN** every request the plugin sent went to a host its manifest names
+
 ### Requirement: Keys go only to their provider
-The plugin SHALL send the Premiumize key only to `www.premiumize.me`, and the TorBox key only to `api.torbox.app`, over HTTPS through `host.fetch`, in the `Authorization: Bearer` header wherever the provider accepts it. TorBox `requestdl` takes the key only as its `token` query parameter; the plugin SHALL call it with `redirect=false` and SHALL never return the API permalink. Beyond that, the TorBox key leaves the plugin only inside the TorBox download links of the descriptor, which the host sends only to TorBox's download hosts.
+The plugin SHALL send the Premiumize key only to `www.premiumize.me`, and the TorBox key only to `api.torbox.app`, over HTTPS through `host.fetch`, in the `Authorization: Bearer` header wherever the provider accepts it. TorBox `requestdl` takes the key only as its `token` query parameter; the plugin SHALL call it with `redirect=false` and SHALL never return the API permalink. Beyond that, the TorBox key leaves the plugin only inside the TorBox download links of the descriptor, and the host sends each one only to the server that the link names. A redirect of such a link SHALL stay inside the link's own registrable domain (add-librivox-debrid, "Files whose address carries a secret"). A Premiumize link that holds the key in any encoding the plugin knows SHALL be refused.
 
 #### Scenario: Premiumize key never sent to a CDN
 - **WHEN** a Premiumize download runs from `getDownload` to a verified file
 - **THEN** no request to a CDN host carries the key in its URL or headers
 
-#### Scenario: TorBox key only to TorBox hosts
+#### Scenario: TorBox key only to TorBox and the server of its link
 - **WHEN** a TorBox download runs from `getDownload` to a verified file
-- **THEN** every request that carries the key goes to `api.torbox.app` or a host under `tb-cdn.st`
+- **THEN** every request that carries the key goes to `api.torbox.app`, and each file link is one TorBox handed out
 
 #### Scenario: No TorBox permalink in a descriptor
 - **WHEN** a TorBox descriptor is returned

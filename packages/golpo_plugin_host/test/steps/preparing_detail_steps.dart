@@ -130,6 +130,11 @@ PluginManifest _librivox(String apiVersion) {
         .readAsStringSync(),
   ) as Map<String, Object?>;
   json['apiVersion'] = apiVersion;
+  if (apiVersion != '1.3') {
+    // Any-website access needs 1.3; these scenarios fetch nothing.
+    final permissions = json['permissions']! as Map<String, Object?>;
+    (permissions['network']! as List<Object?>).remove('*');
+  }
   final parsed = parseManifestJson(json);
   if (parsed is! ManifestParsed) throw StateError('$parsed');
   return parsed.manifest;

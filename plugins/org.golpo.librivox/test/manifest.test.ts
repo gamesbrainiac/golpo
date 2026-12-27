@@ -24,10 +24,10 @@ function listAfter(name: string): string[] {
 }
 
 describe('manifest and index.ts agree', () => {
-  it('declare API 1.2 and version 0.2.7', () => {
-    expect(manifest.apiVersion).toBe('1.2');
-    expect(source).toContain("apiVersion: '1.2'");
-    expect(manifest.version).toBe('0.2.7');
+  it('declare API 1.3 and version 0.2.8', () => {
+    expect(manifest.apiVersion).toBe('1.3');
+    expect(source).toContain("apiVersion: '1.3'");
+    expect(manifest.version).toBe('0.2.8');
   });
 
   it('list the same network hosts, in the same order', () => {
@@ -38,7 +38,9 @@ describe('manifest and index.ts agree', () => {
     expect(listAfter('capabilities')).toEqual(manifest.capabilities);
   });
 
-  it('allow no broad TorBox or Premiumize wildcard', () => {
+  it('ask for any public website, for the links the providers hand out, and still name every host the plugin uses itself', () => {
+    expect(manifest.permissions.network.at(-1)).toBe('*');
+    expect(manifest.permissions.network.filter((h) => h === '*')).toHaveLength(1);
     for (const host of manifest.permissions.network) {
       expect(host).not.toBe('*.tb-cdn.st');
       expect(host).not.toBe('*.premiumize.me');

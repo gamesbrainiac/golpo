@@ -12,7 +12,7 @@
 // - Sizes are archive.org's, never the provider's; a provider copy that lacks a file or disagrees on size is an error.
 import type { FetchOptions, FetchResponse, JsonValue, PreparingDetail } from '@golpoaudio/plugin-sdk/host';
 import { retryAfterSeconds } from '../client.js';
-import { isListedHost } from '../hosts.js';
+import { fetchListed, usableHost } from '../hosts.js';
 import { logFailure, offerOf, shortName, wholePercent, cleanWord } from './diagnostics.js';
 import { containsKey } from './key-forms.js';
 import { type DebridProvider, type ProviderContext, type ProviderFile, PROVIDER_LABEL, type TransferStatus } from './provider.js';
@@ -61,7 +61,7 @@ class Budget implements ProviderContext {
       logFailure(this.provider, 'the request cap of one call was reached', { requests: this.sent });
       throw new host.PluginError('network', `more than ${MAX_PROVIDER_REQUESTS} provider requests would be needed for one call`);
     }
-    const target = hostOf(url);
+    const target = usableHost(url, 'own-request');
     const headers = options?.headers ?? {};
     const authorised = Object.keys(headers).some((name) => name.toLowerCase() === 'authorization');
     const raw = options?.body;
@@ -71,16 +71,10 @@ class Budget implements ProviderContext {
       throw new host.PluginError('network', 'a request that carries the key may only go to the provider');
     }
     this.sent += 1;
-    const answer = (await host.fetch(url, options ?? {})) as FetchResponse<JsonValue>;
+    const answer = (await fetchListed(url, options ?? {})) as FetchResponse<JsonValue>;
     this.lastStatus = answer.status;
     return answer;
   }
-}
-
-/** The host name of an `https` URL (default port only), else `undefined`. */
-export function hostOf(url: string): string | undefined {
-  const match = /^https:\/\/([A-Za-z0-9.-]+)(?::443)?(?:[/?#]|$)/.exec(url);
-  return match?.[1]?.toLowerCase();
 }
 
 const storageKey = (provider: DebridProvider, identifier: string): string => `debrid.${provider.id}.${identifier}`;
@@ -171,16 +165,20 @@ function refuseArchiveOnly(provider: DebridProvider, chosen: readonly ChosenFile
   throw new host.PluginError('not-entitled', reason);
 }
 
-/** One link must be a clean HTTPS link on a listed host, never an API link, and never carry a key a provider may not send. */
+/**
+ * One link that the provider's API has just handed out: `https`, port 443, no user part, any public host (the providers
+ * serve files from servers nobody can list). Never the provider's API itself, and never the key where the provider does not
+ * put it: only a TorBox link carries it, and it goes to the host that this link names and to no other (the app keeps such
+ * a link in its own domain on a redirect). No part of the link is logged or put in a message.
+ */
 function checkLink(provider: DebridProvider, key: string, link: string): void {
-  const linkHost = hostOf(link);
-  if (linkHost === undefined) throw new host.PluginError('network', `${provider.label} returned a link that is not usable`);
-  if (!isListedHost(linkHost)) {
-    host.log.warn('a download link is on a host the plugin does not list', { host: linkHost });
-    throw new host.PluginError('not-entitled', `This ${provider.label} download server is not on the plugin's list yet: ${linkHost}`);
+  const linkHost = usableHost(link, 'handed-out-link');
+  if (linkHost === undefined) {
+    logFailure(provider.id, 'a download link has an address the plugin does not use');
+    throw new host.PluginError('network', `${provider.label} returned a link that is not usable`);
   }
   if (linkHost === provider.apiHost) throw new host.PluginError('network', `${provider.label} returned an API link, not a download link`);
-  if (provider.id !== 'torbox' && link.includes(key)) throw new host.PluginError('network', `${provider.label} returned a link that carries the key`);
+  if (provider.id !== 'torbox' && containsKey(link, key)) throw new host.PluginError('network', `${provider.label} returned a link that carries the key`);
 }
 
 async function run(provider: DebridProvider, key: string, identifier: string, chosen: readonly ChosenFile[], budget: Budget): Promise<string[]> {

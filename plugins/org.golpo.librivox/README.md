@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7, download links on any public server 0.2.8)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -92,7 +92,7 @@ and Other Poems" exists. What the public APIs can do (recorded 2026-12-26, 20 re
   title). Its titles often lack the leading article ("Pleasant Grove"), so "A Pleasant Grove" finds nothing there.
 - archive.org's advanced search, limited to `collection:librivoxaudio`, finds words anywhere in a title or in the
   creator, ignoring case and accents. An item's `call_number` is its LibriVox id. archive.org is already on the plugin's
-  list of hosts, so no host was added. Everything in that collection is a finished recording, so unfinished ones stay hidden.
+  list of hosts, so search added no host. Everything in that collection is a finished recording, so unfinished ones stay hidden.
 
 A first page sends at most 3 requests (the same cap and 10 minute cache as before; one request before, two for
 "first last"): the feed with `title=^<query>`; once more without the leading article when that finds nothing and the query
@@ -113,23 +113,30 @@ call is added; load is limited by the cap and the cache.
 
 ## Debrid hosts (`add-librivox-debrid`, design D8)
 
-`api.torbox.app`, `www.premiumize.me`, `*.energycdn.com` (Premiumize files) and one `*.<region>.tb-cdn.st` per
-TorBox CDN region: `weur`, `neur`, `ceur`, `nord`, `seur` (five European regions). The regions were read once, without a key, from
-TorBox's public `GET /v1/api/speedtest` on **2026-12-24**. That list also named hosts under `tb-cdn.earth`,
-`tb-cdn.io`, `tb-cdn.pw` and `tb-cdn.cx`; they are not on the list and need a plugin update if TorBox serves files
-from them.
+The manifest names the hosts the plugin uses itself: `librivox.org`, archive.org and its servers, `api.torbox.app` and
+`www.premiumize.me`. It also names the usual file servers: `*.energycdn.com` (Premiumize) and `*.<region>.tb-cdn.st` for
+the TorBox regions `weur`, `neur`, `ceur`, `nord` and `seur` (read from TorBox's public list on 2026-12-24).
 
-**Why only five regions.** The app's network allowlist is the plugin's declared list and nothing else: a download
-host must be named in advance, and a TorBox link carries the key, so the plugin does not widen the list to all of
-`tb-cdn.st` or guess. A link on an unlisted TorBox region (or any unlisted host) is **refused** with a message, and
-the host name is written to the plugin log (`a download link is on a host the plugin does not list`), so the owner
-can see which region to add in an update. Regions that appear later are unknown until that update.
+**Any website, only for the download links (0.2.8, API 1.3; owner decision of 2026-12-27).** TorBox and Premiumize hand out
+links on servers that nobody can list in advance. The manifest therefore also has `"*"`, and the app shows "Can contact any
+website". The plugin's own code is stricter than that permission. One function, `usableHost` in `src/hosts.ts`, decides:
 
-**A TorBox link carries the key.** TorBox file links are `https://<server>.<region>.tb-cdn.st/dl/...?token=<key>`.
+- A host outside the named entries is used **only** for a link that TorBox's or Premiumize's API has just handed out in answer
+  to the plugin's own request. The plugin passes that link to the app and never fetches it.
+- Search, details, archive.org downloads and every provider API call stay on the named hosts. `fetchListed` is the only place
+  that calls `host.fetch`, and `test/hosts.test.ts` fails if another one appears.
+- A link must be `https` on port 443, without a user part, on a public name. Anything else is refused with "TorBox returned a
+  link that is not usable" (or "Premiumize ..."), and the plugin log gets one line without the address.
+
+**Updating from 0.2.7.** The new access needs the user's approval, so the app does not update the plugin by itself. The plugin
+list shows "Update available"; the Update button on the plugin's screen opens "New: can contact any website". Settings and
+keys are kept. Until then 0.2.7 keeps working with its old list.
+
+**A TorBox link carries the key.** TorBox file links look like `https://<server>.<region>.tb-cdn.st/dl/...?token=<key>`.
 The key is therefore in the link while it exists. The plugin never logs or stores it; the app keeps links in memory,
 and on Android in an encrypted request store (Keystore key, excluded from backups) that is emptied when the transfer
 ends. A download whose link holds a registered secret is transferred with its allowlist narrowed to the link's own
-domain (`tb-cdn.st` regions), so a redirect to any other host is refused and the key cannot follow it. Premiumize
+domain (`tb-cdn.st` in this example), so a redirect to any other domain is refused and the key cannot follow it. Premiumize
 links carry no key, and the plugin refuses one that does.
 
 **Status of the other entry points:** `search`, `getDetails` and `getDownload` all work.

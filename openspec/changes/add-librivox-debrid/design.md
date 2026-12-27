@@ -36,7 +36,7 @@ Neither provider lets the caller choose files of a torrent at add time, so the p
 
 ## Owner decisions (2026-12-23, recorded in `openspec/config.yaml`)
 
-- Both TorBox and Premiumize are built. The owner accepts three things: a TorBox download link carries the TorBox API key in its address, the key goes to TorBox's own download hosts, and it sits in saved download entries while a download runs. It must never reach a log, a backup, a fixture, an error message, the activity log or a diagnostics export. It goes to no host other than TorBox's API host and TorBox's download hosts.
+- Both TorBox and Premiumize are built. The owner accepts three things: a TorBox download link carries the TorBox API key in its address, the key goes to TorBox's own download hosts, and it sits in saved download entries while a download runs. It must never reach a log, a backup, a fixture, an error message, the activity log or a diagnostics export. It goes to no host other than TorBox's API host and TorBox's download hosts. (Since 2026-12-27 a download host is the server that a TorBox link names, whatever its domain: see D8 and D11.)
 - Plugin settings gain a `secret` type in plugin API 1.1 (D1).
 - No SHA-1 check. Downloads stay verified by size only, on every route.
 - When a debrid download fails, or takes longer than 30 minutes, the app offers "Try again" and "Plugin settings". There is no silent fallback and no one-tap direct download.
@@ -47,7 +47,7 @@ Neither provider lets the caller choose files of a torrent at add time, so the p
 **Goals:**
 - A listener with a TorBox or Premiumize key can download a LibriVox recording through that provider, with the same files, chapters and size checks as the direct route.
 - Keys are stored in the keychain, never shown again, and never logged, backed up, recorded in a fixture or put in a message.
-- The Premiumize key goes only to `www.premiumize.me`. The TorBox key goes only to `api.torbox.app` and TorBox's download hosts.
+- The Premiumize key goes only to `www.premiumize.me`. The TorBox key goes only to `api.torbox.app` and to the server that a TorBox link names.
 - An item the provider must fetch first works without the listener tapping again and again, within the existing entry point limits.
 - The contract grows by one additive piece (host API 1.1: the secret setting).
 
@@ -109,7 +109,7 @@ Plugin mapping:
 | --- | --- |
 | Bad or missing key | `auth-required` |
 | No plan, quota or fair use used up, slot limit full | `not-entitled`, with the reason in plain words |
-| An unlisted download host (D8) | `not-entitled` |
+| A download link that is not safe (D8) | `network`, "<provider> returned a link that is not usable" |
 | 429 or `rate_limit_reached` | `rate-limited`, with `Retry-After` (30 when absent) |
 | 5xx, an unreadable or wrong-shaped answer, a size mismatch, a failed provider transfer | `network` |
 | The host's own `network` errors | rethrown unchanged |
@@ -149,9 +149,22 @@ Added to `permissions.network` in `manifest.json` and `src/index.ts`:
 - `*.energycdn.com`: Premiumize file links. The probe saw `0-` to `3-cdn2-ovh-fra.energycdn.com`, each one label below `energycdn.com`. This form holds for every Premiumize server name seen.
 - `*.weur.tb-cdn.st`: TorBox file links in the region seen (`nexus-294.weur.tb-cdn.st`, two labels below `tb-cdn.st`).
 
-The other TorBox regions are not documented in the API reference, and the probe saw only `weur`. TorBox documents a keyless endpoint, `GET /v1/api/speedtest` ("Authorization: None needed"), that lists its CDN servers with region and server name. Task 4.3 reads it once, without a key, while writing the manifest. It adds one `*.<region>.tb-cdn.st` entry per region whose server names are `<server>.<region>.tb-cdn.st`, and records the date of the reading in the plugin README. Regions that appear later are unknown until a plugin update.
+- `*.neur`, `*.ceur`, `*.nord` and `*.seur.tb-cdn.st`: the other European regions of TorBox's public server list, read once on 2026-12-24.
+- `*` (NET-102): any public website, plugin API 1.3 (change `allow-any-host`).
 
-Unlisted host: before returning a descriptor, the plugin checks every link host against its own network list (the constant shared with `index.ts`). A miss throws `not-entitled` with the message "This TorBox download server is not on the plugin's list yet: <host>". It also writes a `warn` log entry with the host name only, so the list can be extended in a plugin update. The host shows the `not-entitled` text of D5, and the activity log names the host. The plugin checks first because a descriptor the host's allowlist refuses counts as a plugin fault toward suspension. A listener tapping Try again would then suspend LibriVox. The one-label wildcard rule is not loosened.
+**Any server for a handed-out link (owner decision of 2026-12-27, "Only for the download links").** Until 0.2.7 a link on a host outside this list was refused, and each new TorBox region or domain needed a plugin update. Both providers hand out links on servers that cannot be listed, so the limit of 2026-12-24 to five European regions is replaced. The named entries stay: the user sees them on the consent screens, and they are the plugin's own short list.
+
+`*` lets the app accept any site, so the plugin limits itself. One function, `usableHost(url, use)` in `src/hosts.ts`, decides. `use` is `own-request` or `handed-out-link`:
+
+- Both uses need `https`, port 443, no user part, no character that URL parsers read differently, and a public name: at least two labels, no IP address in any spelling, no local or reserved last label.
+- `own-request` also needs a named entry. `fetchListed`, the only caller of `host.fetch` in the plugin, applies it to every request, and to the final address of the answer. The direct route applies it to its archive.org file URLs.
+- `handed-out-link` is used once, in `checkLink` of `src/debrid/route.ts`, on the links in the answer of the provider's API to the request made in the same `getDownload` call. The plugin never fetches such a link itself.
+
+Tests hold the plugin to this: a table for both uses, a comparison with the app's own matcher, and a scan of the sources for any other `host.fetch` or `handed-out-link`.
+
+A link that fails is refused with `network` and "<provider> returned a link that is not usable". One `warn` line says so without the address, because a user part or a host name could hold the key. The plugin checks first because a descriptor the host refuses counts as a plugin fault toward suspension.
+
+The plugin cannot narrow a direct archive.org file for the app: a redirect of such a file is held to the manifest, and so to any public website since `*`. These files carry no key and no header, and their sizes are checked. The one-label wildcard rule is not loosened.
 
 ### D9. Where a TorBox link exists, and when it is deleted
 
@@ -185,6 +198,8 @@ The sentinel is registered as a plugin secret, as `host.settings.secret` does fo
 The token is part of the original URL's query. On a redirect, every engine builds the next request from the server's `Location` only: the original query is not carried over (Dart `http_range_engine.dart`, Kotlin `RangeTransfer.kt` hops, and on iOS the system's redirected request is vetted in the redirect delegate). Every hop must pass the allowlist, HTTPS on port 443 and public addresses before it is sent. So the token reaches another host only if TorBox itself puts it in a `Location`. Even then, only a host on the allowlist can receive it.
 
 The plugin's allowlist also holds archive.org and Premiumize's CDN, so a redirect from TorBox to those would pass today. New host rule: a descriptor file whose URL contains a value registered as a secret of the plugin is transferred with its allowlist narrowed to the patterns under the URL's own registrable domain (`*.weur.tb-cdn.st` and the other `tb-cdn.st` regions for a TorBox link). A redirect off TorBox's download hosts is then refused like any off-allowlist hop. The gateway marks such files at acceptance; it has the registry. The manager passes the narrowed list to whichever engine runs the file, so no engine changes. The probe saw no redirect on either provider's links.
+
+**With `*` in the manifest (NET-102).** The narrowed list then also holds the link's own registrable domain and one wildcard for each level down to the link's host, and never `*` (allow-any-host D6). So a TorBox link on `node-3.cdn-of-the-day.net` works, and the key in it goes to that server and no other: a redirect to another domain, archive.org and TorBox's other domains included, is refused before a request, even when the server copies the key into the `Location`. `secret_url_allowlist_test.dart` proves it with the manifest LibriVox ships. A Premiumize link carries no key (the plugin refuses one that does), so its redirects may go to any public website.
 
 ### D12. What never reaches logs, backups or fixtures
 
@@ -282,8 +297,9 @@ interface PreparingDetail {            // every member optional; unknown members
 
 ## Risks / Trade-offs
 
-- [The TorBox key is in TorBox download URLs and at rest in the Android request store while a file runs] -> accepted by the owner. The store is Keystore-encrypted in `noBackupFilesDir` and deleted at the end of each transfer. The URLs are never logged (D10), and redirects are narrowed to TorBox's hosts (D11).
-- [An unknown TorBox region] -> refused before any fault, the host name in the activity log, and the region added in a plugin update.
+- [The TorBox key is in TorBox download URLs and at rest in the Android request store while a file runs] -> accepted by the owner. The store is Keystore-encrypted in `noBackupFilesDir` and deleted at the end of each transfer. The URLs are never logged (D10), and redirects stay in the link's own domain (D11).
+- [A provider's API hands out a link on a hostile server] -> the TorBox key in that link goes there. Accepted by the owner on 2026-12-27: the answer comes from TorBox's API over HTTPS, which already holds the key. File sizes are still checked.
+- [LibriVox shows "Can contact any website"] -> true for the app's rule and said on every screen; the plugin's own limit is in its code and tests (D8), which the app does not enforce.
 - [Size-only verification] -> same-length different bytes from a provider are not detected (D3). Accepted.
 - [The provider fetches the whole item, about 6 times the bytes] -> stated in the settings help text; neither API selects files.
 - [Long preparation] -> the preparing state, the stored id, and "Try again" after 30 minutes.
@@ -291,7 +307,7 @@ interface PreparingDetail {            // every member optional; unknown members
 
 ## Migration Plan
 
-Additive. The plugin-package delta MODIFIES "Settings schema" of add-plugin-runtime, so this change is archived after add-plugin-runtime. Order: contract and host (group 1), host download behaviour (group 2), settings UI (group 3), plugin (group 4), docs (group 5). LibriVox moves to API 1.1 only in group 4. Rollback: reverting the plugin leaves the direct route. Secret values are removed with the plugin or by the update that drops the settings.
+Additive. The plugin-package delta MODIFIES "Settings schema" of add-plugin-runtime, so this change is archived after add-plugin-runtime. Order: contract and host (group 1), host download behaviour (group 2), settings UI (group 3), plugin (group 4), docs (group 5). LibriVox moves to API 1.1 only in group 4, and to API 1.3 with NET-102. An installed 0.2.7 waits for the user's approval of the new access and keeps its settings and keys (allow-any-host D11). Rollback: reverting the plugin leaves the direct route. Secret values are removed with the plugin or by the update that drops the settings.
 
 ## Open Questions
 

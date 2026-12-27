@@ -28,7 +28,7 @@ None.
 
 ## Out of scope
 
-- The plugins built into the app. None of them is changed; LibriVox is a separate task that waits for the owner.
+- The plugins built into the app, except LibriVox: it declares `"*"` for the download links of TorBox and Premiumize only (owner, 2026-12-27; NET-102, change `add-librivox-debrid` D8 and D11).
 - Plain HTTP, other ports, IP addresses and hosts on the user's own network.
 - Sign-in domains, which always name hosts.
 - Publishing the SDK or the documentation site.
