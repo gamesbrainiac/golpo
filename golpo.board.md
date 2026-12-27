@@ -20464,11 +20464,11 @@ Log:
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
 agent: loc-102
-lease: 2026-12-27T16:09:04Z
+lease: 2026-12-27T16:29:25Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:24:04Z
+updated: 2026-12-27T15:44:25Z
 
 Log:
 - 2026-12-27T14:16:49Z lead: added by lead
@@ -20481,15 +20481,17 @@ Log:
 - 2026-12-27T14:59:57Z loc-102: heartbeat
 - 2026-12-27T15:04:05Z loc-102: heartbeat
 - 2026-12-27T15:24:04Z loc-102: heartbeat
+- 2026-12-27T15:43:48Z loc-102: heartbeat
+- 2026-12-27T15:44:25Z loc-102: heartbeat
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T16:14:36Z
+lease: 2026-12-27T16:28:48Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:29:36Z
+updated: 2026-12-27T15:43:48Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20518,6 +20520,8 @@ Log:
 - 2026-12-27T15:24:04Z loc-301: heartbeat
 - 2026-12-27T15:29:29Z loc-301: heartbeat
 - 2026-12-27T15:29:36Z loc-301: heartbeat
+- 2026-12-27T15:43:43Z loc-301: heartbeat
+- 2026-12-27T15:43:48Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
@@ -20542,11 +20546,11 @@ Log:
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
 status: doing
 agent: loc-501
-lease: 2026-12-27T16:09:05Z
+lease: 2026-12-27T16:29:25Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:24:05Z
+updated: 2026-12-27T15:44:25Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
@@ -20563,6 +20567,9 @@ Log:
 - 2026-12-27T15:04:06Z loc-501: heartbeat
 - 2026-12-27T15:24:00Z loc-501: heartbeat
 - 2026-12-27T15:24:05Z loc-501: heartbeat
+- 2026-12-27T15:43:44Z loc-501: heartbeat
+- 2026-12-27T15:43:49Z loc-501: heartbeat
+- 2026-12-27T15:44:25Z loc-501: heartbeat
 
 ### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
 status: backlog
@@ -20727,11 +20734,11 @@ Log:
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: doing
 agent: srd-404
-lease: 2026-12-27T16:09:05Z
+lease: 2026-12-27T16:28:49Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T15:24:05Z
+updated: 2026-12-27T15:43:49Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
@@ -20742,6 +20749,7 @@ Log:
 - 2026-12-27T15:18:51Z srd-404: heartbeat
 - 2026-12-27T15:21:32Z srd-404: heartbeat
 - 2026-12-27T15:24:05Z srd-404: heartbeat
+- 2026-12-27T15:43:49Z srd-404: heartbeat
 
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
 status: backlog
