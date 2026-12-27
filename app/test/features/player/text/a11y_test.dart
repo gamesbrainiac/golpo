@@ -17,7 +17,7 @@ import 'dart:io';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';

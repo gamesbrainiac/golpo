@@ -285,13 +285,13 @@ asks for. It has two states, following and free.
 - **Following**: entering a matched audio chapter while the Text tab is open issues one jump to
   the matched text chapter, announced politely. One jump runs at a time; chapters entered meanwhile
   coalesce to the last one. Entering an unmatched audio chapter issues nothing: the reader stays and
-  a note says "No matching text for this chapter", and the indicator is disabled with "No matching
-  text for this audio chapter". Uncertain matches are followed like confident ones. Playback state
+  a note says "No matching text for this chapter" for a few seconds, and the indicator is red and
+  disabled, named "No matching text for this audio chapter". Uncertain matches are followed like confident ones. Playback state
   does not matter: a seek while paused is the same input.
 - **Free**: any user scroll, text contents pick or internal link turns following off. A scroll
   caused by the controller's own jump does not. A user scroll while a jump is in flight wins. While
   free, audio chapter changes and match changes never move the reader.
-- **Turning it back on**: tapping the indicator ("Estimated position" with On or Off), switching to
+- **Turning it back on**: tapping the indicator (the position button in the top row), switching to
   Cover and back to Text, or "Listen from this chapter".
 - **Opening the Text tab**: the first time for a book it shows the matched chapter of the playing
   audio chapter, unless a reading position was saved in that same chapter while the user was reading
@@ -525,12 +525,22 @@ estimated paragraph. It means "the audio is about here". It does not highlight t
 by screen readers, and follows the estimate even while the reader is free (not following), where it
 never scrolls the page.
 
-**The follow indicator.** A labelled toggle (at least 48 points tall, never colour alone) above the
-reader. "Following the audio chapter" means the reader follows the audio at chapter level but there is
+**The follow indicator.** The position button (48 by 48 points) in the top row, beside Contents and
+Appearance. Its colour and its icon shape say the state, and its tooltip and spoken name say it in words:
+
+| State | Colour | Icon | Name |
+| --- | --- | --- | --- |
+| following | accent | target | "Estimated position, on" or "Following the audio chapter, on" |
+| not following | grey | crossed-out target | "Estimated position, off" |
+| audio chapter without a text | error | pin with a cross | "No matching text for this audio chapter" |
+
+"Following the audio chapter" means the reader follows the audio at chapter level but there is
 no estimate to place inside the chapter (unmatched, very short, whole-book estimate off, or the index
-is not ready). "Estimated position" followed by On or Off means an estimate exists; On also scrolls
-the page to keep the marker in the comfortable zone (see "Auto-scroll"), Off leaves the reader still.
-With no match the indicator is disabled ("No matching text for this audio chapter"). Constants:
+is not ready). "Estimated position" means an estimate exists; on also scrolls
+the page to keep the marker in the comfortable zone (see "Auto-scroll"), off leaves the reader still.
+With no match the indicator is disabled: a tap or a long press only shows the note "No matching text for
+this chapter" again, which was shown for a few seconds when the chapter began. Another chapter can be
+chosen in Contents. Constants:
 `kFollowingLabel` and `kEstimatedPositionLabel` in
 `packages/golpo_core/lib/src/companion/matching/text_follow_controller.dart`.
 
@@ -668,19 +678,34 @@ chapter, where its start or end may be a little off. "Not now" is remembered whi
 
 ### What the Text tab shows
 
-*(Written from the spec while the screen is being built. To be compared with the finished screen.)*
+With the switch on, the top row has an ear, **Find my place**. With the switch off it is not shown. A tap
+listens, whatever the ear shows. Its colour and shape say what listening has come to; its tooltip and a
+screen reader say it in words:
 
-- With the switch on, the Text tab offers **Find my place**. With the switch off it is not shown.
-- An automatic recognition shows nothing, unless it changed the place.
-- **Find my place** shows "Listening...", then "Place found". The text goes to the place, following is
-  turned on, the result is announced once to a screen reader, and **Undo** is offered. Undo puts the
-  points back as they were.
-- If the result is not sure, the tab says that the place was not found and that trying again a little
-  later can help. Nothing moves.
-- If it cannot run, the tab says why: the device or the language is not supported, the audio of this
-  part is not on the device, or the permission or the language data is missing.
-- If the listener has scrolled away (free reading), a found place does not move the page. The text goes
-  to it when following is turned on again.
+| Ear | Means | In words |
+| --- | --- | --- |
+| grey | no place found by listening yet; also after Undo, a seek or a new chapter | "No place found yet" |
+| in a turning ring (it stands still with reduced motion) | it listens | "Listening..." |
+| accent colour, check mark | a place was found, by itself or on request | "Place found" |
+| error colour, cross | "Find my place" did not find it | "Place not found" |
+| grey, crossed out | this text or this device cannot do it | the reason |
+
+- An automatic recognition that finds nothing changes nothing, not even the ear.
+- When "Find my place" finds the place, the text goes there and following is turned on.
+- **Undo** is under the text for as long as the place can be taken back: until about 30 seconds of audio
+  further on. It puts the points back as they were.
+- **Messages go by themselves.** Why no place was found stands over the last lines of the text for 6 seconds
+  (20 with a screen reader); no line moves. A tap takes it away. A long press on the ear, the context menu
+  key, Shift+F10 or the screen reader action "Say why again" shows it again.
+- **Questions stay** under the text until they are answered: the language data, the permission, and another
+  chapter. So does the Undo of a chapter match, for that chapter.
+- If the listener has scrolled away (free reading), a place found by itself does not move the page. The text
+  goes to it when following is turned on again.
+- Where the four buttons and the title do not fit in one row (a narrow window, large text), the buttons stand
+  above the title. A title that is cut off can be tapped to read all of it.
+
+The code is in `app/lib/features/player/text/listening/` (`listening_ear.dart`, `listening_bar.dart`, the
+words in `listening_text.dart`) and `chrome/` (`reader_top_row.dart`, `passing_message.dart`).
 
 ### Privacy
 
@@ -805,19 +830,19 @@ feels right on a real recording. Use a book with a linked text and chapter match
 LibriVox test book and its Gutenberg text work). This has not been run on a device for this page.
 
 1. Open the book, switch to **Text**, and check the card on the book says "N of M audio chapters
-   matched". The indicator reads "Estimated position On" and a triangle shows in the gutter.
+   matched". The position button in the top row is in the accent colour and a triangle shows in the gutter.
 2. Play. After a minute the marker should sit within a few paragraphs of what you hear, and the page
    should scroll only when the marker leaves the middle band of the screen, at most every 2 seconds.
-3. Scroll by hand: the indicator turns Off and the page stops moving, but the marker keeps moving.
-   Tap the indicator: the page lands at the marker and follows again.
+3. Scroll by hand: the position button turns grey and the page stops moving, but the marker keeps moving.
+   Tap it: the page lands at the marker and follows again.
 4. Seek far ahead and back in the scrubber: the marker jumps to the new place and the page follows
    once, without bouncing.
 5. Tap the paragraph you are hearing, choose **I'm hearing this**. The marker moves onto that
    paragraph. Seek to the chapter's start and to its end: the marker stays correct at both ends and is
    proportional between. Close and reopen the app: the correction is kept.
 6. Tap another paragraph and choose **Listen from about here**: the audio seeks near it.
-7. Go to a chapter with no text (credits): "No matching text for this chapter" shows and nothing
-   scrolls. Turn on reduced motion in the system settings: scrolling is instant.
+7. Go to a chapter with no text (credits): "No matching text for this chapter" shows for a few seconds, the
+   position button is red, and nothing scrolls. Turn on reduced motion in the system settings: scrolling is instant.
 8. Choose **Clear corrections for this chapter**, confirm, and check the marker returns to the
    proportional place.
 

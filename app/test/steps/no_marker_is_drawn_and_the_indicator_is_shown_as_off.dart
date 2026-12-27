@@ -10,5 +10,5 @@ Future<void> noMarkerIsDrawnAndTheIndicatorIsShownAsOff(
   final f = followScenario;
   expect(f.markerRect(tester), isNull);
   expect(f.indicatorText(tester), startsWith(param1));
-  expect(f.indicatorText(tester), endsWith('Off'));
+  expect(f.indicatorText(tester), endsWith(', off'));
 }

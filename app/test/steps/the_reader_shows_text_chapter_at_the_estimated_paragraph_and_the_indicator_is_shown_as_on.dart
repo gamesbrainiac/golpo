@@ -14,5 +14,5 @@ theReaderShowsTextChapterAtTheEstimatedParagraphAndTheIndicatorIsShownAsOn(
   // No estimate exists yet: the estimated paragraph is the chapter start.
   expect(f.controller.location!.chapterIndex, index);
   expect(f.controller.location!.blockIndex, 0);
-  expect(followIndicatorText(tester), 'Following the audio chapter');
+  expect(followIndicatorText(tester), 'Following the audio chapter, on');
 }

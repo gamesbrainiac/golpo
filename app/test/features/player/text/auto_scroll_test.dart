@@ -19,6 +19,7 @@ import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dar
 import 'package:golpo/features/player/text/auto_scroll/text_auto_scroll.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_placement.dart';
@@ -88,7 +89,7 @@ void main() {
     ) async {
       final r = await openAutoScroll(tester);
       await r.userDrag(tester, dy: -30);
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
       final before = r.markerFraction(tester);
       expect(before, isNotNull, reason: 'still in view');
       await r.tick(tester, 20);
@@ -104,13 +105,13 @@ void main() {
       await r.userDrag(tester, dy: -1500);
       await r.settle(tester);
       expect(r.markerRect(tester), isNull);
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
     });
 
     testWidgets('is not drawn in an unmatched chapter', (tester) async {
       final r = await openAutoScroll(tester, matches: [0, null, 2, 3, 4, 5]);
       expect(r.markerRect(tester), isNull);
-      expect(find.byKey(followNoteKey), findsOneWidget);
+      expect(find.byKey(passingMessageKey), findsOneWidget);
       final start = r.offset(tester);
       await r.tick(tester, 90);
       expect(r.offset(tester), start);
@@ -148,7 +149,7 @@ void main() {
       await r.settle(tester);
       expect(r.title(tester), 'Title 1');
       expect(r.markerFraction(tester), closeTo(0.3, 0.12));
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
     });
 
     testWidgets('does not scroll while the paragraph stays in the zone', (
@@ -166,7 +167,7 @@ void main() {
       final r = await openAutoScroll(tester);
       await r.tick(tester, 3);
       final start = r.scrollsSoFar;
-      await r.tick(tester, 80);
+      await r.tick(tester, 100);
       expect(r.scrollsSoFar, start + 1);
       expect(r.markerFraction(tester), inInclusiveRange(0.15, 0.65));
     });
@@ -238,7 +239,7 @@ void main() {
       final r = await openAutoScroll(tester);
       await r.tick(tester, 3);
       await r.userDrag(tester);
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
       final at = r.offset(tester);
       await r.tick(tester, 90);
       expect(r.offset(tester), at);
@@ -247,7 +248,7 @@ void main() {
       await r.settle(tester);
       expect(r.offset(tester), at);
       expect(r.title(tester), 'Title 1');
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
     });
 
     testWidgets('a drag during an automatic scroll takes over at once', (
@@ -267,7 +268,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 20));
       await gesture.up();
       await r.settle(tester);
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
       final at = r.offset(tester);
       await r.tick(tester, 10);
       expect(r.offset(tester), at);
@@ -281,7 +282,7 @@ void main() {
       await r.tick(tester, 4);
       expect(r.markerRect(tester), isNull);
       await r.tapIndicator(tester);
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
       expect(r.markerFraction(tester), closeTo(0.3, 0.15));
       final at = r.offset(tester);
       await r.tick(tester, 3);
@@ -294,7 +295,7 @@ void main() {
       final r = await openAutoScroll(tester);
       await r.tick(tester, 3);
       await r.tapIndicator(tester);
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
       final at = r.offset(tester);
       await r.tick(tester, 90);
       expect(r.offset(tester), at);
@@ -305,7 +306,7 @@ void main() {
       final r = await openAutoScroll(tester);
       await r.tick(tester, 3);
       await r.userDrag(tester, dy: -900);
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
       r.shownNotifier.value = false;
       await tester.pump();
       r.seekTo(10 * 60 * 1000);
@@ -313,7 +314,7 @@ void main() {
       r.shownNotifier.value = true;
       await r.settle(tester);
       await r.tick(tester, 3);
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
       expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
       expect(r.markerFraction(tester), closeTo(0.3, 0.15));
     });
@@ -338,7 +339,7 @@ void main() {
       expect(r.audioChapter, 4);
       expect(r.title(tester), 'Title 4');
       expect(r.markerBlock(tester), r.global(4, r.estimatedBlock));
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
       // Following goes on from there.
       r.seekTo(30 * 60 * 1000);
       await r.tick(tester, 4);
@@ -372,7 +373,7 @@ void main() {
       final at = r.offset(tester);
       await r.tick(tester, 30);
       expect(r.offset(tester), at);
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
     });
   });
 
@@ -440,7 +441,7 @@ void main() {
       await r.settle(tester);
       await r.tick(tester, 3);
       expect(r.rig.opens, opens, reason: 'the reader is not opened again');
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
       expect(r.markerBlock(tester), r.global(1, r.estimatedBlock));
       final at = r.offset(tester);
       await r.tick(tester, 3);
@@ -499,9 +500,9 @@ void main() {
     testWidgets('says Estimated position with On and Off', (tester) async {
       final r = await openAutoScroll(tester);
       await r.tick(tester, 2);
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
       await r.userDrag(tester);
-      expect(r.indicatorText(tester), 'Estimated position  Off');
+      expect(r.indicatorText(tester), 'Estimated position, off');
     });
 
     testWidgets('offers a screen reader action that goes to the estimate and '
@@ -529,7 +530,7 @@ void main() {
         ),
       );
       await r.settle(tester);
-      expect(r.indicatorText(tester), 'Estimated position  On');
+      expect(r.indicatorText(tester), 'Estimated position, on');
       expect(r.markerRect(tester), isNotNull);
       handle.dispose();
     });

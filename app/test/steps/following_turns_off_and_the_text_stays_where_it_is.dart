@@ -7,6 +7,6 @@ Future<void> followingTurnsOffAndTheTextStaysWhereItIs(
   WidgetTester tester,
 ) async {
   final f = followScenario;
-  expect(followIndicatorText(tester), 'Estimated position  Off');
+  expect(followIndicatorText(tester), 'Estimated position, off');
   expect(f.controller.location, f.marked);
 }

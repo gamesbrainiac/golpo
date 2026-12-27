@@ -1,46 +1,41 @@
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:golpo/features/player/text/chrome/state_icon_button.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-// The follow indicator and the unmatched note of the Text tab
-// (add-companion-texts task 3.11, spec "Text tab follows the audio chapter",
-// "Turning follow back on" and "Margin marker and follow indicator").
+// The position button in the top row of the Text tab (add-companion-texts task
+// 3.11 and locate-by-listening task 6.4, spec "Text tab follows the audio
+// chapter", "Turning follow back on" and "Margin marker and follow
+// indicator"), and the note for a text chapter without audio.
 //
-// The indicator is a labelled toggle: an icon, the label as text and, for the
-// "Estimated position" label, the word On or Off. State is never colour
-// alone. It is at least 48 points tall, wraps instead of overflowing at 200%
-// text, and says its state (and, when disabled, why) to screen readers.
+// The state is shown by colour and by the shape of the icon, and is said in
+// the tooltip and to a screen reader.
 
-/// Key of the follow indicator.
+/// Key of the position button.
 const followIndicatorKey = ValueKey('follow-indicator');
-
-/// Key of the persistent note for an audio chapter without a text.
-const followNoteKey = ValueKey('follow-note');
-
-/// The smallest touch target of the indicator.
-const double _minTarget = 48;
 
 /// The screen reader action of the "Estimated position" toggle that moves to
 /// the estimated paragraph (never done by itself, task 3.21).
 const String followGoToEstimateLabel = 'Go to the estimated position';
 
-/// The word shown beside "Estimated position" when it is on.
-const String followOnWord = 'On';
-
-/// The word shown beside "Estimated position" when it is off.
-const String followOffWord = 'Off';
-
-/// The indicator of [indicator]; tapping calls [onTap] (null when disabled).
+/// The position button of [indicator]: accent colour while following, grey
+/// while not, error colour when the audio chapter has no matching text.
+/// Tapping calls [onTap]; without a matching text it calls [onExplain], as a
+/// long press does.
 class FollowIndicatorButton extends StatelessWidget {
   const FollowIndicatorButton({
     super.key,
     required this.indicator,
     required this.onTap,
+    required this.onExplain,
     this.onGoToEstimate,
   });
 
   final FollowIndicator indicator;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
+
+  /// Shows the note about the missing text.
+  final VoidCallback onExplain;
 
   /// The screen reader action "Go to the estimated position": jumps to the
   /// estimated paragraph and follows. Offered only for the "Estimated
@@ -49,82 +44,41 @@ class FollowIndicatorButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final enabled = indicator.enabled;
-    final on = indicator.on;
-    final showWord = enabled && indicator.label == kEstimatedPositionLabel;
-    final color = enabled ? scheme.onSurface : scheme.onSurfaceVariant;
-    final icon = !enabled
-        ? Icons.link_off
-        : on
-        ? Icons.my_location
-        : Icons.location_disabled;
-    final spoken = !enabled
-        ? indicator.label
-        : '${indicator.label}, ${on ? 'on' : 'off'}';
-    return Semantics(
-      container: true,
-      button: true,
-      enabled: enabled,
-      toggled: enabled ? on : null,
+    final scheme = Theme.of(context).colorScheme;
+    final FollowIndicator(:enabled, :on, :label) = indicator;
+    final (icon, color) = switch (indicator) {
+      FollowIndicator(enabled: false) => (Icons.wrong_location, scheme.error),
+      FollowIndicator(on: true) => (Icons.my_location, scheme.primary),
+      _ => (Icons.location_disabled, scheme.onSurfaceVariant),
+    };
+    final spoken = enabled ? '$label, ${on ? 'on' : 'off'}' : label;
+    return StateIconButton(
+      icon: Icon(icon),
+      color: color,
+      tooltip: spoken,
       label: spoken,
-      onTap: enabled ? onTap : null,
-      customSemanticsActions: {
+      toggled: enabled ? on : null,
+      onPressed: enabled ? onTap : null,
+      onExplain: enabled ? null : onExplain,
+      actions: {
         if (enabled &&
             onGoToEstimate != null &&
-            indicator.label == kEstimatedPositionLabel)
+            label == kEstimatedPositionLabel)
           const CustomSemanticsAction(label: followGoToEstimateLabel):
               onGoToEstimate!,
       },
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(_minTarget / 2),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: _minTarget),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-            child: Row(
-              children: [
-                Icon(icon, size: 20, color: color),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: indicator.label),
-                        if (showWord)
-                          TextSpan(
-                            text: '  ${on ? followOnWord : followOffWord}',
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                      ],
-                    ),
-                    style: theme.textTheme.labelLarge?.copyWith(color: color),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
 
-/// The persistent note above the text for an audio chapter without a match.
+/// The persistent note above the text for a text chapter without audio: no
+/// icon says that.
 class FollowNote extends StatelessWidget {
-  const FollowNote({
-    super.key,
-    required this.text,
-    this.noteKey = followNoteKey,
-  });
+  const FollowNote({super.key, required this.text, required this.noteKey});
 
   final String text;
 
-  /// The key of the note's container (the audio-side and text-side notes
-  /// differ).
+  /// The key of the note's container.
   final Key noteKey;
 
   @override

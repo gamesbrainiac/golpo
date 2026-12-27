@@ -310,17 +310,17 @@ to estimate the position over the whole book (rough, off by default).
 
 The Text tab follows the audio: while it shows **Following the audio chapter**, a change of audio
 chapter moves the reader to the matched text chapter. Any scroll by hand, contents pick or internal
-link sets it free ("Not following") and a free reader never moves on its own, including on audio
-chapter changes. The indicator (at least 48 points tall, with a text label, never colour alone)
-turns following back on, as does switching to Cover and back. For a text chapter that matches a
+link sets it free and a free reader never moves on its own, including on audio
+chapter changes. The position button in the top row (accent colour while following, grey while not, red
+for an audio chapter without a text; each with its own icon and spoken name) turns following back on, as does switching to Cover and back. For a text chapter that matches a
 different audio chapter the strip below it offers **Listen from this chapter**, which seeks to that
 audio chapter, keeps the play or pause state and follows; a text chapter with no audio shows "No
 matching audio chapter".
 
 Inside a matched chapter the reader scrolls to an **estimated position** by proportion of words
 (no speech model in the app; the optional help of the phone's own speech recognition is described
-below): a small triangle **margin marker** in the gutter, the toggle labelled "Estimated
-position, On or Off" and an auto-scroll that only moves when the place leaves the comfortable zone
+below): a small triangle **margin marker** in the gutter, the position button named "Estimated
+position, on" or "off" and an auto-scroll that only moves when the place leaves the comfortable zone
 of the screen, at most every 2 seconds. Tapping a paragraph opens its action sheet: **I'm hearing
 this** adds a correction point, **Listen from about here** seeks the audio to that paragraph, and
 **Clear corrections for this chapter** and **Clear corrections for the whole book** (each asks to
@@ -332,7 +332,7 @@ rules are in [chapter-matching.md](chapter-matching.md).
 
 On an iPhone the estimate can be corrected by listening. This is off by default; the listener turns it on
 with "Find the place by listening" in Settings. When playback pauses with the Text tab showing, when the
-Text tab is opened, and on **Find my place**, Golpo takes the 15 seconds of the book before the position
+Text tab is opened, and on **Find my place** (the ear in the top row), Golpo takes the 15 seconds of the book before the position
 from the book's own file, has the phone's own speech recognition turn them into words, and searches the
 text for them. A sure hit becomes an automatic correction point; an unsure one changes nothing. A sure hit
 in another text chapter is only suggested, never applied.
