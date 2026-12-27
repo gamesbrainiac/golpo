@@ -20981,13 +20981,12 @@ Log:
 - 2026-12-27T21:21:22Z loc-604: done
 
 ### LOC-605 Explain a failure of listening: own messages, one more try, the last attempts in Settings, and the cause found
-status: doing
+status: review
 agent: loc-605
-lease: 2026-12-27T22:06:21Z
 depends: LOC-603
 group: locate-by-listening
 priority: urgent
-updated: 2026-12-27T21:21:21Z
+updated: 2026-12-27T21:56:55Z
 
 Log:
 - 2026-12-27T20:17:01Z lead: added by lead
@@ -20999,4 +20998,9 @@ Log:
 - 2026-12-27T21:03:40Z loc-605: heartbeat
 - 2026-12-27T21:06:04Z loc-605: heartbeat
 - 2026-12-27T21:21:21Z loc-605: heartbeat
+- 2026-12-27T21:27:49Z loc-605: heartbeat
+- 2026-12-27T21:43:40Z loc-605: heartbeat
+- 2026-12-27T21:53:27Z loc-605: heartbeat
+- 2026-12-27T21:56:55Z loc-605: Messages, one more try, Last attempts and the M4B reader are built; make check passed at f6dd6bc0. Cause in the owner's book NOT found: it cannot be reproduced on the Mac. Next: Last attempts > Copy from the iPhone.
+- 2026-12-27T21:56:55Z loc-605: sent to review
 
