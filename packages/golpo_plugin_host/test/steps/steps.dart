@@ -13,6 +13,7 @@ import 'cookie_jar_steps.dart';
 import 'crypto_steps.dart';
 import 'enrichment_steps.dart';
 import 'host_object_steps.dart';
+import 'leftover_secrets_steps.dart';
 import 'link_update_steps.dart';
 import 'management_lifecycle_steps.dart';
 import 'management_update_steps.dart';
@@ -24,6 +25,7 @@ import 'plugin_package_steps.dart';
 import 'plugin_sandbox_steps.dart';
 import 'preparing_detail_steps.dart';
 import 'release_server_steps.dart';
+import 'reserved_id_steps.dart';
 import 'revocation_steps.dart';
 import 'same_id_install_steps.dart';
 import 'secret_settings_steps.dart';
@@ -31,6 +33,7 @@ import 'secure_fetch_steps.dart';
 import 'secure_storage_steps.dart';
 import 'settings_log_steps.dart';
 import 'storage_steps.dart';
+import 'store_edition_steps.dart';
 import 'texts_steps.dart';
 import 'update_source_steps.dart';
 
@@ -43,6 +46,7 @@ StepRegistry buildHostDomainRegistry() {
   registerCryptoSteps(registry);
   registerEnrichmentSteps(registry);
   registerHostObjectSteps(registry);
+  registerLeftoverSecretsSteps(registry);
   registerLinkUpdateSteps(registry);
   registerManagementLifecycleSteps(registry);
   registerManagementUpdateSteps(registry);
@@ -54,6 +58,7 @@ StepRegistry buildHostDomainRegistry() {
   registerPluginSandboxSteps(registry);
   registerPreparingDetailSteps(registry);
   registerReleaseServerSteps(registry);
+  registerReservedIdSteps(registry);
   registerRevocationSteps(registry);
   registerSameIdInstallSteps(registry);
   registerSecretSettingsSteps(registry);
@@ -61,6 +66,7 @@ StepRegistry buildHostDomainRegistry() {
   registerSecureStorageSteps(registry);
   registerSettingsLogSteps(registry);
   registerStorageSteps(registry);
+  registerStoreEditionSteps(registry);
   registerTextsSteps(registry);
   registerUpdateSourceSteps(registry);
   return registry;
