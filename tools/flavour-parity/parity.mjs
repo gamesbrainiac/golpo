@@ -24,7 +24,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareRuns, parseReporter } from './compare.mjs';
-import { EXCLUDED, FLAVOUR_SPECIFIC, PART_DESCRIPTIONS, safetyJobs } from './safety-set.mjs';
+import { EDITION_FREE_PACKAGES, EXCLUDED, FLAVOUR_SPECIFIC, PART_DESCRIPTIONS, safetyJobs } from './safety-set.mjs';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const FLAVOURS = ['store', 'open'];
@@ -116,6 +116,7 @@ async function runFlavour(flavour, defines, jobs) {
     p.seconds += r.seconds;
     p.expected = job.expected;
     p.mustPass = job.mustPass;
+    p.once = job.once === true;
     // A process that exits non-zero without a failing test (crash, compile error) fails the part.
     if (r.exit !== 0 && !r.tests.some((t) => t.status === 'failed') && r.loadErrors.length === 0) p.exit = r.exit;
     const failed = r.tests.filter((t) => t.status === 'failed').length;
@@ -158,6 +159,9 @@ async function main() {
   }
   // The checks that run in one flavour only are not compared; they must run tests and pass.
   for (const [name, c] of Object.entries(checks)) {
+    if (c.expected !== undefined && c.tests.length !== c.expected) {
+      result.problems.push(`${name} (${c.flavour}): ${c.tests.length} tests ran, ${c.expected} scenarios selected`);
+    }
     const failed = c.tests.filter((t) => t.status === 'failed');
     if (c.tests.filter((t) => t.status === 'passed').length === 0) result.problems.push(`${name} (${c.flavour}): no test passed`);
     if (!c.tests.some((t) => t.status === 'passed' && c.mustPass.test(t.name))) result.problems.push(`${name} (${c.flavour}): no passed test matches ${c.mustPass}`);
@@ -168,7 +172,7 @@ async function main() {
   result.ok = result.problems.length === 0;
   const total = Math.round((Date.now() - started) / 1000);
 
-  console.log('\nSafety set (compared parts run once per flavour):');
+  console.log('\nSafety set (compared parts run once per flavour; "run once" parts read no edition and are not compared):');
   for (const [name, d] of Object.entries(PART_DESCRIPTIONS)) console.log(`  ${name}: ${d}`);
   console.log('\nNot compared (each with its reason):');
   for (const e of EXCLUDED) console.log(`  ${e.what}: ${e.hostFiles.join(', ')}\n    ${e.reason}`);
@@ -179,8 +183,11 @@ async function main() {
   for (const [name, c] of Object.entries(result.counts)) console.log(`  ${name}: store ${fmt(c.store)}; open ${fmt(c.open)}`);
   for (const [name, c] of Object.entries(checks)) {
     const n = (s) => c.tests.filter((t) => t.status === s).length;
-    console.log(`  ${name}: ${c.flavour} only ${c.tests.length} / ${n('passed')} / ${n('skipped')} / ${n('failed')}`);
+    const what = c.once ? 'run once: reads no edition' : `${c.flavour} only`;
+    console.log(`  ${name}: ${what} ${c.tests.length} / ${n('passed')} / ${n('skipped')} / ${n('failed')}`);
   }
+  const once = Object.entries(checks).filter(([, c]) => c.once).map(([n]) => n);
+  console.log(`\nRun once, because ${EDITION_FREE_PACKAGES.join(' and ')} read no edition define (tests fail if one does): ${once.join(', ') || 'none (a package reads an edition define; every job ran twice)'}`);
   console.log(`\nTime: store ${seconds.store} s, open ${seconds.open} s, total ${total} s`);
   if (result.ok) console.log('\nflavour safety parity: PASS');
   else {
@@ -192,7 +199,7 @@ async function main() {
     writeFileSync(opts.json, JSON.stringify({
       ok: result.ok, problems: result.problems, counts: result.counts, seconds: { ...seconds, total },
       parts: PART_DESCRIPTIONS, flavourSpecific: FLAVOUR_SPECIFIC, excluded: EXCLUDED,
-      checks: Object.fromEntries(Object.entries(checks).map(([n, c]) => [n, { flavour: c.flavour, tests: c.tests }])),
+      checks: Object.fromEntries(Object.entries(checks).map(([n, c]) => [n, { flavour: c.flavour, runOnceReadsNoEdition: c.once === true, tests: c.tests }])),
       tests: Object.fromEntries(Object.entries(runs).map(([name, r]) => [name, { store: r.store?.tests ?? [], open: r.open?.tests ?? [] }])),
     }, null, 2));
   }

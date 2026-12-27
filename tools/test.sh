@@ -125,8 +125,8 @@ if (cd "$REPO_ROOT/app" &&
     test/flavour/first_start_test.dart \
     test/flavour/backup_migration_test.dart test/features/plugins/install_sources_test.dart \
     test/features/plugins/iphone_package_file_test.dart test/features/plugins/consent_sheet_test.dart \
-    test/flavour/flavour_test.dart test/features/plugins/sign_in/sign_in_source_test.dart \
-    test/features/plugins/sign_in/sign_in_flavour_test.dart \
+    test/flavour/flavour_test.dart test/flavour/nothing_remote_test.dart test/features/plugins/sign_in/sign_in_source_test.dart \
+    test/features/plugins/sign_in/sign_in_flavour_test.dart test/bdd/features/build-flavours/nothing-remote-can-flip-the-flavour_test.dart \
     test/bdd/features/plugin-management/add-plugin_test.dart); then
   echo "app store edition first start and plugin installs (GOLPO_FLAVOUR=store): PASS"
 else

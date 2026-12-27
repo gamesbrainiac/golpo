@@ -31,12 +31,6 @@ void registerBuildFlavoursSteps(StepRegistry registry) {
     (ctx, args) => _pending('it is imported in the open flavour'),
   );
   registry.define(
-    'remote content or a plugin response asks to enable open-only features',
-    (ctx, args) => _pending(
-      'remote content or a plugin response asks to enable open-only features',
-    ),
-  );
-  registry.define(
     'the backup is imported',
     (ctx, args) => _pending('the backup is imported'),
   );
@@ -54,10 +48,6 @@ void registerBuildFlavoursSteps(StepRegistry registry) {
     (ctx, args) => _pending('the library appears in the open flavour'),
   );
   registry.define(
-    'the open-only features remain absent',
-    (ctx, args) => _pending('the open-only features remain absent'),
-  );
-  registry.define(
     'the plugin asks the user to sign in again',
     (ctx, args) => _pending('the plugin asks the user to sign in again'),
   );
@@ -65,10 +55,6 @@ void registerBuildFlavoursSteps(StepRegistry registry) {
     'the progress and bookmarks appear in the open flavour',
     (ctx, args) =>
         _pending('the progress and bookmarks appear in the open flavour'),
-  );
-  registry.define(
-    'the request is ignored',
-    (ctx, args) => _pending('the request is ignored'),
   );
   registry.define(
     'the store flavour is running',
