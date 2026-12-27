@@ -14,6 +14,13 @@ Feature: Safety behaviour is identical in both flavours
     Then the full unverified warning is required
     And the risk tick is required
 
+  @wip @OSP-305
+  Scenario: Unverified warning in both editions
+    Given the flavour under test
+    When an unsigned plugin is installed
+    Then the full unverified warning is required
+    And the risk tick is required
+
   @wip @OPN-114
   Scenario: Spending confirmation in both flavours
     Given the flavour under test

@@ -42,6 +42,7 @@ allow-any-host:plugin-host-api
 allow-any-host:plugin-management
 allow-any-host:downloads
 allow-any-host:plugin-sdk
+open-store-plugins:plugin-package
 open-store-plugins:unified-search
 open-store-plugins:library-organization
 open-store-plugins:plugin-librivox

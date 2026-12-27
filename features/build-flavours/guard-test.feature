@@ -23,3 +23,10 @@ Feature: Guard test separates the flavours
     When the guard test scans it
     Then the guard test fails
     And it names the leaked symbol
+
+  @wip @OSP-304
+  Scenario: Unverified warning missing from a build
+    Given an artefact of each flavour with the plugin install routes but without the unverified warning
+    When the guard test scans both artefacts
+    Then the guard test fails for each of them
+    And it names the missing warning text
