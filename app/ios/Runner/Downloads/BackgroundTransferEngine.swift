@@ -350,7 +350,10 @@ final class BackgroundTransferEngine: NSObject {
     }
     // spec.addressExemption: nil except in a DEBUG compile started with
     // development hosts (add-reference-plugins task 4.20).
-    PreResolver.vet(host: target.host, exemption: spec.addressExemption, queue: queue) { vetting in
+    PreResolver.vet(
+      host: target.host, exemption: spec.allowlist.exemption(spec.addressExemption, for: target.host),
+      queue: queue
+    ) { vetting in
       guard self.stillCurrent(id, token) else {
         TransferLog.i("\(id): stopped before its task was made")
         return
@@ -1051,7 +1054,10 @@ extension BackgroundTransferEngine: URLSessionDownloadDelegate {
       target = t
     }
     journal.put(record)
-    PreResolver.vet(host: target.host, exemption: record.addressExemption, queue: queue) { vetting in
+    PreResolver.vet(
+      host: target.host, exemption: allowlist.exemption(record.addressExemption, for: target.host),
+      queue: queue
+    ) { vetting in
       switch vetting {
       case .refused(let reason):
         TransferLog.i("\(id): hop \(hop) to \(target.host) refused, \(reason)")

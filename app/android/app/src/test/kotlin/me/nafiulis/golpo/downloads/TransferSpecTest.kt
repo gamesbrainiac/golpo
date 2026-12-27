@@ -200,7 +200,12 @@ class TransferSpecTest {
         val s = staging()
         refused(args(s) { put("allowlist", listOf("LibriVox.org")) })
         refused(args(s) { put("allowlist", listOf("bücher.example")) })
-        refused(args(s) { put("allowlist", listOf("*")) })
+        for (bad in listOf("**", "*.*", "*x", "*.", "*.com.", "* ")) {
+            refused(args(s) { put("allowlist", listOf(bad)) })
+        }
+        refused(args(s) { put("allowlist", listOf("*", "*")) })
+        val any = TransferSpec.parse(args(s) { put("allowlist", listOf("*", "librivox.org")) }, s)
+        assertEquals(listOf("*", "librivox.org"), any.allowlist.patterns.map { it.toString() })
         refused(args(s) { put("allowlist", listOf("org")) })
         refused(args(s) { put("allowlist", listOf("a.*.org")) })
         refused(args(s) { put("allowlist", listOf("localhost.localdomain")) })
