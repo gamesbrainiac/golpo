@@ -473,7 +473,7 @@ as the app builds it: `new MockHost({ manifest, fixturesDir?, clock?, settings?,
   fields and the stage and cause words of the app's activity log (`method`, `url`, `status`, `contentType`,
   `sent`, `received`, `stage`, `cause`, `detail`; no durations). A request no fixture answers has the cause
   `no-fixture` and names the nearest fixture and what differs. Secrets are redacted as in `host.log`.
-  `MockHost.requestLog.entries` / `lines()`; `golpo-plugin test` prints them under every failed check.
+  `MockHost.requestLog.entries` (typed `MockRequestEntry`) and `requestLog.lines()`, beside `MockHost.log`; `golpo-plugin test` prints them under every failed check.
 - `MockHost.calls`: every host call and its outcome. `auth.openSignIn` rejects with `auth-required` reason
   `sign-in-unavailable` unless the test passes `openSignIn`.
 - Clock (`MockClock`, default start 2026-01-01T00:00:00Z; `advance`, `set`): the plugin's own `Date`

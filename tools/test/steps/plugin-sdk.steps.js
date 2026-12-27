@@ -545,3 +545,77 @@ Then('the run fails naming the vector {string}', function (name) {
   this.assertFailed();
   this.assertOutputContains(name);
 });
+
+// ---- request log in the test harness (NRL-301) ----------------------------------------------
+// Each scenario writes a small plugin whose search fetches addresses, runs the real `golpo-plugin test` (which builds
+// first) and reads its real output.
+
+const SECRET_TOKEN = 'TEST-TOKEN-8c41d2e7';
+
+/** A search plugin that makes `urls` requests in order, with `fixtures` as its recorded answers. */
+function requestingPlugin(world, urls, fixtures) {
+  createProject(world, ['search']);
+  const s = sdk(world);
+  s.entries = {
+    ...defaultEntries(['search']),
+    search: `async (query, page) => {\n${urls.map((u) => `    await host.fetch(${JSON.stringify(u)});`).join('\n')}\n    return { items: [], nextPage: null };\n  }`,
+  };
+  writeSource(world);
+  world.writeFile(
+    'fixtures/recorded.json',
+    JSON.stringify(
+      {
+        format: 1,
+        fixtures: fixtures.map((url) => ({ request: { method: 'GET', url }, response: { status: 200, headers: {}, body: { json: {} } } })),
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+}
+
+Given('a plugin test that fetches an address without a fixture', function () {
+  requestingPlugin(this, ['https://example.org/known', 'https://example.org/api?q=dogs'], ['https://example.org/known', 'https://example.org/api?q=cats']);
+});
+
+Given('a plugin test that fetches a host that is missing from permissions.network', function () {
+  requestingPlugin(this, ['https://not-listed.example.net/v1/x'], []);
+});
+
+Given('a plugin test that fetches an address with a token parameter', function () {
+  requestingPlugin(this, [`https://example.org/api?q=dogs&token=${SECRET_TOKEN}`], ['https://example.org/api?q=cats']);
+});
+
+When('the plugin test fails', function () {
+  runCli(this, 'golpo-plugin test');
+  assert.equal(this.result.code, 1, `expected the test to fail (exit 1), got ${this.result.code}\n${output(this)}`);
+});
+
+Then('the output lists the requests of that test in order', function () {
+  const out = output(this);
+  assert.match(out, /requests in this check \(\d+\)/);
+  const known = out.indexOf('GET https://example.org/known, status 200');
+  const missing = out.indexOf('GET https://example.org/api?q=dogs, nothing was sent');
+  assert.ok(known >= 0, `the answered request is not listed:\n${out}`);
+  assert.ok(missing > known, `the unanswered request does not follow it:\n${out}`);
+});
+
+Then('the output names the address that had no fixture', function () {
+  const out = output(this);
+  assert.match(out, /no fixture answers GET https:\/\/example\.org\/api\?q=dogs/);
+  assert.match(out, /\[refused: no-fixture\]/);
+  assert.match(out, /the nearest is GET https:\/\/example\.org\/api\?q=cats/);
+});
+
+Then('the output names the host and says it is missing from permissions.network', function () {
+  const out = output(this);
+  assert.match(out, /GET https:\/\/not-listed\.example\.net\/v1\/x, nothing was sent \[refused: host-not-in-manifest\]/);
+  assert.match(out, /not-listed\.example\.net is missing from permissions\.network/);
+});
+
+Then('the output shows the parameter as redacted', function () {
+  const out = output(this);
+  assert.match(out, /requests in this check/);
+  assert.match(out, /token=\[REDACTED\]/);
+  assert.ok(!out.includes(SECRET_TOKEN), `the token value is in the output:\n${out}`);
+});

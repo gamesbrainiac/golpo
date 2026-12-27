@@ -415,7 +415,7 @@ export class MockFetch {
     }
     if (best === undefined) return undefined;
     return {
-      request: `${best.f.request.method} ${new Redactor(this.secrets).scrub(best.f.request.url)}`,
+      request: `${best.f.request.method} ${new Redactor(this.secrets).scrub(best.f.request.url).replaceAll('%5BREDACTED%5D', REDACTED)}`,
       source: best.f.source,
       differences: best.reasons,
     };

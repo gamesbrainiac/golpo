@@ -9,7 +9,7 @@ All notable changes to `@golpoaudio/plugin-sdk`. The package version and the hos
 The mock host now keeps a request log, in the words of the app's activity log (host API unchanged). It holds one entry for every `host.fetch`, every redirect hop and every refused request, with the method, address, status, content type, sizes and, on failure, the stage and cause. A request that no fixture answers has the cause `no-fixture`, and the entry names the nearest fixture and what differs from it (query, method, a pinned header or the body). Secrets are hidden as in logs and recorded fixtures. There are no durations.
 
 - `golpo-plugin test` lists, under every failed check, the requests the plugin made in it, in order: at most 20, with a note how many earlier ones were left out. `--json` holds all of them in `requests` of the check.
-- In your own tests, read them with `host.requestLog.entries` (typed `MockRequestEntry`) or `host.requestLog.lines()`, beside `host.log`.
+- In your own tests, read them from `MockHost.requestLog`: `requestLog.entries` (typed `MockRequestEntry`) and `requestLog.lines()`, beside `MockHost.log`.
 
 ## 0.2.0 (host API 1.3)
 
