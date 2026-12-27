@@ -42,3 +42,11 @@ Request entries have their own bound (500 entries, 512 KB) beside the 1,000 entr
 ## D6 Schema
 
 No migration. Request entries are rows of `plugin_logs` with `from_host = 2` (1 is any other entry of the host), which gives them their own bound. The value is set only by the host, so a plugin cannot write a message that passes for a request entry.
+
+## D7 The screen
+
+The list, one entry, a copy and an export show only what the store returns, redacted as it is read. A copy reads the entry again first, and an export reads the log again after its warning, so a secret learned meanwhile is hidden. An address in the list is the stored one without `https://` and with `?…` for its query; the entry shows it whole.
+
+The detailed log, export and clear are under "Log options", closed at first, so that the entries are near the top at 200 % text; its closed row says until when the detailed log is on. At the top the list follows the log. Once the user has scrolled, the listed entries keep their places, and a button over the list says how many are new.
+
+The export has one line per entry: time (UTC), level, who asked, the readable message, and all fields as JSON.

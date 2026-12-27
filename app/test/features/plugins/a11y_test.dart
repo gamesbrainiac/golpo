@@ -29,8 +29,11 @@ import 'package:golpo/features/plugins/detail/plugin_settings_text.dart';
 import 'package:golpo/features/plugins/enrichment/candidate_sheet.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
+import 'package:golpo/features/plugins/log/log_entry_screen.dart';
 import 'package:golpo/features/plugins/log/log_exporter.dart';
+import 'package:golpo/features/plugins/log/log_options.dart';
 import 'package:golpo/features/plugins/log/plugin_log_screen.dart';
+import 'package:golpo/features/plugins/log/plugin_log_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
@@ -46,8 +49,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/candidate_harness.dart';
 import '../../support/device_fixtures.dart';
+import '../../support/fake_plugin_log_port.dart';
 import '../../support/library_harness.dart';
 import '../../support/manifest_install_harness.dart';
+import '../../support/plugin_log_harness.dart';
 import '../../support/shell_harness.dart';
 import '../../support/sign_in_harness.dart';
 import '../../theme/font_loader.dart';
@@ -422,16 +427,6 @@ StoredPluginLog _log(int id, PluginLogLevel level, String message) =>
       fromHost: id.isEven,
     );
 
-class _LogPort implements PluginLogPort {
-  _LogPort(this.entries);
-  final List<StoredPluginLog> entries;
-  @override
-  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
-      Stream.value(entries);
-  @override
-  Future<List<StoredPluginLog>> exportLog(String pluginId) async => entries;
-}
-
 class _Exporter implements LogExporter {
   @override
   Future<bool> save({
@@ -466,7 +461,7 @@ Future<void> _app(
     overrides: [
       pluginHostPortProvider.overrideWithValue(host ?? _Host()),
       pluginSettingsPortProvider.overrideWithValue(_Settings()),
-      pluginLogPortProvider.overrideWithValue(_LogPort(log)),
+      pluginLogPortProvider.overrideWithValue(FakePluginLogPort(log)),
       pluginLogExporterProvider.overrideWithValue(_Exporter()),
       ...extra,
     ],
@@ -796,6 +791,70 @@ void main() {
           dark,
           scroller: find.byKey(logListKey),
         );
+      });
+
+      final requests = [
+        detailedEntry(3),
+        refusedEntry(2),
+        requestEntry(1, more: {'count': 3, 'until': '2026-12-17T14:05:00Z'}),
+      ];
+
+      testWidgets('plugin log, requests', tags: ['golden'], (tester) async {
+        await _app(tester, pluginLogLocation('a'), dark: dark, log: requests);
+        await tester.tap(find.byKey(logFilterKey(LogFilter.failed)));
+        await _audit(
+          tester,
+          'log_requests',
+          dark,
+          scroller: find.byKey(logListKey),
+        );
+      });
+
+      testWidgets('plugin log, options', tags: ['golden'], (tester) async {
+        await _app(tester, pluginLogLocation('a'), dark: dark, log: requests);
+        await tester.tap(find.byKey(logOptionsKey));
+        await _audit(
+          tester,
+          'log_options',
+          dark,
+          scroller: find.byKey(logListKey),
+        );
+      });
+
+      testWidgets('plugin log, one request', tags: ['golden'], (tester) async {
+        await _app(tester, pluginLogLocation('a'), dark: dark, log: requests);
+        await tester.scrollUntilVisible(
+          find.byKey(logRowKey(3)),
+          100,
+          scrollable: find.descendant(
+            of: find.byKey(logListKey),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await tester.tap(find.byKey(logRowKey(3)));
+        await _audit(
+          tester,
+          'log_entry',
+          dark,
+          order: ['Address', 'Status', 'Duration', 'Cause'],
+          scroller: find.byKey(logEntryListKey),
+        );
+      });
+
+      testWidgets('plugin log, clear question', tags: ['golden'], (
+        tester,
+      ) async {
+        await _app(tester, pluginLogLocation('a'), dark: dark, log: requests);
+        await tapLogOption(tester, logClearKey);
+        await _audit(tester, 'log_clear', dark);
+      });
+
+      testWidgets('plugin log, personal data', tags: ['golden'], (
+        tester,
+      ) async {
+        await _app(tester, pluginLogLocation('a'), dark: dark, log: requests);
+        await tapLogOption(tester, logExportKey);
+        await _audit(tester, 'log_personal', dark);
       });
 
       testWidgets('add plugin', tags: ['golden'], (tester) async {

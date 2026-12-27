@@ -18,6 +18,21 @@ abstract interface class PluginLogPort {
 
   /// Every stored entry of [pluginId], oldest first, for the user's export.
   Future<List<StoredPluginLog>> exportLog(String pluginId);
+
+  /// The entry [entryId] of [pluginId] as it may be shown now, or null when
+  /// it is no longer in the log. For a copy: a secret learned since the entry
+  /// was listed is hidden.
+  Future<StoredPluginLog?> readLogEntry(String pluginId, int entryId);
+
+  /// Deletes every message and request entry of [pluginId], nothing else.
+  Future<void> clearLog(String pluginId);
+
+  /// When the detailed log of [pluginId] ends, or null while it is off: now
+  /// and after every change, its end by itself included.
+  Stream<DateTime?> watchDetailedLog(String pluginId);
+
+  /// Turns the detailed log of [pluginId] on for its fixed time, or off.
+  Future<void> setDetailedLog(String pluginId, {required bool on});
 }
 
 /// The log port: `DeferredPluginLogPort` over `pluginHostProvider`. Tests
@@ -30,4 +45,11 @@ final pluginLogPortProvider = Provider<PluginLogPort>(
 final pluginLogEntriesProvider = StreamProvider.autoDispose
     .family<List<StoredPluginLog>, String>(
       (ref, pluginId) => ref.watch(pluginLogPortProvider).watchLog(pluginId),
+    );
+
+/// When the detailed log of one plugin ends, or null while it is off.
+final pluginDetailedLogProvider = StreamProvider.autoDispose
+    .family<DateTime?, String>(
+      (ref, pluginId) =>
+          ref.watch(pluginLogPortProvider).watchDetailedLog(pluginId),
     );
