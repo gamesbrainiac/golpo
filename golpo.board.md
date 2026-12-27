@@ -712,6 +712,7 @@ agents:
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
   loc-801: { model: opus, role: builder }
+  nrl-101: { model: opus, role: builder }
   loc-503: { model: opus, role: builder }
   loc-803: { model: sonnet, role: builder }
   loc-601: { model: sonnet, role: builder }
@@ -20617,14 +20618,18 @@ Log:
 - 2026-12-27T16:44:23Z loc-503: sent to review
 
 ### LOC-601 Add the switch to Settings with its sentence, the reasons why it cannot be on, the question before language da
-status: backlog
+status: done
+agent: loc-601
 depends: LOC-301,LOC-102
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:53Z
+updated: 2026-12-27T17:17:00Z
 
 Log:
 - 2026-12-27T14:16:53Z lead: added by lead
+- 2026-12-27T17:16:59Z loc-601: claimed
+- 2026-12-27T17:17:00Z loc-601: gate green on merged tree 86e793a9; known flakes rerun alone
+- 2026-12-27T17:17:00Z loc-601: done
 
 ### LOC-602 Text tab
 status: backlog
@@ -20691,14 +20696,18 @@ Log:
 - 2026-12-27T14:16:57Z lead: added by lead
 
 ### LOC-803 Write docs/listening-iphone-checklist.md, at most one page
-status: backlog
+status: done
+agent: loc-803
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:57Z
+updated: 2026-12-27T17:17:02Z
 
 Log:
 - 2026-12-27T14:16:57Z lead: added by lead
+- 2026-12-27T17:17:01Z loc-803: claimed
+- 2026-12-27T17:17:01Z loc-803: gate green on merged tree 86e793a9; known flakes rerun alone
+- 2026-12-27T17:17:02Z loc-803: done
 
 ### LOC-804 Owner-run
 status: backlog
@@ -20832,4 +20841,63 @@ updated: 2026-12-27T16:44:41Z
 
 Log:
 - 2026-12-27T16:44:41Z lead: added by lead
+
+### NRL-101 Log every request made for a plugin, with the exact cause of a failure
+status: backlog
+group: log-plugin-requests
+priority: high
+updated: 2026-12-27T17:24:12Z
+
+Log:
+- 2026-12-27T17:24:12Z lead: added by lead
+
+### NRL-102 Log audiobook and text downloads without their private links
+status: backlog
+depends: NRL-101
+group: log-plugin-requests
+priority: high
+updated: 2026-12-27T17:24:13Z
+
+Log:
+- 2026-12-27T17:24:13Z lead: added by lead
+
+### NRL-103 Detailed log per plugin that ends after 24 hours
+status: backlog
+depends: NRL-101
+group: log-plugin-requests
+priority: high
+updated: 2026-12-27T17:24:13Z
+
+Log:
+- 2026-12-27T17:24:13Z lead: added by lead
+
+### NRL-201 Requests on the activity log screen: narrow, open, copy, export
+status: backlog
+depends: NRL-103
+group: log-plugin-requests
+priority: high
+updated: 2026-12-27T17:24:13Z
+
+Log:
+- 2026-12-27T17:24:13Z lead: added by lead
+
+### NRL-301 Request log in the SDK's test harness
+status: backlog
+depends: NRL-103
+group: log-plugin-requests
+priority: high
+updated: 2026-12-27T17:24:14Z
+
+Log:
+- 2026-12-27T17:24:14Z lead: added by lead
+
+### NRL-302 Document how to read the request log
+status: backlog
+depends: NRL-201,NRL-301
+group: log-plugin-requests
+priority: high
+updated: 2026-12-27T17:24:14Z
+
+Log:
+- 2026-12-27T17:24:14Z lead: added by lead
 

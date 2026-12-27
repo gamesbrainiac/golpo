@@ -10,5 +10,6 @@
   "DBR": "add-librivox-debrid",
   "OSP": "open-store-plugins",
   "ANY": "allow-any-host",
-  "LOC": "locate-by-listening"
+  "LOC": "locate-by-listening",
+  "NRL": "log-plugin-requests"
 }
