@@ -20487,13 +20487,12 @@ Log:
 - 2026-12-27T15:53:37Z loc-102: done
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
-status: doing
+status: done
 agent: loc-301
-lease: 2026-12-27T16:34:38Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:49:38Z
+updated: 2026-12-27T16:13:45Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20525,26 +20524,40 @@ Log:
 - 2026-12-27T15:43:43Z loc-301: heartbeat
 - 2026-12-27T15:43:48Z loc-301: heartbeat
 - 2026-12-27T15:49:38Z loc-301: heartbeat
+- 2026-12-27T16:03:41Z loc-301: heartbeat
+- 2026-12-27T16:03:50Z loc-301: heartbeat
+- 2026-12-27T16:09:42Z loc-301: heartbeat
+- 2026-12-27T16:13:44Z loc-301: claimed
+- 2026-12-27T16:13:45Z loc-301: Port, fake and channel adapter: 9 port tests and 23+ adapter tests pass (each answer, unknown answer, cancel, late result, no native side). Gate loc-301-gate-1: all passed except the board tasks.md parser (prefix LOC, fixed on main; its 21 tests pass after merging main).
+- 2026-12-27T16:13:45Z loc-301: done
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
-status: backlog
+status: done
+agent: loc-301
 depends: LOC-301
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:50Z
+updated: 2026-12-27T16:13:47Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
+- 2026-12-27T16:13:45Z loc-301: claimed
+- 2026-12-27T16:13:46Z loc-301: Cut with AVAudioFile, SpeechTranscriber then DictationTranscriber, clockUncertain for MP3 files whose player clock can be off; 143 checks in make test-ios-rules, build-ios-store builds. Real recognition ran on a Mac only, not on an iPhone. Gate loc-301-gate-1: all passed except the board tasks.md parser (prefix LOC, fixed on main; its 21 tests pass after merging main).
+- 2026-12-27T16:13:47Z loc-301: done
 
 ### LOC-303 Add SFSpeechRecognizer for iOS 16.1 to 18, only on the device, with NSSpeechRecognitionUsageDescription and th
-status: backlog
+status: done
+agent: loc-301
 depends: LOC-302
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:51Z
+updated: 2026-12-27T16:13:48Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
+- 2026-12-27T16:13:47Z loc-301: claimed
+- 2026-12-27T16:13:48Z loc-301: SFSpeechRecognizer for iOS 16.1 to 18 with stand-in checks (no request without on-device support, every request requires it); never run against the real recogniser. Gate loc-301-gate-1: all passed except the board tasks.md parser (prefix LOC, fixed on main; its 21 tests pass after merging main).
+- 2026-12-27T16:13:48Z loc-301: done
 
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
 status: done
@@ -20590,14 +20603,18 @@ Log:
 - 2026-12-27T15:53:39Z loc-501: done
 
 ### LOC-503 Add ListeningPolicy and the service that joins trigger, recogniser, search and store in packages/golpo_core/li
-status: backlog
+status: review
+agent: loc-503
 depends: LOC-201,LOC-301,LOC-501
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:52Z
+updated: 2026-12-27T16:44:23Z
 
 Log:
 - 2026-12-27T14:16:52Z lead: added by lead
+- 2026-12-27T16:44:17Z loc-503: claimed
+- 2026-12-27T16:44:23Z loc-503: Commit 8c544202, on main. golpo_core suite, scenarios, trace, analyze and format green. No full make check of its own: stopped in the queue at the lead's request, the lead gate over main decides.
+- 2026-12-27T16:44:23Z loc-503: sent to review
 
 ### LOC-601 Add the switch to Settings with its sentence, the reasons why it cannot be on, the question before language da
 status: backlog
@@ -20742,11 +20759,11 @@ Log:
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: doing
 agent: srd-404
-lease: 2026-12-27T16:30:13Z
+lease: 2026-12-27T17:28:45Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T15:45:13Z
+updated: 2026-12-27T16:44:00Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
@@ -20759,6 +20776,10 @@ Log:
 - 2026-12-27T15:24:05Z srd-404: heartbeat
 - 2026-12-27T15:43:49Z srd-404: heartbeat
 - 2026-12-27T15:45:13Z srd-404: heartbeat
+- 2026-12-27T16:03:49Z srd-404: heartbeat
+- 2026-12-27T16:24:02Z srd-404: heartbeat
+- 2026-12-27T16:43:45Z srd-404: heartbeat
+- 2026-12-27T16:44:00Z srd-404: Merged by the lead as 423d370c. My own full make check never left the gate queue; I stopped it on the lead's decision and the lead gate over main replaces it. Left claimed for the lead to close.
 
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
 status: backlog
@@ -20787,4 +20808,24 @@ Log:
 - 2026-12-27T15:05:51Z loc-301: heartbeat
 - 2026-12-27T15:14:54Z loc-301: Reverted before the gate; not done. Precise timing makes the clock right but delays the first sound after resuming (Mac, today -> with the option): MP3 10 h variable with header 0.1-0.3 s -> 7.1-8.7 s; MP3 10 h constant 0.1 -> 7.9 s, clock right without it; MP3 2.3 h with header 0.1 -> 2.3 s; MP3 2.3 h variable without header, ready after 0.3 -> 2.8 s; MP3 30 min 0.1 -> 0.5 s; 60 min 0.1 -> 0.2 s; 10 min 0.1 -> 0.25 s; M4B 0.1 -> 0.1 s; later seeks no extra. Next: a size limit, measured on an iPhone first. Commit 07f1fc5d and its revert 2bac3c33 on the loc-301 branch.
 - 2026-12-27T15:14:54Z loc-301: released
+
+### SRD-408 Refuse a sign-in sheet while a plugin spends a credit (owner decides first)
+status: backlog
+depends: SRD-406
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-27T16:44:39Z
+
+Log:
+- 2026-12-27T16:44:39Z lead: added by lead
+
+### SRD-409 Record a spend as unknown when its plugin goes away in the middle of it
+status: backlog
+depends: SRD-406
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-27T16:44:41Z
+
+Log:
+- 2026-12-27T16:44:41Z lead: added by lead
 
