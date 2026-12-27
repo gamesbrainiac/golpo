@@ -20429,28 +20429,30 @@ Log:
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
 agent: loc-102
-lease: 2026-12-27T15:03:53Z
+lease: 2026-12-27T15:04:32Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:18:53Z
+updated: 2026-12-27T14:19:32Z
 
 Log:
 - 2026-12-27T14:16:49Z lead: added by lead
 - 2026-12-27T14:18:53Z loc-102: claimed
+- 2026-12-27T14:19:32Z loc-102: heartbeat
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:02:01Z
+lease: 2026-12-27T15:05:21Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:17:01Z
+updated: 2026-12-27T14:20:21Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
 - 2026-12-27T14:17:01Z loc-301: claimed
+- 2026-12-27T14:20:21Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
@@ -20475,15 +20477,16 @@ Log:
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
 status: doing
 agent: loc-501
-lease: 2026-12-27T15:03:52Z
+lease: 2026-12-27T15:04:31Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:18:52Z
+updated: 2026-12-27T14:19:31Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
 - 2026-12-27T14:18:52Z loc-501: claimed
+- 2026-12-27T14:19:31Z loc-501: heartbeat
 
 ### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
 status: backlog
