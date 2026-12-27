@@ -195,12 +195,10 @@ import '../bdd/features/library-persistence/platform-backup-exclusion_test.dart'
     as j100;
 import '../bdd/features/library-persistence/schema-migrations-ui_test.dart'
     as j101;
+// The open edition's update scenarios (in-app-update-check, updates-are-never-silent...) are not run here: they
+// check the open build's updater, which the store build does not have (its absence is update_checker_store_build_test).
 import '../bdd/features/open-distribution-android/cast-unavailable_test.dart'
     as j102;
-import '../bdd/features/open-distribution-android/in-app-update-check_test.dart'
-    as j103;
-import '../bdd/features/open-distribution-android/updates-are-never-silent-and-can-be-turned-off_test.dart'
-    as j104;
 import '../bdd/features/open-distribution-ios/entitlements-that-sideloading-cannot-grant-degrade-gracefully-app_test.dart'
     as j105;
 import '../bdd/features/open-distribution-ios/live-activity-extension-may-be-removed-app_test.dart'
@@ -567,8 +565,6 @@ void main() {
         j100.main();
         j101.main();
         j102.main();
-        j103.main();
-        j104.main();
         j105.main();
         j106.main();
         j107.main();

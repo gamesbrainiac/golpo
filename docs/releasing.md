@@ -749,6 +749,19 @@ program is started after that. The key is opened in that memory and never writte
 passphrase is overwritten once the key is open; the open key cannot be overwritten from JavaScript and is gone when the
 process ends, a moment later. Both could still be seen where the Android key could (section on signing, above).
 
+### Checksums and signatures only: the attestation seam (task 4.15)
+
+A release ships SHA-256 checksums (`SHA256SUMS`) and the two signatures above, and nothing more: **no hosted build
+attestation is made** (owner decision of 2026-12-23), and nothing asks a host whether it could make one. To keep the
+pipeline's shape for later, `tools/release/attest.mjs` exports `attest(assets)`, which returns no records. The publish step
+calls it through `attestBeforePublish` in the same file, in this order: checksums and signing are done (`SHA256SUMS`,
+`provenance.json` and both `.sig` files are among the assets, or nothing runs), then `attest`, then the draft release is
+published. If `attest` throws, nothing is published and the message names the asset (the `asset` property of the error it
+throws; without one, every asset is named). **To add a hosted attestation, implement `attest`**: nothing else changes.
+
+`release-publish` itself is **planned, not built** (task 4.9): the function and the order check exist and are tested with a
+stubbed releases API (`cd tools/release && npm test -- attestations`); the publish step will call `attestBeforePublish`.
+
 ### Checking a release as a stranger
 
 You need the files of the release, a terminal and `ssh-keygen` (OpenSSH 8.1 or newer: every current macOS has it; on Linux
