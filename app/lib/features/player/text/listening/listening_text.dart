@@ -28,6 +28,9 @@ const String placeUndone = 'The place is as it was before';
 const String placeNotSureLabel =
     'The place was not found. Trying again a little later can help.';
 
+/// Said after "Not now" to the language data.
+const String languageDataNotLoaded = 'No language data is loaded';
+
 /// Accepts the suggested chapter.
 const String matchThisChapterLabel = 'Match this chapter';
 
@@ -54,16 +57,15 @@ String listeningProblemText(ListeningProblem problem) => switch (problem) {
         '"${CompanionCardText.wholeBookSwitch}" on the audiobook page.',
   ListeningProblem.audioNotOnDevice =>
     'This part of the audiobook is not on this device.',
-  ListeningProblem.fileUnsuitable =>
-    'This does not work with this audio file.',
+  ListeningProblem.fileUnsuitable => 'This does not work with this audio file.',
   ListeningProblem.deviceUnsupported =>
     'This device or system version cannot recognise speech by itself.',
   ListeningProblem.languageUnsupported =>
     'This device does not recognise the language of this text.',
   ListeningProblem.needsDownload =>
-    'The language data for this text is not on this device. Turn "Find the '
-        'place by listening" off and on again in Settings to load it.',
-  ListeningProblem.needsPermission ||
+    'The language data for this text is not on this device.',
+  ListeningProblem.needsPermission =>
+    'Golpo needs your permission for speech recognition.',
   ListeningProblem.permissionRefused =>
     'Golpo may not use speech recognition. You can allow it in the system '
         'settings.',

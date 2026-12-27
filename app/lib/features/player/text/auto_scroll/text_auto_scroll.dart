@@ -75,6 +75,10 @@ class TextAutoScroll {
   StreamSubscription<ChapterEstimate>? _estimateSub;
   int? _inFlight;
   bool _sampleQueued = false;
+  bool _inFollowEvent = false;
+
+  /// The place was just corrected and its new estimate is not here yet.
+  bool _correctionDue = false;
 
   /// Where the reader sent the audio, until it is there (null: nowhere).
   ({int audioChapter, int ms})? _sentTo;
@@ -200,6 +204,15 @@ class TextAutoScroll {
     _ensureTimer();
   }
 
+  /// The place was corrected in the store and following is on: lands at the
+  /// new estimate, once. Nothing is sampled with the old one; without a new
+  /// one (the place was right already) the next tick lands.
+  void landAfterCorrection() {
+    if (_disposed) return;
+    refollowed();
+    _correctionDue = true;
+  }
+
   /// A follow jump settled (call right after `TextFollowController.jumpSettled`).
   /// [atEstimate] is false for the jump that restores the saved place, which
   /// must not be scrolled away from. [landedAtEstimate] says the jump itself
@@ -270,7 +283,9 @@ class TextAutoScroll {
   /// steps, and the caller reports a landing (`followJumpLanded`) right after
   /// the step that ends a jump.
   void _followChanged(TextFollowState state) {
+    _inFollowEvent = true;
     _refreshEstimate();
+    _inFollowEvent = false;
     if (_sampleQueued) return;
     _sampleQueued = true;
     scheduleMicrotask(() {
@@ -322,7 +337,15 @@ class TextAutoScroll {
     unawaited(_estimateSub?.cancel());
     _estimateSub = null;
     _estimate = null;
-    _follow.estimateAvailable(false);
+    if (_inFollowEvent) {
+      // The follow controller is still telling its listeners about the last
+      // change (a match was corrected while the reader is open).
+      scheduleMicrotask(() {
+        if (!_disposed && _estimate == null) _follow.estimateAvailable(false);
+      });
+    } else {
+      _follow.estimateAvailable(false);
+    }
     _setMarker(null);
     if (key == null || playback == null) return;
     try {
@@ -338,6 +361,7 @@ class TextAutoScroll {
             (estimate) {
               if (_disposed || _estimateKey != key) return;
               _estimate = estimate;
+              _correctionDue = false;
               _follow.estimateAvailable(estimate.hasEstimate);
               _sample();
             },
@@ -367,6 +391,7 @@ class TextAutoScroll {
   }
 
   void _tick() {
+    _correctionDue = false;
     _sample();
     final playback = _playback;
     final still =
@@ -390,7 +415,7 @@ class TextAutoScroll {
   }
 
   void _sampleOnce() {
-    if (_sentTo != null) return;
+    if (_sentTo != null || _correctionDue) return;
     final state = _follow.state;
     final playback = _playback;
     final estimate = _estimate;

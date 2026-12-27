@@ -17,6 +17,7 @@ import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
+import 'package:golpo/features/player/text/listening/listening_bar.dart';
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_boundary.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
@@ -27,6 +28,8 @@ import 'package:golpo/features/player/text/reader/reader_states.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
 import 'package:golpo/features/player/text/reader_appearance_sheet.dart';
+import 'package:golpo/features/settings/listening_controller.dart'
+    show listeningEnabledProvider, listeningLanguageProvider;
 import 'package:golpo/platform/external_links/external_link_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -61,6 +64,11 @@ const double _minTarget = 48;
 /// The most of the slot's height the chrome (title, indicator, notes and
 /// the action) may take before it scrolls.
 const double _chromeShare = 0.55;
+
+/// The same while "Find my place" is offered under the text, and the most
+/// that part may take before it scrolls: the text always keeps the rest.
+const double _chromeShareWithListening = 0.4;
+const double _listeningShare = 0.35;
 
 /// The reader of the text linked to [bookId].
 class ReaderScreenBody extends ConsumerWidget {
@@ -211,6 +219,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   bool? _lastFreeWritten;
   ReaderPositions? _positions;
   WordIndex? _wordIndex;
+  ListeningTextSearch? _listeningSearch;
 
   // Auto-scroll and the margin marker (task 3.21).
   late final TextAutoScroll _autoScroll;
@@ -337,8 +346,13 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     try {
       final index = await (source as WordIndexSource).wordIndex();
       if (mounted && identical(_source, source)) {
-        _wordIndex = index;
         _autoScroll.indexReady(index);
+        setState(() {
+          _wordIndex = index;
+          _listeningSearch = index != null && source is ListeningSearchSource
+              ? (source as ListeningSearchSource).listeningSearch(index)
+              : null;
+        });
       }
     } on Object catch (e) {
       logCompanionTextProblem('The word index is not available', e);
@@ -498,6 +512,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   }
 
   void _onUserScroll(int? chapter) {
+    _movedSinceAsked = true;
     try {
       _pending = null;
       _autoScroll.userScrolled();
@@ -511,6 +526,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   }
 
   void _onUserNavigated(int chapter) {
+    _movedSinceAsked = true;
     try {
       _pending = null;
       _follow.userNavigated(chapter);
@@ -558,6 +574,46 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     } on Object catch (e) {
       logCompanionTextProblem('The jump to the estimate failed', e);
     }
+  }
+
+  // ------------------------------------------ finding by listening (LOC-602)
+
+  /// The listener moved the text after "Find my place": it stays with them.
+  bool _movedSinceAsked = false;
+
+  /// "Find my place" found the place: turns following on and lands there once.
+  /// A place found by itself needs nothing here: the estimate changes, and the
+  /// scroll policy decides as always.
+  void _placeFound() {
+    if (_movedSinceAsked) return;
+    try {
+      final audio = _follow.state.audioChapter;
+      if (audio == null) return;
+      _pending = null;
+      _autoScroll.landAfterCorrection();
+      if (!_follow.state.following) _follow.listenFromChapter(audio);
+    } on Object catch (e) {
+      logCompanionTextProblem('The jump to the found place failed', e);
+    }
+  }
+
+  /// What can be searched by listening, or null while it cannot.
+  ListeningText? _listeningText() {
+    final index = _wordIndex;
+    final search = _listeningSearch;
+    final source = _source;
+    final matches = ref.watch(followMatchesProvider(widget.bookId)).value;
+    if (index == null || search == null || source == null || matches == null) {
+      return null;
+    }
+    return ListeningText(
+      textId: widget.link.textId,
+      language:
+          source.manifest.language ?? ref.watch(listeningLanguageProvider),
+      index: index,
+      matches: matches,
+      search: search,
+    );
   }
 
   bool _listening = false;
@@ -984,6 +1040,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     // match: the disabled indicator's label is the one notice; the note and
     // "No matching audio chapter" would only repeat it (task 2.31).
     final bothUnmatched = note != null && offer is ListenFromUnmatched;
+    final listeningText = ref.watch(listeningEnabledProvider)
+        ? _listeningText()
+        : null;
     return LayoutBuilder(
       builder: (context, box) => Column(
         children: [
@@ -993,7 +1052,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
           ConstrainedBox(
             constraints: BoxConstraints(
               maxHeight: box.hasBoundedHeight
-                  ? box.maxHeight * _chromeShare
+                  ? box.maxHeight *
+                        (listeningText == null
+                            ? _chromeShare
+                            : _chromeShareWithListening)
                   : double.infinity,
             ),
             child: SingleChildScrollView(
@@ -1065,6 +1127,29 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
               external: _externalFor(card),
             ),
           ),
+          // Under the text, so that a message never pushes the lines the
+          // listener is reading.
+          if (listeningText != null)
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: box.hasBoundedHeight
+                    ? box.maxHeight * _listeningShare
+                    : double.infinity,
+              ),
+              child: SingleChildScrollView(
+                child: ReaderColumnFrame(
+                  appearance: appearance,
+                  child: ListeningBar(
+                    bookId: widget.bookId,
+                    text: listeningText,
+                    textShown: widget.textShown,
+                    chapterLabel: _chapterLabel,
+                    onAsked: () => _movedSinceAsked = false,
+                    onFound: _placeFound,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

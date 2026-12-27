@@ -24,11 +24,12 @@ final listeningPlaybackProvider = Provider.autoDispose<PlaybackState?>(
 
 /// The state of the sleep timer, asked when a pause is judged. Tests replace
 /// it.
-final listeningSleepTimerProvider =
-    FutureProvider<SleepTimerState Function()>((ref) async {
-      final timer = await ref.watch(sleepTimerProvider.future);
-      return () => timer.state;
-    });
+final listeningSleepTimerProvider = FutureProvider<SleepTimerState Function()>((
+  ref,
+) async {
+  final timer = await ref.watch(sleepTimerProvider.future);
+  return () => timer.state;
+});
 
 /// The audio files the device refused, for as long as the app runs.
 final _unsuitableFilesProvider = Provider<Set<String>>((ref) => {});
@@ -51,7 +52,7 @@ final listeningServiceProvider = FutureProvider.autoDispose
           database: database,
           sleepTimer: sleep,
           clock: ref.watch(playbackClockProvider),
-          onProblem: (problem) => logCompanionTextProblem(problem),
+          onProblem: logCompanionTextProblem,
           unsuitableFiles: ref.watch(_unsuitableFilesProvider),
         )..enabled = true;
         ref
