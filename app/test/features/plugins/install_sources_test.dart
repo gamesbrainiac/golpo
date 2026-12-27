@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/add_plugin_screen.dart';
 import 'package:golpo/features/plugins/add/install_source_controls.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
+import 'package:golpo/features/plugins/add/offered_plugins.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -100,7 +101,8 @@ void main() {
   group('store flavour', () {
     testWidgets('shows no link, QR or file option', (tester) async {
       await _open(tester, storeSafe: true, qr: _FakeQr('https://x.test/a'));
-      expect(find.byKey(addPluginRestoreKey), findsOneWidget);
+      expect(find.byKey(offeredPluginsKey), findsOneWidget);
+      expect(find.byKey(addPluginRestoreKey), findsNothing);
       expect(find.byKey(addPluginLinkAreaKey), findsNothing);
       expect(find.byKey(installUrlFieldKey), findsNothing);
       expect(find.byKey(installQrButtonKey), findsNothing);

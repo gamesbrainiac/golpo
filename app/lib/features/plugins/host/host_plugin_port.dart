@@ -53,6 +53,7 @@ String? pluginHostUnavailableReason(Object error) {
 final class HostPluginPort
     implements
         PluginHostPort,
+        OfferedPluginPort,
         PluginSettingsPort,
         PluginLogPort,
         PluginUpdatePort {
@@ -311,6 +312,12 @@ final class HostPluginPort
   @override
   Future<BundledSeedReport> restoreBuiltIns() => host.restoreBuiltIns();
 
+  @override
+  Future<BundledSeedResult> installOffered(
+    String pluginId,
+    ConsentHook consent,
+  ) => host.installOffered(pluginId, consent: consent);
+
   // -------------------------------------------------------------------------
   // Settings.
 
@@ -444,7 +451,8 @@ Stream<T> _afterReady<T>(
 }
 
 /// [PluginHostPort] over the host handle of `pluginHostProvider`.
-final class DeferredPluginHostPort implements PluginHostPort, PluginUpdatePort {
+final class DeferredPluginHostPort
+    implements PluginHostPort, OfferedPluginPort, PluginUpdatePort {
   /// [checkerFor] builds the link update checker of the started host (task
   /// 6.14); without it no update is ever checked.
   DeferredPluginHostPort(
@@ -519,6 +527,12 @@ final class DeferredPluginHostPort implements PluginHostPort, PluginUpdatePort {
   @override
   Future<BundledSeedReport> restoreBuiltIns() =>
       _use((p) => p.restoreBuiltIns());
+
+  @override
+  Future<BundledSeedResult> installOffered(
+    String pluginId,
+    ConsentHook consent,
+  ) => _use((p) => p.installOffered(pluginId, consent));
 
   @override
   Stream<void> get updateChanges =>

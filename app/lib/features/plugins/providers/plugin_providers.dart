@@ -72,6 +72,13 @@ final pluginStoreSafeProvider = Provider<bool>(
   (ref) => ref.watch(pluginHostPortProvider).storeSafe,
 );
 
+/// Whether the app offers its bundled plugins, to be installed one by one,
+/// instead of installing them at its first start (open-store-plugins design
+/// D3). It decides the words and buttons of the plugin screens only.
+final bundledPluginsOfferedProvider = Provider<bool>(
+  (ref) => ref.watch(pluginStoreSafeProvider),
+);
+
 /// Every installed plugin, sorted by display name then id, updated when any
 /// plugin's record, state or suspension changes.
 final installedPluginsProvider =
@@ -261,6 +268,7 @@ BuiltInPluginEntry _builtIn(
     return BuiltInPluginEntry(
       pluginId: id,
       name: package.name,
+      description: package.description,
       bundledVersion: bundledVersion,
       status: seeded.contains(id)
           ? BuiltInStatus.removedByUser
@@ -272,6 +280,7 @@ BuiltInPluginEntry _builtIn(
   return BuiltInPluginEntry(
     pluginId: id,
     name: installed.name,
+    description: package.description,
     bundledVersion: bundledVersion,
     installedVersion: installed.version,
     status: BuiltInStatus.installed,
@@ -403,6 +412,26 @@ class PluginActions extends Notifier<Set<String>> {
       return AcknowledgeOutcome.failed;
     }
   }
+
+  /// Installs the offered plugin [pluginId] after [consent] accepted it.
+  Future<OfferedInstallOutcome> installOffered(
+    String pluginId, {
+    required ConsentHook consent,
+  }) => _busy(pluginId, () async {
+    final Object host = _host;
+    if (host is! OfferedPluginPort) return OfferedInstallOutcome.failed;
+    try {
+      final result = await host.installOffered(pluginId, consent);
+      return switch (result.status) {
+        BundledSeedStatus.installed ||
+        BundledSeedStatus.current => OfferedInstallOutcome.installed,
+        BundledSeedStatus.cancelled => OfferedInstallOutcome.cancelled,
+        _ => OfferedInstallOutcome.failed,
+      };
+    } on Object {
+      return OfferedInstallOutcome.failed;
+    }
+  });
 
   /// "Restore built-in plugins".
   Future<RestoreBuiltInsOutcome> restoreBuiltIns() async {

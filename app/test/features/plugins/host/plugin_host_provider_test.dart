@@ -79,6 +79,9 @@ PluginHost _appHost(
   appVersion: '9.9.9',
   secureStore: InMemorySecureKeyValueStore(),
   productBuild: productBuild,
+  // Both editions run this file; what each does at its first start is in
+  // `test/flavour/first_start_test.dart`.
+  bundledPlugins: BundledPluginMode.seed,
   onProblem: (message, [error, stack]) => problems?.add(message),
 );
 
@@ -86,7 +89,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('buildAppPluginHost', () {
-    test('a debug build starts and seeds the bundled plugins', () async {
+    test('a debug build starts and can seed the bundled plugins', () async {
       final (dir, db) = await _storage();
       final root = Directory(p.join(dir.path, pluginInstallDirectoryName));
       final host = _appHost(db, root);

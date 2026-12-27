@@ -56,6 +56,8 @@ Future<PluginHostReady> _startedHost() async {
     appVersion: '9.9.9',
     secureStore: InMemorySecureKeyValueStore(),
     productBuild: false,
+    // Both editions run this file.
+    bundledPlugins: BundledPluginMode.seed,
     onProblem: (message, [error, stack]) {},
   );
   addTearDown(() async {
@@ -119,6 +121,24 @@ void main() {
         );
         final report = await port.restoreBuiltIns();
         expect(report.of(_librivox)?.status, BundledSeedStatus.installed);
+
+        // The same plugin, chosen from the offered ones: only with consent.
+        expect(await port.remove(_librivox), isA<Removed>());
+        final asked = <String>[];
+        Future<BundledSeedStatus> install(ConsentDecision answer) async =>
+            (await port.installOffered(_librivox, (request) async {
+              asked.add(request.pluginId);
+              return answer;
+            })).status;
+        expect(
+          await install(ConsentDecision.decline),
+          BundledSeedStatus.cancelled,
+        );
+        expect(
+          await install(ConsentDecision.accept),
+          BundledSeedStatus.installed,
+        );
+        expect(asked, [_librivox, _librivox]);
       },
     );
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:golpo/features/plugins/add/offered_plugins.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
 import 'package:golpo/features/plugins/list/plugin_row.dart';
@@ -383,6 +384,9 @@ class _EmptyPluginsState extends ConsumerState<_EmptyPlugins> {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     const minimum = Size(_minTarget, _minTarget);
+    final offered = ref.watch(bundledPluginsOfferedProvider)
+        ? ref.watch(builtInPluginsProvider).value ?? const []
+        : null;
     return SingleChildScrollView(
       key: pluginListEmptyKey,
       child: Padding(
@@ -413,19 +417,27 @@ class _EmptyPluginsState extends ConsumerState<_EmptyPlugins> {
               style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
             ),
             const SizedBox(height: GolpoSpacing.xxl),
+            // The plugins of Golpo first, where the app only offers them; a
+            // list that cannot be read is left out, "Add plugin" says why.
+            if (offered != null && offered.isNotEmpty) ...[
+              OfferedPlugins(entries: offered),
+              const SizedBox(height: GolpoSpacing.xxl),
+            ],
             FilledButton(
               key: pluginAddKey,
               style: FilledButton.styleFrom(minimumSize: minimum),
               onPressed: () => unawaited(context.push(addPluginLocation)),
               child: const Text('Add plugin'),
             ),
-            const SizedBox(height: GolpoSpacing.lg),
-            OutlinedButton(
-              key: pluginRestoreKey,
-              style: OutlinedButton.styleFrom(minimumSize: minimum),
-              onPressed: _restoring ? null : () => unawaited(_restore()),
-              child: const Text('Restore built-in plugins'),
-            ),
+            if (offered == null) ...[
+              const SizedBox(height: GolpoSpacing.lg),
+              OutlinedButton(
+                key: pluginRestoreKey,
+                style: OutlinedButton.styleFrom(minimumSize: minimum),
+                onPressed: _restoring ? null : () => unawaited(_restore()),
+                child: const Text('Restore built-in plugins'),
+              ),
+            ],
           ],
         ),
       ),

@@ -11,7 +11,7 @@ import './../../../steps/the_host_downloads_and_validates_the_package.dart';
 import './../../../steps/the_install_consent_screen_is_shown.dart';
 import './../../../steps/app_storesafe_mode_is_on.dart';
 import './../../../steps/the_user_opens.dart';
-import './../../../steps/only_the_builtin_plugins_and_are_shown.dart';
+import './../../../steps/only_the_plugins_from_golpo_are_offered_without.dart';
 import './../../../steps/no_link_qr_or_file_option_is_shown.dart';
 
 void main() {
@@ -28,7 +28,7 @@ void main() {
     testWidgets('''Sideload entry points hidden''', (tester) async {
       await appStoresafeModeIsOn(tester);
       await theUserOpens(tester, 'Add plugin');
-      await onlyTheBuiltinPluginsAndAreShown(
+      await onlyThePluginsFromGolpoAreOfferedWithout(
         tester,
         'Restore built-in plugins',
       );

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:golpo/features/plugins/add/install_source_controls.dart';
+import 'package:golpo/features/plugins/add/offered_plugins.dart';
 import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/plugins/list/plugin_list_text.dart';
@@ -49,9 +50,11 @@ String builtInDetail(BuiltInPluginEntry e) => e.installedVersion != null
 /// Settings > Plugins > Add plugin.
 ///
 /// Lists the built-in plugins with their install state and offers "Restore
-/// built-in plugins" in both flavours. Outside App Store-safe mode the link
-/// entry area is shown as well ([AddPluginLinkArea]); there is no registry in
-/// v1, so nothing else is offered.
+/// built-in plugins"; where the app only offers its plugins
+/// ([bundledPluginsOfferedProvider]) it shows [OfferedPlugins] instead.
+/// Outside App Store-safe mode the link entry area is shown as well
+/// ([AddPluginLinkArea]); there is no registry in v1, so nothing else is
+/// offered.
 class AddPluginScreen extends ConsumerWidget {
   const AddPluginScreen({super.key});
 
@@ -97,7 +100,9 @@ class AddPluginScreen extends ConsumerWidget {
     }
     return Center(
       child: Semantics(
-        label: 'Loading built-in plugins',
+        label: ref.watch(bundledPluginsOfferedProvider)
+            ? 'Loading plugins'
+            : 'Loading built-in plugins',
         child: const CircularProgressIndicator(key: addPluginLoadingKey),
       ),
     );
@@ -142,43 +147,10 @@ class _LoadedState extends ConsumerState<_Loaded> {
     final storeSafe = ref.watch(pluginStoreSafeProvider);
     return ListView(
       children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: GolpoSpacing.xl),
-          child: Semantics(
-            header: true,
-            child: Text('Built-in plugins', style: theme.textTheme.titleMedium),
-          ),
-        ),
-        if (widget.builtIns.isEmpty)
-          Text(
-            'This version of Golpo has no built-in plugins.',
-            style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
-          )
+        if (ref.watch(bundledPluginsOfferedProvider))
+          OfferedPlugins(entries: widget.builtIns)
         else
-          DecoratedBox(
-            key: addPluginBuiltInsKey,
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(GolpoSpacing.xxl),
-            ),
-            child: Column(
-              children: [
-                for (final (i, e) in widget.builtIns.indexed) ...[
-                  if (i > 0) Divider(height: 1, color: palette.divider),
-                  _BuiltInRow(entry: e),
-                ],
-              ],
-            ),
-          ),
-        const SizedBox(height: GolpoSpacing.xl),
-        OutlinedButton(
-          key: addPluginRestoreKey,
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(_minTarget),
-          ),
-          onPressed: _restoring ? null : () => unawaited(_restore()),
-          child: const Text('Restore built-in plugins'),
-        ),
+          ..._builtInParts(theme, palette),
         if (!storeSafe) ...[
           const SizedBox(height: GolpoSpacing.xxl),
           const AddPluginLinkArea(children: [InstallSourceControls()]),
@@ -187,6 +159,47 @@ class _LoadedState extends ConsumerState<_Loaded> {
       ],
     );
   }
+
+  List<Widget> _builtInParts(ThemeData theme, GolpoPalette palette) => [
+    Padding(
+      padding: const EdgeInsets.only(bottom: GolpoSpacing.xl),
+      child: Semantics(
+        header: true,
+        child: Text('Built-in plugins', style: theme.textTheme.titleMedium),
+      ),
+    ),
+    if (widget.builtIns.isEmpty)
+      Text(
+        'This version of Golpo has no built-in plugins.',
+        style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
+      )
+    else
+      DecoratedBox(
+        key: addPluginBuiltInsKey,
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(GolpoSpacing.xxl),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, e) in widget.builtIns.indexed) ...[
+              if (i > 0) Divider(height: 1, color: palette.divider),
+              _BuiltInRow(entry: e),
+            ],
+          ],
+        ),
+      ),
+    const SizedBox(height: GolpoSpacing.xl),
+    OutlinedButton(
+      key: addPluginRestoreKey,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(_minTarget),
+      ),
+      onPressed: _restoring ? null : () => unawaited(_restore()),
+      child: const Text('Restore built-in plugins'),
+    ),
+  ];
 }
 
 class _BuiltInRow extends StatelessWidget {
@@ -280,14 +293,14 @@ class AddPluginLinkArea extends StatelessWidget {
   }
 }
 
-class _LoadError extends StatelessWidget {
+class _LoadError extends ConsumerWidget {
   const _LoadError({required this.error, required this.onRetry});
 
   final Object error;
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
     final unavailable = pluginHostUnavailableReason(error);
@@ -302,6 +315,8 @@ class _LoadError extends StatelessWidget {
               child: Text(
                 unavailable != null
                     ? pluginsCouldNotStartTitle
+                    : ref.watch(bundledPluginsOfferedProvider)
+                    ? "Couldn't load the plugins"
                     : "Couldn't load the built-in plugins",
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge,

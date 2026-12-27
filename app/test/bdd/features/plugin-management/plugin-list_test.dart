@@ -16,6 +16,9 @@ import './../../../steps/the_plugin_row_of_shows_the_capability_chip.dart';
 import './../../../steps/a_screen_reader_reads_that_chip_as.dart';
 import './../../../steps/the_user_has_removed_every_plugin.dart';
 import './../../../steps/the_empty_state_offers_and.dart';
+import './../../../steps/the_store_edition_offers_its_plugins_and_none_is_installed.dart';
+import './../../../steps/each_offered_plugin_shows_its_name_a_sentence_about_it_and_an_install_button.dart';
+import './../../../steps/the_plugins_screen_offers_and_no.dart';
 
 void main() {
   group('''Plugin list screen''', () {
@@ -41,6 +44,18 @@ void main() {
       await theUserHasRemovedEveryPlugin(tester);
       await thePluginsScreenIsOpened(tester);
       await theEmptyStateOffersAnd(
+        tester,
+        'Add plugin',
+        'Restore built-in plugins',
+      );
+    });
+    testWidgets('''Empty list in the store edition''', (tester) async {
+      await theStoreEditionOffersItsPluginsAndNoneIsInstalled(tester);
+      await thePluginsScreenIsOpened(tester);
+      await eachOfferedPluginShowsItsNameASentenceAboutItAndAnInstallButton(
+        tester,
+      );
+      await thePluginsScreenOffersAndNo(
         tester,
         'Add plugin',
         'Restore built-in plugins',

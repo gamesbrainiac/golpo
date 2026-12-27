@@ -306,7 +306,7 @@ The app SHALL have a build-time and remotely-unchangeable App Store-safe mode fl
 
 #### Scenario: Sideload entry points hidden
 - **WHEN** App Store-safe mode is on and the user opens "Add plugin"
-- **THEN** only the built-in plugins and "Restore built-in plugins" are shown, with no link, QR or file option
+- **THEN** only the plugins from Golpo are offered, without "Restore built-in plugins" and with no link, QR or file option
 
 #### Scenario: Opening a package file in safe mode
 - **WHEN** App Store-safe mode is on and a plugin package file is shared to the app

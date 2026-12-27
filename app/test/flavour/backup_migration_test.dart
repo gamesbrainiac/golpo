@@ -31,10 +31,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_backup_io.dart';
 import 'package:golpo_core/library_import_io.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
 
 /// Values only the keychain may hold: a sign-in token and a content key.
@@ -111,7 +113,21 @@ Future<Object> _dump(SecretLeakLab lab) async {
   };
 }
 
+/// The app's plugin host on the device [lab].
+PluginHost _pluginHost(SecretLeakLab lab, BundledPluginMode mode) =>
+    buildAppPluginHost(
+      database: lab.db,
+      root: Directory('${lab.dir.path}/plugins'),
+      presenter: NoSignInPresenter(),
+      appVersion: '9.9.9',
+      secureStore: lab.keychain,
+      productBuild: false,
+      bundledPlugins: mode,
+    );
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() async {
     _store = await SecretLeakLab.create();
     _open = await SecretLeakLab.create();
@@ -219,6 +235,34 @@ void main() {
     expect(await _open.secrets.read(leakPluginId, 'torboxApiKey'), isNull);
     expect(await _scan.findInFiles(_open.dir), isEmpty);
   });
+
+  test(
+    'A restore installs no plugin: not the import, and not the next start of '
+    'an app that offers its plugins',
+    () async {
+      // The backup comes from an installation with the three plugins.
+      final before = _pluginHost(_store, BundledPluginMode.seed);
+      expect(await before.start(), isA<PluginHostReady>());
+      await before.dispose();
+      expect(await InstalledPluginStore(_store.db).all(), hasLength(3));
+
+      final result = await _import(_open, await _store.exportBackup());
+      expect(result, isA<BackupImported>(), reason: '$result');
+      expect(await InstalledPluginStore(_open.db).all(), isEmpty);
+
+      final after = _pluginHost(_open, BundledPluginMode.offer);
+      final handle = await after.start();
+      expect(handle, isA<PluginHostReady>());
+      for (final id in bundledPluginIds) {
+        expect(
+          (handle as PluginHostReady).seeding!.of(id)!.status,
+          BundledSeedStatus.offered,
+        );
+      }
+      expect(await InstalledPluginStore(_open.db).all(), isEmpty);
+      await after.dispose();
+    },
+  );
 
   test('Backup from a newer version is refused with the update message and '
       'changes nothing', () async {

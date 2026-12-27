@@ -452,6 +452,7 @@ final class BuiltInPluginEntry {
     required this.name,
     required this.bundledVersion,
     required this.status,
+    this.description = '',
     this.installedVersion,
     this.updateAvailable = false,
   });
@@ -461,6 +462,9 @@ final class BuiltInPluginEntry {
   /// The installed plugin's name, or the name the bundled index gives one
   /// that is not installed.
   final String name;
+
+  /// What the bundled index says the plugin does; empty when it says nothing.
+  final String description;
   final String bundledVersion;
   final String? installedVersion;
   final BuiltInStatus status;
@@ -473,6 +477,7 @@ final class BuiltInPluginEntry {
       other is BuiltInPluginEntry &&
       other.pluginId == pluginId &&
       other.name == name &&
+      other.description == description &&
       other.bundledVersion == bundledVersion &&
       other.installedVersion == installedVersion &&
       other.status == status &&
@@ -619,4 +624,16 @@ final class BuiltInsRestored extends RestoreBuiltInsOutcome {
 
 final class BuiltInsRestoreFailed extends RestoreBuiltInsOutcome {
   const BuiltInsRestoreFailed();
+}
+
+/// The result of installing an offered plugin.
+enum OfferedInstallOutcome {
+  /// It is installed (now, or it already was).
+  installed,
+
+  /// The user did not accept the consent screen; nothing was installed.
+  cancelled,
+
+  /// The package was refused or could not be installed; nothing changed.
+  failed,
 }

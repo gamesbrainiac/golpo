@@ -2,7 +2,7 @@
 @plugin-management @widget
 Feature: Add plugin screen
   Outside App Store-safe mode a plugin can be installed from a scanned QR
-  code; in safe mode only the built-in plugins are offered.
+  code; in safe mode only the plugins from Golpo are offered.
 
   Scenario: Install from scanned QR code
     Given the Add plugin screen is open
@@ -13,5 +13,5 @@ Feature: Add plugin screen
   Scenario: Sideload entry points hidden
     Given App Store-safe mode is on
     When the user opens "Add plugin"
-    Then only the built-in plugins and "Restore built-in plugins" are shown
+    Then only the plugins from Golpo are offered, without "Restore built-in plugins"
     And no link, QR or file option is shown
