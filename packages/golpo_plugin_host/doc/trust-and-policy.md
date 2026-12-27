@@ -466,7 +466,8 @@ WHAT A PLUGIN CAN AND CANNOT DO
 - They have no access to the user's files or to other plugins' data.
 - A plugin can sign the user in to a store, after a warning if it is unverified.
 - A plugin can use credits that the user has at such a store to get a book. Golpo
-  asks for confirmation each time. Golpo has no payment in money.
+  asks for confirmation first, but cannot see what a plugin does in the store.
+  Golpo has no payment in money.
 - A plugin can give Golpo a decryption key that a store issued for a protected
   file, and Golpo decrypts the file. Our own two plugins do none of these three.
 - The user can turn off or remove a plugin. We can block a harmful plugin for all
@@ -519,9 +520,10 @@ we did not write and have not checked.
   website". Our own LibriVox plugin asks for this. A plugin that we did not sign
   shows a warning, and the user must tick "I understand the risk".
 - A plugin can sign the user in to a store, use credits the user already has
-  there after a confirmation by Golpo, and give Golpo a decryption key that the
-  store issued for a protected file. Our own two plugins do none of this. Golpo
-  has no payment in money.
+  there, and give Golpo a decryption key that the store issued for a protected
+  file. Golpo asks for confirmation before credits are used, but cannot see what
+  a plugin does in the store. Our own two plugins do none of this. Golpo has no
+  payment in money.
 - Optional, off by default: the LibriVox plugin can download the same
   public-domain books through TorBox or Premiumize, paid services by other
   companies, with the user's own account key. The app sends the service the
