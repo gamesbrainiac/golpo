@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  lib-230: { model: sonnet, role: builder }
   net-101: { model: sonnet, role: builder }
   opn-309: { model: sonnet, role: builder }
   opn-308: { model: sonnet, role: builder }
@@ -17002,15 +17003,18 @@ Log:
 - 2026-12-16T16:43:58Z lib-122: done
 
 ### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
-status: backlog
+status: doing
+agent: lib-230
+lease: 2026-12-27T00:51:18Z
 depends: LIB-221,LIB-224,LIB-225
 group: add-library
 priority: low
-updated: 2026-12-15T22:40:51Z
+updated: 2026-12-27T00:06:18Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.30; model: opus; verify: `cd app && fvm flutter test test/platform/ios_bookmarks_test.dart` passes and the iOS simulator integration test links a file without copying it; also make check passes; scenarios already written @wip @LIB-230 (plan commit lib-plan)
+- 2026-12-27T00:06:18Z lib-230: claimed
 
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: backlog
