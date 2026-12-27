@@ -711,6 +711,10 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-501: { model: sonnet, role: builder }
+  osp-701: { model: sonnet, role: builder }
+  osp-401: { model: sonnet, role: builder }
+  txt-332: { model: sonnet, role: builder }
   ref-213: { model: sonnet, role: builder }
   osp-604: { model: sonnet, role: builder }
   osp-304: { model: opus, role: builder }
@@ -19708,13 +19712,12 @@ Log:
 - 2026-12-27T08:06:56Z osp-301: done
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
-status: doing
+status: done
 agent: osp-304
-lease: 2026-12-27T09:48:46Z
 depends: OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T09:03:46Z
+updated: 2026-12-27T09:37:04Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
@@ -19727,26 +19730,38 @@ Log:
 - 2026-12-27T08:43:43Z osp-304: heartbeat
 - 2026-12-27T09:03:40Z osp-304: heartbeat
 - 2026-12-27T09:03:46Z osp-304: heartbeat
+- 2026-12-27T09:23:39Z osp-304: heartbeat
+- 2026-12-27T09:23:42Z osp-304: heartbeat
+- 2026-12-27T09:27:00Z osp-304: heartbeat
+- 2026-12-27T09:37:03Z osp-304: Guard proves the new rule: 15 install-route and warning texts in both editions, 14 open-only distribution texts (10 on iOS); passed on the real store and open release APKs and on unsigned iPhone release builds; make check green
+- 2026-12-27T09:37:04Z osp-304: done
 
 ### OSP-305 The parity run compares the file, link, repository, manifest and unpacked safety tests in both editions; `store-routes-absent` is replaced by the first-start job of each edition, and every entry left in `EXCLUDED` has a reason ... [opus; tasks.md 3.5]
-status: backlog
+status: done
+agent: osp-304
 depends: OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:10Z
+updated: 2026-12-27T09:37:04Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
+- 2026-12-27T09:37:04Z osp-304: claimed
+- 2026-12-27T09:37:04Z osp-304: Parity compares every install route: 5210 tests per edition with equal results, FLAVOUR_SPECIFIC empty, each edition's first start proven in its own run; 431 s before, 593 to 749 s after; make check green
+- 2026-12-27T09:37:04Z osp-304: done
 
 ### OSP-401 Change the `flavour-and-flag-agree`, `building-with-a-flavour` and `nothing-remote-can-flip-the-flavour` features to the one constant and add "Sign-in callback follows the flavour", tagged `@wip` [haiku; tasks.md 4.1]
-status: backlog
+status: doing
+agent: osp-401
+lease: 2026-12-27T10:23:16Z
 depends: OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:10Z
+updated: 2026-12-27T09:38:16Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
+- 2026-12-27T09:38:16Z osp-401: claimed
 
 ### OSP-402 Read the edition from `GOLPO_FLAVOUR` alone, in one commit: `app/lib/flavour/flavour.dart`, `update_check_policy.dart`, `install_source_text.dart`, `backup_text.dart`, `app/android/app/build.gradle.kts` (`golpoCallbackScheme`) ... [opus; tasks.md 4.2]
 status: backlog
@@ -19769,14 +19784,17 @@ Log:
 - 2026-12-27T00:32:11Z lead: added by lead
 
 ### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
-status: backlog
+status: doing
+agent: osp-501
+lease: 2026-12-27T10:23:17Z
 depends: OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:11Z
+updated: 2026-12-27T09:38:17Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
+- 2026-12-27T09:38:17Z osp-501: claimed
 
 ### OSP-502 Plugin author documents: `publishing.md`, `getting-started.md`, `troubleshooting.md`, `glossary.md` and `account.md` under `docs/plugins/guides/`, the generated `errors.md` and `limits.md` through their sources ... [sonnet; tasks.md 5.2]
 status: backlog
@@ -19873,14 +19891,17 @@ Log:
 - 2026-12-27T09:18:19Z osp-604: done
 
 ### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
-status: backlog
+status: doing
+agent: osp-701
+lease: 2026-12-27T10:23:17Z
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:14Z
+updated: 2026-12-27T09:38:17Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
+- 2026-12-27T09:38:17Z osp-701: claimed
 
 ### OSP-702 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text ... [opus; tasks.md 7.2]
 status: backlog
@@ -20133,11 +20154,11 @@ Log:
 ### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
 status: doing
 agent: ref-213
-lease: 2026-12-27T10:01:37Z
+lease: 2026-12-27T10:08:40Z
 depends: REF-212
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T09:16:37Z
+updated: 2026-12-27T09:23:40Z
 
 Log:
 - 2026-12-27T07:59:59Z lead: added by lead
@@ -20146,4 +20167,31 @@ Log:
 - 2026-12-27T08:54:14Z ref-213: heartbeat
 - 2026-12-27T09:03:44Z ref-213: heartbeat
 - 2026-12-27T09:16:37Z ref-213: heartbeat
+- 2026-12-27T09:23:40Z ref-213: heartbeat
+
+### REF-214 Keep a development plugin bundle beside the signed release bundle
+status: backlog
+depends: REF-213
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T09:19:04Z
+
+Log:
+- 2026-12-27T09:19:04Z lead: added by lead
+
+### TXT-332 Link a text: hide the text search field while no plugin offers texts
+status: doing
+agent: txt-332
+lease: 2026-12-27T10:14:24Z
+depends: TXT-331
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T09:29:24Z
+
+Log:
+- 2026-12-27T09:19:04Z lead: added by lead
+- 2026-12-27T09:19:05Z txt-332: claimed
+- 2026-12-27T09:22:28Z txt-332: claimed
+- 2026-12-27T09:23:41Z txt-332: heartbeat
+- 2026-12-27T09:29:24Z txt-332: heartbeat
 

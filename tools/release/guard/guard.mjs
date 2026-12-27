@@ -1,6 +1,8 @@
-// The artefact guard (add-open-distribution task 1.11; spec build-flavours, "Guard test separates the
-// flavours" and "Store flavour never references open channels"). It inspects FINISHED app files: a store build must hold
-// nothing of the open edition, an open build must hold all of it. What it looks for is markers.json, one list.
+// The artefact guard (add-open-distribution task 1.11, open-store-plugins task 3.4; spec build-flavours, "Guard test
+// separates the flavours" and "Store flavour never references open channels"). It inspects FINISHED app files. Both
+// editions install any plugin, so a build of EITHER edition must hold the install routes together with the unverified
+// warning and its risk tick; and a store build must hold nothing of the open edition's distribution (its updater, its
+// download channels, its name), an open build all of it. What it looks for is markers.json, one list.
 //
 //   node tools/release/guard/guard.mjs --flavour store FILE... [--flavour open FILE...]
 //   make guard-flavours                                 builds both release APKs and runs this on them
@@ -9,7 +11,8 @@
 // compared with the application id in the file, never guessed from it.
 //
 // What is checked:
-//   store: no marker, address or inNoBuild text in any file of the package (nested zips and gzip files are opened), nor
+//   both:  every inBoth text and no inNoBuild text in EVERY Dart snapshot (one per ABI);
+//   store: no marker or address in any file of the package (nested zips and gzip files are opened), nor
 //          in a file name;
 //   open:  every marker and address in EVERY Dart snapshot (one per ABI), and the `dex` ones in the Kotlin code.
 // Text is looked for as UTF-8, as Latin-1 and as UTF-16LE: a Dart snapshot keeps a string in one of the last two (`strings`
@@ -60,11 +63,13 @@ export function parseList(json) {
   };
   const list = {
     controls: json.controls ?? [],
+    inBoth: (json.inBoth ?? []).map((m) => read('inBoth', m)),
     markers: (json.markers ?? []).map((m) => read('marker', m)),
     addresses: (json.addresses ?? []).map((m) => read('address', m)),
     inNoBuild: (json.inNoBuild ?? []).map((m) => read('inNoBuild', m)),
   };
-  for (const key of ['controls', 'markers', 'addresses']) if (list[key].length === 0) problems.push(`the list has no ${key}`);
+  for (const m of list.inBoth) if (m.in !== 'dart') problems.push(`${m.id}: an inBoth text is looked for in the Dart snapshots only`);
+  for (const key of ['controls', 'inBoth', 'markers', 'addresses']) if (list[key].length === 0) problems.push(`the list has no ${key}`);
   if (problems.length) throw new Error(`markers.json: ${problems.join('; ')}`);
   return list;
 }
@@ -216,8 +221,8 @@ function readTop(path) {
 }
 
 /**
- * Checks one file. Returns { kind, platform, snapshots: [{ file, abi, found }], findings: [{ type, where, abi?, marker?, text }] }
- * with type 'leak', 'missing', 'edition' or 'list'. Throws CannotCheck when the file cannot be judged.
+ * Checks one file. Returns { kind, platform, snapshots: [{ file, abi, found, both }], findings: [{ type, where, abi?, marker?, text }] }
+ * with type 'leak', 'missing', 'edition' or 'list'; `found` holds the open-only texts, `both` those of both editions. Throws CannotCheck when the file cannot be judged.
  */
 export function checkArtefact(path, flavour, { list = readList(), root = REPO_ROOT, isolation = true, env = process.env } = {}) {
   if (!FLAVOURS.includes(flavour)) throw new Error(`unknown flavour ${JSON.stringify(flavour)}`);
@@ -228,8 +233,9 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
   const iso = isolation ? collector(layout) : null; // the isolation check, isolation.mjs (task 1.17); `isolation: false` is for tests of the markers alone
   const onThisPlatform = (m) => m.platforms.includes(layout.platform);
   // Everything open-only counts as a leak, also a marker listed for the other platform.
-  const openOnly = [...list.markers, ...list.addresses, ...list.inNoBuild];
+  const openOnly = [...list.markers, ...list.addresses];
   const required = [...list.markers, ...list.addresses].filter(onThisPlatform);
+  const requiredInBoth = list.inBoth.filter(onThisPlatform);
 
   const findings = [];
   const snapshots = [];
@@ -253,12 +259,8 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
         if (native && native[1] !== abi) cannot(`${name} is compiled for ${abi}`);
         const unread = list.controls.filter((text) => offsetOf(code, text) < 0);
         if (unread.length) cannot(`${name} (${abi}): the control text ${JSON.stringify(unread[0])} of both editions is not in it, so its texts cannot be read this way`);
-        const found = new Map();
-        for (const m of openOnly) {
-          const at = offsetOf(code, m.text);
-          if (at >= 0) found.set(m.id, at);
-        }
-        snapshots.push({ file: name, abi, found });
+        const foundOf = (texts) => new Map(texts.map((m) => [m.id, offsetOf(code, m.text)]).filter(([, at]) => at >= 0));
+        snapshots.push({ file: name, abi, found: foundOf(openOnly), both: foundOf(requiredInBoth), notBuilt: foundOf(list.inNoBuild) });
       }
     }
     if (layout.dex?.test(name)) {
@@ -290,10 +292,13 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
   const says = offsetOf(identity, ids.APP_ID_OPEN) >= 0 ? 'open' : 'store';
   if (says !== flavour) findings.unshift({ type: 'edition', where: 'its manifest', text: `the application id is the ${says} edition's, but the caller says ${flavour}` });
 
+  for (const s of snapshots) {
+    for (const m of requiredInBoth) if (!s.both.has(m.id)) findings.push({ type: 'missing', marker: m, where: s.file, abi: s.abi, text: 'not in the snapshot, and a build of either edition must hold it' });
+    for (const m of list.inNoBuild) if (s.notBuilt.has(m.id)) findings.push({ type: 'list', marker: m, where: s.file, abi: s.abi, text: `is in the ${flavour} build now: move it from inNoBuild to inBoth in markers.json` });
+  }
   if (flavour === 'open') {
     for (const s of snapshots) {
       for (const m of required) if (m.in === 'dart' && !s.found.has(m.id)) findings.push({ type: 'missing', marker: m, where: s.file, abi: s.abi, text: 'not in the snapshot' });
-      for (const m of list.inNoBuild) if (s.found.has(m.id)) findings.push({ type: 'list', marker: m, where: s.file, abi: s.abi, text: 'is in the open build now: move it from inNoBuild to markers in markers.json' });
     }
     for (const m of required) if (m.in === 'dex' && !dexFound.has(m.id)) findings.push({ type: 'missing', marker: m, where: 'classes*.dex', text: 'not in the Kotlin code' });
   }
@@ -306,7 +311,7 @@ export function checkArtefact(path, flavour, { list = readList(), root = REPO_RO
     }
     findings.push(...isolated.findings);
   }
-  return { kind: layout.kind, platform: layout.platform, snapshots, findings, files: fileCount, required: required.length, isolation: isolated };
+  return { kind: layout.kind, platform: layout.platform, snapshots, findings, files: fileCount, required: required.length, requiredInBoth: requiredInBoth.length, isolation: isolated };
 }
 
 // ------------------------------------------------------------------------------------------------------- the CLI
@@ -348,11 +353,11 @@ export function main(argv, { out = (l) => process.stdout.write(`${l}\n`), err = 
     for (const x of r.isolation.schemes) ((schemes[r.platform] ??= {})[f] ??= { path, set: new Set() }).set.add(x);
     for (const s of r.snapshots) {
       const ids = [...s.found.keys()];
-      out(`flavour-guard: ${path} (${r.kind}, ${f}) ${s.abi} ${s.file}: ${ids.length} open-only text${ids.length === 1 ? '' : 's'}${ids.length ? `: ${ids.join(', ')}` : ''}`);
+      out(`flavour-guard: ${path} (${r.kind}, ${f}) ${s.abi} ${s.file}: ${ids.length} open-only text${ids.length === 1 ? '' : 's'}${ids.length ? `: ${ids.join(', ')}` : ''}; ${s.both.size} of ${r.requiredInBoth} texts of both editions: ${[...s.both.keys()].join(', ') || 'none'}`);
     }
     if (r.findings.length === 0) {
       const abis = r.snapshots.map((s) => s.abi).join(', ');
-      out(`flavour-guard: ok ${path}: ${f === 'store' ? `nothing of the open edition in ${r.files} files` : `all ${r.required} open-only markers`} (${abis})`);
+      out(`flavour-guard: ok ${path}: ${f === 'store' ? `nothing of the open edition in ${r.files} files` : `all ${r.required} open-only markers`}, all ${r.requiredInBoth} texts of both editions (${abis})`);
       continue;
     }
     for (const x of r.findings) {

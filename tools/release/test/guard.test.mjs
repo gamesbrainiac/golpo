@@ -40,12 +40,12 @@ describe('right builds', () => {
     it(`a clean store ${kind} passes`, () => {
       const r = store(build('store'));
       assert.equal(r.code, 0, r.text);
-      assert.match(r.text, /ok .*nothing of the open edition/);
+      assert.match(r.text, new RegExp(`ok .*nothing of the open edition.*, all ${list.inBoth.length} texts of both editions`));
     });
     it(`a complete open ${kind} passes`, () => {
       const r = open(build('open'));
       assert.equal(r.code, 0, r.text);
-      assert.match(r.text, /ok .*all \d+ open-only markers/);
+      assert.match(r.text, new RegExp(`ok .*all \\d+ open-only markers, all ${list.inBoth.length} texts of both editions`));
     });
   }
   it('an open iOS build without the Android-only update markers passes', () => {
@@ -80,8 +80,44 @@ describe('right builds', () => {
   });
 });
 
+// open-store-plugins design D7: no edition can install a plugin without the warning, so the guard wants the routes and the
+// warning in both, and says which build lacks what.
+describe('a build of either edition without a text of both', () => {
+  for (const flavour of ['store', 'open']) {
+    for (const m of list.inBoth) {
+      it(`${flavour}: fails without ${m.id} in one ABI, and names it`, () => {
+        const r = run('--flavour', flavour, file(zip(apkFiles(flavour, { without: only('armeabi-v7a', [m.text]) }))));
+        assert.equal(r.code, 1, r.text);
+        assert.ok(r.text.includes(`: lib/armeabi-v7a/libapp.so (armeabi-v7a): [${m.id}] ${JSON.stringify(m.text)} not in the snapshot`), r.text);
+        assert.match(r.text, /MISSING/);
+        assert.match(r.text, /\(1 finding\)/);
+      });
+    }
+    it(`${flavour}: the install routes without the warning and the risk tick fail on iOS too`, () => {
+      const lost = ['unverified-warning', 'unverified-risk-tick'];
+      const without = list.inBoth.filter((m) => lost.includes(m.id)).map((m) => m.text);
+      assert.equal(without.length, 2);
+      const r = run('--flavour', flavour, file(zip(ipaFiles(flavour, { without })), 'ipa'));
+      assert.equal(r.code, 1, r.text);
+      for (const id of lost) assert.match(r.text, new RegExp(`MISSING .*\\[${id}\\]`));
+      assert.match(r.text, /\(2 findings\)/);
+    });
+    it(`${flavour}: a text listed as built nowhere asks to be moved`, () => {
+      const base = flavour === 'open' ? openTexts() : [];
+      const r = run('--flavour', flavour, file(zip(apkFiles(flavour, { texts: () => [...base, list.inNoBuild[0].text] }))));
+      assert.equal(r.code, 1, r.text);
+      assert.match(r.text, new RegExp(`MARKER LIST .*is in the ${flavour} build now: move it from inNoBuild to inBoth`));
+    });
+  }
+  it("the plugins' own update check is no leak of the app's updater", () => {
+    // LinkUpdateChecker is in both editions; the app's UpdateChecker is open-only.
+    const r = store(file(zip(apkFiles('store', { texts: () => ['LinkUpdateChecker'] }))));
+    assert.equal(r.code, 0, r.text);
+  });
+});
+
 describe('a leaking store build', () => {
-  for (const m of [...list.markers, ...list.addresses, ...list.inNoBuild]) {
+  for (const m of [...list.markers, ...list.addresses]) {
     it(`${m.id} is found, in one ABI only, and named`, () => {
       const leaking = m.in === 'dex' ? { dex: m.text } : { texts: only('armeabi-v7a', [m.text]) };
       const r = store(file(zip(apkFiles('store', leaking))));
@@ -92,9 +128,9 @@ describe('a leaking store build', () => {
     });
   }
   it('is found in the iOS snapshot', () => {
-    const r = store(file(zip(ipaFiles('store', { texts: ['Install from link'] })), 'ipa'));
+    const r = store(file(zip(ipaFiles('store', { texts: ['AltStore source address: '] })), 'ipa'));
     assert.equal(r.code, 1);
-    assert.match(r.text, /LEAK .*Payload\/Runner\.app\/Frameworks\/App\.framework\/App: \[link-install-ui\]/);
+    assert.match(r.text, /LEAK .*Payload\/Runner\.app\/Frameworks\/App\.framework\/App: \[about-altstore\]/);
   });
   it('an address is found in any file, in any letter case, inside a packed file and as a file name', () => {
     const address = RELEASES_REPOSITORY;
@@ -131,13 +167,8 @@ describe('an open build with something missing', () => {
     const texts = openTexts('ios');
     const r = open(folder(appFiles('open', { extra: { 'Frameworks/App.framework/App': macho({ arm64: texts, x86_64: texts.slice(1) }) } })));
     assert.equal(r.code, 1, r.text);
-    assert.match(r.text, /MISSING .*\(x86_64\): \[link-install-ui\]/);
+    assert.match(r.text, /MISSING .*\(x86_64\): \[about-open-line\]/);
     assert.match(r.text, /\(1 finding\)/);
-  });
-  it('asks to move a text that was in no build to the markers', () => {
-    const r = open(file(zip(apkFiles('open', { texts: () => [...openTexts(), list.inNoBuild[0].text] }))));
-    assert.equal(r.code, 1);
-    assert.match(r.text, /MARKER LIST .*move it from inNoBuild to markers/);
   });
 });
 
@@ -230,14 +261,26 @@ describe('a file that cannot be checked is exit 2, never a pass', () => {
 describe('the marker list', () => {
   const raw = JSON.parse(readFileSync(LIST_FILE, 'utf8'));
   it('every text is still in the code of its source file (not only in a comment)', () => {
-    for (const m of [...list.markers, ...list.addresses, ...list.inNoBuild]) {
+    for (const m of [...list.inBoth, ...list.markers, ...list.addresses, ...list.inNoBuild]) {
       const code = readFileSync(join(REPO_ROOT, m.source), 'utf8').split('\n').filter((l) => !/^\s*(\/\/|\/?\*|#)/.test(l)).join('\n');
-      assert.ok(code.includes(m.text), `${m.id}: ${JSON.stringify(m.text)} is no longer in ${m.source}: an open build cannot hold it, so choose a new marker (tools/release/guard/markers.json)`);
+      assert.ok(code.includes(m.text), `${m.id}: ${JSON.stringify(m.text)} is no longer in ${m.source}: no build can hold it, so choose a new marker (tools/release/guard/markers.json)`);
     }
   });
-  it('covers every open-only install route, the unverified path and both addresses', () => {
-    const ids = new Set([...list.markers, ...list.addresses, ...list.inNoBuild].map((m) => m.id));
-    for (const id of ['link-install-code', 'repository-install-code', 'manifest-link-code', 'file-install-code', 'manifest-file-code', 'qr-install-ui', 'unverified-warning', 'unverified-risk-tick', 'releases-repository', 'altstore-source']) assert.ok(ids.has(id), id);
+  it('wants every install route and the whole unverified warning in both editions', () => {
+    assert.deepEqual(new Set(list.inBoth.map((m) => m.id)), new Set([
+      'link-install-ui', 'link-field-ui', 'link-install-code', 'package-download-code', 'repository-install-ui', 'repository-install-code',
+      'manifest-link-code', 'manifest-link-fetch', 'file-install-ui', 'file-install-code', 'manifest-file-ui', 'manifest-file-code',
+      'unverified-warning', 'unverified-risk-tick', 'link-update-checks',
+    ]));
+    assert.deepEqual(list.inNoBuild.map((m) => m.id), ['qr-install-ui']);
+  });
+  it('has only distribution texts as open-only: About, the updater, the installer lookup and both addresses', () => {
+    for (const m of list.markers) assert.match(m.id, /^(about|update|installer|backup)-/);
+    const ids = new Set([...list.markers, ...list.addresses].map((m) => m.id));
+    for (const id of ['about-open-line', 'about-direct-install', 'about-releases-page', 'about-altstore', 'update-checker-code', 'update-banner-code', 'installer-lookup-native', 'releases-repository', 'altstore-source']) assert.ok(ids.has(id), id);
+  });
+  it('no open-only text is part of a text both editions must hold', () => {
+    for (const a of [...list.markers, ...list.addresses]) for (const b of list.inBoth) assert.ok(!b.text.toLowerCase().includes(a.text.toLowerCase()), `${a.id} is inside ${b.id}`);
   });
   it('takes the releases address from the one constant, which the open build is given too', () => {
     assert.ok(!readFileSync(LIST_FILE, 'utf8').includes(RELEASES_REPOSITORY));
@@ -252,6 +295,9 @@ describe('the marker list', () => {
     };
     assert.doesNotThrow(broken(() => {}));
     assert.throws(broken((l) => { l.markers = []; }), /no markers/);
+    assert.throws(broken((l) => { delete l.inBoth; }), /no inBoth/);
+    assert.throws(broken((l) => { l.inBoth[0].in = 'dex'; l.inBoth[0].platforms = ['android']; }), /Dart snapshots only/);
+    assert.throws(broken((l) => { l.inBoth[0].id = l.markers[0].id; }), /used twice/);
     assert.throws(broken((l) => { delete l.addresses; }), /no addresses/);
     assert.throws(broken((l) => { l.controls = []; }), /no controls/);
     assert.throws(broken((l) => { l.markers[0].text = 'short'; }), /too short/);

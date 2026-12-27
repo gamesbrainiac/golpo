@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { checkArtefact } from '../../release/guard/guard.mjs';
+import { FLAVOURS, checkArtefact } from '../../release/guard/guard.mjs';
 import { apkFiles, zip } from '../../release/test/guard-fixture.mjs';
 
 // Steps of the @build-flavours @tooling scenarios (task OPN-101). Every step here is a stub that fails
@@ -128,27 +128,23 @@ Then('no request went to the releases repository', function () {
 
 // Real steps (task OPN-111, add-open-distribution 1.11): the artefact guard on stand-in APKs made here. The real builds
 // are checked by `make guard-flavours`. OPN-114 removes the @wip tags of these scenarios.
-const pendingGuard = (text) => Given(text, () => {
-  throw new Error(`pending (OSP-304): ${text}`);
-});
-pendingGuard('an artefact of each flavour with the plugin install routes but without the unverified warning');
-pendingGuard('the guard test scans both artefacts');
-pendingGuard('the guard test fails for each of them');
-pendingGuard('it names the missing warning text');
-
-const LEAKED = 'RepositoryResolver';
+const LEAKED = 'UpdateBanner';
 const artefact = (flavour, options) => function () {
   this.artefact = { flavour, bytes: zip(apkFiles(flavour, options)) };
 };
-const guard = function () {
+const scan = ({ flavour, bytes }) => {
   const dir = mkdtempSync(join(tmpdir(), 'golpo-guard-'));
   try {
     const path = join(dir, 'app.apk');
-    writeFileSync(path, this.artefact.bytes);
-    this.guard = checkArtefact(path, this.artefact.flavour);
+    writeFileSync(path, bytes);
+    // The markers alone: a stand-in file has no compiled manifest for the isolation check, which has its own tests.
+    return checkArtefact(path, flavour, { isolation: false });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+};
+const guard = function () {
+  this.guard = scan(this.artefact);
 };
 Given('a clean store artefact', artefact('store'));
 Given('a store artefact', artefact('store'));
@@ -164,7 +160,7 @@ Then('it finds none of the open-only symbols', function () {
 Then('it finds all the open-only symbols', function () {
   assert.equal(this.guard.snapshots.length, 3);
   assert.deepEqual(this.guard.findings.filter((f) => f.type === 'missing'), []);
-  for (const s of this.guard.snapshots) assert.ok(s.found.has('link-install-code') && s.found.has('releases-repository'), s.abi);
+  for (const s of this.guard.snapshots) assert.ok(s.found.has('update-checker-code') && s.found.has('releases-repository'), s.abi);
 });
 Then('the guard test passes', function () {
   assert.deepEqual(this.guard.findings, []);
@@ -174,6 +170,26 @@ Then('the guard test fails', function () {
 });
 Then('it names the leaked symbol', function () {
   assert.ok(this.guard.findings.every((f) => f.type === 'leak' && f.marker.text === LEAKED), JSON.stringify(this.guard.findings));
+});
+
+// open-store-plugins task 3.4: the routes without the warning are refused in both editions. The routes stay in the stand-in
+// files, so the warning is the only thing missing.
+const WARNING = 'Unverified plugin \u2014 Golpo cannot confirm who made this';
+Given('an artefact of each flavour with the plugin install routes but without the unverified warning', function () {
+  this.artefacts = FLAVOURS.map((flavour) => ({ flavour, bytes: zip(apkFiles(flavour, { without: () => [WARNING] })) }));
+});
+When('the guard test scans both artefacts', function () {
+  this.guards = this.artefacts.map((a) => ({ flavour: a.flavour, ...scan(a) }));
+});
+Then('the guard test fails for each of them', function () {
+  assert.deepEqual(this.guards.map((g) => g.flavour), ['store', 'open']);
+  for (const g of this.guards) {
+    assert.equal(g.findings.length, g.snapshots.length, `${g.flavour}: ${JSON.stringify(g.findings)}`);
+    for (const s of g.snapshots) assert.ok(s.both.has('link-install-code') && s.both.has('file-install-code'), `${g.flavour} ${s.abi}`);
+  }
+});
+Then('it names the missing warning text', function () {
+  for (const g of this.guards) for (const f of g.findings) assert.deepEqual([f.type, f.marker.text], ['missing', WARNING]);
 });
 Then('neither address is present', function () {
   assert.deepEqual(this.guard.findings.filter((f) => ['releases-repository', 'altstore-source'].includes(f.marker?.id)), []);

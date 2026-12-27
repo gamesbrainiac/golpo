@@ -402,8 +402,8 @@ else
   status=1
 fi
 
-# Flavour safety parity comparison rules (OPN-109): unit tests only; `make flavour-parity` runs the suites.
-if node --test "$REPO_ROOT/tools/flavour-parity/test/compare.test.mjs"; then
+# Flavour safety parity (OPN-109, OSP-305): the comparison rules and the test set; `make flavour-parity` runs the suites.
+if node --test "$REPO_ROOT"/tools/flavour-parity/test/*.test.mjs; then
   echo "flavour parity comparison (node --test): PASS"
 else
   echo "flavour parity comparison (node --test): FAIL"

@@ -115,6 +115,7 @@ async function runFlavour(flavour, defines, jobs) {
     p.loadErrors.push(...r.loadErrors);
     p.seconds += r.seconds;
     p.expected = job.expected;
+    p.mustPass = job.mustPass;
     // A process that exits non-zero without a failing test (crash, compile error) fails the part.
     if (r.exit !== 0 && !r.tests.some((t) => t.status === 'failed') && r.loadErrors.length === 0) p.exit = r.exit;
     const failed = r.tests.filter((t) => t.status === 'failed').length;
@@ -159,6 +160,7 @@ async function main() {
   for (const [name, c] of Object.entries(checks)) {
     const failed = c.tests.filter((t) => t.status === 'failed');
     if (c.tests.filter((t) => t.status === 'passed').length === 0) result.problems.push(`${name} (${c.flavour}): no test passed`);
+    if (!c.tests.some((t) => t.status === 'passed' && c.mustPass.test(t.name))) result.problems.push(`${name} (${c.flavour}): no passed test matches ${c.mustPass}`);
     for (const t of failed) result.problems.push(`${name} (${c.flavour}): failed: ${t.file} :: ${t.name} (${t.error ?? ''})`);
     for (const l of c.loadErrors) result.problems.push(`${name} (${c.flavour}): did not load: ${l}`);
     if (c.exit !== 0) result.problems.push(`${name} (${c.flavour}): exited ${c.exit}`);
@@ -168,11 +170,8 @@ async function main() {
 
   console.log('\nSafety set (compared parts run once per flavour):');
   for (const [name, d] of Object.entries(PART_DESCRIPTIONS)) console.log(`  ${name}: ${d}`);
-  console.log('\nNot compared (each with its reason, and the compared bundled-route version where one exists):');
-  for (const e of EXCLUDED) {
-    console.log(`  ${e.what}\n    ${e.reason}`);
-    if (e.bundledVersion) console.log(`    bundled-route version (compared): ${e.bundledVersion.join(', ')}`);
-  }
+  console.log('\nNot compared (each with its reason):');
+  for (const e of EXCLUDED) console.log(`  ${e.what}: ${e.hostFiles.join(', ')}\n    ${e.reason}`);
   console.log(`\nFlavour-specific tests (reviewed list): ${FLAVOUR_SPECIFIC.length ? '' : 'none'}`);
   for (const f of FLAVOUR_SPECIFIC) console.log(`  ${f.key}\n    store=${f.store} open=${f.open}: ${f.reason}`);
   console.log('\nCounts (total / passed / skipped / failed):');
