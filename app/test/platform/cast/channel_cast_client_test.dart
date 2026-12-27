@@ -149,6 +149,27 @@ void main() {
       },
     );
 
+    test('a receiver in use by another app is a busy one, not taken', () async {
+      answers['connect'] = () => throw PlatformException(code: 'busy');
+      await expectLater(
+        client.connect('k'),
+        throwsA(isA<RemoteReceiverBusy>()),
+      );
+      expect(calls.single.arguments, {'session': session(), 'id': 'k'});
+      expect(client.connected, isNull);
+      expect(client.connection, RemoteConnection.disconnected);
+    });
+
+    test('taking a busy receiver over says so to native', () async {
+      await client.connect('k', takeOver: true);
+      expect(calls.single.arguments, {
+        'session': session(),
+        'id': 'k',
+        'takeOver': true,
+      });
+      expect(client.connected, kitchen);
+    });
+
     test('is not started on a receiver that is not listed', () async {
       await expectLater(client.connect('gone'), fails('notFound'));
       expect(calls, isEmpty);

@@ -61,6 +61,9 @@ final class OutputAudioBackend
   Completer<void>? _callsDone;
   bool _disposed = false;
 
+  /// The files of the book that is open, in order; empty when none is.
+  List<BackendSource> get sources => List.unmodifiable(_sources);
+
   /// The receiver's player, or null while the phone plays.
   RemoteAudioBackend? get remote => switch (_active) {
     final RemoteAudioBackend r => r,

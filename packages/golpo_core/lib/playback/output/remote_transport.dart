@@ -41,6 +41,16 @@ enum RemoteConnection {
   reconnecting,
 }
 
+/// Thrown by [RemoteTransport.connect] when the receiver plays for another
+/// app and the call did not ask to take it over (add-playback task 7.14).
+final class RemoteReceiverBusy implements Exception {
+  /// Creates the error.
+  const RemoteReceiverBusy();
+
+  @override
+  String toString() => 'RemoteReceiverBusy';
+}
+
 /// What the receiver does with the loaded item.
 enum RemoteItemState {
   /// The item is loaded and plays or is paused.
@@ -136,7 +146,11 @@ abstract interface class RemoteTransport {
   Future<RemoteStatus?> requestStatus();
 
   /// Starts a session on the receiver [id].
-  Future<void> connect(String id);
+  ///
+  /// A receiver that plays for another app is not taken from it: the call
+  /// throws [RemoteReceiverBusy] and nothing changes there. The listener may
+  /// then choose to take it over, which is the same call with [takeOver].
+  Future<void> connect(String id, {bool takeOver = false});
 
   /// Loads [url] at [position], paused. The rate goes back to 1.
   /// [contentType] is the MIME type of the file where it is known: the Cast
