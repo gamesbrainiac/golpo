@@ -89,6 +89,9 @@ const BUNDLED_TRUST = 'packages/golpo_plugin_host/test/security/bundled_route_tr
  * `bundledVersion` names the compared file that proves, through the bundled route both flavours
  * share (task 1.18, OPN-118), the properties of an entry that also exist in a store build; what the
  * entry proves beyond that needs a route the store flavour removes and stays open-only.
+ *
+ * Out of date since open-store-plugins 3.2 and 3.3: both editions have every install route, so a
+ * reason below that names a route the store lacks no longer holds. Task 3.5 (OSP-305) compares them.
  */
 export const EXCLUDED = [
   {
@@ -152,10 +155,8 @@ export const EXCLUDED = [
   })),
   {
     what: 'app consent_sheet_test.dart group "install from the file picker through the real host"',
-    reason: 'opens the consent sheet through the file picker route (SourceNotAllowed(file) in store). Open-only: ' +
-      'a store build shows no install consent sheet through the real host (a bundled plugin installs without ' +
-      'one and the app declines a bundled update that needs approval, held as the trust file proves); the ' +
-      'sheet itself over a first-party request is compared in the other groups of this file',
+    reason: 'not compared yet: both editions install a package file through this sheet (tools/test.sh runs the ' +
+      'group with the store defines too); joins the comparison with open-store-plugins 3.5',
     appNameExcluded: 'install from the file picker through the real host ',
   },
 ];
