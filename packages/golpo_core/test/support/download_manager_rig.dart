@@ -210,7 +210,8 @@ final class FakeFreeSpace implements DownloadFreeSpaceProbe {
 /// gives the manager a content-key vault (task 3.9); `audiobookHandler`
 /// replaces the recording audiobook handler (task 3.14). `allowlist` is
 /// every plugin's network allowlist (default: [rigFileHost] only).
-/// `database` replaces the in-memory database (a file, for backup proofs).
+/// `database` replaces the in-memory database (a file, for backup proofs),
+/// and `descriptorSource` replaces [refreshSource] (a real plugin's answers).
 final class DownloadManagerRig {
   DownloadManagerRig({
     FakeClock? clock,
@@ -227,6 +228,7 @@ final class DownloadManagerRig {
     HandoffHandler? textHandler,
     List<String>? allowlist,
     LibraryDatabase? database,
+    DescriptorSource? descriptorSource,
   }) : clock = clock ?? FakeClock(DateTime.utc(2026, 12, 1)),
        finisher = finisher ?? StubFileFinisher(),
        freeSpace = freeBytes == null ? null : FakeFreeSpace(freeBytes),
@@ -266,7 +268,7 @@ final class DownloadManagerRig {
       cleanup: cleanup,
       keyVault: keyVault,
       descriptorRefresher: refresher = DescriptorRefresher(
-        refreshSource,
+        descriptorSource ?? refreshSource,
         clock: this.clock,
       ),
       connectivity: connectivity,

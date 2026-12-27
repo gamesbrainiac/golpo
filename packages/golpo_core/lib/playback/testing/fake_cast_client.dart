@@ -73,6 +73,10 @@ final class FakeCastClient implements CastClient {
   /// The calls that throw, by name (`load`).
   final Set<String> refuse = {};
 
+  /// The receivers (by id) that play for another app: a connect throws
+  /// [RemoteReceiverBusy] unless it asks to take over.
+  final Set<String> busy = {};
+
   /// When set, every session call waits for it before it takes effect.
   Future<void> Function(String call)? gate;
 
@@ -260,10 +264,15 @@ final class FakeCastClient implements CastClient {
 
   /// Starts a session on [id].
   @override
-  Future<void> connect(String id) async {
-    calls.add('connect:$id');
+  Future<void> connect(String id, {bool takeOver = false}) async {
+    calls.add(takeOver ? 'connect:$id:takeover' : 'connect:$id');
     await gate?.call('connect');
     if (refuse.contains('connect')) throw StateError('connect refused');
+    if (!_devices.any((d) => d.id == id)) throw StateError('not found');
+    if (busy.contains(id)) {
+      if (!takeOver) throw const RemoteReceiverBusy();
+      busy.remove(id);
+    }
     connected = _devices.firstWhere((d) => d.id == id);
     _setConnection(RemoteConnection.connected);
   }

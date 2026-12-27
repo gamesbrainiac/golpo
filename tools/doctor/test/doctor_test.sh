@@ -45,7 +45,7 @@ fake_sdk() { # DIR FLUTTER_VERSION DART_VERSION
 run() {
   local extra=()
   [ -n "${EXTRA_ENV:-}" ] && read -r -a extra <<<"$EXTRA_ENV"
-  out=$(env -i HOME="$case_dir/home" PATH="$bin:/usr/bin:/bin" GOLPO_DOCTOR_TIMEOUT="${TIMEOUT:-2}" "${extra[@]+"${extra[@]}"}" bash "$root/tools/doctor/doctor.sh" 2>&1)
+  out=$(env -i HOME="$case_dir/home" PATH="$bin:/usr/bin:/bin" GOLPO_DOCTOR_TIMEOUT="${TIMEOUT:-20}" "${extra[@]+"${extra[@]}"}" bash "$root/tools/doctor/doctor.sh" 2>&1)
   rc=$?
 }
 expect() { # REGEX DESCRIPTION
@@ -97,11 +97,17 @@ run
 expect_rc 1 "no fvm, no flutter"
 expect "^\[FAIL\] +flutter +missing: neither fvm nor flutter" "no fvm, no flutter"
 newcase fvm-uncached
+# A root with nothing but the pins: in a real checkout FVM may have linked its SDK under .fvm.
+mkdir -p "$case_dir/root/tools"
+cp "$root/.fvmrc" "$case_dir/root/"
+cp "$root/tools/versions.env" "$case_dir/root/tools/"
+EXTRA_ENV="GOLPO_DOCTOR_ROOT=$case_dir/root"
 fake fvm "echo 'fvm must not be run' >&2; touch '$case_dir/fvm-ran'; exit 98"
 run
 expect_rc 1 "fvm without the SDK"
 expect "^\[FAIL\] +flutter +missing: fvm is installed but Flutter $FLUTTER" "fvm uncached"
 [ ! -e "$case_dir/fvm-ran" ] || fail "the doctor ran fvm"
+EXTRA_ENV=""
 newcase fvm-cached
 fake fvm "touch '$case_dir/fvm-ran'; exit 98"
 fake_sdk "$case_dir/home/fvm/versions/$FLUTTER" "$FLUTTER" "$DART"

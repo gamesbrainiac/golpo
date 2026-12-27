@@ -23,6 +23,13 @@
 		D1B230000000000000000102 /* LinkedDocuments.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B230000000000000000202 /* LinkedDocuments.swift */; };
 		D1B230000000000000000103 /* DocumentsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B230000000000000000203 /* DocumentsChannel.swift */; };
 		D1B230000000000000000104 /* DocumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B230000000000000000204 /* DocumentPicker.swift */; };
+		D1C301000000000000000100 /* SpeechTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000200 /* SpeechTypes.swift */; };
+		D1C301000000000000000101 /* SpeechWindowCutter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000201 /* SpeechWindowCutter.swift */; };
+		D1C301000000000000000102 /* AnalyzerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000202 /* AnalyzerEngine.swift */; };
+		D1C301000000000000000103 /* WindowListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000203 /* WindowListener.swift */; };
+		D1C301000000000000000104 /* ListeningChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000204 /* ListeningChannel.swift */; };
+		D1C301000000000000000105 /* LegacySpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000205 /* LegacySpeechEngine.swift */; };
+		D1C301000000000000000106 /* PlayerClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000206 /* PlayerClock.swift */; };
 		D1A3280000000000000007A1 /* RoutePickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1A3280000000000000007A2 /* RoutePickerView.swift */; };
 		D0CFC6B33841CBADB818C208 /* DownloadsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */; };
 		D0C67ABD8CE8A3F1B7CB0221 /* HopAudit.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */; };
@@ -129,6 +136,13 @@
 		D1B230000000000000000202 /* LinkedDocuments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkedDocuments.swift; sourceTree = "<group>"; };
 		D1B230000000000000000203 /* DocumentsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentsChannel.swift; sourceTree = "<group>"; };
 		D1B230000000000000000204 /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
+		D1C301000000000000000200 /* SpeechTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTypes.swift; sourceTree = "<group>"; };
+		D1C301000000000000000201 /* SpeechWindowCutter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechWindowCutter.swift; sourceTree = "<group>"; };
+		D1C301000000000000000202 /* AnalyzerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyzerEngine.swift; sourceTree = "<group>"; };
+		D1C301000000000000000203 /* WindowListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowListener.swift; sourceTree = "<group>"; };
+		D1C301000000000000000204 /* ListeningChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningChannel.swift; sourceTree = "<group>"; };
+		D1C301000000000000000205 /* LegacySpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacySpeechEngine.swift; sourceTree = "<group>"; };
+		D1C301000000000000000206 /* PlayerClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerClock.swift; sourceTree = "<group>"; };
 		D1A3280000000000000007A2 /* RoutePickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoutePickerView.swift; sourceTree = "<group>"; };
 		D0C2F2458C9FBE503260D850 /* DownloadsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsChannel.swift; sourceTree = "<group>"; };
 		D0A0DD1F72DD19550F1337C1 /* HopAudit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HopAudit.swift; sourceTree = "<group>"; };
@@ -233,6 +247,7 @@
 				D1A3280000000000000007A2 /* RoutePickerView.swift */,
 				D0C35A7452596E1F402FC2AD /* Downloads */,
 				D1B230000000000000000300 /* Documents */,
+				D1C301000000000000000300 /* Listening */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -247,6 +262,20 @@
 				D1B230000000000000000204 /* DocumentPicker.swift */,
 			);
 			path = Documents;
+			sourceTree = "<group>";
+		};
+		D1C301000000000000000300 /* Listening */ = {
+			isa = PBXGroup;
+			children = (
+				D1C301000000000000000200 /* SpeechTypes.swift */,
+				D1C301000000000000000201 /* SpeechWindowCutter.swift */,
+				D1C301000000000000000202 /* AnalyzerEngine.swift */,
+				D1C301000000000000000203 /* WindowListener.swift */,
+				D1C301000000000000000204 /* ListeningChannel.swift */,
+				D1C301000000000000000205 /* LegacySpeechEngine.swift */,
+				D1C301000000000000000206 /* PlayerClock.swift */,
+			);
+			path = Listening;
 			sourceTree = "<group>";
 		};
 		D0C35A7452596E1F402FC2AD /* Downloads */ = {
@@ -486,6 +515,13 @@
 				D1B230000000000000000102 /* LinkedDocuments.swift in Sources */,
 				D1B230000000000000000103 /* DocumentsChannel.swift in Sources */,
 				D1B230000000000000000104 /* DocumentPicker.swift in Sources */,
+				D1C301000000000000000100 /* SpeechTypes.swift in Sources */,
+				D1C301000000000000000101 /* SpeechWindowCutter.swift in Sources */,
+				D1C301000000000000000102 /* AnalyzerEngine.swift in Sources */,
+				D1C301000000000000000103 /* WindowListener.swift in Sources */,
+				D1C301000000000000000104 /* ListeningChannel.swift in Sources */,
+				D1C301000000000000000105 /* LegacySpeechEngine.swift in Sources */,
+				D1C301000000000000000106 /* PlayerClock.swift in Sources */,
 				D1A3280000000000000007A1 /* RoutePickerView.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,

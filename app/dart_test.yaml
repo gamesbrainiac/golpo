@@ -25,6 +25,7 @@ tags:
   library-persistence:
   library-import:
   library-organization:
+  locate-by-listening:
   player-ui:
   playback-background:
   plugin-host-api:

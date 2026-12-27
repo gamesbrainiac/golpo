@@ -48,7 +48,8 @@ final class FakeRemoteTransport implements RemoteTransport {
   );
 
   @override
-  Future<void> connect(String id) => client.connect(id);
+  Future<void> connect(String id, {bool takeOver = false}) =>
+      client.connect(id, takeOver: takeOver);
 
   @override
   Future<void> load(Uri url, Duration position, {String? contentType}) =>

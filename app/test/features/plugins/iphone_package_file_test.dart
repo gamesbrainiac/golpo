@@ -130,7 +130,12 @@ void main() {
       await tester.ensureVisible(find.byKey(installFileButtonKey));
       await tester.runAsync(() async {
         await tester.tap(find.byKey(installFileButtonKey));
-        for (var i = 0; i < 250 && copy.existsSync(); i++) {
+        // The file is gone from the disk before the app hears of it: wait for
+        // the result on the screen, or the progress indicator never ends.
+        bool open() =>
+            copy.existsSync() ||
+            find.byKey(installResultKey).evaluate().isEmpty;
+        for (var i = 0; i < 500 && open(); i++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
           await tester.pump();
         }

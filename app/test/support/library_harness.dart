@@ -12,6 +12,7 @@ import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library/testing.dart';
 
+import 'listening_harness.dart';
 import 'player_harness.dart';
 import 'test_file_system.dart';
 
@@ -252,6 +253,7 @@ List<Override> libraryOverrides({Override? database, String? storagePath}) {
     scanExistenceCheckerProvider.overrideWithValue(_testChecker()),
     bookExistenceCheckerProvider.overrideWithValue(_testChecker()),
     ...playerOverrides(),
+    ...listeningOverrides(),
   ];
 }
 

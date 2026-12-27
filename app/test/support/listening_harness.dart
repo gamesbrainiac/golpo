@@ -1,0 +1,142 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart' show Scrollable;
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/downloads/notifications_off_hint.dart';
+import 'package:golpo/features/settings/listening_controller.dart';
+import 'package:golpo/features/settings/listening_section.dart';
+import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
+import 'package:golpo/platform/system_settings/system_settings_opener.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:material_ui/material_ui.dart' show Text;
+
+import 'player_ui_harness.dart';
+import 'shell_harness.dart';
+
+FakeSpeechWindowRecogniser? _recogniser;
+bool _shown = false;
+_CountingSettingsOpener? _opener;
+
+/// The device's speech recognition in the running test: ready for every
+/// language until a step says otherwise. Put under the app by
+/// [listeningOverrides].
+FakeSpeechWindowRecogniser get testRecogniser {
+  if (_recogniser == null) {
+    _recogniser = FakeSpeechWindowRecogniser();
+    _shown = false;
+    _opener = _CountingSettingsOpener();
+    addTearDown(() {
+      _recogniser = null;
+      _shown = false;
+      _opener = null;
+      prepareGate = null;
+    });
+  }
+  return _recogniser!;
+}
+
+/// How often the app's page in the system settings was opened in this test.
+int get listeningSettingsOpened =>
+    (_opener ??= _CountingSettingsOpener()).opened;
+
+/// Makes the Settings screen show the listening switch, as on an iPhone. Call
+/// it before the app is pumped.
+void showListeningSwitch() {
+  testRecogniser;
+  _shown = true;
+}
+
+/// The overrides of the running test; part of `libraryOverrides`. Without
+/// [showListeningSwitch] Settings has no switch, as on Android.
+List<Override> listeningOverrides() {
+  if (_recogniser == null) return const [];
+  return [
+    speechWindowRecogniserProvider.overrideWithValue(
+      _GatedRecogniser(_recogniser!),
+    ),
+    listeningSwitchShownProvider.overrideWithValue(_shown),
+    listeningLanguageProvider.overrideWithValue('en-US'),
+    systemSettingsOpenerProvider.overrideWithValue(_opener!),
+  ];
+}
+
+/// Set it to hold the answer of `prepare` (the permission question or the
+/// language data load) until the test completes it.
+Completer<void>? prepareGate;
+
+/// The fake recogniser, whose `prepare` can be held by [prepareGate].
+final class _GatedRecogniser implements SpeechWindowRecogniser {
+  _GatedRecogniser(this._inner);
+
+  final FakeSpeechWindowRecogniser _inner;
+
+  @override
+  Future<SpeechSupport> support(String language) => _inner.support(language);
+
+  @override
+  Future<SpeechSupport> prepare(
+    String language, {
+    Set<String> languagesInUse = const {},
+  }) async {
+    await prepareGate?.future;
+    return _inner.prepare(language, languagesInUse: languagesInUse);
+  }
+
+  @override
+  Future<SpeechWindowResult> recognise(SpeechWindowRequest request) =>
+      _inner.recognise(request);
+
+  @override
+  Future<void> cancel() => _inner.cancel();
+
+  @override
+  Future<DeviceLoad> load() => _inner.load();
+}
+
+final class _CountingSettingsOpener implements SystemSettingsOpener {
+  int opened = 0;
+
+  @override
+  Future<bool> openAppSettings() async {
+    opened++;
+    return true;
+  }
+}
+
+/// Opens the Settings tab and scrolls the listening switch into view.
+Future<void> openListeningSettings(WidgetTester tester) async {
+  showListeningSwitch();
+  await ensureGolpoApp(tester);
+  if (find.byKey(listeningSwitchKey).evaluate().isEmpty) {
+    await tester.tap(navDestination('Settings'));
+    await tester.pumpAndSettle();
+  }
+  await tester.scrollUntilVisible(
+    find.byKey(listeningSwitchKey),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Whether the switch reads as on, by its semantics.
+bool listeningSwitchIsOn(WidgetTester tester) =>
+    spokenText(nodeOf(tester, listeningSwitchKey)).endsWith(', on');
+
+/// The text of the status line, or null when there is none.
+String? listeningStatusText(WidgetTester tester) {
+  final finder = find.byKey(listeningStatusKey);
+  return finder.evaluate().isEmpty ? null : tester.widget<Text>(finder).data;
+}
+
+/// Taps the switch and lets everything settle.
+Future<void> tapListeningSwitch(WidgetTester tester) async {
+  await tester.ensureVisible(find.byKey(listeningSwitchKey));
+  // Its top left, not its centre: at 200 % text on a small phone the row is
+  // taller than the window.
+  await tester.tapAt(
+    tester.getTopLeft(find.byKey(listeningSwitchKey)) + const Offset(24, 24),
+  );
+  await tester.pumpAndSettle();
+}

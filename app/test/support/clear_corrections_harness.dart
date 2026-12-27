@@ -15,7 +15,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/companion_text/fake_card_port.dart';
 import 'auto_scroll_harness.dart';
-import 'follow_harness.dart';
 import 'paragraph_actions_harness.dart';
 
 const minuteMs = 60000;
@@ -29,6 +28,13 @@ Future<List<TextCorrectionPoint>> storedPoints(
   tester,
   () => CorrectionPointStore(f.db!).pointsFor('book-1', audio),
 );
+
+/// The stored places found by listening of [audio] now.
+Future<List<TextCorrectionPoint>> storedHeardPoints(
+  WidgetTester tester,
+  FollowRig f,
+  int audio,
+) => driven(tester, () => HeardPointStore(f.db!).pointsFor('book-1', audio));
 
 /// Stores a point of audio chapter [audio] (audio at [audioMs], counted
 /// word [word], in block [block]) straight into the table.
@@ -246,5 +252,42 @@ Future<FollowRig> openClearScenario(WidgetTester tester) async {
   addTearDown(() => _clearRig = null);
   _clearRig = f;
   await seedThreePoints(tester, f);
+  return f;
+}
+
+/// Opens a reader whose audio chapter 1 has one point of the user and two
+/// places found by listening, and keeps it as [clearRig]. The marker follows
+/// one found by listening: it is at the audio position.
+Future<FollowRig> openBothKindsScenario(WidgetTester tester) async {
+  final f = await openClearRig(tester);
+  addTearDown(() => _clearRig = null);
+  _clearRig = f;
+  final index = (await f.indexed.wordIndex())!;
+  final chapter = index.chapters[1];
+  int firstWord(int block) => chapter.startOfBlock(block) + 1;
+  await seedPoint(
+    tester,
+    f,
+    audio: 1,
+    audioMs: 30 * minuteMs,
+    block: 38,
+    word: firstWord(38),
+  );
+  for (final (minute, block) in [(5, 7), (12, 20)]) {
+    final out = await driven(
+      tester,
+      () => HeardPointStore(f.db!).add(
+        bookId: 'book-1',
+        audioChapter: 1,
+        audioMs: minute * minuteMs,
+        word: firstWord(block),
+        chapter: chapter,
+        durationMs: 40 * minuteMs,
+      ),
+    );
+    expect(out.status, HeardPointStatus.stored);
+  }
+  await settleWithDb(tester, f);
+  expect(f.markerBlock(tester), f.global(1, 7));
   return f;
 }

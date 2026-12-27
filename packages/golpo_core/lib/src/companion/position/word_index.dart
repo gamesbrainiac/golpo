@@ -99,26 +99,59 @@ int _classOf(int rune, Map<int, int> cache) {
 ///
 /// Linear in the length of [text]; never throws.
 int countWords(String text) {
-  if (text.isEmpty) return 0;
+  var words = 0;
+  forEachWordRun(text, (_, _, _, _, count) => words += count);
+  return words;
+}
+
+/// What a run of [forEachWordRun] is made of.
+enum WordRunKind {
+  /// One word of letters, digits and marks.
+  word,
+
+  /// One Han, Hiragana or Katakana character: one word.
+  ideograph,
+
+  /// A Thai, Lao, Khmer or Myanmar run: one word per three characters,
+  /// rounded up.
+  spaceless,
+}
+
+/// Calls [visit] for each run of [text] that [countWords] counts, in order,
+/// with the code points of the text, the run's range in them, its kind and how
+/// many words it counts for. The ONE implementation of the counting rules:
+/// whoever needs the words themselves (the search by listening) numbers them
+/// as the index does because both walk this.
+void forEachWordRun(
+  String text,
+  void Function(
+    List<int> runes,
+    int start,
+    int end,
+    WordRunKind kind,
+    int words,
+  )
+  visit,
+) {
+  if (text.isEmpty) return;
   final runes = text.runes.toList(growable: false);
   final cache = <int, int>{};
   final cls = Uint8List(runes.length);
   for (var i = 0; i < runes.length; i++) {
     cls[i] = _classOf(runes[i], cache);
   }
-  var words = 0;
   var i = 0;
   while (i < runes.length) {
     final c = cls[i];
     if (c == _ideograph) {
-      words++;
+      visit(runes, i, i + 1, WordRunKind.ideograph, 1);
       i++;
     } else if (c == _spaceLess) {
       var j = i;
       while (j < runes.length && (cls[j] == _spaceLess || cls[j] == _extend)) {
         j++;
       }
-      words += (j - i + 2) ~/ 3;
+      visit(runes, i, j, WordRunKind.spaceless, (j - i + 2) ~/ 3);
       i = j;
     } else if (c == _alpha || c == _digit) {
       var last = c;
@@ -137,13 +170,12 @@ int countWords(String text) {
           break;
         }
       }
-      words++;
+      visit(runes, i, j, WordRunKind.word, 1);
       i = j;
     } else {
       i++;
     }
   }
-  return words;
 }
 
 bool _joins(int rune, int before, int after) {

@@ -23,6 +23,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../src/companion/listening/listening_setting.dart';
 import '../../src/downloads/download_policy.dart';
 import '../../src/plugins/canonical_json.dart';
 import '../import/import_file_system.dart';
@@ -98,6 +99,9 @@ bool isBackupSettingExcluded(
   if (lower.startsWith('companion.preserved.')) return true;
   // Derived chapter-match details; the manual rows travel in that section.
   if (lower.startsWith('companion.matches.')) return true;
+  // The listening switch, with its permission and language data, is this
+  // device's: a restored backup starts with it off.
+  if (lower == listeningSettingKey) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&
       storageRootPath.isNotEmpty &&

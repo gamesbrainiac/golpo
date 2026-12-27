@@ -1,0 +1,63 @@
+import Flutter
+import Foundation
+
+/// The iPhone side of "Find the place by listening" (locate-by-listening design D1). Channel
+/// `golpo/listening`:
+///
+/// - `support(language)`: a `SpeechSupport`. Asks nothing and loads nothing.
+/// - `prepare(language, languagesInUse)`: the same, after the system asked for its permission or
+///   loaded the language data. Dart calls it only after the listener agreed.
+/// - `recognise(id, location, startMs, endMs, language)`: `{words: [{text, startMs, endMs,
+///   confidence}]}` (times after the window's start, nil ones left out), `{failure}` with a
+///   `SpeechWindowFailure`, or `{cancelled}`.
+/// - `cancel(id)`.
+/// - `load()`: `{lowPower, hot}`.
+///
+/// The audio comes from the book's file alone: no microphone, no server, and the shared audio
+/// session is left alone.
+enum ListeningChannel {
+  static let name = "golpo/listening"
+
+  @MainActor
+  static func register(messenger: FlutterBinaryMessenger) {
+    let engines = SpeechEngines.ofThisSystem()
+    let listener = WindowListener(
+      engines: engines, files: LinkedFileAccess(LinkedDocuments(store: .standard())))
+    FlutterMethodChannel(name: name, binaryMessenger: messenger).setMethodCallHandler {
+      call, result in
+      // Method channel handlers run on the main thread.
+      MainActor.assumeIsolated { handle(call, engines, listener, result) }
+    }
+  }
+
+  @MainActor
+  private static func handle(
+    _ call: FlutterMethodCall, _ engines: SpeechEngines, _ listener: WindowListener,
+    _ result: @escaping FlutterResult
+  ) {
+    let arguments = call.arguments as? [String: Any] ?? [:]
+    let language = arguments["language"] as? String ?? ""
+    switch call.method {
+    case "support":
+      Task { result(await engines.choose(language).support.rawValue) }
+    case "prepare":
+      let inUse = Set(arguments["languagesInUse"] as? [String] ?? [])
+      Task { result(await engines.prepare(language, languagesInUse: inUse).rawValue) }
+    case "recognise":
+      guard let window = SpeechWindow(arguments) else {
+        result(SpeechWindowOutcome.failure(.failed).wire)
+        return
+      }
+      listener.recognise(window) { result($0.wire) }
+    case "cancel":
+      listener.cancel(arguments["id"] as? Int ?? 0)
+      result(nil)
+    case "load":
+      let device = ProcessInfo.processInfo
+      let hot = device.thermalState == .serious || device.thermalState == .critical
+      result(["lowPower": device.isLowPowerModeEnabled, "hot": hot])
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
