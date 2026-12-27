@@ -20234,3 +20234,13 @@ Log:
 - 2026-12-27T10:06:39Z txt-332: Link a text hides the search field while no enabled plugin offers texts; gate green (5 PASS), commit 2466fa5d
 - 2026-12-27T10:06:40Z txt-332: done
 
+### OSP-506 Say on both editions' About page that plugins can be installed from links
+status: backlog
+depends: OSP-403
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T10:25:58Z
+
+Log:
+- 2026-12-27T10:25:58Z lead: added by lead
+
