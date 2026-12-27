@@ -3,11 +3,14 @@
 /// mistakes at a chosen rate from a fixed seed.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../bdd/runner.dart' show findRepoRoot;
+import 'chapter_matching_fixtures.dart' show realWorldChapterMatchingFixtureDir;
 import 'epub_convert_support.dart';
 
 /// Milliseconds per narrated word in the made windows (200 words a minute).
@@ -96,8 +99,18 @@ Future<ListeningBook> epubListeningBook(String name, String path) async =>
 /// The real test book: LibriVox reads this Project Gutenberg text.
 Future<ListeningBook> beaconBook() => epubListeningBook(
   'Beacon Second Reader',
-  'test/fixtures/chapter_matching/real-world/beacon-second-reader/book.epub',
+  '${realWorldChapterMatchingFixtureDir().path}/beacon-second-reader/book.epub',
 );
+
+/// The real recognitions in `test/fixtures/listening/[file]`, found from the
+/// package folder and from the repository root alike.
+List<Map<String, Object?>> listeningSamples(String file) {
+  final path =
+      '${findRepoRoot().path}/packages/golpo_core/test/fixtures/listening/$file';
+  final json =
+      jsonDecode(File(path).readAsStringSync()) as Map<String, Object?>;
+  return (json['samples']! as List).cast();
+}
 
 /// A one-paragraph-per-string chapter.
 TextChapter chapterOf(String id, List<String> paragraphs, {String? title}) =>
