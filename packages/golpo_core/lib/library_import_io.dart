@@ -13,3 +13,4 @@ export 'library/linked/io/fd_linked_document_reader.dart';
 export 'library/linked/io/fd_reader.dart';
 export 'library/watch/io/directory_watched_folder.dart';
 export 'src/companion/ingest/io/isolate_text_ingest_worker.dart';
+export 'src/companion/listening/io/isolate_listening_search.dart';

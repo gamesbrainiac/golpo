@@ -128,24 +128,25 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
   }
 
   /// The text of what is going on or what is wrong; null when nothing.
-  String? _message(ListeningSwitchState state, String? language) =>
-      switch (state.step) {
-        ListeningStep.checking => listeningChecking,
-        ListeningStep.loading => listeningLoading,
-        ListeningStep.asking => listeningDownloadQuestion(language),
-        ListeningStep.idle => switch (state.problem) {
-          null => null,
-          ListeningProblem.deviceUnsupported => listeningDeviceUnsupported,
-          ListeningProblem.languageUnsupported => listeningLanguageUnsupported(
-            language,
-          ),
-          ListeningProblem.permissionRefused => listeningPermissionRefused,
-          ListeningProblem.permissionLost => listeningPermissionLost,
-          ListeningProblem.downloadMissing => listeningDownloadMissing(
-            language,
-          ),
-        },
-      };
+  String? _message(
+    ListeningSwitchState state,
+    String? language,
+  ) => switch (state.step) {
+    ListeningStep.checking => listeningChecking,
+    ListeningStep.loading => listeningLoading,
+    ListeningStep.asking => listeningDownloadQuestion(language),
+    ListeningStep.idle => switch (state.problem) {
+      null => null,
+      ListeningSwitchProblem.deviceUnsupported => listeningDeviceUnsupported,
+      ListeningSwitchProblem.languageUnsupported =>
+        listeningLanguageUnsupported(language),
+      ListeningSwitchProblem.permissionRefused => listeningPermissionRefused,
+      ListeningSwitchProblem.permissionLost => listeningPermissionLost,
+      ListeningSwitchProblem.downloadMissing => listeningDownloadMissing(
+        language,
+      ),
+    },
+  };
 
   Widget _status(
     BuildContext context,
@@ -172,18 +173,18 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
         ),
       ] else if (state.step == ListeningStep.idle)
         switch (state.problem) {
-          ListeningProblem.downloadMissing => _button(
+          ListeningSwitchProblem.downloadMissing => _button(
             listeningTryAgainKey,
             listeningTryAgain,
             () => unawaited(controller.tryAgain()),
           ),
-          ListeningProblem.permissionLost => _button(
+          ListeningSwitchProblem.permissionLost => _button(
             listeningAllowKey,
             listeningAllow,
             () => unawaited(controller.tryAgain()),
           ),
-          ListeningProblem.permissionRefused ||
-          ListeningProblem.languageUnsupported => _button(
+          ListeningSwitchProblem.permissionRefused ||
+          ListeningSwitchProblem.languageUnsupported => _button(
             listeningOpenSettingsKey,
             listeningOpenSettings,
             () => unawaited(

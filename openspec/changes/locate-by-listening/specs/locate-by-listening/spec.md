@@ -65,7 +65,7 @@ A permission SHALL be asked for only after the listener has turned the switch on
 - **THEN** the switch is off, says which permission is missing and offers the system settings
 
 ### Requirement: Only the book's own audio, only on the device
-Recognition SHALL get audio only from the file of the audiobook that is loaded, and only the window before the current position. It SHALL NOT use the microphone or the sound of other apps. It SHALL use only recognition that the system runs on the device and SHALL NOT fall back to a server. The window SHALL be deleted from memory after use and SHALL NOT be written to storage. The recognised words SHALL NOT be stored, logged, exported or shown.
+Recognition SHALL get audio only from the file of the audiobook that is loaded, and only the window before the current position, cut at the start of that file and of the chapter. It SHALL NOT use the microphone or the sound of other apps. It SHALL use only recognition that the system runs on the device and SHALL NOT fall back to a server. The window SHALL be deleted from memory after use and SHALL NOT be written to storage. The recognised words SHALL NOT be stored, logged, exported or shown.
 
 #### Scenario: Window before the position
 - **GIVEN** a book paused at 12:00 of a chapter
@@ -92,7 +92,7 @@ Recognition SHALL get audio only from the file of the audiobook that is loaded, 
 - **THEN** no recognition starts, and on request the listener reads that this part is not on the device
 
 ### Requirement: When Golpo listens
-With the switch on, Golpo SHALL listen when playback pauses while the Text tab is showing, when the Text tab is opened, and when the listener chooses "Find my place". It SHALL never listen continuously, in the background, with the screen off, while the sleep timer fades or after the sleep timer paused the book. At most one recognition SHALL run at a time.
+With the switch on, Golpo SHALL listen when playback pauses while the Text tab is showing, when the Text tab is opened, and when the listener chooses "Find my place". It SHALL never listen continuously, in the background or with the screen off, and by itself never while the sleep timer fades or after the sleep timer paused the book, until the listener plays again. At most one recognition SHALL run at a time.
 
 #### Scenario: Pause with the text showing
 - **GIVEN** the switch is on and the Text tab is showing
@@ -145,6 +145,19 @@ Golpo SHALL skip an automatic recognition when a correction point of either kind
 #### Scenario: Recognition takes too long
 - **WHEN** a recognition has no result after 10 seconds
 - **THEN** it is cancelled, nothing changes and the controls worked all the time
+
+### Requirement: Listening does not repeat itself
+By itself Golpo SHALL NOT listen within 15 seconds of audio of a recognition that was cancelled or found nothing, nor within 60 seconds of a place that was taken back with Undo. When the device says that it cannot tell where in a file the player is, Golpo SHALL NOT ask again for that file while the app runs; other files of the book SHALL NOT be affected.
+
+#### Scenario: Paused again after a cancel
+- **GIVEN** a recognition at 12:00 was cancelled because the listener played on
+- **WHEN** the listener pauses at 12:05
+- **THEN** no recognition runs
+
+#### Scenario: File with an uncertain clock
+- **GIVEN** a book of several files, and the device cannot tell where in the first one the player is
+- **WHEN** the listener pauses twice in the first file and once in the second
+- **THEN** the device was asked once for the first file, and the place in the second is found
 
 ### Requirement: A sure result becomes an automatic correction point
 A result SHALL count as sure only when enough of the recognised words agree with the text in order and no other place agrees nearly as well. A sure result inside the matched chapter SHALL be stored as an automatic correction point that ties the time of the last agreeing word to that word. An unsure result SHALL change nothing. In a file where the player's time can be more than about 2 seconds off, nothing SHALL be recognised.
@@ -224,6 +237,14 @@ When the words are found surely in another text chapter than the matched one, or
 #### Scenario: Suggestion refused
 - **WHEN** the listener chooses "Not now"
 - **THEN** the line goes away and does not come back for this chapter while the player stays open
+
+### Requirement: Another chapter needs clear evidence
+Another chapter SHALL be suggested only when the words agree clearly, stand nowhere else in the whole text, and were not heard within 30 seconds of the ends of the audio chapter, where its mark may be off. Otherwise the result SHALL be not sure.
+
+#### Scenario: Words that stand in a third chapter too
+- **GIVEN** audio chapter 1 is matched to text chapter 1, and text chapters 2 and 3 tell the same
+- **WHEN** listening hears words of both
+- **THEN** no other chapter is suggested
 
 ### Requirement: What the Text tab shows
 With the switch on, the Text tab SHALL offer "Find my place". An automatic recognition SHALL show no message unless it changed the place. "Find my place" SHALL always end with one of: found, not sure, or not available with the reason. When a place was found the Text tab SHALL offer Undo, which restores the points as they were. "Find my place" SHALL also turn following on when the place was found.
