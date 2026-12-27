@@ -75,6 +75,21 @@ Find a text and Change SHALL open the "Link a text" screen. It SHALL offer "Choo
 - **WHEN** the screen opens
 - **THEN** it explains that no text source is enabled, that a file from the device can be chosen and that a plugin can offer texts, links to Settings, Plugins, and still offers "Choose a file"
 
+#### Scenario: The search field is hidden while no texts plugin is enabled
+- **GIVEN** no enabled plugin has the `texts` capability
+- **WHEN** the screen opens
+- **THEN** the search field "Search for a text" is not on the screen and not in the reading order of a screen reader (nothing is announced for it), and the heading "No text source is enabled", its hint, "Choose a file" and the link to Settings, Plugins stay; while the list of plugins is still loading the field is not shown either, so it never flashes
+
+#### Scenario: The search field is shown while a texts plugin is enabled
+- **GIVEN** an enabled plugin has the `texts` capability
+- **WHEN** the screen opens
+- **THEN** the search field is shown, filled in with the audiobook's title and author, and "Choose a file" is still offered
+
+#### Scenario: A texts plugin enabled while the screen is open brings the search field back
+- **GIVEN** the screen is open and no enabled plugin has the `texts` capability
+- **WHEN** a plugin with the `texts` capability is enabled
+- **THEN** the search field appears, filled in with the audiobook's title and author, and the search starts; when the last such plugin is disabled while the field has focus, focus moves to "Choose a file" and the keyboard closes
+
 ### Requirement: Choosing a file from the device
 "Add a file" and "Choose a file" SHALL open the system file picker for EPUB, MOBI and TXT. A chosen file SHALL be copied into app storage and validated before it is linked. The copy SHALL be cancellable, and the original file SHALL never be modified or moved.
 

@@ -321,6 +321,9 @@ class ScenarioHost implements PluginHostPort, OfferedPluginPort {
 
   final _changes = StreamController<void>.broadcast();
 
+  /// Tells the screens that a plugin was installed, enabled or changed.
+  void announceChange() => _changes.add(null);
+
   /// Like the real host: a damaged package is refused before [consent] is
   /// asked, and an accepted one is installed and enabled.
   @override
@@ -343,10 +346,15 @@ class ScenarioHost implements PluginHostPort, OfferedPluginPort {
     return result(BundledSeedStatus.installed);
   }
 
+  /// While set, the list of installed plugins is still loading.
+  Future<void>? pluginsGate;
+
   @override
-  Future<List<PluginInstallInfo>> installedPlugins() async => [
-    for (final p in scenario.plugins) p.info,
-  ];
+  Future<List<PluginInstallInfo>> installedPlugins() async {
+    await pluginsGate;
+    return [for (final p in scenario.plugins) p.info];
+  }
+
   @override
   Future<List<PluginStatus>> statuses() async => [
     for (final p in scenario.plugins) p.status,
