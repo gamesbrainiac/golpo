@@ -1,88 +1,200 @@
-# TODO (owner): the first-party plugin key is a TEST ONLY placeholder
+# The key that signs Golpo's own plugins
 
-**Status: open. No release build may ship until this is done.**
+**Status: open. The owner has not made this key yet. Until then no release build has working plugins of its own.**
 
-`packages/golpo_plugin_host/assets/trust/first_party_keys.json` is the public
-key the app trusts as "Golpo" (first-party, design D9 of add-plugin-runtime).
-It currently holds the **TEST ONLY fixture first-party key**
-(`ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w`), whose private seed is
-public in `packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json`.
-Anyone can sign a package that this key verifies.
+Golpo trusts a plugin as its own ("first-party") only when it is signed with one key. The app holds the public half of that
+key in `packages/golpo_plugin_host/assets/trust/first_party_keys.json`. Today that file holds a **TEST ONLY** key
+(`ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w`), whose private half is public in
+`packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json`: anyone can sign with it. So a release build refuses it
+(`PlaceholderFirstPartyKeyError`, `testOnlyKeyIds` in `packages/golpo_plugin_host/lib/src/trust/first_party_keys.dart`), and
+with it LibriVox, Open Library and Project Gutenberg. Debug and test builds accept it, so development goes on.
 
-No production key exists in the repository, and none must: the owner holds
-the first-party private key offline and signs first-party packages only on their own
-machine; no hosted service holds the key or signs (`openspec/config.yaml`).
+The real key is made and used **by the owner alone, on the owner's Mac**. No hosted service holds it or signs with it, and no
+agent makes, reads or uses it (`openspec/config.yaml`).
 
-## What protects a release build today
+## Do it once: make the key and put it into the app
 
-* `FirstPartyKeys.parse` (and `FirstPartyKeys.of`) throw
-  `PlaceholderFirstPartyKeyError` in a product build (`dart.vm.product`, set by
-  every Flutter release build) when any key is one of the TEST ONLY keys
-  (`testOnlyKeyIds` in `packages/golpo_plugin_host/lib/src/trust/first_party_keys.dart`).
-  A release build that loads the trust store therefore fails loudly instead of
-  trusting the placeholder.
-* Debug, profile and test runs accept the placeholder so development and the
-  fixtures keep working.
+About 15 minutes. It is a third key beside the two of [the release key](releasing.md#the-release-key-create-it-back-it-up-use-it-task-27),
+and it is kept in the same way: in the same folder, with the **same password** (the tool calls it a passphrase), with a second
+copy on the same USB stick. Make those two first: that page says how to choose the password and what to write on paper.
 
-There are no release build targets in the repository yet (add-open-distribution
-adds them); when they exist, `make release-prepare` should also fail if
-`first_party_keys.json` lists a key in `testOnlyKeyIds`.
+Use the Terminal app, opened by you, in the Golpo folder, with no uncommitted changes there. While you type the password,
+Terminal shows nothing. The text under a command is what you should see; `…` stands for text that differs. If you see
+something else, stop and look at the table below.
 
-## Bundled plugins are signed with it today
+**Practise** (optional, needs no key and changes nothing). It signs the plugins with the TEST ONLY key into a temporary
+folder. It works until step 3 is done; after that, practise with your own key and `DRY_RUN=1`.
 
-`tools/bundle-plugins.sh` (REF-209) signs the bundled packages in
-`app/assets/plugins/` with this TEST ONLY key, because the app seeds only
-first-party packages. Its index marks every entry `"placeholder": true`, so a
-product build never lists them (`AssetBundledPluginCatalog`). Release packages
-come from `make sign-first-party` (add-reference-plugins task 2.11, not built yet), run by the owner with
-the production key; then the entries lose the flag.
-
-## To replace the placeholder (owner)
-
-1. Generate the production Ed25519 key pair offline; keep the private key out
-   of the repository and off every hosted service (no CI secret holds it; an agent
-   never creates or reads it).
-2. Put its key id (`ed25519:` + unpadded base64url of the 32-byte public key)
-   in `first_party_keys.json` in place of the placeholder.
-3. Re-sign the bundled first-party plugins with it (`make sign-first-party` of task 2.11;
-   `make bundle-plugins` and its drift check use the placeholder).
-4. Re-sign the revocation list `assets/trust/revoked.json` with it (see
-   below). The list must always be signed by a key in
-   `first_party_keys.json`.
-5. Update `test/trust/trust_store_test.dart` ("is still the TEST ONLY
-   development placeholder") and
-   `app/test/platform/plugin_trust/first_party_keys_loader_test.dart`, which
-   fail on purpose once the asset changes, and close this TODO.
-
-## The revocation list is signed by this key
-
-`packages/golpo_plugin_host/assets/trust/revoked.json` (PLG-503, design D9)
-is the shipped revocation list. Its `sig` is the first-party key's Ed25519
-signature over `golpo-revocation-list-v1\n` followed by the RFC 8785
-canonical JSON of its `list` member (`RevocationList.messageToSign`); its
-`keyId` names the signing key, which must be listed in
-`first_party_keys.json`. Today it is the empty list at sequence 1, signed by
-the TEST ONLY placeholder key with:
-
+```sh no-check
+make sign-first-party DRY_RUN=1 KEY=packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json
 ```
-fvm dart run tools/plugin-fixtures/bin/sign_revocation_list.dart \
-  --list <file holding the list object, or revoked.json itself> \
-  --test-first-party-key \
-  --out packages/golpo_plugin_host/assets/trust/revoked.json
+```text
+sign-first-party: PRACTICE RUN, nothing in the project was changed. Signed with ed25519:7x9B… (TEST ONLY)
 ```
 
-**When the production key replaces the placeholder, the owner must re-sign
-the list with it** (same command with `--seed-file <offline seed file>`
-instead of `--test-first-party-key`, on the offline machine; the content and
-`sequence` may stay the same). A list that does not verify under the shipped
-keys is refused at launch: devices with an earlier verified list keep it,
-and a fresh install runs with no verified list, which blocks every plugin
-(fail closed). Two tests fail on purpose when the key changes and the list
-was not re-signed: "verifies under the shipped first-party keys" in
-`packages/golpo_plugin_host/test/trust/revocation_list_test.dart` and
-`app/test/platform/plugin_trust/revocation_list_loader_test.dart`.
+### Create the key
 
-Every later list the owner releases (a new revocation) must have a higher
-`sequence` than the last released one: the app refuses a lower sequence
-(rollback, for example after an app downgrade) and a reused sequence with
-other content, and keeps its last verified list instead.
+1. Name the folder of the keys. Do this again in every new Terminal window.
+
+   ```sh no-check
+   KEYS="$HOME/golpo-keys"
+   ```
+
+2. Make the key. It asks for the password twice.
+
+   ```sh no-check
+   tools/release/sign-first-party.sh new-key --key "$KEYS/golpo-first-party.key"
+   ```
+   ```text
+   New passphrase for the first-party plugin key (nothing is shown while you type):
+   The same passphrase again:
+   sign-first-party: made …golpo-first-party.key, encrypted. Its public half is ed25519:…
+   ```
+
+### Put the public half into the app
+
+3. Write the public half into the app's file. The public half is no secret. **Type the password from the paper.**
+
+   ```sh no-check
+   tools/release/sign-first-party.sh app-key --key "$KEYS/golpo-first-party.key" > packages/golpo_plugin_host/assets/trust/first_party_keys.json
+   ```
+   ```text
+   Passphrase of the first-party plugin key (nothing is shown while you type):
+   sign-first-party: the key opens; its public half is ed25519:…
+   ```
+
+4. Sign the list of withdrawn plugins again (it is empty today). Without this step **a new installation runs no plugin at
+   all**, because the app does not accept a list that another key signed.
+
+   ```sh no-check
+   tools/release/sign-first-party.sh revocations --key "$KEYS/golpo-first-party.key"
+   ```
+   ```text
+   sign-first-party: PASS: signed the revocation list (sequence 1) with ed25519:…, the key in the app
+   ```
+
+### Back it up, and prove the copy
+
+5. Put the USB stick in, name it, and copy the key file to it.
+
+   ```sh no-check
+   STICK="/Volumes/GOLPO-KEYS"
+   ```
+
+   ```sh no-check
+   cp "$KEYS/golpo-first-party.key" "$STICK/"
+   ```
+
+6. Eject the stick, pull it out, wait ten seconds and put it in again. Then open **the copy**, with the password from the
+   **other** sheet of paper, and compare it with the app. Only `SAME PLUGIN KEY` means that the copy is good.
+
+   ```sh no-check
+   tools/release/sign-first-party.sh app-key --key "$STICK/golpo-first-party.key" | diff - packages/golpo_plugin_host/assets/trust/first_party_keys.json && echo "SAME PLUGIN KEY"
+   ```
+   ```text
+   SAME PLUGIN KEY
+   ```
+
+   Do this step again every year, with both files, when you check the other keys.
+
+Now sign the plugins (next section), and then tell the lead that the key is in the app: a few tests say on purpose that the app
+still holds the TEST ONLY key, and they have to be changed in the same commit (list at the end of this page).
+
+## Sign the plugins
+
+Do this once after the key is in the app, and again **whenever one of the three plugins has changed**. `make check` fails
+until it is done, because the app would otherwise ship an older plugin than the sources say.
+
+1. Sign. It builds the plugins first and asks for the password after that.
+
+   ```sh no-check
+   make sign-first-party KEY="$KEYS/golpo-first-party.key"
+   ```
+   ```text
+   sign-first-party: building the plugins
+   Passphrase of the first-party plugin key (nothing is shown while you type):
+   sign-first-party: PASS: signed with ed25519:…, the key in the app
+     signed: org.golpo.librivox …
+     signed: org.golpo.openlibrary …
+     signed: org.golpo.gutenberg …
+   sign-first-party: the files are in …/build/first-party
+   sign-first-party: next: make bundle-plugins RELEASE=1
+   ```
+
+2. Take them into the app. This checks every file again and needs no password.
+
+   ```sh no-check
+   make bundle-plugins RELEASE=1
+   ```
+   ```text
+   bundle-plugins: took the signed plugins of …/build/first-party into …/app/assets/plugins …
+   ```
+
+3. Commit what changed. (`git status` shows it: the files in `app/assets/plugins`, and the first time also the two files in
+   `packages/golpo_plugin_host/assets/trust`.) `build/first-party` is not part of the project and is never committed.
+
+**Project Gutenberg** has two rules of its own. When your sign-off in `plugins/org.golpo.gutenberg/POLICY.md` is missing or
+older than 180 days, the plugin is left out: the command signs the other two and says `left out: org.golpo.gutenberg`. And as
+long as the contact address in the plugin is a placeholder, it is signed, but a finished app does not offer it; the command
+says so in a `note:` line.
+
+The mock store plugin is for development only and is never signed.
+
+## When it says no
+
+Nothing in the project is changed by a command that refuses.
+
+| What you see | What to do |
+|---|---|
+| `no key file was named` | Add `KEY="$KEYS/golpo-first-party.key"`. |
+| `is not a file` | This Terminal window does not know the folder: do step 1 of "Create the key", then the command again. |
+| `can be read by others` | Do what the message says: `chmod 600` and the name of the file. |
+| `lies inside a git working tree` | The key file is in a project folder. Move it to `golpo-keys`; if it was ever committed, make a new key. |
+| `is NOT ENCRYPTED`, `not an encrypted PKCS#8 file` or `does not hold exactly one PEM key` | This is another file than step 2 made. |
+| `the app still holds the TEST ONLY key` | Do step 3 and 4 first. |
+| `this is the TEST ONLY key` | That key only practises: add `DRY_RUN=1`, or name your own key. |
+| `this is not the key in the app` | You named another key, perhaps `golpo-release.key`. Never change the app's file to make it match. |
+| `the passphrase is wrong` | A typing mistake: do the command again. |
+| `first_party_keys.json is missing or does not hold a public key` | Step 3 stopped half way and left the file empty. Do step 3 again. |
+| `the plugin SDK is not built`, `older than its sources` or `… is missing; run 'npm …` | Do the command that the message names. |
+| `there are no signed plugins`, `not what the sources give now` or `is not signed yet` | Sign again (previous section), then `make bundle-plugins RELEASE=1`. |
+
+## Where the key and the password go
+
+The key file stays encrypted where it is; it is read, never copied. All programs that the command starts have ended before it
+asks for the password. From then on one program does everything: it holds the password until the key is open and then
+overwrites it, and it holds the open key until it ends, a moment later. Neither is in an argument, an environment variable, a
+file or the output. What could still see them is what could see [the other keys](releasing.md#signing-task-25-only-the-owner-on-the-owners-mac):
+a program that records the keyboard or reads the memory of others, and a changed copy of this script. Read what changed in
+`tools/release/` and `tools/bundle-plugins.sh` before you sign.
+
+## Withdraw a plugin or a key
+
+`packages/golpo_plugin_host/assets/trust/revoked.json` is the list of plugins, packages and keys that the app must switch off. It
+reaches people only with an app release. To change it, edit the part named `list`, raise `sequence` by one, and sign it with
+step 4 above. The app refuses a lower `sequence` than one it has seen, and the same one with other content, and keeps its last
+good list. A list that does not verify is refused at launch: a device with an earlier good list keeps that one, and a new
+installation blocks every plugin.
+
+When this key is lost or may have leaked, it can be replaced, unlike the Android key: section 7 of
+`packages/golpo_plugin_host/doc/trust-and-policy.md` has the steps.
+
+## For the lead: tests that change with the key
+
+These say on purpose that the app holds the TEST ONLY key or that its plugins are placeholders. Change them in the commit that
+brings the real public half, the signed list and the signed plugins:
+
+- in `packages/golpo_plugin_host/test/`: `trust/trust_store_test.dart`, `host/plugin_host_test.dart` ("release builds"),
+  `install/bundled_seeding_test.dart` (every entry is a placeholder), and `bdd/domain_features_test.dart` (the scenarios of
+  revocation, of development-signed plugins in release builds, and of reserved ids);
+- in `app/test/`: `platform/plugin_trust/first_party_keys_loader_test.dart`, `platform/plugin_bundled/asset_bundled_catalog_test.dart`
+  and `features/plugins/host/plugin_host_provider_test.dart`.
+
+This list comes from a trial on 2026-12-27 with a throwaway key: all tests of the plugin host, and in the app the folders
+`test/platform` and `test/features/plugins`. The other tests were not tried with a changed key.
+
+`make bundle-plugins` without `RELEASE=1` refuses from then on, and `tools/bundle-plugins.sh --check` (part of `make check`)
+compares the committed, signed plugins with the sources instead of rebuilding them byte for byte.
+
+While the app holds the TEST ONLY key, the development list is signed with
+`fvm dart run tools/plugin-fixtures/bin/sign_revocation_list.dart --list <file> --test-first-party-key --out <file>`.

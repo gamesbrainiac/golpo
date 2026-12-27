@@ -39,6 +39,13 @@ if ! plugin_sdk_ensure_built; then
   status=1
 fi
 
+# golpo_plugin_host's first_party_signing_test builds the three first-party plugins with their own node_modules.
+for id in org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg; do
+  if [[ ! -f "$REPO_ROOT/plugins/$id/node_modules/.package-lock.json" ]]; then
+    npm --prefix "$REPO_ROOT/plugins/$id" ci
+  fi
+done
+
 for package in golpo_bdd golpo_plugin_host; do
   if watched "$package" dart_cmd test -x fuzz --reporter json "packages/$package"; then
     echo "$package (dart test): PASS"
@@ -287,6 +294,14 @@ if node --test "$REPO_ROOT/tools/release/test/sign-apk.test.mjs"; then
   echo "release sign-apk (node --test): PASS"
 else
   echo "release sign-apk (node --test): FAIL"
+  status=1
+fi
+
+# Signing the first-party plugins (REF-211): throwaway keys in a throwaway copy of the repository, the real build of the plugins.
+if node --test "$REPO_ROOT/tools/release/test/sign-first-party.test.mjs"; then
+  echo "release sign-first-party (node --test): PASS"
+else
+  echo "release sign-first-party (node --test): FAIL"
   status=1
 fi
 

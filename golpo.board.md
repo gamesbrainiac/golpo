@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-601: { model: sonnet, role: builder }
+  ref-739: { model: sonnet, role: builder }
   txt-331: { model: opus, role: builder }
   dbr-709: { model: sonnet, role: builder }
   srd-420: { model: sonnet, role: builder }
@@ -11365,21 +11367,20 @@ Log:
 - 2026-12-15T22:10:48Z ref-210: lead: make check on main exit 0 (779 scenarios, 480 passed); no @wip left in features/plugin-librivox, no code change needed
 - 2026-12-15T22:10:48Z ref-210: done
 
-### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
-status: doing
+### REF-211 Add `make sign-first-party`: the owner signs the first-party packages on their own Mac with an encrypted key file (no hosted workflow, owner decision)
+status: done
 agent: ref-211
-lease: 2026-12-27T06:48:58Z
 depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-27T06:03:58Z
+updated: 2026-12-27T06:17:39Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/sign-first-party.yml` passes and `make sign-first-party KEY=tools/plugin-fixtures/keys/test-first-party.key DRY_RUN=1` produces packages that `npx golpo-plugin verify` accepts against the test key
-- [ ] `make check` passes
+- [x] `make sign-first-party DRY_RUN=1` with the TEST ONLY key signs all bundled plugins, and `first_party_signing_test.dart` and `sign-first-party.test.mjs` pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T05:05:08Z ref-211: claimed
@@ -11388,6 +11389,10 @@ Log:
 - 2026-12-27T05:32:01Z ref-211: heartbeat
 - 2026-12-27T05:50:32Z ref-211: heartbeat
 - 2026-12-27T06:03:58Z ref-211: heartbeat
+- 2026-12-27T06:15:18Z ref-211: Lead: merged; gate ref-211-gate-1.log read by the lead, exit 0, all five stages PASS. The old acceptance (GitHub workflow) is replaced by the owner's decision of a local command, see task 2.11.
+- 2026-12-27T06:17:38Z ref-211: checked acceptance item 1
+- 2026-12-27T06:17:38Z ref-211: checked acceptance item 2
+- 2026-12-27T06:17:39Z ref-211: done
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
@@ -19793,14 +19798,17 @@ Log:
 - 2026-12-27T00:32:12Z lead: added by lead
 
 ### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
-status: backlog
+status: doing
+agent: osp-601
+lease: 2026-12-27T07:02:56Z
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:13Z
+updated: 2026-12-27T06:17:56Z
 
 Log:
 - 2026-12-27T00:32:13Z lead: added by lead
+- 2026-12-27T06:17:56Z osp-601: claimed
 
 ### OSP-602 Bring `plugins/org.golpo.gutenberg/POLICY.md` sections 1 to 8 up to date for the owner's review with the contact `https://github.com/gamesbrainiac/golpo`, without touching the "Owner sign-off" lines; ... [opus; tasks.md 6.2]
 status: backlog
@@ -20005,11 +20013,11 @@ Log:
 ### TXT-331 Suggest a correction when chapter lengths show a shift
 status: doing
 agent: txt-331
-lease: 2026-12-27T06:49:03Z
+lease: 2026-12-27T07:01:14Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T06:04:03Z
+updated: 2026-12-27T06:16:14Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -20017,14 +20025,16 @@ Log:
 - 2026-12-27T05:50:40Z txt-331: heartbeat
 - 2026-12-27T05:52:30Z txt-331: claimed
 - 2026-12-27T06:04:03Z txt-331: heartbeat
+- 2026-12-27T06:10:08Z txt-331: heartbeat
+- 2026-12-27T06:16:14Z txt-331: heartbeat
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
 status: doing
 agent: dbr-709
-lease: 2026-12-27T06:49:01Z
+lease: 2026-12-27T06:54:59Z
 group: add-librivox-debrid
 priority: high
-updated: 2026-12-27T06:04:01Z
+updated: 2026-12-27T06:09:59Z
 
 Log:
 - 2026-12-27T05:43:47Z lead: added by lead
@@ -20033,13 +20043,28 @@ Log:
 - 2026-12-27T05:54:04Z dbr-709: heartbeat
 - 2026-12-27T06:03:05Z dbr-709: heartbeat
 - 2026-12-27T06:04:01Z dbr-709: heartbeat
+- 2026-12-27T06:09:59Z dbr-709: heartbeat
 
 ### REF-739 Prepare SDK 0.2.0 (API 1.3, any website) for npm; the owner publishes
-status: backlog
+status: doing
+agent: ref-739
+lease: 2026-12-27T06:59:54Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T06:07:24Z
+updated: 2026-12-27T06:14:54Z
 
 Log:
 - 2026-12-27T06:07:24Z lead: added by lead
+- 2026-12-27T06:08:47Z ref-739: claimed
+- 2026-12-27T06:14:54Z ref-739: claimed
+
+### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
+status: backlog
+depends: REF-211
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T06:15:19Z
+
+Log:
+- 2026-12-27T06:15:19Z lead: added by lead
 
