@@ -98,20 +98,22 @@ void main() {
       await step.apply(_Ctx(db));
     }
     final assets = Directory('$copy/app/assets/plugins');
+    final catalog = _ReleaseCatalog(
+      assets,
+      BundledPluginIndex.parse(
+        File('${assets.path}/index.json').readAsBytesSync(),
+      ),
+    );
     final seeder = BundledPluginSeeder(
       installer: PluginInstaller(
         db: db,
         trustStore: TrustStore(db, firstParty: keys, clock: () => now),
         root: tmp.createTempSync('root-'),
-        storeSafe: true,
+        // As PluginHost does: these ids are only for Golpo's own key.
+        reservedIds: catalog.reservedIds,
         clock: () => now,
       ),
-      catalog: _ReleaseCatalog(
-        assets,
-        BundledPluginIndex.parse(
-          File('${assets.path}/index.json').readAsBytesSync(),
-        ),
-      ),
+      catalog: catalog,
       store: BundledSeedStore(db, clock: () => now),
     );
     return (await seeder.seedOnFirstLaunch(), InstalledPluginStore(db));
