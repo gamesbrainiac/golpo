@@ -90,6 +90,10 @@ abstract interface class DownloadsPluginSide {
   /// The plugin's network allowlist from its manifest, or null.
   Future<DomainAllowlist?> allowlistOf(String pluginId);
 
+  /// The id of each installed plugin whose record changed (an update, say):
+  /// [allowlistOf] may answer something else now.
+  Stream<String> get recordChanges;
+
   /// The plugin's display name, or null (the tab shows the id).
   Future<String?> displayNameOf(String pluginId);
 
@@ -167,6 +171,11 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
   }
 
   @override
+  Stream<String> get recordChanges => _host.state.changes
+      .where((change) => change.status != null)
+      .map((change) => change.pluginId);
+
+  @override
   Future<String?> displayNameOf(String pluginId) async =>
       (await _host.installed.byId(pluginId))?.manifest.name;
 
@@ -201,6 +210,9 @@ final class UnavailableDownloadsPluginSide implements DownloadsPluginSide {
 
   @override
   Future<DomainAllowlist?> allowlistOf(String pluginId) async => null;
+
+  @override
+  Stream<String> get recordChanges => const Stream.empty();
 
   @override
   Future<void> fillCover(String bookId, String pluginId, Uri url) async {}
@@ -277,7 +289,15 @@ final class DownloadsComposition {
     required this._closeEngine,
     required this._reconciler,
     required this._allowlists,
-  });
+  }) {
+    // An update may have added or removed hosts: a transfer that starts from
+    // now on, also of a queued download, follows the new manifest.
+    _recordChanges = plugins.recordChanges.listen((id) {
+      if (_allowlists.containsKey(id)) {
+        unawaited(_loadAllowlist(plugins, _allowlists, id));
+      }
+    });
+  }
 
   /// Builds the pipeline over [database] with its files under
   /// `<storageRoot>/Downloads`; nothing runs until [launch].
@@ -443,6 +463,7 @@ final class DownloadsComposition {
   final Future<void> Function() _closeEngine;
   final DownloadReconciler _reconciler;
   final Map<String, DomainAllowlist> _allowlists;
+  late final StreamSubscription<String> _recordChanges;
   Future<DownloadLaunchReport?>? _launch;
 
   /// Runs the launch sequence once (later calls share it): loads the
@@ -476,6 +497,7 @@ final class DownloadsComposition {
   /// (part files are kept) and the controller.
   Future<void> dispose() async {
     await _launch;
+    await _recordChanges.cancel();
     await manager.dispose();
     await _closeEngine();
     controller.dispose();

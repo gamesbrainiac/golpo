@@ -948,6 +948,57 @@ void main() {
       expect(await later, 'v2:0', reason: 'fresh v2 runtime');
     });
 
+    test('an update reports the moment between the versions: after the '
+        'running call, before any new one, at once when none runs', () async {
+      final h = _Harness();
+      final id = await h.install(_modes);
+      final order = <String>[];
+      final running = h
+          .call(id, 'wait')
+          .whenComplete(() => order.add('old ended'));
+      final req = await h.dispatcher.waitFor(id);
+      final replaced = h.scheduler.replace(
+        _bundle(_modes, id: id),
+        onSwitched: () {
+          expect(h.runtimes[id]!.last.loadCount, 0, reason: 'nothing new ran');
+          order.add('switched');
+        },
+      );
+      final later = h.call(id, 'count').whenComplete(() => order.add('new'));
+      await pumpEventQueue();
+      expect(order, isEmpty, reason: 'the old call still runs');
+      h.dispatcher.answer(req, 'old');
+      await Future.wait([running, replaced, later]);
+      expect(order, unorderedEquals(['old ended', 'switched', 'new']));
+      expect(order.last, 'new');
+
+      final idle = h.scheduler.replace(
+        _bundle(_modes, id: id),
+        onSwitched: () => order.add('again'),
+      );
+      expect(order.last, 'again');
+      await idle;
+    });
+
+    test(
+      'an update whose plugin is removed meanwhile never switches',
+      () async {
+        final h = _Harness();
+        final id = await h.install(_modes);
+        final running = h.call(id, 'wait');
+        await h.dispatcher.waitFor(id);
+        var switched = false;
+        final replaced = h.scheduler.replace(
+          _bundle(_modes, id: id),
+          onSwitched: () => switched = true,
+        );
+        await h.scheduler.remove(id);
+        expect(await running, isA<PluginNotInstalled>());
+        await replaced;
+        expect(switched, isFalse);
+      },
+    );
+
     test('an update keeps a suspension', () async {
       final h = _Harness();
       final id = await h.install(_modes);
