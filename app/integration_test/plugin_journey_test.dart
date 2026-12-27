@@ -54,6 +54,7 @@ import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/update/permission_diff_sheet.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_screen.dart';
+import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
 import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
@@ -394,7 +395,9 @@ void main() {
 
     /// Types [text] in Search; true when the plugin's result is shown, false
     /// when the search ended without one. (No word of a real title, or the
-    /// app's Gutenberg plugin finds it in its catalogue.)
+    /// app's Gutenberg plugin finds it in its catalogue.) Until the new query
+    /// is sent, the field's pause for typing, the screen still shows the
+    /// previous search's end, so the end must name [text].
     Future<bool> search(String text) async {
       await tapTab(tester, 'Search');
       await shown('the Search tab', find.byKey(searchFieldKey));
@@ -404,7 +407,10 @@ void main() {
       await rest();
       await tester.enterText(find.byKey(searchFieldKey), text);
       final result = find.byKey(searchResultKey(_id, 'b1'));
-      final none = find.byKey(searchNoResultsKey);
+      final none = find.descendant(
+        of: find.byKey(searchNoResultsKey),
+        matching: find.text(SearchScreenText.noResults(text)),
+      );
       await until(
         tester,
         'the search for "$text" ends',

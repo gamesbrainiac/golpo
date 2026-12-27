@@ -20,6 +20,8 @@ import 'dart:io';
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 import 'package:test/test.dart';
 
+import '../support/native_child.dart';
+
 /// The package folder, whether the tests run from it or from the repository
 /// root (as `tools/test.sh` does).
 Directory get _packageDir {
@@ -42,14 +44,11 @@ Directory get _repoRoot {
   throw StateError('repository root not found from ${Directory.current}');
 }
 
+/// The child, built once for all its runs.
+late String _program;
+
 Future<List<List<String>>> _sweep(int from, int to, int step) async {
-  final r = await Process.run(Platform.resolvedExecutable, [
-    'run',
-    'test/native/oom_shape_child.dart',
-    '$from',
-    '$to',
-    '$step',
-  ], workingDirectory: _packageDir.path);
+  final r = await Process.run(_program, ['$from', '$to', '$step']);
   final out = '${r.stdout}${r.stderr}';
   expect(r.exitCode, 0, reason: 'the engine process died:\n$out');
   expect(out, isNot(contains('CRASH')), reason: out);
@@ -60,6 +59,13 @@ Future<List<List<String>>> _sweep(int from, int to, int step) async {
 }
 
 void main() {
+  setUpAll(() async {
+    _program = await buildNativeChild(
+      _packageDir,
+      'test/native/oom_shape_child.dart',
+    );
+  });
+
   test(
     'the heap limit that crashed the engine ends in a memory fault',
     () async {
