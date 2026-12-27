@@ -16,7 +16,7 @@ export const JOURNEYS = [
   { name: 'search-download-play', minutes: 5 },
   { name: 'background-engine', minutes: 5, skip: { ios: "it drives Android's background download engine (WorkManager), which an iPhone does not have" } },
   { name: 'companion-text', minutes: 5 },
-  { name: 'listening', minutes: 5, skip: { android: 'Android has no switch for listening yet; its part of this journey is task 8.2 of locate-by-listening' } },
+  { name: 'listening', minutes: 5 },
   {
     name: 'plugin-isolation',
     minutes: 12,
