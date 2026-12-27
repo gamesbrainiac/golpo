@@ -211,9 +211,14 @@ capability-gated host API, the unverified-plugin warning and the confirmation be
 ## The artefact guard
 
 `tools/release/guard/guard.mjs` inspects finished **release** files (APK, AAB, IPA or an unpacked `.app`) and proves
-the separation in them: a store build holds no open-only install code, no text about installing outside the store and
-neither the releases repository nor the AltStore source address, in any file of the package; an open build holds every
-one of the markers in the Dart snapshot of every ABI.
+two things in them.
+
+- **No edition installs plugins without the warning.** A build of either edition holds, in the Dart snapshot of every
+  ABI, the plugin install routes (link, repository, manifest link and file), the warning "Unverified plugin — Golpo
+  cannot confirm who made this" and the tick "I understand the risk". A build that lacks one of them fails.
+- **The editions are apart in how they are distributed.** A store build holds, in no file of the package, the updater of
+  the open edition, a text about installing outside the store, the open edition's name, or the address of the releases
+  repository or the AltStore source. An open build holds every one of them.
 
 ```sh no-check
 make guard-flavours
@@ -227,17 +232,21 @@ snapshot, a debug build), which is never a pass. Behind `make` both show as a fa
 the exact code. A **debug** build cannot be judged: the compiler drops unused code only in release builds, so the
 debug APKs of `make build-android-*` hold open-only code in both editions.
 
-What it looks for is `tools/release/guard/markers.json`, with what each marker proves. The markers were chosen by
-comparing a store and an open release build, because a text in the source need not be in any build. When a marker's text
-is changed or removed in the code, `make check` fails and names it: choose a new one, and confirm it with
+What it looks for is `tools/release/guard/markers.json`, with what each text proves: `inBoth` (both editions),
+`markers` and `addresses` (open edition only) and `inNoBuild` (the QR code button, which neither edition has because no
+camera package is chosen; the guard fails when it turns up, so that the list is brought up to date). The texts were
+chosen by comparing a store and an open release build, because a text in the source need not be in any build. When a
+text is changed or removed in the code, `make check` fails and names it: choose a new one, and confirm it with
 `make guard-flavours`.
 
-The updater of the open edition has five markers: `UpdateChecker`, `UpdateBanner` and `golpo-open-` (the Download file
-name) in the Dart snapshot of every open build, and `SecureReleasesTransport` and the About text beginning "Asks GitHub
-for the newest version" in the Android ones only, because the update controls exist on Android only (the list names
-`"platforms": ["android"]` for those two). A store build holding any of them fails the guard. The store edition's own
-test of the same thing is `app/test/features/updates/update_checker_store_build_test.dart`, which `tools/test.sh` also
-runs under the store defines.
+The updater of the open edition has five markers. `UpdateBanner` and `golpo-open-` (the Download file name) are in the
+Dart snapshot of every open build. `Not owner/name` (an error text of the class `UpdateChecker`, whose own name is part
+of `LinkUpdateChecker`, the plugins' update check of both editions), `SecureReleasesTransport` and the About text
+beginning "Asks GitHub for the newest version" are in the Android ones only, because the app looks for its own updates
+on Android only (the list says `"platforms": ["android"]` for those three). A store build of either platform that holds
+any of the five fails the guard. The store edition's own test of the same thing is
+`app/test/features/updates/update_checker_store_build_test.dart`, which `tools/test.sh` also runs under the store
+defines.
 
 The guard also checks **isolation** (`tools/release/guard/isolation.mjs`), because the two editions are installed side by
 side and must not share or look at each other's data. From the compiled manifest of an APK or AAB it refuses a shared

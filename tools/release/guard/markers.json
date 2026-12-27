@@ -1,15 +1,17 @@
 {
   "about": [
-    "The one list of the artefact guard (add-open-distribution task 1.11; guard.mjs reads it, docs/flavours.md explains it).",
-    "markers: text that is in EVERY Dart snapshot of an open build and in NO file of a store build. Chosen by comparing the strings of a store and an open release build, not by reading the source: the compiler drops unused code, so a text can be in the source and in no build.",
-    "Adding one (task 2.10 adds the updater's): build both release APKs, `make guard-flavours`; it fails when the text is missing from an open ABI or present in the store build. Fields: id; text (exact, case matters; at least 8 characters; non-ASCII is fine, Dart keeps such strings as UTF-16 and the guard looks for both); proves; source (a file whose code, not its comments, holds the text; the unit test fails when it no longer does); in: 'dart' (default) or 'dex' (Android only: Kotlin code in classes*.dex); platforms (default both).",
+    "The one list of the artefact guard (add-open-distribution task 1.11, open-store-plugins task 3.4; guard.mjs reads it, docs/flavours.md explains it).",
+    "inBoth: text that is in EVERY Dart snapshot of a build of EITHER edition: the routes that install a plugin and, with them, the warning and the risk tick of an unverified one. A build that lacks one fails, so no edition can have the routes without the warning.",
+    "markers: text that is in EVERY Dart snapshot of an open build and in NO file of a store build: how the open edition is distributed and updated, and its name. Never put an install route or a warning here.",
+    "All were chosen by comparing the strings of a store and an open release build, not by reading the source: the compiler drops unused code, so a text can be in the source and in no build.",
+    "Adding one: build both release APKs, `make guard-flavours`; it fails when the text is missing where it must be or present in the store build where it must not. An open-only text must not be part of a longer text of both editions (UpdateChecker is part of LinkUpdateChecker). Fields: id; text (exact, case matters; at least 8 characters; non-ASCII is fine, Dart keeps such strings as UTF-16 and the guard looks for both); proves; source (a file whose code, not its comments, holds the text; the unit test fails when it no longer does); in: 'dart' (default) or 'dex' (markers only, Android only: Kotlin code in classes*.dex); platforms (default both).",
     "$RELEASES_REPOSITORY is replaced by the constant of tools/release/altstore.mjs, so the address is written once.",
     "addresses: like markers, but looked for in the store build without regard to upper and lower case.",
-    "inNoBuild: open-only text whose code is compiled out of BOTH editions today, so an open build cannot show it. In a store build it is a leak like any other; when it turns up in an open build the guard asks to move it to markers.",
+    "inNoBuild: text of a control that is not built: its code is compiled out of BOTH editions today. When it turns up in a build of either edition the guard asks to move it to inBoth.",
     "controls: text of both editions. A snapshot without it cannot be read the way the guard reads it (obfuscated, compressed, another app), so finding no marker there would prove nothing."
   ],
   "controls": ["Open-source licences"],
-  "markers": [
+  "inBoth": [
     { "id": "link-install-ui", "text": "Install from link", "proves": "the Add plugin screen offers installing from a link", "source": "app/lib/features/plugins/add/install_source_controls.dart" },
     { "id": "link-field-ui", "text": "Plugin package, manifest or repository link", "proves": "the Add plugin screen has the field for a package, manifest or repository link", "source": "app/lib/features/plugins/add/install_source_controls.dart" },
     { "id": "link-install-code", "text": "UrlPackageSource", "proves": "the install source for a package link is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/package_fetch.dart" },
@@ -24,12 +26,16 @@
     { "id": "manifest-file-code", "text": "https://picked.invalid/manifest.json", "proves": "the install source for a manifest file is compiled in", "source": "packages/golpo_plugin_host/lib/src/install/manifest_file.dart" },
     { "id": "unverified-warning", "text": "Unverified plugin — Golpo cannot confirm who made this", "proves": "the install path of an unverified plugin, with its mandatory warning, is compiled in", "source": "app/lib/features/plugins/add/consent_sheet.dart" },
     { "id": "unverified-risk-tick", "text": "I understand the risk", "proves": "the risk tick an unverified install needs is compiled in", "source": "app/lib/features/plugins/add/consent_sheet.dart" },
-    { "id": "link-update-checks", "text": "Golpo looks for new versions of this plugin about once a day on Wi-Fi.", "proves": "update checks of plugins installed from a link or repository are offered", "source": "app/lib/features/plugins/update/link_update_text.dart" },
-    { "id": "about-open-line", "text": "Plugins can be installed from links.", "proves": "About describes the open edition", "source": "app/lib/features/settings/about/about_text.dart" },
+    { "id": "link-update-checks", "text": "Golpo looks for new versions of this plugin about once a day on Wi-Fi.", "proves": "update checks of plugins installed from a link or repository are offered", "source": "app/lib/features/plugins/update/link_update_text.dart" }
+  ],
+  "markers": [
+    { "id": "about-open-line", "text": "Plugins can be installed from links.", "proves": "About adds what the open edition is for", "source": "app/lib/features/settings/about/about_text.dart" },
+    { "id": "about-open-name", "text": "Open edition", "proves": "About names the open edition", "source": "app/lib/features/settings/about/about_text.dart" },
     { "id": "about-direct-install", "text": "Installed directly from a downloaded file.", "proves": "About talks about installing outside a store", "source": "app/lib/features/settings/about/install_source_text.dart" },
     { "id": "about-releases-page", "text": "published on the releases page", "proves": "About names the releases page as the update path", "source": "app/lib/features/settings/about/install_source_text.dart" },
     { "id": "about-altstore", "text": "AltStore source address: ", "proves": "About shows the AltStore source address", "source": "app/lib/features/settings/about/install_source_text.dart" },
-    { "id": "update-checker-code", "text": "UpdateChecker", "proves": "the code that asks the releases repository for the newest version is compiled in", "source": "app/lib/features/updates/update_checker.dart" },
+    { "id": "backup-open-name", "text": "The open edition keeps its own library", "proves": "Backup names the two editions", "source": "app/lib/features/settings/backup/backup_text.dart" },
+    { "id": "update-checker-code", "text": "Not owner/name", "platforms": ["android"], "proves": "the code that asks the releases repository for the newest version is compiled in (Android only: iOS has no update check). It is the check of the repository name in the app's UpdateChecker; the class name itself is part of LinkUpdateChecker, the plugins' update check of both editions", "source": "app/lib/features/updates/update_checker.dart" },
     { "id": "update-banner-code", "text": "UpdateBanner", "proves": "the banner that announces a newer version is compiled in", "source": "app/lib/features/updates/update_banner.dart" },
     { "id": "update-download-name", "text": "golpo-open-", "proves": "the Download link to the open edition's APK is compiled in", "source": "app/lib/features/updates/update_download.dart" },
     { "id": "update-transport-code", "text": "SecureReleasesTransport", "platforms": ["android"], "proves": "the HTTPS transport of the update check is compiled in (Android only: iOS has no update check)", "source": "app/lib/features/updates/releases_transport.dart" },
@@ -41,6 +47,6 @@
     { "id": "altstore-source", "text": "/main/altstore/source.json", "proves": "the address of the AltStore source is in the app", "source": "app/lib/features/settings/about/install_source_text.dart" }
   ],
   "inNoBuild": [
-    { "id": "qr-install-ui", "text": "Scan a QR code", "proves": "the Add plugin screen offers scanning a QR code (no camera package is chosen, so pluginQrScannerProvider is null and the compiler drops the button)", "source": "app/lib/features/plugins/add/install_source_controls.dart" }
+    { "id": "qr-install-ui", "text": "Scan a QR code", "proves": "the Add plugin screen offers scanning a QR code (not built: no camera package is chosen, so pluginQrScannerProvider is null in both editions and the compiler drops the button)", "source": "app/lib/features/plugins/add/install_source_controls.dart" }
   ]
 }

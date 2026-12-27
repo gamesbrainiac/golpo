@@ -1,7 +1,8 @@
 @build-flavours @tooling
 Feature: Safety behaviour is identical in both flavours
-  The sandbox, host API, consent for bundled plugins and spend confirmation
-  do not differ between the store and open flavours. The flavour is fixed at
+  The sandbox, host API, every install route with its consent screen and
+  unverified warning, and spend confirmation do not differ between the store
+  and open flavours. The flavour is fixed at
   compile time, so the steps run the safety test set twice, with the store
   defines and with the open defines (make flavour-parity), and compare.
   The double run is not part of make check (owner decision), so these stay
@@ -14,7 +15,7 @@ Feature: Safety behaviour is identical in both flavours
     Then the full unverified warning is required
     And the risk tick is required
 
-  @wip @OSP-305
+  @wip @OPN-114
   Scenario: Unverified warning in both editions
     Given the flavour under test
     When an unsigned plugin is installed
