@@ -4,14 +4,18 @@
 //
 // SPEECH_DATA=1 adds an empty file that lets the journey load the system's language data into the simulator of this run.
 //
-// For the tests: E2E_SAY (a program in place of `say`).
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+// `say` can write its whole file and then not end (seen on a Mac with a load above 50), so each chapter has two attempts.
+//
+// For the tests: E2E_SAY (a program in place of `say`), E2E_SAY_LIMIT_MS.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot } from '../e2e-android/fixtures.mjs';
 import { E2eError, run } from '../e2e-android/runner.mjs';
 
 const FOLDER = 'packages/golpo_core/test/fixtures/listening';
 const VOICE = 'Samantha';
+const ATTEMPTS = 2;
+const LIMIT_MS = Number(process.env.E2E_SAY_LIMIT_MS ?? 40_000);
 
 /** Answers { path in the fixtures: file } for the spoken chapters, written into the folder `out`. */
 export async function makeSpeech(out, signal) {
@@ -22,8 +26,12 @@ export async function makeSpeech(out, signal) {
     const text = join(out, `speech-${i + 1}.txt`);
     const file = join(out, `speech-${i + 1}.wav`);
     writeFileSync(text, chapter);
-    const said = await run(process.env.E2E_SAY ?? 'say', ['-v', VOICE, '-r', '170', '-f', text, '-o', file, '--file-format=WAVE', '--data-format=LEI16@16000'], { signal, timeout: 120_000 });
-    if (said.status !== 0) throw new E2eError(`the Mac's voice "${VOICE}" could not read the text of the journey listening: ${said.timedOut ? 'no end after 2 minutes' : said.stderr.trim()}`);
+    let said;
+    for (let attempt = 1; attempt <= ATTEMPTS && said?.status !== 0; attempt++) {
+      rmSync(file, { force: true });
+      said = await run(process.env.E2E_SAY ?? 'say', ['-v', VOICE, '-r', '170', '-f', text, '-o', file, '--file-format=WAVE', '--data-format=LEI16@16000'], { signal, timeout: LIMIT_MS });
+    }
+    if (said.status !== 0) throw new E2eError(`the Mac's voice "${VOICE}" could not read the text of the journey listening: ${said.timedOut ? `no end after ${LIMIT_MS / 1000} seconds, ${ATTEMPTS} times` : said.stderr.trim()}`);
     files[`${FOLDER}/speech-${i + 1}.wav`] = file;
   }
   if (process.env.SPEECH_DATA === '1') {

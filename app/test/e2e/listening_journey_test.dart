@@ -61,7 +61,10 @@ void main() {
         ..prepared.clear()
         ..supportAfterPrepare = SpeechSupport.ready
         ..supportNow = SpeechSupport.ready
-        ..answer = (r) => SpeechWindowWords(story.first.heard(r.start, r.end));
+        ..answer = (r) => SpeechWindowWords(
+          story.first.heard(r.start, r.end),
+          system: 'TestSystem',
+        );
     });
 
     test('the story is counted as the app counts it', () {
@@ -146,13 +149,39 @@ void main() {
     test('ready: one recognition, counts and the place, no word', () async {
       final line = await ask();
       expect(line, startsWith('$realRecognitionRan, '));
-      expect(line, matches(r'\d+ words in \d+ ms, place found: chapter 1, '));
+      expect(
+        line,
+        matches(r'TestSystem, \d+ words in \d+ ms, place found: chapter 1, '),
+      );
       expect(recogniser.requests, hasLength(1));
       final request = recogniser.requests.single;
       final heard = story.first.heard(request.start, request.end);
       for (final word in heard.where((w) => w.text.length > 6)) {
         expect(line, isNot(contains(word.text)));
       }
+    });
+
+    test('a failed recognition is reported with its cause', () async {
+      recogniser.answer = (_) => const SpeechWindowFailed(
+        SpeechWindowFailure.failed,
+        cause: 'SFSpeechErrorDomain 1',
+        system: 'DictationTranscriber',
+      );
+      final lines = <String>[];
+      await expectLater(
+        tryRealRecognition(
+          recogniser,
+          story: story,
+          audio: audio,
+          note: lines.add,
+        ),
+        throwsA(isA<TestFailure>()),
+      );
+      expect(lines.single, startsWith('$realRecognitionFailed, '));
+      expect(
+        lines.single,
+        contains('(failed, SFSpeechErrorDomain 1, DictationTranscriber)'),
+      );
     });
 
     test('ready, but it fails, hears nothing or is wrong: a failure', () async {

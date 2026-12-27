@@ -20,6 +20,7 @@ checkClock()
 await checkLanguages()
 await checkEngines()
 await checkRequests()
+checkCauses()
 await checkLegacy()
 
 if failures.isEmpty {

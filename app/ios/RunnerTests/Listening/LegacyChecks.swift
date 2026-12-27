@@ -38,6 +38,13 @@ final class StandInLegacy: LegacySpeechSystem {
   }
 }
 
+func cause(_ body: () async throws -> [SpokenWord]) async -> String? {
+  do {
+    _ = try await body()
+    return nil
+  } catch { return (error as? SpeechFailed)?.cause }
+}
+
 func checkLegacy() async {
   let system = StandInLegacy()
   let engine = LegacySpeechEngine(system: system)
@@ -106,7 +113,9 @@ func checkLegacy() async {
   }
   expect(try? await engine.recognise("en", system.audio), [], "silence, and a second answer")
   system.reply = { $0(nil, false, NSError(domain: "kAFAssistantErrorDomain", code: 203)) }
-  expect(await failure { try await engine.recognise("en", system.audio) }, .failed, "an error")
+  expect(
+    await cause { try await engine.recognise("en", system.audio) }, "kAFAssistantErrorDomain 203",
+    "an error")
 
   var callback: (([SpokenWord]?, Bool, Error?) -> Void)?
   system.reply = { callback = $0 }

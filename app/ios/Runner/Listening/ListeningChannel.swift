@@ -8,8 +8,8 @@ import Foundation
 /// - `prepare(language, languagesInUse)`: the same, after the system asked for its permission or
 ///   loaded the language data. Dart calls it only after the listener agreed.
 /// - `recognise(id, location, startMs, endMs, language)`: `{words: [{text, startMs, endMs,
-///   confidence}]}` (times after the window's start, nil ones left out), `{failure}` with a
-///   `SpeechWindowFailure`, or `{cancelled}`.
+///   confidence}], system}` (times after the window's start, nil ones left out), `{failure, cause,
+///   system}` with a `SpeechWindowFailure` and what is safe to log, or `{cancelled}`.
 /// - `cancel(id)`.
 /// - `load()`: `{lowPower, hot}`.
 ///

@@ -116,10 +116,13 @@ sealed class SpeechWindowResult {
 /// The window was recognised.
 final class SpeechWindowWords extends SpeechWindowResult {
   /// The result with [words], in the order they were spoken.
-  const SpeechWindowWords(this.words);
+  const SpeechWindowWords(this.words, {this.system});
 
   /// Empty for silence and music.
   final List<RecognisedWord> words;
+
+  /// The name of the system's recogniser that was used, when known.
+  final String? system;
 
   @override
   String toString() => 'SpeechWindowWords(${words.length})';
@@ -157,13 +160,22 @@ enum SpeechWindowFailure {
 /// Nothing was recognised.
 final class SpeechWindowFailed extends SpeechWindowResult {
   /// No result because of [reason].
-  const SpeechWindowFailed(this.reason);
+  const SpeechWindowFailed(this.reason, {this.cause, this.system});
 
   /// Why.
   final SpeechWindowFailure reason;
 
+  /// The technical cause, for the log: a fixed word, or names and codes of
+  /// system errors such as `SFSpeechErrorDomain 1`. Never a text the system
+  /// wrote, which could quote what was heard. Not for the listener.
+  final String? cause;
+
+  /// The name of the system's recogniser that was used, when known.
+  final String? system;
+
   @override
-  String toString() => 'SpeechWindowFailed(${reason.name})';
+  String toString() =>
+      'SpeechWindowFailed(${[reason.name, ?cause, ?system].join(', ')})';
 }
 
 /// What speaks against extra work right now.

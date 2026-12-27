@@ -31,7 +31,7 @@ program(
 // A pretend `say`: writes the file named after -o.
 program(
   join(root, 'say'),
-  '#!/bin/sh\n[ -z "$FAKE_SAY_FAILS" ] || { echo "Voice not found" >&2; exit 1; }\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && printf RIFF > "$2"; shift; done\n',
+  '#!/bin/sh\n[ -z "$FAKE_SAY_FAILS" ] || { echo "Voice not found" >&2; exit 1; }\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && printf RIFF > "$2"; shift; done\necho x >> "$FAKE_STATE/said"\n[ "$(wc -l < "$FAKE_STATE/said")" -gt "${FAKE_SAY_STUCK:-0}" ] || exec sleep 30\n',
 );
 
 const RUNTIME = 'com.apple.CoreSimulator.SimRuntime.iOS-27-2';
@@ -177,6 +177,18 @@ test('listening: the Mac reads the story for this run only, and the journey says
   assert.equal(mute.status, 1);
   assert.match(mute.output, /the Mac's voice "Samantha" could not read .*: Voice not found/);
   assert.ok(!mute.verbs.includes('create'));
+});
+
+test('a voice that does not end is tried once more', async () => {
+  const env = { ONLY: 'listening', E2E_SAY_LIMIT_MS: '1500' };
+  const once = await e2e({ env: { ...env, FAKE_SAY_STUCK: '1' } });
+  assert.equal(once.status, 0, once.output);
+  for (const n of [1, 2]) assert.ok(once.fixtures.some((f) => f.endsWith(`/speech-${n}.wav`)), `speech-${n}`);
+  assert.doesNotMatch(once.output, /could not read/);
+  const twice = await e2e({ env: { ...env, FAKE_SAY_STUCK: '2' } });
+  assert.equal(twice.status, 1);
+  assert.match(twice.output, /could not read .*: no end after 1\.5 seconds, 2 times/);
+  assert.ok(!twice.verbs.includes('create'));
 });
 
 test('a failing journey: a FAIL line, the others still run, the simulator is deleted', async () => {

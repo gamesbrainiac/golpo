@@ -49,6 +49,8 @@ A Swift program outside the repository ran Apple's on-device recognition on a Ma
 ### D1. One port, three engines on iPhone
 `SpeechWindowRecogniser` (Dart, in `golpo_core`) has five calls: `support(language)`, `prepare(language)` (permission, language data), `recognise(request)`, `cancel()` and `load()` (low power mode and heat, for D5). The adapter speaks to the channel `golpo/listening`. Native code cuts the window and recognises it in one call, so audio never passes through Dart.
 
+A recognition that failed carries a technical cause for the app's problem log, so that a failure on a real iPhone can be explained: a fixed word of ours, or domain and code of the system's error and of the one under it, and the name of Apple's class that was used. The text of a system error is never passed on, because it could quote what was heard; the channel adapter drops everything that does not have this form. The listener sees nothing of it.
+
 `support` answers `ready`, `needsDownload`, `needsPermission`, `permissionRefused`, `languageUnsupported` or `deviceUnsupported`. iPhone takes the first engine that supports the language:
 
 1. iOS 26 and later: `SpeechTranscriber`, when `isAvailable`. Users in Apple's forum report `false` on iPhone 11 and iPhone SE (2nd generation); Apple's page only says to ask.

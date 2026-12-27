@@ -341,7 +341,8 @@ What a contributor and a listener should know:
 
 - **Only on the device.** The audio comes from the audiobook's file, never from the microphone, and goes to
   nothing but the system's recognition on the phone. No model is shipped; nothing is stored or logged
-  of the audio or the words. See [platform-config.md](platform-config.md) for the store declarations.
+  of the audio or the words. When the system's recognition fails, the app log gets the name and number
+  of the error, never its text. See [platform-config.md](platform-config.md) for the store declarations.
 - **iPhone only for now.** Android has no switch and no code for this.
 - **Only audio that is on the device.** A part of the book that is not downloaded is not listened to.
 - **Some MP3 files do not qualify.** MP3 files with a variable bit rate are used only up to 7 minutes,

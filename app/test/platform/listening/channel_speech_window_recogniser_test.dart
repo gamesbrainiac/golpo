@@ -95,6 +95,7 @@ void main() {
           {'startMs': 1},
           {'text': 'ran', 'startMs': double.nan},
         ],
+        'system': 'SpeechTranscriber',
       };
       final result = await recogniser.recognise(_request());
       final sent = argumentsOf('recognise');
@@ -105,7 +106,8 @@ void main() {
         'endMs': 720000,
         'language': 'en-GB',
       });
-      final words = (result as SpeechWindowWords).words;
+      expect((result as SpeechWindowWords).system, 'SpeechTranscriber');
+      final words = result.words;
       expect(words.map((w) => w.text), ['The', 'fox.', 'ran']);
       expect((words[0].startMs, words[0].endMs), (120, 300));
       expect(words[0].confidence, 0.9);
@@ -126,6 +128,35 @@ void main() {
       });
     }
 
+    test('a failure has its technical cause, and no sentence', () async {
+      Future<SpeechWindowFailed> failed(Object? cause) async {
+        answer = (_) => {
+          'failure': 'failed',
+          'cause': cause,
+          'system': 'DictationTranscriber',
+        };
+        return await recogniser.recognise(_request()) as SpeechWindowFailed;
+      }
+
+      for (final cause in [
+        'no-audio-format',
+        'SFSpeechErrorDomain 1',
+        'SFSpeechErrorDomain 1 < com.apple.x_y -7 < Deep 3',
+      ]) {
+        final result = await failed(cause);
+        expect(result.cause, cause);
+        expect(result.system, 'DictationTranscriber');
+        expect(
+          '$result',
+          'SpeechWindowFailed(failed, $cause, DictationTranscriber)',
+        );
+      }
+      for (final text in ['She ran home', 'word word 1', '', 'a 1\nb', 7]) {
+        expect((await failed(text)).cause, 'unclear', reason: '"$text"');
+      }
+      expect((await failed(null)).cause, isNull);
+    });
+
     test('an unknown answer or an error is a failure', () async {
       for (final odd in <Object?>[
         null,
@@ -140,10 +171,9 @@ void main() {
         );
       }
       answer = (_) => throw PlatformException(code: 'x', message: 'words');
-      expect(
-        await recogniser.recognise(_request()),
-        _failed(SpeechWindowFailure.failed),
-      );
+      final result = await recogniser.recognise(_request());
+      expect(result, _failed(SpeechWindowFailure.failed));
+      expect('$result', 'SpeechWindowFailed(failed, channel-error)');
     });
 
     test('names a file the way the player opens it', () async {

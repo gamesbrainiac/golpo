@@ -15,9 +15,9 @@ const listeningChannelName = 'golpo/listening';
 /// - `support({language})` -> a [SpeechSupport] name.
 /// - `prepare({language, languagesInUse})` -> the same, afterwards.
 /// - `recognise({id, location, startMs, endMs, language})` ->
-///   `{words: [{text, startMs, endMs, confidence}]}` (only `text` is always
-///   there; times count from the window's start), `{failure}` with a
-///   [SpeechWindowFailure] name, or `{cancelled: true}`.
+///   `{words: [{text, startMs, endMs, confidence}], system}` (only `text` is
+///   always there; times count from the window's start), `{failure, cause,
+///   system}` with a [SpeechWindowFailure] name, or `{cancelled: true}`.
 /// - `cancel({id})`.
 /// - `load()` -> `{lowPower, hot}`.
 ///
@@ -103,7 +103,11 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     } on MissingPluginException {
       return const SpeechWindowFailed(SpeechWindowFailure.notReady);
     } on Object {
-      return const SpeechWindowFailed(SpeechWindowFailure.failed);
+      // Neither its code nor its message: both are free text.
+      return const SpeechWindowFailed(
+        SpeechWindowFailure.failed,
+        cause: 'channel-error',
+      );
     }
   }
 
@@ -146,7 +150,14 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     if (answer is Map) {
       if (answer['cancelled'] == true) return const SpeechWindowCancelled();
       final reason = SpeechWindowFailure.values.asNameMap()[answer['failure']];
-      if (reason != null) return SpeechWindowFailed(reason);
+      final system = _technical(answer['system']);
+      if (reason != null) {
+        return SpeechWindowFailed(
+          reason,
+          cause: _technical(answer['cause']),
+          system: system,
+        );
+      }
       final words = answer['words'];
       if (words is List) {
         return SpeechWindowWords([
@@ -159,11 +170,28 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
                   endMs: _number(word['endMs'])?.round(),
                   confidence: _number(word['confidence'])?.toDouble(),
                 ),
-        ]);
+        ], system: system);
       }
     }
-    return const SpeechWindowFailed(SpeechWindowFailure.failed);
+    return const SpeechWindowFailed(
+      SpeechWindowFailure.failed,
+      cause: 'unknown-answer',
+    );
   }
+
+  /// What may go into a log: a fixed word or a class name, or names of errors
+  /// with their numbers (`SFSpeechErrorDomain 1 < com.apple.x -7`). Anything
+  /// else could be a sentence, and only says that there was something.
+  static String? _technical(Object? value) {
+    if (value == null) return null;
+    return value is String && _technicalForm.hasMatch(value)
+        ? value
+        : 'unclear';
+  }
+
+  static final _technicalForm = RegExp(
+    r'^[\w.-]{1,80}( -?\d{1,20}( < [\w.-]{1,80} -?\d{1,20}){0,2})?$',
+  );
 
   static num? _number(Object? value) =>
       value is num && value.isFinite ? value : null;

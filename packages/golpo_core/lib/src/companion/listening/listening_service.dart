@@ -18,7 +18,7 @@
 ///   near an old point, so the listener has just asked for the newer one.
 /// * **Privacy.** The recognised words live in one local variable until the
 ///   search has answered. Neither [ListeningState] nor a reported problem
-///   holds one.
+///   holds one; of a failure the problem has only names and codes.
 library;
 
 import 'dart:async';
@@ -539,7 +539,10 @@ final class ListeningService {
     switch (heard) {
       case SpeechWindowCancelled():
         return const ListeningNotAvailable(ListeningProblem.failed);
-      case SpeechWindowFailed(:final reason):
+      case SpeechWindowFailed(:final reason, :final cause):
+        // Names and codes only, so that a failure on a real device can be
+        // explained; see [SpeechWindowFailed.cause].
+        if (cause != null) _onProblem?.call('Listening: $heard');
         if (_holdsForFile(reason)) {
           _unsuitableFiles.add(location);
           return const ListeningNotAvailable(ListeningProblem.fileUnsuitable);

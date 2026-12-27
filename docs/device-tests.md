@@ -197,7 +197,8 @@ make e2e-ios ONLY=listening SPEECH_DATA=1
 does not come is `NOT RUN` with the reason, not a failure. A question for a permission is never answered.
 
 `RAN` is followed by the number of words, the time and the place that was found. When the system
-says that it is ready and the recognition fails, hears nothing or finds a wrong place, the journey fails. No recognised word
+says that it is ready and the recognition fails, hears nothing or finds a wrong place, the journey fails; `FAILED` then
+names the cause (names and codes of the system's errors) and the system that was used, such as `DictationTranscriber`. No recognised word
 is printed. Cutting the seconds out of the file is part of the real recognition, so with `NOT RUN` it was not tested either.
 How well a human narrator is recognised is checked on an iPhone with [this checklist](listening-iphone-checklist.md).
 

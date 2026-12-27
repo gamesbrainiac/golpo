@@ -15,6 +15,9 @@ import 'narrated_book.dart';
 const realRecognitionRan = 'real recognition: RAN';
 const realRecognitionNotRun = 'real recognition: NOT RUN';
 
+/// The system said that it is ready, and it did not work: the journey fails.
+const realRecognitionFailed = 'real recognition: FAILED';
+
 /// Far from the text around it: a real voice does not keep a steady pace, so
 /// the place where it is worked out from the clock is only right to so many
 /// words.
@@ -32,12 +35,15 @@ const _loadLimit = Duration(minutes: 5);
 /// only when nothing but that data is missing, it calls `prepare` once, as the
 /// answer "Download" does in the app. Data that does not come is no failure.
 ///
-/// The line has counts and places only, never a recognised word.
+/// The line has counts, names and places only, never a recognised word. [note]
+/// gets it before a failed recognition fails the test, so that the command
+/// shows it then too.
 Future<String> tryRealRecognition(
   SpeechWindowRecogniser recogniser, {
   required List<NarratedChapter> story,
   required File audio,
   bool loadData = false,
+  void Function(String line) note = _toNobody,
 }) async {
   const language = 'en';
   Future<SpeechSupport> ask() => recogniser
@@ -94,7 +100,11 @@ Future<String> tryRealRecognition(
       );
   final ms = watch.elapsedMilliseconds;
   if (result is! SpeechWindowWords) {
-    fail('support is ready, but the recognition ended with $result');
+    // Reason, technical cause and the system that was used.
+    final line =
+        'support is ready$loaded, but the recognition ended with $result';
+    note('$realRecognitionFailed, $line');
+    fail(line);
   }
   final count = result.words.length;
   if (count == 0) fail('support is ready, but no word was recognised');
@@ -117,7 +127,8 @@ Future<String> tryRealRecognition(
   }
   final expected = chapter.wordsSaidAt(Duration(milliseconds: place.audioMs));
   final where =
-      '$count words in $ms ms, place found: chapter ${place.chapter + 1}, '
+      '${result.system ?? 'an unnamed system'}, $count words in $ms ms, '
+      'place found: chapter ${place.chapter + 1}, '
       'word ${place.wordOffset} (by the clock about $expected)';
   if (place.chapter != chapter.index ||
       (place.wordOffset - expected).abs() > _tolerance) {
@@ -126,3 +137,5 @@ Future<String> tryRealRecognition(
   return '$realRecognitionRan, support for "$language" is ready$loaded: '
       '$where';
 }
+
+void _toNobody(String line) {}

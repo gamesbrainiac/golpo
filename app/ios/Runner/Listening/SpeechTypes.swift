@@ -13,6 +13,31 @@ enum SpeechWindowFailure: String, Error {
   case notReady, audioNotOnDevice, audioUnreadable, clockUncertain, failed
 }
 
+/// `SpeechWindowFailure.failed` with a short technical cause, so that a failure on somebody's iPhone
+/// can be explained. The cause goes into the app's log: it is a fixed word of ours, or the domain
+/// and code of a system error and of the errors under it, and never a text the system wrote.
+struct SpeechFailed: Error, Equatable {
+  let cause: String
+
+  /// Only a word that stands in this source.
+  init(_ word: StaticString) { cause = "\(word)" }
+
+  init(_ error: Error) {
+    let error = error as NSError
+    cause = ([error] + error.underlyingErrors.prefix(2).map { $0 as NSError })
+      .map { "\(Self.name($0.domain)) \($0.code)" }.joined(separator: " < ")
+  }
+
+  /// A domain is a name. Whatever looks like more than one is left out.
+  private static func name(_ domain: String) -> String {
+    let allowed = domain.utf8.allSatisfy {
+      (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0)
+        || [45, 46, 95].contains($0)  // - . _
+    }
+    return allowed && !domain.isEmpty && domain.utf8.count <= 80 ? domain : "other-domain"
+  }
+}
+
 /// One word, with its times in seconds after the start of the audio it was heard in. Never logged.
 struct SpokenWord: Equatable {
   let text: String
@@ -26,6 +51,9 @@ typealias SpeechAudio = (AVAudioFormat) async throws -> AVAudioPCMBuffer
 
 /// One way of the system to turn speech into words on the device (locate-by-listening design D1).
 protocol SpeechEngine {
+  /// The name of Apple's class behind it, for the log.
+  var name: String { get }
+
   /// Asks the listener nothing and loads nothing.
   func support(_ language: String) async -> SpeechSupport
 
@@ -76,10 +104,14 @@ struct SpeechEngines {
     return await choose(language).support
   }
 
-  func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {
+  /// `using` is told the engine's name before it starts.
+  func recognise(
+    _ language: String, using: (String) -> Void = { _ in }, _ audio: SpeechAudio
+  ) async throws -> [SpokenWord] {
     let (engine, support) = await choose(language)
     guard let engine = engine, support == .ready else { throw SpeechWindowFailure.notReady }
     try Task.checkCancellation()
+    using(engine.name)
     return try await engine.recognise(language, audio)
   }
 }

@@ -2,6 +2,7 @@ import AVFoundation
 
 /// One of the transcribers of iOS 26, as a stand-in that notes what is asked of it.
 final class StandInAnalyzer: AnalyzerSystem {
+  let name = "stand-in"
   var isAvailable = true
   var known: Set<String> = ["en-US", "en-GB", "de-DE", "de-CH", "nl-NL"]
   var here: [String] = []
@@ -158,15 +159,18 @@ func checkRequests() async {
   let listener = WindowListener(engines: SpeechEngines(inOrder: [engine]), files: files)
 
   engine.answer = { [word] }
-  expect(await ask(listener, 1, book.path), .words([word]), "a copied file")
-  expect(await ask(listener, 2, linked), .words([word]), "a linked file")
+  expect(await ask(listener, 1, book.path), .words([word], by: "cutting"), "a copied file")
+  expect(await ask(listener, 2, linked), .words([word], by: "cutting"), "a linked file")
   expect(engine.seconds, [2, 2], "both were cut to the window")
   expect(await files.heldCount, 0, "access to the linked file is given back")
   engine.answer = { throw SpeechWindowFailure.failed }
-  expect(await ask(listener, 3, linked), .failure(.failed), "a failed recognition")
+  expect(
+    await ask(listener, 3, linked), .failure(.failed, by: "cutting"), "a failed recognition")
   expect(await files.heldCount, 0, "gives access back too")
   engine.answer = { throw URLError(.badURL) }
-  expect(await ask(listener, 4, linked), .failure(.failed), "a system error gets no text through")
+  expect(
+    await ask(listener, 4, linked),
+    .failure(.failed, cause: "NSURLErrorDomain -1000", by: "cutting"), "a system error by its code")
 
   for gone in ["/nowhere/a.mp3", "bookmark:0f8fad5b-d9cb-469f-a165-70867728950e", "bookmark:x"] {
     expect(await ask(listener, 5, gone), .failure(.audioNotOnDevice), "missing \(gone)")
@@ -201,7 +205,7 @@ func checkRequests() async {
   expect(late, .cancelled, "a late result is dropped")
   expect(await files.heldCount, 0, "and access is given back")
   expect(
-    await ask(listener, 8, book.path) { listener.cancel(7) }, .words([word]),
+    await ask(listener, 8, book.path) { listener.cancel(7) }, .words([word], by: "cutting"),
     "a cancel for an older request does not touch a newer one")
 
   var order: [String] = []
@@ -227,11 +231,39 @@ func checkRequests() async {
   expect(
     SpeechWindowOutcome.failure(.audioNotOnDevice).wire["failure"] as? String, "audioNotOnDevice",
     "a reason")
+  let failed = SpeechWindowOutcome.failure(.failed, cause: "a 1", by: "b").wire
+  expect(failed as? [String: String], ["failure": "failed", "cause": "a 1", "system": "b"], "why")
   expect(SpeechWindow(["id": 1, "location": "a"]) == nil, true, "an incomplete request is refused")
+}
+
+/// The cause of a failure goes into a log: names and numbers, and nothing the system wrote.
+func checkCauses() {
+  let secret = "the words of the book"
+  func texts(_ under: NSError? = nil) -> [String: Any] {
+    var info: [String: Any] = [
+      NSLocalizedDescriptionKey: secret, NSLocalizedFailureReasonErrorKey: secret,
+      NSDebugDescriptionErrorKey: secret, NSFilePathErrorKey: "/\(secret)", "transcript": secret,
+    ]
+    info[NSUnderlyingErrorKey] = under
+    return info
+  }
+  let deep = NSError(domain: "Deep", code: 3, userInfo: texts())
+  let under = NSError(domain: "com.apple.Under", code: -7, userInfo: texts(deep))
+  expect(
+    SpeechFailed(NSError(domain: "SFSpeechErrorDomain", code: 1, userInfo: texts(under))).cause,
+    "SFSpeechErrorDomain 1 < com.apple.Under -7", "a system error and the one under it")
+  expect(SpeechFailed(NSError(domain: secret, code: 5)).cause, "other-domain 5", "a domain of words")
+  expect(
+    SpeechFailed(NSError(domain: String(repeating: "a", count: 81), code: 5)).cause,
+    "other-domain 5", "a domain that is too long")
+  enum Mine: Error { case first, heard(String) }
+  expect(SpeechFailed(Mine.heard(secret)).cause.contains("words"), false, "a Swift error's value")
+  expect(SpeechFailed("no-audio-format").cause, "no-audio-format", "a word of ours")
 }
 
 /// Cuts the window like a real engine, then answers as told, and counts how many run together.
 final class CuttingEngine: SpeechEngine {
+  let name = "cutting"
   var answer: () async throws -> [SpokenWord] = { [] }
   var seconds: [Double] = []
   var asked = 0

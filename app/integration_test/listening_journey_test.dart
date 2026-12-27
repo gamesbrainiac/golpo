@@ -146,6 +146,7 @@ void main() {
         story: story,
         audio: story.first.writeAudio(folder),
         loadData: wantsSpeechData,
+        note: report,
       ),
     );
     // Longer than all the limits inside, so that one of those speaks first.

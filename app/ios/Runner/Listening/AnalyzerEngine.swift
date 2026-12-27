@@ -4,6 +4,7 @@ import Speech
 /// What `AnalyzerEngine` needs from one of the two transcribers of iOS 26; the checks in
 /// `RunnerTests/Listening` replace it. Languages are names such as `en-GB`.
 protocol AnalyzerSystem {
+  var name: String { get }
   var isAvailable: Bool { get }
   /// The system's own choice of a region for `language`, or nil.
   func supported(_ language: String) async -> String?
@@ -25,6 +26,7 @@ protocol AnalyzerSystem {
 /// permission.
 struct AnalyzerEngine: SpeechEngine {
   let system: AnalyzerSystem
+  var name: String { system.name }
 
   func support(_ language: String) async -> SpeechSupport {
     guard system.isAvailable else { return .deviceUnsupported }
@@ -107,7 +109,7 @@ private enum Analyzer {
     results: @escaping @Sendable () async throws -> [AttributedString]
   ) async throws -> [SpokenWord] {
     guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module])
-    else { throw SpeechWindowFailure.failed }
+    else { throw SpeechFailed("no-audio-format") }
     let buffer = try await audio(format)
     let analyzer = SpeechAnalyzer(
       modules: [module], options: .init(priority: .utility, modelRetention: .whileInUse))
@@ -117,10 +119,17 @@ private enum Analyzer {
         $0.yield(AnalyzerInput(buffer: buffer))
         $0.finish()
       }
-      if let last = try await analyzer.analyzeSequence(input) {
-        try await analyzer.finalizeAndFinish(through: last)
-      } else {
-        await analyzer.cancelAndFinishNow()
+      do {
+        if let last = try await analyzer.analyzeSequence(input) {
+          try await analyzer.finalizeAndFinish(through: last)
+        } else {
+          await analyzer.cancelAndFinishNow()
+        }
+      } catch let error as CancellationError {
+        // Apple: when the session fails, a waiting call throws "the same error (or a
+        // CancellationError)". Unless we cancelled, the results hold the real one.
+        if !Task.isCancelled { _ = try await texts }
+        throw error
       }
       return try await texts.flatMap(words)
     } onCancel: {
@@ -142,6 +151,7 @@ private enum Analyzer {
 /// `SpeechTranscriber`: the newest models, not on every iPhone with iOS 26.
 @available(iOS 26.0, macOS 26.0, *)
 struct SpeechTranscriberSystem: AnalyzerSystem {
+  let name = "SpeechTranscriber"
   var isAvailable: Bool { SpeechTranscriber.isAvailable }
   var reservedLimit: Int { AssetInventory.maximumReservedLocales }
 
@@ -176,6 +186,7 @@ struct SpeechTranscriberSystem: AnalyzerSystem {
 /// `DictationTranscriber`: the older models, on every device with iOS 26.
 @available(iOS 26.0, macOS 26.0, *)
 struct DictationTranscriberSystem: AnalyzerSystem {
+  let name = "DictationTranscriber"
   var isAvailable: Bool { true }
   var reservedLimit: Int { AssetInventory.maximumReservedLocales }
 

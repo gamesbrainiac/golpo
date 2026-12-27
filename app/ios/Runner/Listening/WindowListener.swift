@@ -24,17 +24,23 @@ struct SpeechWindow: Equatable {
 
 /// How a request ended.
 enum SpeechWindowOutcome: Equatable {
-  case words([SpokenWord])
-  case failure(SpeechWindowFailure)
+  /// `by` is the name of the system's class that was used, for the log.
+  case words([SpokenWord], by: String? = nil)
+  /// `cause` is technical and safe to log (`SpeechFailed`).
+  case failure(SpeechWindowFailure, cause: String? = nil, by: String? = nil)
   case cancelled
 
   /// The answer of the channel. Times are whole milliseconds after the window's start.
   var wire: [String: Any] {
     switch self {
     case .cancelled: return ["cancelled": true]
-    case .failure(let failure): return ["failure": failure.rawValue]
-    case .words(let words):
-      return [
+    case .failure(let failure, let cause, let by):
+      var map: [String: Any] = ["failure": failure.rawValue]
+      map["cause"] = cause
+      map["system"] = by
+      return map
+    case .words(let words, let by):
+      var answer: [String: Any] = [
         "words": words.map { word -> [String: Any] in
           var map: [String: Any] = ["text": word.text]
           map["startMs"] = Self.ms(word.start)
@@ -43,6 +49,8 @@ enum SpeechWindowOutcome: Equatable {
           return map
         }
       ]
+      answer["system"] = by
+      return answer
     }
   }
 
@@ -91,20 +99,23 @@ final class WindowListener {
   nonisolated private static func run(
     _ window: SpeechWindow, _ engines: SpeechEngines, _ files: LinkedFileAccess
   ) async -> SpeechWindowOutcome {
+    var system: String?
     do {
       try Task.checkCancellation()
       guard try await files.isClockTrusted(window.location) else {
         return .failure(.clockUncertain)
       }
-      return .words(
-        try await engines.recognise(window.language) { format in
-          try await files.withFile(window.location) { file in
-            try SpeechWindowCutter.cut(file, from: window.start, to: window.end, as: format)
-          }
-        })
+      let words = try await engines.recognise(window.language, using: { system = $0 }) { format in
+        try await files.withFile(window.location) { file in
+          try SpeechWindowCutter.cut(file, from: window.start, to: window.end, as: format)
+        }
+      }
+      return .words(words, by: system)
     } catch {
       if Task.isCancelled { return .cancelled }
-      return .failure(error as? SpeechWindowFailure ?? .failed)
+      if let failure = error as? SpeechWindowFailure { return .failure(failure, by: system) }
+      let failed = error as? SpeechFailed ?? SpeechFailed(error)
+      return .failure(.failed, cause: failed.cause, by: system)
     }
   }
 }

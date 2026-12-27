@@ -38,6 +38,8 @@ void main() {
       'os_log',
       'Logger(',
       'localizedDescription',
+      'userInfo',
+      'debugDescription',
       'URLSession',
     ];
     for (final MapEntry(key: name, value: text) in sources.entries) {
