@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-415: { model: sonnet, role: builder }
   opn-311: { model: sonnet, role: builder }
   opn-403: { model: sonnet, role: builder }
   osp-101: { model: sonnet, role: builder }
@@ -16759,17 +16760,24 @@ Acceptance:
 - [ ] `make check` passes
 
 ### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
-status: backlog
+status: doing
+agent: opn-415
+lease: 2026-12-27T01:52:47Z
 depends: OPN-404
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-27T01:07:47Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.15. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- attestations` passes the unavailable, available and failed-attestation cases with a stubbed API, and a dry-run release shows the probe result in the plan summary
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T01:07:47Z opn-415: claimed
+- 2026-12-27T01:07:47Z opn-415: Title is stale: tasks.md 4.15 is right (attestation seam, no probe). Same agent then does OPN-214, one gate.
 
 ### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
 status: backlog

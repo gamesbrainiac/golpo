@@ -344,7 +344,7 @@ the iPhone edition, or work differently:
 | Push notifications (from a server) | None | The app uses no push service. The notifications it has come from the phone itself, like a finished download. |
 | Finding devices on your home network | None | The app does not ask for that permission. |
 | Chromecast | Not available | Chromecast is not part of the iPhone app. |
-| AirPlay | Works | Playing to an AirPlay speaker or TV is Apple's own feature and needs nothing from the app. |
+| AirPlay | Included, not tried yet | Playing to an AirPlay speaker or TV is Apple's own feature and needs no special permission. |
 | CarPlay | **Not available** | The iPhone edition does not include CarPlay, and the source does not list it. |
 
 Playing in the background, the lock screen controls and background downloads are meant to work; they are **not tried
