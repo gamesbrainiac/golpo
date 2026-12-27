@@ -1148,13 +1148,13 @@ void main() {
           }
         }
         if (v.expected == 'ok') {
-          // The response is the final hop's.
+          // The response is the final hop's: the end of the chain, or a
+          // redirect that was not followed because of its request body.
           final last = Uri.parse(v.received.last.url);
-          final end = v.server.singleWhere(
-            (h) => h.location == null && Uri.parse(h.url) == last,
-          );
+          final end = v.server.singleWhere((h) => Uri.parse(h.url) == last);
           expect(r['status'], end.status, reason: v.name);
-          expect(r['body'], end.body, reason: v.name);
+          expect(r['body'], end.body ?? '', reason: v.name);
+          expect(r['url'], v.received.last.url, reason: v.name);
         }
       });
     }

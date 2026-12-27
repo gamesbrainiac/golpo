@@ -954,6 +954,30 @@ Map<String, Object?> _got(
   Map<String, String?>? headers,
 }) => {'url': url, 'method': method, 'body': ?body, 'headers': ?headers};
 
+/// The headers that may follow a redirect to another host.
+const _safeHeaders = {
+  'Accept': 'text/plain',
+  'Accept-Language': 'en',
+  'If-Match': '"v1"',
+  'If-Modified-Since': 'Sat, 26 Dec 2026 10:00:00 GMT',
+  'If-None-Match': '"v0"',
+  'If-Range': '"v2"',
+  'If-Unmodified-Since': 'Sat, 26 Dec 2026 11:00:00 GMT',
+  'Range': 'bytes=0-9',
+  'User-Agent': 'VectorPlugin/1.0',
+};
+
+/// Some that may not: well-known credentials, custom keys, odd spellings.
+const _otherHeaders = {
+  'Authorization': 'Bearer vector-key',
+  'Cookie': 'sid=vector-key',
+  'X-Api-Key': 'vector-key',
+  'x-aUTH-tOKEN': 'vector-key',
+  'Idempotency-Key': 'vector-key',
+  'Referer': 'https://api.example.org/?key=vector-key',
+  'Content-Type': 'text/plain',
+};
+
 void _chains(_Builder b) {
   final max = fetchSafetyLimits['fetchMaxRedirects']!;
   b
@@ -1013,10 +1037,12 @@ void _chains(_Builder b) {
           ),
       ],
     );
-  // Method and body on each redirect status, to another host: 301 and 302
-  // turn POST into GET (as browsers do), 303 turns everything but HEAD
-  // into GET, 307 and 308 keep both. A body-less hop also drops the
-  // headers describing the body, and Authorization never crosses hosts.
+  // Method and body on each redirect status: 301 and 302 turn POST into GET
+  // (as browsers do), 303 turns everything but HEAD into GET, 307 and 308
+  // keep both. A body-less hop also drops the headers describing the body.
+  // A body is sent again only to the host that already had it: to another
+  // host, a redirect that would repeat it is not followed and its response
+  // is the answer.
   for (final (status, method, next, keepsBody) in [
     (301, 'POST', 'GET', false),
     (302, 'POST', 'GET', false),
@@ -1030,47 +1056,54 @@ void _chains(_Builder b) {
   ]) {
     const body = 'user=me&card=4111';
     const form = 'application/x-www-form-urlencoded';
-    b.chain(
-      '$status $method to another host',
-      keepsBody
-          ? '$status keeps the method and the body.'
-          : '$status turns $method into GET without a body.',
-      request: {
-        'url': 'https://api.example.org/from',
-        'method': method,
-        'headers': {
-          'Content-Type': form,
-          'Authorization': 'Bearer redirect-token',
-        },
-        'body': body,
-      },
-      server: [
-        _hop(
-          'https://api.example.org/from',
-          'https://cdn.example.org/to',
-          status: status,
-        ),
-        _end('https://cdn.example.org/to'),
-      ],
-      expected: _ok,
-      received: [
-        _got(
-          'https://api.example.org/from',
-          method: method,
-          body: body,
-          headers: {'authorization': 'Bearer redirect-token'},
-        ),
-        _got(
-          'https://cdn.example.org/to',
-          method: next,
-          body: keepsBody ? body : '',
-          headers: {
-            'content-type': keepsBody ? form : null,
-            'authorization': null,
+    for (final (where, target) in [
+      ('another host', 'https://cdn.example.org/to'),
+      ('the same host', 'https://api.example.org/to'),
+    ]) {
+      final crosses = where == 'another host';
+      final followed = !(crosses && keepsBody);
+      b.chain(
+        '$status $method to $where',
+        !followed
+            ? '$status would repeat the body at another host: not followed, '
+                  'the $status response is returned.'
+            : keepsBody
+            ? '$status keeps the method, the body and the headers.'
+            : '$status turns $method into GET without a body.',
+        request: {
+          'url': 'https://api.example.org/from',
+          'method': method,
+          'headers': {
+            'Content-Type': form,
+            'Authorization': 'Bearer redirect-token',
           },
-        ),
-      ],
-    );
+          'body': body,
+        },
+        server: [
+          _hop('https://api.example.org/from', target, status: status),
+          if (followed) _end(target),
+        ],
+        expected: _ok,
+        received: [
+          _got(
+            'https://api.example.org/from',
+            method: method,
+            body: body,
+            headers: {'authorization': 'Bearer redirect-token'},
+          ),
+          if (followed)
+            _got(
+              target,
+              method: next,
+              body: keepsBody ? body : '',
+              headers: {
+                'content-type': keepsBody ? form : null,
+                'authorization': crosses ? null : 'Bearer redirect-token',
+              },
+            ),
+        ],
+      );
+    }
   }
   b
     ..chain(
@@ -1094,17 +1127,18 @@ void _chains(_Builder b) {
       ],
     )
     ..chain(
-      'credentials are dropped on a cross-host hop and never restored',
-      'Authorization, Proxy-Authorization and a plugin Cookie do not follow '
-          'a hop to another host, nor come back on a hop back; other '
-          'headers stay. Proxy-Authorization is never sent at all.',
+      'headers are dropped on a cross-host hop and never restored',
+      'Only the safe headers follow a hop to another host. Credentials and '
+          'custom headers do not, nor do they come back on a hop back. '
+          'Proxy-Authorization is never sent at all.',
       request: {
         'url': 'https://api.example.org/a',
         'headers': {
           'Authorization': 'Bearer hop-token',
           'Proxy-Authorization': 'Basic aG9wOnRva2Vu',
           'Cookie': 'plugin=hop-cookie',
-          'X-Trace': 'kept',
+          'X-Trace': 'first-host-only',
+          'Accept': 'application/json',
         },
       },
       server: [
@@ -1120,7 +1154,8 @@ void _chains(_Builder b) {
             'authorization': 'Bearer hop-token',
             'cookie': 'plugin=hop-cookie',
             'proxy-authorization': null,
-            'x-trace': 'kept',
+            'x-trace': 'first-host-only',
+            'accept': 'application/json',
           },
         ),
         for (final url in [
@@ -1133,10 +1168,94 @@ void _chains(_Builder b) {
               'authorization': null,
               'proxy-authorization': null,
               'cookie': null,
-              'x-trace': 'kept',
+              'x-trace': null,
+              'accept': 'application/json',
             },
           ),
       ],
+    )
+    ..chain(
+      'only the safe headers follow a redirect to another host',
+      'Every other name is dropped, whatever it is called and however it is '
+          'spelled; a hop on the same host keeps them all.',
+      request: {
+        'url': 'https://api.example.org/k',
+        'headers': {..._safeHeaders, ..._otherHeaders},
+      },
+      server: [
+        _hop('https://api.example.org/k', '/l'),
+        _hop('https://api.example.org/l', 'https://cdn.example.org/m'),
+        _end('https://cdn.example.org/m', body: 'done'),
+      ],
+      expected: _ok,
+      received: [
+        for (final url in [
+          'https://api.example.org/k',
+          'https://api.example.org/l',
+        ])
+          _got(
+            url,
+            headers: {
+              for (final e in {..._safeHeaders, ..._otherHeaders}.entries)
+                e.key.toLowerCase(): e.value,
+            },
+          ),
+        _got(
+          'https://cdn.example.org/m',
+          headers: {
+            for (final e in _safeHeaders.entries) e.key.toLowerCase(): e.value,
+            for (final name in _otherHeaders.keys) name.toLowerCase(): null,
+          },
+        ),
+      ],
+    )
+    ..chain(
+      'a request without a body follows a 307 to another host',
+      'Only a body stops the hop: the method stays, the custom header goes.',
+      request: {
+        'url': 'https://api.example.org/del',
+        'method': 'DELETE',
+        'headers': {'X-Api-Key': 'vector-key'},
+      },
+      server: [
+        _hop(
+          'https://api.example.org/del',
+          'https://cdn.example.org/del',
+          status: 307,
+        ),
+        _end('https://cdn.example.org/del'),
+      ],
+      expected: _ok,
+      received: [
+        _got(
+          'https://api.example.org/del',
+          method: 'DELETE',
+          headers: {'x-api-key': 'vector-key'},
+        ),
+        _got(
+          'https://cdn.example.org/del',
+          method: 'DELETE',
+          headers: {'x-api-key': null},
+        ),
+      ],
+    )
+    ..chain(
+      'a 307 with a body to a host off the list is refused',
+      'The target is checked before the body rule.',
+      request: {
+        'url': 'https://api.example.org/off',
+        'method': 'POST',
+        'body': 'user=me',
+      },
+      server: [
+        _hop(
+          'https://api.example.org/off',
+          'https://evil.test/off',
+          status: 307,
+        ),
+      ],
+      expected: _domain,
+      received: [_got('https://api.example.org/off', method: 'POST')],
     )
     ..chain(
       'a same-host hop keeps Authorization, a parent-domain hop does not',

@@ -417,6 +417,40 @@ final class PluginHost implements EnrichmentPlugins {
     return report;
   }
 
+  /// The newer bundled version of each installed plugin, by plugin id. A
+  /// version with no new access is applied at launch, so what stays here waits
+  /// for the user's approval. Empty when the catalog cannot be read.
+  Future<Map<String, String>> bundledUpdates() async {
+    final List<BundledPluginPackage> packages;
+    try {
+      packages = await catalog.packages();
+    } on Object {
+      return const {};
+    }
+    final installed = {
+      for (final (id, v) in await _p.installed.idsAndVersions()) id: v,
+    };
+    return {
+      for (final package in packages)
+        if (installed[package.id] case final have?
+            when BundledPluginSeeder.isNewerBundled(package.version, have))
+          package.id: package.version,
+    };
+  }
+
+  /// Updates [pluginId] to its newer bundled version, asking [consent] (see
+  /// [BundledPluginSeeder.updateBundled]). Null when nothing newer is bundled.
+  Future<InstallOutcome?> updateBundled(
+    String pluginId, {
+    required ConsentHook consent,
+  }) async {
+    final p = _p;
+    final result = await p.seeder.updateBundled(pluginId, consent: consent);
+    if (result == null) return null;
+    await p.state.refresh(pluginId);
+    return result.outcome;
+  }
+
   /// Installs the bundled plugin [pluginId] after [consent] accepted it, and
   /// re-evaluates its state (see [BundledPluginSeeder.installOffered]).
   Future<BundledSeedResult> installOffered(

@@ -230,10 +230,9 @@ void main() {
         File('${findRepoRoot().path}/plugins/org.golpo.librivox/manifest.json')
             .readAsStringSync(),
       ) as Map<String, Object?>;
-      json['apiVersion'] = '1.2';
       final manifest = (parseManifestJson(json) as ManifestParsed).manifest;
       final plugin = GatewayPlugin.fromManifest(manifest);
-      expect(plugin.apiVersion, const ApiVersion(1, 2));
+      expect(plugin.apiVersion, const ApiVersion(1, 3));
       expect(plugin.enumOptionLabels, _labels);
       expect(
         plugin.enumOptionLabels,

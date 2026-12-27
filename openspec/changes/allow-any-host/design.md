@@ -58,10 +58,22 @@ The consent sheet draws the line as the existing bordered warning. In the update
 
 `"*"` is an addition unless the old version had it. Named hosts added beside an existing `"*"` are no addition when it already covers them. Dropping `"*"` is a removal and needs no consent; a named host that stays, or that `"*"` covered, is then no addition.
 
+### D10. What follows a redirect to another host (NET-102)
+
+`host.fetch` dropped only `Authorization`, `Proxy-Authorization` and `Cookie`. A key in any other header, such as `X-Api-Key`, went along, and with `"*"` the target can be any site. The rule is now a list of what is safe, for every plugin and every API version: `Accept`, `Accept-Language`, `User-Agent`, `Range` and the conditional headers. Nobody can list all header names that carry a key. A dropped header does not return on a later hop.
+
+A request body never goes to another host. No rule names a reason to send it there. A redirect that would repeat a body (307 and 308, and 301 and 302 for methods other than `POST`) is checked and then not followed; the plugin gets the 3xx answer. Alternative: a new error reason. Rejected, because returning a 3xx that was not followed is what the API already promises. Alternative: follow without the body. Rejected, because the server would get a request that the plugin never made.
+
+The Dart client and the SDK's mock host and live transport share the rule and the vectors. The Kotlin and Swift engines send no descriptor header beyond the first origin, which is stricter.
+
+### D11. A built-in plugin that asks for new access (NET-102)
+
+The launch run applies a newer built-in version only when it asks for nothing new; its consent hook declines. No screen offered the declined version, so the first built-in plugin with new access (LibriVox with `"*"`) could never have updated. The host now lists the newer built-in versions that are left (`PluginHost.bundledUpdates`) and applies one with a given consent hook (`updateBundled`). The plugin list shows "Update available", and the plugin's "Updates" card shows the Update button, in every edition. The button opens the existing permission change screen. No sheet opens by itself at launch.
+
 ## Risks / Trade-offs
 
 - [A plugin with `"*"` can send anything it knows anywhere] -> said on every consent screen; the network guide tells authors to list hosts when they can; revocation still applies.
-- [A custom header such as `X-Api-Key` is not dropped on a redirect by `host.fetch`, and with `"*"` the target can be any host] -> unchanged rule, stated in the security guide. Descriptor headers of downloads never leave the first origin.
+- [A plugin that sent a custom header or a body through a redirect to another host stops working] -> no bundled plugin, the mock store or a documentation example did (D10); the plugin gets the 3xx answer and can ask the new host itself. Descriptor headers of downloads never leave the first origin.
 - [On iOS the system may follow a redirect while the app is suspended, and the engine judges it afterwards] -> as before; a request to a private host needs a trusted certificate there, and the body is discarded.
 - [Four matchers may drift] -> the shared vectors gain any-host cases for all of them.
 

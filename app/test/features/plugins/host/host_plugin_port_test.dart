@@ -3,6 +3,7 @@
 // plugins, read through the adapter.
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
@@ -13,6 +14,7 @@ import 'package:golpo/features/plugins/host/host_plugin_port.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
+import 'package:golpo/features/plugins/update/link_update_port.dart';
 import 'package:golpo/features/plugins/update/link_update_text.dart';
 import 'package:golpo/platform/plugin_update/unknown_update_network.dart';
 import 'package:golpo/platform/storage_root.dart';
@@ -20,6 +22,8 @@ import 'package:golpo_core/golpo_core.dart' show LibraryDatabase;
 import 'package:golpo_core/library_db_io.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:path/path.dart' as p;
+
+import '../../../support/plugin_package.dart';
 
 const _librivox = 'org.golpo.librivox';
 
@@ -220,6 +224,102 @@ void main() {
       await port.checkScheduled();
       expect(await port.updateInfo(), isEmpty);
     });
+  });
+
+  group('a built-in plugin whose newer version asks for new access', () {
+    // LibriVox 0.2.7 did not ask for any website (NET-102).
+    Future<void> installOlder(PluginHost host) async {
+      final json = jsonDecode(
+        File('../plugins/$_librivox/manifest.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      final permissions = json['permissions']! as Map<String, Object?>;
+      final bytes = buildZip(
+        await signedPackageEntries(
+          await TestSigningKey.fromLabel('golpo TEST ONLY first-party key'),
+          overrides: {
+            for (final name in ['id', 'name', 'capabilities', 'settings'])
+              name: json[name],
+            'version': '0.2.7',
+            'apiVersion': '1.2',
+            'permissions': {
+              ...permissions,
+              'network': [
+                for (final h in permissions['network']! as List<Object?>)
+                  if (h != '*') h,
+              ],
+            },
+          },
+        ),
+      );
+      expect(await host.remove(_librivox), isA<Removed>());
+      final outcome = await host.install(
+        BundledPluginSource(
+          BundledPluginPackage(
+            id: _librivox,
+            version: '0.2.7',
+            open: () => Stream.value(bytes),
+          ),
+        ),
+        consent: (_) async => ConsentDecision.accept,
+      );
+      expect(outcome, isA<Installed>(), reason: '$outcome');
+    }
+
+    for (final storeSafe in [true, false]) {
+      test(
+        'is offered and updated, keeping its key (store: $storeSafe)',
+        () async {
+          final port = HostPluginPort(
+            (await _startedHost()).host,
+            storeSafe: storeSafe,
+          );
+          await installOlder(port.host);
+          await port.host.secretSettings.write(
+            _librivox,
+            'torboxApiKey',
+            'TEST-KEY',
+          );
+          final shipped = (await port.bundledPackages())
+              .firstWhere((b) => b.id == _librivox)
+              .version;
+          final offered = PluginUpdateInfo(
+            pluginId: _librivox,
+            kind: PluginUpdateKind.bundled,
+            availableVersion: shipped,
+          );
+          expect(await port.updateInfo(), {_librivox: offered});
+
+          // Cancel changes nothing, and the update stays offered.
+          final declined = await port.applyUpdate(
+            _librivox,
+            (_) async => ConsentDecision.decline,
+          );
+          expect(declined.updated, isFalse);
+          expect(
+            declined.message,
+            'The update was cancelled and nothing was changed',
+          );
+          expect(await port.updateInfo(), {_librivox: offered});
+
+          final events = <void>[];
+          final sub = port.updateChanges.listen(events.add);
+          addTearDown(sub.cancel);
+          final done = await port.applyUpdate(
+            _librivox,
+            (_) async => ConsentDecision.accept,
+          );
+          expect(done.updated, isTrue);
+          expect(done.message, 'Updated LibriVox to $shipped');
+          await pumpEventQueue();
+          expect(events, isNotEmpty);
+          expect(await port.updateInfo(), isEmpty);
+          expect(
+            await port.host.secretSettings.read(_librivox, 'torboxApiKey'),
+            'TEST-KEY',
+          );
+        },
+      );
+    }
   });
 
   group('the deferred ports', () {

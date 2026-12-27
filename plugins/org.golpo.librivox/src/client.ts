@@ -9,7 +9,8 @@
 // Offline fallback: an entry is served whenever it is under 10 minutes old, before any request is made, so a
 // device that is offline gets the cached answer of a recent request and `network` reason `offline` (from the host)
 // otherwise. Entries older than 10 minutes are never served.
-import type { JsonValue } from '@golpoaudio/plugin-sdk/host';
+import type { FetchResponse, JsonValue } from '@golpoaudio/plugin-sdk/host';
+import { fetchListed } from './hosts.js';
 
 export const CACHE_TTL_MS = 10 * 60 * 1000;
 export const MAX_REQUESTS_PER_CALL = 3;
@@ -143,7 +144,7 @@ export class Client {
     }
     this.sent += 1;
 
-    const res = await host.fetch(url, { responseType: 'text' });
+    const res = (await fetchListed(url, { responseType: 'text' })) as FetchResponse<string>;
     if (res.status === 429 || res.status === 503) {
       throw new host.PluginError('rate-limited', `the catalogue answered ${res.status}`, {
         retryAfterSeconds: retryAfterSeconds(res.headers['retry-after'], now),
