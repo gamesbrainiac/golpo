@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Defines how the chapters of a companion text are matched to the chapters of an audiobook, how the user can correct the match, how the Text tab follows the audio at chapter level, and how it estimates and scrolls to a position inside a matched chapter by proportion of words, optionally refined by user correction points. There is no sentence-level alignment and no speech model.
+Defines how the chapters of a companion text are matched to the chapters of an audiobook, how the user can correct the match, how the Text tab follows the audio at chapter level, and how it estimates and scrolls to a position inside a matched chapter by proportion of words, optionally refined by user correction points. There is no sentence-level alignment and no speech model in the app. Automatic correction points found with the speech recognition of the device are specified in `locate-by-listening`.
 
 ## ADDED Requirements
 
 ### Requirement: Chapters are matched; positions inside them are only estimates
-Text and audio SHALL be matched at chapter level: each audio chapter maps to at most one text chapter. Inside a matched chapter the system MAY show only an estimated position (see "Estimated position inside a chapter"). It MUST NOT highlight a sentence or word, claim sentence-level alignment, or use a speech model.
+Text and audio SHALL be matched at chapter level: each audio chapter maps to at most one text chapter. Inside a matched chapter the system MAY show only an estimated position (see "Estimated position inside a chapter"). It MUST NOT highlight a sentence or word, claim sentence-level alignment, or ship a speech model. The optional recognition by the device itself is specified in `locate-by-listening`.
 
 #### Scenario: Playback inside a chapter
 - **GIVEN** audio chapter 3 is matched to text chapter 3 and the text is following
