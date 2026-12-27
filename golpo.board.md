@@ -19389,10 +19389,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T03:49:22Z
+lease: 2026-12-27T03:54:11Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T03:04:22Z
+updated: 2026-12-27T03:09:11Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19410,6 +19410,7 @@ Log:
 - 2026-12-27T02:49:22Z net-102: heartbeat
 - 2026-12-27T02:59:10Z net-102: heartbeat
 - 2026-12-27T03:04:22Z net-102: heartbeat
+- 2026-12-27T03:09:11Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19493,14 +19494,17 @@ Log:
 - 2026-12-27T02:54:39Z osp-101: done
 
 ### OSP-201 Write the @widget and @tooling scenarios for the offered plugins, the empty Plugins screen, Search and Library without plugins, restoring a backup, and the store edition scenarios in `features/plugin-librivox`, ... [sonnet; tasks.md 2.1]
-status: backlog
+status: doing
+agent: osp-201
+lease: 2026-12-27T03:54:50Z
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:07Z
+updated: 2026-12-27T03:09:50Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
+- 2026-12-27T03:09:50Z osp-201: claimed
 
 ### OSP-202 Add plugin screen in `offer` mode: the heading "Plugins from Golpo", one row per entry with name, sentence, state and an Install button that calls `installOffered` with the consent sheet, one plugin failing without blocking the ... [sonnet; tasks.md 2.2]
 status: backlog
