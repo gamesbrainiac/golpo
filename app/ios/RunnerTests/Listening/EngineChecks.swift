@@ -2,21 +2,33 @@ import AVFoundation
 
 /// One of the transcribers of iOS 26, as a stand-in that notes what is asked of it.
 final class StandInAnalyzer: AnalyzerSystem {
+  let name: String
+  init(_ name: String = "stand-in") { self.name = name }
   var isAvailable = true
   var known: Set<String> = ["en-US", "en-GB", "de-DE", "de-CH", "nl-NL"]
   var here: [String] = []
   var held: [String] = []
   var reservedLimit = 5
   var offline = false
+  /// Installed by name, without a model; and whether a download brings it.
+  var hollow: Set<String> = []
+  var cures = false
+  var refuses = false
   var log: [String] = []
   /// Runs instead of a recognition.
   var onRecognise: () async throws -> [SpokenWord] = { [] }
 
   func supported(_ language: String) async -> String? { known.contains(language) ? language : nil }
   func installed() async -> [String] { here }
+  func format(_ language: String) async -> AVAudioFormat? {
+    here.contains(language) && !hollow.contains(language)
+      ? AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1) : nil
+  }
+  func status(_ language: String) async -> String { "supported" }
   func reserved() async -> [String] { held }
   func reserve(_ language: String) async throws {
     log.append("reserve \(language)")
+    if refuses { throw SpeechWindowFailure.failed }
     if held.count >= reservedLimit { throw SpeechWindowFailure.failed }
     held.append(language)
   }
@@ -24,10 +36,13 @@ final class StandInAnalyzer: AnalyzerSystem {
     log.append("release \(language)")
     held.removeAll { $0 == language }
   }
-  func download(_ language: String) async throws {
+  func download(_ language: String) async throws -> Bool {
     log.append("download \(language)")
     if offline { throw URLError(.notConnectedToInternet) }
+    if cures { hollow.remove(language) }
+    if here.contains(language) { return false }
     here.append(language)
+    return true
   }
   func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {
     log.append("recognise \(language)")
@@ -77,7 +92,7 @@ func checkLanguages() async {
 
   system.log = []
   system.held = ["en-GB", "nl-NL", "fr-FR", "es-ES", "it-IT"]
-  await engine.prepare("de", languagesInUse: ["en", "de", "fr-CA"])
+  _ = await engine.prepare("de", languagesInUse: ["en", "de", "fr-CA"])
   expect(
     system.log, ["release nl-NL", "reserve de-DE", "download de-DE"],
     "at the limit one that no text uses is given back")
@@ -92,8 +107,137 @@ func checkLanguages() async {
 
   system.here = []
   system.offline = true
-  await engine.prepare("de", languagesInUse: ["de"])
+  expect(
+    await engine.prepare("de", languagesInUse: ["de"])?.cause, "download NSURLErrorDomain -1009",
+    "offline: why it failed")
   expect(await engine.support("de"), .needsDownload, "offline the data is still missing")
+}
+
+/// Installed, but the system has no model for it (seen in a simulator on 2026-12-27).
+func checkMissingModel() async {
+  let system = StandInAnalyzer()
+  let engine = AnalyzerEngine(system: system)
+  system.here = ["en-US"]
+  system.hollow = ["en-US"]
+  expect(await engine.support("en-US"), .needsDownload, "installed without a format is not ready")
+  expect(await engine.isStuck("en-US"), true, "and is known as such")
+  expect(await engine.isStuck("de-DE"), false, "a language that was never loaded is not")
+  expect(system.log, [], "asking for the format loads and reserves nothing")
+
+  system.offline = true
+  expect(await engine.prepare("en-US", languagesInUse: []) != nil, true, "a failed prepare")
+  expect(await engine.support("en-US"), .needsDownload, "may be tried again")
+  system.offline = false
+  expect(await engine.prepare("en-US", languagesInUse: []), nil, "a prepare without an error")
+  expect(await engine.support("en-US"), .languageUnsupported, "and no format: not asked again")
+  expect(await engine.support("de-DE"), .needsDownload, "another language still is")
+  let facts = await engine.facts("en")
+  expect(
+    facts,
+    [
+      "system": "stand-in", "available": "yes", "language": "en-US", "status": "supported",
+      "installed": "yes", "format": "none", "reserved": "1", "limit": "5", "reserve": "held",
+      "download": "nothing-to-load",
+    ], "the facts")
+  expect(
+    await AnalyzerEngine(system: system).support("en-US"), .needsDownload,
+    "the next start of the app tries again")
+  system.hollow = []
+  expect(await engine.support("en-US"), .ready, "a model that came later is used")
+  expect(await engine.facts("en")["format"], "16000x1", "with its format")
+
+  let cured = StandInAnalyzer()
+  cured.here = ["en-US"]
+  cured.hollow = ["en-US"]
+  cured.cures = true
+  let curedEngine = AnalyzerEngine(system: cured)
+  expect(await curedEngine.prepare("en-US", languagesInUse: []), nil, "prepare loads the model")
+  expect(cured.log, ["reserve en-US", "download en-US"], "by reserving and loading")
+  expect(await curedEngine.support("en-US"), .ready, "a format after prepare")
+
+  // Every place is taken by a language in use.
+  let full = StandInAnalyzer()
+  full.here = ["en-US"]
+  full.hollow = ["en-US"]
+  full.held = ["de-DE"]
+  full.reservedLimit = 1
+  let fullEngine = AnalyzerEngine(system: full)
+  let refused = await fullEngine.prepare("en-US", languagesInUse: ["de", "en"])
+  expect(refused?.cause.hasPrefix("reserve "), true, "a refused reservation is told")
+  expect(full.log, ["reserve en-US", "download en-US"], "the download is tried all the same")
+  expect(await fullEngine.support("en-US"), .needsDownload, "and it may be tried again")
+  full.offline = true
+  expect(
+    await fullEngine.prepare("en-US", languagesInUse: ["de"])?.cause
+      .hasSuffix("; download NSURLErrorDomain -1009"), true, "two failures")
+
+  // A recognition that fails after a refused reservation tells both.
+  let race = StandInAnalyzer()
+  race.here = ["en-US"]
+  race.refuses = true
+  let raceEngine = AnalyzerEngine(system: race)
+  race.onRecognise = { throw URLError(.badURL) }
+  do {
+    _ = try await raceEngine.recognise("en-US", noAudio)
+    expect(true, false, "a failed recognition throws")
+  } catch {
+    expect(
+      (error as? SpeechFailed)?.cause.hasPrefix("NSURLErrorDomain -1000; reserve "), true,
+      "why a recognition failed, and the refused reservation")
+  }
+  race.onRecognise = { throw SpeechWindowFailure.audioUnreadable }
+  expect(
+    await failure { try await raceEngine.recognise("en-US", noAudio) }, .audioUnreadable,
+    "a reason of ours stays")
+  race.onRecognise = { [] }
+  expect(
+    try? await raceEngine.recognise("en-US", noAudio), [], "refused alone is no failure")
+}
+
+/// Two transcribers, the first of which has a language without a model.
+func checkFallback() async {
+  let new = StandInAnalyzer("new")
+  let old = StandInAnalyzer("old")
+  func engines() -> SpeechEngines {
+    SpeechEngines(inOrder: [AnalyzerEngine(system: new), AnalyzerEngine(system: old)])
+  }
+  old.here = ["en-US"]
+  expect(await engines().choose("en-US").engine?.name, "new", "data that can be loaded is loaded")
+  new.here = ["en-US"]
+  new.hollow = ["en-US"]
+  var choice = await engines().choose("en-US")
+  expect(choice.engine?.name, "old", "without a model the second is taken")
+  expect(choice.support, .ready, "when it is ready")
+  old.here = []
+  choice = await engines().choose("en-US")
+  expect(choice.engine?.name, "new", "a second that is not ready is no help")
+  expect(choice.support, .needsDownload, "so the first is prepared")
+
+  let prepared = await engines().prepare("en-US", languagesInUse: [])
+  expect(new.log, ["reserve en-US", "download en-US"], "the first was tried")
+  expect(old.log, ["reserve en-US", "download en-US"], "then the second, without a new question")
+  expect(prepared.support, .ready, "which works")
+  expect(prepared.system, "old", "and is named")
+  expect(prepared.failed, nil, "no failure")
+
+  old.here = ["en-US"]
+  old.hollow = ["en-US"]
+  let both = engines()
+  expect(
+    await both.prepare("en-US", languagesInUse: []).support, .languageUnsupported,
+    "neither has a model: the language does not work here")
+  new.log = []
+  old.log = []
+  expect(
+    await both.prepare("en-US", languagesInUse: []).support, .languageUnsupported, "asked again")
+  expect(new.log + old.log, [], "nothing is loaded again and again")
+  expect(await both.facts("en-US").map { $0["system"] }, ["new", "old"], "facts of both")
+
+  new.offline = true
+  let offline = await engines().prepare("en-US", languagesInUse: [])
+  expect(offline.support, .needsDownload, "offline")
+  expect(offline.failed?.cause, "download NSURLErrorDomain -1009", "with its cause")
+  expect(offline.system, "new", "and system")
 }
 
 func checkEngines() async {
@@ -124,9 +268,9 @@ func checkEngines() async {
     await failure { try await engines.recognise("nl-NL", noAudio) }, .notReady,
     "a recognition never loads a language")
   expect(old.log, [], "and does not even start")
-  expect(await engines.prepare("nl-NL", languagesInUse: []), .ready, "prepare loads it")
+  expect(await engines.prepare("nl-NL", languagesInUse: []).support, .ready, "prepare loads it")
   old.log = []
-  expect(await engines.prepare("nl-NL", languagesInUse: []), .ready, "prepare when it is there")
+  expect(await engines.prepare("nl-NL", languagesInUse: []).support, .ready, "prepare when it is there")
   expect(old.log, [], "has nothing to do")
 }
 
@@ -158,15 +302,18 @@ func checkRequests() async {
   let listener = WindowListener(engines: SpeechEngines(inOrder: [engine]), files: files)
 
   engine.answer = { [word] }
-  expect(await ask(listener, 1, book.path), .words([word]), "a copied file")
-  expect(await ask(listener, 2, linked), .words([word]), "a linked file")
+  expect(await ask(listener, 1, book.path), .words([word], by: "cutting"), "a copied file")
+  expect(await ask(listener, 2, linked), .words([word], by: "cutting"), "a linked file")
   expect(engine.seconds, [2, 2], "both were cut to the window")
   expect(await files.heldCount, 0, "access to the linked file is given back")
   engine.answer = { throw SpeechWindowFailure.failed }
-  expect(await ask(listener, 3, linked), .failure(.failed), "a failed recognition")
+  expect(
+    await ask(listener, 3, linked), .failure(.failed, by: "cutting"), "a failed recognition")
   expect(await files.heldCount, 0, "gives access back too")
   engine.answer = { throw URLError(.badURL) }
-  expect(await ask(listener, 4, linked), .failure(.failed), "a system error gets no text through")
+  expect(
+    await ask(listener, 4, linked),
+    .failure(.failed, cause: "NSURLErrorDomain -1000", by: "cutting"), "a system error by its code")
 
   for gone in ["/nowhere/a.mp3", "bookmark:0f8fad5b-d9cb-469f-a165-70867728950e", "bookmark:x"] {
     expect(await ask(listener, 5, gone), .failure(.audioNotOnDevice), "missing \(gone)")
@@ -201,7 +348,7 @@ func checkRequests() async {
   expect(late, .cancelled, "a late result is dropped")
   expect(await files.heldCount, 0, "and access is given back")
   expect(
-    await ask(listener, 8, book.path) { listener.cancel(7) }, .words([word]),
+    await ask(listener, 8, book.path) { listener.cancel(7) }, .words([word], by: "cutting"),
     "a cancel for an older request does not touch a newer one")
 
   var order: [String] = []
@@ -227,11 +374,39 @@ func checkRequests() async {
   expect(
     SpeechWindowOutcome.failure(.audioNotOnDevice).wire["failure"] as? String, "audioNotOnDevice",
     "a reason")
+  let failed = SpeechWindowOutcome.failure(.failed, cause: "a 1", by: "b").wire
+  expect(failed as? [String: String], ["failure": "failed", "cause": "a 1", "system": "b"], "why")
   expect(SpeechWindow(["id": 1, "location": "a"]) == nil, true, "an incomplete request is refused")
+}
+
+/// The cause of a failure goes into a log: names and numbers, and nothing the system wrote.
+func checkCauses() {
+  let secret = "the words of the book"
+  func texts(_ under: NSError? = nil) -> [String: Any] {
+    var info: [String: Any] = [
+      NSLocalizedDescriptionKey: secret, NSLocalizedFailureReasonErrorKey: secret,
+      NSDebugDescriptionErrorKey: secret, NSFilePathErrorKey: "/\(secret)", "transcript": secret,
+    ]
+    info[NSUnderlyingErrorKey] = under
+    return info
+  }
+  let deep = NSError(domain: "Deep", code: 3, userInfo: texts())
+  let under = NSError(domain: "com.apple.Under", code: -7, userInfo: texts(deep))
+  expect(
+    SpeechFailed(NSError(domain: "SFSpeechErrorDomain", code: 1, userInfo: texts(under))).cause,
+    "SFSpeechErrorDomain 1 < com.apple.Under -7", "a system error and the one under it")
+  expect(SpeechFailed(NSError(domain: secret, code: 5)).cause, "other-domain 5", "a domain of words")
+  expect(
+    SpeechFailed(NSError(domain: String(repeating: "a", count: 81), code: 5)).cause,
+    "other-domain 5", "a domain that is too long")
+  enum Mine: Error { case first, heard(String) }
+  expect(SpeechFailed(Mine.heard(secret)).cause.contains("words"), false, "a Swift error's value")
+  expect(SpeechFailed("no-audio-format").cause, "no-audio-format", "a word of ours")
 }
 
 /// Cuts the window like a real engine, then answers as told, and counts how many run together.
 final class CuttingEngine: SpeechEngine {
+  let name = "cutting"
   var answer: () async throws -> [SpokenWord] = { [] }
   var seconds: [Double] = []
   var asked = 0
@@ -243,7 +418,7 @@ final class CuttingEngine: SpeechEngine {
     asked += 1
     return .ready
   }
-  func prepare(_ language: String, languagesInUse: Set<String>) async {}
+  func prepare(_ language: String, languagesInUse: Set<String>) async -> SpeechFailed? { nil }
   func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {
     count(1)
     defer { count(-1) }

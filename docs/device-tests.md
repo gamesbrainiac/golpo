@@ -90,7 +90,8 @@ and the exit statuses are those of `make e2e-android`; `DEVICE` and `MODE` do no
 - **A journey that cannot run there is printed as `SKIP` with the reason**, and the last line counts them:
   `background-engine` (Android's download engine) and `plugin-isolation` (its sound probe is Android code, and the frames
   of a simulator say nothing about an iPhone). The reasons are in `tools/e2e-android/journeys.mjs`. `ios-link`,
-  `ios-linked-playback` and `ios-keyboard` are the other way round: they run here and `make e2e-android` skips them.
+  `ios-linked-playback`, `ios-keyboard` and `listening` are the other way round: they run here and `make e2e-android`
+  skips them.
 
 A simulator is not an iPhone: its processor, memory, sound and secure storage are the Mac's. It shows that the journeys
 work with the iOS side of the app, not how fast or how long they run on a phone.
@@ -114,6 +115,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `search-download-play` | twice: a free book is found, opened, downloaded and played to the end; then a book for a credit: read its details, sign in, say no and then yes to the confirmation, listen to the first file while the second is on its way, go on listening when the book has moved to the library | the app's screens, native sandbox, the plugin's account and credit calls, the download manager, and **sound**: the downloaded MP3s are decoded and played at volume zero | the internet, the store and its files (made-up answers inside the test copy); the store's sign-in page; the secure storage (kept in memory); the background engine (the app's other engine moves the bytes); audio focus and media notification |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
 | `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin (which only development builds have) with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
+| `listening` (iOS only so far) | the switch in Settings, Read, then: a pause listens and playing on ends it; a pause finds the place and the text goes there; Undo; "Find my place"; a paragraph the listener marked stays. After that, what the real speech recognition says it can do | screens, conversion and chapter matching of the text, the search, the points, database, **sound**: a voice of the Mac at volume zero | in these steps, speech recognition: a stand-in answers with the words that are said in the asked seconds; the importer; the text's file picker |
 | `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
 
 **Not covered yet: a background download that completes.** The background engine accepts only HTTPS on port 443 of a
@@ -164,6 +166,50 @@ iOS refuses a file without it. That needs an iPhone, as do iCloud Drive and play
 what the run proves: `shown by iOS: yes` means that the system's own keyboard came and went. A simulator may take the
 Mac's keyboard for a hardware one and show none; the line then says `no`, and the journey covers the bottom of the window
 itself while a field has the focus: it still shows that the app gives up the focus and brings the tab bar back.
+
+### Reading `listening`
+
+It takes one to two minutes. Before the build the Mac's voice "Samantha" reads a made-up story of two chapters
+(`packages/golpo_core/test/fixtures/listening/journey.txt`) into `build/e2e-ios/speech/`; the sound is made for each run and
+never committed. Each chapter begins with 35 seconds of silence, so the estimate is ahead of the narrator and only listening
+puts it right.
+
+`build/e2e-ios/listening.log` has one line starting with `LISTENING` for each step that was reached: `book`, `switch`,
+`reading`, `cancelled`, `found`, `undone`, `asked`, `own mark`. The first one missing is the step that failed; a line `gave up
+waiting:` names what did not come, and what stood behind the screen: where the audio is, whether the text follows, and the
+place of the estimate. `marker at null` with an estimate means that the text did not go to it.
+
+**PASS does not mean that speech was recognised.** The line under the result says that, and nothing else does:
+
+```text
+PASS listening (75 s)
+  listening: real recognition: NOT RUN, support for "en" is deviceUnsupported: real recognition is not available here
+```
+
+`NOT RUN` is a good result in a simulator that has no speech recognition or no language data: the journey loads none and
+asks for no permission. When the line says `needsDownload`, only the data is missing (iOS 27.2, 2026-12-27), and
+
+```sh no-check
+make e2e-ios ONLY=listening SPEECH_DATA=1
+```
+
+**downloads Apple's language data for English** into the temporary simulator, which is deleted afterwards with the data
+(unless `KEEP=1`), and then runs the real recognition. It needs the internet and waits for at most five minutes. Data that
+does not come is `NOT RUN` with the reason, not a failure. A question for a permission is never answered.
+
+With `SPEECH_DATA=1` a line `speech systems:` comes first. It says for each of Apple's two systems, by names and numbers only:
+whether it is available, the state of the language data (`status`), whether the language is `installed`, the audio `format` or
+`none`, how many languages are `reserved` and the `limit`, and how the last `reserve` and `download` ended (`nothing-to-load`
+means that the system had no installation to offer; both are missing when nothing was loaded in this run). A language that is
+installed without a format has no usable model; the app then does not call it ready. The iPhone 17 simulator with iOS 27.2 is
+such a case (2026-12-27): `NOT RUN, the language data ... was loaded ..., but there is no usable model here`. Real recognition is
+then a check for an iPhone.
+
+`RAN` is followed by the number of words, the time and the place that was found. When the system
+says that it is ready and the recognition fails, hears nothing or finds a wrong place, the journey fails; `FAILED` then
+names the cause (names and codes of the system's errors) and the system that was used, such as `DictationTranscriber`. No recognised word
+is printed. Cutting the seconds out of the file is part of the real recognition, so with `NOT RUN` it was not tested either.
+How well a human narrator is recognised is checked on an iPhone with [this checklist](listening-iphone-checklist.md).
 
 ### Reading `plugin-journey`
 
@@ -245,7 +291,8 @@ One list serves both commands. Write the journey in `app/integration_test/` as a
 the tests, add it to `app/integration_test/e2e/journeys.dart` and `tools/e2e-android/journeys.mjs`, and give it a host
 wrapper in `app/test/e2e/` when it can run there. Files it reads from the repository go into `tools/e2e-android/fixtures.mjs`: a
 device has no checkout. A journey that cannot run on a platform gets `skip: { ios: 'why' }` (or `android`) in
-`journeys.mjs`; never leave it out of the list.
+`journeys.mjs`; never leave it out of the list. When a pass does not tell everything, for example that a part could not run,
+the journey calls `report` (`app/integration_test/e2e/environment.dart`), and the command prints the line under the result.
 
 A journey with `simulatedTime: true` must replace every platform part whose answer it waits for, the audio session and
 the media controls included. The device answers through the real event loop, and that stands still while the test only

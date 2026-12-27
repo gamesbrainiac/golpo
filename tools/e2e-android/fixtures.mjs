@@ -18,6 +18,7 @@ export const FIXTURES = [
   'app/android/app/src/main/res/xml',
   'packages/golpo_core/test/fixtures/audio',
   'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub',
+  'packages/golpo_core/test/fixtures/listening/journey.txt',
   'packages/golpo_plugin_host/test/fixtures/conformance',
   'packages/golpo_plugin_host/test/fixtures/tls',
 ];
@@ -38,9 +39,12 @@ export function collectFixtures(root = repoRoot) {
   return out;
 }
 
-export function writeFixtures(target = join(repoRoot, FIXTURES_ASSET)) {
+/** `made`: files of this run only, { path in the tree: file }. */
+export function writeFixtures(target = join(repoRoot, FIXTURES_ASSET), made = {}) {
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, JSON.stringify(collectFixtures()));
+  const files = collectFixtures();
+  for (const [path, file] of Object.entries(made)) files[path] = readFileSync(file).toString('base64');
+  writeFileSync(target, JSON.stringify(files));
   return target;
 }
 

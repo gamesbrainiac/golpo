@@ -19,7 +19,10 @@ await checkCut()
 checkClock()
 await checkLanguages()
 await checkEngines()
+await checkMissingModel()
+await checkFallback()
 await checkRequests()
+checkCauses()
 await checkLegacy()
 
 if failures.isEmpty {

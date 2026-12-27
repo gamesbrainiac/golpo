@@ -5,13 +5,16 @@ import Foundation
 /// `golpo/listening`:
 ///
 /// - `support(language)`: a `SpeechSupport`. Asks nothing and loads nothing.
-/// - `prepare(language, languagesInUse)`: the same, after the system asked for its permission or
-///   loaded the language data. Dart calls it only after the listener agreed.
+/// - `prepare(language, languagesInUse)`: `{support, cause, system}`, after the system asked for its
+///   permission or loaded the language data; the last two say what went wrong and are safe to log.
+///   Dart calls it only after the listener agreed.
 /// - `recognise(id, location, startMs, endMs, language)`: `{words: [{text, startMs, endMs,
-///   confidence}]}` (times after the window's start, nil ones left out), `{failure}` with a
-///   `SpeechWindowFailure`, or `{cancelled}`.
+///   confidence}], system}` (times after the window's start, nil ones left out), `{failure, cause,
+///   system}` with a `SpeechWindowFailure` and what is safe to log, or `{cancelled}`.
 /// - `cancel(id)`.
 /// - `load()`: `{lowPower, hot}`.
+/// - `facts(language)`: what each system says about a language, `[{system, ...}]` with names and
+///   numbers, to explain a failure in a test. Changes nothing.
 ///
 /// The audio comes from the book's file alone: no microphone, no server, and the shared audio
 /// session is left alone.
@@ -42,7 +45,15 @@ enum ListeningChannel {
       Task { result(await engines.choose(language).support.rawValue) }
     case "prepare":
       let inUse = Set(arguments["languagesInUse"] as? [String] ?? [])
-      Task { result(await engines.prepare(language, languagesInUse: inUse).rawValue) }
+      Task {
+        let end = await engines.prepare(language, languagesInUse: inUse)
+        var wire = ["support": end.support.rawValue]
+        wire["cause"] = end.failed?.cause
+        wire["system"] = end.system
+        result(wire)
+      }
+    case "facts":
+      Task { result(await engines.facts(language)) }
     case "recognise":
       guard let window = SpeechWindow(arguments) else {
         result(SpeechWindowOutcome.failure(.failed).wire)

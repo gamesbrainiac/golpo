@@ -8,7 +8,8 @@
 //   <journey>.log            everything the tests printed
 //   <journey>-<name>.png     pictures the app drew of itself
 //   <journey>.json           written last, whole: {"passed", "summary",
-//                            "pictures"}; its presence means the journey ended
+//                            "pictures", "report"}; its presence means the journey
+//                            ended
 //
 // The verdict is `flutter_test`'s own closing line ("All tests passed!"):
 // a test file started without a test runner reports through `print`, and that
@@ -48,6 +49,7 @@ Future<bool> runJourney(
   final log = File('${out.path}/$name.log')..writeAsStringSync('');
   final finished = Completer<bool>();
   final pictures = <String>[];
+  final lines = <String>[];
   final pending = <Future<void>>[];
 
   Future<void> finish(bool passed, String summary) async {
@@ -65,6 +67,7 @@ Future<bool> runJourney(
           'passed': passed,
           'summary': summary,
           'pictures': pictures,
+          'report': lines,
         }),
         flush: true,
       )
@@ -105,6 +108,7 @@ Future<bool> runJourney(
         IntegrationTestWidgetsFlutterBinding.ensureInitialized();
       }
       takePicture = save;
+      takeReport = lines.add;
       final report = reportTestException;
       reportTestException = (details, description) {
         // Before the tree is replaced: what a failing widget test looked at.

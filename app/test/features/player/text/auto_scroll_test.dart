@@ -654,6 +654,179 @@ void main() {
     });
   });
 
+  group('a corrected place while the audio stands still', () {
+    // Nothing moves then but the estimate, so nobody else asks the policy
+    // again: the text must get to the new place whatever the moment.
+    late _ScrollingReader reader;
+    late TextAutoScroll auto;
+    late StreamController<ChapterEstimate> estimates;
+    late WordIndex index;
+    var clock = Duration.zero;
+    const spokenAt = 12 * 60 * 1000;
+
+    /// The estimate with the narrator in [block] at [spokenAt], or without a
+    /// correction.
+    ChapterEstimate estimate([int? block]) {
+      ChapterEstimate build(List<TextCorrectionPoint> points) =>
+          buildChapterEstimate(
+            index: index,
+            origin: AudioChapterOrigin.metadata,
+            durationMs: 20 * 60 * 1000,
+            textChapter: 1,
+            points: points,
+          );
+      final plain = build(const []);
+      if (block == null) return plain;
+      return build([
+        TextCorrectionPoint(
+          bookId: 'b',
+          audioChapterId: '1',
+          audioMs: spokenAt,
+          textBlock: block,
+          wordOffset: plain.firstWordOfBlock(1, block),
+          createdAt: DateTime.utc(2026),
+        ),
+      ]);
+    }
+
+    Future<void> pass(WidgetTester tester, int ms) async {
+      for (var i = 0; i < ms; i += 50) {
+        clock += const Duration(milliseconds: 50);
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    /// The text follows, the audio goes forward out of view and is paused:
+    /// the text scrolls after it.
+    Future<void> pausedAfterAScroll(WidgetTester tester) async {
+      reader = _ScrollingReader();
+      final follow = TextFollowController()
+        ..bookChanged('b')
+        ..matchesChanged(const FollowMatches([0, 1]))
+        ..audioChapterChanged(1);
+      follow.commands.listen((jump) => follow.jumpSettled(jump.id));
+      final builder = WordIndexBuilder(chapterCount: 2);
+      plainChapters(2, 20).forEach(builder.addChapter);
+      index = builder.finish(1);
+      final stream = StreamController<ChapterEstimate>();
+      addTearDown(stream.close);
+      estimates = stream;
+      auto =
+          TextAutoScroll(
+              bookId: 'b',
+              follow: follow,
+              reader: reader,
+              watcher: ({
+                required bookId,
+                required audioChapter,
+                required index,
+                required origin,
+                required durationMs,
+                required textChapter,
+              }) => estimates.stream,
+              now: () => clock,
+              reducedMotion: () => false,
+            )
+            ..indexReady(index)
+            ..playbackChanged(_playback(60000));
+      follow.textOpened();
+      auto.shown = true;
+      estimates.add(estimate());
+      await pass(tester, 5000);
+      auto.playbackChanged(_playback(spokenAt, playing: false));
+    }
+
+    /// The moments, in milliseconds after the pause, at which [correct] leaves
+    /// the text away from [block].
+    Future<List<int>> lost(
+      WidgetTester tester,
+      Future<void> Function() correct, {
+      int? block,
+    }) async {
+      final lost = <int>[];
+      for (var at = 0; at <= 5000; at += 50) {
+        await pausedAfterAScroll(tester);
+        await pass(tester, at);
+        await correct();
+        await pass(tester, 5000);
+        final want = estimate(block).at(spokenAt)!.block;
+        if (reader.marker?.block != want || !reader.shows(want)) lost.add(at);
+        expect(auto.timerRunning, isFalse, reason: 'it rests afterwards');
+        auto.dispose();
+      }
+      return lost;
+    }
+
+    testWidgets('a place found after a pause', (tester) async {
+      expect(
+        await lost(tester, () async => estimates.add(estimate(2)), block: 2),
+        isEmpty,
+      );
+    });
+
+    testWidgets('Undo, at any moment after the place was found', (
+      tester,
+    ) async {
+      for (final wait in [0, 200, 450, 1000, 1500, 2000]) {
+        expect(
+          await lost(tester, () async {
+            estimates.add(estimate(2));
+            await pass(tester, wait);
+            estimates.add(estimate());
+          }),
+          isEmpty,
+          reason: 'Undo after $wait ms',
+        );
+      }
+    });
+
+    testWidgets('"Find my place"', (tester) async {
+      for (final wait in [0, 100]) {
+        expect(
+          await lost(tester, () async {
+            estimates.add(estimate(2));
+            await pass(tester, wait);
+            auto.landAfterCorrection();
+          }, block: 2),
+          isEmpty,
+          reason: 'the estimate is $wait ms ahead',
+        );
+        expect(
+          await lost(tester, () async {
+            auto.landAfterCorrection();
+            await pass(tester, wait);
+            estimates.add(estimate(2));
+          }, block: 2),
+          isEmpty,
+          reason: 'the estimate is $wait ms behind',
+        );
+      }
+    });
+
+    testWidgets('"I\'m hearing this"', (tester) async {
+      for (final wait in [0, 100]) {
+        expect(
+          await lost(tester, () async {
+            estimates.add(estimate(2));
+            await pass(tester, wait);
+            auto.refollowed();
+          }, block: 2),
+          isEmpty,
+          reason: 'the estimate is $wait ms ahead',
+        );
+        expect(
+          await lost(tester, () async {
+            auto.refollowed();
+            await pass(tester, wait);
+            estimates.add(estimate(2));
+          }, block: 2),
+          isEmpty,
+          reason: 'the estimate is $wait ms behind',
+        );
+      }
+    });
+  });
+
   group('right to left', () {
     test('the marker mirrors into the end gutter of the row', () {
       const size = Size(300, 200);
@@ -724,6 +897,43 @@ AutoScrollPlayback _playback(int ms, {bool playing = true}) =>
       origin: AudioChapterOrigin.metadata,
       playing: playing,
     );
+
+/// A reader that shows three blocks and takes its time to scroll.
+final class _ScrollingReader implements ReaderPlacer {
+  int _at = 0;
+  ReaderMarker? marker;
+
+  bool shows(int block) => (block - _at).abs() <= 1;
+
+  @override
+  bool get isReady => true;
+
+  @override
+  ViewportFacts viewportFacts(int chapter, int block, double fraction) =>
+      shows(block)
+      ? ViewportFacts(
+          markerFraction: 0.3 + (block - _at) * 0.3,
+          blockInView: true,
+        )
+      : const ViewportFacts.notLaidOut();
+
+  @override
+  Future<ReaderPlacement> placeAt({
+    required int chapter,
+    required int block,
+    required double fraction,
+    required double anchor,
+    required bool animated,
+    Duration duration = Duration.zero,
+  }) async {
+    await Future<void>.delayed(duration);
+    _at = block;
+    return ReaderPlacement.finished;
+  }
+
+  @override
+  void setMarker(ReaderMarker? marker) => this.marker = marker;
+}
 
 /// A reader that is ready and shows nothing: records what it is asked.
 final class _FakeReader implements ReaderPlacer {

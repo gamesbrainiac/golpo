@@ -3,6 +3,7 @@
 // Ctrl-C; the simulators you made are never used, started, stopped, erased or deleted.
 //
 //   ONLY=a,b          only these journeys (tools/e2e-android/journeys.mjs)
+//   SPEECH_DATA=1     the journey `listening` may download Apple's language data into the simulator of this run
 //   KEEP=1            leave the simulator running with the test copy in it (make e2e-ios-clean removes it)
 //   --clean           only remove simulators that ended runs left behind
 //
@@ -11,12 +12,13 @@
 // the reason.
 //
 // The part it shares with `make e2e-android` is tools/e2e-android/runner.mjs. For the tests: E2E_BUILD (a program in
-// place of build.sh), E2E_APP, E2E_OUT, E2E_HOST, E2E_POLL_MS, E2E_LIMIT_MS.
+// place of build.sh), E2E_SAY (speech.mjs), E2E_APP, E2E_OUT, E2E_HOST, E2E_POLL_MS, E2E_LIMIT_MS.
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot, writeFixtures } from '../e2e-android/fixtures.mjs';
 import { chooseJourneys, command, conclude, E2eError, refuseOnCi, run, runJourneys, say } from '../e2e-android/runner.mjs';
 import { requireTestApp, Simulator, TEST_ID } from './simctl.mjs';
+import { makeSpeech } from './speech.mjs';
 
 const env = process.env;
 const OUT = env.E2E_OUT ?? join(repoRoot, 'build/e2e-ios');
@@ -31,12 +33,18 @@ async function main(signal) {
   const simulator = new Simulator({ signal });
   if (process.argv.includes('--clean')) return void (await simulator.clean());
   const chosen = chooseJourneys('ios');
+  const listening = chosen.run.find((j) => j.name === 'listening');
+  if (env.SPEECH_DATA && env.SPEECH_DATA !== '1') throw new E2eError(`refused: SPEECH_DATA=1 or nothing, not SPEECH_DATA=${env.SPEECH_DATA}`, 2);
+  if (env.SPEECH_DATA && !listening) throw new E2eError('refused: SPEECH_DATA=1 is for the journey listening, which this run leaves out', 2);
+  // Loading may take five minutes more.
+  if (env.SPEECH_DATA) chosen.run = chosen.run.map((j) => (j === listening ? { ...j, minutes: j.minutes + 6 } : j));
   const model = await simulator.model(MINIMUM);
   for (const name of await simulator.left()) say(`note: the simulator "${name}" of an earlier run is still there; make e2e-ios-clean removes it`);
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
-  const fixtures = writeFixtures(join(OUT, 'fixtures.json'));
+  const speech = listening ? await makeSpeech(join(OUT, 'speech'), signal) : {};
+  const fixtures = writeFixtures(join(OUT, 'fixtures.json'), speech);
   say('building the test copy (debug, iOS simulator)');
   const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-ios/build.sh'), [], { signal, inherit: true, env: { ...env, E2E_APP: APP } });
   if (built.status !== 0 || !existsSync(APP)) throw new E2eError('the test copy could not be built (see above)');

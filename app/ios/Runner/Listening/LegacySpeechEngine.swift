@@ -24,6 +24,7 @@ protocol LegacySpeechSystem {
 /// is also true", so that is asked right before every request.
 struct LegacySpeechEngine: SpeechEngine {
   let system: LegacySpeechSystem
+  let name = "SFSpeechRecognizer"
 
   func support(_ language: String) async -> SpeechSupport {
     // First what the device can do: nobody is asked for a permission that would lead nowhere.
@@ -41,8 +42,9 @@ struct LegacySpeechEngine: SpeechEngine {
   }
 
   /// Only the permission: there is no call that loads a language here.
-  func prepare(_ language: String, languagesInUse: Set<String>) async {
+  func prepare(_ language: String, languagesInUse: Set<String>) async -> SpeechFailed? {
     if await support(language) == .needsPermission { await system.askPermission() }
+    return nil
   }
 
   func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {
@@ -50,7 +52,7 @@ struct LegacySpeechEngine: SpeechEngine {
     guard
       let format = AVAudioFormat(
         commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)
-    else { throw SpeechWindowFailure.failed }
+    else { throw SpeechFailed("no-audio-format") }
     let buffer = try await audio(format)
     try Task.checkCancellation()
 
@@ -72,13 +74,13 @@ struct LegacySpeechEngine: SpeechEngine {
         }
         let cancel = system.start(name, request) { words, isFinal, error in
           if let error = error {
-            once.end(Self.isSilence(error) ? .success([]) : .failure(SpeechWindowFailure.failed))
+            once.end(Self.isSilence(error) ? .success([]) : .failure(SpeechFailed(error)))
           } else if isFinal {
             once.end(.success(words ?? []))
           }
         }
         guard let cancel = cancel else {
-          once.end(.failure(SpeechWindowFailure.failed))
+          once.end(.failure(SpeechFailed("no-recogniser")))
           return
         }
         once.onCancel(cancel)

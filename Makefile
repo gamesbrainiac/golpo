@@ -149,8 +149,8 @@ e2e-android: ## Run the device journeys on the attached Android device in a sepa
 e2e-android-clean: ## Remove a test copy ("Golpo test") an interrupted make e2e-android left on the device
 	@DEVICE="$(DEVICE)" node tools/e2e-android/run.mjs --clean
 
-e2e-ios: ## Run the device journeys on an iOS simulator this command makes and deletes (Mac with Xcode); ONLY=a,b KEEP=1
-	@ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" node tools/e2e-ios/run.mjs
+e2e-ios: ## Run the device journeys on an iOS simulator this command makes and deletes (Mac with Xcode); ONLY=a,b KEEP=1 SPEECH_DATA=1
+	@ONLY="$(ONLY)" KEEP="$(KEEP)" MODE="$(MODE)" SPEECH_DATA="$(SPEECH_DATA)" node tools/e2e-ios/run.mjs
 
 e2e-ios-clean: ## Delete a simulator an interrupted make e2e-ios (or KEEP=1) left behind, and no other
 	@node tools/e2e-ios/run.mjs --clean

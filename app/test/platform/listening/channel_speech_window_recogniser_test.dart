@@ -62,6 +62,70 @@ void main() {
     });
   }
 
+  group('prepare says why language data did not come', () {
+    late List<String> problems;
+    setUp(() {
+      problems = [];
+      recogniser = ChannelSpeechWindowRecogniser(onProblem: problems.add);
+    });
+
+    test('by names and numbers', () async {
+      for (final cause in [
+        'download NSURLErrorDomain -1009',
+        'reserve SFSpeechErrorDomain 16; download a.B 1 < c.D -2',
+      ]) {
+        answer = (_) => {
+          'support': 'needsDownload',
+          'cause': cause,
+          'system': 'DictationTranscriber',
+        };
+        expect(await recogniser.prepare('en'), SpeechSupport.needsDownload);
+        expect(
+          problems.removeLast(),
+          'Language data for listening: DictationTranscriber: $cause',
+        );
+      }
+    });
+
+    test('and never by a sentence', () async {
+      for (final cause in ['the words of it', 'download the words', 7]) {
+        answer = (_) => {'support': 'needsDownload', 'cause': cause};
+        await recogniser.prepare('en');
+        expect(
+          problems.removeLast(),
+          'Language data for listening: unknown system: unclear',
+        );
+      }
+    });
+
+    test('and nothing when all went well', () async {
+      answer = (_) => {'support': 'ready', 'system': 'SpeechTranscriber'};
+      expect(await recogniser.prepare('en'), SpeechSupport.ready);
+      expect(problems, isEmpty);
+    });
+  });
+
+  test('facts are one line of names and numbers', () async {
+    answer = (_) => [
+      {
+        'download': 'NSURLErrorDomain -1009',
+        'format': '16000x1',
+        'system': 'SpeechTranscriber',
+        'status': 'the words of the book',
+        'other': 'x',
+      },
+      {'system': 'DictationTranscriber', 'installed': 'yes'},
+    ];
+    expect(
+      await recogniser.facts('en'),
+      'SpeechTranscriber status=unclear format=16000x1 '
+      'download=NSURLErrorDomain -1009; DictationTranscriber installed=yes',
+    );
+    expect(argumentsOf('facts'), {'language': 'en'});
+    answer = (_) => 'x';
+    expect(await recogniser.facts('en'), 'none');
+  });
+
   test('an unknown, missing or failing answer means unsupported', () async {
     for (final odd in <Object?>['later', null, 7]) {
       answer = (_) => odd;
@@ -95,6 +159,7 @@ void main() {
           {'startMs': 1},
           {'text': 'ran', 'startMs': double.nan},
         ],
+        'system': 'SpeechTranscriber',
       };
       final result = await recogniser.recognise(_request());
       final sent = argumentsOf('recognise');
@@ -105,7 +170,8 @@ void main() {
         'endMs': 720000,
         'language': 'en-GB',
       });
-      final words = (result as SpeechWindowWords).words;
+      expect((result as SpeechWindowWords).system, 'SpeechTranscriber');
+      final words = result.words;
       expect(words.map((w) => w.text), ['The', 'fox.', 'ran']);
       expect((words[0].startMs, words[0].endMs), (120, 300));
       expect(words[0].confidence, 0.9);
@@ -126,6 +192,35 @@ void main() {
       });
     }
 
+    test('a failure has its technical cause, and no sentence', () async {
+      Future<SpeechWindowFailed> failed(Object? cause) async {
+        answer = (_) => {
+          'failure': 'failed',
+          'cause': cause,
+          'system': 'DictationTranscriber',
+        };
+        return await recogniser.recognise(_request()) as SpeechWindowFailed;
+      }
+
+      for (final cause in [
+        'no-audio-format',
+        'SFSpeechErrorDomain 1',
+        'SFSpeechErrorDomain 1 < com.apple.x_y -7 < Deep 3',
+      ]) {
+        final result = await failed(cause);
+        expect(result.cause, cause);
+        expect(result.system, 'DictationTranscriber');
+        expect(
+          '$result',
+          'SpeechWindowFailed(failed, $cause, DictationTranscriber)',
+        );
+      }
+      for (final text in ['She ran home', 'word word 1', '', 'a 1\nb', 7]) {
+        expect((await failed(text)).cause, 'unclear', reason: '"$text"');
+      }
+      expect((await failed(null)).cause, isNull);
+    });
+
     test('an unknown answer or an error is a failure', () async {
       for (final odd in <Object?>[
         null,
@@ -140,10 +235,9 @@ void main() {
         );
       }
       answer = (_) => throw PlatformException(code: 'x', message: 'words');
-      expect(
-        await recogniser.recognise(_request()),
-        _failed(SpeechWindowFailure.failed),
-      );
+      final result = await recogniser.recognise(_request());
+      expect(result, _failed(SpeechWindowFailure.failed));
+      expect('$result', 'SpeechWindowFailed(failed, channel-error)');
     });
 
     test('names a file the way the player opens it', () async {

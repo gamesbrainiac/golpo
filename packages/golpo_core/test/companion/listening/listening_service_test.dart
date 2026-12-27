@@ -450,6 +450,29 @@ void main() {
       );
     });
 
+    test(
+      'that failed: the log gets the cause, the listener does not',
+      () async {
+        final rig = await ListeningRig.create();
+        rig.recogniser.answer = (_) => const SpeechWindowFailed(
+          SpeechWindowFailure.failed,
+          cause: 'SFSpeechErrorDomain 1',
+          system: 'DictationTranscriber',
+        );
+        await rig.start();
+        rig.pause(_noon);
+        await rig.service.findMyPlace();
+        expect(
+          rig.service.state.status,
+          _notAvailable(ListeningProblem.failed),
+        );
+        expect(rig.problems, [
+          'Listening: SpeechWindowFailed(failed, SFSpeechErrorDomain 1, '
+              'DictationTranscriber)',
+        ]);
+      },
+    );
+
     test('of a file with an uncertain clock is asked for once a session, and '
         'the next file still works', () async {
       const file = Duration(milliseconds: chapterWords * msPerWord);
