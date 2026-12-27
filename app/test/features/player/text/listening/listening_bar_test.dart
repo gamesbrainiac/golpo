@@ -2,6 +2,7 @@
 @Timeout(Duration(seconds: 60))
 library;
 
+import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
@@ -11,6 +12,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../support/auto_scroll_harness.dart';
+import '../../../../support/fake_chapter_review_port.dart';
 import '../../../../support/listening_tab_harness.dart';
 import '../../../../support/real_font_harness.dart';
 
@@ -212,6 +214,95 @@ void main() {
     await tab.settle(tester);
     expect(find.byKey(placeUndoKey), findsNothing);
     expect(on(findMyPlaceKey), isTrue);
+  });
+
+  testWidgets('an unmatched audio chapter: quiet on pause; on request the '
+      'chapter is offered and can be matched', (tester) async {
+    final tab = await openListeningTab(tester, audio: 5);
+    tab
+      ..narrator = ((audio, ms) => (6, estimatedBlock))
+      ..follow.matches([0, 1, 2, 3, 4, null, 6, 7]);
+    tab.review.rows = reviewRows(8, none: {5});
+    await tab.settle(tester);
+    await tab.pause(tester);
+    expect(tab.seen, isEmpty);
+    expect(find.byKey(chapterSuggestionKey), findsNothing);
+    await tab.tap(tester, findMyPlaceKey);
+    expect(find.text('This sounds like chapter 7, Title 6.'), findsOneWidget);
+    await tab.tap(tester, matchThisChapterKey);
+    expect(tab.review.calls, ['set:5:6']);
+    expect(await tab.heard(tester, 5), hasLength(1));
+  });
+
+  group('320 points, 200 % text: "Not now" begins below the edge and', () {
+    const size = Size(320, 568);
+    final notNow = find.byKey(suggestionNotNowKey);
+
+    Future<ListeningTabRig> open(WidgetTester tester) async {
+      final tab = await openListeningTab(
+        tester,
+        audio: 5,
+        size: size,
+        textScale: 2,
+      );
+      tab.narrator = (_, _) => (6, estimatedBlock);
+      await tab.pause(tester);
+      expect(tester.getRect(notNow).bottom, greaterThan(size.height));
+      return tab;
+    }
+
+    void expectWhollyVisible(WidgetTester tester) {
+      final rect = tester.getRect(notNow);
+      expect(rect.bottom, lessThanOrEqualTo(size.height + 0.5));
+      expect(rect.right, lessThanOrEqualTo(size.width));
+      expect(notNow.hitTestable(), findsOneWidget);
+    }
+
+    testWidgets('a finger scrolls to it', (tester) async {
+      final tab = await open(tester);
+      await tester.drag(find.byKey(listeningBarKey), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expectWhollyVisible(tester);
+      await tester.tap(notNow);
+      await tab.settle(tester);
+      expect(notNow, findsNothing);
+    });
+
+    testWidgets('the keyboard scrolls to it', (tester) async {
+      final tab = await open(tester);
+      bool focused() => Focus.of(
+        tester.element(
+          find.descendant(of: notNow, matching: find.byType(Text)),
+        ),
+      ).hasPrimaryFocus;
+      for (var i = 0; i < 30 && !focused(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      expect(focused(), isTrue);
+      expectWhollyVisible(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tab.settle(tester);
+      expect(notNow, findsNothing);
+    });
+
+    testWidgets('a screen reader scrolls to it', (tester) async {
+      final handle = tester.ensureSemantics();
+      final tab = await open(tester);
+      final node = tester.getSemantics(notNow);
+      expect(node.label, startsWith(notNowLabel));
+      tester.semantics.performAction(
+        find.semantics.byLabel(node.label),
+        SemanticsAction.showOnScreen,
+        checkForAction: false,
+      );
+      await tester.pumpAndSettle();
+      expectWhollyVisible(tester);
+      tester.semantics.tap(find.semantics.byLabel(node.label));
+      await tab.settle(tester);
+      expect(notNow, findsNothing);
+      handle.dispose();
+    });
   });
 
   for (final dark in [true, false]) {
