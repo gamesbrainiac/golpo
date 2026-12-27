@@ -19993,13 +19993,12 @@ Log:
 - 2026-12-27T00:32:15Z lead: added by lead
 
 ### OSP-803 Write the device checks for the store edition into a new `docs/store-edition-device-checklist.md`: first start, the offered plugins, an unsigned plugin from a file and from a link, sign-in returning to the app, reporting a ... [haiku; tasks.md 8.3]
-status: doing
+status: done
 agent: osp-803
-lease: 2026-12-27T13:36:36Z
 depends: OSP-503,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T12:51:36Z
+updated: 2026-12-27T13:25:02Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
@@ -20008,6 +20007,12 @@ Log:
 - 2026-12-27T12:43:40Z osp-803: heartbeat
 - 2026-12-27T12:43:41Z osp-803: heartbeat
 - 2026-12-27T12:51:36Z osp-803: heartbeat
+- 2026-12-27T13:03:39Z osp-803: heartbeat
+- 2026-12-27T13:03:40Z osp-803: heartbeat
+- 2026-12-27T13:23:39Z osp-803: heartbeat
+- 2026-12-27T13:23:40Z osp-803: heartbeat
+- 2026-12-27T13:25:02Z osp-803: docs/store-edition-device-checklist.md: 24 steps for Android and iPhone, test plugin commands, linked from flavours.md; make check green
+- 2026-12-27T13:25:02Z osp-803: done
 
 ### OSP-804 Owner-run: the checklist of 8.3 on the Android tablet, and on an iPhone once a signed store build exists [haiku; tasks.md 8.4]
 status: backlog
@@ -20324,16 +20329,19 @@ Log:
 - 2026-12-27T12:56:01Z ref-214: done
 
 ### PLY-607 Playback journey test waits for the player instead of a fixed 0.1 s
-status: doing
+status: done
 agent: osp-803
-lease: 2026-12-27T13:36:36Z
 depends: PLY-601
 group: add-playback
 priority: medium
-updated: 2026-12-27T12:51:36Z
+updated: 2026-12-27T13:25:03Z
 
 Log:
 - 2026-12-27T11:49:25Z lead: added by lead
 - 2026-12-27T12:45:29Z osp-803: claimed
 - 2026-12-27T12:51:36Z osp-803: heartbeat
+- 2026-12-27T13:03:41Z osp-803: heartbeat
+- 2026-12-27T13:23:40Z osp-803: heartbeat
+- 2026-12-27T13:25:02Z osp-803: playback and estimate journeys wait up to 15 s and name what is missing; four more device-only files fixed; host wrappers pass; make check green
+- 2026-12-27T13:25:03Z osp-803: done
 
