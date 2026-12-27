@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-201: { model: sonnet, role: builder }
+  plg-221: { model: sonnet, role: builder }
   opn-405: { model: sonnet, role: builder }
   net-102: { model: sonnet, role: builder }
   plg-703: { model: sonnet, role: builder }
@@ -19384,10 +19386,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T03:34:22Z
+lease: 2026-12-27T03:44:10Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T02:49:22Z
+updated: 2026-12-27T02:59:10Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19403,6 +19405,7 @@ Log:
 - 2026-12-27T02:38:26Z net-102: heartbeat
 - 2026-12-27T02:48:20Z net-102: heartbeat
 - 2026-12-27T02:49:22Z net-102: heartbeat
+- 2026-12-27T02:59:10Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19796,4 +19799,16 @@ updated: 2026-12-27T00:40:16Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
+
+### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
+status: doing
+agent: plg-221
+lease: 2026-12-27T03:48:51Z
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-27T03:03:51Z
+
+Log:
+- 2026-12-27T03:03:51Z lead: added by lead
+- 2026-12-27T03:03:51Z plg-221: claimed
 
