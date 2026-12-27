@@ -19925,12 +19925,11 @@ Log:
 - 2026-12-27T00:40:16Z lead: added by lead
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
-status: doing
+status: done
 agent: plg-221
-lease: 2026-12-27T06:48:55Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T06:03:55Z
+updated: 2026-12-27T06:08:02Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
@@ -19948,6 +19947,8 @@ Log:
 - 2026-12-27T05:31:58Z plg-221: heartbeat
 - 2026-12-27T05:50:27Z plg-221: heartbeat
 - 2026-12-27T06:03:55Z plg-221: heartbeat
+- 2026-12-27T06:08:02Z plg-221: Manifest-only updates take effect at once; plugin journey waits for its own search (10 of 10 under load); engine child processes built once; gate 2 green, five PASS
+- 2026-12-27T06:08:02Z plg-221: done
 
 ### TXT-328 A corrected chapter match moves the later chapters too, with Undo
 status: done
