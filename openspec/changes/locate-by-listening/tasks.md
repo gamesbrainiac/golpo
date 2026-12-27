@@ -36,7 +36,7 @@ Can run at the same time without touching the same files: 1.2, 2.1, 3.1 and 5.1 
 
 - [x] 6.1 Add the switch to Settings with its sentence, the reasons why it cannot be on, the question before language data is loaded and the way to the system settings; hidden on Android until 4.3 (design D9) (verify: `cd app && fvm flutter test test/features/settings` passes for each answer of `support`, at 320 points with 200 % text, by keyboard and with screen reader labels; model: sonnet; depends: 3.1, 1.2)
 - [x] 6.2 Text tab: triggers on pause and on opening, "Find my place", the states listening, found, not sure and not available, and Undo (`app/lib/features/player/text/listening/`) (verify: `cd app && fvm flutter test test/features/player/text` passes with each state, free reading left alone, one announcement, 320 points with 200 % text, and playback that gets no command; model: opus; depends: 5.2, 5.3, 1.2)
-- [ ] 6.3 The line for another chapter with "Match this chapter" and "Not now" (design D8) (verify: `cd app && fvm flutter test test/features/player/text/listening` passes with accept, Undo, refuse and an unmatched audio chapter; model: sonnet; depends: 6.2)
+- [x] 6.3 The line for another chapter with "Match this chapter" and "Not now" (design D8) (verify: `cd app && fvm flutter test test/features/player/text/listening` passes with accept, Undo, refuse and an unmatched audio chapter; model: sonnet; depends: 6.2)
 
 ## 7. Privacy and documents
 

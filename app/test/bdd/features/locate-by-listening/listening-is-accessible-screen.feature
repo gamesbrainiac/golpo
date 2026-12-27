@@ -8,7 +8,6 @@ Feature: Listening is accessible
     When the listener chooses "Find my place"
     Then the result is announced once and the focus stays on the button
 
-  @wip
   Scenario: Large text on a small phone
     Given a width of 320 points and 200 percent text size
     When each state of the Text tab and the switch is shown

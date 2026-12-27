@@ -419,3 +419,17 @@ void expectOneRecognitionHere() {
   final request = tab.recogniser.requests.single;
   expect(request.start + request.duration, tab.position);
 }
+
+/// Opens the tab in audio chapter [audio], pauses, and hears text chapter
+/// [text]: the line about another chapter shows.
+Future<ListeningTabRig> openChapterSuggestion(
+  WidgetTester tester, {
+  int audio = 5,
+  int text = 6,
+}) async {
+  final tab = await openListeningTab(tester, audio: audio);
+  tab.narrator = (_, _) => (text, estimatedBlock);
+  await tab.pause(tester);
+  expect(find.byKey(chapterSuggestionKey), findsOneWidget);
+  return tab;
+}
