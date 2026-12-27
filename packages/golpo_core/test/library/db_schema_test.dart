@@ -34,9 +34,9 @@ void main() {
         ),
       );
 
-  test('schema version is 8', () {
-    expect(db.schemaVersion, 8);
-    expect(LibraryDatabase.currentSchemaVersion, 8);
+  test('schema version is 9', () {
+    expect(db.schemaVersion, 9);
+    expect(LibraryDatabase.currentSchemaVersion, 9);
   });
 
   test('foreign keys are enabled on open', () async {

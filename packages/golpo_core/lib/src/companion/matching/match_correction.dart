@@ -50,9 +50,11 @@ class MatchUndo {
     required this.fingerprint,
     required this.textId,
     List<TextCorrectionPoint> points = const [],
+    List<TextCorrectionPoint> heardPoints = const [],
   }) : before = List.unmodifiable(before),
        after = List.unmodifiable(after),
-       points = List.unmodifiable(points);
+       points = List.unmodifiable(points),
+       heardPoints = List.unmodifiable(heardPoints);
 
   /// The rows to put back.
   final List<MatchRow> before;
@@ -68,6 +70,9 @@ class MatchUndo {
 
   /// The correction points the edit discarded.
   final List<TextCorrectionPoint> points;
+
+  /// The places found by listening the edit discarded.
+  final List<TextCorrectionPoint> heardPoints;
 
   /// Whether [stored] is still what the edit left.
   bool fits(StoredMatches stored) =>
