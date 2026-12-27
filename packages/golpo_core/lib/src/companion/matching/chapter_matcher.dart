@@ -23,6 +23,7 @@ import '../ingest/limits.dart';
 import '../link/companion_text_opener.dart';
 import '../link/link_types.dart';
 import '../position/correction_points.dart';
+import '../position/heard_points.dart';
 import 'align.dart';
 import 'audio_chapters.dart';
 import 'length_shift.dart';
@@ -403,13 +404,18 @@ class ChapterMatcher {
     final next = correctMatch(stored, audio, text, shift: _shiftOf);
     final undo = await _db.transaction(() async {
       await _store.writeIn(bookId, next, meta);
+      final changed = changedMatches(stored.rows, next);
+      final heard = HeardPointStore(_db);
+      final heardPoints = [
+        for (final c in changed) ...await heard.pointsFor(bookId, c),
+      ];
       return MatchUndo(
         before: stored.rows,
         after: next,
         fingerprint: meta.fingerprint,
         textId: meta.textId,
-        points: await CorrectionPointStore(_db)
-            .takeChapters(bookId, changedMatches(stored.rows, next)),
+        points: await CorrectionPointStore(_db).takeChapters(bookId, changed),
+        heardPoints: heardPoints,
       );
     });
     return MatchEdit((await _snapshotOf(bookId))!, audio, undo);
@@ -436,6 +442,7 @@ class ChapterMatcher {
             changedMatches(undo.before, undo.after),
             undo.points,
           );
+          await HeardPointStore(_db).putBack(undo.heardPoints);
         });
         return (await _snapshotOf(bookId))!;
       });

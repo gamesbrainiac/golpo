@@ -2,7 +2,7 @@
 
 Everything Golpo keeps about the library (books, folders, order, chapters, progress, settings, companion
 text links, bookmarks, the plugin host's records, the download queue) is in one SQLite database, written
-through Drift. This page is for a contributor. It describes the schema at version 8, what happens when the
+through Drift. This page is for a contributor. It describes the schema at version 9, what happens when the
 file is opened, how to write a migration, and the backup format. The requirements are in
 `openspec/changes/add-library/specs/library-persistence/spec.md`; the scenarios are in
 `features/library-persistence/`; the decisions are in `openspec/changes/add-library/design.md` (decisions 1,
@@ -19,15 +19,15 @@ companion text tables and the `companionTexts` backup section in use), [chapter-
 | --- | --- |
 | `packages/golpo_core/lib/library/db/` | tables (`tables.dart`), `LibraryDatabase`, the migration runner, outcomes, the feature registry; its own `README.md` is the short version of this page |
 | `packages/golpo_core/lib/library/db/migrations/` | `core_migrations.dart` and one `m00NN_<what>.dart` per version |
-| `packages/golpo_core/drift_schemas/` | `drift_schema_v1.json` to `drift_schema_v8.json`, the exported schema of each version |
+| `packages/golpo_core/drift_schemas/` | `drift_schema_v1.json` to `drift_schema_v9.json`, the exported schema of each version |
 | `packages/golpo_core/lib/library/backup/` | exporter, reader, importer, section registry, zip writer |
 | `packages/golpo_core/lib/library_db_io.dart`, `library_backup_io.dart` | the `dart:io` and `sqlite3` parts (`openLibraryDatabase`, the zip deflater) |
 | `app/lib/features/library/recovery/` | the screens for a library that did not open |
 | `app/lib/features/settings/backup/` | the Export and Import controls |
 
-## The schema at version 8
+## The schema at version 9
 
-`LibraryDatabase.currentSchemaVersion` is 8 (`PRAGMA user_version`). The file is
+`LibraryDatabase.currentSchemaVersion` is 9 (`PRAGMA user_version`). The file is
 `<application support directory>/golpo_library.sqlite` (`AppStorageRoot.databaseFileName`,
 `app/lib/platform/storage_root.dart`). Ids are UUID text, never row numbers. Foreign keys are on
 (`beforeOpen` runs `PRAGMA foreign_keys = ON`), so the cascades below are real.
@@ -48,9 +48,10 @@ companion text tables and the `companionTexts` backup section in use), [chapter-
 | `recent_searches` (v6) | the query text and when it ran: `fold_key` (key), `query`, `last_used` | none |
 | `downloads`, `download_files` (v7) | the download queue, one row per title and one per file; no URL, header, key or token column | `downloads.target_book_id` to `items`, cascade; `download_files.entry_id` to `downloads`, cascade; `downloads.book_id` has none (the book does not exist until hand-off) |
 | `play_queue` (v8) | the queued books: `book_id` (key), `position` (unique, 0 is the head) | `book_id`, cascade |
+| `text_heard_points` (v9) | the places in the text found by listening, in the columns and with the key of `text_correction_points`; the user's own points win over them, and any unlink removes them | `book_id`, cascade |
 
 Deleting a book therefore removes its parts, chapters, progress, queue entry, text matches, reading position,
-correction points and the download entry that targets it. It does not delete files: that is
+correction points, places found by listening and the download entry that targets it. It does not delete files: that is
 `LibraryDeleter`, which deletes only what Golpo copied into its own storage and never a linked file.
 
 ### Tables owned by features
@@ -239,36 +240,37 @@ Rules for a step:
   rolls the transaction back and puts the pre-migration copy back; the user sees the recovery screen and the
   next start tries again. Nothing in a step may have effects outside the database file.
 - **Device-local data.** Say in the file's header comment when the table is not in a backup, and add a test
-  that an export holds none of it (see `play_queue`, `recent_searches`, `acquisition_attempts`).
+  that an export holds none of it (see `text_heard_points`, `play_queue`, `recent_searches`, `acquisition_attempts`).
 
 ### Tests every migration needs
 
-The newest one is the model: `m0008_play_queue.dart` with
-`packages/golpo_core/test/library/migration_play_queue_test.dart`. It:
+The newest one is the model: `m0009_heard_points.dart` with
+`packages/golpo_core/test/library/migration_heard_points_test.dart`. It:
 
-1. builds a database at the previous version by running the older steps over `test/fixtures/db/library_v1.sqlite`
-   (`LibraryMigrations` with a lower `targetVersion`), and puts rows in every table;
+1. starts from a checked-in database of the previous version with rows in every table
+   (`test/fixtures/db/library_v8.sqlite`, written by `generate_v8.dart` before the version changed);
 2. migrates with `coreLibraryMigrations()` and asserts `(fromVersion, toVersion, migrated)`, `user_version`, that
    **every old row is unchanged** and the new table is empty, and `integrity_check`;
 3. compares the schema (`schemaOf`) of the migrated file with a freshly created one;
-4. checks the behaviour the step adds (cascade on delete, ordering);
-5. checks that a database one version newer (`user_version = 9` there) is refused and not changed.
+4. checks the behaviour the step adds (cascade on delete, checks);
+5. checks that a database one version newer (`user_version = 10` there) is refused and not changed.
 
-The generator for the fixture is `test/fixtures/db/generate_v1.dart`; the README's "a fixture of version N-1"
-is not how the newer tests work (see the differences below). Other models: `migration_m0002_test.dart`,
+The tests for versions 2 to 8 build the previous version instead, by running the older steps over
+`library_v1.sqlite` (`generate_v1.dart`). Other models: `migration_play_queue_test.dart`, `migration_m0002_test.dart`,
 `migration_m0003_test.dart`, `migration_m0004_test.dart`, `migration_downloads_test.dart` and
 `migration_search_test.dart`.
 
-**Version-number places tests assert.** After a bump these fail until updated (all in
-`packages/golpo_core/test/library/`):
+**Version-number places tests assert.** After a bump these fail until updated (in
+`packages/golpo_core/test/library/` unless the path says otherwise):
 
-- `db_schema_test.dart` ("schema version is 8": `db.schemaVersion` and `currentSchemaVersion`);
-- `migration_runner_test.dart` (a literal `8` after migrating, and `9` for the newer-database case);
+- `db_schema_test.dart` ("schema version is 9": `db.schemaVersion` and `currentSchemaVersion`);
+- `migration_runner_test.dart` (a literal `9` after migrating, and `10` for the newer-database case);
 - `migration_m0002_test.dart`, `migration_m0004_test.dart`, `migration_downloads_test.dart` (`userVersionOf(path)`
-  equals 8), `migration_m0003_test.dart` (`(2, 8)`) and `registry_test.dart` (`(1, 8)` and `userVersionOf` 8);
-- `migration_play_queue_test.dart` (its own `(7, 8)` and `9`, which stay right for it; a new migration adds
-  its own test file rather than editing this one);
-- the doc comment of `LibraryDatabase`, this page, and `db/README.md` ("Drift schema v8").
+  equals 9), `migration_m0003_test.dart` (`(2, 9)`) and `registry_test.dart` (`(1, 9)` and `userVersionOf` 9);
+- `migration_play_queue_test.dart` (`(7, 9)` and `10`), `migration_heard_points_test.dart` (`(8, 9)` and `10`),
+  `test/companion/schema_test.dart` (`(4, 9)` and `10`) and `test/steps/library_migration_steps.dart` (its list of
+  steps and `targetVersion: 9`); a new migration also adds its own test file;
+- the doc comment of `LibraryDatabase`, this page, and `db/README.md` ("Drift schema v9").
 
 The tests that use `LibraryDatabase.currentSchemaVersion` need no change. `schema_snapshot_test.dart` fails
 when `schemaVersion` has no `drift_schemas/drift_schema_vN.json` (any version from 1 up) and when the snapshot of
@@ -342,6 +344,7 @@ Verified against the code and the owner decisions in `openspec/config.yaml`:
 | --- | --- |
 | Audio files | never written; the backup holds paths relative to the storage root and linked references |
 | The play queue (`play_queue`) | not a section; owner decision of 2026-12-25 |
+| Places found by listening (`text_heard_points`) | not in the `companionTexts` section: they can be found again |
 | Acquisition history (`acquisition_attempts`) | not a section; the importer creates none and keeps the device's |
 | Search history (`recent_searches`) and `search.*` settings | table not a section; `isBackupSettingExcluded` drops `search.` keys |
 | Download network settings | `downloads.wifiOnly` and `downloads.network.<pluginId>` dropped; other `downloads.` keys stay. The download queue tables are not a section |
@@ -433,8 +436,8 @@ than 65,535 entries use zip64.
   content hash; the code writes the book's `contentHash` and each part's size, not a hash per part.
 - **Manifest `schemaVersion`** is written and read but never used.
 - **`Books/` and `Covers/` excluded from platform backup** (decision 16): built in LIB-119, and the same rule also leaves out `Texts/`, `Downloads/` and `PendingDelete/` (see [platform-config.md](platform-config.md), "Device backups"). Not observable without a device.
-- **Tests per migration use the v1 fixture**: the README asks for a fixture of version N-1; the tests build
-  version N-1 from the one v1 fixture. `db/README.md` also lists only the fixture route.
+- **Most tests per migration use the v1 fixture**: the README asks for a fixture of version N-1; the tests for
+  versions 2 to 8 build version N-1 from the one v1 fixture (version 9 has a fixture of version 8). `db/README.md` also lists only the fixture route.
 
 ## Tests that guard each part
 
@@ -444,7 +447,7 @@ than 65,535 entries use zip64.
 | Schema, cascades, defaults | `db_schema_test.dart`, `settings_store_test.dart`, `progress_store_test.dart` |
 | Query plans and budgets | `large_library_perf_test.dart`, `library_search_test.dart`, `library_sort_test.dart` |
 | Opening: newer, corrupt, kill points, restore problems | `migration_runner_test.dart` |
-| One test per migration | `migration_m0002_test.dart`, `migration_m0003_test.dart`, `migration_m0004_test.dart`, `migration_search_test.dart`, `migration_downloads_test.dart`, `migration_play_queue_test.dart` |
+| One test per migration | `migration_m0002_test.dart`, `migration_m0003_test.dart`, `migration_m0004_test.dart`, `migration_search_test.dart`, `migration_downloads_test.dart`, `migration_play_queue_test.dart`, `migration_heard_points_test.dart` |
 | Feature tables and hooks | `registry_test.dart`, `sample_feature.dart` |
 | Recovery screens | `app/test/features/library/recovery_screens_test.dart` |
 | Backup export | `backup_export_test.dart`, `backup_secret_settings_test.dart` |

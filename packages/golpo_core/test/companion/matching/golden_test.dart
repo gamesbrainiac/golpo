@@ -325,7 +325,8 @@ void main() {
       // Relative imports allowed besides the matching folder itself: the
       // title normaliser, the ingest limits and the library and playback
       // data types the audio chapter reader uses, and what the match store
-      // (TXT-307) needs: the local database and the text opener's manifest.
+      // (TXT-307) needs: the local database and the text opener's manifest;
+      // the points a changed match discards.
       const allowedRelative = {
         '../ingest/limits.dart',
         '../../../library/normalize.dart',
@@ -334,6 +335,7 @@ void main() {
         '../link/companion_text_opener.dart',
         '../link/link_types.dart',
         '../position/correction_points.dart',
+        '../position/heard_points.dart',
         '../../../playback/book_source.dart',
         '../../../playback/book_timeline.dart',
         '../../../playback/playback_state.dart',

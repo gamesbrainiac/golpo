@@ -60,7 +60,11 @@ void main() {
         expect(check.group(1), isNot(contains('"state"')));
       }
       expect(sql, isNot(contains("'preparing'")));
-      expect(db.schemaVersion, 8, reason: 'the schema stays at version 8');
+      expect(
+        db.schemaVersion,
+        9,
+        reason: 'preparing added no version (8 and 9 are other tables)',
+      );
     });
 
     test('every state, preparing included, is stored and read back', () async {
