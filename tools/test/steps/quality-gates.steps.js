@@ -21,8 +21,6 @@ const stub = (text, task) => {
   });
 };
 
-stub('a contributor pushes a branch with a failing unit test', 'FND-505');
-stub('the push is blocked and the failing test is named', 'FND-505');
 stub('a push to main introduces a static analysis warning', 'FND-701');
 stub('the hosted run fails and the warning is shown in the job summary', 'FND-701');
 stub('a commit made with hooks disabled is pushed to main', 'FND-701');

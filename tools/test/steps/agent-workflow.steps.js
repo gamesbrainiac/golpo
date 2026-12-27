@@ -11,9 +11,8 @@ import { Before, After, Given, When, Then } from '@cucumber/cucumber';
 // folder. Every call passes --file and --agent explicitly and clears BOARDY_FILE / BOARDY_AGENT,
 // so the repository's own golpo.board.md can never be read or written from here.
 //
-// The other scenarios (sync, orchestrator, Jev helper) are deferred with @wip @<task id>; their
-// steps below are stubs that fail if executed. The Jev ones will run against a stub endpoint on
-// localhost: no step may contact the real service or read an API key.
+// The other scenarios are deferred with @wip @<task id>; their steps below are stubs that fail if
+// executed. (Board sync, orchestrator and Jev helper were dropped by the owner on 2026-12-27.)
 
 const BOARD_HEAD = `---
 boardy: 1
@@ -155,47 +154,17 @@ Then('completion is refused', function () {
   assert.match(stateOf(this, 'FX-1'), /status: doing/);
 });
 
-// Deferred scenarios: each stub fails if executed. The implementing task (in the comment) makes
-// them real; the Jev ones against a stub endpoint on localhost only.
+// Deferred scenarios: each stub fails if executed. The implementing task makes them real.
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const stub = (define, task, text) =>
   define(new RegExp(`^${esc(text)}$`), function () {
     throw new Error(`pending (${task}): ${text}`);
   });
 
-// FND-603 (sync) and FND-604 (write-back, readiness)
-stub(When, 'FND-603', 'the sync runs for a change with 12 tasks and an empty board');
-stub(Then, 'FND-603', 'the board contains 12 tasks whose ids, titles, dependencies and acceptance items match `tasks.md`');
-stub(Then, 'FND-603', '`boardy validate` reports no errors');
-stub(When, 'FND-603', 'the sync runs again after two tasks were completed on the board');
-stub(Then, 'FND-603', 'no task is duplicated and the two tasks remain done');
-stub(When, 'FND-603', 'a task is appended to `tasks.md` and the sync runs');
-stub(Then, 'FND-603', 'exactly one new board task is created');
-stub(When, 'FND-603', 'a task names a dependency that does not exist in any change');
-stub(Then, 'FND-603', 'the sync fails and names the task and the unknown dependency');
-stub(When, 'FND-604', 'board task FND-203 is done and the sync runs');
-stub(Then, 'FND-604', 'task 2.3 in `bootstrap-foundation/tasks.md` is checked');
-stub(When, 'FND-604', 'the last dependency of a backlog task is completed and the sync runs');
-stub(Then, 'FND-604', 'that task is in the ready column');
-// FND-605 (brief), FND-607 and FND-608 (orchestrator)
+// FND-605 (the agent guide)
 stub(When, 'FND-605', 'the orchestrator starts an agent for task LIB-104');
 stub(Then, 'FND-605', "the brief contains the task id, the board file, the model tier and the guide path, and no copy of the guide's content");
-stub(When, 'FND-607', 'the orchestrator starts a task tagged `model:haiku`');
-stub(Then, 'FND-607', 'the agent runs on the haiku tier and is registered on the board with that model');
-stub(When, 'FND-607', 'an agent finishes a task having used 48,000 tokens');
-stub(Then, 'FND-607', "the board's agent roster shows that usage added to the agent's total");
-stub(When, 'FND-608', 'a haiku task fails `make check` on two attempts');
-stub(Then, 'FND-608', 'it is released and restarted on sonnet, with a log entry stating the escalation and reason');
-stub(When, 'FND-608', '`make check` fails at the end of a task');
-stub(Then, 'FND-608', 'the agent does not complete the task and logs the failing gate');
-stub(When, 'FND-608', 'an agent finishes a task tagged security');
-stub(Then, 'FND-608', 'the task moves to review and is completed only after a reviewer agent on the opus tier or a human approves');
-// FND-609, FND-610, FND-611 (Jev helper, against a stub endpoint on localhost)
-stub(When, 'FND-610', 'a check fails with a 2,000 line log and the agent asks the helper which lines explain the failure');
-stub(Then, 'FND-610', 'the helper returns the ranked relevant lines and the failure class with probabilities, and the agent reads only those lines');
-stub(When, 'FND-610', "Jev's probability for a yes/no judgment falls between 0.3 and 0.7");
-stub(Then, 'FND-610', 'the helper reports the judgment as unsettled and the agent falls back to reading the source material itself');
-stub(When, 'FND-609', 'the API key is missing or the call fails');
-stub(Then, 'FND-609', 'the helper exits with a distinct error code and the agent proceeds without it, logging that it did');
-stub(When, 'FND-611', 'the helper is given input containing a detected secret');
-stub(Then, 'FND-611', 'it refuses to send the request and reports the reason');
+stub(When, 'FND-605', '`make check` fails at the end of a task');
+stub(Then, 'FND-605', 'the agent does not complete the task and logs the failing gate');
+stub(When, 'FND-605', 'an agent finishes a task tagged security');
+stub(Then, 'FND-605', 'the task moves to review and is completed only after a reviewer agent on the opus tier or a human approves');

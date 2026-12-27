@@ -1229,17 +1229,22 @@ Log:
 - 2026-12-23T07:01:29Z fnd-304: done
 
 ### FND-305 Pre-warm pub, `flutter precache` artifacts and the app's Gradle dependency cache in an image layer keyed on `pubspec.lock` and the Gradle wrapper and build files
-status: backlog
+status: done
 depends: FND-304
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-27T00:11:41Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] `@host` "Rootless and offline-tolerant" scenario passes with `--network none`
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T00:11:41Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:41Z lead: moved to done
 
 ### FND-306 Add a guard test that scans the Makefile, tools and workflows for `docker` invocations
 status: done
@@ -1338,17 +1343,22 @@ Log:
 - 2026-12-26T13:38:47Z fnd-309: done
 
 ### FND-310 Pin boardy in `tools/versions.env` as `BOARDY_REF` (a commit of gamesbrainiac/boardy), install it in the `Containerfile` and in `make setup`, and check it in the doctor
-status: backlog
+status: done
 depends: FND-303, FND-302
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, dev environment and podman
+updated: 2026-12-27T00:11:41Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 3.10. Model tier: sonnet.
 
 Acceptance:
 - [ ] `podman run --rm golpo-dev boardy --version` succeeds and `grep BOARDY_REF tools/versions.env` is non-empty
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T00:11:41Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:41Z lead: moved to done
 
 ### FND-401 Write `features/app-shell/*.feature` for every app-shell scenario with `@widget` steps, tagged `@wip <task-id>`, and register `bootstrap-foundation:app-shell` in `in-progress.txt`
 status: done
@@ -1664,11 +1674,12 @@ Log:
 - 2026-12-26T07:15:20Z fnd-502: done
 
 ### FND-504 Add Conventional Commits validation on commit-msg
-status: backlog
+status: done
 depends: FND-502
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, local quality gates
+updated: 2026-12-27T00:11:50Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.4. Model tier: haiku.
 
@@ -1676,18 +1687,27 @@ Acceptance:
 - [ ] "Bad commit message" scenario passes and a valid message is accepted
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:50Z lead: DECIDED by the owner on 2026-12-27: no commit-message hook; release change list is drafted, rewritten by the lead, read by the owner (OPN-403).
+- 2026-12-27T00:11:50Z lead: moved to done
+
 ### FND-505 Add the pre-push hook running `make check` scoped to the packages changed against the upstream branch (`tools/affected.sh`)
-status: backlog
+status: done
 depends: FND-502, FND-208
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, local quality gates
+updated: 2026-12-27T00:11:43Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 5.5. Model tier: sonnet.
 
 Acceptance:
 - [ ] "Failing test on push" scenario passes in a fixture repo
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T00:11:42Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:43Z lead: moved to done
 
 ### FND-506 Add coverage collection and merge with `tools/coverage/thresholds.json` and `make coverage`, comparing against a baseline file passed as an argument
 status: done
@@ -1819,11 +1839,12 @@ Log:
 - 2026-12-26T01:13:02Z fnd-602: done
 
 ### FND-603 Implement board creation and idempotent sync through the boardy CLI at the pinned ref, exposed as `make board-sync`
-status: backlog
+status: done
 depends: FND-602, FND-310
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:43Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.3. Model tier: sonnet.
 
@@ -1831,18 +1852,27 @@ Acceptance:
 - [ ] "First sync", "Idempotent sync" and "Task added later" scenarios pass and `boardy validate` is clean
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:43Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:43Z lead: moved to done
+
 ### FND-604 Implement readiness promotion and completion write-back to `tasks.md`
-status: backlog
+status: done
 depends: FND-603
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:44Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.4. Model tier: sonnet.
 
 Acceptance:
 - [ ] "Unblocking" and "Task completed on the board" scenarios pass
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T00:11:43Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:44Z lead: moved to done
 
 ### FND-605 Write `AGENTS.md`: the agent loop, scope rules, commands, review rule and 150-word report format, and the standard brief template
 status: backlog
@@ -1858,11 +1888,12 @@ Acceptance:
 - [ ] `make check` passes
 
 ### FND-606 Add concurrency tests for claiming, lease expiry and the acceptance gate against the pinned boardy version
-status: backlog
+status: done
 depends: FND-603
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:44Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.6. Model tier: sonnet.
 
@@ -1870,12 +1901,17 @@ Acceptance:
 - [ ] "Two agents race", "Agent goes quiet" and "Completion with unmet acceptance" scenarios pass
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:44Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:44Z lead: moved to done
+
 ### FND-607 Implement the orchestrator helper `tools/orchestrate/`: list ready tasks with model tier, render briefs, register agents, record token usage and print the per-change token summary
-status: backlog
+status: done
 depends: FND-604, FND-605
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:45Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.7. Model tier: sonnet.
 
@@ -1883,12 +1919,17 @@ Acceptance:
 - [ ] "Mechanical task" and "Recording usage" scenarios pass
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:45Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:45Z lead: moved to done
+
 ### FND-608 Implement escalation and review routing rules in the orchestrator helper
-status: backlog
+status: done
 depends: FND-607
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:46Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.8. Model tier: sonnet.
 
@@ -1896,12 +1937,17 @@ Acceptance:
 - [ ] "Escalation after repeated failure", "Gates fail" and "Security-critical task" scenarios pass
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:45Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:46Z lead: moved to done
+
 ### FND-609 Create `tools/jev/` with the TypeSafe SDK client, the single `questions.mjs` module, payload logging and exit codes
-status: backlog
+status: done
 depends: FND-601
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:47Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.9. Model tier: sonnet.
 
@@ -1909,12 +1955,17 @@ Acceptance:
 - [ ] unit tests against the stub cover answered, unsettled, unavailable; "Jev unavailable" scenario passes
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:46Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:47Z lead: moved to done
+
 ### FND-610 Implement `jev relevant` and `jev classify-failure` with code-side ranking and thresholds
-status: backlog
+status: done
 depends: FND-609
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:48Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.10. Model tier: sonnet.
 
@@ -1922,12 +1973,17 @@ Acceptance:
 - [ ] "Log triage" and "Unsettled answer" scenarios pass against the stub
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:48Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:48Z lead: moved to done
+
 ### FND-611 Implement `jev acceptance` and the pre-send secret screen
-status: backlog
+status: done
 depends: FND-609, FND-503
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:49Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.11. Model tier: sonnet.
 
@@ -1935,12 +1991,17 @@ Acceptance:
 - [ ] "No secrets or personal data sent" scenario passes and acceptance pre-screen unit tests pass
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:48Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:49Z lead: moved to done
+
 ### FND-612 Probe the live Jev API with representative, hard and negative log and diff cases and tune question wording
-status: backlog
+status: done
 depends: FND-610, FND-611
 group: bootstrap-foundation
 priority: medium
 tags: model:sonnet, agent workflow
+updated: 2026-12-27T00:11:49Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.12. Model tier: sonnet.
 
@@ -1948,18 +2009,27 @@ Acceptance:
 - [ ] owner-run with the owner's `TYPESAFE_API_KEY` and approved budget, probe report in `docs/jev-probe.md` lists each case, payload path and outcome and `node tools/jev/probe.mjs --check-report` exits 0
 - [ ] `make check` passes
 
+Log:
+- 2026-12-27T00:11:49Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:49Z lead: moved to done
+
 ### FND-613 Document Jev usage for agents in `AGENTS.md` (when to call, how to read exit codes, fallback)
-status: backlog
+status: done
 depends: FND-611, FND-605, FND-210
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, agent workflow
+updated: 2026-12-27T00:11:50Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.13. Model tier: haiku.
 
 Acceptance:
 - [ ] `make docs-check` runs the documented example commands against the stub
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T00:11:49Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:50Z lead: moved to done
 
 ### FND-701 Add `pr.yml` with the podman image build, layer caching and the `make container-check` job
 status: backlog
@@ -17644,13 +17714,15 @@ Log:
 - 2026-12-23T08:28:24Z txt-130: done
 
 ### FND-311 Make make container-build-android produce the APK: pin NDK and platform, find why the Gradle daemon dies in the container; verify: GOLPO_ANDROID_SCENARIOS=container make android-smoke on native amd64 Linux; model sonnet
-status: backlog
+status: done
 depends: FND-307
 group: bootstrap-foundation
-updated: 2026-12-23T14:20:09Z
+updated: 2026-12-27T00:11:42Z
 
 Log:
 - 2026-12-23T14:20:09Z lead: added by lead
+- 2026-12-27T00:11:42Z lead: DROPPED by the owner on 2026-12-27: tooling for the way we work, not for the app. Not built.
+- 2026-12-27T00:11:42Z lead: moved to done
 
 ### FND-312 Run the Kotlin unit tests in make check when an Android SDK is present, skip with a notice otherwise; model sonnet; owner decision 2026-12-23
 status: done
@@ -19162,10 +19234,10 @@ Log:
 ### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
 status: doing
 agent: net-101
-lease: 2026-12-27T00:45:27Z
+lease: 2026-12-27T01:01:09Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T00:00:27Z
+updated: 2026-12-27T00:16:09Z
 
 Log:
 - 2026-12-26T23:45:24Z lead: added by lead
@@ -19173,6 +19245,7 @@ Log:
 - 2026-12-26T23:57:48Z net-101: heartbeat
 - 2026-12-26T23:58:05Z net-101: heartbeat
 - 2026-12-27T00:00:27Z net-101: heartbeat
+- 2026-12-27T00:16:09Z net-101: heartbeat
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: backlog
