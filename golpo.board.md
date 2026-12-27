@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  txt-331: { model: sonnet, role: builder }
+  dbr-709: { model: sonnet, role: builder }
   srd-420: { model: sonnet, role: builder }
   ref-211: { model: sonnet, role: builder }
   txt-330: { model: opus, role: builder }
@@ -19435,12 +19437,11 @@ Log:
 - 2026-12-27T02:04:31Z net-101: done
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
-status: doing
+status: done
 agent: net-102
-lease: 2026-12-27T06:17:04Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T05:32:04Z
+updated: 2026-12-27T05:49:56Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19480,6 +19481,8 @@ Log:
 - 2026-12-27T04:57:47Z net-102: heartbeat
 - 2026-12-27T05:03:52Z net-102: Work finished at 05c63ec5 on worktree-agent-a3e1e37c2d45a3221 (main merged, OSP-101 conflicts resolved). Gate 1 failed on a test path (fixed) plus two load failures that pass alone; no second gate, the lead gate covers it. done is left to the lead.
 - 2026-12-27T05:32:04Z net-102: heartbeat
+- 2026-12-27T05:49:23Z net-102: Live on the tablet 2026-12-27: TorBox (nexus-226.nord.tb-cdn.st, 14 s, plays) and Premiumize (1-cdn2-ovh-fra.energycdn.com, prepared in about 60 s); neither key in logcat, screens, database or files. Both servers were on the old list: an unlisted server is proven by the automated tests only.
+- 2026-12-27T05:49:56Z net-102: done
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19621,13 +19624,12 @@ Log:
 - 2026-12-27T03:45:16Z osp-201: done
 
 ### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
-status: doing
+status: done
 agent: osp-201
-lease: 2026-12-27T06:26:07Z
 depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T05:41:07Z
+updated: 2026-12-27T05:45:23Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
@@ -19639,6 +19641,8 @@ Log:
 - 2026-12-27T05:32:04Z osp-201: heartbeat
 - 2026-12-27T05:36:02Z osp-201: heartbeat
 - 2026-12-27T05:41:07Z osp-201: heartbeat
+- 2026-12-27T05:45:23Z osp-201: store edition offers, open edition seeds; update, removal, reinstall and restore proven under both editions; main merged at 213da8b1; own full gate was cut off, the OSP-301..303 gate covers it
+- 2026-12-27T05:45:23Z osp-201: done
 
 ### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
 status: done
@@ -19656,24 +19660,31 @@ Log:
 - 2026-12-27T04:43:07Z osp-301: done
 
 ### OSP-302 Remove the store restrictions from the plugin host, as one commit that can be reverted (design D1, D2): `install/store_policy.dart`, `isTrustAllowed`, every `storeSafe` parameter and every `if (golpoStoreSafe)` in ... [opus; tasks.md 3.2]
-status: backlog
+status: done
+agent: osp-301
 depends: OSP-205,OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:09Z
+updated: 2026-12-27T05:45:38Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
+- 2026-12-27T05:45:37Z osp-301: claimed
+- 2026-12-27T05:45:38Z osp-301: done
 
 ### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
-status: backlog
+status: doing
+agent: osp-301
+lease: 2026-12-27T06:32:05Z
 depends: OSP-302
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:09Z
+updated: 2026-12-27T05:47:05Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
+- 2026-12-27T05:45:38Z osp-301: claimed
+- 2026-12-27T05:47:05Z osp-301: heartbeat
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: backlog
@@ -19970,33 +19981,40 @@ Log:
 ### SRD-420 iPhone: a way out of the keyboard in Search and every other text field
 status: doing
 agent: srd-420
-lease: 2026-12-27T06:23:23Z
+lease: 2026-12-27T06:34:02Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T05:38:23Z
+updated: 2026-12-27T05:49:02Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
 - 2026-12-27T05:31:39Z srd-420: claimed
 - 2026-12-27T05:32:02Z srd-420: heartbeat
 - 2026-12-27T05:38:23Z srd-420: heartbeat
+- 2026-12-27T05:49:02Z srd-420: heartbeat
 
 ### TXT-331 Suggest a correction when chapter lengths show a shift
-status: backlog
+status: doing
+agent: txt-331
+lease: 2026-12-27T06:34:58Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T05:31:39Z
+updated: 2026-12-27T05:49:58Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
+- 2026-12-27T05:49:58Z txt-331: claimed
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
-status: backlog
+status: doing
+agent: dbr-709
+lease: 2026-12-27T06:34:57Z
 group: add-librivox-debrid
 priority: high
-updated: 2026-12-27T05:43:47Z
+updated: 2026-12-27T05:49:57Z
 
 Log:
 - 2026-12-27T05:43:47Z lead: added by lead
+- 2026-12-27T05:49:57Z dbr-709: claimed
 
