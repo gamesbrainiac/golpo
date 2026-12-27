@@ -27,6 +27,9 @@ final class FakeSpeechWindowRecogniser implements SpeechWindowRecogniser {
   /// The result for a request; null to answer by hand with [complete].
   FutureOr<SpeechWindowResult> Function(SpeechWindowRequest request)? answer;
 
+  /// Locations refused with [SpeechWindowFailure.clockUncertain].
+  final Set<String> unreliableFiles = {};
+
   /// Every request, the oldest first.
   final List<SpeechWindowRequest> requests = [];
 
@@ -72,6 +75,11 @@ final class FakeSpeechWindowRecogniser implements SpeechWindowRecogniser {
     if (supportNow != SpeechSupport.ready) {
       return Future.value(
         const SpeechWindowFailed(SpeechWindowFailure.notReady),
+      );
+    }
+    if (unreliableFiles.contains(request.location)) {
+      return Future.value(
+        const SpeechWindowFailed(SpeechWindowFailure.clockUncertain),
       );
     }
     final mine = _running = Completer<SpeechWindowResult>();

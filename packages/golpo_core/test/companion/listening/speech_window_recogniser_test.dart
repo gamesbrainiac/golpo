@@ -96,6 +96,17 @@ void main() {
       expect(await fake.support('en'), SpeechSupport.ready);
     });
 
+    test('refuses a file whose clock is uncertain', () async {
+      final fake = FakeSpeechWindowRecogniser()
+        ..unreliableFiles.add('/books/secret.mp3');
+      final refused = await fake.recognise(_at(20));
+      expect(
+        (refused as SpeechWindowFailed).reason,
+        SpeechWindowFailure.clockUncertain,
+      );
+      expect(fake.isRunning, isFalse);
+    });
+
     test('reports the load it is given', () async {
       final fake = FakeSpeechWindowRecogniser(
         loadNow: const DeviceLoad(lowPower: true),
