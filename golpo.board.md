@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  net-102: { model: sonnet, role: builder }
   plg-703: { model: sonnet, role: builder }
   opn-416: { model: sonnet, role: builder }
   lib-231: { model: sonnet, role: builder }
@@ -10542,12 +10543,12 @@ Log:
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: doing
 agent: srd-402
-lease: 2026-12-27T02:48:02Z
+lease: 2026-12-27T02:51:11Z
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T02:03:02Z
+updated: 2026-12-27T02:06:11Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10561,6 +10562,7 @@ Log:
 - 2026-12-27T01:51:29Z srd-402: claimed
 - 2026-12-27T01:57:48Z srd-402: heartbeat
 - 2026-12-27T02:03:02Z srd-402: heartbeat
+- 2026-12-27T02:06:11Z srd-402: heartbeat
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -19314,12 +19316,11 @@ Log:
 - 2026-12-27T00:31:05Z opn-122: done
 
 ### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
-status: doing
+status: done
 agent: net-101
-lease: 2026-12-27T02:48:58Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T02:03:58Z
+updated: 2026-12-27T02:04:31Z
 
 Log:
 - 2026-12-26T23:45:24Z lead: added by lead
@@ -19343,16 +19344,21 @@ Log:
 - 2026-12-27T01:55:10Z net-101: heartbeat
 - 2026-12-27T01:57:43Z net-101: heartbeat
 - 2026-12-27T02:03:58Z net-101: heartbeat
+- 2026-12-27T02:04:30Z net-101: Merged by the lead. Gate 1 lost test and bdd to the full disk and a missing prefix (fixed); bdd rerun 1511 passed; lead gate k covers the merged tree.
+- 2026-12-27T02:04:31Z net-101: done
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
-status: backlog
+status: doing
+agent: net-102
+lease: 2026-12-27T02:53:36Z
 group: allow-any-host
 priority: high
-updated: 2026-12-26T23:46:26Z
+updated: 2026-12-27T02:08:36Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
 - 2026-12-26T23:46:26Z lead: Owner 2026-12-27: only for the download links. Manifest declares *, code uses unlisted hosts only for links just handed out by TorBox or Premiumize; everything else on the short list. Starts after NET-101 is merged.
+- 2026-12-27T02:08:36Z net-102: claimed
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: doing
