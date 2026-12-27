@@ -153,6 +153,55 @@ List<String> spendPathViolations(Map<String, String> sources) {
   ];
 }
 
+/// Steps of the chain in [sources] that would let a spend through without the
+/// plugin's generation (its version and account), one line each: a maker of an
+/// approval or a confirmation that leaves it out, a gateway or runtime call
+/// that does not compare it.
+List<String> unboundSpends(Map<String, String> sources) {
+  String code(String path) => withoutComments(sources[path] ?? '');
+  final out = <String>[];
+  for (final (path, type) in [
+    (_controller, 'SpendApproval'),
+    (_controller, 'ApprovalRedeemed'),
+    (_confirmation, 'SpendConfirmation'),
+  ]) {
+    final source = code(path);
+    final makers = RegExp('\\b$type\\s*\\._\\(').allMatches(source);
+    if (makers.length < 2) out.add('$path no longer makes $type');
+    for (final m in makers) {
+      final arguments = _balanced(source, m.end - 1);
+      // The declaration requires it; a call passes it.
+      if (!RegExp(r'\brequired this\.pluginGeneration\b|\bpluginGeneration:')
+          .hasMatch(arguments)) {
+        out.add('$path makes $type without pluginGeneration');
+      }
+    }
+  }
+  if (!RegExp(r'generation:\s*confirmation\.pluginGeneration\b')
+      .hasMatch(code(_gateway))) {
+    out.add('$_gateway calls acquire without the generation');
+  }
+  // The comparison, then the call, with nothing awaited in between.
+  final compared = RegExp(
+    r'pending\.generation\s*!=\s*now\.number\s*\)\s*\{\s*throw\b'
+    r'(?:(?!\bawait\b)[\s\S])*?\brt\s*\.\s*call\(',
+  );
+  if (!compared.hasMatch(code('$_runtime/plugin_scheduler.dart'))) {
+    out.add('the scheduler hands a call over without comparing');
+  }
+  return out;
+}
+
+/// The text from the bracket at [open] to its partner.
+String _balanced(String source, int open) {
+  var depth = 0;
+  for (var i = open; i < source.length; i++) {
+    if (source[i] == '(') depth++;
+    if (source[i] == ')' && --depth == 0) return source.substring(open, i);
+  }
+  return source.substring(open);
+}
+
 /// Every Dart file under `app/lib` and every package's `lib`, by path from
 /// [repoRoot].
 Map<String, String> shippedSources(Directory repoRoot) {

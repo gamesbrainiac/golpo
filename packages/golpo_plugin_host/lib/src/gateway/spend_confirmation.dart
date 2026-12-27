@@ -40,7 +40,9 @@
 ///   calls with the same confirmation make at most one plugin call, and a
 ///   failed or timed-out call cannot be retried with it: the app shows the
 ///   sheet again and gets a new confirmation with a new token.
-/// - It expires [spendConfirmationLifetime] after the tap.
+/// - It expires [spendConfirmationLifetime] after the tap, and is void as
+///   soon as the plugin is updated or its account changes
+///   ([SpendConfirmation.pluginGeneration]).
 ///
 /// What Dart cannot guarantee: any code in this library could call the
 /// private constructor (the scanning test pins the one call site); any host
@@ -68,12 +70,20 @@ final class SpendOffer {
     required this.bookId,
     required this.title,
     required this.credits,
+    required this.pluginGeneration,
   });
 
   /// The offer for [details] from [pluginId], or null when the title is not
   /// offered for credits: its availability is not `{ credits }` (owned and
   /// free titles need no spend), or `acquireMethods` does not list `credit`.
-  static SpendOffer? fromDetails(String pluginId, PluginBookDetails details) {
+  ///
+  /// [pluginGeneration] is the plugin's generation number before the details
+  /// were asked for.
+  static SpendOffer? fromDetails(
+    String pluginId,
+    PluginBookDetails details, {
+    required int pluginGeneration,
+  }) {
     final availability = details.item.availability;
     if (availability is! CreditAvailability) return null;
     if (!details.acquireMethods.contains(AcquireMethod.credit)) return null;
@@ -88,6 +98,7 @@ final class SpendOffer {
       bookId: details.id,
       title: details.item.title,
       credits: availability.credits,
+      pluginGeneration: pluginGeneration,
     );
   }
 
@@ -101,6 +112,9 @@ final class SpendOffer {
 
   /// The exact cost, 1..`ContractLimits.maxCredits`.
   final int credits;
+
+  /// The plugin's generation the details belong to.
+  final int pluginGeneration;
 
   @override
   String toString() => 'SpendOffer($pluginId, $bookId, $credits credit(s))';
@@ -175,6 +189,7 @@ final class SpendConfirmationIssuer {
       bookId: offer.bookId,
       title: offer.title,
       credits: offer.credits,
+      pluginGeneration: offer.pluginGeneration,
       issuedAt: issuedAt,
       expiresAt: issuedAt.add(spendConfirmationLifetime),
     );
@@ -210,6 +225,7 @@ final class SpendConfirmationIssuer {
       bookId: approval.sourceId,
       title: approval.title,
       credits: approval.credits,
+      pluginGeneration: approval.pluginGeneration,
       issuedAt: approval.issuedAt,
       expiresAt: approval.expiresAt,
     );
@@ -235,6 +251,7 @@ final class SpendConfirmation {
     required this.bookId,
     required this.title,
     required this.credits,
+    required this.pluginGeneration,
     required this.issuedAt,
     required this.expiresAt,
   });
@@ -251,6 +268,11 @@ final class SpendConfirmation {
 
   /// The cost the user saw and agreed to.
   final int credits;
+
+  /// The generation of the plugin (its version and account, see
+  /// `PluginScheduler.generationOf`) the sheet's facts were read from; the
+  /// gateway refuses the spend in any other.
+  final int pluginGeneration;
 
   /// When the user tapped confirm.
   final DateTime issuedAt;

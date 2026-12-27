@@ -668,6 +668,8 @@ final class PluginHost implements EnrichmentPlugins {
           flavour: _flavour,
           secrets: secrets,
           cookieStore: cookies,
+          onCompleted: (id) =>
+              scheduler.raiseGeneration(id, PluginGenerationCause.account),
         ).hostMembers,
       );
     final clientFor = _clientFor;

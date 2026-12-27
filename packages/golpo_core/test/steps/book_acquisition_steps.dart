@@ -347,6 +347,7 @@ final class _CostWorld {
   /// Every token an `acquire` call received before the current step.
   final usedTokens = <String>{};
   FakeAcquirePort? acquirePort;
+  final generations = FakePluginGenerations();
   FakeAccountPort? accountPort;
   FakeEntitlementPort? entitlementPort;
   PendingAcquisitions? pendingService;
@@ -390,7 +391,7 @@ final class _CostWorld {
       events.add('acquire');
       accountCallsAtAcquire ??= account.calls;
       return acquireAnswers[plugin] ?? _fixtureAcquire(plugin);
-    });
+    }, generations: generations);
     final entitlement = entitlementPort = FakeEntitlementPort((t) async {
       events.add('getDownload:${t.sourceId}');
       final until = deniedUntil[plugin];
@@ -432,6 +433,7 @@ final class _CostWorld {
     pending.downloads = starter;
     addTearDown(starter.dispose);
     final built = AcquisitionController(
+      generations: generations,
       title: PluginTitle(
         pluginId: pluginId,
         pluginName: plugin,
@@ -1155,6 +1157,62 @@ void _registerAcquireSteps(StepRegistry registry) {
       world.minted = await world.opened.confirm();
       expect(world.minted, isNotNull);
     })
+    ..define('{string} is updated between Confirm and the spend', (
+      ctx,
+      args,
+    ) async {
+      final world = _CostWorld.of(ctx);
+      final approval = await world.opened.confirm();
+      world.generations.raise(
+        world.opened.title.pluginId,
+        PluginGenerationCause.updated,
+      );
+      await world.acquire(approval);
+      await pumpEventQueue();
+    })
+    ..define(
+      'another account with {int} credits signs in to {string} between Confirm and the spend',
+      (ctx, args) async {
+        final world = _CostWorld.of(ctx);
+        final approval = await world.opened.confirm();
+        world.balances[args[1]! as String] = args[0]! as int;
+        world.generations.raise(
+          world.opened.title.pluginId,
+          PluginGenerationCause.account,
+        );
+        await world.acquire(approval);
+        await pumpEventQueue();
+      },
+    )
+    ..define('no attempt for {string} is recorded as spent', (ctx, args) async {
+      final attempts = await (await _AuditWorld.of(ctx)).store.list();
+      final outcomes = {
+        for (final a in attempts)
+          if (a.title == args.single) a.outcome,
+      };
+      expect(outcomes, isNotEmpty);
+      expect({
+        AcquisitionOutcome.failed,
+        AcquisitionOutcome.cancelled,
+      }, containsAll(outcomes));
+    })
+    ..define(
+      'the user must confirm {string} again before the plugin {string} is called',
+      (ctx, args) async {
+        final world = _CostWorld.of(ctx);
+        final plugin = args[1]! as String;
+        expect(world.opened.state, isA<AcquisitionReady>());
+        expect(world.ready.message, startsWith('Nothing was spent: '));
+        await world.tap(args[0]! as String);
+        expect(world.acquireCallsTo(plugin), 0);
+        await world.confirmAndAcquire();
+        expect(world.acquireCallsTo(plugin), 1);
+      },
+    )
+    ..define(
+      'the balance shown is {string}',
+      (ctx, args) => expect(_CostWorld.of(ctx).ready.balanceLabel, args.single),
+    )
     ..define('that token is presented for {string} from {string}', (
       ctx,
       args,

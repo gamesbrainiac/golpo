@@ -376,6 +376,18 @@ enum RateLimitReason {
   final String wireName;
 }
 
+/// The call was bound to a plugin generation (`PluginScheduler.call`) that is
+/// over: the plugin was updated, or its account changed. It was not delivered.
+final class PluginGenerationChanged extends PluginRuntimeException {
+  const PluginGenerationChanged(this.pluginId, this.cause);
+
+  final String pluginId;
+  final PluginGenerationCause cause;
+
+  @override
+  String toString() => 'PluginGenerationChanged($pluginId, ${cause.name})';
+}
+
 /// The host refused a call to a busy plugin without delivering it: the
 /// spec's `rate-limited` code, raised by the scheduler (task 2.8), never by
 /// plugin code. Not a plugin fault: it does not count toward suspension.

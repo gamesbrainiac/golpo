@@ -86,6 +86,7 @@ final class _World {
 
   AcquisitionController build({PluginTitle title = _title}) {
     final c = AcquisitionController(
+      generations: FakePluginGenerations(),
       title: title,
       header: _header,
       details: details,

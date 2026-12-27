@@ -151,13 +151,54 @@ final class AcquireNoAnswer extends AcquireAnswer {
   final String? reason;
 }
 
+/// Why a plugin is no longer the one a confirmation was given for.
+enum PluginGenerationCause {
+  /// Another version of it runs.
+  updated('plugin-updated'),
+
+  /// Its account was signed in, signed out or is another one.
+  account('account-changed'),
+
+  /// It was installed, removed, turned off or turned on.
+  availability('plugin-restarted');
+
+  const PluginGenerationCause(this.wireName);
+
+  /// The refusal reason in [AcquireNotSent.reason] and the audit record.
+  final String wireName;
+}
+
+/// The host's counter of one plugin: [number] rises with every update,
+/// sign-in, sign-out, removal, install and switch off or on. Details and an
+/// account read under one number belong to one version and one account.
+final class PluginGeneration {
+  const PluginGeneration(this.number, this.cause);
+
+  final int number;
+
+  /// What raised it last.
+  final PluginGenerationCause cause;
+}
+
+/// The host's [PluginGeneration] of each plugin.
+abstract interface class PluginGenerationPort {
+  /// The current one; never goes back while the app runs.
+  PluginGeneration generationOf(String pluginId);
+
+  /// The id of a plugin whose generation rose, after the fact.
+  Stream<String> get generationChanges;
+}
+
 /// Calls the plugin's `acquire` for one confirmed spend.
 abstract interface class AcquirePort {
   /// Calls `acquire` on [title] for [credits] credits with the token of
   /// [approval], which the controller has just redeemed for exactly this
   /// call. The adapter presents [approval] to the runtime once
   /// ([ApprovalRedeemed.claim]); the runtime refuses it for any other
-  /// plugin, title or cost, after its expiry, or a second time.
+  /// plugin, title or cost, after its expiry, a second time, or once the
+  /// plugin's generation is not [ApprovalRedeemed.pluginGeneration] any more
+  /// ([AcquireNotSent] `confirmation-refused` with the
+  /// [PluginGenerationCause] as reason).
   Future<AcquireAnswer> acquire(
     PluginTitle title,
     int credits,

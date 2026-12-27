@@ -259,6 +259,8 @@ final class PluginAccountService {
           failed.add(wiper.name);
         }
       }
+      // Also when the plugin's own signOut could not run.
+      gateway.noteAccountChanged(pluginId);
       final snap = PluginAccountSnapshot(
         state: PluginAccountState.signedOut,
         updatedAt: _now(),

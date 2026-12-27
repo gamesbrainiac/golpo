@@ -381,6 +381,7 @@ AcquisitionController _freeController(FakeClock clock, DownloadStarter d) {
     (_) async => const EntitlementVerified(),
   );
   return AcquisitionController(
+    generations: FakePluginGenerations(),
     title: _title,
     header: const AcquisitionHeader(title: 'Beacon Second Reader'),
     details: FakeDetailsPort.returning(

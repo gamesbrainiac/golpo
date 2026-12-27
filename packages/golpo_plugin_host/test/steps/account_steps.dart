@@ -332,12 +332,13 @@ String _pluginName(ScenarioContext ctx) =>
 /// sheet: issues the one-use token for the offer the plugin's own details
 /// describe.
 Future<SpendConfirmation> _confirm(_Lab lab, String bookId) async {
+  final generation = lab.gateway.scheduler.generationOf(_pluginId).number;
   final details = (await lab.gateway.getDetails(
     _pluginId,
     bookId,
   )).valueOrNull!;
   return lab.issuer.issueAfterUserConfirmed(
-    SpendOffer.fromDetails(_pluginId, details)!,
+    SpendOffer.fromDetails(_pluginId, details, pluginGeneration: generation)!,
   );
 }
 
@@ -384,6 +385,7 @@ final class _Screen {
       clock: clock.now,
     );
     controller = AcquisitionController(
+      generations: port,
       title: title,
       header: const AcquisitionHeader(title: 'Dracula'),
       details: FakeDetailsPort((title, cancel) async {
@@ -954,7 +956,11 @@ void registerAccountSteps(StepRegistry registry) {
         _pluginId,
         id,
       )).valueOrNull!;
-      final offer = SpendOffer.fromDetails(_pluginId, details)!;
+      final offer = SpendOffer.fromDetails(
+        _pluginId,
+        details,
+        pluginGeneration: lab.gateway.scheduler.generationOf(_pluginId).number,
+      )!;
       // The sheet's wording is built from the offer's own values.
       final plural = offer.credits == 1 ? 'credit' : 'credits';
       expect(

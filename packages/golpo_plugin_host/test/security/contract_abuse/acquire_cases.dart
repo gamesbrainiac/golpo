@@ -107,6 +107,7 @@ final class _Screen {
       clock: clock.now,
     );
     controller = AcquisitionController(
+      generations: port,
       title: title,
       header: const AcquisitionHeader(title: 'Dracula'),
       details: FakeDetailsPort((t, _) async {
@@ -181,9 +182,10 @@ Future<SpendConfirmation> _tap(
   String pluginId,
   String bookId,
 ) async {
+  final generation = r.gateway.scheduler.generationOf(pluginId).number;
   final details = (await r.gateway.getDetails(pluginId, bookId)).valueOrNull!;
   return issuer.issueAfterUserConfirmed(
-    SpendOffer.fromDetails(pluginId, details)!,
+    SpendOffer.fromDetails(pluginId, details, pluginGeneration: generation)!,
   );
 }
 
@@ -501,7 +503,11 @@ void acquireCases(AbuseRig Function() rig) {
 
       final details = (await r.gateway.getDetails(id, 's-owned')).valueOrNull!;
       expect(details.item.availability, const OwnedAvailability());
-      expect(SpendOffer.fromDetails(id, details), isNull, reason: 'no spend');
+      expect(
+        SpendOffer.fromDetails(id, details, pluginGeneration: 1),
+        isNull,
+        reason: 'no spend',
+      );
 
       // The host's entitlement check is the plugin's getDownload; the
       // claims above do not change its answer.
@@ -593,7 +599,7 @@ void acquireCases(AbuseRig Function() rig) {
         'm-purchase-only',
       )).valueOrNull!;
       expect(only.acquireMethods, isEmpty);
-      expect(SpendOffer.fromDetails(id, only), isNull);
+      expect(SpendOffer.fromDetails(id, only, pluginGeneration: 1), isNull);
       // The cost authority, fed the raw names, ignores them too.
       final raw = const CostAuthority().derive(
         details: const AcquisitionDetails(

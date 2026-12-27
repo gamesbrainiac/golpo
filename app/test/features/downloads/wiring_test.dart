@@ -637,6 +637,9 @@ final class _ScriptedBookPorts implements PluginBookPorts {
   SignInPort get signIn => throw UnimplementedError();
 
   @override
+  PluginGenerationPort get generations => FakePluginGenerations();
+
+  @override
   PluginBookDetails? fullDetails(PluginTitle title) => null;
 
   @override

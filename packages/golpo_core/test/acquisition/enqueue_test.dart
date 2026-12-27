@@ -447,6 +447,7 @@ final class _World {
     );
     pending.downloads = enqueuer;
     controller = AcquisitionController(
+      generations: FakePluginGenerations(),
       title: _title,
       header: const AcquisitionHeader(title: 'Dracula', authors: ['B']),
       details: FakeDetailsPort.returning(

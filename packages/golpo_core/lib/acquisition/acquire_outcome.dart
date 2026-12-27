@@ -12,6 +12,7 @@
 /// | `not-entitled`, other or no reason | [AcquireOutcomeKind.notEntitled] (plain reason text, 200 characters) | failed `not-entitled` |
 /// | `auth-required` | [AcquireOutcomeKind.signInRequired] | failed `auth-required` |
 /// | `rate-limited` | [AcquireOutcomeKind.rateLimited] | failed `rate-limited` |
+/// | not sent: the plugin or its account changed | [AcquireOutcomeKind.pluginChanged]: read again, ask again | failed `confirmation-refused` |
 /// | not sent | [AcquireOutcomeKind.notSent] (never uncertain) | failed with the code |
 /// | no answer after sending | [AcquireOutcomeKind.uncertain] | unknown |
 ///
@@ -35,6 +36,7 @@ enum AcquireOutcomeKind {
   notEntitled,
   signInRequired,
   rateLimited,
+  pluginChanged,
   notSent,
   uncertain,
 }
@@ -81,7 +83,10 @@ AcquireOutcome mapAcquireAnswer(AcquireAnswer answer) => switch (answer) {
     message,
   ),
   AcquireNotSent(:final code, :final reason) => AcquireOutcome(
-    AcquireOutcomeKind.notSent,
+    code == 'confirmation-refused' &&
+            PluginGenerationCause.values.any((c) => c.wireName == reason)
+        ? AcquireOutcomeKind.pluginChanged
+        : AcquireOutcomeKind.notSent,
     auditCode: code,
     auditMessage: reason,
   ),

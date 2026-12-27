@@ -17,6 +17,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../support/book_detail_harness.dart';
 import '../../support/plugin_ui_harness.dart';
+import '../../support/search_a11y_harness.dart';
+import '../../theme/font_loader.dart';
 
 const _question = 'Use 1 credit for Dracula from Mock Store?';
 
@@ -81,6 +83,96 @@ Future<void> _confirm(WidgetTester tester) async {
 }
 
 void main() {
+  group('the plugin or its account changes', () {
+    void raise(PluginGenerationCause cause) => bookScenario.ports.generations
+        .raise(pluginScenario.plugin('Mock Store').id, cause);
+
+    for (final (cause, reason) in [
+      (PluginGenerationCause.updated, 'Mock Store was updated'),
+      (
+        PluginGenerationCause.account,
+        'your Mock Store account may have changed',
+      ),
+      (
+        PluginGenerationCause.availability,
+        'Mock Store was turned off or reinstalled',
+      ),
+    ]) {
+      testWidgets('with the sheet open (${cause.name}): it closes with the '
+          'reason, reads again, and only a new Confirm spends, at 200% text '
+          'on 320 pt', (tester) async {
+        await tester.runAsync(ensureGolpoFonts);
+        useNarrowPhone(tester);
+        recordAnnouncements(tester);
+        await _open(tester);
+        _script(
+          acquire: const AcquireAccepted(pending: false),
+          entitlement: const EntitlementVerified(),
+        );
+        await tester.ensureVisible(find.byKey(pluginBookPrimaryKey));
+        await _tapUse(tester);
+        await _arm(tester);
+        final reads = bookScenario.detailsCalls;
+        bookScenario
+          ..details = draculaDetails(availability: const CreditAvailability(2))
+          ..account = const AcquisitionAccount.signedIn(balance: 9);
+
+        raise(cause);
+        await tester.pumpAndSettle();
+        final sentence = 'Nothing was spent: $reason. Confirm again.';
+        expect(find.byKey(spendSheetKey), findsNothing);
+        expect(find.text(sentence), findsOneWidget);
+        expect(searchA11y.said.where((s) => s == (sentence, true)), [
+          (sentence, true),
+        ]);
+        expect(bookScenario.detailsCalls, reads + 1);
+        // The whole sentence is on the screen, above the pinned button.
+        final shown = tester.getRect(find.text(sentence));
+        expect(shown.top, greaterThanOrEqualTo(0));
+        expect(
+          shown.bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byKey(pluginBookPrimaryKey)).top,
+          ),
+        );
+        expect(find.text('9 credits', skipOffstage: false), findsOneWidget);
+        expect(bookScenario.ports.acquire.calls, isEmpty);
+        expect(tester.takeException(), isNull);
+
+        await tester.ensureVisible(find.byKey(pluginBookPrimaryKey));
+        await _tapUse(tester);
+        expect(
+          find.text('Use 2 credits for Dracula from Mock Store?'),
+          findsOneWidget,
+        );
+        await _confirm(tester);
+        expect(bookScenario.ports.acquire.calls.single.credits, 2);
+      });
+    }
+
+    testWidgets('while the details are read again the sentence shows and '
+        'nothing can be tapped', (tester) async {
+      await _open(tester);
+      await _tapUse(tester);
+      bookScenario.holdDetails();
+      raise(PluginGenerationCause.updated);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.byKey(spendSheetKey), findsNothing);
+      expect(
+        find.textContaining('Nothing was spent: Mock Store was updated'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(pluginBookPrimaryKey));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byKey(spendSheetKey), findsNothing);
+      bookScenario.releaseDetails();
+      await tester.pumpAndSettle();
+      expect(bookScenario.ports.acquire.calls, isEmpty);
+    });
+  });
+
   group('the sheet', () {
     testWidgets('names the title, plugin, cost and balance; Confirm and '
         'Cancel are 44 pt and say the cost', (tester) async {

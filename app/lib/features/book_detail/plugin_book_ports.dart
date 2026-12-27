@@ -20,6 +20,9 @@ abstract interface class PluginBookPorts {
   EntitlementPort get entitlement;
   SignInPort get signIn;
 
+  /// The host's counter of each plugin's versions and accounts.
+  PluginGenerationPort get generations;
+
   /// The redaction the audit store is built with (the plugin log's one).
   AcquisitionTextRedactor get auditRedactor;
 
@@ -76,6 +79,9 @@ final class HostPluginBookPorts implements PluginBookPorts {
 
   @override
   AcquirePort get acquire => _acquirer;
+
+  @override
+  PluginGenerationPort get generations => _acquirer;
 
   @override
   late final EntitlementPort entitlement = DescriptorRejectionOwnsTitle(
@@ -250,6 +256,8 @@ final class UnavailablePluginBookPorts implements PluginBookPorts {
   @override
   SignInPort get signIn => const _UnavailableSignIn();
   @override
+  PluginGenerationPort get generations => const _UnavailableGenerations();
+  @override
   AcquisitionTextRedactor get auditRedactor => _redactor.redactText;
   @override
   PluginBookDetails? fullDetails(PluginTitle title) => null;
@@ -298,6 +306,15 @@ final class _UnavailableSignIn implements SignInPort {
   const _UnavailableSignIn();
   @override
   Future<SignInResult> signIn(PluginTitle title) async => const SignInFailed();
+}
+
+final class _UnavailableGenerations implements PluginGenerationPort {
+  const _UnavailableGenerations();
+  @override
+  PluginGeneration generationOf(String pluginId) =>
+      const PluginGeneration(0, PluginGenerationCause.availability);
+  @override
+  Stream<String> get generationChanges => const Stream.empty();
 }
 
 /// The entitlement probe as the download step needs it (task 3.37): a

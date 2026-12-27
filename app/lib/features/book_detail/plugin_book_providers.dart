@@ -268,6 +268,7 @@ final pluginBookSessionProvider = FutureProvider.autoDispose
         audit: services.audit,
         acquirer: ports.acquire,
         entitlement: ports.entitlement,
+        generations: ports.generations,
         searchBadge: request.badge,
         pending: services.pending,
         signIn: ports.signIn,

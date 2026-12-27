@@ -710,12 +710,12 @@ final class CreditLedger {
   /// Records that the user's confirmation of [credits] credits for
   /// [itemId] was used for an `acquire` of [pluginId]: a later drop of up to
   /// [credits] is explained, until [creditLateBillingWindow] from now.
-  Future<void> confirmedSpend(
+  Future<CreditAllowance?> confirmedSpend(
     String pluginId, {
     required int credits,
     required String itemId,
   }) async {
-    if (credits <= 0) return;
+    if (credits <= 0) return null;
     final record = await _record(pluginId);
     final now = _now();
     final allowance = CreditAllowance(
@@ -734,6 +734,28 @@ final class CreditLedger {
           for (final a in record.allowances)
             if (now.isBefore(a.expiresAt)) a,
           allowance,
+        ],
+      ),
+    );
+    return allowance;
+  }
+
+  /// Takes back the [allowance] of a [confirmedSpend] that was refused before
+  /// the plugin was called.
+  Future<void> withdrawSpend(
+    String pluginId,
+    CreditAllowance? allowance,
+  ) async {
+    if (allowance == null) return;
+    final record = await _record(pluginId);
+    await _put(
+      CreditLedgerRecord(
+        pluginId: pluginId,
+        balance: record.balance,
+        observedAt: record.observedAt,
+        allowances: [
+          for (final a in record.allowances)
+            if (!identical(a, allowance)) a,
         ],
       ),
     );

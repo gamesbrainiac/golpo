@@ -37,13 +37,14 @@ final class SpendWorld {
     acquirer = FakeAcquirePort((call) async {
       spends.add((call: call, records: await audit.list()));
       return answer(call);
-    });
+    }, generations: generations);
     _start();
   }
 
   final clock = FakeClock(DateTime.utc(2026, 12, 27, 12));
   final connectivity = FakeConnectivity();
   final sink = FakeDownloadSink();
+  final generations = FakePluginGenerations();
   late final audit = InMemoryAcquisitionAuditStore(
     redact: (_, text) => text,
     newId: () => 'attempt-${++_ids}',
@@ -99,6 +100,7 @@ final class SpendWorld {
   /// A book page for [title].
   AcquisitionController open([PluginTitle title = spendTitle]) {
     final page = AcquisitionController(
+      generations: generations,
       title: title,
       header: const AcquisitionHeader(title: 'Dracula'),
       details: FakeDetailsPort((_, _) async => details),

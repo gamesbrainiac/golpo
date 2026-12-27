@@ -126,6 +126,7 @@ final class SignInService {
     required this.flavour,
     this.secrets,
     this.cookieStore,
+    this.onCompleted,
   });
 
   /// Shows the warnings and the sheets.
@@ -148,6 +149,10 @@ final class SignInService {
   /// The plugins' cookie jars; captured cookies are stored in the
   /// plugin's jar too when given.
   final PluginCookieStore? cookieStore;
+
+  /// Called when the user finished a sheet, before the plugin learns of it:
+  /// a plugin may ask for a sign-in outside its `signIn`.
+  final void Function(String pluginId)? onCompleted;
 
   bool _open = false;
 
@@ -236,6 +241,7 @@ final class SignInService {
       if (!handedOver) _open = false;
     }
     if (request.cancellation.isCancelled) throw _cancelled;
+    if (result is SignInSheetCompleted) onCompleted?.call(request.pluginId);
     return switch (result) {
       SignInSheetCompleted() => await _completed(sheet, result),
       SignInSheetCancelled() => throw _cancelled,

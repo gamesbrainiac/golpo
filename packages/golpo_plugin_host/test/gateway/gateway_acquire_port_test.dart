@@ -117,6 +117,7 @@ final class _Screen {
       clock: clock.now,
     );
     controller = AcquisitionController(
+      generations: this.port,
       title: title,
       header: const AcquisitionHeader(title: 'Dracula'),
       details: FakeDetailsPort.returning(

@@ -1233,6 +1233,7 @@ void main() {
             ),
             acquireMethods: [AcquireMethod.credit],
           ),
+          pluginGeneration: proc.gateway.scheduler.generationOf(id).number,
         )!,
       );
       await proc.remover.remove(id);
