@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import {
   ALLOWED_HOSTS,
-  bundledPackage,
+  BUNDLED_PACKAGE,
   CASES,
   CONTACT_FILE,
   DAY_MS,
@@ -98,7 +98,7 @@ When(/^the Gutenberg package is validated by the app and by the SDK$/, function 
   // The SDK's verdict on the manifest; the app's installer is represented by `verify`, which applies the
   // app's package rules to the bundled package (the Dart side is covered by TXT-413's seeding test).
   s.validated = cli(['validate', PLUGIN_DIR]);
-  s.verified = cli(['verify', bundledPackage()]);
+  s.verified = cli(['verify', BUNDLED_PACKAGE]);
 });
 
 Then(/^both accept the Gutenberg package, with trust level first-party and no secure-storage access in the permission summary$/, function () {
@@ -137,7 +137,7 @@ Then(/^the host offers it only for text search and text download, never for audi
 
 When(/^the app is first launched with the Gutenberg bundle$/, function () {
   const s = gb(this);
-  s.verified = cli(['verify', bundledPackage()]);
+  s.verified = cli(['verify', BUNDLED_PACKAGE]);
 });
 
 Then(/^Project Gutenberg appears in Settings, Plugins as enabled, first-party, with the "Texts" capability chip$/, function () {
@@ -153,7 +153,7 @@ Then(/^Project Gutenberg appears in Settings, Plugins as enabled, first-party, w
 When(/^the user removes Project Gutenberg and taps "Restore built-in plugins" while offline$/, function () {
   const s = gb(this);
   // Restoring reads only the package in the app bundle: verify it with every network route dead.
-  s.verified = cli(['verify', bundledPackage()], { env: { ...process.env, ...OFFLINE_ENV } });
+  s.verified = cli(['verify', BUNDLED_PACKAGE], { env: { ...process.env, ...OFFLINE_ENV } });
 });
 
 Then(/^Project Gutenberg is reinstalled from the app bundle and enabled$/, function () {

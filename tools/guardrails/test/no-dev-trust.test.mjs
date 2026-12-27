@@ -110,6 +110,9 @@ const plants = [
   ['cleartext domain config', 'android', { 'res/xml/network_security_config.xml': utf16('domain-config cleartextTrafficPermitted') }, 'res/xml/network_security_config.xml', 'nsc-cleartext'],
   ['network security config in the manifest', 'android', { 'AndroidManifest.xml': utf16('application networkSecurityConfig') }, 'AndroidManifest.xml', 'nsc-manifest'],
   ['debug kernel (not a release build)', 'android', { 'assets/flutter_assets/kernel_blob.bin': filler('kernel') }, 'assets/flutter_assets/kernel_blob.bin', 'debug-kernel'],
+  ['Project Gutenberg, by its file name', 'android', { 'assets/flutter_assets/assets/plugins/org.golpo.gutenberg.golpo': 'x' }, 'assets/flutter_assets/assets/plugins/org.golpo.gutenberg.golpo', 'never-shipped-plugin'],
+  ["the mock store's plugin, in another folder", 'android', { 'assets/Org.Golpo.MockStore.golpo': 'x' }, 'assets/Org.Golpo.MockStore.golpo', 'never-shipped-plugin'],
+  ['Project Gutenberg in an iPhone app', 'ios', { 'Runner.app/Frameworks/App.framework/flutter_assets/assets/plugins/org.golpo.gutenberg.golpo': 'x' }, 'Runner.app/Frameworks/App.framework/flutter_assets/assets/plugins/org.golpo.gutenberg.golpo', 'never-shipped-plugin'],
   ['Swift DEBUG code path in the iOS executable', 'ios', { 'Runner.app/Runner': filler(DEV_HOSTS_MARKER) }, 'Runner.app/Runner', 'dev-hosts-code'],
   ['Dart code path in App.framework', 'ios', { 'Runner.app/Frameworks/App.framework/App': filler(DEV_HOSTS_MARKER) }, 'Runner.app/Frameworks/App.framework/App', 'dev-hosts-code'],
   ['App Transport Security relaxation', 'ios', { 'Runner.app/Info.plist': '<key>NSAllowsArbitraryLoads</key><true/>' }, 'Runner.app/Info.plist', 'ats-arbitrary'],
@@ -144,6 +147,12 @@ describe('every planted marker fails, naming the file and the marker', () => {
     const r = run(['--no-ca', app]);
     assert.equal(r.code, 1);
     assert.match(r.err, /Frameworks\/App\.framework\/App: development host name \[dev-host-name\] "mock-store\.golpo\.test"/);
+  });
+
+  it('the bare ids are no finding: the app holds the rule, and a list of its assets', TIMEOUT, () => {
+    const ids = filler('org.golpo.gutenberg org.golpo.mockstore assets/plugins/org.golpo.gutenberg.golpo');
+    const apk = zip('app-store-release.apk', { ...androidClean('store'), 'lib/arm64-v8a/libapp.so': ids, 'assets/flutter_assets/AssetManifest.bin': ids });
+    assert.equal(run(['--no-ca', apk]).code, 0);
   });
 
   it('markers scoped to resources or plists do not fire elsewhere', TIMEOUT, () => {

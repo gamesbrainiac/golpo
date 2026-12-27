@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { after, before, beforeEach, describe, it } from 'node:test';
-import { APP_KEYS_FILE, NEVER_RELEASED_FILE, TEST_KEYS_FILE, neverReleased, testKeys } from '../first-party-packages.mjs';
+import { APP_KEYS_FILE, NEVER_RELEASED_FILE, RELEASE_DIR, TEST_KEYS_FILE, neverReleased, testKeys } from '../first-party-packages.mjs';
 import { writeNewKey } from '../release-key.mjs';
 import { REAL_ROOT } from './android-open-fixture.mjs';
 import { GUTENBERG, PLUGINS, REVOKED_FILE, SIGNED, createFirstPartyFixture, newKey, putIntoApp, runMake, runSignPlugins, runTool, secretNeedles } from './first-party-fixture.mjs';
@@ -169,8 +169,13 @@ describe('with the public half of the key in the app', TIMEOUT, () => {
 
   it('a release bundle without signed plugins is refused, and so is a bundle signed with the TEST ONLY key', () => {
     refused(runMake(f, 'bundle-plugins', 'RELEASE=1'), /there are no signed plugins in .*make sign-first-party/, 2);
-    const check = keep(runMake(f, 'bundle-plugins', 'RELEASE=1', 'PLUGINS=--check'));
-    assert.match(check.out, /org\.golpo\.librivox: signed with ed25519:\S+, which is not the key in the app/);
+    const check = () => runMake(f, 'bundle-plugins', 'RELEASE=1', 'PLUGINS=--check');
+    refused(check(), /org\.golpo\.librivox is not signed yet/, 2);
+    // the development bundle of today in its place
+    cpSync(at('app/assets/plugins'), at(RELEASE_DIR), { recursive: true });
+    refused(check(), /org\.golpo\.librivox: signed with ed25519:\S+, which is not the key in the app/, 2);
+    git(f, 'checkout', '-q', '--', RELEASE_DIR);
+    git(f, 'clean', '-q', '-f', '--', RELEASE_DIR);
   });
 
   it('a practice run with the real key changes nothing in the project', () => {
@@ -227,40 +232,32 @@ describe('with the public half of the key in the app', TIMEOUT, () => {
   // The fixture has a real contact for Project Gutenberg, and a sign-off of today that names it.
   it('a signed contact does not bring Project Gutenberg into a finished app', () => {
     assert.deepEqual(neverReleased(f.root), [GUTENBERG]);
-    const bundle = at('app/assets/plugins');
-    const committed = readdirSync(bundle).sort();
     const r = keep(runMake(f, 'bundle-plugins', 'RELEASE=1'));
     assert.equal(r.code, 0, r.out);
-    // the development bundle that was there held it
-    if (committed.includes(`${GUTENBERG}.golpo`)) assert.match(git(f, 'status', '--porcelain'), / D app\/assets\/plugins\/org\.golpo\.gutenberg\.golpo/);
+    const bundle = at(RELEASE_DIR);
     assert.deepEqual(readdirSync(bundle).sort(), ['index.json', ...PLUGINS.map((id) => `${id}.golpo`)]);
     assert.doesNotMatch(readFileSync(join(bundle, 'index.json'), 'utf8'), /gutenberg/i);
-
-    // the check of the committed bundle refuses it as a file and as an entry, for one plugin too
-    const check = (more = '') => runMake(f, 'bundle-plugins', `PLUGINS=--check${more}`);
-    assert.equal(keep(check()).code, 0);
-    const never = /org\.golpo\.gutenberg is never part of a finished version of Golpo/;
-    const planted = join(bundle, `${GUTENBERG}.golpo`);
-    copyFileSync(join(bundle, `${PLUGINS[0]}.golpo`), planted);
-    for (const more of ['', ` ${PLUGINS[0]}`]) refused(check(more), never, 2);
-    rmSync(planted);
-    changed(join(bundle, 'index.json'), (t) => t.replace('"plugins": [', `"plugins": [{ "id": "${GUTENBERG}" },`), () => refused(check(), never, 2));
-    refused(check(` ${GUTENBERG}`), /a development-only plugin is refused in a release bundle/, 2);
+    // development builds keep it
+    assert.ok(existsSync(at(`app/assets/plugins/${GUTENBERG}.golpo`)));
+    assert.equal(keep(runMake(f, 'bundle-plugins', 'PLUGINS=--check')).code, 0);
+    refused(runMake(f, 'bundle-plugins', 'RELEASE=1', `PLUGINS=--check ${GUTENBERG}`), /a development-only plugin is refused in a release bundle/, 2);
     git(f, 'checkout', '-q', '--', 'app');
+    git(f, 'clean', '-q', '-f', '--', 'app');
   });
 
   it('the release bundle takes the signed plugins, byte for byte, and the drift check then holds them against the sources', () => {
     const r = keep(runMake(f, 'bundle-plugins', 'RELEASE=1'));
     assert.equal(r.code, 0, r.out);
-    for (const name of readdirSync(at(SIGNED))) assert.deepEqual(readFileSync(at(`app/assets/plugins/${name}`)), readFileSync(at(`${SIGNED}/${name}`)), name);
-    git(f, 'commit', '-q', '-am', 'the signed plugins');
+    for (const name of readdirSync(at(SIGNED))) assert.deepEqual(readFileSync(at(`${RELEASE_DIR}/${name}`)), readFileSync(at(`${SIGNED}/${name}`)), name);
+    git(f, 'add', '-A');
+    git(f, 'commit', '-q', '-m', 'the signed plugins');
     const check = () => keep(runMake(f, 'bundle-plugins', 'PLUGINS=--check'));
-    assert.match(check().out, /up to date and signed with the app's key/);
+    assert.match(check().out, /app\/assets\/plugins is up to date/);
     const part = keep(runMake(f, 'bundle-plugins', 'PLUGINS=--check org.golpo.librivox'));
     assert.equal(part.code, 0, part.out);
     changed(at('plugins/org.golpo.librivox/manifest.json'), (t) => t.replace('"name": "', '"name": "New '), () => {
       refused(runMake(f, 'bundle-plugins', 'RELEASE=1', 'PLUGINS=--check'), /the signed package is not what the sources give now/, 2);
-      assert.match(check().out, /NOTICE: the owner has to sign before the next release: org\.golpo\.librivox;/);
+      assert.match(check().out, /app\/assets\/plugins\/org\.golpo\.librivox\.golpo is stale or missing; run 'make bundle-plugins'/);
     });
   });
 

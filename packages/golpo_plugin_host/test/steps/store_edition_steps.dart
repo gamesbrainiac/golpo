@@ -141,13 +141,6 @@ final class _Store {
 Future<_Store> _device(ScenarioContext ctx) async {
   final world = await testOnlyWorld();
   addTearDown(world.close);
-  // A development app always has it, also while the repository holds the
-  // bundle of a release.
-  if (!bundledPluginIds.contains(_gutenberg)) {
-    world.catalog = _Build([
-      await _entry(_gutenberg, signerLabel: firstPartyLabel),
-    ]);
-  }
   final store = _Store(world);
   world.httpClientFor = (allowlist) {
     store.httpClients++;
@@ -337,11 +330,7 @@ void registerStoreEditionSteps(StepRegistry registry) {
           (e) => e.id == _gutenberg,
         );
         expect(held.placeholder, isFalse);
-        // (a release bundle, as the app has after a release, has no file)
-        expect(
-          File('${catalog.dir.path}/${held.file}').existsSync(),
-          bundledPluginIds.contains(_gutenberg),
-        );
+        expect(File('${catalog.dir.path}/${held.file}').existsSync(), isTrue);
         (await _device(ctx)).world.catalog = catalog;
       },
     )

@@ -5,9 +5,12 @@
 /// lists, which sit beside it in `app/assets/plugins/` (written by
 /// `tools/bundle-plugins.sh`).
 ///
-/// Adding a reference plugin is a data change: bundle it. The entries today
-/// are signed with the TEST ONLY placeholder first-party key and so marked
-/// `placeholder`: this adapter never lists a placeholder in a product build
+/// A release build has the files of `app/release_plugins/` there instead
+/// (docs/first-party-key.md).
+///
+/// Adding a reference plugin is a data change: bundle it. Entries signed with
+/// the TEST ONLY placeholder first-party key are marked `placeholder`: this
+/// adapter never lists a placeholder in a product build
 /// (release builds set `dart.vm.product`), the same guard `FirstPartyKeys`
 /// applies to the placeholder key (docs/first-party-key.md). Nor does it list
 /// a plugin that no finished version has (`neverReleasedPluginIds`).

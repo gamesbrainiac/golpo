@@ -244,3 +244,22 @@ android.sourceSets.getByName("e2e") {
 flutter {
     source = "../.."
 }
+
+// What a release build has for plugins (add-reference-plugins task 2.14; docs/first-party-key.md). Flutter packs the
+// development bundle app/assets/plugins into every build; in a release build of any flavour, APK or app bundle, whoever
+// starts it, the committed release bundle app/release_plugins takes its place. app/ios/release_plugins.sh does the same for
+// the iPhone. Nothing in the source tree is changed. tools/guardrails/no-dev-trust.mjs looks at the finished file.
+val golpoReleasePlugins = rootProject.file("../release_plugins")
+tasks.withType<com.flutter.gradle.tasks.CopyFlutterAssetsTask>().configureEach {
+    if (!name.endsWith("Release")) return@configureEach
+    val source = golpoReleasePlugins
+    inputs.dir(source)
+    doLast {
+        val target = (this as com.flutter.gradle.tasks.CopyFlutterAssetsTask).destinationDir.get().asFile.resolve("flutter_assets/assets/plugins")
+        check(target.isDirectory) { "$target is not there: Flutter moved its assets, and the release plugins have no place" }
+        check(source.resolve("index.json").isFile) { "$source/index.json is missing: a release build needs the list of its plugins" }
+        target.deleteRecursively()
+        target.mkdirs()
+        source.listFiles { f -> f.name == "index.json" || f.extension == "golpo" }!!.forEach { it.copyTo(target.resolve(it.name)) }
+    }
+}

@@ -74,8 +74,10 @@ installed before.
 
 Consequence today: the bundled plugins in `app/assets/plugins/` are signed with
 the placeholder key, and their index marks each entry `"placeholder": true`
-(`tools/bundle-plugins.sh`). A product build never lists them. This is why only
-debug builds have working plugins at the moment.
+(`tools/bundle-plugins.sh`). A release build does not even hold them: it gets
+`app/release_plugins/` in their place, which is an empty list until the owner
+has signed. This is why only debug and profile builds have working plugins at
+the moment.
 
 ## 4. Signing (by the owner, on the owner's machine)
 
@@ -91,7 +93,7 @@ How it works (`docs/first-party-key.md` has every command):
    against the public key in the app and puts them into `build/first-party/`.
    It never prints, copies or stores the key, and it commits nothing.
 3. `make bundle-plugins RELEASE=1` checks them again and takes them into
-   `app/assets/plugins/`, which the owner commits.
+   `app/release_plugins/`, the bundle of release builds, which the owner commits.
 
 **Not done yet.** The commands exist, the key does not. An agent runs them only
 with the TEST ONLY key and `DRY_RUN=1`, or with throwaway keys in a test.
@@ -118,9 +120,8 @@ the first-party plugin key.
 3. Put the public key id (`ed25519:` followed by the unpadded base64url of the
    32-byte public key) into `assets/trust/first_party_keys.json`, in place of
    the placeholder.
-4. Run `make sign-first-party` and `make bundle-plugins RELEASE=1` (section 4) so that the bundled plugins in `app/assets/plugins/`
-   are re-signed with the production key (the entries then lose the
-   `"placeholder": true` flag).
+4. Run `make sign-first-party` and `make bundle-plugins RELEASE=1` (section 4) so that `app/release_plugins/`
+   holds the plugins of a finished version, signed with the production key.
 5. Re-sign `assets/trust/revoked.json` with the production key (section 6). A
    list that does not verify under the shipped keys is refused at launch.
 6. Commit the key, the list and the plugins together. No test changes:

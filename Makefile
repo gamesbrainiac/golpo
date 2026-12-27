@@ -241,7 +241,7 @@ check: ## Run every local gate (format, analyze, test, bdd, trace)
 # Usage: make bundle-plugins [RELEASE=1] [PLUGINS="org.golpo.librivox org.golpo.openlibrary"]
 # Once the app holds the owner's key, RELEASE=1 takes the plugins that `make sign-first-party` signed.
 .PHONY: bundle-plugins
-bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (RELEASE=1: without Project Gutenberg)
+bundle-plugins: ## Pack the first-party plugins into app/assets/plugins, for development builds (RELEASE=1: also take the signed ones into app/release_plugins, for release builds)
 	RELEASE=$(RELEASE) tools/bundle-plugins.sh $(PLUGINS)
 # --- REF-209: the plugins inside the app (end) ---
 
@@ -277,6 +277,7 @@ ifeq ($(STORE)$(OPEN),)
 	tools/guardrails/no-dev-trust.sh --build-android
 	node tools/release/guard/guard.mjs --flavour store build/guardrails/no-dev-trust/app-store-release.apk --flavour open build/guardrails/no-dev-trust/app-open-release.apk
 else
+	tools/guardrails/no-dev-trust.sh $(STORE) $(OPEN)
 	node tools/release/guard/guard.mjs $(if $(STORE),--flavour store $(STORE)) $(if $(OPEN),--flavour open $(OPEN))
 endif
 # --- OPN-111: artefact guard, store and open editions apart (end) ---

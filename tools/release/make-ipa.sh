@@ -88,6 +88,9 @@ if [[ ! -f "$REPO_ROOT/app/ios/Runner.xcodeproj/xcshareddata/xcschemes/open.xcsc
   exit 2
 fi
 
+# The plugins this build will hold: signed by the owner, or none while the app holds the TEST ONLY key.
+node "$SCRIPT_DIR/first-party-packages.mjs" release-ready --root "$REPO_ROOT" || exit 1
+
 # The source as it is before the build; BUILD-RECORD.json compares it with the source after the build.
 SOURCE_STATE="$(node "$SCRIPT_DIR/build-record.mjs" state --root "$REPO_ROOT")"
 
@@ -124,6 +127,8 @@ node "$SCRIPT_DIR/make-ipa.mjs" pack --app "$STAGE/Runner.app" --out "$OUT/$IPA_
 
 echo "release-ios-open: checking the IPA"
 node "$SCRIPT_DIR/ipa-check.mjs" --ipa "$OUT/$IPA_NAME" --name "$VERSION_NAME" --code "$VERSION_CODE" --root "$REPO_ROOT" || exit 1
+node "$SCRIPT_DIR/../guardrails/no-dev-trust.mjs" "$OUT/$IPA_NAME" || exit 1
+node "$SCRIPT_DIR/first-party-packages.mjs" release-artefact --root "$REPO_ROOT" "$OUT/$IPA_NAME" || exit 1
 node "$SCRIPT_DIR/build-record.mjs" write --root "$REPO_ROOT" --dir "$OUT" --name "$VERSION_NAME" --code "$VERSION_CODE" --started "$SOURCE_STATE" --files "$IPA_NAME" || exit 1
 ok=1
 echo "release-ios-open: done in $SECONDS s; $OUT/$IPA_NAME (unsigned: AltStore or SideStore signs it on the user's side)"

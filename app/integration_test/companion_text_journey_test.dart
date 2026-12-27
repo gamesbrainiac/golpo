@@ -223,7 +223,6 @@ void main() {
                   database: database,
                   root: directory,
                   https: https,
-                  catalog: WithDevelopmentPlugins(),
                   library: DriftLibraryRepository(
                     database,
                     features: ref.read(libraryFeatureRegistryProvider),

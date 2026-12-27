@@ -105,15 +105,12 @@ void main() {
     );
   }
 
-  // With the owner's key in the app the bundle is that of a finished version,
-  // which never has Project Gutenberg.
-  late final ids = [
+  // The bundle of development builds, with either key in the app. A release
+  // build has `app/release_plugins/` in its place (docs/first-party-key.md).
+  const ids = [
     'org.golpo.librivox',
     'org.golpo.openlibrary',
-    if (FirstPartyKeys.parse(
-      File('${trust.path}/first_party_keys.json').readAsBytesSync(),
-    ).isDevelopmentPlaceholder)
-      'org.golpo.gutenberg',
+    'org.golpo.gutenberg',
   ];
 
   test('the index lists exactly the first-party plugins of this bundle', () {

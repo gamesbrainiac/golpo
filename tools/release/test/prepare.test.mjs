@@ -204,7 +204,7 @@ describe('release-prepare verify', () => {
       const result = await prepare(r, { dryRun, fake });
       assert.equal(result.ok, false);
       assert.equal(result.step, 'verify');
-      assert.equal(result.sentence, `the plugins in the app are not ready for a release: ${pluginProblems.join('; ')}; the owner signs them (make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1), as docs/first-party-key.md says`);
+      assert.equal(result.sentence, `the plugins of the release bundle (app/release_plugins) are not ready for a release: ${pluginProblems.join('; ')}; the owner signs them (make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1), as docs/first-party-key.md says`);
       assert.deepEqual(r.ran(), []);
       assert.deepEqual(fake.requests, []);
     }

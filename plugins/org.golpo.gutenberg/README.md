@@ -51,7 +51,8 @@ The owner decided on 2026-12-27 that no finished version of Golpo, of either edi
 
 - `tools/bundle-plugins.sh --release` leaves the plugin out, and refuses it when it is asked for.
 - `make sign-first-party` never signs it.
-- The check of the committed plugins refuses it once the app holds the owner's key.
+- A release build of the app has the folder `app/release_plugins` in the place of `app/assets/plugins`; the check of the committed plugins refuses the plugin there.
+- `make guard-flavours` and the release commands fail when a finished app holds a file `org.golpo.gutenberg.golpo`.
 - A release build of the app ignores the package even if it were there.
 
 ## The contact

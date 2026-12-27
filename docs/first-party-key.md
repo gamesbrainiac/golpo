@@ -133,28 +133,51 @@ plugin of the finished app is signed with your key and is what the sources give.
    make bundle-plugins RELEASE=1
    ```
    ```text
-   bundle-plugins: took the signed plugins of …/build/first-party into …/app/assets/plugins …
+   bundle-plugins: took the signed plugins of …/build/first-party into …/app/release_plugins …
    ```
 
-3. Commit what changed. (`git status` shows it: the files in `app/assets/plugins`, and the first time also the two files in
+3. Commit what changed. (`git status` shows it: the files in `app/release_plugins` and `app/assets/plugins`, and the first time also the two files in
    `packages/golpo_plugin_host/assets/trust`.) `build/first-party` is not part of the project and is never committed.
 
-**Project Gutenberg** is never signed: no finished version of Golpo has it (your decision of 2026-12-27). The first time, step 2
-therefore also removes `org.golpo.gutenberg.golpo` from `app/assets/plugins`. From then on development builds do not have the
-plugin built in either, because they hold the same files.
+**Project Gutenberg** is never signed: no finished version of Golpo has it (your decision of 2026-12-27). It is not in
+`app/release_plugins`. It stays in `app/assets/plugins`, so development builds keep it.
 
 The mock store plugin is for development only and is never signed.
+
+### Two folders: one for releases, one for development
+
+| Folder | Holds | Goes into |
+|---|---|---|
+| `app/release_plugins` | LibriVox and Open Library, signed by you. An empty list until your key exists. | every **release** build |
+| `app/assets/plugins` | all three plugins, always what the sources give now | every other build (debug, profile, tests) |
+
+The build itself swaps the folders: `app/android/app/build.gradle.kts` for Android and `app/ios/release_plugins.sh` for the
+iPhone. So it does not matter which command starts a release build, there is no step to forget, and no file of the project
+changes during a build. The signed plugins are committed because they are public files without a secret, and because a release
+can then be built again from its commit alone.
+
+What each kind of build holds:
+
+| Build | Plugins |
+|---|---|
+| debug or profile, also a TestFlight build made as a profile build | all three |
+| release, while the app holds the TEST ONLY key | none, only an empty list |
+| release, with your key in the app | the two that you signed |
+| release by a stranger from this source | the same as yours: none today, and your two signed plugins once they are committed. No key is needed to build. With a key of their own in the app, the app refuses the two, because another key signed them |
+
+The project's own release commands (`make release-android-open`, `make release-ios-open`, `make guard-flavours`,
+`make guard-dev-trust`) stop before they build when `app/release_plugins` does not fit the key in the app, and look into the
+finished file afterwards: it must hold exactly the files of `app/release_plugins`, and no file named
+`org.golpo.gutenberg.golpo` or `org.golpo.mockstore.golpo`.
 
 ### Between two releases: development builds
 
 Nobody needs your key to try a changed plugin. `make bundle-plugins` (without `RELEASE=1`) puts it into `app/assets/plugins`,
 signed with the TEST ONLY key and marked `"placeholder": true`; the plugins that did not change keep your signature. That is
-committed like any other change. Two rules keep it out of a finished app, each enough alone:
-
-- only a **development** build accepts the TEST ONLY key beside yours (`FirstPartyKeys.ofApp`). Which kind of build it is gets
-  fixed when the app is compiled, so nothing in a finished app can switch it on. A finished app treats the TEST ONLY key as
-  withdrawn: it installs nothing with it, and switches such a plugin off when it is installed over a development app;
-- a finished app does not even list a plugin with that mark, and `make release-prepare` stops before one is built.
+committed like any other change. `app/release_plugins` stays as you last signed it. A TEST ONLY signature is worth nothing in a
+finished app: only a **development** build accepts that key beside yours (`FirstPartyKeys.ofApp`). Which kind of build it is
+gets fixed when the app is compiled, so nothing in a finished app can switch it on. A finished app treats the TEST ONLY key as
+withdrawn: it installs nothing with it, and switches such a plugin off when it is installed over a development app.
 
 A phone that ran the changed plugin may keep it, and say "different publisher", when a development build later brings the
 signed one: remove the plugin in Settings and install it again.
@@ -173,12 +196,14 @@ Nothing in the project is changed by a command that refuses.
 | `the app still holds the TEST ONLY key` | Do step 3 and 4 first. |
 | `this is the TEST ONLY key` | That key only practises: add `DRY_RUN=1`, or name your own key. |
 | `this is not the key in the app` | You named another key, perhaps `golpo-release.key`. Never change the app's file to make it match. |
-| `is never part of a finished version` | The file of Project Gutenberg is among the plugins. Do `make bundle-plugins RELEASE=1`; if it says the same, delete `build/first-party` and sign again. |
+| `is never part of a finished version` | The file of Project Gutenberg is among the signed plugins. Delete it from the folder that the message names; if that is `build/first-party`, delete the folder and sign again. |
 | `the passphrase is wrong` | A typing mistake: do the command again. |
 | `first_party_keys.json is missing or does not hold a public key` | Step 3 stopped half way and left the file empty. Do step 3 again. |
 | `the plugin SDK is not built`, `older than its sources` or `… is missing; run 'npm …` | Do the command that the message names. |
 | `there are no signed plugins`, `is not ready for a release`, `not what the sources give now` or `is not signed yet` | Sign again (previous section), then `make bundle-plugins RELEASE=1`. |
-| `neither signed with the key in the app nor what the sources give now` | A plugin changed again after `make bundle-plugins`: run that once more. No key is needed. |
+| `is stale or missing; run 'make bundle-plugins'` | A plugin changed: do that. No key is needed. |
+| `there is no release bundle yet` | The app still holds the TEST ONLY key: do "Do it once" first. |
+| `app/release_plugins is not ready for a release build` | The lines above it say why. Sign (previous section), then `make bundle-plugins RELEASE=1`. |
 
 ## Where the key and the password go
 
@@ -202,12 +227,10 @@ When this key is lost or may have leaked, it can be replaced, unlike the Android
 
 ## For the lead: what changes with the key
 
-Nothing in the tests. `make bundle-plugins RELEASE=1` removes Project Gutenberg from `app/assets/plugins`, and `make check` is
-the same with three plugins and the TEST ONLY key as with two and the owner's:
+Nothing in the tests: `make check` is the same with the TEST ONLY key and with the owner's. `app/assets/plugins` holds all three
+plugins with either key.
 
-- a test about "the bundled plugins" takes the list from the index (`bundledPluginIds`), never from a list of its own; a test
-  that needs Project Gutenberg builds it when the bundle does not have it (`tools/e2e-android/fixtures.mjs` does this for the
-  device journeys);
+- a test about "the bundled plugins" takes the list from the index (`bundledPluginIds`), never from a list of its own;
 - a test that signs a first-party package itself, or that needs a release build to refuse the TEST ONLY key, brings an app
   with that key: `packages/golpo_plugin_host/test/support/test_only_app.dart` and `app/test/support/test_only_app_bundle.dart`;
 - a test about the files that the app ships reads those files and holds for either key: the key file parses, the list of
@@ -223,12 +246,11 @@ without the list `make check` fails, and it should.
 Until then `make release-prepare` refuses a release, because the app holds the TEST ONLY key. A run with `DRY_RUN=1` only
 says so and goes on.
 
-Once the owner's key is in, `tools/bundle-plugins.sh --check` (part of `make check`) accepts three kinds of package: signed with
-the app's key and equal to the sources; signed with the app's key before the sources changed; signed with the TEST ONLY key and
-equal to the sources (what `make bundle-plugins` makes). It names the last two in its NOTICE line. Everything else fails: a
-damaged package, no signature, another key, a TEST ONLY package that is not what the sources give, a wrong line in `index.json`.
-Tests run the plugins that are in `app/assets/plugins`, so run `make bundle-plugins` after changing one. With `RELEASE=1` the
-check accepts only the first kind; that is what `make release-prepare` asks.
+`tools/bundle-plugins.sh --check` (part of `make check`) looks at both folders. `app/assets/plugins` must be exactly what
+`make bundle-plugins` writes: run that after changing a plugin. `app/release_plugins` must be an empty list while the app holds
+the TEST ONLY key. With the owner's key every package in it must be signed with that key and have the right line in `index.json`;
+one that is missing or that the owner signed before its sources changed is named in the NOTICE line. With `RELEASE=1` the check
+accepts only signed packages that equal the sources; that is what `make release-prepare` asks.
 
 While the app holds the TEST ONLY key, the development list is signed with
 `fvm dart run tools/plugin-fixtures/bin/sign_revocation_list.dart --list <file> --test-first-party-key --out <file>`.
