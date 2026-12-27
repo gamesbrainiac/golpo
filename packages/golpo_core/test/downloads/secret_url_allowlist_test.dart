@@ -119,6 +119,89 @@ void main() {
       expect(withExact.narrowedToDomainOf(odd).isEmpty, isTrue);
     });
 
+    group('with any-website access', () {
+      DomainAllowlist list(List<String> patterns) =>
+          DomainAllowlist.parse(patterns, allowAnyHost: true);
+
+      test('* becomes names inside the domain of the link', () {
+        final narrowed = list(['*']).narrowedToDomainOf(_tokenUrl);
+        expect(narrowed.patterns, [
+          '*.weur.tb-cdn.st',
+          '*.tb-cdn.st',
+          'tb-cdn.st',
+        ]);
+        expect(narrowed.allowsAnyHost, isFalse);
+        expect(narrowed.allowsUri(_tokenUrl), isTrue);
+        for (final host in ['archive.org', 'example.net', 'evil-tb-cdn.st']) {
+          expect(narrowed.allowsHost(host), isFalse, reason: host);
+        }
+      });
+
+      test('named entries of the domain stay, others go', () {
+        expect(
+          list(['archive.org', '*', '*.eus.tb-cdn.st'])
+              .narrowedToDomainOf(_tokenUrl)
+              .patterns,
+          ['*.eus.tb-cdn.st', '*.weur.tb-cdn.st', '*.tb-cdn.st', 'tb-cdn.st'],
+        );
+      });
+
+      test('a link on the domain itself', () {
+        expect(
+          list(['*'])
+              .narrowedToDomainOf(Uri.parse('https://example.net/f'))
+              .patterns,
+          ['example.net', '*.example.net'],
+        );
+      });
+
+      test('a public suffix that is a host keeps exactly that host', () {
+        final url = Uri.parse('https://s3.amazonaws.com/bucket/f');
+        expect(registrableDomain('s3.amazonaws.com'), isNull);
+        expect(list(['*']).narrowedToDomainOf(url).patterns, [
+          's3.amazonaws.com',
+        ]);
+      });
+
+      test('a host that * does not cover gives nothing', () {
+        for (final host in [
+          'localhost',
+          'nas.local',
+          '127.0.0.1',
+          'mock-store.golpo.test',
+        ]) {
+          expect(
+            list(['*'])
+                .narrowedToDomainOf(Uri.parse('https://$host/f'))
+                .isEmpty,
+            isTrue,
+            reason: host,
+          );
+        }
+      });
+
+      test('a full list and a very deep host stay within the limit and keep '
+          'the link reachable', () {
+        final full = list([
+          '*',
+          for (var i = 0; i < DomainAllowlist.maxPatterns - 1; i++)
+            'h$i.example.net',
+        ]);
+        final deep = '${'a.' * 100}example.net';
+        for (final l in [
+          full,
+          list(['*']),
+        ]) {
+          final narrowed = l.narrowedToDomainOf(Uri.parse('https://$deep/f'));
+          expect(
+            narrowed.patterns.length,
+            lessThanOrEqualTo(DomainAllowlist.maxPatterns),
+          );
+          expect(narrowed.allowsHost(deep), isTrue);
+        }
+      });
+    });
+
     test('the host is normalised before it is compared', () {
       expect(
         plugin

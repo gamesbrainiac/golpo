@@ -85,6 +85,7 @@ import 'policy.dart';
 import 'runtime/host_bridge.dart';
 import 'runtime/library_suspension_store.dart';
 import 'runtime/plugin_scheduler.dart';
+import 'samples/sample_fetcher.dart';
 import 'services/host_service_router.dart';
 import 'services/host_services_directory.dart';
 import 'services/library_plugin_settings_store.dart';
@@ -324,6 +325,21 @@ final class PluginHost implements EnrichmentPlugins {
     if (!_ready || p == null || _disposed || library == null) return false;
     return await p.resultCovers?.fillCover(library, bookId, pluginId, url) ??
         false;
+  }
+
+  /// The sample at [url] of plugin [pluginId] as a temporary file, downloaded
+  /// under the plugin's own allowlist with every rule of `host.fetch` and
+  /// within [SampleLimits]; null when it was refused or failed, or when the
+  /// host is not running. Remove the file with [SampleFetcher.discard].
+  /// Never throws.
+  Future<File?> downloadSample(
+    String pluginId,
+    Uri url, {
+    Future<void>? cancelled,
+  }) async {
+    final p = _parts;
+    if (!_ready || p == null || _disposed) return null;
+    return p.samples.download(pluginId, url, cancelled: cancelled);
   }
 
   /// Ids of the installed plugins that declare `metadata` and are enabled and
@@ -723,6 +739,7 @@ final class PluginHost implements EnrichmentPlugins {
           ? null
           : _coverFetcher(installed, storageRoot, SearchCoverLimits.maxBytes),
       enrichment: enrichment,
+      samples: _sampleFetcher(installed),
       secrets: secrets,
       logs: logs,
       scheduler: scheduler,
@@ -752,13 +769,7 @@ extension on PluginHost {
     StorageRoot storageRoot, [
     int maxBytes = enrichmentCoverMaxBytes,
   ]) {
-    Future<DomainAllowlist?> allowlistOf(String id) async {
-      final record = await installed.byId(id);
-      return record == null
-          ? null
-          : DomainAllowlist.fromManifest(record.manifest);
-    }
-
+    final allowlistOf = _allowlistsOf(installed);
     final clientFor = _clientFor;
     return clientFor == null
         ? EnrichmentCoverFetcher(
@@ -773,6 +784,22 @@ extension on PluginHost {
             maxBytes: maxBytes,
           );
   }
+
+  SampleFetcher _sampleFetcher(InstalledPluginStore installed) {
+    final allowlistOf = _allowlistsOf(installed);
+    final clientFor = _clientFor;
+    return clientFor == null
+        ? SampleFetcher(allowlistOf: allowlistOf)
+        : SampleFetcher(allowlistOf: allowlistOf, clientFor: clientFor);
+  }
+
+  static PluginAllowlistLookup _allowlistsOf(InstalledPluginStore installed) =>
+      (id) async {
+        final record = await installed.byId(id);
+        return record == null
+            ? null
+            : DomainAllowlist.fromManifest(record.manifest);
+      };
 }
 
 /// Lets the scheduler be built before the directory it dispatches to (the
@@ -802,6 +829,7 @@ final class _Parts {
   _Parts({
     required this.resultCovers,
     required this.enrichment,
+    required this.samples,
     required this.secrets,
     required this.logs,
     required this.scheduler,
@@ -824,6 +852,7 @@ final class _Parts {
 
   final EnrichmentCoverFetcher? resultCovers;
   final BookEnrichmentService? enrichment;
+  final SampleFetcher samples;
   final SecretRegistry secrets;
   final PluginLogStore logs;
   final PluginScheduler scheduler;

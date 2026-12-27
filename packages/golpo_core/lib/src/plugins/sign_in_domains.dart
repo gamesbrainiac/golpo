@@ -22,7 +22,9 @@
 ///   the allowlist's own semantics: an exact entry, or a single-level
 ///   wildcard covering exactly one more label. `*.example.com` covers
 ///   `login.example.com` but neither the apex `example.com` nor
-///   `a.login.example.com`. Invalid network entries match nothing.
+///   `a.login.example.com`. The network entry `*` (any public website)
+///   covers every public host name; as a sign-in entry it is refused like
+///   every `*`. Invalid network entries match nothing.
 /// - Entries that are equal after normalisation are refused as duplicates,
 ///   and at most [DomainAllowlist.maxPatterns] entries are allowed (the
 ///   network limit, reused: every sign-in host is also a network host).
@@ -154,7 +156,9 @@ class SignInPermissionValidator implements ManifestValidator {
 
   static DomainPattern? _tryParse(String text) {
     try {
-      return DomainPattern.parse(text);
+      // Whether the manifest's API version permits `*` is the network
+      // rule's to report.
+      return DomainPattern.parse(text, allowAnyHost: true);
     } on DomainPatternException {
       return null;
     }

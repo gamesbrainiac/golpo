@@ -205,11 +205,67 @@ void _registerUpdates(StepRegistry registry) {
               _managedId,
               version: '1.3.0',
               network: ['*.mockstore.test', args[0]! as String],
+              api: args[0] == anyHostPermission ? '1.3' : '1.0',
             ),
             name: '$_managedId.golpo',
           ),
           consent: consents.decline,
         );
+    });
+  registry
+    ..define(
+      'an installed signed plugin at version {string} that may contact any '
+      'website',
+      (ctx, args) async {
+        final rig = await SameIdRig.start();
+        addTearDown(rig.close);
+        ctx
+          ..['sameIdRig'] = rig
+          ..['sameIdPlugin'] = _id;
+        await rig.installByFile(
+          OfferedPackage(
+            rig.publisher,
+            version: args[0]! as String,
+            id: _id,
+            network: const [anyHostPermission],
+          ),
+        );
+      },
+    )
+    ..define('an update from the pinned key replaces any website with '
+        '{string}', (ctx, args) {
+      return _deliverFile(
+        ctx,
+        (rig) => rig.publisher,
+        network: [args[0]! as String],
+      );
+    })
+    ..define(
+      'the update is applied with a single confirmation and lists the lost '
+      'access only',
+      (ctx, args) async {
+        final delivery = _delivery(ctx);
+        final update = delivery.consents.single.update!;
+        expect(update.diff.requiresConsent, isFalse);
+        expect(update.diff.addedNetworkDomains, isEmpty);
+        expect(update.diff.removedNetworkDomains, [anyHostPermission]);
+        expect(update.fullConsent, isFalse);
+        expect(delivery.outcome, isA<Updated>());
+      },
+    )
+    ..define('the permission change says the plugin can contact any website', (
+      ctx,
+      args,
+    ) {
+      final consents = ctx['linkConsents']! as RecordedConsent;
+      final diff = consents.requests.last.update!.diff;
+      expect(diff.requiresConsent, isTrue);
+      expect(diff.addedNetworkDomains, [anyHostPermission]);
+      // The words the update screen shows for that entry.
+      expect(
+        _appFile('lib/features/plugins/detail/plugin_detail_text.dart'),
+        contains("const anyWebsiteLine = 'Can contact any website';"),
+      );
     });
 }
 

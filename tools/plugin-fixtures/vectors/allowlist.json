@@ -1406,6 +1406,148 @@
           }
         ]
       }
+    },
+    {
+      "name": "any-host-alone",
+      "description": "From API 1.3 on, * alone means any public website.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "expected": {
+        "ok": true,
+        "canonical": [
+          "*"
+        ]
+      }
+    },
+    {
+      "name": "any-host-beside-named-hosts",
+      "description": "* may stand beside named hosts; all are recorded in order.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "api.example.org",
+        "*",
+        "*.cdn.example.org"
+      ],
+      "expected": {
+        "ok": true,
+        "canonical": [
+          "api.example.org",
+          "*",
+          "*.cdn.example.org"
+        ]
+      }
+    },
+    {
+      "name": "any-host-needs-api-1-3",
+      "description": "* below API 1.3; the other entries are judged as always.",
+      "apiVersion": "1.2",
+      "patterns": [
+        "api.example.org",
+        "*",
+        "*.com"
+      ],
+      "expected": {
+        "ok": false,
+        "errors": [
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[1]",
+            "problem": "any-host-needs-newer-api"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[2]",
+            "problem": "wildcard-on-public-suffix"
+          }
+        ]
+      }
+    },
+    {
+      "name": "any-host-twice",
+      "description": "* twice is a duplicate.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*",
+        "*"
+      ],
+      "expected": {
+        "ok": false,
+        "errors": [
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[1]",
+            "problem": "duplicate"
+          }
+        ]
+      }
+    },
+    {
+      "name": "any-host-look-alikes",
+      "description": "No other use of a star means any website.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "**",
+        "*.*",
+        "*x",
+        "*.com",
+        "*.co.uk",
+        "*.",
+        " *",
+        "*:443",
+        "https://*"
+      ],
+      "expected": {
+        "ok": false,
+        "errors": [
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[0]",
+            "problem": "bad-wildcard"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[1]",
+            "problem": "bad-wildcard"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[2]",
+            "problem": "bad-wildcard"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[3]",
+            "problem": "wildcard-on-public-suffix"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[4]",
+            "problem": "wildcard-on-public-suffix"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[5]",
+            "problem": "invalid-host-name"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[6]",
+            "problem": "not-host-name"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[7]",
+            "problem": "not-host-name"
+          },
+          {
+            "code": "manifest.invalid-permission",
+            "field": "permissions.network[8]",
+            "problem": "not-host-name"
+          }
+        ]
+      }
     }
   ],
   "matchCases": [
@@ -3162,6 +3304,655 @@
       "url": "https://example.org/",
       "expected": {
         "allowed": true
+      }
+    },
+    {
+      "name": "host-any-two-labels",
+      "description": "A public name nobody listed.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "example.net",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "host-any-deep-name",
+      "description": "A name of any depth.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "x7.a.b.cdn-of-the-day.net",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "host-any-mixed-case",
+      "description": "Case and one trailing dot do not matter.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "CDN.Example.NET.",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "host-any-unicode",
+      "description": "A Unicode name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "bücher.example",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "host-any-public-suffix-host",
+      "description": "A public suffix that is itself a host holds real files.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "s3.amazonaws.com",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "host-any-digits-first",
+      "description": "A label may start with digits.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "1.2.3.example.net",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "host-any-single-label",
+      "description": "A single label is a name on the local network.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "printer",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-public-suffix-label",
+      "description": "A top-level domain alone.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "com",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-localhost",
+      "description": "localhost.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "localhost",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-localhost-dot",
+      "description": "localhost with a trailing dot.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "localhost.",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-under-localhost",
+      "description": "A name under localhost.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "a.localhost",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-local",
+      "description": "A multicast DNS name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "router.local",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-local-upper-case",
+      "description": "The same in upper case, with a dot.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "Router.LOCAL.",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-localdomain",
+      "description": "A local-only name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "nas.localdomain",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-lan",
+      "description": "A local-only name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "nas.lan",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-home",
+      "description": "A local-only name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "nas.home",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-corp",
+      "description": "A local-only name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "intra.corp",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-intranet",
+      "description": "A local-only name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "www.intranet",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-internal",
+      "description": "A private-use name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "metadata.google.internal",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-home-arpa",
+      "description": "The home network domain.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "nas.home.arpa",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-onion",
+      "description": "A special-use name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "abc.onion",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-alt",
+      "description": "A special-use name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "abc.alt",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-invalid",
+      "description": "A special-use name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "abc.invalid",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-test",
+      "description": "A name under test must be named.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "mock-store.golpo.test",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv4",
+      "description": "An IPv4 literal.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "93.184.216.34",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv4-short",
+      "description": "An IPv4 short form.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "127.1",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv4-decimal",
+      "description": "IPv4 as one number.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "2130706433",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv4-hex",
+      "description": "IPv4 in hex.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "0x7f000001",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv4-hex-last-label",
+      "description": "A last label in hex.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "example.0x7f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv4-octal",
+      "description": "IPv4 with octal parts.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "0177.0.0.1",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv6",
+      "description": "An IPv6 literal.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "::1",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-ipv6-brackets",
+      "description": "An IPv6 literal in brackets.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "[2606:4700::1111]",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-star",
+      "description": "The entry itself is no host.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "*",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-empty",
+      "description": "An empty host.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-underscore",
+      "description": "A name that is not a host name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "a_b.example.net",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-port",
+      "description": "A port in the host.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "host": "example.net:443",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "host-any-test-when-named",
+      "description": "A named entry beside * still counts by itself.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*",
+        "mock-store.golpo.test"
+      ],
+      "host": "mock-store.golpo.test",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "url-any-https",
+      "description": "HTTPS to a public name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://example.net/f",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "url-any-port-443",
+      "description": "The default port written out.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://example.net:443/f",
+      "expected": {
+        "allowed": true
+      }
+    },
+    {
+      "name": "url-any-http",
+      "description": "HTTPS only.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "http://example.net/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-ftp",
+      "description": "HTTPS only.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "ftp://example.net/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-port",
+      "description": "Port 443 only.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://example.net:8443/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-port-80",
+      "description": "Port 443 only.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://example.net:80/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-userinfo",
+      "description": "No user info.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://user:pw@example.net/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-user",
+      "description": "No user info.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://user@example.net/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-ipv4",
+      "description": "No IP literal.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://93.184.216.34/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-ipv6",
+      "description": "No IP literal.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://[2606:4700::1111]/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-ipv4-hex",
+      "description": "No IP literal.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://0x7f.1/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-ipv4-escaped",
+      "description": "No escaped IP literal.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://127%2E0%2E0%2E1/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-single-label",
+      "description": "No single-label name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://printer/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-localhost",
+      "description": "No local name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://localhost/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-local",
+      "description": "No local name.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://router.local/f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-backslash",
+      "description": "No ambiguous URL text.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https://example.net\\\\f",
+      "expected": {
+        "allowed": false
+      }
+    },
+    {
+      "name": "url-any-no-host",
+      "description": "No empty host.",
+      "apiVersion": "1.3",
+      "patterns": [
+        "*"
+      ],
+      "url": "https:///f",
+      "expected": {
+        "allowed": false
       }
     }
   ]

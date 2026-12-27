@@ -27,6 +27,12 @@ Directory _vectorsDir() {
   }
 }
 
+/// The manifest API version a case is judged for, when it names one.
+ApiVersion? _apiVersion(Map<String, Object?> c) => switch (c['apiVersion']) {
+  final String text => ApiVersion.tryParse(text),
+  _ => null,
+};
+
 Map<String, Object?> _load(String name) =>
     jsonDecode(File('${_vectorsDir().path}/$name').readAsStringSync())!
         as Map<String, Object?>;
@@ -315,16 +321,23 @@ void main() {
         _requireKeys(
           c,
           {'name', 'description', 'patterns', 'expected'},
-          {},
+          {'apiVersion'},
           '${c['name']}',
         );
         final patterns = (c['patterns']! as List<Object?>).cast<String>();
         final expected = c['expected']! as Map<String, Object?>;
-        final errors = DomainAllowlist.validate(patterns);
+        final apiVersion = _apiVersion(c);
+        final errors = DomainAllowlist.validate(
+          patterns,
+          apiVersion: apiVersion,
+        );
         if (expected['ok'] == true) {
           expect(errors, isEmpty, reason: errors.join('; '));
           expect(
-            DomainAllowlist.parse(patterns).patterns,
+            DomainAllowlist.parse(
+              patterns,
+              allowAnyHost: apiVersion != null,
+            ).patterns,
             expected['canonical'],
           );
         } else {
@@ -363,11 +376,12 @@ void main() {
         _requireKeys(
           c,
           {'name', 'description', 'patterns', kind, 'expected'},
-          {},
+          {'apiVersion'},
           '${c['name']}',
         );
         final list = DomainAllowlist.parse(
           (c['patterns']! as List<Object?>).cast<String>(),
+          allowAnyHost: _apiVersion(c) != null,
         );
         final expected = (c['expected']! as Map<String, Object?>)['allowed'];
         final actual = kind == 'host'

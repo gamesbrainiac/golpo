@@ -35,7 +35,7 @@ TransferRequest _request(
   url: url,
   partFile: '/nowhere/0.part',
   expectedBytes: 10,
-  allowlist: DomainAllowlist.parse(allowlist),
+  allowlist: DomainAllowlist.parse(allowlist, allowAnyHost: true),
   headers: headers,
 );
 
@@ -97,6 +97,79 @@ void main() {
       );
       expect(await check('http://example.org/a', hop: 3), isA<Refused>());
       expect(resolver.lookups, ['example.org']);
+    });
+  });
+
+  // A plugin whose allowlist is `*` (allow-any-host): any public host name,
+  // every other rule as before.
+  group('any-website access', () {
+    Future<ConnectionDecision> any(String url, {int hop = 0}) {
+      final uri = Uri.parse(url);
+      return policy.check(_request(uri, allowlist: ['*']), uri, hop: hop);
+    }
+
+    test('a host nobody listed is allowed and pinned, on every hop', () async {
+      for (final (hop, host) in [(0, 'x7.cdn.net'), (1, 'node.other.com')]) {
+        final decision = await any('https://$host/f', hop: hop);
+        expect((decision as PinnedConnectionAllowed).host, host);
+        expect(decision.addresses, isNotEmpty);
+      }
+    });
+
+    for (final (url, why) in [
+      ('http://example.net/a', 'plain http'),
+      ('https://user:secret@example.net/a', 'userinfo'),
+      ('https://example.net:8443/a', 'another port'),
+      ('https://93.184.215.14/a', 'an IPv4 literal'),
+      ('https://[2606:2800:21f:cb07:6820:80da:af6b:8b2c]/a', 'an IPv6 literal'),
+      ('https://[::1]/a', 'IPv6 loopback'),
+      ('https://2130706433/a', 'a decimal IPv4'),
+      ('https://0x7f000001/a', 'a hex IPv4'),
+      ('https://0177.0.0.1/a', 'an octal IPv4'),
+      ('https://127%2E0%2E0%2E1/a', 'an escaped IPv4'),
+      ('https://localhost/a', 'localhost'),
+      ('https://printer/a', 'a single label'),
+      ('https://router.local/a', 'a .local name'),
+      ('https://nas.home.arpa/a', 'a home network name'),
+      ('https://mock-store.golpo.test/a', 'a development name'),
+    ]) {
+      test('refuses $why on every hop', () async {
+        for (final hop in [0, 1, 5]) {
+          expect(await any(url, hop: hop), isA<ConnectionRefused>());
+        }
+        expect(resolver.lookups, isEmpty);
+        expect(connector.connected, isEmpty);
+      });
+    }
+
+    test('refuses a host with any non-public address', () async {
+      for (final address in [
+        '127.0.0.1',
+        '10.1.2.3',
+        '192.168.1.1',
+        '100.64.0.1',
+        '169.254.169.254',
+        '224.0.0.1',
+        '0.0.0.0',
+        '::1',
+        'fe80::1',
+        'fc00::1',
+        '::ffff:10.0.0.1',
+        '64:ff9b::a00:1',
+        '2002:c0a8:101::1',
+      ]) {
+        final own = ScriptedResolver()
+          ..answer('nas.example.net', [
+            [firstPublic, InternetAddress(address)],
+          ]);
+        final uri = Uri.parse('https://nas.example.net/a');
+        final decision = await SecureTransferPolicy(
+          resolver: own,
+          connector: connector,
+        ).check(_request(uri, allowlist: ['*']), uri, hop: 1);
+        expect(decision, isA<ConnectionRefused>(), reason: address);
+      }
+      expect(connector.connected, isEmpty);
     });
   });
 

@@ -17,6 +17,7 @@ import 'dart:typed_data';
 
 import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:golpo_bdd/performance_budget.dart';
+import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
@@ -86,7 +87,8 @@ Future<void> _fetch(
   final h = await _world(ctx);
   final uri = Uri.parse(url);
   // A server that answers an allowed URL nobody scripted with 200.
-  if (!h.routes.containsKey('${uri.host}${uri.path}')) {
+  if (!uri.host.contains(':') &&
+      !h.routes.containsKey('${uri.host}${uri.path}')) {
     h.ok('https://${uri.host}${uri.path}', '{"ok":true}');
   }
   ctx.state.remove('fetch.response');
@@ -170,6 +172,24 @@ void registerSecureFetchSteps(StepRegistry registry) {
         h.resolver.answer(alternatives.host, [InternetAddress(a)]);
         await _fetch(ctx, url);
       }
+    })
+    ..when('the plugin fetches each of these addresses:', (ctx, args) async {
+      for (final row in (ctx.table ?? const <List<String>>[]).skip(1)) {
+        await _fetch(ctx, row.single);
+      }
+    })
+    ..when("the app downloads the plugin's sample {string}", (ctx, args) async {
+      final h = await _world(ctx);
+      ctx['fetch.sample'] = await SampleFetcher(
+        allowlistOf: (_) async =>
+            DomainAllowlist.parse(_allowed(ctx), allowAnyHost: true),
+        clientFor: (_) => h.client(_allowed(ctx)),
+      ).download('org.example.scenario', Uri.parse(args[0]! as String));
+      ctx['fetch.sample.done'] = true;
+    })
+    ..then('the sample is unavailable', (ctx, args) {
+      expect(ctx['fetch.sample.done'], isTrue);
+      expect(ctx['fetch.sample'], isNull);
     })
     ..when(
       'the plugin fetches {string} with the header {string} set to {string}',
@@ -313,6 +333,11 @@ void registerSecureFetchSteps(StepRegistry registry) {
       for (final r in others) {
         expect(r.header(name), isNull, reason: r.host);
       }
+    })
+    ..then('{string} receives no request', (ctx, args) async {
+      final h = await _world(ctx);
+      expect(h.requestsTo(args[0]! as String), isEmpty);
+      expect(h.connector.connected, hasLength(1));
     })
     ..then('{string} is not contacted', (ctx, args) async {
       final h = await _world(ctx);

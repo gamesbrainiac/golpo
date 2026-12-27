@@ -162,14 +162,20 @@ is one of `empty`, `not-host-name`, `ip-literal`, `local-name`,
 is the host's diagnosis and a different but defensible name is not a
 disagreement, though matching it is preferred.
 
-`listCases`: `{ name, description, patterns, expected }`, a whole list as it
+`*` alone (any public website) needs plugin API 1.3, so it is a
+`bad-wildcard` in `patternCases`, which name no version, and in every list
+that is not a plugin manifest's.
+
+`listCases`: `{ name, description, apiVersion?, patterns, expected }`, a whole list as it
 appears in a manifest: `{ "ok": true, "canonical": [...] }` or `{ "ok": false,
 "errors": [ { "code", "field": "permissions.network[2]", "problem" } ] }`. A
 list-level error (more than 64 entries) has the field `permissions.network` and
 the problem `too-many`. Every bad entry is reported in one pass; an entry equal
-to an earlier one after normalisation is `duplicate`.
+to an earlier one after normalisation is `duplicate`. `apiVersion` is the
+manifest's: `*` is accepted from `1.3` on and is `any-host-needs-newer-api`
+below.
 
-`matchCases`: `{ name, description, patterns, host | url, expected }` with
+`matchCases`: `{ name, description, apiVersion?, patterns, host | url, expected }` with
 `expected: { "allowed": true | false }`; `patterns` are valid entries.
 `host` cases ask whether a bare host name (any case, Unicode or A-labels, one
 optional trailing dot) is allowed; anything that is not a host name is refused.
@@ -179,7 +185,10 @@ percent-decoded once and then handled like a `host` case. URL text containing a
 backslash, whitespace or a control character is refused before parsing,
 because URL parsers disagree about it. IP literals in any spelling never
 match, whatever the list. A wildcard covers exactly one more label, never the
-apex nor deeper names; a public suffix is never matched.
+apex nor deeper names; a public suffix is never matched by a named entry.
+`*` covers a host of at least two labels whose last label is not a special-use
+or local-only name and not `test`; everything else about the host and the URL
+stays as above.
 
 The IDN subset is part of the contract: only lowercase letters, other
 letters, modifiers, marks and digits are accepted in non-ASCII labels, and

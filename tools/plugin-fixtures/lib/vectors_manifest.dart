@@ -18,7 +18,7 @@ const _duplicate = 'manifest.duplicate-key';
 const _tooLarge = 'package.too-large';
 
 /// The host API version the vectors assume.
-const hostApiVersion = '1.2';
+const hostApiVersion = '1.3';
 
 /// The limits the vectors assume (the Dart host's constants; a test asserts
 /// the equality).
@@ -191,6 +191,7 @@ Map<String, Object?> manifestVectors() {
   _signIn(b);
   _settings(b);
   _secretSettings(b);
+  _anyHost(b);
   _fileRefs(b);
   _unknownFields(b);
   _strictReader(b);
@@ -204,6 +205,65 @@ Map<String, Object?> manifestVectors() {
     'cases': b.cases,
     'apiCompatibility': _apiCompatibility(),
   };
+}
+
+/// The network permission `*` (plugin API 1.3, allow-any-host).
+void _anyHost(_Builder b) {
+  Map<String, Object?> manifest(
+    String api,
+    List<String> network, {
+    List<String>? signIn,
+  }) => _m((m, p) {
+    m['apiVersion'] = api;
+    p['network'] = network;
+    if (signIn != null) {
+      m['capabilities'] = ['search', 'account'];
+      p['signIn'] = signIn;
+      p['secureStorage'] = true;
+    }
+  });
+  b.ok(
+    'any-host-api-1-3',
+    '* alone on API 1.3 (spec: Any website accepted on API 1.3).',
+    manifest('1.3', ['*']),
+    network: ['*'],
+  );
+  b.ok(
+    'any-host-beside-named-api-1-3',
+    '* beside named hosts on API 1.3.',
+    manifest('1.3', ['*', 'api.example.org']),
+    network: ['*', 'api.example.org'],
+  );
+  b.ok(
+    'any-host-covers-sign-in-host',
+    'A sign-in domain is an exact host that * covers.',
+    manifest('1.3', ['*'], signIn: ['login.example.org']),
+    network: ['*'],
+    signIn: ['login.example.org'],
+  );
+  for (final v in ['1.0', '1.1', '1.2']) {
+    b.bad(
+      'any-host-api-${v.replaceAll('.', '-')}',
+      '* on API $v (spec: Any website refused below API 1.3).',
+      manifest(v, ['api.example.org', '*']),
+      _permission,
+      'permissions.network[1]',
+    );
+  }
+  b.bad(
+    'any-host-as-sign-in-domain',
+    '* is never a sign-in domain (spec: Any website is not a sign-in domain).',
+    manifest('1.3', ['*'], signIn: ['*']),
+    _permission,
+    'permissions.signIn[0]',
+  );
+  b.bad(
+    'any-host-does-not-cover-a-local-sign-in-host',
+    'A sign-in host under test must be named.',
+    manifest('1.3', ['*'], signIn: ['login.mockstore.test']),
+    _permission,
+    'permissions.signIn[0]',
+  );
 }
 
 /// The `secret` setting type (plugin API 1.1, add-librivox-debrid).
