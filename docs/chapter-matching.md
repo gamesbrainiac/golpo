@@ -592,9 +592,11 @@ through it. This is optional and off by default. The decision is in
 ### What it needs
 
 - The switch on, in Settings.
-- An iPhone with iOS 16.1 or later whose system can recognise speech on the phone itself, in the
-  language of the text. Where the text does not say its language, the language of the app is used. A
-  device or language that the system cannot do is shown at the switch, with the reason.
+- An iPhone with iOS 16.1 or later whose system can recognise speech on the phone itself. The switch
+  looks at the languages of the linked texts, and where there is none, at the language of the app. A device that
+  cannot do it at all keeps the switch off and says why. A language that the device does not
+  know is only a note beside the switch ("it works for books in other languages"): it does not block
+  the switch, and a book in that language says so at "Find my place" and recognises nothing.
 - A permission on iOS 16.1 to 18: one system question, asked once after the listener turns the switch
   on. iOS 26 and later show no permission question.
 - Language data. If the system has none for the language, Golpo asks first and says that the system
