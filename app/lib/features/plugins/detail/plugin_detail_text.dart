@@ -224,6 +224,27 @@ const unknownPluginBody = 'It may have been removed.';
 const backToPluginsLabel = 'Back to plugins';
 const logLinkLabel = 'Activity log';
 const logLinkHint = 'What this plugin did and any errors';
+
+/// Reporting a problem with a plugin (open-store-plugins design D15).
+const reportHeading = 'Help';
+const reportLabel = 'Report a problem with this plugin';
+const reportSpoken = '$reportLabel, opens GitHub in your browser';
+const reportHint =
+    'Opens GitHub in your browser. You need a GitHub account, and reports are '
+    'public.';
+
+/// On the sheet that shows the address first.
+const reportSheetText =
+    "GitHub gets this address when you choose Open. It holds only the plugin's "
+    'name and version. Your report is public, needs a GitHub account and is '
+    'sent only when you post it there.';
+
+/// When no browser took the address; the page's address follows as text.
+const reportFailedTitle = 'GitHub could not be opened';
+const reportFailedText =
+    'There may be no browser on this device. Open this address on another one '
+    'and name the plugin and its version:';
+
 const signInLabel = 'Sign in';
 const signOutLabel = 'Sign out';
 

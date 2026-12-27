@@ -992,8 +992,9 @@ void main() {
       tester,
     ) async {
       await _open(tester, (h) => h.put('a'));
-      await _scrollTo(tester, find.byKey(accessSectionKey));
+      await _scrollTo(tester, _text(accessHeading));
       expect(_text(accessHeading), findsOneWidget);
+      await _scrollTo(tester, find.byKey(accessSectionKey));
       expect(find.byKey(accessNoNetworkKey), findsOneWidget);
       expect(
         _text("This plugin can't connect to any website."),
