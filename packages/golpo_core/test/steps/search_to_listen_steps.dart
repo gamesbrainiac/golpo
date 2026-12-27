@@ -335,27 +335,6 @@ void registerSearchToListenSteps(StepRegistry registry) {
         );
       },
     )
-    // Deferred to SRD-402: the journey through the app's own screens.
-    ..define(
-      'the host runs the journey with a fake credit plugin and the fake range server',
-      (ctx, args) => _later('SRD-402', 'the host journey'),
-    )
-    ..define(
-      'the journey passes with the book found, confirmed, downloaded, played while downloading and in the library',
-      (ctx, args) => _later('SRD-402', 'the host journey result'),
-    )
-    ..define(
-      'the owner runs the journey on the connected Android tablet',
-      (ctx, args) => _later('SRD-402', 'the tablet journey'),
-    )
-    ..define(
-      'the journey runs on an iOS simulator',
-      (ctx, args) => _later('SRD-402', 'the simulator journey'),
-    )
-    ..define(
-      'the run prints its passing result line',
-      (ctx, args) => _later('SRD-402', 'the passing result line'),
-    )
     // Deferred to SRD-403: the faults.
     ..define(
       'the process dies while the title downloads and the app launches again',

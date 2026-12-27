@@ -109,7 +109,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `sign-in-web-view` | a plugin's sign-in page: callback, cookie, wipe | the system web view and its cookie store | the site: a page served inside the test copy |
 | `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
 | `plugin-journey` | install a plugin from a file, accept what it asks for, sign in, switch it off and on, find a book of its store, install its next version after approving the new access, remove it | the app's screens, package and signature checks, native sandbox, secure storage, which removal has to empty | the store (made-up answers inside the test copy), the system's file picker, the store's sign-in page |
-| `search-download-play` | type a title in Search, open the result, download it, play it to the end | all of the above, the download manager, and **sound**: the downloaded MP3 is decoded and played at volume zero | the internet; the background engine (the app's other engine moves the bytes); audio focus and media notification |
+| `search-download-play` | twice: a free book is found, opened, downloaded and played to the end; then a book for a credit: read its details, sign in, say no and then yes to the confirmation, listen to the first file while the second is on its way, go on listening when the book has moved to the library | the app's screens, native sandbox, the plugin's account and credit calls, the download manager, and **sound**: the downloaded MP3s are decoded and played at volume zero | the internet, the store and its files (made-up answers inside the test copy); the store's sign-in page; the secure storage (kept in memory); the background engine (the app's other engine moves the bytes); audio focus and media notification |
 | `background-engine` | the background engine takes a download, retries, reports the failure; a cancelled one is forgotten | WorkManager, foreground service, encrypted request store, name lookup | nothing, but **no bytes arrive** (below) |
 | `companion-text` | search "dracula", choose the audiobook, download and link the text, 27 of 27 chapters matched, Read, the text follows the audio, "Listen from this chapter" | the Gutenberg plugin with its frozen index, the download manager, EPUB check and conversion, chapter matching, the reader, **sound** at volume zero | the internet and the EPUB (below); the audiobook: 27 silent files of 8 seconds, put into the library without the importer; the background engine; audio focus and media notification |
 | `plugin-isolation` | a book plays and the Library scrolls while plugins run away: endless loop, unbounded memory, two floods of host calls, a worker that must be killed | **sound** at volume zero with the player's own count of empty outputs, frames on the display, installer, native sandbox with its normal limits | the wedged worker (a test seam); runs are compared with a control (below) |
@@ -131,6 +131,13 @@ the journey does not show that Project Gutenberg's own file is converted and mat
 the step that failed. From `reading` on a line says which audio chapter plays, which chapter the heading of the Text tab
 names and which paragraph has the marker "Audio is about here"; `gave up waiting:` says the same for the moment the
 journey stopped, and `companion-text-stuck.png` shows it.
+
+### Reading `search-download-play`
+
+It takes about a minute. The second part writes one line starting with `JOURNEY` to `search-download-play.log` for each step
+that was reached: `found`, `details`, `cancelled`, `confirmed`, `listening`, `finished`, `library`. The first one missing is
+the step that failed; a line `gave up waiting:` names what did not come, and `search-download-play-failure.png` shows the
+screen. Nothing may be spent before `confirmed`, and `library` says how often the store was asked to spend.
 
 ### Reading `ios-link`
 
