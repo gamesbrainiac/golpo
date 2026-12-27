@@ -302,6 +302,27 @@ void main() {
     );
   });
 
+  test('a file that is only in iCloud is not added and not copied, and the '
+      'summary says what to do', () async {
+    final source = env.pick('cloud.mp3');
+    env.fake.addDocument(
+      source.documentUri,
+      displayName: 'cloud.mp3',
+      downloaded: false,
+    );
+    final summary = await ImportBatch(env.pipeline()).run([
+      ImportRequest(linkedSources: [source]),
+    ]);
+    expect(
+      summary.rejected.single.description,
+      'cloud.mp3: still in iCloud or another cloud service; '
+      'download it in the Files app, then add it again',
+    );
+    expect(env.fake.streamed, isEmpty);
+    expect(env.storageFiles(), isEmpty);
+    expect(await env.grants(), isEmpty, reason: 'its access is given back');
+  });
+
   test('a revoked grant fails the file without opening it', () async {
     final source = env.pick('gone.mp3');
     env.fake.revoke(source.grantUri);

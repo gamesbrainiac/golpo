@@ -5,6 +5,8 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/library/import/linked_pick.dart';
 import 'package:golpo/platform/documents/document_access_provider.dart';
+import 'package:golpo/platform/documents/ios_document_picker.dart';
+import 'package:golpo/platform/documents/ios_linking.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:path/path.dart' as p;
 
@@ -24,7 +26,7 @@ class PickedFiles {
        linked = List.unmodifiable(linked),
        lostAccess = List.unmodifiable(lostAccess);
 
-  /// Files picked to be linked in place (Android): nothing is copied, each
+  /// Files picked to be linked in place: nothing is copied, each
   /// source holds a persisted read grant.
   PickedFiles.linked(
     List<LinkedSource> linked, {
@@ -57,8 +59,9 @@ class PickedFiles {
 abstract interface class FilePickerGateway {
   /// Whether [pickFolder] gives a directory the app can traverse as a path.
   ///
-  /// False on Android, where the system folder picker returns a
-  /// `content://` tree URI, not a directory the import code can list.
+  /// On Android and iOS the "path" is the address of a linked folder
+  /// (`content://...`, `bookmark:...`), which the import reads through
+  /// `DocumentAccess`. False where a folder can be neither read nor linked.
   bool get canPickFolder;
 
   /// Opens the picker for one or more audio files. Null when the user
@@ -102,10 +105,13 @@ enum PickerPlatform {
 /// do not know them.
 ///
 /// With a [documentAccess] (Android) files are linked, not copied: the picker
-/// gets a lifetime grant and does not copy to its cache (design L1).
+/// gets a lifetime grant and does not copy to its cache (design L1). iOS links
+/// with a [documentAccess] and an [iosPicker]: the plugin's own picker always
+/// copies there, so Golpo opens the system's picker itself (design L11).
 class PluginFilePickerGateway implements FilePickerGateway {
   PluginFilePickerGateway({
     this.documentAccess,
+    this.iosPicker,
     PickerPlatform? platform,
     this.pickTree,
   }) : platform = platform ?? PickerPlatform.current;
@@ -121,14 +127,25 @@ class PluginFilePickerGateway implements FilePickerGateway {
   /// The platform documents; null where files are copied.
   final DocumentAccess? documentAccess;
 
+  /// The linking picker of iOS; null while linking is switched off there
+  /// (`iosLinkingEnabled`), and files are copied.
+  final IosDocumentPicker? iosPicker;
+
+  bool get _linksOnIos =>
+      platform == PickerPlatform.ios &&
+      documentAccess != null &&
+      iosPicker != null;
+
   /// Desktop platforms give a real directory path. Android gives a
   /// `content://` tree URI that is linked in place under one persisted grant
-  /// (design L8). iOS hands out a security-scoped URL the plugin does not
-  /// open for reading, so it stays Files-only until the iOS bookmarks task.
+  /// (design L8), iOS a `bookmark:` address (design L11). Without its linking
+  /// picker iOS stays Files-only: the plugin hands out a security-scoped URL
+  /// it does not open for reading.
   @override
   bool get canPickFolder =>
       platform == PickerPlatform.desktop ||
-      (platform == PickerPlatform.android && documentAccess != null);
+      (platform == PickerPlatform.android && documentAccess != null) ||
+      _linksOnIos;
 
   @override
   Future<PickedFiles?> pickFiles({void Function()? onPicked}) async {
@@ -136,6 +153,7 @@ class PluginFilePickerGateway implements FilePickerGateway {
     if (access != null && platform == PickerPlatform.android) {
       return _pickLinked(access, onPicked);
     }
+    if (_linksOnIos) return _pickLinkedOnIos(onPicked);
     final picked = await FilePicker.pickFiles(
       dialogTitle: 'Choose audio files',
     );
@@ -182,12 +200,42 @@ class PluginFilePickerGateway implements FilePickerGateway {
     return PickedFiles.linked(secured.kept, lostAccess: secured.lost);
   }
 
-  /// On desktop the folder's path; on Android the `content://` tree URI,
+  Future<PickedFiles?> _pickLinkedOnIos(void Function()? onPicked) async {
+    final picked = await iosPicker!.pickFiles(onPicked: onPicked);
+    if (picked == null) return null;
+    final secured = await secureGrants([
+      for (final file in picked)
+        if (file.uri case final uri?)
+          LinkedSource(
+            documentUri: uri,
+            displayName: file.displayName,
+            grantUri: uri,
+            sizeBytes: file.sizeBytes,
+          ),
+    ], documentAccess!);
+    return PickedFiles.linked(
+      secured.kept,
+      lostAccess: [
+        for (final file in picked)
+          if (file.uri == null) file.displayName,
+        ...secured.lost,
+      ],
+    );
+  }
+
+  /// On desktop the folder's path; on iOS its `bookmark:` address; on Android
+  /// the `content://` tree URI,
   /// whose read grant is persisted (the plugin asks for it; it is checked
   /// here and asked for again when the system does not hold it). Null when
   /// the user cancelled. Throws when the grant could not be kept.
   @override
   Future<String?> pickFolder({void Function()? onPicked}) async {
+    if (_linksOnIos) {
+      final folder = await iosPicker!.pickFolder(onPicked: onPicked);
+      if (folder == null) return null;
+      return folder.uri ??
+          (throw StateError('Golpo could not keep access to the folder.'));
+    }
     final access = documentAccess;
     final android = access != null && platform == PickerPlatform.android;
     final uri = await (pickTree ?? _pickDirectory)(android);
@@ -254,10 +302,12 @@ class PluginFilePickerGateway implements FilePickerGateway {
 }
 
 /// The picker the app uses. Overridden in tests with a fake.
-final filePickerGatewayProvider = Provider<FilePickerGateway>(
-  (ref) => PluginFilePickerGateway(
-    documentAccess: Platform.isAndroid
+final filePickerGatewayProvider = Provider<FilePickerGateway>((ref) {
+  final linksOnIos = Platform.isIOS && ref.watch(iosLinkingEnabledProvider);
+  return PluginFilePickerGateway(
+    documentAccess: Platform.isAndroid || linksOnIos
         ? ref.read(documentAccessProvider)
         : null,
-  ),
-);
+    iosPicker: linksOnIos ? IosDocumentPicker() : null,
+  );
+});

@@ -89,7 +89,8 @@ and the exit statuses are those of `make e2e-android`; `DEVICE` and `MODE` do no
   killed run left. It leaves the simulator of a run that is still going alone.
 - **A journey that cannot run there is printed as `SKIP` with the reason**, and the last line counts them:
   `background-engine` (Android's download engine) and `plugin-isolation` (its sound probe is Android code, and the frames
-  of a simulator say nothing about an iPhone). The reasons are in `tools/e2e-android/journeys.mjs`.
+  of a simulator say nothing about an iPhone). The reasons are in `tools/e2e-android/journeys.mjs`. `ios-link` is the
+  other way round: it runs here and `make e2e-android` skips it.
 
 A simulator is not an iPhone: its processor, memory, sound and secure storage are the Mac's. It shows that the journeys
 work with the iOS side of the app, not how fast or how long they run on a phone.
@@ -104,6 +105,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `estimate` | the reading position follows an hour of audio, corrections, backup and restore | text conversion, database, files | sound, audio focus and media controls, time (simulated), the display |
 | `text-reader-perf` | a 5 MB book and a 100,000 word chapter within loosened budgets | text conversion, files, layout and paint work on this processor | the display; it is a debug build, so the numbers show a stall, not a slow frame |
 | `incoming-files` | the channel for shared files answers | the Android side of the channel | the share itself |
+| `ios-link` (iOS only) | a file and a folder are added without a copy, found again after a restart, a rename and a move, and reported missing when deleted | bookmarks, the Swift side, import, tag reading, files, database, screens | the system's file picker (the journey starts right below it) |
 | `sign-in-web-view` | a plugin's sign-in page: callback, cookie, wipe | the system web view and its cookie store | the site: a page served inside the test copy |
 | `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
 | `plugin-journey` | install a plugin from a file, accept what it asks for, sign in, switch it off and on, find a book of its store, install its next version after approving the new access, remove it | the app's screens, package and signature checks, native sandbox, secure storage, which removal has to empty | the store (made-up answers inside the test copy), the system's file picker, the store's sign-in page |
@@ -129,6 +131,14 @@ the journey does not show that Project Gutenberg's own file is converted and mat
 the step that failed. From `reading` on a line says which audio chapter plays, which chapter the heading of the Text tab
 names and which paragraph has the marker "Audio is about here"; `gave up waiting:` says the same for the moment the
 journey stopped, and `companion-text-stuck.png` shows it.
+
+### Reading `ios-link`
+
+`build/e2e-ios/ios-link.log` has one line starting with `LINK` for each step that was reached: `file`, `folder`, `copied`,
+`restart`, `moved`, `deleted`. The first one missing is the step that failed. `LINK copied: no` means that Golpo's storage
+holds no audio file and that the linked file is the only one with its content in all of the app's folders; it is followed
+by both counts. The option itself is switched off in the app (`iosLinkingEnabled` in
+`app/lib/platform/documents/ios_linking.dart`) until linked books can be played on iOS.
 
 ### Reading `plugin-journey`
 
