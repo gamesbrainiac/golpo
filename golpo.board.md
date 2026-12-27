@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  loc-201: { model: sonnet, role: builder }
+  loc-101: { model: sonnet, role: builder }
   ply-714: { model: sonnet, role: builder }
   srd-404: { model: sonnet, role: builder }
   osp-801: { model: sonnet, role: builder }
@@ -5474,17 +5476,25 @@ Log:
 - 2026-12-18T18:09:44Z ply-710: done
 
 ### PLY-711 Connect the file server to Cast loading and handle the phone leaving Wi-Fi and unsupported formats
-status: backlog
+status: doing
+agent: ply-714
+lease: 2026-12-27T14:30:20Z
 depends: PLY-709, PLY-710, PLY-719
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-27T13:45:20Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (file serving, Wi-Fi loss and format scenarios green)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T13:42:40Z ply-714: claimed
+- 2026-12-27T13:43:44Z ply-714: heartbeat
+- 2026-12-27T13:45:20Z ply-714: heartbeat
 
 ### PLY-712 Implement AirPlay remote behaviour as a system route with local effects kept, smart rewind on every output and the boost note on Cast (boost is Android only)
 status: backlog
@@ -5515,12 +5525,12 @@ Acceptance:
 ### PLY-714 Add output error states for device unavailable, connection failed with Retry and receiver busy with take-over
 status: doing
 agent: ply-714
-lease: 2026-12-27T14:11:47Z
+lease: 2026-12-27T14:30:20Z
 depends: PLY-709, PLY-719
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-27T13:26:47Z
+updated: 2026-12-27T13:45:20Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.14. Model tier: sonnet.
 
@@ -5530,6 +5540,10 @@ Acceptance:
 
 Log:
 - 2026-12-27T13:26:47Z ply-714: claimed
+- 2026-12-27T13:26:58Z ply-714: claimed
+- 2026-12-27T13:43:42Z ply-714: heartbeat
+- 2026-12-27T13:43:45Z ply-714: heartbeat
+- 2026-12-27T13:45:20Z ply-714: heartbeat
 
 ### PLY-715 Add picker accessibility (row labels, 44 pt targets, 200 percent text, screen reader announcements on output change) and the landscape picker layout
 status: done
@@ -10624,12 +10638,12 @@ Acceptance:
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
 status: doing
 agent: srd-404
-lease: 2026-12-27T14:11:47Z
+lease: 2026-12-27T14:28:45Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T13:26:47Z
+updated: 2026-12-27T13:43:45Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.4. Model tier: opus.
 
@@ -10639,6 +10653,11 @@ Acceptance:
 
 Log:
 - 2026-12-27T13:26:47Z srd-404: claimed
+- 2026-12-27T13:28:52Z srd-404: heartbeat
+- 2026-12-27T13:36:32Z srd-404: heartbeat
+- 2026-12-27T13:41:00Z srd-404: heartbeat
+- 2026-12-27T13:43:41Z srd-404: heartbeat
+- 2026-12-27T13:43:45Z srd-404: heartbeat
 
 ### SRD-405 Run the device checklist for background transfer, notifications and force-quit resume on one iOS and one Android device and record the results
 status: backlog
@@ -19990,15 +20009,17 @@ Log:
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
 status: doing
 agent: osp-801
-lease: 2026-12-27T14:11:46Z
+lease: 2026-12-27T14:28:46Z
 depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T13:26:46Z
+updated: 2026-12-27T13:43:46Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
 - 2026-12-27T13:26:46Z osp-801: claimed
+- 2026-12-27T13:43:40Z osp-801: heartbeat
+- 2026-12-27T13:43:46Z osp-801: heartbeat
 
 ### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
 status: backlog
@@ -20362,4 +20383,28 @@ Log:
 - 2026-12-27T13:23:40Z osp-803: heartbeat
 - 2026-12-27T13:25:02Z osp-803: playback and estimate journeys wait up to 15 s and name what is missing; four more device-only files fixed; host wrappers pass; make check green
 - 2026-12-27T13:25:03Z osp-803: done
+
+### LOC-101 Plan finding the place by listening, with a trial of the system recognition on the Mac
+status: doing
+agent: loc-101
+lease: 2026-12-27T14:45:32Z
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:00:32Z
+
+Log:
+- 2026-12-27T14:00:31Z lead: added by lead
+- 2026-12-27T14:00:32Z loc-101: claimed
+
+### LOC-201 Find recognised words in the companion text (pure Dart)
+status: doing
+agent: loc-201
+lease: 2026-12-27T14:45:33Z
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:00:33Z
+
+Log:
+- 2026-12-27T14:00:32Z lead: added by lead
+- 2026-12-27T14:00:33Z loc-201: claimed
 
