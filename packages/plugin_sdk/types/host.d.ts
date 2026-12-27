@@ -272,8 +272,11 @@ export interface FetchOptions<R extends FetchResponseType = FetchResponseType> {
    * Request headers, string values only. Two names that differ only in case are refused (`duplicate
    * header name`), as are more than 64 (`fetchMaxRequestHeaders`). The host removes without an error
    * `accept-encoding`, `connection`, `content-length`, `expect`, `host`, `http2-settings`, `keep-alive`,
-   * `te`, `trailer`, `transfer-encoding`, `upgrade` and every `proxy-*` name. `Cookie` is sent, and
-   * dropped on a redirect to another host.
+   * `te`, `trailer`, `transfer-encoding`, `upgrade` and every `proxy-*` name. `Cookie` is sent.
+   *
+   * On a redirect to another host only `accept`, `accept-language`, `if-match`, `if-modified-since`,
+   * `if-none-match`, `if-range`, `if-unmodified-since`, `range` and `user-agent` go along. Every other
+   * header is dropped, also when a later redirect returns to the first host.
    *
    * `User-Agent` (matched without case): a value of 1 to 256 printable ASCII characters
    * (`fetchMaxUserAgentChars`) is sent unchanged on every hop. Without one, or with an empty, longer or
@@ -282,6 +285,10 @@ export interface FetchOptions<R extends FetchResponseType = FetchResponseType> {
    * `User-Agent`. It applies to this plugin's `host.fetch` requests only.
    */
   readonly headers?: { readonly [name: string]: string } | undefined;
+  /**
+   * Never sent to another host. A redirect that would send it there (307 and 308, and 301 and 302 for
+   * methods other than `POST`) is not followed: its 3xx answer is returned.
+   */
   readonly body?: FetchBody | undefined;
   /** Default `text`. */
   readonly responseType?: R | undefined;
