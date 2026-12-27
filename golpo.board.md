@@ -16330,20 +16330,19 @@ Log:
 - 2026-12-26T18:22:48Z opn-305: done
 
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
-status: doing
+status: done
 agent: opn-306
-lease: 2026-12-27T01:42:43Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-27T00:57:43Z
+updated: 2026-12-27T01:10:08Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
 Acceptance:
-- [ ] `make release-check-source` reports every referenced asset present
-- [ ] `make check` passes
+- [x] `make release-check-source` reports every referenced asset present
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T21:53:55Z opn-306: claimed
@@ -16359,6 +16358,10 @@ Log:
 - 2026-12-27T00:22:10Z opn-306: heartbeat
 - 2026-12-27T00:37:42Z opn-306: heartbeat
 - 2026-12-27T00:57:43Z opn-306: heartbeat
+- 2026-12-27T01:10:07Z opn-306: placeholder AltStore assets: icon from brand generator, 3 brand-picture screenshots, base.json texts, PNG format/size check, tests
+- 2026-12-27T01:10:07Z opn-306: checked acceptance item 1
+- 2026-12-27T01:10:07Z opn-306: checked acceptance item 2
+- 2026-12-27T01:10:08Z opn-306: done
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -16762,12 +16765,12 @@ Acceptance:
 ### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
 status: doing
 agent: opn-415
-lease: 2026-12-27T01:52:47Z
+lease: 2026-12-27T01:53:11Z
 depends: OPN-404
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T01:07:47Z
+updated: 2026-12-27T01:08:11Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.15. Model tier: sonnet.
 
@@ -16778,6 +16781,7 @@ Acceptance:
 Log:
 - 2026-12-27T01:07:47Z opn-415: claimed
 - 2026-12-27T01:07:47Z opn-415: Title is stale: tasks.md 4.15 is right (attestation seam, no probe). Same agent then does OPN-214, one gate.
+- 2026-12-27T01:08:11Z opn-415: claimed
 
 ### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
 status: backlog
