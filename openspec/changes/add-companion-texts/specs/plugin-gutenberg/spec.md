@@ -18,10 +18,10 @@ The plugin SHALL have id `org.golpo.gutenberg`, declare the `texts` capability o
 - **THEN** the host offers it only for text search and text download, never for audiobook search, sign-in or credits
 
 ### Requirement: Bundled in development builds and enabled by default
-The plugin SHALL be bundled in every debug and profile build as an example, seeded on first launch and enabled by default, and SHALL be restorable there through "Restore built-in plugins" without network access. No finished version of Golpo, of either edition, SHALL hold, list, offer or install the plugin from its bundle, by a fixed rule and whatever its contact, its access policy review or the signing key says: a release bundle SHALL leave it out, the owner's key SHALL never sign it, the check of the committed bundle SHALL refuse it once the app holds the owner's key, and a release build SHALL ignore it even if its package were there. Its id SHALL stay reserved for Golpo's own key. The plugin's User-Agent contact SHALL never be an email address.
+The plugin SHALL be bundled in every debug and profile build as an example, and SHALL be installable or restorable there without network access. A development build of the open edition SHALL seed it on first launch, enabled; one of the store edition SHALL offer it in Settings and install it only when the user chooses it. No finished version of Golpo, of either edition, SHALL hold, list, offer or install the plugin from its bundle, by a fixed rule and whatever its contact, its access policy review or the signing key says: a release bundle SHALL leave it out, the owner's key SHALL never sign it, the check of the committed bundle SHALL refuse it once the app holds the owner's key, and a release build SHALL ignore it even if its package were there. Its id SHALL stay reserved for Golpo's own key. The plugin's User-Agent contact SHALL never be an email address.
 
 #### Scenario: Fresh install has Gutenberg
-- **WHEN** a development build of the app is launched for the first time
+- **WHEN** a development build of the open edition is launched for the first time
 - **THEN** Project Gutenberg appears in Settings, Plugins as enabled, first-party, with the "Texts" capability chip
 
 #### Scenario: User removes then restores

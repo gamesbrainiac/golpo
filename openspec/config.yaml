@@ -12,10 +12,12 @@ context: |
     world only through a capability-gated host API (declared network domains, a private
     secure-storage namespace, download hand-off). Plugins never touch the file system or
     the library directly; they return descriptors and the host does the work.
-  - Two build flavours from one codebase: "store" (App Store / Play Store rules,
-    GOLPO_STORE_SAFE on) and "open" (flag off; link, repository, QR, file and manifest-link
-    plugin installs; unverified plugins allowed with the mandatory warning, which cannot be
-    switched off). The open flavour has its own app id and name suffix so both can be
+  - Two build flavours from one codebase: "store" (distributed by the App Store and
+    Google Play) and "open" (distributed directly), told apart by the one constant GOLPO_FLAVOUR.
+    Both install any plugin from a file, a link or a GitHub address; unverified plugins are
+    allowed with the mandatory warning, which cannot be switched off. The store edition
+    starts without plugins and offers LibriVox and Open Library; the open edition has them
+    installed at its first start. The open flavour has its own app id and name suffix so both can be
     installed side by side. Open distribution: Android APK attached to GitHub Releases
     (direct download; no F-Droid for now), iOS IPA through AltStore via an AltStore source.
     Because the code repository is private, binaries and the AltStore source are published
@@ -25,16 +27,16 @@ context: |
     attestations for now (owner decision 2026-12-23); the release pipeline keeps a seam for them. A lost Android
     signing key means a new app id (accepted); pre-release tags are published but ignored
     by the in-app update check.
-  - Manifest-link install (open flavour only): a plugin can also be installed from a link
+  - Manifest-link install (both editions): a plugin can also be installed from a link
     to, or a file of, a `manifest.json` that names its JavaScript bundle and the bundle's
     hash; Golpo fetches the bundle from beside the manifest, verifies the hash and any
     signature, and shows the normal consent screen. Sandbox and permissions are unchanged.
-  - Plugin distribution outside store builds: a listener can install by pasting a package
+  - Plugin distribution (both editions): a listener can install by pasting a package
     URL or a GitHub repository address (latest release's `.golpo` asset), scanning a QR
     code, or opening a package file. Package downloads follow HTTPS redirects. Plugins
     installed from a link are checked for updates from that source and never update without
-    a tap; unsigned ones re-show the unverified consent. Store builds install only bundled
-    and verified registry plugins.
+    a tap; unsigned ones re-show the unverified consent. The store edition offers the bundled
+    plugins and installs each one only after the listener accepts its consent screen.
   - Plugin capabilities: search, source (download), account (sign-in, entitlements,
     credits), metadata (covers, details), progress-sync, texts (search for and provide
     ebook files).
@@ -98,8 +100,9 @@ context: |
 
   Decisions from the pre-implementation review (2026-12-09), binding:
   - No plugin registry in v1. Trust levels in v1 are first-party and unverified only;
-    "verified" publishers and the registry are deferred to a later change. Store builds
-    install bundled plugins only. The owner holds the first-party signing key.
+    "verified" publishers and the registry are deferred to a later change. (The first version
+    of this line said that store builds install bundled plugins only; the owner decision of
+    2026-12-26, below, replaced that.) The owner holds the first-party signing key.
   - Sign-in: `host.auth` exists only for plugins declaring the account capability, and the
     consent screen lists the sign-in domains. Any account plugin may capture named cookies.
     An unverified plugin with account gets a strong, explicit warning at install and again

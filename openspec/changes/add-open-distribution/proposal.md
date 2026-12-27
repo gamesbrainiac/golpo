@@ -2,11 +2,11 @@
 
 ## Why
 
-Golpo ships as two build flavours so the app can follow App Store and Play Store rules in one build and offer link, repository, QR, file and manifest-link plugin installs in the other. The store flavour cannot carry those features, and the code repository is private, so the open flavour needs its own build identity, its own public download channel (an Android APK and an iOS IPA through an AltStore source) and a release pipeline that publishes both safely.
+Golpo ships as two build flavours so the app can follow App Store and Play Store rules in one build and be distributed directly in the other. Both install any plugin by the same rules (`open-store-plugins`). The code repository is private, so the open flavour needs its own build identity, its own public download channel (an Android APK and an iOS IPA through an AltStore source) and a release pipeline that publishes both safely.
 
 ## What Changes
 
-- Tighten bootstrap's build targets so every build names a flavour, and define the `store` and `open` flavours built from one codebase: what differs (store-safe flag, app id and bundle id, display name, icon badge, About text, install source and update information) and what must never differ (sandbox, permissions, consent, the mandatory unverified warning, spending confirmation).
+- Tighten bootstrap's build targets so every build names a flavour, and define the `store` and `open` flavours built from one codebase: what differs (app id and bundle id, display name, icon badge, About text, install source and update information) and what must never differ (sandbox, permissions, consent, the mandatory unverified warning, spending confirmation).
 - Publish the open flavour from a separate public releases repository: signed Android APKs on GitHub Releases, an unsigned IPA and an AltStore source (`altstore/source.json`) for iOS, with checksums.
 - Add an in-app update check to the open Android flavour that looks at the releases repository at most daily, informs the user and opens the download, never installing silently.
 - Add a tag-driven release pipeline of two commands: `make release-prepare` (full quality gates and the BDD suite, builds, Conventional Commit changelog, a plan summary) and `make release-publish`, which only the owner runs (signing with keys that are on no hosted service, checksums, signed provenance, atomic publishing), plus rollback by withdrawal.
@@ -30,4 +30,4 @@ None. The manifest-link install itself is added to `plugin-package` and `plugin-
 
 - New: the `release-prepare`, `release-publish` and `release-withdraw` make targets, `tools/release/`, `docs/releasing.md`, `docs/installing-open.md`, `app/android/` flavour and signing configuration, `app/ios/` schemes and configurations, `app/lib/flavour/`, `app/lib/features/updates/`, a JSON schema for the AltStore source under `tools/release/schema/`.
 - New external systems: a public GitHub repository for releases (`gamesbrainiac/golpo-releases`), a release signing key held by the product owner on their own machine.
-- Depends on the plugin runtime (`GOLPO_STORE_SAFE`, manifest-link install) and the bootstrap quality gates.
+- Depends on the plugin runtime (manifest-link install) and the bootstrap quality gates.

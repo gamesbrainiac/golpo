@@ -7,18 +7,18 @@ Lets users discover, verify, install, configure, update, pause and remove plugin
 ## ADDED Requirements
 
 ### Requirement: Bundled first-party plugins
-The app SHALL ship with the first-party plugins packaged in the app binary, signed by the Golpo first-party key, installed and enabled on first launch, and verified like any other plugin on every load. A newer bundled version shipped in an app update SHALL be applied under the update rules, and bundled plugins SHALL be restorable to the bundled version after removal.
+The app SHALL ship with the first-party plugins packaged in the app binary, signed by the Golpo first-party key and verified like any other plugin on every load. The open edition SHALL install and enable them on first launch and SHALL restore removed ones through "Restore built-in plugins". The store edition SHALL start with no plugin installed and SHALL only offer them (see "Plugins offered in Settings"). In both editions a newer bundled version shipped in an app update SHALL be applied under the update rules, to an installed plugin only.
 
 #### Scenario: First launch has first-party plugins
-- **WHEN** the app launches for the first time, offline
+- **WHEN** the open edition launches for the first time, offline
 - **THEN** the plugin list shows the bundled first-party plugins as installed, enabled and labelled "Golpo"
 
 #### Scenario: Removed bundled plugin can be restored
-- **WHEN** the user removes a bundled plugin and later taps "Restore built-in plugins"
+- **WHEN** the user of the open edition removes a bundled plugin and later taps "Restore built-in plugins"
 - **THEN** the bundled version is reinstalled with fresh, empty data
 
 #### Scenario: Newer bundled version after an app update
-- **WHEN** an app update ships a newer, first-party-signed version of a bundled plugin with the same permissions
+- **WHEN** an app update ships a newer, first-party-signed version of an installed bundled plugin with the same permissions
 - **THEN** the newer version replaces the installed one on next launch and the plugin's data and sign-in are kept
 
 ### Requirement: Installing a plugin id that is already installed
@@ -279,7 +279,7 @@ Settings SHALL include a Plugins screen listing each installed plugin with icon,
 - **THEN** its capability chips include "Texts" and a screen reader reads the chip as "Texts capability"
 
 #### Scenario: Empty list
-- **WHEN** the user has removed every plugin
+- **WHEN** the user of the open edition has removed every plugin
 - **THEN** the screen shows an empty state with "Add plugin" and "Restore built-in plugins" actions
 
 ### Requirement: Plugin detail screen
@@ -355,10 +355,10 @@ A plugin installed from the unpacked form SHALL have the same trust levels, cons
 - **THEN** it announces the message text and the Retry action
 
 ### Requirement: Plugin host in the app
-The app SHALL start the plugin host only after its first frame and after the library is open, apply the revocation list before any plugin runs, install the bundled plugins on first launch, keep a bundled plugin the user removed removed across restarts until "Restore built-in plugins", and keep a credit suspension across restarts until the user re-enables the plugin. A release build SHALL never install or load a plugin signed with the development key. When the plugin host cannot start, the library and the player SHALL keep working and the Plugins screens SHALL say that plugins could not start and why.
+The app SHALL start the plugin host only after its first frame and after the library is open, apply the revocation list before any plugin runs, install the bundled plugins on first launch in the open edition only, keep a bundled plugin the user removed removed across restarts until the user restores or installs it, and keep a credit suspension across restarts until the user re-enables the plugin. A release build SHALL never install or load a plugin signed with the development key. When the plugin host cannot start, the library and the player SHALL keep working and the Plugins screens SHALL say that plugins could not start and why.
 
 #### Scenario: Removed built-in plugin stays removed after a restart
-- **WHEN** the user removes a bundled plugin and the app restarts
+- **WHEN** the user of the open edition removes a bundled plugin and the app restarts
 - **THEN** the plugin is not installed again and "Restore built-in plugins" offers it
 
 #### Scenario: Development-signed plugins are not loaded in release builds

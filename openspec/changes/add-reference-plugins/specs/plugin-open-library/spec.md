@@ -18,10 +18,10 @@ The plugin SHALL have id `org.golpo.openlibrary`, declare capability `metadata` 
 - **THEN** Open Library is never offered and `search` and `getDownload` are never called
 
 ### Requirement: Bundled and enabled by default
-The plugin SHALL be included in every build, seeded on first launch and enabled by default, and SHALL be restorable offline through "Restore built-in plugins".
+The plugin SHALL be included in every build, and SHALL be installable or restorable offline. The open edition SHALL seed it on first launch, enabled; the store edition SHALL offer it in Settings and install it only when the user chooses it.
 
 #### Scenario: Fresh install
-- **WHEN** the app first launches
+- **WHEN** the open edition first launches
 - **THEN** Open Library appears in Settings, Plugins as enabled and first-party
 
 #### Scenario: Disabled plugin does no lookups
