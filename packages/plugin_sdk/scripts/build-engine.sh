@@ -23,13 +23,7 @@ NATIVE="packages/golpo_plugin_host/native"
 
 # The local engine patches must already be in the vendored sources (they are
 # applied by tools/quickjs/update.sh). Refuse to build an unpatched engine.
-for p in "$ROOT"/tools/quickjs/patches/*.patch; do
-  [[ -e "$p" ]] || continue
-  if ! git -C "$ROOT" apply --check --reverse "$p" 2>/dev/null; then
-    echo "error: $(basename "$p") is not applied to $NATIVE/quickjs" >&2
-    exit 1
-  fi
-done
+"$ROOT/tools/quickjs/check-patches.sh"
 
 # Linear memory is fixed (no growth) and sized from the shared limits: the
 # plugin heap limit plus a reserve for what the shim allocates outside the

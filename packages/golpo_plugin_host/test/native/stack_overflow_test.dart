@@ -397,14 +397,11 @@ void main() {
     // If a quickjs-ng upgrade drops the local patch, the shim no longer
     // links (JS_SetStackOverflowHandler) and the behaviour tests above
     // fail; this test also proves the vendored files are exactly upstream
-    // plus the recorded patch.
+    // plus the recorded patches.
     test('is applied to the vendored sources', () {
       final root = _repoRoot;
-      final r = Process.runSync('git', [
-        'apply',
-        '--check',
-        '--reverse',
-        'tools/quickjs/patches/0001-uncatchable-stack-overflow.patch',
+      final r = Process.runSync('bash', [
+        'tools/quickjs/check-patches.sh',
       ], workingDirectory: root.path);
       expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
     });

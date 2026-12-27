@@ -22,7 +22,9 @@ echo "compiling with -fsanitize=$sanitizers ($cc)"
 # The engine is vendored code: build it with its warnings silenced, exactly
 # as hook/build.dart does, but with the sanitizers on.
 "$cc" "${common[@]}" -w -c "$pkg/native/quickjs/quickjs-amalgam.c" -o "$out/quickjs.o"
-"$cc" "${common[@]}" -Wall -Wextra -c "$pkg/native/golpo_qjs.c" -o "$out/golpo_qjs.o"
+# The leak check is the shim's own count of the engine's heap, so it also
+# works on macOS, where LeakSanitizer does not.
+"$cc" "${common[@]}" -Wall -Wextra -DGOLPO_QJS_CHECK_LEAKS -c "$pkg/native/golpo_qjs.c" -o "$out/golpo_qjs.o"
 "$cc" "${common[@]}" -Wall -Wextra -c "$here/sanitize/shim_driver.c" -o "$out/driver.o"
 "$cc" "${common[@]}" "$out/quickjs.o" "$out/golpo_qjs.o" "$out/driver.o" \
   -lm -lpthread -o "$out/shim_driver"

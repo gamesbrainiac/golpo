@@ -102,6 +102,11 @@ import 'shim_generator.dart';
 //   `Function`, regular expressions, big strings and arrays near the heap
 //   limit, loops near the CPU budget; nothing but the invariants is
 //   certain.
+// * `builtin`: one or two heavy engine built-ins (the cases of
+//   `test/native/builtin_sweep_cases.dart` at random sizes), bare or inside
+//   something that swallows exceptions, under a CPU budget of 1 to 60 ms, so
+//   that the fault lands inside the polled loops of local engine patch 0003;
+//   nothing but the invariants is certain.
 //
 // The invariants of EVERY case: each entry point returns a documented code
 // (`INTERNAL`, `INVALID_HANDLE` and `STATE` never; `INVALID_ARGUMENT` only

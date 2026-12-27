@@ -35,7 +35,7 @@ cp "$WORK/x/quickjs-amalgam.c" "$WORK/x/quickjs.h" "$WORK/LICENSE" "$DEST/"
 
 # Local patches (see docs/third-party-native.md), in file-name order. A patch
 # that no longer applies stops the update: port it by hand, regenerate it
-# with git diff and rerun test/native/stack_overflow_test.dart.
+# with git diff and rerun test/native/{stack_overflow,oom_shape,builtin_sweep}_test.dart.
 for p in "$ROOT"/tools/quickjs/patches/*.patch; do
   [[ -e "$p" ]] || continue
   git -C "$ROOT" apply "$p"

@@ -2232,7 +2232,6 @@ GOLPO_QJS_EXPORT golpo_qjs_sandbox *golpo_qjs_sandbox_new(
    * GOLPO_QJS_E_MEMORY. */
   JS_SetMemoryLimit(sb->rt, memory_limit + memory_limit / 4);
   JS_SetCanBlock(sb->rt, false);
-  JS_SetInterruptHandler(sb->rt, interrupt_handler, sb);
   JS_SetStackOverflowHandler(sb->rt, stack_overflow_handler, sb);
   /* No JS_SetModuleLoaderFunc: import() rejects, and only scripts are ever
    * evaluated, so static import is a syntax error. */
@@ -2247,6 +2246,10 @@ GOLPO_QJS_EXPORT golpo_qjs_sandbox *golpo_qjs_sandbox_new(
     goto fail;
   }
   if (JS_HasException(sb->ctx)) goto fail;
+  /* Last: the engine polls inside its long native loops too, and the budget
+   * is zero until golpo_qjs_set_cpu_budget, so building the global object
+   * would trip it. */
+  JS_SetInterruptHandler(sb->rt, interrupt_handler, sb);
 
   sb->magic = SANDBOX_MAGIC;
   return sb;
@@ -2281,6 +2284,13 @@ GOLPO_QJS_EXPORT int32_t golpo_qjs_sandbox_free(golpo_qjs_sandbox *sb) {
   JS_FreeValue(sb->ctx, sb->stack_getter);
   JS_FreeContext(sb->ctx);
   JS_FreeRuntime(sb->rt);
+#ifdef GOLPO_QJS_CHECK_LEAKS
+  /* tool/sanitize.sh only: every byte the engine took must be back. */
+  if (sb->mem_used != 0) {
+    fprintf(stderr, "golpo_qjs: the engine leaked %zu bytes\n", sb->mem_used);
+    abort();
+  }
+#endif
   memset(sb, 0, sizeof(*sb));
   free(sb);
   return GOLPO_QJS_OK;

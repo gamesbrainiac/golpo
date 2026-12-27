@@ -151,7 +151,7 @@ make container-build-android-open     # the APK appears under build/container-ou
 make container-check                  # the full check inside the container
 ```
 
-The image is for amd64 only. On an Apple-silicon Mac it runs under emulation and is several times slower, so prefer the host path above. The image is about 4.2 GB and the build needs about 15 GB free in the podman machine. Details and limits: [`docs/dev-container.md`](docs/dev-container.md).
+The image is for amd64 only. On an Apple-silicon Mac it runs under emulation and is several times slower, so prefer the host path above. The Android build in the container has failed on such a Mac, and nobody is working on that. The image is about 4.2 GB and the build needs about 15 GB free in the podman machine. Details and limits: [`docs/dev-container.md`](docs/dev-container.md).
 
 ### If something goes wrong
 

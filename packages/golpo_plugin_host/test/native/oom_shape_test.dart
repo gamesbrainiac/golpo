@@ -82,11 +82,10 @@ void main() {
   });
 
   test('the patch is applied to the vendored sources', () {
-    final r = Process.runSync('git', [
-      'apply',
-      '--check',
-      '--reverse',
-      'tools/quickjs/patches/0002-oom-shape-gc-list.patch',
+    // Later patches may touch the same lines, so the script takes them off
+    // one after the other.
+    final r = Process.runSync('bash', [
+      'tools/quickjs/check-patches.sh',
     ], workingDirectory: _repoRoot.path);
     expect(r.exitCode, 0, reason: '${r.stdout}${r.stderr}');
   });

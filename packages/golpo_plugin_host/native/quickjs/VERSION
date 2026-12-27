@@ -22,7 +22,7 @@ local patches (applied in order by tools/quickjs/update.sh; each file explains i
                            Reason: the plugin-sandbox spec makes exceeding the stack limit an
                            uncatchable memory-limit fault (defect found by PLG-213).
                            Guard: test/native/stack_overflow_test.dart (behaviour and
-                           `git apply --check --reverse`); the shim does not build without it.
+                           tools/quickjs/check-patches.sh); the shim does not build without it.
   tools/quickjs/patches/0002-oom-shape-gc-list.patch
                            quickjs-amalgam.c: resize_properties no longer lets the out-of-memory
                            error (and so the garbage collector) run while a shape is off the
@@ -30,8 +30,19 @@ local patches (applied in order by tools/quickjs/update.sh; each file explains i
                            Reason: a full heap crashed the process with a segmentation fault
                            (found by the shim fuzz test, PLG-215; task 1.25).
                            Guard: test/native/oom_shape_test.dart (a sweep of heap limits and
-                           `git apply --check --reverse`); the SDK wasm is rebuilt from the same
+                           tools/quickjs/check-patches.sh); the SDK wasm is rebuilt from the same
                            source (packages/plugin_sdk/engine/provenance.json).
+  tools/quickjs/patches/0003-poll-in-long-builtins.patch
+                           quickjs-amalgam.c: the loops of the builtins, the parser and the
+                           compiler that can run long count as work and poll the interrupt
+                           handler; an "interrupted" error that a builtin swallowed is raised
+                           again when the builtin returns. A few leaks and an abort() on error
+                           paths that the polls would have reached are fixed with it.
+                           Reason: one call of a builtin could occupy a processor core far past
+                           the CPU budget and a cancellation (task 1.28).
+                           Guard: test/native/builtin_sweep_test.dart (several hundred builtins
+                           with hostile input, and tools/quickjs/check-patches.sh); update its
+                           cases (builtin_sweep_cases.dart) when an upgrade adds builtins.
 
 compile-time defines set by hook/build.dart:
   NDEBUG                   (release builds, added by native_toolchain_c)

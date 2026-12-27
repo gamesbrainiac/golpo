@@ -294,7 +294,7 @@ work for every fuzz test that uses `fuzz_support.dart`:
 2. Declare the tag once per package, in its `dart_test.yaml`: `tags:` then `fuzz:`.
 3. Keep the test out of the normal run: `tools/test.sh` passes `-x fuzz` to the Dart suites of `golpo_core`,
    `golpo_bdd` and `golpo_plugin_host`. For another package or for the app add `-x fuzz` to its line there. A plain
-   `dart test` in a package runs the fuzz tests too (10,000 cases, about a minute): use `-x fuzz`.
+   `dart test` in a package runs the fuzz tests too (10,000 cases, some minutes): use `-x fuzz`.
 4. Build the test on `packages/golpo_plugin_host/test/fuzz/fuzz_support.dart`: `runFuzz(name:, config:
    FuzzConfig.fromEnvironment(), runCase: (seed, rec) async {...})`. A case is built only from its seed (so a replay is
    exact), sets `rec.input` (the bytes to save) as early as it can, sets `rec.kind` and `rec.outcome` (the tables of
@@ -366,8 +366,8 @@ late, never, invalid, over the limits), promises settled in odd orders and thena
 33 deep, 4999 to 5001 items, 2 MiB and 2 MiB + 1 byte, proxies, getters, `toJSON`, typed arrays, BigInt, lone
 surrogates, exceptions from getters and traps, recursion, catastrophic regular expressions, allocation up to and past
 the heap limit, loops near the CPU budget, prototype pollution, `eval` and `Function`, several calls in one runtime,
-cancel from another thread, abandon and free in the middle. For each kind the generator says what the rules certainly
-say (an exact value, an exact refusal reason, an exact fault, no plugin code run while a value is read) or that the
+cancel from another thread, abandon and free in the middle, heavy engine built-ins under tiny budgets. For each kind the
+generator says what the rules certainly say (an exact value, an exact refusal reason, an exact fault, no plugin code run while a value is read) or that the
 outcome is open; the test counts accepted, refused, thrown, limited, parse-refused and never-settled cases and fails
 when valid programs mostly do not run or damage never reaches the parser. Every case also checks, with a walk that does
 not use the shim's code, that what came out is plain JSON within the byte, depth and item limits without a lone
@@ -376,7 +376,7 @@ used stays near the budget, that resident memory does not grow past the heap lim
 fresh sandbox and a fresh runtime work. A native crash kills the process, so before every case its seed is in
 `build/fuzz/shim-current-seed.txt` and its source in `build/fuzz/shim-current-input.js`; `make fuzz` reads them when a
 test dies without a result line and prints the seed and the replay command (`FUZZ_SHIM_ABORT_AT=<seed>` makes the test
-abort on purpose, to see that report). The default run is 10,000 cases, seeds 1 to 10000, about 75 seconds.
+abort on purpose, to see that report). The default run is 10,000 cases, seeds 1 to 10000, about two minutes.
 
 Fixed finding (PLG-215, task 1.25): the vendored engine crashed the process with a segmentation fault when the heap filled up
 inside the growth of one object's property table (`resize_properties` took the shape off the GC list and then raised the
@@ -392,6 +392,16 @@ CPU under a 30 ms budget without a fault. Every native function a plugin can cal
 function is registered around the guard) prove it. The generator no longer caps the strings it hands to the host, and the
 `FUZZ_SHIM_KNOWN_CRASHES` switch is gone.
 
-Still open (not covered by 1.26): one call to a long-running engine built-in is not polled inside (a `sort` of a million numbers
-without a comparator, `Array.prototype.reverse` on a sparse array of length 2^32 - 1, `padEnd` or `repeat` of hundreds of MiB), so
-a single call can still run past the budget until the engine returns; the loop around it is stopped at its next host call.
+Fixed finding (task 1.28): one call of an engine built-in was not polled inside, so a `sort` without a comparator, `reverse` on a
+sparse array of length 2^32 - 1 or a long `padEnd` ran past the budget until the engine returned, some of them for ever. Local
+patch `tools/quickjs/patches/0003-poll-in-long-builtins.patch` polls in those loops, and makes a built-in that swallows the fault (a
+promise executor) end the call. `test/native/builtin_sweep_test.dart` proves it in every `make check`: more than 600 calls with
+hostile input at the shipped heap and stack limits, in child processes with a hard time limit, must end within 250 ms of CPU
+time after a budget (measured: 35 ms for the worst one, below 10 ms for nearly all), and a sample of them after a cancellation.
+The generator's `builtin` kind runs the same calls at random sizes with budgets of 1 to 60 ms, bare and inside something that
+swallows exceptions, so that the fault lands inside the patched loops.
+What still cannot be interrupted, because it cannot stop half way: the last pass of the compiler over a very long source, freeing
+a large object graph, a garbage collection, and one copy of a block of memory. All of them are bounded by the heap limit.
+After an engine upgrade, or a change of the patch, run the thorough form, which places nine budgets inside every call (some
+minutes, from `packages/golpo_plugin_host`): `fvm dart run test/native/builtin_sweep_child.dart full`. `tool/sanitize.sh` runs
+the shim and the engine under AddressSanitizer with a leak check of the engine's heap (macOS too).
