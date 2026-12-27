@@ -30,10 +30,10 @@ void main() {
     final all = RegExp(
       r'PRODUCT_BUNDLE_IDENTIFIER = "(me\.nafiulis\.golpo\$[^"]*)";',
     ).allMatches(project).map((m) => m.group(1)!).toList();
-    // The app's own four edition configurations have the suffix without
+    // The app's own five edition configurations have the suffix without
     // `.LiveActivity`; every other one is the extension's.
     final ids = all.where((id) => id.endsWith('.LiveActivity')).toList();
-    expect(all.length - ids.length, 4, reason: 'the app, per edition');
+    expect(all.length - ids.length, 5, reason: 'the app, per edition');
     expect(
       ids,
       List.filled(
