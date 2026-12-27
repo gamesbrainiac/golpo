@@ -3,6 +3,10 @@
 #
 # The contact in plugins/org.golpo.gutenberg/src/contact.ts is the PLACEHOLDER when it is empty,
 # or its host is under .invalid, or its host is example.* (example.com, www.example.org, ...).
+#   anything but a plain https web address -> REFUSED, exit 1, whatever POLICY.md says and also under
+#                          .invalid or example.*: an email address, a user part (user@host), another
+#                          scheme or none, and characters a contact page does not need (owner decision
+#                          of 2026-12-27: a public web page, never an email address)
 #   placeholder contact -> prints "placeholder", exit 0 (the plugin is a demonstration: the bundler
 #                          marks its index entry "placeholder": true, so release builds omit it)
 #   real contact        -> exit 0 and prints "real" only when the "## Owner sign-off" section of
@@ -34,8 +38,18 @@ else
   [ -n "$contact" ] || fail "CONTACT must be a single quoted string literal"
 fi
 
-# Host of the contact: drop the scheme, any user part, and everything from the first / : ? #.
-host=$(printf '%s' "$contact" | tr 'A-Z' 'a-z' | sed -e 's#^[a-z][a-z0-9+.-]*:\(//\)\{0,1\}##' -e 's#^[^/@]*@##' -e 's#[/:?\#].*$##' -e 's#\.$##')
+if [ -n "$contact" ]; then
+  case $contact in
+    *@*) fail "the contact ($contact) is an email address or has a user part; it must be a public https web page" ;;
+    https://*) ;;
+    *) fail "the contact ($contact) is not an https address" ;;
+  esac
+  printf '%s\n' "$contact" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._~/-]*)?$' \
+    || fail "the contact ($contact) is not a plain https web address"
+fi
+
+# Host of the contact: drop the scheme and everything from the first / or :.
+host=$(printf '%s' "$contact" | tr 'A-Z' 'a-z' | sed -e 's#^https://##' -e 's#[/:].*$##' -e 's#\.$##')
 
 placeholder=0
 if [ -z "$host" ]; then placeholder=1; fi
