@@ -39,6 +39,13 @@
 /// any key listed in [testOnlyKeyIds] by throwing
 /// [PlaceholderFirstPartyKeyError]: a release build can never treat a TEST
 /// ONLY key as first-party. See `docs/first-party-key.md`.
+///
+/// **Development builds.** The owner signs Golpo's plugins only before a
+/// release, so a plugin that changed since is in the repository signed with
+/// the TEST ONLY key. The app loads its keys with [FirstPartyKeys.ofApp],
+/// which in a build that is not a product build trusts [developmentKeyId]
+/// beside the shipped key. A product build has no such rule: [isProductBuild]
+/// is a compile-time constant, so the branch is not even in its code.
 library;
 
 import 'package:golpo_core/golpo_core.dart';
@@ -60,6 +67,10 @@ const firstPartyKeysFormat = 'golpo-first-party-keys';
 
 /// The only supported `version` of the key file.
 const firstPartyKeysVersion = 1;
+
+/// The TEST ONLY first-party key, with which `tools/bundle-plugins.sh` signs
+/// the plugins of a development build; one of [testOnlyKeyIds].
+const developmentKeyId = 'ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w';
 
 /// Key ids of the TEST ONLY fixture keys (`tools/plugin-fixtures/`): their
 /// seeds are public, so no release build may trust them. The first one is
@@ -139,6 +150,25 @@ final class FirstPartyKeys {
       throw PlaceholderFirstPartyKeyError();
     }
     return result;
+  }
+
+  /// The keys this build of the app trusts: those of the shipped key file
+  /// ([parse], with the same refusals), and in a development build also
+  /// [developmentKeyId].
+  ///
+  /// A product build never adds it, whatever [productBuild] says.
+  static FirstPartyKeys ofApp(
+    List<int> bytes, {
+    bool productBuild = isProductBuild,
+  }) {
+    final shipped = parse(bytes, productBuild: isProductBuild || productBuild);
+    if (isProductBuild || productBuild || shipped.contains(developmentKeyId)) {
+      return shipped;
+    }
+    return FirstPartyKeys._([
+      ...shipped.keys,
+      PublisherKey.fromKeyId(developmentKeyId)!,
+    ]);
   }
 
   /// Keys for tests and for hosts that build the set in code. The same

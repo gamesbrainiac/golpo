@@ -79,7 +79,9 @@ void main() {
       // The first start installs every plugin the app carries.
       final first = await launch();
       final seeded = await first.installed.all();
-      expect(seeded.map((p) => p.pluginId).toSet(), bundledPluginIds.toSet());
+      final carried = {for (final p in await first.catalog.packages()) p.id};
+      expect(carried, contains(_openLibrary));
+      expect(seeded.map((p) => p.pluginId).toSet(), carried);
       expect(seeded.map((p) => p.trust).toSet(), {
         TrustLevel.firstParty,
       }, reason: 'the signatures were checked');
@@ -88,7 +90,7 @@ void main() {
       // After a restart they are still there, and one answers a call.
       final host = await launch();
       addTearDown(host.dispose);
-      expect(await host.installed.all(), hasLength(bundledPluginIds.length));
+      expect(await host.installed.all(), hasLength(carried.length));
       final result = await host.gateway.lookupMetadata(
         _openLibrary,
         const PluginMetadataQuery(

@@ -141,6 +141,13 @@ final class _Store {
 Future<_Store> _device(ScenarioContext ctx) async {
   final world = await testOnlyWorld();
   addTearDown(world.close);
+  // A development app always has it, also while the repository holds the
+  // bundle of a release.
+  if (!bundledPluginIds.contains(_gutenberg)) {
+    world.catalog = _Build([
+      await _entry(_gutenberg, signerLabel: firstPartyLabel),
+    ]);
+  }
   final store = _Store(world);
   world.httpClientFor = (allowlist) {
     store.httpClients++;
@@ -310,9 +317,10 @@ void registerStoreEditionSteps(StepRegistry registry) {
       (ctx, args) async {
         final store = _store(ctx);
         await store.expectOffered(_newInUpdate);
-        expect({
-          for (final p in await store.world.installedRows()) p.pluginId,
-        }, bundledPluginIds.toSet()..remove(_openLibrary));
+        expect(
+          {for (final p in await store.world.installedRows()) p.pluginId},
+          {_librivox, _gutenberg},
+        );
       },
     );
 
@@ -329,7 +337,11 @@ void registerStoreEditionSteps(StepRegistry registry) {
           (e) => e.id == _gutenberg,
         );
         expect(held.placeholder, isFalse);
-        expect(File('${catalog.dir.path}/${held.file}').existsSync(), isTrue);
+        // (a release bundle, as the app has after a release, has no file)
+        expect(
+          File('${catalog.dir.path}/${held.file}').existsSync(),
+          bundledPluginIds.contains(_gutenberg),
+        );
         (await _device(ctx)).world.catalog = catalog;
       },
     )
@@ -388,7 +400,7 @@ void registerStoreEditionSteps(StepRegistry registry) {
         database: lab.db,
         root: Directory('${lab.dir.path}/plugins'),
         firstPartyKeys: () async =>
-            FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
+            FirstPartyKeys.ofApp(shippedKeyBytes(), productBuild: false),
         revocationList: () async => shippedRevocationBytes(),
         catalog: FolderBundledCatalog.app(),
         secureStore: lab.keychain,
@@ -399,7 +411,10 @@ void registerStoreEditionSteps(StepRegistry registry) {
       expect(await host.start(), isA<PluginHostReady>());
       await host.settings.set(_librivox, _routeKey, 'torbox');
       await host.dispose();
-      expect(await InstalledPluginStore(lab.db).all(), hasLength(3));
+      expect(
+        await InstalledPluginStore(lab.db).all(),
+        hasLength(bundledPluginIds.length),
+      );
 
       await lab.addLibraryContent();
       final book = (await DriftLibraryRepository(

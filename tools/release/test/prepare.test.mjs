@@ -196,6 +196,20 @@ describe('release-prepare verify', () => {
     }
   });
 
+  it('refuses plugins that the owner has not signed as they are now, before anything slow, and names each; a dry run too', async () => {
+    const pluginProblems = ['org.golpo.librivox: the signed package is not what the sources give now', 'org.golpo.openlibrary: signed with ed25519:x, which is not the key in the app'];
+    for (const dryRun of [false, true]) {
+      const r = repo({ pluginProblems, tagIt: !dryRun });
+      const fake = await api();
+      const result = await prepare(r, { dryRun, fake });
+      assert.equal(result.ok, false);
+      assert.equal(result.step, 'verify');
+      assert.equal(result.sentence, `the plugins in the app are not ready for a release: ${pluginProblems.join('; ')}; the owner signs them (make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1), as docs/first-party-key.md says`);
+      assert.deepEqual(r.ran(), []);
+      assert.deepEqual(fake.requests, []);
+    }
+  });
+
   it('names every check once, cheap ones before the slow ones', () => {
     const ids = VERIFY_CHECKS.map((c) => c.id);
     assert.equal(new Set(ids).size, ids.length);

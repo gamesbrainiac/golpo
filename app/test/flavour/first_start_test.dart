@@ -127,7 +127,7 @@ void main() {
     );
   });
 
-  test('first start of the store edition: no plugin, all three offered, '
+  test('first start of the store edition: no plugin, all offered, '
       'nothing contacted', () async {
     final phone = _newPhone();
     final connections = await _offline(() async {
@@ -143,7 +143,7 @@ void main() {
     expect(phone.problems, isEmpty);
   }, skip: _store ? false : 'store edition only');
 
-  test('first start of the open edition: all three are installed', () async {
+  test('first start of the open edition: all are installed', () async {
     final phone = _newPhone();
     final ready = await phone.launch();
     for (final id in bundledPluginIds) {
@@ -185,8 +185,11 @@ void main() {
     expect(await phone.installed(), bundledPluginIds.toSet());
     await old.settings.set(_librivox, _routeKey, 'torbox');
     await old.secretSettings.write(_librivox, _secretKey, _secretValue);
-    expect(await old.state.disable(_gutenberg), isA<Disabled>());
-    expect(await old.remove(_openLibrary), isA<Removed>());
+    expect(await old.state.disable(_openLibrary), isA<Disabled>());
+    // Only a development bundle has it; the next test removes one in any case.
+    if (bundledPluginIds.contains(_gutenberg)) {
+      expect(await old.remove(_gutenberg), isA<Removed>());
+    }
     final before = await InstalledPluginStore(phone.db).all();
     final keysBefore = {...phone.keychain.items};
     expect(keysBefore.values, contains(_secretValue));
@@ -197,7 +200,7 @@ void main() {
       final ready = await phone.launch();
       final host = ready.host;
       expect(ready.seeding!.problems, isEmpty);
-      expect(await phone.installed(), {_librivox, _gutenberg});
+      expect(await phone.installed(), {_librivox, _openLibrary});
       expect(
         [
           for (final i in await InstalledPluginStore(phone.db).all())
@@ -206,7 +209,7 @@ void main() {
         [for (final i in before) (i.pluginId, i.version)],
       );
       expect(host.state.stateOf(_librivox), isA<PluginEnabled>());
-      expect(host.state.stateOf(_gutenberg), isNot(isA<PluginEnabled>()));
+      expect(host.state.stateOf(_openLibrary), isNot(isA<PluginEnabled>()));
       expect((await host.settings.valuesFor(_librivox))[_routeKey], 'torbox');
       expect(
         await host.secretSettings.read(_librivox, _secretKey),
@@ -228,7 +231,10 @@ void main() {
 
     final ready = await phone.launch();
     expect(ready.seeding!.of(_librivox)!.status, BundledSeedStatus.offered);
-    expect(await phone.installed(), {_openLibrary, _gutenberg});
+    expect(
+      await phone.installed(),
+      bundledPluginIds.toSet()..remove(_librivox),
+    );
 
     final host = ready.host;
     final again = await host.installOffered(_librivox, consent: phone.accept);

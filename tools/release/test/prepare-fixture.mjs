@@ -15,9 +15,9 @@ const PLUGIN_KEY = 'ed25519:11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo';
 
 /**
  * failing: { target: 'text it prints' } makes that stub print the text and exit 2. pluginKeys: the text of the app's key
- * file, or null for none.
+ * file, or null for none. pluginProblems: what the check of the bundled plugins finds wrong for a release.
  */
-export function createPrepareRepo({ version = '1.4.0', failing = {}, wipInReleased = false, tagIt = true, changelog = true, pluginKeys = appKeysText(PLUGIN_KEY) } = {}) {
+export function createPrepareRepo({ version = '1.4.0', failing = {}, wipInReleased = false, tagIt = true, changelog = true, pluginKeys = appKeysText(PLUGIN_KEY), pluginProblems = [] } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'golpo-prepare-'));
   const git = (...args) => {
     const r = spawnSync('git', ['-C', root, ...GIT, ...args], { encoding: 'utf8' });
@@ -40,6 +40,9 @@ export function createPrepareRepo({ version = '1.4.0', failing = {}, wipInReleas
     mkdirSync(dirname(join(root, file)), { recursive: true });
     if (text !== null) writeFileSync(join(root, file), text);
   }
+  // stands for tools/bundle-plugins.sh, whose own tests are in unsigned-plugins.test.mjs
+  mkdirSync(join(root, 'tools'));
+  writeFileSync(join(root, 'tools', 'bundle-plugins.sh'), `[ "$*" = "--check --release" ] || exit 3\n${pluginProblems.map((p) => `echo 'first-party-packages: ${p}' >&2\n`).join('')}exit ${pluginProblems.length ? 1 : 0}\n`);
   writeFileSync(join(root, '.gitignore'), '.ran\n');
   git('add', '-A');
   git('commit', '-q', '-m', 'chore: start');

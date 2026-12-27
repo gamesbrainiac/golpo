@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/testing.dart' show bundledPluginIds;
 
 import '../../support/test_only_app_bundle.dart';
 
@@ -32,11 +33,7 @@ void main() {
     expect(index.entries, isNotEmpty);
     expect(
       index.entries.map((e) => e.id),
-      containsAll([
-        'org.golpo.librivox',
-        'org.golpo.openlibrary',
-        'org.golpo.gutenberg',
-      ]),
+      containsAll(['org.golpo.librivox', 'org.golpo.openlibrary']),
     );
     final packages = await AssetBundledPluginCatalog(productBuild: false)
         .packages();
@@ -44,7 +41,8 @@ void main() {
     expect(packages.map((p) => p.name), [
       'LibriVox',
       'Open Library',
-      'Project Gutenberg',
+      // In a development bundle only.
+      if (packages.length > 2) 'Project Gutenberg',
     ]);
     expect(
       packages.map((p) => p.description),
@@ -72,15 +70,12 @@ void main() {
 
     final all = TestOnlyAppBundle();
     expect(await listed(all, productBuild: true), isEmpty);
-    expect(await listed(all, productBuild: false), hasLength(3));
-    // Only the marked one is left out.
+    expect(await listed(all, productBuild: false), bundledPluginIds);
+    // Only the marked one is left out (Project Gutenberg always is).
     final one = TestOnlyAppBundle(
-      placeholder: (id) => id == 'org.golpo.gutenberg',
+      placeholder: (id) => id == 'org.golpo.openlibrary',
     );
-    expect(await listed(one, productBuild: true), [
-      'org.golpo.librivox',
-      'org.golpo.openlibrary',
-    ]);
+    expect(await listed(one, productBuild: true), ['org.golpo.librivox']);
   });
 
   test('a product build reserves the ids of placeholder entries too', () async {

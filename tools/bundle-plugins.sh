@@ -19,11 +19,15 @@
 # bundle holds the plugin, and its index entry is always marked "placeholder": true.
 #
 # WITH THE OWNER'S KEY (REF-211). Once first_party_keys.json holds a real key, packages signed with the TEST ONLY key are of
-# no use to the app, and this script cannot sign with the real one. For app/assets/plugins it then does this instead:
+# no use to a finished app, and this script cannot sign with the real one. For app/assets/plugins it then does this instead:
 #   --release  takes the packages the owner signed (`make sign-first-party`, build/first-party/), after checking that each is
 #              signed with the app's key and holds exactly what the sources give today
-#   --check    checks the committed packages in the same way: they are a release bundle then
-#   neither    refuses, and says what to do
+#   --check    checks the committed packages. The owner signs only before a release (REF-213), so a plugin that changed since
+#              passes, and one NOTICE line names it: its package is the one last signed, or the one of `neither`
+#   --check --release   checks them as a release needs them: every plugin signed, and what the sources give today
+#   neither    a DEVELOPMENT bundle: a plugin that is signed and unchanged stays, a changed one is signed with the TEST ONLY
+#              key and marked "placeholder": true. A development build accepts that key beside the owner's
+#              (FirstPartyKeys.ofApp); a finished build neither lists such a plugin nor accepts its signature
 # A bundle into a scratch folder (GOLPO_BUNDLE_OUT_DIR, tests) is signed with the TEST ONLY key as ever.
 #
 # What it does, per plugin (all offline; npm dependencies are the plugin's own `npm ci` setup step):
@@ -109,15 +113,11 @@ fi
 ids=$(echo ${ids:-$known})
 
 if [ "$signed" -eq 1 ] && [ "$check" -eq 0 ]; then
-  if [ "$release" -eq 0 ]; then
-    echo "bundle-plugins: the app holds the owner's plugin key, so only packages signed by the owner are of use: make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1 (docs/first-party-key.md); nothing was bundled" >&2
-    exit 1
-  fi
   if [ "$ids" != "$known" ]; then
-    echo "bundle-plugins: a release bundle takes every signed plugin: leave PLUGINS out; nothing was bundled" >&2
+    echo "bundle-plugins: with the owner's key in the app a bundle takes every plugin: leave PLUGINS out; nothing was bundled" >&2
     exit 1
   fi
-  if [ ! -f "$signed_dir/index.json" ]; then
+  if [ "$release" -eq 1 ] && [ ! -f "$signed_dir/index.json" ]; then
     echo "bundle-plugins: there are no signed plugins in $signed_dir: the owner runs make sign-first-party KEY=<file> first (docs/first-party-key.md); nothing was bundled" >&2
     exit 1
   fi
@@ -207,26 +207,50 @@ node -e '
 ' "$index_entries" > "$stage/index.json"
 
 if [ "$signed" -eq 1 ]; then
-  compare="$signed_dir"
-  part=""
-  if [ "$check" -eq 1 ]; then
-    compare="$out_dir"
+  packages() { node "$here/release/first-party-packages.mjs" "$@" --root "$repo" --fresh "$stage"; }
+  if [ "$release" -eq 1 ] && [ "$check" -eq 0 ]; then
+    packages compare --signed "$signed_dir" || {
+      echo "bundle-plugins: the signed plugins in $signed_dir cannot be used; the owner runs make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1 (docs/first-party-key.md); nothing was bundled" >&2
+      exit 1
+    }
+    from=$signed_dir
+  elif [ "$check" -eq 0 ]; then
+    packages develop --signed "$out_dir" || { echo "bundle-plugins: nothing was bundled" >&2; exit 1; }
+    from=$stage
+  else
+    part=""
     [ "$ids" = "$known" ] || part="--part"
-  fi
-  node "$here/release/first-party-packages.mjs" compare --root "$repo" --fresh "$stage" --signed "$compare" $part || {
-    echo "bundle-plugins: the signed plugins in $compare cannot be used; the owner runs make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1 (docs/first-party-key.md)" >&2
-    exit 1
-  }
-  if [ "$check" -eq 1 ]; then
-    echo "bundle-plugins: app/assets/plugins is up to date and signed with the app's key"
+    if [ "$release" -eq 1 ]; then
+      packages compare --signed "$out_dir" $part || {
+        echo "bundle-plugins: $out_dir is not ready for a release; the owner runs make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1 (docs/first-party-key.md)" >&2
+        exit 1
+      }
+      notice=""
+    else
+      notice=$(packages compare --signed "$out_dir" --development $part) || {
+        echo "bundle-plugins: $out_dir holds something that is neither what the sources give nor what the owner signed; run make bundle-plugins (docs/first-party-key.md)" >&2
+        exit 1
+      }
+    fi
+    if [ -n "$notice" ]; then
+      echo "bundle-plugins: $notice"
+    else
+      echo "bundle-plugins: app/assets/plugins is up to date and signed with the app's key"
+    fi
     exit 0
   fi
   # the packages of an earlier bundle go, so that one that is left out now does not stay behind
   mkdir -p "$out_dir"
   rm -f "$out_dir"/*.golpo
-  for id in $ids; do cp "$signed_dir/$id.golpo" "$out_dir/$id.golpo"; done
-  cp "$signed_dir/index.json" "$out_dir/index.json"
-  echo "bundle-plugins: took the signed plugins of $signed_dir into $out_dir (ids: $ids)"
+  for id in $ids; do cp "$from/$id.golpo" "$out_dir/$id.golpo"; done
+  cp "$from/index.json" "$out_dir/index.json"
+  if [ "$release" -eq 1 ]; then
+    echo "bundle-plugins: took the signed plugins of $signed_dir into $out_dir (ids: $ids)"
+  else
+    echo "bundle-plugins: wrote $out_dir for development builds (ids: $ids)"
+    notice=$(packages compare --signed "$out_dir" --development) || exit 1
+    [ -z "$notice" ] || echo "bundle-plugins: $notice"
+  fi
   exit 0
 fi
 

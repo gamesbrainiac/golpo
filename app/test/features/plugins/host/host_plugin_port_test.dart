@@ -22,6 +22,7 @@ import 'package:golpo/platform/storage_root.dart';
 import 'package:golpo_core/golpo_core.dart' show LibraryDatabase;
 import 'package:golpo_core/library_db_io.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/testing.dart' show bundledPluginIds;
 import 'package:path/path.dart' as p;
 
 import '../../../support/plugin_package.dart';
@@ -89,11 +90,10 @@ void main() {
 
     test('lists the installed plugins with their access fields', () async {
       final infos = await port.installedPlugins();
-      expect([for (final i in infos) i.pluginId]..sort(), [
-        'org.golpo.gutenberg',
-        _librivox,
-        'org.golpo.openlibrary',
-      ]);
+      expect(
+        [for (final i in infos) i.pluginId]..sort(),
+        [...bundledPluginIds]..sort(),
+      );
       final librivox = infos.firstWhere((i) => i.pluginId == _librivox);
       expect(librivox.trust, PluginTrust.firstParty);
       expect(librivox.networkDomains, isNotEmpty);
@@ -104,11 +104,10 @@ void main() {
     });
 
     test('lists the built-in packages and the seeded ids', () async {
-      expect([for (final b in await port.bundledPackages()) b.id]..sort(), [
-        'org.golpo.gutenberg',
-        _librivox,
-        'org.golpo.openlibrary',
-      ]);
+      expect(
+        [for (final b in await port.bundledPackages()) b.id]..sort(),
+        [...bundledPluginIds]..sort(),
+      );
       expect(await port.seededBundledIds(), containsAll([_librivox]));
     });
 

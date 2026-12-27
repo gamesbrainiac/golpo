@@ -78,6 +78,10 @@ const String createRevocationStateTableSql =
     'accepted_at_us INTEGER NOT NULL'
     ') WITHOUT ROWID';
 
+/// Why a finished build switches off a plugin with a TEST ONLY signature.
+const developmentSignatureReason =
+    'it was signed for development only. Remove it and install it again.';
+
 /// Where the list in force came from.
 enum RevocationSource {
   /// No verified list: everything is [RevocationUnknown].
@@ -133,7 +137,11 @@ final class RevocationUnknown extends RevocationVerdict {
 
 /// The revocations in force: a verified list, or none (unavailable).
 final class RevocationSnapshot {
-  const RevocationSnapshot._(this.list, this.source);
+  const RevocationSnapshot._(
+    this.list,
+    this.source, [
+    this._refusedKeyIds = const {},
+  ]);
 
   static const unavailable = RevocationSnapshot._(null, RevocationSource.none);
 
@@ -142,11 +150,19 @@ final class RevocationSnapshot {
 
   final RevocationSource source;
 
+  /// See [RevocationService.refusedKeyIds].
+  final Set<String> _refusedKeyIds;
+
   bool get isAvailable => list != null;
 
   /// [keyId] (a signing key).
   RevocationVerdict checkKey(String keyId) =>
-      _verdict((l) => l.keyRevocation(keyId));
+      _verdict((l) => _keyRevocation(l, keyId));
+
+  Revocation? _keyRevocation(RevocationList l, String keyId) =>
+      _refusedKeyIds.contains(keyId)
+      ? KeyRevocation(keyId, developmentSignatureReason)
+      : l.keyRevocation(keyId);
 
   /// The package whose bundle hashes to [bundleSha256].
   RevocationVerdict checkBundle(String bundleSha256) =>
@@ -165,7 +181,7 @@ final class RevocationSnapshot {
     String? signerKeyId,
   }) => _verdict(
     (l) =>
-        (signerKeyId == null ? null : l.keyRevocation(signerKeyId)) ??
+        (signerKeyId == null ? null : _keyRevocation(l, signerKeyId)) ??
         l.packageRevocation(bundleSha256) ??
         l.pluginRevocation(pluginId, version: version),
   );
@@ -210,6 +226,7 @@ final class RevocationService {
   RevocationService(
     this._db, {
     required this.firstParty,
+    this.refusedKeyIds = isProductBuild ? testOnlyKeyIds : const {},
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
@@ -217,6 +234,12 @@ final class RevocationService {
 
   /// The shipped first-party keys: the only keys that may sign a list.
   final FirstPartyKeys firstParty;
+
+  /// Keys that count as revoked whatever the list says: in a product build the
+  /// TEST ONLY keys, whose private halves are public. A development build
+  /// accepts one of them ([FirstPartyKeys.ofApp]), so a finished app that is
+  /// installed over one can find a plugin with such a signature.
+  final Set<String> refusedKeyIds;
 
   final DateTime Function() _clock;
 
@@ -307,17 +330,11 @@ final class RevocationService {
       }
       if (lastGood == null || shippedList.sequence > lastGood.sequence) {
         await _store(shippedList, shipped!);
-        return (
-          RevocationSnapshot._(shippedList, RevocationSource.shipped),
-          true,
-        );
+        return (_snapshotOf(shippedList, RevocationSource.shipped), true);
       }
       if (shippedList.sequence == lastGood.sequence) {
         if (shippedList.digest == lastGood.digest) {
-          return (
-            RevocationSnapshot._(shippedList, RevocationSource.shipped),
-            false,
-          );
+          return (_snapshotOf(shippedList, RevocationSource.shipped), false);
         }
         failures.add(RevocationListFailure.sequenceReused);
       } else {
@@ -341,7 +358,7 @@ final class RevocationService {
   RevocationSnapshot _snapshotOf(RevocationList? list, RevocationSource src) =>
       list == null
       ? RevocationSnapshot.unavailable
-      : RevocationSnapshot._(list, src);
+      : RevocationSnapshot._(list, src, refusedKeyIds);
 
   Future<RevocationList?> _readLastGood(
     List<RevocationListFailure> failures,

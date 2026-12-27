@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import {
   ALLOWED_HOSTS,
-  BUNDLED_PACKAGE,
+  bundledPackage,
   CASES,
   CONTACT_FILE,
   DAY_MS,
@@ -98,7 +98,7 @@ When(/^the Gutenberg package is validated by the app and by the SDK$/, function 
   // The SDK's verdict on the manifest; the app's installer is represented by `verify`, which applies the
   // app's package rules to the bundled package (the Dart side is covered by TXT-413's seeding test).
   s.validated = cli(['validate', PLUGIN_DIR]);
-  s.verified = existsSync(BUNDLED_PACKAGE) ? cli(['verify', BUNDLED_PACKAGE]) : { status: -1, stdout: '', stderr: `${BUNDLED_PACKAGE} does not exist` };
+  s.verified = cli(['verify', bundledPackage()]);
 });
 
 Then(/^both accept the Gutenberg package, with trust level first-party and no secure-storage access in the permission summary$/, function () {
@@ -137,8 +137,7 @@ Then(/^the host offers it only for text search and text download, never for audi
 
 When(/^the app is first launched with the Gutenberg bundle$/, function () {
   const s = gb(this);
-  assert.ok(existsSync(BUNDLED_PACKAGE), `the bundled package ${BUNDLED_PACKAGE} does not exist (TXT-413)`);
-  s.verified = cli(['verify', BUNDLED_PACKAGE]);
+  s.verified = cli(['verify', bundledPackage()]);
 });
 
 Then(/^Project Gutenberg appears in Settings, Plugins as enabled, first-party, with the "Texts" capability chip$/, function () {
@@ -154,8 +153,7 @@ Then(/^Project Gutenberg appears in Settings, Plugins as enabled, first-party, w
 When(/^the user removes Project Gutenberg and taps "Restore built-in plugins" while offline$/, function () {
   const s = gb(this);
   // Restoring reads only the package in the app bundle: verify it with every network route dead.
-  assert.ok(existsSync(BUNDLED_PACKAGE), `the bundled package ${BUNDLED_PACKAGE} does not exist (TXT-413)`);
-  s.verified = cli(['verify', BUNDLED_PACKAGE], { env: { ...process.env, ...OFFLINE_ENV } });
+  s.verified = cli(['verify', bundledPackage()], { env: { ...process.env, ...OFFLINE_ENV } });
 });
 
 Then(/^Project Gutenberg is reinstalled from the app bundle and enabled$/, function () {
