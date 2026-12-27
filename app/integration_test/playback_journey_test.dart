@@ -40,6 +40,7 @@
 @Timeout(Duration(seconds: 90))
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -77,6 +78,10 @@ import '../test/support/fake_connectivity_source.dart';
 import '../test/support/import_harness.dart';
 import '../test/support/library_harness.dart';
 import '../test/support/shell_harness.dart';
+import 'support/plugin_world.dart' show until;
+
+/// How long [_Run.waitFor] waits for what the journey expects.
+const _waitLimit = Duration(seconds: 15);
 
 /// The fixture's chapters, from `generate-chapters.sh`: the titles and where
 /// each starts in the one file of three seconds.
@@ -175,7 +180,31 @@ final class _Run {
     await real(db.close);
   }
 
-  /// Real time for files and isolates, then frames.
+  /// Waits, in real time and frames, until [done] holds: for what the app
+  /// does through files, a database and isolates, which takes as long as the
+  /// machine needs. A wait that runs out after [_waitLimit] fails with "gave
+  /// up waiting: [what]", naming what never came.
+  Future<void> waitFor(String what, FutureOr<bool> Function() done) =>
+      until(tester, what, done, limit: _waitLimit);
+
+  /// The engine's state, or null while the engine is not up yet.
+  PlaybackState? get stateNow =>
+      container.read(playbackEngineProvider).value?.state;
+
+  /// The chapter title on the player screen, or null while it is not there.
+  String? get chapterNow {
+    final button = find.byKey(playerChapterButtonKey);
+    final text = find.descendant(of: button, matching: find.byType(Text));
+    if (button.evaluate().isEmpty || text.evaluate().isEmpty) return null;
+    return tester.widget<Text>(text.first).data;
+  }
+
+  /// Whether a widget with [key] is on the screen.
+  bool shows(Key key) => find.byKey(key).evaluate().isNotEmpty;
+
+  /// Real time for files and isolates, then frames. A fixed number of short
+  /// rounds: only a pause between steps. Whatever an assertion needs is
+  /// waited for with [waitFor].
   Future<void> settle([int rounds = 4]) async {
     for (var i = 0; i < rounds; i++) {
       await tester.runAsync(
@@ -240,7 +269,15 @@ void main() {
       // Without a folder picker the button opens the file picker itself.
       await tester.pump(const Duration(milliseconds: 100));
     });
+    await run.waitFor(
+      'the summary "1 book imported"',
+      () => find.text('1 book imported').evaluate().isNotEmpty,
+    );
     expect(find.text('1 book imported'), findsOneWidget);
+    await run.waitFor(
+      'the imported book in the library list',
+      () => find.byType(BookRow).evaluate().isNotEmpty,
+    );
     final titles = [
       for (final r in tester.widgetList<BookRow>(find.byType(BookRow))) r.title,
     ];
@@ -248,18 +285,43 @@ void main() {
 
     // ---- 2. play it
     await tester.tap(find.text('The Hobbit'));
-    await run.settle();
+    await run.waitFor(
+      'the player screen to open',
+      () => run.shows(playerCoverKey),
+    );
     expect(find.byKey(playerCoverKey), findsOneWidget, reason: 'player open');
+    await run.waitFor(
+      'the book to play with its 3 chapters read from the file',
+      () {
+        final s = run.stateNow;
+        return s != null &&
+            s.bookId != null &&
+            s.status == PlaybackStatus.playing &&
+            s.chapterCount == 3;
+      },
+    );
     final bookId = run.state.bookId!;
     expect(run.state.status, PlaybackStatus.playing);
     expect(run.state.chapterCount, 3, reason: 'chapters read from the file');
     expect(run.state.chapterIndex, 0);
+    await run.waitFor(
+      'the chapter title "${_chapterTitles[0]}" on the player screen',
+      () => run.chapterNow == _chapterTitles[0],
+    );
     expect(run.chapterShown, _chapterTitles[0]);
     await run.advance(500);
+    await run.waitFor(
+      'the position to reach 0.4 s',
+      () => run.state.position.inMilliseconds >= 400,
+    );
     expect(run.state.position.inMilliseconds, closeTo(500, 100));
 
     // ---- 3. next chapter
     await run.tap(playerNextChapterKey);
+    await run.waitFor(
+      'the player to be in chapter 2, "${_chapterTitles[1]}"',
+      () => run.state.chapterIndex == 1 && run.chapterNow == _chapterTitles[1],
+    );
     expect(run.state.chapterIndex, 1);
     expect(run.state.position.inMilliseconds, closeTo(_chapterStartMs[1], 50));
     expect(run.chapterShown, _chapterTitles[1]);
@@ -267,14 +329,31 @@ void main() {
 
     // ---- 4. sleep at the end of the chapter: playback stops by itself
     await run.tap(playerSleepTimerKey);
+    await run.waitFor(
+      'the sleep timer sheet with "end of chapter"',
+      () => run.shows(sleepEndOfChapterKey),
+    );
     await tester.tap(find.byKey(sleepEndOfChapterKey));
     await run.settle();
+    await run.waitFor(
+      'the sleep timer to run until the end of the chapter',
+      () {
+        final timer = run.container.read(sleepTimerProvider).value;
+        return timer != null &&
+            timer.state.mode == SleepTimerMode.endOfChapter &&
+            timer.state.isRunning;
+      },
+    );
     final timer = run.container.read(sleepTimerProvider).requireValue;
     expect(timer.state.mode, SleepTimerMode.endOfChapter);
     expect(timer.state.isRunning, isTrue);
     await run.advance(600);
     expect(run.state.status, PlaybackStatus.playing, reason: 'not yet');
     await run.advance(1200);
+    await run.waitFor(
+      'playback to stop at the end of the chapter',
+      () => run.state.status == PlaybackStatus.paused && !timer.state.isRunning,
+    );
     expect(run.state.status, PlaybackStatus.paused, reason: 'slept');
     expect(timer.state.isRunning, isFalse);
     final sleptAt = run.state.position;
@@ -289,6 +368,13 @@ void main() {
     );
     await run.settle();
     await run.tap(playerBookmarksKey);
+    await run.waitFor(
+      'the bookmark sheet with the saved bookmark "Dwarves"',
+      () =>
+          find.byType(BookmarkSheet).evaluate().isNotEmpty &&
+          run.shows(bookmarkRowKey(added.bookmark.id)) &&
+          find.text('Dwarves').evaluate().isNotEmpty,
+    );
     expect(find.byType(BookmarkSheet), findsOneWidget);
     expect(find.byKey(bookmarkRowKey(added.bookmark.id)), findsOneWidget);
     expect(find.text('Dwarves'), findsOneWidget);
@@ -305,6 +391,21 @@ void main() {
     final next = _Run(tester, root, rig);
     await next.open();
     await next.settle(6);
+    await next.waitFor(
+      'the resume card (mini player)',
+      () => next.shows(miniPlayerKey),
+    );
+    await next.waitFor(
+      'the last book restored with its 3 chapters, paused at the saved place',
+      () {
+        final s = next.stateNow;
+        return s != null &&
+            s.bookId == bookId &&
+            s.status != PlaybackStatus.loading &&
+            s.chapterCount == 3 &&
+            s.position.inMilliseconds == savedPosition;
+      },
+    );
     expect(find.byKey(miniPlayerKey), findsOneWidget, reason: 'resume card');
     expect(next.state.bookId, bookId);
     expect(next.state.status, PlaybackStatus.ready, reason: 'no autoplay');
@@ -315,11 +416,27 @@ void main() {
     expect(again.map((b) => b.id), contains(added.bookmark.id));
     expect(again.firstWhere((b) => b.id == added.bookmark.id).note, 'Dwarves');
     await next.tap(miniPlayerOpenKey);
+    await next.waitFor(
+      'the player screen with its bookmarks button',
+      () => next.shows(playerBookmarksKey),
+    );
     await next.tap(playerBookmarksKey);
+    await next.waitFor(
+      'the saved bookmark in the sheet after the restart',
+      () => next.shows(bookmarkRowKey(added.bookmark.id)),
+    );
     expect(find.byKey(bookmarkRowKey(added.bookmark.id)), findsOneWidget);
     await tester.tapAt(const Offset(5, 5));
     await next.settle();
+    await next.waitFor(
+      'the bookmark sheet to close',
+      () => find.byType(BookmarkSheet).evaluate().isEmpty,
+    );
     await next.tap(playerPlayPauseKey);
+    await next.waitFor(
+      'playback to go on from the saved place',
+      () => next.state.status == PlaybackStatus.playing,
+    );
     expect(next.state.status, PlaybackStatus.playing);
     await next.advance(250);
     expect(

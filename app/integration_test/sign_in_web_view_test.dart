@@ -186,10 +186,16 @@ Future<List<SignInSheetResult>> _show(
   return box;
 }
 
-/// Pumps real frames until [done] or 45 seconds pass.
-Future<void> _pumpUntil(WidgetTester tester, bool Function() done) async {
+/// Pumps real frames until [done]; fails naming [what] when 45 seconds pass
+/// (the assertion after it would only say what was found instead).
+Future<void> _pumpUntil(
+  WidgetTester tester,
+  String what,
+  bool Function() done,
+) async {
   final deadline = DateTime.now().add(const Duration(seconds: 45));
-  while (!done() && DateTime.now().isBefore(deadline)) {
+  while (!done()) {
+    if (!DateTime.now().isBefore(deadline)) fail('gave up waiting: $what');
     await tester.pump(const Duration(milliseconds: 200));
   }
 }
@@ -224,7 +230,11 @@ void main() {
     );
 
     final box = await _show(tester, controller, request, navigatorKey);
-    await _pumpUntil(tester, () => box.isNotEmpty);
+    await _pumpUntil(
+      tester,
+      'the sign-in sheet to complete at the callback',
+      () => box.isNotEmpty,
+    );
 
     expect(box.single, isA<SignInSheetCompleted>());
     final completed = box.single as SignInSheetCompleted;
@@ -269,7 +279,11 @@ void main() {
       policy: _LoopbackPolicy(server.origin),
     );
     final box = await _show(tester, controller, request, navigatorKey);
-    await _pumpUntil(tester, () => server.hits.contains('POST /submit'));
+    await _pumpUntil(
+      tester,
+      'the page to post its form (POST /submit)',
+      () => server.hits.contains('POST /submit'),
+    );
     // Give the refused redirect time to arrive; the sheet stays.
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 200));
@@ -299,11 +313,16 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(find.byKey(signInCloseKey));
-    await _pumpUntil(tester, () => box.isNotEmpty);
+    await _pumpUntil(
+      tester,
+      'the sheet to report that it was cancelled',
+      () => box.isNotEmpty,
+    );
     expect(box.single, isA<SignInSheetCancelled>());
     // The result arrives when the route pops; its exit animation follows.
     await _pumpUntil(
       tester,
+      'the sign-in sheet to leave the screen',
       () => find.byKey(signInSheetKey).evaluate().isEmpty,
     );
     expect(find.byKey(signInSheetKey), findsNothing);

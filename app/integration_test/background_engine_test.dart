@@ -90,6 +90,15 @@ void main() {
       expect(late, isEmpty, reason: 'it is still running');
       await engine.cancel(cancelled.id);
       await Future<void>.delayed(const Duration(seconds: 2));
+      // The engine may need longer than that on a busy phone: wait for it, and
+      // say what never happened.
+      final watch = Stopwatch()..start();
+      while ((await known()).contains(cancelled.id)) {
+        if (watch.elapsed > const Duration(seconds: 15)) {
+          fail('gave up waiting: the cancelled transfer to leave the engine');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
       expect(await known(), isNot(contains(cancelled.id)));
       expect(late, isEmpty, reason: 'no event follows a cancel');
     });
