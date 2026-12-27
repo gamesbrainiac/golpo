@@ -435,7 +435,7 @@ final class ListeningService {
     }
     final run = _run = _Run(trigger, window!, _text!);
     run.limit = _clock.schedule(ListeningPolicy.timeLimit, () {
-      _cancel(answer: const ListeningNotAvailable(ListeningProblem.tooSlow));
+      _cancel(answer: const ListeningNotAvailable(ListeningObstacle.tooSlow));
     });
     if (run.requested) _answer(const ListeningNow());
     unawaited(_guarded(run));
@@ -449,7 +449,7 @@ final class ListeningService {
     } on Object catch (e) {
       // The type only: an error may quote what it was working on.
       _onProblem?.call('Listening failed (${e.runtimeType})');
-      answer = const ListeningNotAvailable(ListeningProblem.failed);
+      answer = const ListeningNotAvailable(ListeningObstacle.failed);
     }
     if (!run.over) {
       _end(run);
@@ -519,11 +519,11 @@ final class ListeningService {
     final List<RecognisedWord> words;
     switch (heard) {
       case SpeechWindowCancelled():
-        return const ListeningNotAvailable(ListeningProblem.failed);
+        return const ListeningNotAvailable(ListeningObstacle.failed);
       case SpeechWindowFailed(:final reason):
         if (_holdsForFile(reason)) {
           _unsuitableFiles.add(location);
-          return const ListeningNotAvailable(ListeningProblem.fileUnsuitable);
+          return const ListeningNotAvailable(ListeningObstacle.fileUnsuitable);
         }
         return ListeningNotAvailable(await _problemOf(reason, text.language));
       case SpeechWindowWords(words: final recognised):
@@ -583,9 +583,9 @@ final class ListeningService {
           canUndo: undo != null,
         );
       case HeardPointStatus.contradictsOwn:
-        return const ListeningNotAvailable(ListeningProblem.ownPointStays);
+        return const ListeningNotAvailable(ListeningObstacle.ownPointStays);
       case HeardPointStatus.noText || HeardPointStatus.noEstimate:
-        return const ListeningNotAvailable(ListeningProblem.notReady);
+        return const ListeningNotAvailable(ListeningObstacle.notReady);
     }
   }
 
@@ -636,23 +636,24 @@ final class ListeningService {
     SpeechWindowFailure.failed => false,
   };
 
-  Future<ListeningProblem> _problemOf(
+  Future<ListeningObstacle> _problemOf(
     SpeechWindowFailure reason,
     String language,
   ) async => switch (reason) {
-    SpeechWindowFailure.audioNotOnDevice => ListeningProblem.audioNotOnDevice,
-    SpeechWindowFailure.clockUncertain => ListeningProblem.fileUnsuitable,
+    SpeechWindowFailure.audioNotOnDevice => ListeningObstacle.audioNotOnDevice,
+    SpeechWindowFailure.clockUncertain => ListeningObstacle.fileUnsuitable,
     SpeechWindowFailure.audioUnreadable ||
-    SpeechWindowFailure.failed => ListeningProblem.failed,
+    SpeechWindowFailure.failed => ListeningObstacle.failed,
     SpeechWindowFailure.notReady => switch (await _recogniser.support(
       language,
     )) {
-      SpeechSupport.ready => ListeningProblem.failed,
-      SpeechSupport.needsDownload => ListeningProblem.needsDownload,
-      SpeechSupport.needsPermission => ListeningProblem.needsPermission,
-      SpeechSupport.permissionRefused => ListeningProblem.permissionRefused,
-      SpeechSupport.languageUnsupported => ListeningProblem.languageUnsupported,
-      SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
+      SpeechSupport.ready => ListeningObstacle.failed,
+      SpeechSupport.needsDownload => ListeningObstacle.needsDownload,
+      SpeechSupport.needsPermission => ListeningObstacle.needsPermission,
+      SpeechSupport.permissionRefused => ListeningObstacle.permissionRefused,
+      SpeechSupport.languageUnsupported =>
+        ListeningObstacle.languageUnsupported,
+      SpeechSupport.deviceUnsupported => ListeningObstacle.deviceUnsupported,
     },
   };
 
@@ -695,31 +696,31 @@ final class ListeningService {
   ListeningStatus _statusOf(ListeningSkip skip) => switch (skip) {
     ListeningSkip.tooLittleAudio => const ListeningNotSure(),
     ListeningSkip.audioNotOnDevice => const ListeningNotAvailable(
-      ListeningProblem.audioNotOnDevice,
+      ListeningObstacle.audioNotOnDevice,
     ),
     ListeningSkip.fileUnsuitable => const ListeningNotAvailable(
-      ListeningProblem.fileUnsuitable,
+      ListeningObstacle.fileUnsuitable,
     ),
     ListeningSkip.wholeBookOff => const ListeningNotAvailable(
-      ListeningProblem.wholeBookOff,
+      ListeningObstacle.wholeBookOff,
     ),
     ListeningSkip.deviceUnsupported => const ListeningNotAvailable(
-      ListeningProblem.deviceUnsupported,
+      ListeningObstacle.deviceUnsupported,
     ),
     ListeningSkip.languageUnsupported => const ListeningNotAvailable(
-      ListeningProblem.languageUnsupported,
+      ListeningObstacle.languageUnsupported,
     ),
     ListeningSkip.needsDownload => const ListeningNotAvailable(
-      ListeningProblem.needsDownload,
+      ListeningObstacle.needsDownload,
     ),
     ListeningSkip.needsPermission => const ListeningNotAvailable(
-      ListeningProblem.needsPermission,
+      ListeningObstacle.needsPermission,
     ),
     ListeningSkip.permissionRefused => const ListeningNotAvailable(
-      ListeningProblem.permissionRefused,
+      ListeningObstacle.permissionRefused,
     ),
     ListeningSkip.noAudio || ListeningSkip.noText =>
-      const ListeningNotAvailable(ListeningProblem.notReady),
+      const ListeningNotAvailable(ListeningObstacle.notReady),
     // Never the answer to "Find my place", or it cannot be seen.
     ListeningSkip.switchedOff ||
     ListeningSkip.inBackground ||
@@ -753,8 +754,9 @@ final class ListeningService {
 
   void _noteBlocked(SpeechSupport support) {
     final blocked = switch (support) {
-      SpeechSupport.deviceUnsupported => ListeningProblem.deviceUnsupported,
-      SpeechSupport.languageUnsupported => ListeningProblem.languageUnsupported,
+      SpeechSupport.deviceUnsupported => ListeningObstacle.deviceUnsupported,
+      SpeechSupport.languageUnsupported =>
+        ListeningObstacle.languageUnsupported,
       _ => null,
     };
     if (blocked == _state.blocked) return;

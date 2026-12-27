@@ -3,7 +3,6 @@
 Feature: Listening is a choice, off by default
   Nobody is listened for before the listener has asked for it.
 
-  @wip
   Scenario: Off after installation
     When the listener opens Settings for the first time
     Then "Find the place by listening" is off and the sentence beside it says what it does and that the audio stays on this device

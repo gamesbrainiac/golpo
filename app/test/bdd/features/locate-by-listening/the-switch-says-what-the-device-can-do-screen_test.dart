@@ -23,14 +23,14 @@ void main() {
       );
       await theListenerTurnsTheSwitchOn(tester);
       await itIsOnWithoutADownloadQuestion(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Device cannot recognise speech by itself''', (tester) async {
       await theSystemOffersNoRecognitionOnTheDevice(tester);
       await theListenerLooksAtTheSwitch(tester);
       await itCannotBeTurnedOnAndTheTextSaysThatThisDeviceOrSystemVersionCannotDoIt(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Language is not supported''', (tester) async {
       await theTextIsInALanguageTheDeviceCannotRecognise(tester);
       await theListenerOpensTheTextTabWithTheSwitchOn(tester);

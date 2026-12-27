@@ -5,6 +5,7 @@ import 'package:golpo/features/settings/about/about_section.dart';
 import 'package:golpo/features/settings/acquisition_history_screen.dart';
 import 'package:golpo/features/settings/backup/backup_section.dart';
 import 'package:golpo/features/settings/downloads_section.dart';
+import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/features/settings/notifications_section.dart';
 import 'package:golpo/features/settings/search_history_section.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
@@ -29,6 +30,7 @@ class SettingsScreen extends StatelessWidget {
               PlaybackSettingsSection(),
               DownloadsSettingsSection(),
               UnlinkedTextsSettingsRow(),
+              ListeningSection(),
               WatchedFolderSection(),
               NotificationsSection(),
               BackupSettingsSection(),

@@ -13,7 +13,7 @@ import '../../support/listening_support.dart' show msPerWord;
 const _noon = Duration(minutes: 12);
 const _second = Duration(seconds: 1);
 
-Matcher _notAvailable(ListeningProblem problem) =>
+Matcher _notAvailable(ListeningObstacle problem) =>
     isA<ListeningNotAvailable>().having((s) => s.problem, 'problem', problem);
 
 /// The narrator is [words] ahead of the plain proportion.
@@ -390,16 +390,16 @@ void main() {
       rig.recogniser.supportNow = SpeechSupport.languageUnsupported;
       await rig.start(at: _noon);
       expect(rig.recogniser.requests, isEmpty);
-      expect(rig.service.state.blocked, ListeningProblem.languageUnsupported);
+      expect(rig.service.state.blocked, ListeningObstacle.languageUnsupported);
       expect(rig.service.state.status, isA<ListeningIdle>());
     });
 
     test('each thing that is missing is named on request only', () async {
       for (final (support, problem) in const [
-        (SpeechSupport.needsDownload, ListeningProblem.needsDownload),
-        (SpeechSupport.needsPermission, ListeningProblem.needsPermission),
-        (SpeechSupport.permissionRefused, ListeningProblem.permissionRefused),
-        (SpeechSupport.deviceUnsupported, ListeningProblem.deviceUnsupported),
+        (SpeechSupport.needsDownload, ListeningObstacle.needsDownload),
+        (SpeechSupport.needsPermission, ListeningObstacle.needsPermission),
+        (SpeechSupport.permissionRefused, ListeningObstacle.permissionRefused),
+        (SpeechSupport.deviceUnsupported, ListeningObstacle.deviceUnsupported),
       ]) {
         final rig = await ListeningRig.create();
         rig.recogniser.supportNow = support;
@@ -429,7 +429,7 @@ void main() {
       expect(rig.recogniser.requests, isEmpty);
       expect(
         rig.service.state.status,
-        _notAvailable(ListeningProblem.audioNotOnDevice),
+        _notAvailable(ListeningObstacle.audioNotOnDevice),
       );
       rig.play();
       await rig.pauseAndWait(file + _noon);
@@ -446,7 +446,7 @@ void main() {
       await rig.service.findMyPlace();
       expect(
         rig.service.state.status,
-        _notAvailable(ListeningProblem.audioNotOnDevice),
+        _notAvailable(ListeningObstacle.audioNotOnDevice),
       );
     });
 
@@ -468,7 +468,7 @@ void main() {
       expect(rig.recogniser.requests, hasLength(1));
       expect(
         rig.service.state.status,
-        _notAvailable(ListeningProblem.fileUnsuitable),
+        _notAvailable(ListeningObstacle.fileUnsuitable),
       );
       await rig.reopen();
       await rig.start(at: const Duration(minutes: 5));
@@ -602,7 +602,10 @@ void main() {
       rig.clock.advance(const Duration(milliseconds: 1));
       await done;
       expect(rig.recogniser.cancelled, 1);
-      expect(rig.service.state.status, _notAvailable(ListeningProblem.tooSlow));
+      expect(
+        rig.service.state.status,
+        _notAvailable(ListeningObstacle.tooSlow),
+      );
       expect(rig.clock.pendingTimers, 0);
     });
 
@@ -668,7 +671,7 @@ void main() {
       await rig.service.findMyPlace();
       expect(
         rig.service.state.status,
-        _notAvailable(ListeningProblem.wholeBookOff),
+        _notAvailable(ListeningObstacle.wholeBookOff),
       );
       expect(rig.recogniser.requests, isEmpty);
       await WholeBookEstimateStore(rig.db).set('x', on: true);
@@ -684,7 +687,7 @@ void main() {
       await rig.start();
       rig.pause(_noon);
       await rig.service.findMyPlace();
-      expect(rig.service.state.status, _notAvailable(ListeningProblem.failed));
+      expect(rig.service.state.status, _notAvailable(ListeningObstacle.failed));
       expect(rig.problems, ['Listening failed (FormatException)']);
     });
   });
@@ -704,7 +707,7 @@ void main() {
       await done;
       expect(
         rig.service.state.status,
-        _notAvailable(ListeningProblem.ownPointStays),
+        _notAvailable(ListeningObstacle.ownPointStays),
       );
       expect(await rig.heardCount(), 0);
       expect(await rig.own.pointsFor('x', 0), hasLength(1));

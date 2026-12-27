@@ -23,20 +23,20 @@ void main() {
       await aQuestionSaysThatTheSystemDownloadsTheLanguageDataAndNothingIsLoadedBeforeTheListenerAgrees(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Download refused or failed''', (tester) async {
       await theQuestionAboutLanguageDataIsOpen(tester);
       await theListenerCancelsOrTheDeviceIsOffline(tester);
       await theSwitchStaysOffAndSaysThatTheLanguageDataIsMissingWithAWayToTryAgain(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Permission refused''', (tester) async {
       await theSystemAsksForAPermission(tester);
       await theListenerRefusesIt(tester);
       await theSwitchIsOffSaysWhichPermissionIsMissingAndOffersTheSystemSettings(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

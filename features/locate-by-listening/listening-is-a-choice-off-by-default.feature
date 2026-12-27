@@ -7,7 +7,6 @@ Feature: Listening is a choice, off by default
     When the listener switches the feature off
     Then the recognition is cancelled and no place is stored
 
-  @wip @LOC-601
   Scenario: Restored backup leaves the switch off
     Given a backup made while the switch was on
     When it is restored on another device

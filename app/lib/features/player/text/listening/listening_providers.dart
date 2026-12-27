@@ -7,7 +7,7 @@ import 'package:golpo/features/library/import/import_lifecycle.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
-import 'package:golpo/features/settings/listening_section.dart';
+import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -37,7 +37,7 @@ final _unsuitableFilesProvider = Provider<Set<String>>((ref) => {});
 /// or when it cannot be had (logged). Ends its recognition when it goes.
 final listeningServiceProvider = FutureProvider.autoDispose
     .family<ListeningService?, String>((ref, bookId) async {
-      if (!ref.watch(listeningOnProvider)) return null;
+      if (!ref.watch(listeningEnabledProvider)) return null;
       var gone = false;
       ref.onDispose(() => gone = true);
       try {
@@ -51,7 +51,7 @@ final listeningServiceProvider = FutureProvider.autoDispose
           database: database,
           sleepTimer: sleep,
           clock: ref.watch(playbackClockProvider),
-          onProblem: (problem) => logCompanionTextProblem(problem, null),
+          onProblem: (problem) => logCompanionTextProblem(problem),
           unsuitableFiles: ref.watch(_unsuitableFilesProvider),
         )..enabled = true;
         ref

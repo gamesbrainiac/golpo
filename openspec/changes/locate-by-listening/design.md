@@ -47,7 +47,7 @@ A Swift program outside the repository ran Apple's on-device recognition on a Ma
 ## Decisions
 
 ### D1. One port, three engines on iPhone
-`SpeechWindowRecogniser` (Dart, in `golpo_core`) has four calls: `support(language)`, `prepare(language)` (permission, language data), `recognise(request)`, `cancel()`. The adapter speaks to the channel `golpo/listening`. Native code cuts the window and recognises it in one call, so audio never passes through Dart.
+`SpeechWindowRecogniser` (Dart, in `golpo_core`) has five calls: `support(language)`, `prepare(language)` (permission, language data), `recognise(request)`, `cancel()` and `load()` (low power mode and heat, for D5). The adapter speaks to the channel `golpo/listening`. Native code cuts the window and recognises it in one call, so audio never passes through Dart.
 
 `support` answers `ready`, `needsDownload`, `needsPermission`, `permissionRefused`, `languageUnsupported` or `deviceUnsupported`. iPhone takes the first engine that supports the language:
 
@@ -60,12 +60,23 @@ Nothing else is tried. Alternatives: a shipped model such as Whisper (excluded b
 ### D2. The window
 15 seconds, ending at the current position in media time (playback speed plays no part), clipped to the start of the audio file and of the chapter: the end of the chapter before belongs to another text chapter and would be found there. Under 8 seconds nothing is started automatically; on request 3 seconds are enough to try. The lead's range was 10 to 15 s: the trial shows that 15 s costs about 0.1 to 0.25 s more than 10 s and separates the best place better.
 
-iPhone reads with `AVAssetReader` and a time range, or `AVAudioFile`, through the same resolved file access as the player (linked files hold a bookmark), mixes to one channel and converts to `bestAvailableAudioFormat`. The time base must be the player's: the task tests an MP3 with variable rate. The buffer lives in memory only. The shared audio session is not touched. A streamed or partly downloaded book is used only when the whole window is on the device.
+iPhone reads with `AVAudioFile`, through the same resolved file access as the player (linked files hold a bookmark), mixes to one channel and converts to `bestAvailableAudioFormat`. The time must be exact in every file. Measured on 2026-12-27 on a Mac with files whose tones tell the time: `AVAudioFile` was exact everywhere, also in ten hours of MP3 with variable rate, in 60 to 300 ms; `AVAssetReader` cut such a file up to 188 s away, and with precise timing needed 1.5 to 5 s, once 160 s at low priority on a busy Mac. The checks make an MP3 with a variable rate and an M4B whose tones tell the time. The buffer lives in memory only. The shared audio session is not touched. A streamed or partly downloaded book is used only when the whole window is on the device.
+
+**The player's clock.** AVPlayer finds a time in an MP3 with a variable rate by a table of 100 steps in the header, or by a guess without one, and its clock keeps that error after a seek, a chapter start and a resume. The window would be other audio than what was heard and "Place found" a wrong place. So `PlayerClock` looks at the first 256 KiB of the audio, once per file, and `recognise` answers `clockUncertain` before anything is recognised:
+
+| File | Worst error, about 120 places, Mac, 2026-12-27 | Trusted |
+| --- | --- | --- |
+| M4B, MP3 with constant rate, WAV | M4B and MP3 at most 0.03 s in 1000 s; WAV not measured | yes |
+| MP3, variable rate with a header | 300 s 1.6 s; 420 s 1.5 s; 480 s 2.2 s; 1000 s 3.3 s; 1800 s 6.4 s; 3600 s 11 s | up to 420 s |
+| MP3, variable rate without a header | 188 s in 1000 s | no |
+| VBRI header, other kinds | not measured | VBRI no; others when surely shorter than 420 s |
+
+Without a header a constant rate is told from the frames in those 256 KiB, so a file that begins evenly and varies later would be trusted wrongly. Precise timing in the player would make every clock right, but delays the first sound of a ten-hour MP3 by 7 to 8 s; it is a task of its own (`add-playback` 6.8).
 
 ### D3. Language
 The language of the companion text; when it is unknown, the language of the app. `supportedLocale(equivalentTo:)` picks the region. A wrong guess gives words that are not in the text, so "not sure", and no harm.
 
-The status has a trap, seen in the trial: a language that is installed but not reserved by the app reports `supported`, not `installed`. So `support` first looks at `installedLocales`. Installed: `reserve(locale:)`, no question. Otherwise `needsDownload`, and only after the listener's yes `assetInstallationRequest(supporting:)` and `downloadAndInstall()`. Apple: the assets are "downloaded from Apple's servers and managed by the system", shared between apps, and limited to a number of languages per app (5 on this Mac). At the limit Golpo releases one that no linked text uses. For iOS 16.1 to 18 we found no documented call that loads a language: the text points to the dictation languages in the system settings, to be checked on such a device.
+The status has a trap, seen in the trial: a language that is installed but not reserved by the app reports `supported`, not `installed`. So `support` first looks at `installedLocales`. Installed: `reserve(locale:)`, no question. Otherwise `needsDownload`, and only after the listener's yes `assetInstallationRequest(supporting:)` and `downloadAndInstall()`. Apple: the assets are "downloaded from Apple's servers and managed by the system", shared between apps, and limited to a number of languages per app (5 on this Mac). At the limit `prepare` releases one that no linked text uses (Dart passes the languages in use); `recognise` never releases one. For a language without a region (`en`) the system's choice changes from call to call, so Golpo asks for the usual region (`en-US`) and takes another installed one before it asks about a download. For iOS 16.1 to 18 we found no documented call that loads a language: the text points to the dictation languages in the system settings, to be checked on such a device.
 
 ### D4. From words to a place
 LOC-201 owns the search (`listening/`): normalise, numbers as digits and words alike, run-based candidates, order: around the estimate, matched chapter, neighbours, whole text. It answers `sure(chapter, word, index of the last agreeing word)` or `notSure`. The trial suggests as a start: at least 8 agreeing words, at least 60 % of the recognised words, and the second best place clearly below the best. The real thresholds are set by its tests with `samples.json` of the trial, and must be looked at again with a human narrator (task 8.4).
