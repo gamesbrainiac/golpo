@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-604: { model: sonnet, role: builder }
+  osp-304: { model: sonnet, role: builder }
   ref-212: { model: sonnet, role: builder }
   osp-601: { model: sonnet, role: builder }
   ref-739: { model: sonnet, role: builder }
@@ -19705,14 +19707,17 @@ Log:
 - 2026-12-27T08:06:56Z osp-301: done
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
-status: backlog
+status: doing
+agent: osp-304
+lease: 2026-12-27T08:55:28Z
 depends: OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:10Z
+updated: 2026-12-27T08:10:28Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
+- 2026-12-27T08:10:28Z osp-304: claimed
 
 ### OSP-305 The parity run compares the file, link, repository, manifest and unpacked safety tests in both editions; `store-routes-absent` is replaced by the first-start job of each edition, and every entry left in `EXCLUDED` has a reason ... [opus; tasks.md 3.5]
 status: backlog
@@ -19840,14 +19845,17 @@ Log:
 - 2026-12-27T07:36:07Z osp-601: done
 
 ### OSP-604 Keep Project Gutenberg out of finished versions for good; the store edition offers LibriVox and Open Library only [opus; tasks.md 6.4]
-status: backlog
+status: doing
+agent: osp-604
+lease: 2026-12-27T08:55:28Z
 depends: OSP-602,OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:14Z
+updated: 2026-12-27T08:10:28Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
+- 2026-12-27T08:10:28Z osp-604: claimed
 
 ### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
 status: backlog
