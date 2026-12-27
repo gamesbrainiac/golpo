@@ -5387,12 +5387,12 @@ Log:
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
 status: doing
 agent: ply-709
-lease: 2026-12-27T00:42:46Z
+lease: 2026-12-27T01:07:13Z
 depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-26T23:57:46Z
+updated: 2026-12-27T00:22:13Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
 
@@ -5407,6 +5407,7 @@ Log:
 - 2026-12-26T23:21:26Z ply-709: heartbeat
 - 2026-12-26T23:37:44Z ply-709: heartbeat
 - 2026-12-26T23:57:46Z ply-709: heartbeat
+- 2026-12-27T00:22:13Z ply-709: heartbeat
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: done
@@ -16323,12 +16324,12 @@ Log:
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: doing
 agent: opn-306
-lease: 2026-12-27T00:44:41Z
+lease: 2026-12-27T01:07:10Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-26T23:59:41Z
+updated: 2026-12-27T00:22:10Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
@@ -16347,6 +16348,7 @@ Log:
 - 2026-12-26T23:37:42Z opn-306: heartbeat
 - 2026-12-26T23:57:44Z opn-306: heartbeat
 - 2026-12-26T23:59:41Z opn-306: heartbeat
+- 2026-12-27T00:22:10Z opn-306: heartbeat
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -16379,12 +16381,12 @@ Log:
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
 status: doing
 agent: opn-308
-lease: 2026-12-27T00:42:47Z
+lease: 2026-12-27T01:07:14Z
 depends: OPN-302, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-26T23:57:47Z
+updated: 2026-12-27T00:22:14Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -16398,6 +16400,7 @@ Log:
 - 2026-12-26T23:23:46Z opn-308: heartbeat
 - 2026-12-26T23:37:44Z opn-308: heartbeat
 - 2026-12-26T23:57:47Z opn-308: heartbeat
+- 2026-12-27T00:22:14Z opn-308: heartbeat
 
 ### OPN-309 Add the background audio, lock-screen controls and background download checklist for the open build to `docs/playback-device-checklist.md`
 status: done
@@ -17075,16 +17078,18 @@ Log:
 ### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
 status: doing
 agent: lib-230
-lease: 2026-12-27T00:51:18Z
+lease: 2026-12-27T01:10:57Z
 depends: LIB-221,LIB-224,LIB-225
 group: add-library
 priority: low
-updated: 2026-12-27T00:06:18Z
+updated: 2026-12-27T00:25:57Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.30; model: opus; verify: `cd app && fvm flutter test test/platform/ios_bookmarks_test.dart` passes and the iOS simulator integration test links a file without copying it; also make check passes; scenarios already written @wip @LIB-230 (plan commit lib-plan)
 - 2026-12-27T00:06:18Z lib-230: claimed
+- 2026-12-27T00:22:18Z lib-230: heartbeat
+- 2026-12-27T00:25:57Z lib-230: heartbeat
 
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: backlog
@@ -19215,12 +19220,11 @@ Log:
 - 2026-12-26T22:48:07Z ply-722: done
 
 ### OPN-122 Plan the store edition that installs any plugin and starts without plugins: OpenSpec change open-store-plugins (task 1.22)
-status: doing
+status: done
 agent: opn-122
-lease: 2026-12-27T00:42:45Z
 group: add-open-distribution
 priority: high
-updated: 2026-12-26T23:57:45Z
+updated: 2026-12-27T00:31:05Z
 
 Log:
 - 2026-12-26T22:16:35Z lead: added by lead
@@ -19230,14 +19234,17 @@ Log:
 - 2026-12-26T23:21:25Z opn-122: heartbeat
 - 2026-12-26T23:37:43Z opn-122: heartbeat
 - 2026-12-26T23:57:45Z opn-122: heartbeat
+- 2026-12-27T00:22:12Z opn-122: heartbeat
+- 2026-12-27T00:31:05Z opn-122: Plan open-store-plugins committed (dec99dab, 92e4b77d); openspec strict valid, make check green
+- 2026-12-27T00:31:05Z opn-122: done
 
 ### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
 status: doing
 agent: net-101
-lease: 2026-12-27T01:01:09Z
+lease: 2026-12-27T01:13:06Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T00:16:09Z
+updated: 2026-12-27T00:28:06Z
 
 Log:
 - 2026-12-26T23:45:24Z lead: added by lead
@@ -19246,6 +19253,10 @@ Log:
 - 2026-12-26T23:58:05Z net-101: heartbeat
 - 2026-12-27T00:00:27Z net-101: heartbeat
 - 2026-12-27T00:16:09Z net-101: heartbeat
+- 2026-12-27T00:22:16Z net-101: heartbeat
+- 2026-12-27T00:22:43Z net-101: heartbeat
+- 2026-12-27T00:27:48Z net-101: heartbeat
+- 2026-12-27T00:28:06Z net-101: heartbeat
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: backlog
