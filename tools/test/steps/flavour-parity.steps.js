@@ -59,12 +59,22 @@ function assertPassed(world, anchors, what) {
 }
 
 // The tests that observe each behaviour (file fragment and test-name pattern).
-// The unverified warning exists in the open flavour only (the store flavour has no route to install an
-// unverified plugin); these are the open run's consent screen tests of it.
 const UNSIGNED_INSTALL = [
   { file: 'app/test/bdd/features/plugin-management/consent_test.dart', name: /^Install consent screen Unverified warning$/ },
   { file: 'app/test/features/plugins/consent_sheet_test.dart', name: /unverified/i },
 ];
+// One observed install per route, through the host and through the Add plugin screen.
+const HOST_TESTS = 'packages/golpo_plugin_host/test';
+const INSTALL_ROUTES = {
+  file: [{ file: `${HOST_TESTS}/install/installer_test.dart` }, { file: 'app/test/bdd/features/plugin-management/add-plugin_test.dart', name: /Unsigned package file in the store edition/ }],
+  link: [{ file: `${HOST_TESTS}/install/package_fetch_test.dart` }, { file: 'app/test/features/plugins/install_sources_test.dart' }],
+  repository: [{ file: `${HOST_TESTS}/bdd/domain_features_test.dart`, name: /Install from a repository address: Repository with one package/ }, { file: 'app/test/features/plugins/repo_install_test.dart' }],
+  manifest: [
+    { file: `${HOST_TESTS}/bdd/domain_features_test.dart`, name: /Install from a manifest link$/ },
+    { file: 'app/test/features/plugins/manifest_link_install_test.dart' },
+    { file: 'app/test/features/plugins/manifest_file_install_test.dart' },
+  ],
+};
 const RISK_TICK = [
   { file: 'app/test/bdd/features/plugin-management/consent_test.dart', name: /^Install consent screen Unverified (account plugin gets a strong )?warning/ },
   { file: 'app/test/features/plugins/consent_sheet_test.dart', name: /until the tick/ },
@@ -133,7 +143,6 @@ Then('each safety scenario produces the same result in both flavours', function 
   assert.equal(this.parity.exit, 0, 'the parity runner failed');
 });
 
-// The file, link, repository and manifest tests join the compared set with open-store-plugins 3.5 (OSP-305).
 Then('installs from a file, a link, a repository and a manifest are among them', function () {
-  throw new Error('pending (OSP-305): the install routes are not compared yet');
+  for (const [route, anchors] of Object.entries(INSTALL_ROUTES)) assertPassed(this, anchors, `install from a ${route}`);
 });
