@@ -5,8 +5,10 @@
 @Timeout(Duration(seconds: 120))
 library;
 
+import 'dart:async';
 import 'dart:io';
 
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo_core/golpo_core.dart';
 
@@ -46,12 +48,18 @@ void main() {
     final recogniser = FakeSpeechWindowRecogniser();
     final story = narratedStory();
     final audio = File('/books/part-1.wav');
-    Future<String> ask() =>
-        tryRealRecognition(recogniser, story: story, audio: audio);
+    Future<String> ask({bool loadData = false}) => tryRealRecognition(
+      recogniser,
+      story: story,
+      audio: audio,
+      loadData: loadData,
+    );
 
     setUp(() {
       recogniser
         ..requests.clear()
+        ..prepared.clear()
+        ..supportAfterPrepare = SpeechSupport.ready
         ..supportNow = SpeechSupport.ready
         ..answer = (r) => SpeechWindowWords(story.first.heard(r.start, r.end));
     });
@@ -76,6 +84,64 @@ void main() {
         expect(recogniser.prepared, isEmpty);
       });
     }
+
+    test('SPEECH_DATA=1: the data is loaded once, then it runs', () async {
+      recogniser.supportNow = SpeechSupport.needsDownload;
+      final line = await ask(loadData: true);
+      expect(line, startsWith('$realRecognitionRan, '));
+      expect(line, contains('language data loaded for this run in'));
+      expect(recogniser.prepared, ['en']);
+      expect(recogniser.requests, hasLength(1));
+    });
+
+    test('SPEECH_DATA=1: only missing data is loaded', () async {
+      for (final support in SpeechSupport.values) {
+        if (support == SpeechSupport.needsDownload) continue;
+        recogniser.supportNow = support;
+        final line = await ask(loadData: true);
+        expect(line, isNot(contains('loaded')));
+        expect(
+          line.startsWith(realRecognitionRan),
+          support == SpeechSupport.ready,
+        );
+      }
+      expect(recogniser.prepared, isEmpty);
+    });
+
+    test('SPEECH_DATA=1: data that does not come is NOT RUN', () async {
+      for (final answer in SpeechSupport.values) {
+        if (answer == SpeechSupport.ready) continue;
+        recogniser
+          ..supportNow = SpeechSupport.needsDownload
+          ..supportAfterPrepare = answer;
+        final line = await ask(loadData: true);
+        expect(line, startsWith('$realRecognitionNotRun, '));
+        expect(line, contains('loading the language data failed'));
+        expect(line, contains('with ${answer.name}'));
+      }
+      expect(recogniser.requests, isEmpty);
+    });
+
+    test('SPEECH_DATA=1: data that takes too long is NOT RUN', () {
+      fakeAsync((time) {
+        final slow = _NeverLoads();
+        String? line;
+        unawaited(
+          tryRealRecognition(
+            slow,
+            story: story,
+            audio: audio,
+            loadData: true,
+          ).then((l) => line = l),
+        );
+        time.elapse(const Duration(minutes: 4, seconds: 59));
+        expect(line, isNull);
+        time.elapse(const Duration(seconds: 2));
+        expect(line, startsWith('$realRecognitionNotRun, '));
+        expect(line, contains('longer than 5 minutes'));
+        expect(line, contains('is now needsDownload'));
+      });
+    });
 
     test('ready: one recognition, counts and the place, no word', () async {
       final line = await ask();
@@ -121,4 +187,21 @@ void main() {
       }
     });
   });
+}
+
+/// The language data is on its way for ever.
+final class _NeverLoads implements SpeechWindowRecogniser {
+  @override
+  Future<SpeechSupport> support(String language) async =>
+      SpeechSupport.needsDownload;
+
+  @override
+  Future<SpeechSupport> prepare(
+    String language, {
+    Set<String> languagesInUse = const {},
+  }) => Completer<SpeechSupport>().future;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnsupportedError('${invocation.memberName}');
 }

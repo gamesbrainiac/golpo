@@ -2,6 +2,8 @@
 // WAV file for each chapter, at the start of the run. The files go into the fixtures of this run and are never
 // committed; nothing is downloaded, the voice is part of macOS.
 //
+// SPEECH_DATA=1 adds an empty file that lets the journey load the system's language data into the simulator of this run.
+//
 // For the tests: E2E_SAY (a program in place of `say`).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,6 +25,11 @@ export async function makeSpeech(out, signal) {
     const said = await run(process.env.E2E_SAY ?? 'say', ['-v', VOICE, '-r', '170', '-f', text, '-o', file, '--file-format=WAVE', '--data-format=LEI16@16000'], { signal, timeout: 120_000 });
     if (said.status !== 0) throw new E2eError(`the Mac's voice "${VOICE}" could not read the text of the journey listening: ${said.timedOut ? 'no end after 2 minutes' : said.stderr.trim()}`);
     files[`${FOLDER}/speech-${i + 1}.wav`] = file;
+  }
+  if (process.env.SPEECH_DATA === '1') {
+    const wanted = join(out, 'speech-data');
+    writeFileSync(wanted, '');
+    files[`${FOLDER}/speech-data`] = wanted;
   }
   return files;
 }

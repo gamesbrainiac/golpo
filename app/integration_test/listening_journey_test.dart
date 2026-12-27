@@ -26,7 +26,7 @@
 //
 // Part 2, on an iPhone only: what the REAL recogniser says it can do, and one
 // recognition if it is ready (support/real_recognition.dart). It asks for no
-// permission and loads no language data. The line `real recognition: ...`,
+// permission, and loads language data only with SPEECH_DATA=1. The line `real recognition: ...`,
 // which the command prints under its result, says whether one ran.
 //
 // The lines starting with LISTENING say what was seen at each step: places and
@@ -145,9 +145,11 @@ void main() {
         ChannelSpeechWindowRecogniser(),
         story: story,
         audio: story.first.writeAudio(folder),
+        loadData: wantsSpeechData,
       ),
     );
-  });
+    // Longer than all the limits inside, so that one of those speaks first.
+  }, timeout: const Timeout(Duration(minutes: 8)));
 }
 
 final class _Journey {

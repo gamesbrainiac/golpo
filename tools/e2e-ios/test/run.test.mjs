@@ -58,7 +58,7 @@ async function e2e({ appId = TEST_ID, fake = {}, env = {}, args = [], others = [
   writeFileSync(join(state, 'runtimes.json'), JSON.stringify(RUNTIMES));
   writeFileSync(join(state, 'devices.json'), JSON.stringify({ [RUNTIME]: [...OWNERS, ...others] }));
   const base = { ...process.env };
-  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'MODE']) delete base[key];
+  for (const key of ['CI', 'DEVICE', 'ONLY', 'KEEP', 'MODE', 'SPEECH_DATA']) delete base[key];
   const child = spawn(process.execPath, [join(here, '../run.mjs'), ...args], {
     env: {
       ...base,
@@ -134,6 +134,8 @@ test('refused before a simulator is made', async (t) => {
     ['only an old runtime', { fake: { runtimes: [{ ...RUNTIMES[1], version: '15.5' }] } }, /no iOS simulator runtime \(iOS 16\.1 or newer\)/],
     ['a CI service', { env: { CI: 'true' } }, /never run on a CI service/],
     ['MODE=profile', { env: { MODE: 'profile' } }, /debug builds only, not MODE=profile/],
+    ['SPEECH_DATA without its journey', { env: { SPEECH_DATA: '1' } }, /SPEECH_DATA=1 is for the journey listening/],
+    ['another SPEECH_DATA', { env: { SPEECH_DATA: 'yes' } }, /SPEECH_DATA=1 or nothing/],
     ['an unknown journey', { env: { ONLY: 'nope' } }, /no journey named nope/],
     ['only a journey that cannot run here', { env: { ONLY: 'background-engine' } }, /nothing to run; background-engine is skipped here: .*WorkManager/],
     ["the listener's id in the app", { appId: 'me.nafiulis.golpo' }, /the built app is me\.nafiulis\.golpo, not the test copy/],
@@ -165,6 +167,11 @@ test('listening: the Mac reads the story for this run only, and the journey says
   assert.ok(!existsSync(join(repoRoot, fixtures, 'speech-1.wav')));
 
   assert.ok(!(await e2e()).fixtures.some((f) => f.endsWith('speech-1.wav')), 'no other journey needs a voice');
+
+  assert.ok(!r.fixtures.includes(`${fixtures}/speech-data`), 'no language data without SPEECH_DATA=1');
+  const loads = await e2e({ env: { ONLY: 'listening', SPEECH_DATA: '1' } });
+  assert.equal(loads.status, 0, loads.output);
+  assert.ok(loads.fixtures.includes(`${fixtures}/speech-data`));
 
   const mute = await e2e({ env: { ONLY: 'listening', FAKE_SAY_FAILS: '1' } });
   assert.equal(mute.status, 1);

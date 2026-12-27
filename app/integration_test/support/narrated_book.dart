@@ -21,6 +21,10 @@ const leadIn = Duration(seconds: 35);
 /// The story as the text file that is linked.
 File get storyFile => File('$_fixtures/journey.txt');
 
+/// Whether the run was started with `SPEECH_DATA=1`: tools/e2e-ios/speech.mjs
+/// then puts this file into the fixtures.
+bool get wantsSpeechData => File('$_fixtures/speech-data').existsSync();
+
 /// One chapter: its words, and when they are said.
 final class NarratedChapter {
   NarratedChapter._(this.index, this.blocks, this._voice)

@@ -186,7 +186,17 @@ PASS listening (75 s)
 ```
 
 `NOT RUN` is a good result in a simulator that has no speech recognition or no language data: the journey loads none and
-asks for no permission. `RAN` is followed by the number of words, the time and the place that was found. When the system
+asks for no permission. When the line says `needsDownload`, only the data is missing (iOS 27.2, 2026-12-27), and
+
+```sh no-check
+make e2e-ios ONLY=listening SPEECH_DATA=1
+```
+
+**downloads Apple's language data for English** into the temporary simulator, which is deleted afterwards with the data
+(unless `KEEP=1`), and then runs the real recognition. It needs the internet and waits for at most five minutes. Data that
+does not come is `NOT RUN` with the reason, not a failure. A question for a permission is never answered.
+
+`RAN` is followed by the number of words, the time and the place that was found. When the system
 says that it is ready and the recognition fails, hears nothing or finds a wrong place, the journey fails. No recognised word
 is printed. Cutting the seconds out of the file is part of the real recognition, so with `NOT RUN` it was not tested either.
 How well a human narrator is recognised is checked on an iPhone with [this checklist](listening-iphone-checklist.md).

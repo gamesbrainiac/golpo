@@ -20,24 +20,55 @@ const realRecognitionNotRun = 'real recognition: NOT RUN';
 /// words.
 const _tolerance = 25;
 
+/// How long the system may take to load its language data.
+const _loadLimit = Duration(minutes: 5);
+
 /// Asks [recogniser] what it can do for English and answers one line that says
-/// whether a recognition ran. It never calls `prepare`: no language data is
-/// loaded and no permission is asked for. A device that says `ready` has to
-/// find the narrator's place in [story]; if it does not, the test fails.
+/// whether a recognition ran. A device that says `ready` has to find the
+/// narrator's place in [story]; if it does not, the test fails.
+///
+/// It loads nothing and asks for no permission, unless the person who started
+/// the run wanted the language data ([loadData], `SPEECH_DATA=1`): then, and
+/// only when nothing but that data is missing, it calls `prepare` once, as the
+/// answer "Download" does in the app. Data that does not come is no failure.
 ///
 /// The line has counts and places only, never a recognised word.
 Future<String> tryRealRecognition(
   SpeechWindowRecogniser recogniser, {
   required List<NarratedChapter> story,
   required File audio,
+  bool loadData = false,
 }) async {
   const language = 'en';
-  final support = await recogniser
+  Future<SpeechSupport> ask() => recogniser
       .support(language)
       .timeout(
         const Duration(seconds: 30),
         onTimeout: () => fail('`support` gave no answer in 30 seconds'),
       );
+
+  var support = await ask();
+  var loaded = '';
+  if (loadData && support == SpeechSupport.needsDownload) {
+    final watch = Stopwatch()..start();
+    final answer = await recogniser
+        .prepare(language, languagesInUse: {language})
+        .then<SpeechSupport?>((s) => s)
+        .timeout(_loadLimit, onTimeout: () => null);
+    support = await ask();
+    if (answer == null) {
+      return '$realRecognitionNotRun, loading the language data took longer '
+          'than ${_loadLimit.inMinutes} minutes, support for "$language" is '
+          'now ${support.name}';
+    }
+    if (support != SpeechSupport.ready) {
+      return '$realRecognitionNotRun, loading the language data failed after '
+          '${watch.elapsed.inSeconds} s with ${answer.name}, support for '
+          '"$language" is now ${support.name}';
+    }
+    loaded = ' (language data loaded for this run in '
+        '${watch.elapsed.inSeconds} s)';
+  }
   if (support != SpeechSupport.ready) {
     return '$realRecognitionNotRun, support for "$language" is '
         '${support.name}: real recognition is not available here';
@@ -91,5 +122,6 @@ Future<String> tryRealRecognition(
       (place.wordOffset - expected).abs() > _tolerance) {
     fail('the place is wrong: $where');
   }
-  return '$realRecognitionRan, support for "$language" is ready: $where';
+  return '$realRecognitionRan, support for "$language" is ready$loaded: '
+      '$where';
 }
