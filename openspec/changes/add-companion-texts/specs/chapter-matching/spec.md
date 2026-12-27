@@ -373,7 +373,7 @@ While following, the Text tab SHALL keep the estimated paragraph in view by smoo
 - **THEN** auto-scroll behaves as in portrait
 
 ### Requirement: Margin marker and follow indicator
-The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph, with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL read "Estimated position" and SHALL show an on state while following and an off state otherwise, distinguishable by more than colour. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin.
+The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph, with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin.
 
 #### Scenario: Marker beside the paragraph
 - **WHEN** the estimated paragraph is on screen

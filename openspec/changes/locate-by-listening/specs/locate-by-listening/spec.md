@@ -252,24 +252,52 @@ Another chapter SHALL be suggested only when the words agree clearly, stand nowh
 - **THEN** no other chapter is suggested
 
 ### Requirement: What the Text tab shows
-With the switch on, the Text tab SHALL offer "Find my place". An automatic recognition SHALL show no message unless it changed the place. "Find my place" SHALL always end with one of: found, not sure, or not available with the reason. When a place was found the Text tab SHALL offer Undo, which restores the points as they were. "Find my place" SHALL also turn following on when the place was found.
+With the switch on, the Text tab SHALL offer "Find my place" as an ear button in its top row. Its icon SHALL be grey while no place was found by listening, in the accent colour when one was found, and in the error colour when "Find my place" did not find one. Each state SHALL also have its own icon shape and spoken name. A place that was found SHALL turn following on and offer Undo below the text.
 
 #### Scenario: Listening and found
 - **WHEN** the listener chooses "Find my place" and the place is found
-- **THEN** the Text tab says "Listening..." and then "Place found", the text goes to the place and Undo is offered
+- **THEN** the ear shows that it is listening and then the found state, the text goes to the place and Undo is offered below the text
 
 #### Scenario: Not sure
 - **WHEN** the listener chooses "Find my place" and the result is not sure
-- **THEN** the Text tab says that the place was not found and that trying again a little later can help, and nothing has moved
+- **THEN** the ear shows the not found state and nothing has moved
 
 #### Scenario: Quiet when nothing was found on pause
 - **WHEN** a pause starts a recognition that finds nothing
-- **THEN** no message is shown and nothing has moved
+- **THEN** no message is shown, the ear is as it was and nothing has moved
 
 #### Scenario: Undo
 - **GIVEN** a place was found by listening
 - **WHEN** the listener chooses Undo
-- **THEN** the estimate is as it was before
+- **THEN** the estimate is as it was before and the ear is grey
+
+### Requirement: Messages of the Text tab do not stay
+A result of "Find my place" SHALL NOT leave a text on the screen. Why no place was found SHALL be shown for a few seconds and then go by itself, and SHALL be readable again by a long press on the ear. Only what needs an answer SHALL stay until it is answered: the language data, the permission and another chapter.
+
+#### Scenario: The reason goes by itself
+- **WHEN** "Find my place" does not find the place
+- **THEN** the reason is shown, is gone after a few seconds, and the ear keeps the not found state
+
+#### Scenario: Read the reason again
+- **GIVEN** the ear shows the not found state and the reason is gone
+- **WHEN** the listener presses the ear long
+- **THEN** the reason is shown again
+
+#### Scenario: A question stays
+- **WHEN** the language data for the text is missing
+- **THEN** the question about it stays until the listener answers it
+
+### Requirement: A failure of listening can be explained
+Audio that cannot be read, a recognition that fails and a search that fails SHALL each have their own message. A recognition that fails for a passing reason SHALL be tried once more before the listener is told. The settings page SHALL show the last attempts with time, result and technical cause, and SHALL offer to copy them. They SHALL NOT hold recognised words, titles, file names or paths, and SHALL stay on the device.
+
+#### Scenario: Unreadable audio is named
+- **WHEN** the audio of the place cannot be read
+- **THEN** the reason says that this audio file cannot be read, not that something did not work
+
+#### Scenario: The last attempts
+- **GIVEN** a recognition failed with a technical cause
+- **WHEN** the listener opens the last attempts in Settings
+- **THEN** the attempt is listed with its time and cause, without any word that was heard and without the name of the book
 
 ### Requirement: Listening is accessible
 The switch, "Find my place", the messages, the suggestion and Undo SHALL be usable by screen reader and keyboard, SHALL have targets of at least 44 by 44 points on iPhone and 48 by 48 on Android, and SHALL fit a width of 320 points at 200 percent text size. A result of "Find my place" SHALL be announced once. An automatic recognition SHALL NOT move the screen reader's focus and SHALL be announced only when it changed the place. No state SHALL be shown by colour or movement alone.
