@@ -711,8 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  srd-420: { model: sonnet, role: builder }
   ref-211: { model: sonnet, role: builder }
-  txt-330: { model: sonnet, role: builder }
+  txt-330: { model: opus, role: builder }
   osp-301: { model: sonnet, role: builder }
   txt-328: { model: sonnet, role: builder }
   osp-201: { model: sonnet, role: builder }
@@ -11365,12 +11366,12 @@ Log:
 ### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
 status: doing
 agent: ref-211
-lease: 2026-12-27T05:50:08Z
+lease: 2026-12-27T06:17:01Z
 depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-27T05:05:08Z
+updated: 2026-12-27T05:32:01Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
@@ -11380,6 +11381,9 @@ Acceptance:
 
 Log:
 - 2026-12-27T05:05:08Z ref-211: claimed
+- 2026-12-27T05:20:42Z ref-211: heartbeat
+- 2026-12-27T05:25:20Z ref-211: heartbeat
+- 2026-12-27T05:32:01Z ref-211: heartbeat
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
@@ -19433,10 +19437,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T05:42:47Z
+lease: 2026-12-27T06:17:04Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T05:03:52Z
+updated: 2026-12-27T05:32:04Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19475,6 +19479,7 @@ Log:
 - 2026-12-27T04:50:47Z net-102: heartbeat
 - 2026-12-27T04:57:47Z net-102: heartbeat
 - 2026-12-27T05:03:52Z net-102: Work finished at 05c63ec5 on worktree-agent-a3e1e37c2d45a3221 (main merged, OSP-101 conflicts resolved). Gate 1 failed on a test path (fixed) plus two load failures that pass alone; no second gate, the lead gate covers it. done is left to the lead.
+- 2026-12-27T05:32:04Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19618,11 +19623,11 @@ Log:
 ### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
 status: doing
 agent: osp-201
-lease: 2026-12-27T05:42:53Z
+lease: 2026-12-27T06:26:07Z
 depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T04:57:53Z
+updated: 2026-12-27T05:41:07Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
@@ -19630,6 +19635,10 @@ Log:
 - 2026-12-27T04:05:57Z osp-201: heartbeat
 - 2026-12-27T04:38:25Z osp-201: heartbeat
 - 2026-12-27T04:57:53Z osp-201: heartbeat
+- 2026-12-27T05:19:37Z osp-201: heartbeat
+- 2026-12-27T05:32:04Z osp-201: heartbeat
+- 2026-12-27T05:36:02Z osp-201: heartbeat
+- 2026-12-27T05:41:07Z osp-201: heartbeat
 
 ### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
 status: done
@@ -19903,10 +19912,10 @@ Log:
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: doing
 agent: plg-221
-lease: 2026-12-27T05:42:50Z
+lease: 2026-12-27T06:16:58Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T04:57:50Z
+updated: 2026-12-27T05:31:58Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
@@ -19920,6 +19929,8 @@ Log:
 - 2026-12-27T04:18:07Z plg-221: heartbeat
 - 2026-12-27T04:38:18Z plg-221: heartbeat
 - 2026-12-27T04:57:50Z plg-221: heartbeat
+- 2026-12-27T05:22:35Z plg-221: heartbeat
+- 2026-12-27T05:31:58Z plg-221: heartbeat
 
 ### TXT-328 A corrected chapter match moves the later chapters too, with Undo
 status: done
@@ -19942,15 +19953,50 @@ Log:
 - 2026-12-27T05:00:10Z txt-328: done
 
 ### TXT-330 Study: do audio lengths and word counts reveal shifted chapter numbers?
-status: doing
+status: done
 agent: txt-330
-lease: 2026-12-27T05:50:07Z
 depends: TXT-328
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T05:05:07Z
+updated: 2026-12-27T05:30:01Z
 
 Log:
 - 2026-12-27T03:28:05Z lead: added by lead
 - 2026-12-27T05:05:07Z txt-330: claimed
+- 2026-12-27T05:05:54Z txt-330: claimed
+- 2026-12-27T05:30:00Z txt-330: study in docs/chapter-length-study.md (941e45bc): for a one-tap suggestion (gap check, 86% found, 0 of 336 wrong), against silent moves; check-docs and trace pass
+- 2026-12-27T05:30:01Z txt-330: done
+
+### SRD-420 iPhone: a way out of the keyboard in Search and every other text field
+status: doing
+agent: srd-420
+lease: 2026-12-27T06:23:23Z
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-27T05:38:23Z
+
+Log:
+- 2026-12-27T05:31:39Z lead: added by lead
+- 2026-12-27T05:31:39Z srd-420: claimed
+- 2026-12-27T05:32:02Z srd-420: heartbeat
+- 2026-12-27T05:38:23Z srd-420: heartbeat
+
+### TXT-331 Suggest a correction when chapter lengths show a shift
+status: backlog
+depends: TXT-330
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T05:31:39Z
+
+Log:
+- 2026-12-27T05:31:39Z lead: added by lead
+
+### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
+status: backlog
+group: add-librivox-debrid
+priority: high
+updated: 2026-12-27T05:43:47Z
+
+Log:
+- 2026-12-27T05:43:47Z lead: added by lead
 
