@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  loc-801: { model: opus, role: builder }
   loc-503: { model: opus, role: builder }
   loc-803: { model: sonnet, role: builder }
   loc-601: { model: sonnet, role: builder }
@@ -20462,13 +20463,12 @@ Log:
 - 2026-12-27T15:03:40Z loc-201: done
 
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
-status: doing
+status: done
 agent: loc-102
-lease: 2026-12-27T16:29:25Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:44:25Z
+updated: 2026-12-27T15:53:37Z
 
 Log:
 - 2026-12-27T14:16:49Z lead: added by lead
@@ -20483,15 +20483,17 @@ Log:
 - 2026-12-27T15:24:04Z loc-102: heartbeat
 - 2026-12-27T15:43:48Z loc-102: heartbeat
 - 2026-12-27T15:44:25Z loc-102: heartbeat
+- 2026-12-27T15:53:36Z loc-102: 207c2dd7: 45 scenarios with failing steps, capability registered; trace OK, sync check 0; gate loc-501-gate-1: format, analyze, bdd, trace PASS; test FAIL only on the board tasks.md parser (prefix LOC, fixed on main), 21/21 after merging main
+- 2026-12-27T15:53:37Z loc-102: done
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T16:28:48Z
+lease: 2026-12-27T16:34:38Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:43:48Z
+updated: 2026-12-27T15:49:38Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20522,6 +20524,7 @@ Log:
 - 2026-12-27T15:29:36Z loc-301: heartbeat
 - 2026-12-27T15:43:43Z loc-301: heartbeat
 - 2026-12-27T15:43:48Z loc-301: heartbeat
+- 2026-12-27T15:49:38Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
@@ -20544,13 +20547,12 @@ Log:
 - 2026-12-27T14:16:51Z lead: added by lead
 
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
-status: doing
+status: done
 agent: loc-501
-lease: 2026-12-27T16:29:25Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:44:25Z
+updated: 2026-12-27T15:53:37Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
@@ -20570,16 +20572,22 @@ Log:
 - 2026-12-27T15:43:44Z loc-501: heartbeat
 - 2026-12-27T15:43:49Z loc-501: heartbeat
 - 2026-12-27T15:44:25Z loc-501: heartbeat
+- 2026-12-27T15:53:37Z loc-501: 7e372e8c: text_heard_points, schema v9, HeardPointStore with undo; gate loc-501-gate-1: format, analyze, bdd, trace PASS; test FAIL only on the board tasks.md parser (prefix LOC, fixed on main), 21/21 after merging main
+- 2026-12-27T15:53:37Z loc-501: done
 
 ### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
-status: backlog
+status: done
+agent: loc-501
 depends: LOC-501
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:52Z
+updated: 2026-12-27T15:53:39Z
 
 Log:
 - 2026-12-27T14:16:52Z lead: added by lead
+- 2026-12-27T15:53:38Z loc-501: claimed
+- 2026-12-27T15:53:38Z loc-501: 4ef7b521: the estimate and the clear counts use both kinds; existing estimate tests unchanged and green; gate loc-501-gate-1: format, analyze, bdd, trace PASS; test FAIL only on the board tasks.md parser (prefix LOC, fixed on main), 21/21 after merging main
+- 2026-12-27T15:53:39Z loc-501: done
 
 ### LOC-503 Add ListeningPolicy and the service that joins trigger, recogniser, search and store in packages/golpo_core/li
 status: backlog
