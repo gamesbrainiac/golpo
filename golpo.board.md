@@ -16569,12 +16569,12 @@ Log:
 ### OPN-403 Implement the Conventional Commit changelog and release-notes generator over squash-merge history with grouping, breaking-change detection (a breaking change needs a minor bump while the major version is 0, a major bump otherwise) and failure on non-conforming commits including merge commits
 status: doing
 agent: opn-403
-lease: 2026-12-27T01:42:47Z
+lease: 2026-12-27T02:02:48Z
 depends: OPN-401, FND-504
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T00:57:47Z
+updated: 2026-12-27T01:17:48Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.3. Model tier: sonnet.
 
@@ -16587,6 +16587,7 @@ Log:
 - 2026-12-27T00:41:21Z opn-403: Title is stale: tasks.md 4.3 is right (owner decision of 2026-12-27: drafted by a command, plain language by the lead, owner corrects).
 - 2026-12-27T00:49:53Z opn-403: heartbeat
 - 2026-12-27T00:57:47Z opn-403: heartbeat
+- 2026-12-27T01:17:48Z opn-403: heartbeat
 
 ### OPN-404 Implement the provenance generator and the checksum and provenance signing step with the owner-held ed25519 key and a published public key
 status: done
@@ -16766,12 +16767,12 @@ Acceptance:
 ### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
 status: doing
 agent: opn-415
-lease: 2026-12-27T01:53:11Z
+lease: 2026-12-27T02:06:11Z
 depends: OPN-404
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T01:08:11Z
+updated: 2026-12-27T01:21:11Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.15. Model tier: sonnet.
 
@@ -16783,6 +16784,8 @@ Log:
 - 2026-12-27T01:07:47Z opn-415: claimed
 - 2026-12-27T01:07:47Z opn-415: Title is stale: tasks.md 4.15 is right (attestation seam, no probe). Same agent then does OPN-214, one gate.
 - 2026-12-27T01:08:11Z opn-415: claimed
+- 2026-12-27T01:17:49Z opn-415: heartbeat
+- 2026-12-27T01:21:11Z opn-415: heartbeat
 
 ### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
 status: backlog
@@ -17121,13 +17124,12 @@ Log:
 - 2026-12-16T16:43:58Z lib-122: done
 
 ### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
-status: doing
+status: done
 agent: lib-230
-lease: 2026-12-27T01:42:45Z
 depends: LIB-221,LIB-224,LIB-225
 group: add-library
 priority: low
-updated: 2026-12-27T00:57:45Z
+updated: 2026-12-27T01:36:27Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
@@ -17137,6 +17139,9 @@ Log:
 - 2026-12-27T00:25:57Z lib-230: heartbeat
 - 2026-12-27T00:37:46Z lib-230: heartbeat
 - 2026-12-27T00:57:45Z lib-230: heartbeat
+- 2026-12-27T01:17:44Z lib-230: heartbeat
+- 2026-12-27T01:36:26Z lib-230: iOS links picked files and folders through bookmarks, option off (iosLinkingEnabled) until LIB-231; gate: format, analyze, test, trace PASS, bdd FAIL on 5 scenarios from a full disk (ENOSPC), all 5 pass alone; simulator journey ios-link NOT run yet (lead)
+- 2026-12-27T01:36:27Z lib-230: done
 
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: backlog
@@ -19288,10 +19293,10 @@ Log:
 ### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
 status: doing
 agent: net-101
-lease: 2026-12-27T01:43:07Z
+lease: 2026-12-27T02:25:24Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T00:58:07Z
+updated: 2026-12-27T01:40:24Z
 
 Log:
 - 2026-12-26T23:45:24Z lead: added by lead
@@ -19308,6 +19313,10 @@ Log:
 - 2026-12-27T00:43:06Z net-101: heartbeat
 - 2026-12-27T00:57:44Z net-101: heartbeat
 - 2026-12-27T00:58:07Z net-101: heartbeat
+- 2026-12-27T01:13:07Z net-101: heartbeat
+- 2026-12-27T01:17:43Z net-101: heartbeat
+- 2026-12-27T01:28:07Z net-101: heartbeat
+- 2026-12-27T01:40:24Z net-101: heartbeat
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: backlog
@@ -19322,10 +19331,10 @@ Log:
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: doing
 agent: osp-101
-lease: 2026-12-27T01:42:46Z
+lease: 2026-12-27T02:02:46Z
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:57:46Z
+updated: 2026-12-27T01:17:46Z
 
 Log:
 - 2026-12-27T00:32:05Z lead: added by lead
@@ -19337,6 +19346,7 @@ Log:
 - 2026-12-27T00:51:24Z osp-101: heartbeat
 - 2026-12-27T00:51:54Z osp-101: heartbeat
 - 2026-12-27T00:57:46Z osp-101: heartbeat
+- 2026-12-27T01:17:46Z osp-101: heartbeat
 
 ### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
 status: backlog
@@ -19662,15 +19672,18 @@ Log:
 ### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
 status: doing
 agent: ply-723
-lease: 2026-12-27T01:57:51Z
+lease: 2026-12-27T02:12:04Z
 depends: PLY-709
 group: add-playback
 priority: medium
-updated: 2026-12-27T01:12:51Z
+updated: 2026-12-27T01:27:04Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
 - 2026-12-27T01:12:51Z ply-723: claimed
+- 2026-12-27T01:17:51Z ply-723: heartbeat
+- 2026-12-27T01:22:27Z ply-723: heartbeat
+- 2026-12-27T01:27:04Z ply-723: heartbeat
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: backlog
