@@ -18,7 +18,7 @@ void main() {
       await aScreenReaderIsOn(tester);
       await theListenerChooses(tester, 'Find my place');
       await theResultIsAnnouncedOnceAndTheFocusStaysOnTheButton(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Large text on a small phone''', (tester) async {
       await aWidthOfPointsAndPercentTextSize(tester, 320, 200);
       await eachStateOfTheTextTabAndTheSwitchIsShown(tester);

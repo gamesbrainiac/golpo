@@ -24,21 +24,21 @@ void main() {
         'Listening...',
         'Place found',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Not sure''', (tester) async {
       await theListenerChoosesAndTheResultIsNotSure(tester, 'Find my place');
       await theTextTabSaysThatThePlaceWasNotFoundAndThatTryingAgainALittleLaterCanHelpAndNothingHasMoved(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Quiet when nothing was found on pause''', (tester) async {
       await aPauseStartsARecognitionThatFindsNothing(tester);
       await noMessageIsShownAndNothingHasMoved(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Undo''', (tester) async {
       await aPlaceWasFoundByListening(tester);
       await theListenerChoosesUndo(tester);
       await theEstimateIsAsItWasBefore(tester);
-    }, tags: ['wip']);
+    });
   });
 }

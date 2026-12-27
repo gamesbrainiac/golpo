@@ -7,7 +7,6 @@ Feature: Listening is a choice, off by default
     When the listener opens Settings for the first time
     Then "Find the place by listening" is off and the sentence beside it says what it does and that the audio stays on this device
 
-  @wip
   Scenario: Nothing runs while the switch is off
     Given the switch is off and the Text tab is showing
     When the listener pauses

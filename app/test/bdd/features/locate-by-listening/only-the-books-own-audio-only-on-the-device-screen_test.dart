@@ -17,6 +17,6 @@ void main() {
       await nothingIsRecognisedAndTheListenerReadsThatTheDeviceCannotDoIt(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

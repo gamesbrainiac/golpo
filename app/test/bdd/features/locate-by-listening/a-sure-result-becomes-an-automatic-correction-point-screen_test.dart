@@ -17,6 +17,6 @@ void main() {
       await thePageDoesNotMoveAndTheTextGoesToTheFoundPlaceWhenFollowingIsTurnedOnAgain(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

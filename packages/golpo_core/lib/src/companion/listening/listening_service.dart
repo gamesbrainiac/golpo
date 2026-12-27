@@ -37,6 +37,7 @@ import '../position/word_index.dart';
 import 'heard_window.dart';
 import 'listening_policy.dart';
 import 'listening_result.dart';
+import 'listening_setting.dart';
 import 'listening_state.dart';
 import 'listening_window.dart';
 import 'speech_window_recogniser.dart';
@@ -310,13 +311,11 @@ final class ListeningService {
   Future<bool> prepareLanguage() async {
     final text = _text;
     if (_disposed || !_enabled || text == null) return false;
-    final rows = await (_database.select(
-      _database.companionTexts,
-    )..where((t) => t.bookId.isNotNull())).get();
+    final linked = await linkedTextLanguages(_database);
     if (_disposed || !_enabled) return false;
     final support = await _recogniser.prepare(
       text.language,
-      languagesInUse: {text.language, for (final row in rows) ?row.language},
+      languagesInUse: {text.language, ...linked},
     );
     _noteBlocked(support);
     return support == SpeechSupport.ready;

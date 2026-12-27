@@ -24,6 +24,6 @@ void main() {
       await theSwitchIsOffAndTheTextTabIsShowing(tester);
       await theListenerPauses(tester);
       await noAudioIsReadForRecognitionAndIsNotShown(tester, 'Find my place');
-    }, tags: ['wip']);
+    });
   });
 }

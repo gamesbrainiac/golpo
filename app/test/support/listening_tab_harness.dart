@@ -316,6 +316,20 @@ final class ListeningTabRig {
     await settle(tester);
   }
 
+  /// [tap] for the button that shows [label], with the keyboard focus on it
+  /// where it can have it.
+  Future<void> tapText(WidgetTester tester, String label) async {
+    final text = find.text(label);
+    await tester.ensureVisible(text);
+    Focus.of(tester.element(text)).requestFocus();
+    await tester.pump();
+    follow.rig.said.clear();
+    await tester.tap(text);
+    await tester.pump();
+    _look(tester);
+    await settle(tester);
+  }
+
   /// The places found by listening in audio chapter [audio].
   Future<List<TextCorrectionPoint>> heard(WidgetTester tester, int audio) =>
       driven(
@@ -397,4 +411,11 @@ Future<ListeningTabRig> openListeningTab(
   }
   rig.mark(tester);
   return rig;
+}
+
+/// One recognition ran, for the seconds before the place the audio is at.
+void expectOneRecognitionHere() {
+  final tab = listeningTab;
+  final request = tab.recogniser.requests.single;
+  expect(request.start + request.duration, tab.position);
 }

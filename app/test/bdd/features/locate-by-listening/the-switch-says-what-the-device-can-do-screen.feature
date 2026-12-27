@@ -18,7 +18,6 @@ Feature: The switch says what the device can do
     When the listener looks at the switch
     Then it cannot be turned on and the text says that this device or system version cannot do it
 
-  @wip
   Scenario: Language is not supported
     Given the text is in a language the device cannot recognise
     When the listener opens the Text tab with the switch on

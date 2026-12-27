@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/listening_tab_harness.dart';
+
 /// Usage: the switch is on and the Text tab is showing
 Future<void> theSwitchIsOnAndTheTextTabIsShowing(WidgetTester tester) async {
-  throw UnimplementedError(
-    'Step not implemented: the switch is on and the Text tab is showing',
-  );
+  await openListeningTab(tester);
 }
