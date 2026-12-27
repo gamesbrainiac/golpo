@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ref-211: { model: sonnet, role: builder }
+  txt-330: { model: sonnet, role: builder }
   osp-301: { model: sonnet, role: builder }
   txt-328: { model: sonnet, role: builder }
   osp-201: { model: sonnet, role: builder }
@@ -11361,17 +11363,23 @@ Log:
 - 2026-12-15T22:10:48Z ref-210: done
 
 ### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
-status: backlog
+status: doing
+agent: ref-211
+lease: 2026-12-27T05:50:08Z
 depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
+updated: 2026-12-27T05:05:08Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
 - [ ] `actionlint .github/workflows/sign-first-party.yml` passes and `make sign-first-party KEY=tools/plugin-fixtures/keys/test-first-party.key DRY_RUN=1` produces packages that `npx golpo-plugin verify` accepts against the test key
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T05:05:08Z ref-211: claimed
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
@@ -19428,7 +19436,7 @@ agent: net-102
 lease: 2026-12-27T05:42:47Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T04:57:47Z
+updated: 2026-12-27T05:03:52Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19466,6 +19474,7 @@ Log:
 - 2026-12-27T04:40:47Z net-102: heartbeat
 - 2026-12-27T04:50:47Z net-102: heartbeat
 - 2026-12-27T04:57:47Z net-102: heartbeat
+- 2026-12-27T05:03:52Z net-102: Work finished at 05c63ec5 on worktree-agent-a3e1e37c2d45a3221 (main merged, OSP-101 conflicts resolved). Gate 1 failed on a test path (fixed) plus two load failures that pass alone; no second gate, the lead gate covers it. done is left to the lead.
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19933,12 +19942,15 @@ Log:
 - 2026-12-27T05:00:10Z txt-328: done
 
 ### TXT-330 Study: do audio lengths and word counts reveal shifted chapter numbers?
-status: backlog
+status: doing
+agent: txt-330
+lease: 2026-12-27T05:50:07Z
 depends: TXT-328
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T03:28:05Z
+updated: 2026-12-27T05:05:07Z
 
 Log:
 - 2026-12-27T03:28:05Z lead: added by lead
+- 2026-12-27T05:05:07Z txt-330: claimed
 
