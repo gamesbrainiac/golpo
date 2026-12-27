@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ref-212: { model: sonnet, role: builder }
   osp-601: { model: sonnet, role: builder }
   ref-739: { model: sonnet, role: builder }
   txt-331: { model: opus, role: builder }
@@ -20075,12 +20076,15 @@ Log:
 - 2026-12-27T06:23:45Z ref-739: heartbeat
 
 ### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
-status: backlog
+status: doing
+agent: ref-212
+lease: 2026-12-27T07:30:49Z
 depends: REF-211
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T06:15:19Z
+updated: 2026-12-27T06:45:49Z
 
 Log:
 - 2026-12-27T06:15:19Z lead: added by lead
+- 2026-12-27T06:45:49Z ref-212: claimed
 
