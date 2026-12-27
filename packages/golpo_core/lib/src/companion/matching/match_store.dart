@@ -8,7 +8,8 @@
 /// table has no column for sits in the `settings` row
 /// `companion.matches.<book id>` (JSON): the fingerprint the match was
 /// computed from, the text it belongs to, the summary flags (order only, no
-/// chapters, over limit), the audio indexes of the uncertain pairs and the
+/// chapters, over limit), the audio indexes of the uncertain pairs, whether
+/// the user refused the correction the chapter lengths suggest, and the
 /// chapter titles of both lists (so a later re-match can carry manual rows
 /// over by title). No schema change: the row is derived data, removed
 /// together with the table rows by [PreservedBookData.dropBookDerivedData],
@@ -85,6 +86,7 @@ class MatchMeta {
     required this.overLimit,
     required this.audioTitles,
     required this.textTitles,
+    this.shiftDismissed = false,
   });
 
   /// See `matchFingerprint`.
@@ -108,6 +110,22 @@ class MatchMeta {
   /// Text chapter titles the match was made against.
   final List<String> textTitles;
 
+  /// The user refused the correction the chapter lengths suggest for this
+  /// text (task 3.31): it is not offered again.
+  final bool shiftDismissed;
+
+  /// These details with the suggested correction refused.
+  MatchMeta withShiftDismissed() => MatchMeta(
+    fingerprint: fingerprint,
+    textId: textId,
+    orderOnly: orderOnly,
+    noChapters: noChapters,
+    overLimit: overLimit,
+    audioTitles: audioTitles,
+    textTitles: textTitles,
+    shiftDismissed: true,
+  );
+
   /// The JSON stored in the settings row.
   Map<String, Object?> toJson(List<int> uncertain) => {
     'v': 1,
@@ -119,6 +137,7 @@ class MatchMeta {
     'uncertain': uncertain,
     'audioTitles': audioTitles,
     'textTitles': textTitles,
+    if (shiftDismissed) 'shiftDismissed': true,
   };
 }
 
@@ -192,6 +211,15 @@ class ChapterMatchStore {
           ),
       ]);
     });
+    await writeMeta(bookId, rows, meta);
+  }
+
+  /// Replaces only the details of [bookId], whose rows are [rows].
+  Future<void> writeMeta(
+    String bookId,
+    List<MatchRow> rows,
+    MatchMeta meta,
+  ) async {
     await _db
         .into(_db.settings)
         .insertOnConflictUpdate(
@@ -240,6 +268,7 @@ class ChapterMatchStore {
           overLimit: j['overLimit']! as bool,
           audioTitles: strings(j['audioTitles']),
           textTitles: strings(j['textTitles']),
+          shiftDismissed: j['shiftDismissed'] == true,
         ),
         {for (final u in j['uncertain']! as List) u as int},
       );

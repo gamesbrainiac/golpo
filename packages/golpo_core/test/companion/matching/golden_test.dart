@@ -26,6 +26,10 @@ const _strictBudget = Duration(seconds: 1);
 const _looseBudget = Duration(seconds: 8);
 Duration get _budget => budget(_underGate ? _looseBudget : _strictBudget);
 
+/// The one import of `dart:math` the matching library may have: these three
+/// functions are pure, `Random` stays out (the length check, task 3.31).
+const _pureMath = "import 'dart:math' show log, max, min;";
+
 /// What the aligner does differently from the human-correct mapping, per
 /// fixture. A fixture listed here asserts exactly these differences (so the
 /// test fails, and the entry must go, once the aligner is fixed). Empty when
@@ -300,7 +304,8 @@ void main() {
         r'toLocale|Locale\b|Timer\b|Isolate|identityHashCode',
       );
       for (final f in _matchingSources()) {
-        final code = _withoutComments(f.readAsStringSync());
+        final code = _withoutComments(f.readAsStringSync())
+            .replaceAll(_pureMath, '');
         expect(
           banned.allMatches(code).map((m) => m.group(0)),
           isEmpty,
@@ -346,7 +351,8 @@ void main() {
         'platform',
       ];
       for (final f in _matchingSources()) {
-        for (final m in imports.allMatches(f.readAsStringSync())) {
+        final source = f.readAsStringSync().replaceAll(_pureMath, '');
+        for (final m in imports.allMatches(source)) {
           final target = m.group(1)!;
           final reason = '${f.path} imports $target';
           if (target.startsWith('dart:')) {

@@ -123,6 +123,55 @@ When the user corrects the match of one audio chapter, the automatic matches aft
 - **WHEN** a screen reader user corrects a chapter
 - **THEN** the number of moved chapters is announced and the changed row offers the action "Undo this change" without a time limit
 
+### Requirement: A shift the chapter lengths show is suggested
+When the chapter titles leave a text chapter without audio before later matches, the app SHALL compare the lengths of the matched audio chapters with the word counts of their text chapters, and SHALL suggest one correction when they fit clearly better with the audio counting on from that text chapter (the gap check of `docs/chapter-length-study.md`, with its limits). It SHALL NOT move any match by itself. It SHALL suggest nothing for a book with fewer than 8 matched chapters, a title that is a range, a match set by the user, an audio chapter of unknown length, or a text without stored word counts. The card and the review screen SHALL show the suggestion as one line that names the audio chapter, with one action that applies it and one that leaves the matches as they are. Applying it SHALL be an ordinary correction of that chapter: the later chapters move with it and Undo takes it back. A refusal SHALL be remembered for that text, also after a restart; a newly linked text SHALL start without it. The comparison SHALL run off the UI thread, after the matches are shown, and SHALL NOT delay opening a text.
+
+#### Scenario: A half chapter is found
+- **GIVEN** an audiobook that counts on where its text has a chapter 5.5
+- **WHEN** the lengths are compared
+- **THEN** a correction from audio chapter 6 is suggested and no match has changed
+
+#### Scenario: An interlude is found
+- **GIVEN** an audiobook that counts an interlude as its chapter 14
+- **WHEN** the lengths are compared
+- **THEN** a correction from audio chapter 14 is suggested and no match has changed
+
+#### Scenario: A correct book is left alone
+- **GIVEN** an audiobook whose numbers are right and a text with an interlude that is not read aloud
+- **WHEN** the lengths are compared
+- **THEN** no correction is suggested and no match has changed
+
+#### Scenario: Books that say too little are skipped
+- **GIVEN** shifted audiobooks with only 7 matched chapters, a range as a title, a match set by the user, a file of unknown length, and a text without word counts
+- **WHEN** the lengths of each are compared
+- **THEN** no correction is suggested for any of them
+
+#### Scenario: Accepting and Undo
+- **GIVEN** an audiobook that counts on where its text has a chapter 5.5
+- **WHEN** the user accepts the suggested correction
+- **THEN** every later chapter has moved, and Undo gives the old matches back
+
+#### Scenario: A refusal is remembered for the text
+- **GIVEN** a suggested correction
+- **WHEN** the user refuses it
+- **THEN** it is not suggested again after a restart, and it is suggested again for a newly linked text
+
+#### Scenario: The line on the card and on the review screen
+- **WHEN** the chapter lengths of a linked text suggest a correction from audio chapter 6
+- **THEN** the card and the review screen say "From audio chapter 6 on, the text seems to be one chapter off." and no match has moved
+
+#### Scenario: Accepting on the card
+- **WHEN** the user accepts the suggested correction on the card
+- **THEN** the card says how many later chapters moved, and Undo there gives the old matches back
+
+#### Scenario: Leaving it
+- **WHEN** the user leaves the suggested correction
+- **THEN** the line is gone from the card and the review screen and no match has moved
+
+#### Scenario: The suggestion with a screen reader and large text
+- **WHEN** a screen reader user meets the suggested correction with text at 200% on a screen 320 points wide
+- **THEN** the sentence is read before two buttons that name their action, each at least 44 points in size
+
 ### Requirement: Manual choices survive re-matching
 When matching reruns because the text, the audio chapters or the audiobook's metadata changed, manual rows SHALL be kept where both chapters still exist, and dropped with a notice where they do not. A replaced text SHALL start without manual rows.
 

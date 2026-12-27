@@ -15,11 +15,13 @@ import 'package:golpo/features/companion_text/companion_text_card.dart';
 import 'package:golpo/features/companion_text/review/chapter_matches_route.dart';
 import 'package:golpo/features/companion_text/review/chapter_matches_screen.dart';
 import 'package:golpo/features/companion_text/review/review_port.dart';
+import 'package:golpo/features/companion_text/shift/shift_suggestion.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/companion_text/fake_card_port.dart';
 import 'fake_chapter_review_port.dart';
+import 'fake_shift_port.dart';
 
 const reviewBookId = 'b1';
 
@@ -42,11 +44,13 @@ class ReviewRig {
 }
 
 /// Pumps the card page; [openScreen] goes on to the screen at once (as the
-/// card's action does). Announcements are recorded.
+/// card's action does). [shift] suggests a correction (default: none).
+/// Announcements are recorded.
 Future<ReviewRig> pumpReview(
   WidgetTester tester,
   FakeReviewPort port, {
   bool openScreen = true,
+  ShiftSuggestionPort? shift,
   bool dark = true,
   double textScale = 1,
   Size size = const Size(390, 844),
@@ -101,6 +105,9 @@ Future<ReviewRig> pumpReview(
         ),
         companionTextReadProvider.overrideWithValue(null),
         chapterMatchReviewPortProvider.overrideWithValue(port),
+        shiftSuggestionPortProvider.overrideWithValue(
+          shift ?? FakeShiftPort(port),
+        ),
         chapterMatchSummaryProvider.overrideWith(
           (ref, bookId) =>
               Stream.value(ChapterMatchSummary.fromSnapshot(port.snapshot)),

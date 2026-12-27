@@ -19,6 +19,7 @@
 library;
 
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,6 +130,8 @@ final class CompanionTextComposition {
       database: database,
       audio: audioChapters,
       texts: OpenerTextChapterTitles(opener),
+      words: OpenerTextChapterWords(opener),
+      findShift: _findShiftInIsolate,
     );
     final service = CompanionTextService(
       database: database,
@@ -354,6 +357,20 @@ final companionTextOpenerProvider = FutureProvider<CompanionTextOpener>(
 );
 
 // ---------------------------------------------------- ports over the future
+
+/// The gap check off the UI thread. Top level, so that nothing but the three
+/// values goes to the other isolate.
+Future<LengthShift?> _findShiftInIsolate(
+  StoredMatches stored,
+  List<Duration?> audioLengths,
+  List<int> textWords,
+) => Isolate.run(
+  () => findLengthShift(
+    stored: stored,
+    audioLengths: audioLengths,
+    textWords: textWords,
+  ),
+);
 
 /// The card port over the (future) composition: each call waits for it. A
 /// failed build shows the unlinked card, and every action answers "not
