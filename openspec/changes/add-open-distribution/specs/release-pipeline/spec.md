@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the release pipeline: a release run (`make release-prepare`) that builds the store and open artefacts of a tag only after every gate passes, produces the changelog and ends with a plan, and a publish run (`make release-publish`) that only the owner starts, which signs, adds checksums and signed provenance and publishes atomically to the public releases repository and can withdraw a release.
+Defines the release pipeline: a release run (`make release-prepare`) that builds the store and open artefacts of a tag only after every gate passes, needs notes that the owner approved and ends with a plan, and a publish run (`make release-publish`) that only the owner starts, which signs, adds checksums and signed provenance and publishes atomically to the public releases repository and can withdraw a release.
 
 ## ADDED Requirements
 
@@ -47,20 +47,56 @@ The release run SHALL run the full local gate (format, analysis, tests, the full
 - **WHEN** a scenario of a released capability is marked work in progress
 - **THEN** the release run fails
 
-### Requirement: Changelog from Conventional Commits
-The release run SHALL generate the changelog and release notes from Conventional Commit messages since the previous release tag, grouping features, fixes, performance work and breaking changes, and omitting chore and test commits. A commit that does not follow the convention SHALL fail the release.
+### Requirement: Release notes drafted from commits and approved by the owner
+A command (`make release-notes-draft`) SHALL draft the list of changes of a release from the commit messages since the last stable release tag (all commits when there is none). It SHALL sort them into breaking changes, new, fixed and other, leave out merge commits, `chore` and `test` commits, `docs(openspec)` commits and ticket numbers, and write a draft file that is marked as not approved. A message outside the Conventional Commit convention SHALL go to "other" and SHALL NOT fail the run. The draft is a starting point only: the lead rewrites it in plain language and the owner reads and corrects it, and only the owner approves it, by hand at a terminal. The release run (`make release-prepare`) SHALL refuse a notes file that is missing, not approved or changed after approval, and no tool SHALL approve notes by itself. Commit messages are untrusted text: the draft SHALL hold them as plain text with control characters removed, a limited length, and Markdown and `@mentions` made harmless, because the notes end on a public page.
 
-#### Scenario: Grouped notes
-- **WHEN** commits include `feat:`, `fix:` and `chore:` messages
-- **THEN** the notes list features and fixes in separate groups and omit chores
+#### Scenario: Grouped draft
+- **WHEN** commits since the last stable release tag include `feat:`, `fix:` and `chore:` messages
+- **THEN** the draft lists the feature and the fix in separate groups, omits the chore and is marked as not approved
 
-#### Scenario: Breaking change
+#### Scenario: Breaking change flagged
 - **WHEN** a commit carries a `!` or a `BREAKING CHANGE:` footer
-- **THEN** the notes list it under breaking changes and the release requires a minor bump while the major version is 0 and a major bump otherwise
+- **THEN** the draft lists it under breaking changes and says which version bump it needs
 
-#### Scenario: Non-conforming commit
-- **WHEN** a commit message since the last tag is not a Conventional Commit
-- **THEN** the changelog step fails naming the commit
+#### Scenario: Breaking change while the major version is 0
+- **WHEN** a commit is breaking and the last stable release is 0.x
+- **THEN** the draft says the release needs at least a minor bump
+
+#### Scenario: Breaking change after version 1
+- **WHEN** a commit is breaking and the last stable release is 1.0.0 or later
+- **THEN** the draft says the release needs a major bump
+
+#### Scenario: Maintenance-only release
+- **WHEN** only `chore`, `test`, `docs(openspec)` and merge commits came since the last stable release tag
+- **THEN** the draft lists no change and says it is a maintenance release
+
+#### Scenario: Message outside the convention
+- **WHEN** a commit message since the last stable release tag is not a Conventional Commit
+- **THEN** the draft lists it under other and the run succeeds
+
+#### Scenario: Ticket numbers and merge commits left out
+- **WHEN** a commit message holds a ticket number and a merge commit is in the range
+- **THEN** the draft holds no ticket number and no merge commit
+
+#### Scenario: Commit text made harmless
+- **WHEN** a commit message holds control characters, Markdown, a link, an `@mention` or a very long text
+- **THEN** the draft holds it as limited plain text that no page renders as a link, a mention or markup
+
+#### Scenario: Draft refused
+- **WHEN** the release run is given a notes file that is still a draft
+- **THEN** it refuses, says the file is not approved and says that the owner reads it and approves it by hand
+
+#### Scenario: Notes changed after approval
+- **WHEN** the notes file is edited after the owner approved it
+- **THEN** the release run refuses it and says the owner must approve it again
+
+#### Scenario: Notes file missing
+- **WHEN** the release run is given a notes file that does not exist
+- **THEN** it refuses and says to make a draft with `make release-notes-draft`
+
+#### Scenario: Approval needs the owner at a terminal
+- **WHEN** the approval command runs without a terminal or without the owner typing the confirmation
+- **THEN** it refuses and leaves the notes unapproved
 
 ### Requirement: Store and open artefacts are built
 For each tag the release run SHALL build the store Android bundle and store iOS archive as private files, and the open signed APKs and unsigned IPA for public release. Store artefacts SHALL NOT be published to the public releases repository.
