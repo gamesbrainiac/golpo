@@ -2,7 +2,7 @@ import AVFoundation
 
 func cutFailure(_ url: URL, _ start: Double, _ end: Double) async -> SpeechWindowFailure? {
   do {
-    _ = try await SpeechWindowCutter.cut(url, from: start, to: end, as: formats[0])
+    _ = try SpeechWindowCutter.cut(url, from: start, to: end, as: formats[0])
     return nil
   } catch { return error as? SpeechWindowFailure }
 }
@@ -23,7 +23,7 @@ func blocksHeard(_ url: URL, _ start: Double, _ end: Double, _ format: AVAudioFo
   -> [Int?]
 {
   guard
-    let audio = try? await SpeechWindowCutter.cut(url, from: start, to: end, as: format)
+    let audio = try? SpeechWindowCutter.cut(url, from: start, to: end, as: format)
   else { return [] }
   let samples = floats(audio)
   let length = Int(Tones.blockLength * 16000)
@@ -55,7 +55,7 @@ func checkCut() async {
       }
     }
     let end = Double(blocks) * Tones.blockLength
-    let last = try? await SpeechWindowCutter.cut(file, from: end - 5, to: end + 10, as: formats[0])
+    let last = try? SpeechWindowCutter.cut(file, from: end - 5, to: end + 10, as: formats[0])
     expect(
       last.map { abs(Double($0.frameLength) / 16000 - 5) < 0.2 }, true, "\(name), ends with the file")
     expect(await cutFailure(file, end + 20, end + 35), .audioUnreadable, "\(name), after its end")

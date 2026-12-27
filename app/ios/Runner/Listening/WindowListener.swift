@@ -96,7 +96,7 @@ final class WindowListener {
       return .words(
         try await engines.recognise(window.language) { format in
           try await files.withFile(window.location) { file in
-            try await SpeechWindowCutter.cut(file, from: window.start, to: window.end, as: format)
+            try SpeechWindowCutter.cut(file, from: window.start, to: window.end, as: format)
           }
         })
     } catch {
