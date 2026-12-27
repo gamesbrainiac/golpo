@@ -13,10 +13,10 @@ Feature: From a search to listening
   reached while a book is still downloading is not promised to survive, so no
   scenario checks one; no book is in the library before the hand-off.
 
-  The scenarios tagged @wip @SRD-402 run the same journey through the app's own
-  screens against the fake range server (host, tablet, iOS simulator), the ones
-  tagged @SRD-403 add the faults and the ones tagged @SRD-404 the spending
-  security. The task that builds them gives them the layer tag they need.
+  The same journey through the app's own screens (host, tablet, iOS simulator)
+  is in device_journey.feature. The scenarios tagged @SRD-403 add the faults and
+  the ones tagged @SRD-404 the spending security. The task that builds them
+  gives them the layer tag they need.
 
   Scenario: A credit title found in a search is acquired once and queued
     Given the enabled account plugin "Credit Store" using the fixture "credit-store"
@@ -62,21 +62,6 @@ Feature: From a search to listening
     And the journey's queue shows "Dracula" as added to the library
     And the journey's player goes on from the library copy at the same position
     And the plugin "Credit Store" receives exactly 1 acquire call
-
-  @wip @SRD-402
-  Scenario: The journey runs on the host against the fake range server
-    When the host runs the journey with a fake credit plugin and the fake range server
-    Then the journey passes with the book found, confirmed, downloaded, played while downloading and in the library
-
-  @wip @SRD-402
-  Scenario: The journey runs on the connected tablet
-    When the owner runs the journey on the connected Android tablet
-    Then the run prints its passing result line
-
-  @wip @SRD-402
-  Scenario: The journey runs on the iOS simulator
-    When the journey runs on an iOS simulator
-    Then the run prints its passing result line
 
   @wip @SRD-403
   Scenario: The process is killed in the middle of the journey

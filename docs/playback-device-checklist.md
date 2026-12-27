@@ -1776,3 +1776,14 @@ not yet in a guide to read, so check it against what AltStore tells you:
   not written anywhere yet. Whether a free Apple ID grants the entitlements the
   app needs is not shown yet (see "What only a signed install can show" in
   [releasing.md](releasing.md)).
+
+### A misbehaving plugin on a real iPhone (owner-run)
+
+The journey `plugin-isolation` measures this on the Android tablet and passed
+there. A simulator cannot show it (see `docs/device-tests.md`), so on a real
+iPhone it is checked by ear and eye:
+
+1. Install a plugin that computes without pause and start a book.
+2. Search with that plugin, so that it runs, and scroll through the library.
+3. Expected: the sound never stops or stutters, scrolling stays smooth, and
+   the search ends with the message that the plugin took too long.

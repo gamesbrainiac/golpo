@@ -6,6 +6,7 @@ import 'dart:async';
 
 import '../audio_backend.dart';
 import '../clock.dart';
+import 'cast_media.dart';
 import 'cast_session_limits.dart';
 import 'remote_transport.dart';
 
@@ -323,7 +324,12 @@ final class RemoteAudioBackend
       return _fail('No address for the receiver: $e');
     }
     if (_disposed) return;
-    final loaded = await _send(() => transport.load(url, _anchor));
+    final type = CastReceiverFormats.defaultMediaReceiver.contentTypeOf(
+      _sources[index].location,
+    );
+    final loaded = await _send(
+      () => transport.load(url, _anchor, contentType: type),
+    );
     if (_disposed) return;
     if (!loaded.ok) {
       if (_offline) {
