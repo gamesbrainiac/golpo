@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { ENTRY_POINTS, PLUGIN_DIR, lv } from '../support/librivox.js';
+import { ENTRY_POINTS, PLUGIN_DIR, hostAllowed, lv } from '../support/librivox.js';
 
 // Steps of the @plugin-librivox-debrid scenarios (task DBR-401). Every step here is a stub that
 // fails with "pending (<task>)": the implementing tasks of add-librivox-debrid (DBR-402 to DBR-408)
@@ -426,17 +426,44 @@ Then(/^the plugin asks the provider for fresh links and returns the same files w
   assert.equal(apiCalls(s, 'links').length, 2);
   assert.equal(apiCalls(s, 'add').length, 1, 'the refresh added the torrent again');
 });
-Then(/^getDownload rejects with "not-entitled" and the message "This TorBox download server is not on the plugin's list yet: ([^"]+)"$/, function (host) {
+When(/^the host calls getDownload while TorBox returns a link that starts with each of these:$/, async function (table) {
   const s = dbr(this);
-  rejected(s, 'not-entitled');
-  assert.ok(s.error.message.includes(`This TorBox download server is not on the plugin's list yet: ${host}`), s.error.message);
+  s.settings = { downloadRoute: 'torbox', torboxApiKey: KEY };
+  s.unsafe = [];
+  for (const { start } of table.hashes()) {
+    await s.engine?.dispose(); // a fresh plugin for each link
+    s.engine = undefined;
+    s.entries = await ready(this, { links: (name, i) => `${i === 3 ? start : 'https://nexus-1.weur.tb-cdn.st'}/dl/${name}?token=${KEY}` });
+    const before = s.logs.length;
+    await download(this);
+    s.unsafe.push({ start, result: s.result, error: s.error, warns: s.logs.slice(before).filter((e) => e.level === 'warn') });
+  }
 });
-Then(/^the activity log has one warn entry with the host name and no query$/, function () {
-  const warns = dbr(this).logs.filter((e) => e.level === 'warn');
-  assert.equal(warns.length, 1);
-  const text = JSON.stringify(warns[0]);
-  assert.ok(text.includes('nexus-7.xyz.tb-cdn.st'));
-  assert.ok(!/token|\?|\/dl\//.test(text), text);
+Then(/^the descriptor has 12 files and one of them is on "([^"]+)"$/, function (host) {
+  const s = dbr(this);
+  assert.ok(s.result, s.error?.message);
+  assert.equal(s.result.files.length, 12);
+  assert.equal(s.result.files.filter((f) => new URL(f.url).host === host).length, 1);
+});
+Then(/^the plugin itself sent no request to "([^"]+)"$/, function (host) {
+  assert.deepEqual(fetched(dbr(this)).filter((f) => new URL(f.url).host === host), []);
+});
+Then(/^every call rejects with "network" and the message "(TorBox returned a link that is not usable)"$/, function (message) {
+  const calls = dbr(this).unsafe;
+  assert.ok(calls.length > 0);
+  for (const { start, result, error } of calls) {
+    assert.equal(result, undefined, start);
+    assert.equal(error?.code, 'network', start);
+    assert.ok(error.message.endsWith(message), error.message);
+  }
+});
+Then(/^each call wrote one warn entry with no part of the link$/, function () {
+  for (const { start, warns } of dbr(this).unsafe) {
+    assert.equal(warns.length, 1, start);
+    const text = JSON.stringify(warns[0]);
+    assert.ok(!/https?:|token|\?|\/dl\//.test(text), text);
+    assert.ok(!text.includes(new URL(start).hostname), text);
+  }
 });
 Then(/^no descriptor is returned$/, function () {
   assert.equal(dbr(this).result, undefined);
@@ -616,15 +643,19 @@ When(/^a TorBox download runs from getDownload to a verified file$/, async funct
   await download(this);
   assert.ok(s.result, s.error?.message);
 });
-Then(/^every request that carries the key goes to api\.torbox\.app or a host under tb-cdn\.st$/, function () {
+Then(/^every request that carries the key goes to api\.torbox\.app, and each file link is one TorBox handed out$/, function () {
   const s = dbr(this);
   const carrying = fetched(s).filter((f) => f.url.includes(KEY) || Object.keys(f.options.headers ?? {}).some((n) => n.toLowerCase() === 'authorization'));
   assert.ok(carrying.length > 0, 'no request carried the key');
-  for (const f of carrying) {
-    const host = new URL(f.url).host;
-    assert.ok(host === 'api.torbox.app' || host.endsWith('.tb-cdn.st'), `the key went to ${host}`);
-  }
-  assert.ok(s.result.files.every((f) => new URL(f.url).host.endsWith('.tb-cdn.st')));
+  for (const f of carrying) assert.equal(new URL(f.url).host, 'api.torbox.app', 'the key went elsewhere');
+  assertHandedOut(s);
+});
+Then(/^every request the plugin sent went to a host its manifest names$/, function () {
+  const s = dbr(this);
+  const urls = fetched(s).map((f) => new URL(f.url));
+  assert.ok(urls.length > 0);
+  // `*` in the manifest names no host: only the other entries count here.
+  for (const url of urls) assert.ok(url.protocol === 'https:' && hostAllowed(url.hostname, s.manifest.permissions.network), `a request went to ${url.hostname}`);
 });
 Then(/^no file URL is on api\.torbox\.app$/, function () {
   const s = dbr(this);
@@ -632,15 +663,17 @@ Then(/^no file URL is on api\.torbox\.app$/, function () {
   assert.equal(s.result.files.length, 12);
   for (const f of s.result.files) assert.notEqual(new URL(f.url).host, 'api.torbox.app');
 });
-Then(/^every file URL is on a declared CDN host, expiresAt is set and no file has headers$/, function () {
+/** Every file URL is, unchanged, a link of the provider's scripted answers. */
+function assertHandedOut(s) {
+  const answers = JSON.stringify(s.entries);
+  assert.ok(s.result.files.length > 0);
+  for (const f of s.result.files) assert.ok(answers.includes(JSON.stringify(f.url)), 'a file URL that the provider did not hand out');
+}
+Then(/^every file URL is one the provider handed out, expiresAt is set and no file has headers$/, function () {
   const s = dbr(this);
   assert.ok(s.result, s.error?.message);
-  const declared = s.manifest.permissions.network;
-  const listed = (host) => declared.some((p) => (p.startsWith('*.') ? host.split('.').length === p.split('.').length && host.endsWith(p.slice(1)) : host === p));
-  for (const f of s.result.files) {
-    assert.ok(listed(new URL(f.url).host), f.url);
-    assert.equal(f.headers, undefined);
-  }
+  assertHandedOut(s);
+  for (const f of s.result.files) assert.equal(f.headers, undefined);
   assert.ok(Number.isFinite(Date.parse(s.result.expiresAt)), 'expiresAt is not set');
 });
 Then(/^with Premiumize no URL contains the key$/, function () {

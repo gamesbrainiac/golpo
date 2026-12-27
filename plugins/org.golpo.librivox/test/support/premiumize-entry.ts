@@ -37,7 +37,7 @@ async function run(command: string): Promise<unknown> {
 
 export default definePlugin(
   {
-    apiVersion: '1.2',
+    apiVersion: '1.3',
     capabilities: ['search', 'source'],
     permissions: {
       network: [
@@ -54,6 +54,7 @@ export default definePlugin(
         '*.ceur.tb-cdn.st',
         '*.nord.tb-cdn.st',
         '*.seur.tb-cdn.st',
+        '*',
       ],
       secureStorage: false,
     },

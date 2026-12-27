@@ -15,6 +15,7 @@ import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo/features/plugins/update/link_update_port.dart';
+import 'package:golpo/features/plugins/update/permission_diff_sheet.dart';
 import 'package:golpo/features/plugins/update/plugin_update_section.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -30,8 +31,20 @@ const _unsignedWarning =
 /// Three plugins: `a` from a repository with an update, `b` from a file,
 /// `c` from a link and up to date.
 class _Host implements PluginHostPort, PluginUpdatePort {
-  _Host({this.fullConsent = false, this.storeSafe = false}) {
-    info = storeSafe
+  _Host({
+    this.fullConsent = false,
+    this.storeSafe = false,
+    this.builtIn = false,
+  }) {
+    info = builtIn
+        ? {
+            'a': const PluginUpdateInfo(
+              pluginId: 'a',
+              kind: PluginUpdateKind.bundled,
+              availableVersion: '1.3.0',
+            ),
+          }
+        : storeSafe
         ? {}
         : {
             'a': PluginUpdateInfo(
@@ -52,6 +65,9 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   }
 
   final bool fullConsent;
+
+  /// `a` is a built-in plugin whose newer version asks for new access.
+  final bool builtIn;
   @override
   final bool storeSafe;
   late Map<String, PluginUpdateInfo> info;
@@ -101,6 +117,10 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   ) async {
     final decision = await consent(_request(fullConsent: fullConsent));
     decisions.add(decision);
+    if (builtIn && decision == ConsentDecision.accept) {
+      info = {};
+      changes.add(null);
+    }
     return decision == ConsentDecision.accept
         ? const PluginUpdateApplyResult(
             'Updated Mock Store to 1.3.0',
@@ -400,6 +420,30 @@ void main() {
       );
       expect(find.byKey(updateSectionKey), findsNothing);
       expect(find.byKey(updatedByHandKey), findsNothing);
+    });
+
+    testWidgets('a built-in plugin offers its newer version, in a store '
+        'build too, and says when it was updated', (tester) async {
+      final host = await _open(
+        tester,
+        pluginDetailLocation('a'),
+        host: _Host(storeSafe: true, builtIn: true),
+      );
+      await _scrollTo(tester, find.byKey(updateButtonKey));
+      expect(_text('Update available'), findsOneWidget);
+      expect(_text('Version 1.3.0 is available'), findsOneWidget);
+      // It came with the app: there is nothing to check.
+      expect(find.byKey(checkForUpdatesKey), findsNothing);
+      expect(find.byKey(updateChecksSwitchKey), findsNothing);
+      await tester.tap(find.byKey(updateButtonKey));
+      await _pumpSheet(tester);
+      expect(_text('New: can contact analytics.example.com'), findsOneWidget);
+      expect(host.decisions, isEmpty);
+      await tester.tap(find.byKey(diffUpdateKey));
+      await _pumpSheet(tester);
+      expect(host.decisions, [ConsentDecision.accept]);
+      expect(find.byKey(updateSectionKey), findsNothing);
+      expect(_text('Updated Mock Store to 1.3.0'), findsOneWidget);
     });
 
     testWidgets('Update opens the permission change screen first', (

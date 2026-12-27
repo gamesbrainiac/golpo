@@ -93,7 +93,18 @@ const HOST_OWNED_HEADERS: ReadonlySet<string> = new Set([
   'transfer-encoding',
   'upgrade',
 ]);
-const CREDENTIAL_HEADERS: ReadonlySet<string> = new Set(['authorization', 'cookie', 'proxy-authorization']);
+/** The only plugin headers that follow a redirect to another host (`crossOriginHeaders`); every other one is dropped. */
+const CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
+  'accept',
+  'accept-language',
+  'if-match',
+  'if-modified-since',
+  'if-none-match',
+  'if-range',
+  'if-unmodified-since',
+  'range',
+  'user-agent',
+]);
 const BODY_HEADERS: ReadonlySet<string> = new Set(['content-encoding', 'content-language', 'content-location', 'content-type']);
 const ALLOWED_METHODS: ReadonlySet<string> = new Set(['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PATCH', 'POST', 'PUT']);
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
@@ -446,18 +457,20 @@ export class MockFetch {
       const locations = hop.headers['location'];
       if (!REDIRECT_STATUSES.has(hop.status) || locations === undefined) return this.result(call, method, url, hop);
       if (redirects === f.fetchMaxRedirects) throw network('too-many-redirects');
-      redirects++;
       if (locations.length !== 1) throw network('protocol-error');
       const next = checkRedirectTarget(url, locations[0] as string, this.allowlist, f.fetchMaxUrlLength);
       if (typeof next === 'string') throw network(next);
+      const crossOrigin = next.host !== url.host;
       if ((hop.status === 303 && method !== 'GET' && method !== 'HEAD') || ((hop.status === 301 || hop.status === 302) && method === 'POST')) {
         method = 'GET';
         body = undefined;
         headers = Object.fromEntries(Object.entries(headers).filter(([name]) => !BODY_HEADERS.has(name)));
+      } else if (crossOrigin && body !== undefined && body.length > 0) {
+        // Following it would hand the body to another host: the plugin gets the 3xx answer instead.
+        return this.result(call, method, url, hop);
       }
-      if (next.host !== url.host) {
-        headers = Object.fromEntries(Object.entries(headers).filter(([name]) => !CREDENTIAL_HEADERS.has(name)));
-      }
+      redirects++;
+      if (crossOrigin) headers = Object.fromEntries(Object.entries(headers).filter(([name]) => CROSS_ORIGIN_HEADERS.has(name)));
       url = next;
     }
   }

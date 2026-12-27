@@ -5,7 +5,8 @@
 /// (`DeferredPluginHostPort`) implements it, and a screen test that fakes
 /// only [PluginHostPort] simply shows no update controls (the providers in
 /// `link_update_providers.dart` look for it with an `is` test). In a store
-/// build [PluginUpdatePort.updateInfo] is empty, so nothing is shown.
+/// build [PluginUpdatePort.updateInfo] holds only built-in plugins whose newer
+/// version waits for the user's approval.
 library;
 
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -17,6 +18,10 @@ enum PluginUpdateKind {
 
   /// Installed from a file: updates are installed by hand.
   byHand,
+
+  /// A built-in plugin whose newer version came with the app and asks for new
+  /// access. Nothing is checked or downloaded; it exists in every edition.
+  bundled,
 }
 
 /// What is known about the updates of one plugin.
@@ -78,7 +83,8 @@ abstract interface class PluginUpdatePort {
   Stream<void> get updateChanges;
 
   /// Update facts for every installed plugin that is installed from a link
-  /// or a file; empty in a store build.
+  /// or a file (none in a store build), and for a built-in plugin whose newer
+  /// version waits for the user's approval.
   Future<Map<String, PluginUpdateInfo>> updateInfo();
 
   /// "Check for updates": a check started by hand, asking the plugin's
@@ -91,7 +97,7 @@ abstract interface class PluginUpdatePort {
   /// The per-plugin switch. Returns whether the plugin exists.
   Future<bool> setUpdateChecks(String pluginId, {required bool enabled});
 
-  /// Update: reads the source afresh and goes through [consent] (the
+  /// Update: reads the source afresh (a built-in plugin's comes from the app) and goes through [consent] (the
   /// permission change screen, or the full consent screen for an unsigned
   /// plugin) before anything is replaced.
   Future<PluginUpdateApplyResult> applyUpdate(

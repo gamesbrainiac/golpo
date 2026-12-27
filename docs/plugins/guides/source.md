@@ -59,7 +59,7 @@ A missing `sizeBytes` is the most common surprise. The host needs the size of ev
 
 Every file URL must use HTTPS and name a host of your manifest's `permissions.network` list. An entry is an exact host name or a wildcard such as `*.example.org`. A wildcard covers exactly one more label. `*.example.org` covers `cdn.example.org` but not `a.cdn.example.org`, and it does not cover `example.org` itself. List a host with and without the wildcard when you need both.
 
-A URL on another host rejects the descriptor with the issue `url-not-allowed`. The host also follows redirects, at most 5. It checks each hop against the same list, so a redirect must stay on declared hosts. A file link that redirects to a mirror needs the mirror in the manifest. The LibriVox manifest lists `archive.org`, `*.archive.org`, `*.us.archive.org` and `*.ca.archive.org` for this reason. The host drops `Authorization`, `Proxy-Authorization` and `Cookie` when a redirect leaves the host.
+A URL on another host rejects the descriptor with the issue `url-not-allowed`. The host also follows redirects, at most 5. It checks each hop against the same list, so a redirect must stay on declared hosts. A file link that redirects to a mirror needs the mirror in the manifest. The LibriVox manifest lists `archive.org`, `*.archive.org`, `*.us.archive.org` and `*.ca.archive.org` for this reason. The `headers` of a file go only to the first host, never to the host that a redirect names.
 
 Some services hand out links on servers that you cannot list in advance. Then add `"*"` to `permissions.network` and declare `apiVersion` `1.3`. Every public host is then allowed, for the first URL and for redirects. HTTPS, port 443 and the address checks still apply. The user reads "Can contact any website" before the install, so list the hosts instead when you know them. The [security guide](security.md#contact-any-website) has an example and the rules that remain.
 
@@ -111,7 +111,7 @@ A service may want the key in the address of a file, as a `token` in the query. 
 - The host does not recognise a key that is percent-encoded twice, hashed or split. Such a URL keeps the full list.
 - The host keeps these URLs in memory, and on Android in an encrypted request store that it deletes when the transfer ends. It never writes them to a log, a backup or the downloads tables.
 
-List every download host in `permissions.network`, because the host refuses a file on any other host. Use `"*"` when the service picks hosts that you cannot list. A wildcard still covers exactly one label. The LibriVox plugin lists the five European TorBox regions, such as `*.weur.tb-cdn.st`, and no other `tb-cdn` domain.
+List every download host in `permissions.network`, because the host refuses a file on any other host. Use `"*"` when the service picks hosts that you cannot list. A wildcard still covers exactly one label. The LibriVox plugin does both. It names the hosts it uses itself, and it uses `"*"` only for a link that TorBox or Premiumize has just handed out.
 
 ### Waiting for the source
 
