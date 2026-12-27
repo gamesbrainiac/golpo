@@ -135,6 +135,10 @@ class BookScenario {
   /// What the host's sample download answers.
   Future<File?> Function() sampleDownload = () async => null;
 
+  /// The log entries of samples the player opened by itself: plugin, address
+  /// and whether it played.
+  final streamedSamples = <(String, Uri, bool)>[];
+
   /// Sample addresses the fake preview backend cannot open.
   final unplayable = <String>{};
 
@@ -188,6 +192,10 @@ class BookScenario {
       samples.add(backend);
       return backend;
     }),
+    streamedSampleLogProvider.overrideWithValue(
+      (pluginId, url, {required played}) =>
+          streamedSamples.add((pluginId, url, played)),
+    ),
     ...extraOverrides,
   ];
 }

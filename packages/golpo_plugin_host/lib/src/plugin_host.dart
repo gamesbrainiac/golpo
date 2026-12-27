@@ -82,6 +82,7 @@ import 'install/remove.dart';
 import 'install/secret_settings_update.dart';
 import 'install/update.dart';
 import 'logging/log_store.dart';
+import 'logging/request_log.dart';
 import 'logging/secret_registry.dart';
 import 'policy.dart';
 import 'runtime/host_bridge.dart';
@@ -295,6 +296,10 @@ final class PluginHost implements EnrichmentPlugins {
   /// Plugin logs.
   PluginLogStore get logs => _p.logs;
 
+  /// Writes the entries of requests made for a plugin. The app uses it for
+  /// the ones its own engines make (samples it streams, downloads).
+  PluginRequestLog get requests => _p.requests;
+
   /// The runtimes (suspensions, resume).
   PluginScheduler get scheduler => _p.scheduler;
 
@@ -347,6 +352,25 @@ final class PluginHost implements EnrichmentPlugins {
     final p = _parts;
     if (!_ready || p == null || _disposed) return null;
     return p.samples.download(pluginId, url, cancelled: cancelled);
+  }
+
+  /// Logs that the device's player streamed the sample at [url] of
+  /// [pluginId] by itself ([played]) or could not. Golpo sees no status and
+  /// no sizes of such a request. Never throws.
+  void logStreamedSample(String pluginId, Uri url, {required bool played}) {
+    final p = _parts;
+    if (!_ready || p == null || _disposed) return;
+    p.requests
+        .begin(pluginId: pluginId, purpose: RequestPurpose.sample, url: '$url')
+        .handedToSystem(
+          played
+              ? 'The device\'s player opened the sample by itself; Golpo does '
+                    'not see the answer'
+              : 'The device\'s player opened the sample by itself and could '
+                    'not play it',
+          stage: played ? null : RequestStage.reading,
+          cause: played ? null : 'player-failed',
+        );
   }
 
   /// Ids of the installed plugins that declare `metadata` and are enabled and
@@ -590,6 +614,7 @@ final class PluginHost implements EnrichmentPlugins {
     final db = _db;
     final secrets = InMemorySecretRegistry();
     final logs = PluginLogStore(db, secrets: secrets);
+    final requests = PluginRequestLog(logs);
     final suspensions = LibrarySuspensionStore(db);
     final dispatcher = _ForwardingDispatcher();
     // Made below; the scheduler only calls the hook once a plugin loads.
@@ -668,6 +693,7 @@ final class PluginHost implements EnrichmentPlugins {
           flavour: _flavour,
           secrets: secrets,
           cookieStore: cookies,
+          requests: requests,
           onCompleted: (id) =>
               scheduler.raiseGeneration(id, PluginGenerationCause.account),
         ).hostMembers,
@@ -683,6 +709,7 @@ final class PluginHost implements EnrichmentPlugins {
             cookies: cookies,
             connectivity: _connectivity,
             secrets: secrets,
+            requests: requests,
           )
         : HostServicesDirectory(
             plugins: state,
@@ -694,6 +721,7 @@ final class PluginHost implements EnrichmentPlugins {
             clientFor: clientFor,
             connectivity: _connectivity,
             secrets: secrets,
+            requests: requests,
           );
     dispatcher.target = directory;
     final creditLedger = CreditLedger(
@@ -809,17 +837,23 @@ final class PluginHost implements EnrichmentPlugins {
             store: bookMetadata,
             covers: storageRoot == null
                 ? null
-                : _coverFetcher(installed, storageRoot),
+                : _coverFetcher(installed, storageRoot, requests),
             onError: (e, s) => _report('Metadata lookup failed', e, s),
           );
     return _Parts(
       resultCovers: storageRoot == null
           ? null
-          : _coverFetcher(installed, storageRoot, SearchCoverLimits.maxBytes),
+          : _coverFetcher(
+              installed,
+              storageRoot,
+              requests,
+              SearchCoverLimits.maxBytes,
+            ),
       enrichment: enrichment,
-      samples: _sampleFetcher(installed),
+      samples: _sampleFetcher(installed, requests),
       secrets: secrets,
       logs: logs,
+      requests: requests,
       scheduler: scheduler,
       revocation: revocation,
       installed: installed,
@@ -844,7 +878,8 @@ final class PluginHost implements EnrichmentPlugins {
 extension on PluginHost {
   EnrichmentCoverFetcher _coverFetcher(
     InstalledPluginStore installed,
-    StorageRoot storageRoot, [
+    StorageRoot storageRoot,
+    PluginRequestLog requests, [
     int maxBytes = enrichmentCoverMaxBytes,
   ]) {
     final allowlistOf = _allowlistsOf(installed);
@@ -854,21 +889,30 @@ extension on PluginHost {
             allowlistOf: allowlistOf,
             storageRoot: storageRoot,
             maxBytes: maxBytes,
+            requests: requests,
           )
         : EnrichmentCoverFetcher(
             allowlistOf: allowlistOf,
             storageRoot: storageRoot,
             clientFor: clientFor,
             maxBytes: maxBytes,
+            requests: requests,
           );
   }
 
-  SampleFetcher _sampleFetcher(InstalledPluginStore installed) {
+  SampleFetcher _sampleFetcher(
+    InstalledPluginStore installed,
+    PluginRequestLog requests,
+  ) {
     final allowlistOf = _allowlistsOf(installed);
     final clientFor = _clientFor;
     return clientFor == null
-        ? SampleFetcher(allowlistOf: allowlistOf)
-        : SampleFetcher(allowlistOf: allowlistOf, clientFor: clientFor);
+        ? SampleFetcher(allowlistOf: allowlistOf, requests: requests)
+        : SampleFetcher(
+            allowlistOf: allowlistOf,
+            clientFor: clientFor,
+            requests: requests,
+          );
   }
 
   static PluginAllowlistLookup _allowlistsOf(InstalledPluginStore installed) =>
@@ -910,6 +954,7 @@ final class _Parts {
     required this.samples,
     required this.secrets,
     required this.logs,
+    required this.requests,
     required this.scheduler,
     required this.revocation,
     required this.installed,
@@ -933,6 +978,7 @@ final class _Parts {
   final SampleFetcher samples;
   final SecretRegistry secrets;
   final PluginLogStore logs;
+  final PluginRequestLog requests;
   final PluginScheduler scheduler;
   final RevocationService revocation;
   final InstalledPluginStore installed;

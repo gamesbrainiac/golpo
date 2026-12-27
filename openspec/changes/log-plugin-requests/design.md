@@ -6,11 +6,17 @@ At the place that makes the request, not in the plugin bridge, so that refused r
 
 ## D2 What an entry says
 
-Method, address, purpose (fetch, redirect, sign-in, cover, sample, download, text), entry point and call id, status, content type, bytes sent and received, duration, and the hop number for a redirect. On failure: the stage (refused by the rules, name lookup, connection, TLS, waiting, reading, size limit, cancelled) and the rule or limit that applied, for example the host that is missing from `permissions.network`. The error the plugin itself receives does not change.
+Method, address, purpose (fetch, sign-in, cover, sample, download, text), entry point and call id, status, content type, bytes sent and received, duration, and the hop number for a redirect. On failure: the stage (refused by the rules, name lookup, connection, TLS, waiting, reading, size limit, cancelled) and the rule or limit that applied, for example the host that is missing from `permissions.network`. The error the plugin itself receives does not change.
+
+A redirect is not a purpose of its own: a hop keeps the purpose of the request it belongs to and has a hop number from 1. The stages also include "queue", for a request whose time ran out before it had a free place. A server that answers with an error status did answer, so its entry has a status and no stage, and is a warning.
+
+The entry is a row of `plugin_logs` whose `fields` have a fixed shape with a version number, documented at the top of `packages/golpo_plugin_host/lib/src/logging/request_log.dart`; `PluginRequestInfo` reads it. The screen and the SDK use that shape.
 
 ## D3 Addresses and secrets
 
-Every entry passes the existing `SecretRedactor`. For `host.fetch` the query is shown after redaction, because a wrong parameter is the commonest fault. The address of an audiobook or text file is a bearer link: the existing requirement "Tokens in addresses never reach logs or screens" stays, so such an entry has the host, the file extension and the NAMES of the query parameters, never their values or the path. The same holds when a redirect leads there. User info never appears.
+Every entry passes the existing `SecretRedactor`. For `host.fetch` the query is shown after redaction, because a wrong parameter is the commonest fault. The address of an audiobook or text file is a bearer link: the existing requirement "Tokens in addresses never reach logs or screens" stays, so such an entry has the host, the file extension and the NAMES of the query parameters, never their values or the path. The same holds when a redirect leads there. User info never appears. A sign-in address shows its origin and path and only the names of its query parameters: `state` and the code are as good as a password for a short time. A sample is a file, so it follows the rule for files; so does a file address that a plugin fetches while it makes a download link. An address is cleaned of control characters and hidden marks, then redacted as a whole, and only then cut to 1,000 characters, so that no secret is stored in half.
+
+The device's player opens some samples by itself. Golpo writes that it did so and whether it worked, but sees no status and no sizes.
 
 ## D4 The detailed log
 
@@ -18,8 +24,8 @@ Per plugin, off at first, on the plugin's log screen. While on, entries of `host
 
 ## D5 Limits
 
-Request entries have their own bound (500 entries, 512 KB) beside the 1,000 entries of the plugin's own messages, so a chatty plugin cannot push out its own messages and the reverse. Many equal requests in a row (a download asking again and again) are folded into one entry with a count. Writing goes through the buffered store and never delays a request.
+Request entries have their own bound (500 entries, 512 KB) beside the 1,000 entries of the plugin's own messages, so a chatty plugin cannot push out its own messages and the reverse. Equal requests directly after one another (a download asking again and again) are folded into one entry with a count and the time of the last; anything between them starts a new entry. Writing goes through the buffered store and never delays a request.
 
 ## D6 Schema
 
-Prefer the existing `plugin_logs` table with its `fields`. If the separate bound needs a column, it is one migration with a test from the version before.
+No migration. Request entries are rows of `plugin_logs` with `from_host = 2` (1 is any other entry of the host), which gives them their own bound. The value is set only by the host, so a plugin cannot write a message that passes for a request entry.

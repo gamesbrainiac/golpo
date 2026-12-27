@@ -483,6 +483,36 @@ const int logFlushBatchEntries = 100;
 /// writes the buffer in one transaction.
 const Duration logFlushDelay = Duration(milliseconds: 250);
 
+/// Most request entries the log store keeps per plugin: 500, apart from the
+/// plugin's own messages (log-plugin-requests spec, "Request entries are
+/// bounded").
+const int maxRequestLogEntriesPerPlugin = 500;
+
+/// Most stored bytes of request entries per plugin (512 KB), counted like
+/// [maxLogBytesPerPlugin] and apart from it.
+const int maxRequestLogBytesPerPlugin = 512 * 1024;
+
+/// Longest address a request entry shows, in UTF-16 code units. The whole
+/// address (at most [fetchMaxUrlLength]) is redacted before it is cut.
+const int maxRequestLogAddressChars = 1000;
+
+/// Longest explanation of a failure in a request entry, in UTF-16 code units.
+const int maxRequestLogDetailChars = 300;
+
+/// Longest short text of a request entry (method, content type).
+const int maxRequestLogWordChars = 100;
+
+/// Most parameter names an entry of an audiobook or text file lists.
+const int maxRequestLogParamNames = 20;
+
+/// Longest parameter name such an entry shows; a longer one may itself be a
+/// key and is left out.
+const int maxRequestLogParamNameChars = 32;
+
+/// A parameter name with this many digits may itself be a key and is left
+/// out.
+const int requestLogParamNameDigits = 4;
+
 /// Default number of entries a log query or watch returns.
 const int logQueryDefaultLimit = 100;
 

@@ -45,6 +45,7 @@ import 'package:golpo_core/golpo_core.dart';
 import '../gateway/gateway_plugins.dart';
 import '../install/installed_plugins.dart';
 import '../install/plugin_state.dart';
+import '../logging/request_log.dart';
 import '../logging/secret_registry.dart';
 import '../runtime/host_bridge.dart';
 import 'plugin_cookie_jar.dart';
@@ -100,6 +101,7 @@ final class HostServicesDirectory implements HostDispatcher {
     this._clientFor = _systemClient,
     this._connectivity = const AlwaysOnline(),
     this._secrets,
+    this._requests,
   }) {
     _subscription = changes.listen(_changed);
   }
@@ -112,6 +114,7 @@ final class HostServicesDirectory implements HostDispatcher {
   final PluginHttpClientFactory _clientFor;
   final ConnectivityProbe _connectivity;
   final SecretRegistry? _secrets;
+  final PluginRequestLog? _requests;
   late final StreamSubscription<PluginStateChange> _subscription;
 
   /// Built services by plugin id.
@@ -231,7 +234,11 @@ final class HostServicesDirectory implements HostDispatcher {
     if (!services.attach(cancellation)) cancellation.cancel();
     flight.linked = cancellation;
     try {
-      return await services.fetch.fetchForBridge(request.args, cancellation);
+      return await services.fetch.fetchForBridge(
+        request.args,
+        cancellation,
+        origin: request,
+      );
     } finally {
       services.detach(cancellation);
     }
@@ -274,6 +281,7 @@ final class HostServicesDirectory implements HostDispatcher {
         connectivity: _connectivity,
         secrets: _secrets,
         hooks: _cookies?.jarFor(id),
+        requests: _requests,
       ),
     );
   }

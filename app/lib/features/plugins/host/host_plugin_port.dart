@@ -73,8 +73,10 @@ final class HostPluginPort
   // Logs. The host store redacts every read; nothing is redacted again here.
 
   @override
-  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
-      host.logs.watch(pluginId, limit: maxLogEntriesPerPlugin);
+  Stream<List<StoredPluginLog>> watchLog(String pluginId) => host.logs.watch(
+    pluginId,
+    limit: maxLogEntriesPerPlugin + maxRequestLogEntriesPerPlugin,
+  );
 
   @override
   Future<List<StoredPluginLog>> exportLog(String pluginId) =>

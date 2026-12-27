@@ -59,6 +59,14 @@ export 'src/install/update_check_store.dart';
 export 'src/logging/log_store.dart';
 export 'src/logging/plugin_library_feature.dart';
 export 'src/logging/redaction.dart';
+export 'src/logging/request_log.dart'
+    show
+        PluginRequestInfo,
+        PluginRequestLog,
+        PluginRequestTrace,
+        RequestCause,
+        RequestPurpose,
+        RequestStage;
 export 'src/logging/secret_registry.dart'
     show InMemorySecretRegistry, SecretMatcher, SecretRegistry, redactionMarker;
 export 'src/plugin_host.dart';

@@ -106,6 +106,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sample unavailable'), findsOneWidget);
     expect(bookDetailEngine(tester).state.isPlaying, isFalse);
+    final (_, url, played) = bookScenario.streamedSamples.single;
+    expect((url, played), (Uri.parse(brokenSampleUrl), false));
   });
 
   testWidgets('an address off the plugin allowlist shows no control', (
@@ -139,6 +141,8 @@ void main() {
       await tester.tap(_play);
       await tester.pumpAndSettle();
       expect(bookScenario.sampleDownloads.single.$2, Uri.parse(_url));
+      // The host wrote the entry of the download; there is no second one.
+      expect(bookScenario.streamedSamples, isEmpty);
       final sample = bookScenario.samples.single;
       final load = sample.calls.firstWhere((c) => c.name == 'load');
       expect('$load', contains(file.path));
@@ -192,6 +196,14 @@ void main() {
       (c) => c.name == 'load',
     );
     expect('$load', contains(_url));
+    // Pausing and playing again is not another request.
+    await tester.tap(_play);
+    await tester.pumpAndSettle();
+    await tester.tap(_play);
+    await tester.pumpAndSettle();
+    final (pluginId, url, played) = bookScenario.streamedSamples.single;
+    expect(pluginId, isNotEmpty);
+    expect((url, played), (Uri.parse(_url), true));
   });
 
   testWidgets('no sample address shows no control', (tester) async {

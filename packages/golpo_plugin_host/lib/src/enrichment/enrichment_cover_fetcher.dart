@@ -31,6 +31,7 @@ import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
 
+import '../logging/request_log.dart';
 import '../policy.dart';
 import '../services/host_services_directory.dart';
 import '../services/secure_http_client.dart';
@@ -63,6 +64,7 @@ final class EnrichmentCoverFetcher {
     this._clientFor = _systemClient,
     this._timeout = enrichmentCoverTimeout,
     this._maxBytes = enrichmentCoverMaxBytes,
+    this._requests,
   }) : _resolver = StorageResolver(storageRoot);
 
   final PluginAllowlistLookup _allowlistOf;
@@ -70,6 +72,7 @@ final class EnrichmentCoverFetcher {
   final PluginHttpClientFactory _clientFor;
   final Duration _timeout;
   final int _maxBytes;
+  final PluginRequestLog? _requests;
 
   /// Downloads [url] for [pluginId] and returns it re-encoded, or null when
   /// the plugin is not installed, the request is refused or fails, the
@@ -84,33 +87,57 @@ final class EnrichmentCoverFetcher {
     }
     if (allowlist == null) return null;
     final cancel = Completer<void>();
+    var timedOut = false;
     final timer = Timer(_timeout, () {
+      timedOut = true;
       if (!cancel.isCompleted) cancel.complete();
     });
+    final trace = _requests?.begin(
+      pluginId: pluginId,
+      purpose: RequestPurpose.cover,
+      url: '$url',
+      allowlist: allowlist,
+    );
     try {
       final response = await _clientFor(allowlist).send(
         SecureHttpRequest(
           url.toString(),
           maxResponseBytes: _maxBytes,
           cancelled: cancel.future,
+          observer: trace,
         ),
       );
       if (response.statusCode != _httpOk) {
         response.abort();
+        trace?.unusable(
+          RequestCause.unexpectedStatus,
+          'Golpo needs the picture itself, with status $_httpOk',
+        );
         return null;
       }
       final bytes = await response.readBytes();
+      trace?.bodyRead();
       if (cancel.isCompleted || bytes.isEmpty || bytes.length > _maxBytes) {
         return null;
       }
       timer.cancel();
       // Decoding a large image takes a while: keep it off this isolate.
-      return await _reencodeElsewhere(bytes);
+      final cover = await _reencodeElsewhere(bytes);
+      if (cover != null) trace?.answered();
+      return cover;
+    } on SecureHttpException catch (e) {
+      // Refused, failed, too large or timed out: no cover.
+      trace?.failed(e, deadline: timedOut ? _timeout : null);
+      return null;
     } on Object {
-      // SecureHttpException (refused, failed, too large, timed out) or a
-      // failed worker: no cover.
+      // A failed worker: no cover.
       return null;
     } finally {
+      // Nothing else ended it: the answer was empty or not a picture.
+      trace?.unusable(
+        RequestCause.notAnImage,
+        'The answer is not a JPEG or PNG picture that can be used',
+      );
       timer.cancel();
       if (!cancel.isCompleted) cancel.complete();
     }

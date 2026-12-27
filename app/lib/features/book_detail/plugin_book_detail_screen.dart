@@ -572,6 +572,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       ..addAll([
         if (s.message != null) _Notice(s.message!),
         PluginSampleControl(
+          pluginId: widget.request.pluginId,
           title: full?.item.title ?? widget.request.title,
           url: full?.sampleUrl,
           allowlist: _allowlist,

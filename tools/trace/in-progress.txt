@@ -50,3 +50,6 @@ open-store-plugins:plugin-open-library
 open-store-plugins:plugin-gutenberg
 open-store-plugins:plugin-management
 locate-by-listening:locate-by-listening
+log-plugin-requests:plugin-sandbox
+log-plugin-requests:plugin-management
+log-plugin-requests:plugin-sdk

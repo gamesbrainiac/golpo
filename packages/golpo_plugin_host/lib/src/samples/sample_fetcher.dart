@@ -16,6 +16,7 @@ import 'dart:io';
 import 'package:golpo_core/golpo_core.dart';
 
 import '../enrichment/enrichment_cover_fetcher.dart' show PluginAllowlistLookup;
+import '../logging/request_log.dart';
 import '../policy.dart';
 import '../services/host_services_directory.dart';
 import '../services/secure_http_client.dart';
@@ -48,6 +49,7 @@ final class SampleFetcher {
     this._timeout = SampleLimits.timeout,
     this._maxBytes = SampleLimits.maxBytes,
     this._temporary,
+    this._requests,
   });
 
   final PluginAllowlistLookup _allowlistOf;
@@ -55,6 +57,7 @@ final class SampleFetcher {
   final Duration _timeout;
   final int _maxBytes;
   final Directory? _temporary;
+  final PluginRequestLog? _requests;
 
   /// Downloads [url] for [pluginId] into a new temporary file, or null when
   /// the plugin is not installed, the request is refused or fails, the
@@ -72,21 +75,37 @@ final class SampleFetcher {
     }
 
     if (cancelled != null) unawaited(cancelled.then(stop, onError: stop));
-    final timer = Timer(_timeout, stop);
+    var timedOut = false;
+    final timer = Timer(_timeout, () {
+      timedOut = true;
+      stop();
+    });
+    PluginRequestTrace? trace;
     File? file;
     var complete = false;
     try {
       final allowlist = await _allowlistOf(pluginId);
       if (allowlist == null) return null;
+      trace = _requests?.begin(
+        pluginId: pluginId,
+        purpose: RequestPurpose.sample,
+        url: '$url',
+        allowlist: allowlist,
+      );
       final response = await _clientFor(allowlist).send(
         SecureHttpRequest(
           url.toString(),
           maxResponseBytes: _maxBytes,
           cancelled: cancel.future,
+          observer: trace,
         ),
       );
       if (response.statusCode != _httpOk) {
         response.abort();
+        trace?.unusable(
+          RequestCause.unexpectedStatus,
+          'Golpo needs the file itself, with status $_httpOk',
+        );
         return null;
       }
       final directory = await (_temporary ?? Directory.systemTemp).createTemp(
@@ -99,10 +118,15 @@ final class SampleFetcher {
       } finally {
         await sink.close();
       }
+      trace?.answered();
       complete = !cancel.isCompleted && await file.length() > 0;
       return complete ? file : null;
-    } on Object {
+    } on SecureHttpException catch (e) {
       // Refused, failed, too large, timed out or cancelled: no sample.
+      trace?.failed(e, deadline: timedOut ? _timeout : null);
+      return null;
+    } on Object {
+      trace?.unusable('host-error', 'Golpo could not store the sample');
       return null;
     } finally {
       timer.cancel();
