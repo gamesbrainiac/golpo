@@ -25,7 +25,7 @@ final class LinkedSource {
   /// grant is taken, counted against the budget or released.
   final bool copyOnce;
 
-  /// The document reference (Android document URI).
+  /// The document reference (Android document URI, iOS `bookmark:` address).
   final String documentUri;
 
   /// The file name the provider shows; the format comes from its extension.
@@ -177,6 +177,9 @@ enum ImportFailureKind {
 
   /// The source does not exist or vanished during the import.
   sourceMissing,
+
+  /// The source's content is only in a cloud service such as iCloud Drive.
+  sourceNotDownloaded,
 
   /// The source file has no bytes.
   emptyFile,

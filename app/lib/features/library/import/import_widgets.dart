@@ -45,7 +45,7 @@ Future<void> startImport(
       isScrollControlled: true,
       // A centred panel on wide windows, not a bar across the tablet.
       constraints: const BoxConstraints(maxWidth: 640),
-      builder: (_) => const _ImportChooser(),
+      builder: (_) => const ImportChooser(),
     );
     if (chosen == null) {
       _focusAfterFrame(returnFocusTo);
@@ -113,12 +113,17 @@ class ImportAddButton extends ConsumerWidget {
   }
 }
 
-class _ImportChooser extends StatelessWidget {
-  const _ImportChooser();
+/// The "Files" or "Folder" choice of "Add books". On an iPhone or iPad it says
+/// where the system's picker looks (it is shown there once linking is on, see
+/// `iosLinkingEnabled`).
+class ImportChooser extends StatelessWidget {
+  const ImportChooser({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const SafeArea(
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    final from = ios ? 'From the Files app or iCloud Drive. ' : '';
+    return SafeArea(
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -127,7 +132,7 @@ class _ImportChooser extends StatelessWidget {
               key: importChooseFilesKey,
               icon: Icons.audio_file_outlined,
               title: 'Files',
-              subtitle: 'Each file becomes its own book.',
+              subtitle: '${from}Each file becomes its own book.',
               label: 'Add audio files',
               result: ImportSource.files,
             ),
@@ -135,7 +140,7 @@ class _ImportChooser extends StatelessWidget {
               key: importChooseFolderKey,
               icon: Icons.folder_open,
               title: 'Folder',
-              subtitle: 'A folder of audio files becomes one book.',
+              subtitle: '${from}A folder of audio files becomes one book.',
               label: 'Add a folder as one book',
               result: ImportSource.folder,
             ),

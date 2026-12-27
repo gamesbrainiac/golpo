@@ -28,6 +28,12 @@ enum RejectionReason {
   /// The file vanished between selection and import.
   fileMissing('file not found'),
 
+  /// The file is only in a cloud service, not on the device (iOS).
+  notDownloaded(
+    'still in iCloud or another cloud service; '
+    'download it in the Files app, then add it again',
+  ),
+
   /// The file exists but cannot be read (permissions, not a regular file).
   unreadableSource('file cannot be read'),
 
@@ -74,6 +80,7 @@ enum RejectionReason {
         ImportFailureKind.contentMismatch => contentMismatch,
         ImportFailureKind.emptyFile => emptyFile,
         ImportFailureKind.sourceMissing => fileMissing,
+        ImportFailureKind.sourceNotDownloaded => notDownloaded,
         ImportFailureKind.sourceUnreadable => unreadableSource,
         ImportFailureKind.storageFull => storageFull,
         ImportFailureKind.metadataUnreadable =>

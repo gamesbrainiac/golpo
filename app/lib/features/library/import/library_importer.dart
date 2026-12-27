@@ -22,7 +22,7 @@ abstract interface class LibraryImporter {
   });
 
   /// Links each of [sources] in place as its own book into [parentId] (the
-  /// root when null); nothing is copied. Android only.
+  /// root when null); nothing is copied (Android, iOS).
   Future<ImportSummary> importLinked(
     List<LinkedSource> sources, {
     String? parentId,
@@ -137,7 +137,7 @@ class CoreLibraryImporter implements LibraryImporter {
     void Function(ImportBatchProgress progress)? onProgress,
   }) {
     if (!_hasDocuments) {
-      throw StateError('Linking files needs DocumentAccess (Android only).');
+      throw StateError('Linking files needs DocumentAccess.');
     }
     // One linked request per pick: every source is its own book.
     return ImportBatch(_pipeline, grantLimit: _grantLimit).run(
@@ -180,12 +180,18 @@ class CoreLibraryImporter implements LibraryImporter {
       lister: _fileSystem,
       documentAccess: _documents,
     );
-    // Android hands over a tree URI with a persisted grant: the folder is
-    // linked in place as one book (design L8).
-    final result = _documents != null && path.startsWith('content://')
+    // Android and iOS hand over the address of a folder with a kept grant:
+    // it is linked in place as one book (design L8, L11).
+    final documents = _documents;
+    final bookmark = path.startsWith('bookmark:');
+    final linked = bookmark || path.startsWith('content://');
+    final result = documents != null && linked
         ? await importer.importLinkedFolder(
             path,
-            displayName: treeDisplayName(path),
+            // A bookmark's address says nothing about the folder.
+            displayName: bookmark
+                ? (await documents.stat([path])).single.displayName ?? 'Folder'
+                : treeDisplayName(path),
             parentId: parentId,
             cancelToken: cancelToken,
             onProgress: onProgress,

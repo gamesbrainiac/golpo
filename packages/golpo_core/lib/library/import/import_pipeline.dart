@@ -972,6 +972,11 @@ final class _ImportRun {
       uri,
       'Golpo could not keep access to "$name".',
     ),
+    DocumentErrorKind.notDownloaded => _fail(
+      ImportFailureKind.sourceNotDownloaded,
+      uri,
+      '"$name" is not downloaded to this device.',
+    ),
     // Only reached when the stream itself reports it (the in-place check
     // copies such a document instead, owner answer Q2).
     DocumentErrorKind.notSeekable => _fail(
