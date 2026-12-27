@@ -10551,7 +10551,7 @@ depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T03:04:20Z
+updated: 2026-12-27T03:12:32Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10570,6 +10570,7 @@ Log:
 - 2026-12-27T02:37:46Z srd-402: heartbeat
 - 2026-12-27T02:38:23Z srd-402: heartbeat
 - 2026-12-27T03:04:20Z srd-402: heartbeat
+- 2026-12-27T03:12:32Z srd-402: Built, host journey passes, both test copies compile; gate 1 failed only on builtin_sweep_test.dart (twice: test and bdd), which passes alone after merging main; waits for the lead's tablet and simulator runs
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -19496,15 +19497,16 @@ Log:
 ### OSP-201 Write the @widget and @tooling scenarios for the offered plugins, the empty Plugins screen, Search and Library without plugins, restoring a backup, and the store edition scenarios in `features/plugin-librivox`, ... [sonnet; tasks.md 2.1]
 status: doing
 agent: osp-201
-lease: 2026-12-27T03:54:50Z
+lease: 2026-12-27T04:00:02Z
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T03:09:50Z
+updated: 2026-12-27T03:15:02Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
 - 2026-12-27T03:09:50Z osp-201: claimed
+- 2026-12-27T03:15:02Z osp-201: heartbeat
 
 ### OSP-202 Add plugin screen in `offer` mode: the heading "Plugins from Golpo", one row per entry with name, sentence, state and an Install button that calls `installOffered` with the consent sheet, one plugin failing without blocking the ... [sonnet; tasks.md 2.2]
 status: backlog
