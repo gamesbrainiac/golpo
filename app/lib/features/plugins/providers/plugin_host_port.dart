@@ -108,6 +108,18 @@ abstract interface class PluginHostPort {
   Future<RemoveOutcome> remove(String pluginId);
 }
 
+/// Installing one of the plugins the app ships (open-store-plugins design D3).
+/// The production port implements it beside [PluginHostPort].
+abstract interface class OfferedPluginPort {
+  /// Installs the bundled plugin [pluginId] once [consent] accepted it. The
+  /// host asks only for a package that is signed by Golpo and is the one the
+  /// app lists.
+  Future<BundledSeedResult> installOffered(
+    String pluginId,
+    ConsentHook consent,
+  );
+}
+
 /// The plugin host as the screens see it: [DeferredPluginHostPort] over
 /// `pluginHostProvider` (design W9). Tests override it with a fake.
 ///

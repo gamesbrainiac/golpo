@@ -37,7 +37,7 @@ void main() {
       await eachOfferedPluginShowsItsNameASentenceAboutItAndAnInstallButton(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Offered plugin is accessible''', (tester) async {
       await theStoreEditionOffersItsPluginsAndNoneIsInstalled(tester);
       await aScreenReaderIsOn(tester);
@@ -50,7 +50,7 @@ void main() {
       );
       await isAButtonWithATargetOfAtLeastPoints(tester, 'Install LibriVox', 48);
       await noTextOfTheOfferedPluginsIsCutOff(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Installing an offered plugin asks first''', (tester) async {
       await theStoreEditionOffersItsPluginsAndNoneIsInstalled(tester);
       await theUserOpens(tester, 'Add plugin');
@@ -62,7 +62,7 @@ void main() {
       );
       await theConsentScreenHasNoUnverifiedWarning(tester);
       await noOfferedPluginIsInstalled(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Offered plugin installs offline''', (tester) async {
       await theStoreEditionOffersItsPluginsAndNoneIsInstalled(tester);
       await theDeviceIsOffline(tester);
@@ -71,7 +71,7 @@ void main() {
       await theUserAcceptsTheConsentScreen(tester);
       await theOfferedPluginIsInstalledAndEnabled(tester, 'LibriVox');
       await theEntryOfTheOfferedPluginShows(tester, 'LibriVox', 'Installed');
-    }, tags: ['wip']);
+    });
     testWidgets('''Declining an offered plugin''', (tester) async {
       await theStoreEditionOffersItsPluginsAndNoneIsInstalled(tester);
       await theUserOpens(tester, 'Add plugin');
@@ -79,7 +79,7 @@ void main() {
       await theUserCancelsTheConsentScreen(tester);
       await noOfferedPluginIsInstalled(tester);
       await theEntryOfTheOfferedPluginShowsTheInstallButton(tester, 'LibriVox');
-    }, tags: ['wip']);
+    });
     testWidgets('''Offered plugin is damaged''', (tester) async {
       await theStoreEditionOffersItsPluginsAndNoneIsInstalled(tester);
       await thePackageOfTheOfferedPluginIsDamaged(tester, 'LibriVox');
@@ -90,6 +90,6 @@ void main() {
         'LibriVox',
       );
       await theOfferedPluginCanStillBeInstalled(tester, 'Open Library');
-    }, tags: ['wip']);
+    });
   });
 }
