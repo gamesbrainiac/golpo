@@ -29,6 +29,7 @@ const GOOD: Record<string, string> = {
   'package.json': '{}',
   'LICENSE': 'MIT License\n',
   'README.md': '# sdk\n',
+  'CHANGELOG.md': '# Changelog\n',
   'bin/golpo-plugin.js': '#!/usr/bin/env node\n',
   'dist/cli.js': 'export const x = 1;\n',
   'dist/sign/keys.js': "const PEM_BEGIN = '-----BEGIN PRIVATE KEY-----';\n", // a literal in code is not a key

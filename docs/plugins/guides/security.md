@@ -67,7 +67,7 @@ Some services hand out links on servers that you cannot list in advance. A downl
 
 **Do not use it when you know the hosts.** The user reads a stronger warning before the install: "Can contact any website". Below it stands "This plugin isn't limited to a list of websites. It can send what you type into it to any site." When the plugin has a `secret` setting or secure storage, the warning also names the keys the user enters. An update that adds `"*"` asks the user again.
 
-**Older apps.** An app that supports only API 1.2 refuses the plugin with `package.api-too-new`. The user sees "This plugin needs a newer version of Golpo. Update the app to use it." A manifest that declares `"*"` with an earlier `apiVersion` is refused with `manifest.invalid-permission`. The message says that `"*"` needs apiVersion 1.3 or later. The types and checks for 1.3 are in the coming release of the SDK. Version 0.1.0 on npm does not have them.
+**Older apps.** An app that supports only API 1.2 refuses the plugin with `package.api-too-new`. The user sees "This plugin needs a newer version of Golpo. Update the app to use it." A manifest that declares `"*"` with an earlier `apiVersion` is refused with `manifest.invalid-permission`. The message says that `"*"` needs apiVersion 1.3 or later. The types and checks for 1.3 need SDK version 0.2.0 or later. Version 0.1.0 does not have them.
 
 **The other rules stay.** They hold for every request, redirect, file, cover and sample:
 
