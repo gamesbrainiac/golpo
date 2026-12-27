@@ -22,4 +22,10 @@ describe('CHANGELOG.md', () => {
     const problems = checkListing({ files: [{ path: 'package.json', size: 1 }], size: 1, unpackedSize: 1 });
     expect(problems.join('\n')).toContain('CHANGELOG');
   });
+
+  it('is the version that the getting-started page shows for `golpo-plugin --version`', () => {
+    const page = readFileSync(resolve(root, '../../docs/plugins/guides/getting-started.md'), 'utf8');
+    const shown = /npx golpo-plugin --version\n```\n\n```text output\n(\S+)\n```/.exec(page);
+    expect(shown?.[1]).toBe(pkg.version);
+  });
 });
