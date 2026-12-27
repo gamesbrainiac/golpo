@@ -24,6 +24,7 @@
 		D1B230000000000000000103 /* DocumentsChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B230000000000000000203 /* DocumentsChannel.swift */; };
 		D1B230000000000000000104 /* DocumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1B230000000000000000204 /* DocumentPicker.swift */; };
 		D1C301000000000000000100 /* SpeechTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000200 /* SpeechTypes.swift */; };
+		D1C301000000000000000191 /* AudioWindowFile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000291 /* AudioWindowFile.swift */; };
 		D1C301000000000000000101 /* SpeechWindowCutter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000201 /* SpeechWindowCutter.swift */; };
 		D1C301000000000000000102 /* AnalyzerEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000202 /* AnalyzerEngine.swift */; };
 		D1C301000000000000000103 /* WindowListener.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1C301000000000000000203 /* WindowListener.swift */; };
@@ -137,6 +138,7 @@
 		D1B230000000000000000203 /* DocumentsChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentsChannel.swift; sourceTree = "<group>"; };
 		D1B230000000000000000204 /* DocumentPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentPicker.swift; sourceTree = "<group>"; };
 		D1C301000000000000000200 /* SpeechTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTypes.swift; sourceTree = "<group>"; };
+		D1C301000000000000000291 /* AudioWindowFile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioWindowFile.swift; sourceTree = "<group>"; };
 		D1C301000000000000000201 /* SpeechWindowCutter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechWindowCutter.swift; sourceTree = "<group>"; };
 		D1C301000000000000000202 /* AnalyzerEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyzerEngine.swift; sourceTree = "<group>"; };
 		D1C301000000000000000203 /* WindowListener.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowListener.swift; sourceTree = "<group>"; };
@@ -268,6 +270,7 @@
 			isa = PBXGroup;
 			children = (
 				D1C301000000000000000200 /* SpeechTypes.swift */,
+				D1C301000000000000000291 /* AudioWindowFile.swift */,
 				D1C301000000000000000201 /* SpeechWindowCutter.swift */,
 				D1C301000000000000000202 /* AnalyzerEngine.swift */,
 				D1C301000000000000000203 /* WindowListener.swift */,
@@ -516,6 +519,7 @@
 				D1B230000000000000000103 /* DocumentsChannel.swift in Sources */,
 				D1B230000000000000000104 /* DocumentPicker.swift in Sources */,
 				D1C301000000000000000100 /* SpeechTypes.swift in Sources */,
+				D1C301000000000000000191 /* AudioWindowFile.swift in Sources */,
 				D1C301000000000000000101 /* SpeechWindowCutter.swift in Sources */,
 				D1C301000000000000000102 /* AnalyzerEngine.swift in Sources */,
 				D1C301000000000000000103 /* WindowListener.swift in Sources */,

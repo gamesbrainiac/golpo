@@ -53,6 +53,7 @@ final listeningServiceProvider = FutureProvider.autoDispose
           sleepTimer: sleep,
           clock: ref.watch(playbackClockProvider),
           onProblem: logCompanionTextProblem,
+          attempts: ref.watch(listeningAttemptLogProvider),
           unsuitableFiles: ref.watch(_unsuitableFilesProvider),
         )..enabled = true;
         ref

@@ -49,7 +49,7 @@ A Swift program outside the repository ran Apple's on-device recognition on a Ma
 ### D1. One port, three engines on iPhone
 `SpeechWindowRecogniser` (Dart, in `golpo_core`) has five calls: `support(language)`, `prepare(language)` (permission, language data), `recognise(request)`, `cancel()` and `load()` (low power mode and heat, for D5). The adapter speaks to the channel `golpo/listening`. Native code cuts the window and recognises it in one call, so audio never passes through Dart.
 
-A recognition that failed carries a technical cause for the app's problem log, so that a failure on a real iPhone can be explained: a fixed word of ours, or domain and code of the system's error and of the one under it, and the name of Apple's class that was used. The text of a system error is never passed on, because it could quote what was heard; the channel adapter drops everything that does not have this form. The listener sees nothing of it. A `prepare` whose reservation or download failed says so in the same form.
+A recognition that failed carries a technical cause for the app's problem log, so that a failure on a real iPhone can be explained: a fixed word of ours, or domain and code of the system's error and of the one under it, and the name of Apple's class that was used. The text of a system error is never passed on, because it could quote what was heard; the channel adapter drops everything that does not have this form. The Text tab shows nothing of it; the listener can read and copy it under "Last attempts" in Settings (D9b). A `prepare` whose reservation or download failed says so in the same form.
 
 `support` answers `ready`, `needsDownload`, `needsPermission`, `permissionRefused`, `languageUnsupported` or `deviceUnsupported`. iPhone takes the first engine that supports the language:
 
@@ -63,12 +63,33 @@ A recognition that failed carries a technical cause for the app's problem log, s
 - Otherwise the answer is `needsDownload`, and `prepare` reserves the language and installs what the module needs.
 - When `prepare` ended without an error and there is still no format, that engine answers `languageUnsupported`, and the next one is prepared at once, because the listener has agreed already. When none works, the listener reads that this device does not recognise the language, and is not asked to download again and again. This is remembered in memory only: the next start of the app tries again, and a format that appears later counts at once. After a `prepare` with an error it stays `needsDownload`.
 
+**One more try.** When a recognition fails, or the system ends it, or the engine says it is not ready although `support` said so, Golpo asks once more with the same window and inside the same 10 seconds. The second request names the engine that failed (`avoiding`); another engine that is ready is taken instead, and without one the same engine tries again. A cancelled recognition is waited for until its analyzer has really ended, so that the next one never meets it. There is no third try. None follows after a cancel by the listener or for audio that cannot be read. An automatic run asks for power and heat again first and gives up quietly when the phone is hot or in low power mode.
+
 Nothing else is tried. Alternatives: a shipped model such as Whisper (excluded by the owner); `SFSpeechRecognizer` alone (a permission dialog for everybody, and older models).
 
 ### D2. The window
 15 seconds, ending at the current position in media time (playback speed plays no part), clipped to the start of the audio file and of the chapter: the end of the chapter before belongs to another text chapter and would be found there. Under 8 seconds nothing is started automatically; on request 3 seconds are enough to try. The lead's range was 10 to 15 s: the trial shows that 15 s costs about 0.1 to 0.25 s more than 10 s and separates the best place better.
 
-iPhone reads with `AVAudioFile`, through the same resolved file access as the player (linked files hold a bookmark), mixes to one channel and converts to `bestAvailableAudioFormat`. The time must be exact in every file. Measured on 2026-12-27 on a Mac with files whose tones tell the time: `AVAudioFile` was exact everywhere, also in ten hours of MP3 with variable rate, in 60 to 300 ms; `AVAssetReader` cut such a file up to 188 s away, and with precise timing needed 1.5 to 5 s, once 160 s at low priority on a busy Mac. The checks make an MP3 with a variable rate and an M4B whose tones tell the time. The buffer lives in memory only. The shared audio session is not touched. A streamed or partly downloaded book is used only when the whole window is on the device.
+iPhone reads the book's own file through the same resolved file access as the player (linked files hold a bookmark), mixes to one channel and converts to `bestAvailableAudioFormat`. The time must be the player's in every file, so there are two ways (LOC-605, measured on 2026-12-27 on a Mac with files whose tones tell the time):
+
+- **MP4 (M4B, M4A): `AVAssetReader`.** It goes by the table in the file, as the player does. In files of up to 80 hours it was right within 0.2 s of the player's time and cut a window in about 20 ms, the first one in about 0.2 s.
+- **Everything else: `ExtAudioFile` over read callbacks (`AudioWindowFile`)**, which counts the audio. It was exact also in long MP3 with variable rate, where `AVAssetReader` cut up to 188 s away and with precise timing needed seconds. It also takes over in an MP4 at a damaged piece, but only when the file is one plain piece, because only there counting gives the player's time.
+
+`AVAudioFile`, the first choice, also counts, and goes by the file's name. What it did where the two ways differ:
+
+| File | Player | `AVAudioFile` | Now |
+| --- | --- | --- | --- |
+| M4B joined from parts, with one format description for each | plays | cannot be read after the first part, every time | right |
+| M4B whose audio starts 5 s late (edit list) | plays | 5 s off, without an error | right |
+| M4B of 120 pieces of slightly odd length | plays | 2.3 s off after 16.7 h | right |
+| M4B, AAC, FLAC or Opus named `.mp3`; M4B named `.aac` | plays | cannot be opened | right |
+| M4B with its table first and its end missing | plays what is there | cannot be opened | right up to the missing part |
+| M4B with a damaged piece inside the window | plays | the window fails | silence for the piece, the time stays right |
+| Ogg (Opus, Vorbis) | plays | an Objective-C exception, which ends the app | refused before that by the player's clock, see below |
+
+AAC-LC, HE-AAC, HE-AAC v2, ALAC, AC-3, E-AC-3, 5.1 sound, a chapter or cover track before the audio, fragments and QuickTime files are right too. xHE-AAC could not be made on this Mac and is not tested. An MP3 with 40 kB of noise in the middle is cut about 5 s off after the noise; that was so before and is not solved. The checks make most of these files themselves. The buffer lives in memory only.
+
+The shared audio session is not touched. A streamed or partly downloaded book is used only when the whole window is on the device.
 
 **The player's clock.** AVPlayer finds a time in an MP3 with a variable rate by a table of 100 steps in the header, or by a guess without one, and its clock keeps that error after a seek, a chapter start and a resume. The window would be other audio than what was heard and "Place found" a wrong place. So `PlayerClock` looks at the first 256 KiB of the audio, once per file, and `recognise` answers `clockUncertain` before anything is recognised:
 
@@ -77,7 +98,8 @@ iPhone reads with `AVAudioFile`, through the same resolved file access as the pl
 | M4B, MP3 with constant rate, WAV | M4B and MP3 at most 0.03 s in 1000 s; WAV not measured | yes |
 | MP3, variable rate with a header | 300 s 1.6 s; 420 s 1.5 s; 480 s 2.2 s; 1000 s 3.3 s; 1800 s 6.4 s; 3600 s 11 s | up to 420 s |
 | MP3, variable rate without a header | 188 s in 1000 s | no |
-| VBRI header, other kinds | not measured | VBRI no; others when surely shorter than 420 s |
+| Ogg (Opus, Vorbis) | up to 22 s | no |
+| VBRI header, other kinds | ADTS and FLAC up to about 4 s in 300 s; VBRI not measured | VBRI no; others when surely shorter than 420 s |
 
 Without a header a constant rate is told from the frames in those 256 KiB, so a file that begins evenly and varies later would be trusted wrongly. Precise timing in the player would make every clock right, but delays the first sound of a ten-hour MP3 by 7 to 8 s; it is a task of its own (`add-playback` 6.8).
 
@@ -132,7 +154,15 @@ Apple writes that the permission process "only applies to speech recognition usi
 ### D9a. Less text in the Text tab (owner, 2026-12-27)
 After the first use on an iPhone the owner asked for less text: ear and position move to the top row as icon buttons, colour says the state (grey: no place found yet, accent: found, red: not found), a message does not stay, Undo stays where it is. Shape and spoken name repeat the state, because colour alone is not enough for everyone. The position button follows the same rule; red there means that this audio chapter has no matching text. In the same use one book ended in "That did not work", which three different causes share; the cause was only in the system log. Hence the requirement "A failure of listening can be explained".
 
+### D9b. The last attempts (LOC-605, 2026-12-27)
+Three causes have a message of their own: the audio file cannot be read, the recognition failed (after the second try), the text could not be searched. "That did not work" stays for anything else. A text that cannot be read was "not sure" before.
+
+Settings shows "Last attempts" while the switch is on: the newest 20, each with time, by itself or asked for, result, reason in words, technical cause of each try, Apple's class, kind, codec, sample rate and channels of the audio, the length asked for and read, how long it took and each step of it (waiting for a cancelled attempt, opening, cutting, recognising), size and length of the file, and the number of heard words with their mean confidence. "Copy" puts them on the clipboard with the versions of Golpo and of the system. An automatic run is listed once it reached the recognition; a cancelled one is not listed.
+
+Size and length are rounded to two digits: exact ones could tell which book it is. An attempt has no field for a word, a title, a chapter, a file name, a path or an id. Names that come from the system must have the form of D1, or they are dropped. The list is in memory only: it needs no migration and no rule for backups, and it is gone when the app closes or the switch is turned off. The price is that a failure must be copied before the app is closed.
+
 ### D10. Privacy declarations
+- Nothing that was recognised is stored, logged, shown or exported. The attempts of D9b hold counts and technical names only, stay in memory, and leave the app only when the listener copies them.
 - iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.
 - App Store Connect: no "Audio Data". Apple: "Data that is processed only on device is not 'collected'".
 - Play Console: not declared as collected; Google says the same of data "only processed locally on the user's device and not sent off device". `RECORD_AUDIO` would appear among the app's permissions.

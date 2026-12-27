@@ -211,7 +211,21 @@ private enum Analyzer {
     let buffer = try await audio(format)
     let analyzer = SpeechAnalyzer(
       modules: [module], options: .init(priority: .utility, modelRetention: .whileInUse))
-    return try await withTaskCancellationHandler {
+    do {
+      return try await listen(analyzer, buffer, results)
+    } catch {
+      // Only now is it over: the next request waits for this one, and must not find an analyzer of
+      // ours that is still ending.
+      await analyzer.cancelAndFinishNow()
+      throw error
+    }
+  }
+
+  private static func listen(
+    _ analyzer: SpeechAnalyzer, _ buffer: AVAudioPCMBuffer,
+    _ results: @escaping @Sendable () async throws -> [AttributedString]
+  ) async throws -> [SpokenWord] {
+    try await withTaskCancellationHandler {
       async let texts = results()
       let input = AsyncStream<AnalyzerInput> {
         $0.yield(AnalyzerInput(buffer: buffer))

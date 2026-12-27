@@ -96,6 +96,7 @@ final class ListeningRig {
   SleepTimerState sleep = SleepTimerState.idle;
   final Set<String> unsuitableFiles = {};
   final List<String> problems = [];
+  final ListeningAttemptLog attempts = ListeningAttemptLog();
   final List<ListeningState> states = [];
   late ListeningService service;
 
@@ -107,6 +108,12 @@ final class ListeningRig {
 
   /// Words that are said instead, whatever the time.
   List<String>? saysInstead;
+
+  /// Reads a chapter for the search instead of the text itself.
+  TextChapter? Function(int chapter)? readsInstead;
+
+  /// Runs before the search.
+  void Function()? beforeSearch;
 
   /// Waits here before the search answers.
   Completer<void>? searchGate;
@@ -130,6 +137,7 @@ final class ListeningRig {
       sleepTimer: () => sleep,
       clock: clock,
       onProblem: problems.add,
+      attempts: attempts,
       unsuitableFiles: unsuitableFiles,
     );
     service.states.listen(states.add);
@@ -162,11 +170,12 @@ final class ListeningRig {
   ) async {
     searched.add(heard);
     unawaited(cancelled.then((_) => searchesCancelled++));
+    beforeSearch?.call();
     await searchGate?.future;
     final result = await findByListening(
       heard: heard,
       index: text.index,
-      readChapter: (c) => text.chapters[c],
+      readChapter: readsInstead ?? (c) => text.chapters[c],
       estimate: estimate,
     );
     results.add(result);

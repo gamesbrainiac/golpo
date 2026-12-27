@@ -72,5 +72,12 @@ String listeningProblemText(ListeningProblem problem) => switch (problem) {
   ListeningProblem.ownPointStays =>
     'You marked another place near here yourself, and that stays.',
   ListeningProblem.tooSlow => 'That took too long. Nothing has changed.',
+  ListeningProblem.audioUnreadable =>
+    'The audio file cannot be read here. Another place or a new copy of the '
+        'file can help.',
+  ListeningProblem.recognitionFailed =>
+    'The speech recognition of this device failed. Try again in a moment.',
+  ListeningProblem.textUnsearchable =>
+    'The text could not be searched. Opening it again can help.',
   ListeningProblem.failed => 'That did not work. Nothing has changed.',
 };

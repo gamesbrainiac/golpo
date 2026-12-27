@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/downloads/notifications_off_hint.dart';
+import 'package:golpo/features/settings/listening_attempts_screen.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_text.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -123,6 +124,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
           ),
         ),
         if (value != null) _status(context, value, message),
+        if (on) const ListeningAttemptsRow(),
       ],
     );
   }

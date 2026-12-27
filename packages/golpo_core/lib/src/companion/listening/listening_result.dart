@@ -101,10 +101,13 @@ enum ListeningUnsureReason {
 /// There may be a place, but not one to rely on.
 final class ListeningUnsure extends ListeningResult {
   /// Unsure because of [reason].
-  const ListeningUnsure(this.reason);
+  const ListeningUnsure(this.reason, {this.agreeing});
 
   /// Why.
   final ListeningUnsureReason reason;
+
+  /// How many heard words agree at the best place, when there is one.
+  final int? agreeing;
 
   @override
   String toString() => 'ListeningUnsure(${reason.name})';
@@ -126,10 +129,14 @@ enum ListeningNothingReason {
 /// No place.
 final class ListeningNothing extends ListeningResult {
   /// Nothing because of [reason].
-  const ListeningNothing(this.reason);
+  const ListeningNothing(this.reason, {this.cause});
 
   /// Why.
   final ListeningNothingReason reason;
+
+  /// For [ListeningNothingReason.textUnreadable]: a fixed word or the name of
+  /// an error, never what it was about.
+  final String? cause;
 
   @override
   String toString() => 'ListeningNothing(${reason.name})';

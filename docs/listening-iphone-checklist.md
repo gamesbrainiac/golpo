@@ -19,6 +19,6 @@ For the owner, on the iPhone, with the TestFlight build. About 30 minutes, plus 
 11. **Off.** Turn the switch off: "Find my place" goes, places found stay. Restart the app: the switch keeps its state.
 12. **Battery.** Use the app for an evening with the switch on. Next day, Settings, Battery: note Golpo's share and your hours of listening.
 
-**When something fails.** Golpo shows a short sentence, such as "That did not work. Nothing has changed.", and no technical cause; there is no place in the app to read it. Write down the sentence, the time, the chapter, the iPhone model and the iOS version. The cause (names and numbers, never a word of the book) goes to the iPhone's system log. With a Mac and a cable it should show there in the app Console: choose the iPhone, start, search for `companion texts`, then repeat the step. This has not been tried with a TestFlight build.
+**When something fails.** Before you close Golpo or turn the switch off, open Settings, "Last attempts", choose "Copy" and send us the text. It has the time, the reason, the technical cause and the format of the audio, and no word, title or file name; so add which book it was, if you like, and your iPhone model. The list is empty again after a restart of the app.
 
 Also tell us what felt slow or hot, or moved the text when you did not ask.

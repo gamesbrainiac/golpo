@@ -317,7 +317,10 @@ final class _Search {
         return _found(nearest.place, nearest.bits, _leadBits);
       }
     }
-    return const ListeningUnsure(ListeningUnsureReason.severalPlaces);
+    return ListeningUnsure(
+      ListeningUnsureReason.severalPlaces,
+      agreeing: best.place.agreeing,
+    );
   }
 
   ListeningResult _giveUp() {
@@ -328,9 +331,17 @@ final class _Search {
     if (most < _demands[ListeningZone.nearEstimate]!.bits) {
       return const ListeningUnsure(ListeningUnsureReason.tooFewWords);
     }
-    final best = _places.fold(0.0, (b, p) => math.max(b, p.bits(profile)));
+    var best = 0.0;
+    var agreeing = 0;
+    for (final p in _places) {
+      final bits = p.bits(profile);
+      if (bits > best) (best, agreeing) = (bits, p.agreeing);
+    }
     return best >= _resemblanceBits
-        ? const ListeningUnsure(ListeningUnsureReason.tooLittleAgreement)
+        ? ListeningUnsure(
+            ListeningUnsureReason.tooLittleAgreement,
+            agreeing: agreeing,
+          )
         : const ListeningNothing(ListeningNothingReason.notInText);
   }
 

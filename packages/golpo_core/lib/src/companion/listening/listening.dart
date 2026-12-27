@@ -3,6 +3,7 @@
 library;
 
 export 'heard_window.dart';
+export 'listening_attempts.dart';
 export 'listening_policy.dart';
 export 'listening_result.dart';
 export 'listening_search.dart';

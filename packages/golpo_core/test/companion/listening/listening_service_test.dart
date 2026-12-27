@@ -464,12 +464,17 @@ void main() {
         await rig.service.findMyPlace();
         expect(
           rig.service.state.status,
-          _notAvailable(ListeningProblem.failed),
+          _notAvailable(ListeningProblem.recognitionFailed),
         );
-        expect(rig.problems, [
-          'Listening: SpeechWindowFailed(failed, SFSpeechErrorDomain 1, '
-              'DictationTranscriber)',
-        ]);
+        // Once for each of the two tries.
+        expect(
+          rig.problems,
+          List.filled(
+            2,
+            'Listening: SpeechWindowFailed(failed, SFSpeechErrorDomain 1, '
+            'DictationTranscriber)',
+          ),
+        );
       },
     );
 
@@ -707,7 +712,10 @@ void main() {
       await rig.start();
       rig.pause(_noon);
       await rig.service.findMyPlace();
-      expect(rig.service.state.status, _notAvailable(ListeningProblem.failed));
+      expect(
+        rig.service.state.status,
+        _notAvailable(ListeningProblem.recognitionFailed),
+      );
       expect(rig.problems, ['Listening failed (FormatException)']);
     });
   });

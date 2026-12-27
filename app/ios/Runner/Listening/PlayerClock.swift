@@ -33,6 +33,9 @@ enum PlayerClock {
     let head = read(0, 12)
     // M4B and M4A have a table of every piece of audio, WAV has one rate.
     if name(head, 4) == "ftyp" || name(head, 0) == "RIFF" { return true }
+    // The player guesses in Opus and Vorbis: up to 22 s off in files of five minutes (`AVAssetReader`
+    // without precise timing, Mac, 2026-12-27).
+    if name(head, 0) == "OggS" { return false }
 
     var start: UInt64 = 0
     while let tag = tagSize(read(start, 10)) { start += tag }

@@ -60,7 +60,11 @@ Future<ListeningResult> _search(_Job job, Future<void> cancelled) async {
     await for (final message in port) {
       return message is ListeningResult
           ? message
-          : const ListeningNothing(ListeningNothingReason.textUnreadable);
+          // The isolate ended without an answer.
+          : const ListeningNothing(
+              ListeningNothingReason.textUnreadable,
+              cause: 'search-ended',
+            );
     }
     return const ListeningNothing(ListeningNothingReason.cancelled);
   } finally {
@@ -71,6 +75,9 @@ Future<ListeningResult> _search(_Job job, Future<void> cancelled) async {
 Future<void> _main((_Job, SendPort) start) async {
   final (job, reply) = start;
   ListeningResult result;
+  // A chapter that was read, but is not the one that was counted, is found by
+  // the search itself.
+  var why = 'chapter-changed';
   try {
     result = await findByListening(
       heard: job.heard,
@@ -79,12 +86,23 @@ Future<void> _main((_Job, SendPort) start) async {
       readChapter: (chapter) async =>
           switch (await job.store.readChapter(job.manifest, chapter)) {
             TextChapterReady(:final chapter) => chapter,
-            TextChapterRebuildNeeded() => null,
+            TextChapterRebuildNeeded(:final reason) => () {
+              why = 'chapter-${reason.name}';
+              return null;
+            }(),
           },
     );
-  } on Object {
-    // Not passed on: the error could quote the text or what was heard.
-    result = const ListeningNothing(ListeningNothingReason.textUnreadable);
+    if (result case ListeningNothing(
+      reason: ListeningNothingReason.textUnreadable,
+    )) {
+      result = ListeningNothing(result.reason, cause: why);
+    }
+  } on Object catch (e) {
+    // Its type only: the error could quote the text or what was heard.
+    result = ListeningNothing(
+      ListeningNothingReason.textUnreadable,
+      cause: '${e.runtimeType}',
+    );
   }
   Isolate.exit(reply, result);
 }
