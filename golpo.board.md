@@ -6,7 +6,7 @@ lease: 45m
 columns:
   - { id: backlog, kind: backlog }
   - { id: ready, kind: ready }
-  - { id: doing, kind: active, wip: 6 }
+  - { id: doing, kind: active, wip: 8 }
   - { id: review, kind: review }
   - { id: done, kind: done }
   - { id: cancelled, kind: cancelled }
@@ -20427,14 +20427,17 @@ Log:
 - 2026-12-27T14:16:01Z loc-201: heartbeat
 
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
-status: backlog
+status: doing
+agent: loc-102
+lease: 2026-12-27T15:03:53Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:49Z
+updated: 2026-12-27T14:18:53Z
 
 Log:
 - 2026-12-27T14:16:49Z lead: added by lead
+- 2026-12-27T14:18:53Z loc-102: claimed
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
@@ -20470,14 +20473,17 @@ Log:
 - 2026-12-27T14:16:51Z lead: added by lead
 
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
-status: backlog
+status: doing
+agent: loc-501
+lease: 2026-12-27T15:03:52Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:51Z
+updated: 2026-12-27T14:18:52Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
+- 2026-12-27T14:18:52Z loc-501: claimed
 
 ### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
 status: backlog
