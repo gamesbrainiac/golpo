@@ -21004,3 +21004,13 @@ Log:
 - 2026-12-27T21:56:55Z loc-605: Messages, one more try, Last attempts and the M4B reader are built; make check passed at f6dd6bc0. Cause in the owner's book NOT found: it cannot be reproduced on the Mac. Next: Last attempts > Copy from the iPhone.
 - 2026-12-27T21:56:55Z loc-605: sent to review
 
+### PLG-222 A plugin that hashes without pause stays clearly inside the 5-point rule on dropped frames
+status: backlog
+depends: PLG-220
+group: add-plugin-runtime
+priority: medium
+updated: 2026-12-27T22:32:21Z
+
+Log:
+- 2026-12-27T22:32:21Z lead: added by lead
+
