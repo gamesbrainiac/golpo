@@ -42,6 +42,8 @@ final class AssetBundledPluginCatalog implements BundledPluginCatalog {
           BundledPluginPackage(
             id: entry.id,
             version: entry.version,
+            name: entry.name,
+            description: entry.description,
             open: () => _read('$base${entry.file}'),
           ),
     ];

@@ -42,6 +42,15 @@ void main() {
     final packages = await AssetBundledPluginCatalog(productBuild: false)
         .packages();
     expect(packages.map((p) => p.id), index.entries.map((e) => e.id));
+    expect(packages.map((p) => p.name), [
+      'LibriVox',
+      'Open Library',
+      'Project Gutenberg',
+    ]);
+    expect(
+      packages.map((p) => p.description),
+      index.entries.map((e) => e.description),
+    );
     for (final p in packages) {
       final bytes = await _bytes(p);
       expect(bytes, isNotEmpty);

@@ -240,8 +240,7 @@ final builtInPluginsProvider =
         };
         final entries =
             <BuiltInPluginEntry>[
-              for (final p in packages)
-                _builtIn(p.id, p.version, installed[p.id], seeded),
+              for (final p in packages) _builtIn(p, installed[p.id], seeded),
             ]..sort((a, b) {
               final byName = a.name.toLowerCase().compareTo(
                 b.name.toLowerCase(),
@@ -253,15 +252,15 @@ final builtInPluginsProvider =
     });
 
 BuiltInPluginEntry _builtIn(
-  String id,
-  String bundledVersion,
+  BundledPluginPackage package,
   PluginInstallInfo? installed,
   Set<String> seeded,
 ) {
+  final BundledPluginPackage(:id, version: bundledVersion) = package;
   if (installed == null) {
     return BuiltInPluginEntry(
       pluginId: id,
-      name: id,
+      name: package.name,
       bundledVersion: bundledVersion,
       status: seeded.contains(id)
           ? BuiltInStatus.removedByUser

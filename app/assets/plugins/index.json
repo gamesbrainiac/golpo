@@ -5,18 +5,24 @@
     {
       "id": "org.golpo.librivox",
       "version": "0.2.7",
+      "name": "LibriVox",
+      "description": "Free public-domain audiobooks from the LibriVox catalogue: search, details and per-chapter downloads. No account.",
       "file": "org.golpo.librivox.golpo",
       "placeholder": true
     },
     {
       "id": "org.golpo.openlibrary",
       "version": "0.1.0",
+      "name": "Open Library",
+      "description": "Book descriptions, authors, dates and covers from the Open Library catalogue, to enrich imported books. Metadata only: no search, no downloads, no account.",
       "file": "org.golpo.openlibrary.golpo",
       "placeholder": true
     },
     {
       "id": "org.golpo.gutenberg",
       "version": "0.1.0",
+      "name": "Project Gutenberg",
+      "description": "Demonstration plugin. Searches a frozen copy of the Project Gutenberg catalogue taken on 2026-12-16; it is never updated. Books are in the public domain in the United States.",
       "file": "org.golpo.gutenberg.golpo",
       "placeholder": true
     }

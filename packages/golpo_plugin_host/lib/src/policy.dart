@@ -17,7 +17,8 @@
 /// below only name the core value.
 library;
 
-import 'package:golpo_core/golpo_core.dart' show DomainAllowlist;
+import 'package:golpo_core/golpo_core.dart'
+    show DomainAllowlist, ManifestLimits;
 
 export 'package:golpo_core/golpo_core.dart' show maxManifestBytes;
 
@@ -800,6 +801,14 @@ const int maxBundledIndexBytes = 64 * 1024;
 
 /// Most packages a bundled-plugin index may list (task 5.5).
 const int maxBundledPlugins = 64;
+
+/// Longest plugin name in a bundled-plugin index, in characters (the manifest
+/// limit; open-store-plugins design D3).
+const int maxBundledNameChars = ManifestLimits.nameMaxLength;
+
+/// Longest plugin description in a bundled-plugin index, in characters (the
+/// manifest limit; open-store-plugins design D3).
+const int maxBundledDescriptionChars = ManifestLimits.descriptionMaxLength;
 
 /// Largest accepted first-party key file, in bytes.
 const int maxFirstPartyKeysBytes = 4 * 1024;

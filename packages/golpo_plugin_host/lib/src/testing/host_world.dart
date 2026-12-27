@@ -60,6 +60,8 @@ final class FolderBundledCatalog implements BundledPluginCatalog {
       BundledPluginPackage(
         id: e.id,
         version: e.version,
+        name: e.name,
+        description: e.description,
         open: () => Stream.value(
           Uint8List.fromList(File('${dir.path}/${e.file}').readAsBytesSync()),
         ),

@@ -11,7 +11,7 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 213 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 215 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
@@ -33,7 +33,7 @@ A limit name is also an anchor: every limit has a heading with that name in lowe
 | [Spend confirmation](#spend-confirmation) | 2 | The one-shot confirmation that authorises an `acquire` call that may spend credit. |
 | [Credit ledger](#credit-ledger) | 2 | The balance monitoring around `acquire`. |
 | [Sign-in](#sign-in) | 5 | `host.auth.openSignIn` and its sheet. |
-| [Installer, trust and revocation](#installer-trust-and-revocation) | 18 | The bounds the app applies while it installs, pins keys and checks revocation. |
+| [Installer, trust and revocation](#installer-trust-and-revocation) | 20 | The bounds the app applies while it installs, pins keys and checks revocation. |
 
 ### Sandbox and values
 
@@ -906,6 +906,14 @@ Value: 64 KiB (65536 bytes). Largest index file of the bundled plugins that the 
 #### `maxBundledPlugins`
 
 Value: 64. Most packages a bundled-plugin index may list.
+
+#### `maxBundledNameChars`
+
+Value: 40 characters. Longest plugin name in a bundled-plugin index.
+
+#### `maxBundledDescriptionChars`
+
+Value: 300 characters. Longest plugin description in a bundled-plugin index.
 
 #### `maxFirstPartyKeysBytes`
 

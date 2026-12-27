@@ -239,6 +239,8 @@
       "removeSignOutGraceMs": 5000,
       "maxBundledIndexBytes": 65536,
       "maxBundledPlugins": 64,
+      "maxBundledNameChars": 40,
+      "maxBundledDescriptionChars": 300,
       "maxFirstPartyKeysBytes": 4096,
       "maxFirstPartyKeys": 4,
       "maxRotationStatementBytes": 4096,

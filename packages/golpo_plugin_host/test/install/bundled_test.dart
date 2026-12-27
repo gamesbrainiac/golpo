@@ -491,19 +491,38 @@ void main() {
       }),
     );
 
+    Map<String, Object?> entry({
+      Object? id = 'a.b',
+      Object? version = '1.0.0',
+      Object? name = 'A',
+      Object? description = 'Finds books.',
+      Object? file = 'a.golpo',
+    }) => {
+      'id': id,
+      'version': version,
+      'name': name,
+      'description': description,
+      'file': file,
+    };
+
     test('parses entries', () {
+      final longName = 'n' * maxBundledNameChars;
+      final longText = 'd' * maxBundledDescriptionChars;
       final parsed = BundledPluginIndex.parse(
         index([
-          {'id': 'a.b', 'version': '1.0.0', 'file': 'a.golpo'},
+          entry(),
           {
-            'id': 'c.d',
-            'version': '2.0.0',
-            'file': 'c.golpo',
+            ...entry(id: 'c.d', name: longName, description: longText),
             'placeholder': true,
           },
         ]),
       );
       expect(parsed.entries.map((e) => e.id), ['a.b', 'c.d']);
+      expect(parsed.entries.map((e) => e.name), ['A', longName]);
+      expect(parsed.entries.map((e) => e.description), [
+        'Finds books.',
+        longText,
+      ]);
       expect(parsed.entries.map((e) => e.placeholder), [false, true]);
     });
 
@@ -512,25 +531,37 @@ void main() {
         utf8.encode('nope'),
         index('x'),
         index([], version: 2),
-        index([
-          {'id': 'a', 'version': '1.0', 'file': 'a.golpo'},
-        ]),
-        index([
-          {'id': 'a', 'version': '1.0.0', 'file': '../a.golpo'},
-        ]),
-        index([
-          {'id': 'a', 'version': '1.0.0', 'file': '/a.golpo'},
-        ]),
-        index([
-          {'id': 'a', 'version': '1.0.0', 'file': 'a.golpo'},
-          {'id': 'a', 'version': '1.0.0', 'file': 'b.golpo'},
-        ]),
+        index([entry(version: '1.0')]),
+        index([entry(file: '../a.golpo')]),
+        index([entry(file: '/a.golpo')]),
+        index([entry(), entry(file: 'b.golpo')]),
         index([
           for (var i = 0; i <= maxBundledPlugins; i++)
-            {'id': 'p$i', 'version': '1.0.0', 'file': 'p$i.golpo'},
+            entry(id: 'p$i', file: 'p$i.golpo'),
         ]),
       ]) {
         expect(() => BundledPluginIndex.parse(bad), throwsFormatException);
+      }
+    });
+
+    test('rejects a missing, blank or overlong name or description', () {
+      final cases = <String, Map<String, Object?>>{
+        'no name': entry()..remove('name'),
+        'blank name': entry(name: ' '),
+        'name is not text': entry(name: 7),
+        'long name': entry(name: 'n' * (maxBundledNameChars + 1)),
+        'no description': entry()..remove('description'),
+        'blank description': entry(description: ''),
+        'long description': entry(
+          description: 'd' * (maxBundledDescriptionChars + 1),
+        ),
+      };
+      for (final MapEntry(:key, :value) in cases.entries) {
+        expect(
+          () => BundledPluginIndex.parse(index([value])),
+          throwsFormatException,
+          reason: key,
+        );
       }
     });
   });

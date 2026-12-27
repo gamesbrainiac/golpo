@@ -94,13 +94,23 @@ final class BundledPluginPackage {
     required this.id,
     required this.version,
     required this.open,
-  });
+    String? name,
+    this.description = '',
+  }) : name = name ?? id;
 
   /// The plugin id the index lists (checked against the verified manifest).
   final String id;
 
   /// The version the index lists (checked against the verified manifest).
   final String version;
+
+  /// The name the index lists, to show a plugin that is not installed; the id
+  /// when the catalog has none. Display text only: the consent screen and an
+  /// installed plugin show the verified manifest.
+  final String name;
+
+  /// What the index says the plugin does. Display text only, like [name].
+  final String description;
 
   /// The package archive's bytes.
   final Stream<List<int>> Function() open;
@@ -119,12 +129,18 @@ final class BundledIndexEntry {
   const BundledIndexEntry({
     required this.id,
     required this.version,
+    required this.name,
+    required this.description,
     required this.file,
     required this.placeholder,
   });
 
   final String id;
   final String version;
+
+  /// The manifest's name and description, copied by the bundling script.
+  final String name;
+  final String description;
 
   /// Path of the package relative to the folder of the index.
   final String file;
@@ -138,8 +154,8 @@ final class BundledIndexEntry {
 ///
 /// ```json
 /// {"format":"golpo-bundled-plugins","version":1,
-///  "plugins":[{"id":"x.y","version":"1.2.0","file":"x.golpo",
-///              "placeholder":true}]}
+///  "plugins":[{"id":"x.y","version":"1.2.0","name":"X","description":"Y.",
+///              "file":"x.golpo","placeholder":true}]}
 /// ```
 final class BundledPluginIndex {
   BundledPluginIndex._(List<BundledIndexEntry> entries)
@@ -174,12 +190,18 @@ final class BundledPluginIndex {
       }
       final id = item['id'];
       final version = item['version'];
+      final name = item['name'];
+      final description = item['description'];
       final file = item['file'];
       final placeholder = item['placeholder'] ?? false;
       if (id is! String ||
           id.isEmpty ||
           version is! String ||
           SemanticVersion.tryParse(version) == null ||
+          name is! String ||
+          !_isDisplayText(name, maxBundledNameChars) ||
+          description is! String ||
+          !_isDisplayText(description, maxBundledDescriptionChars) ||
           file is! String ||
           file.isEmpty ||
           file.startsWith('/') ||
@@ -194,6 +216,8 @@ final class BundledPluginIndex {
         BundledIndexEntry(
           id: id,
           version: version,
+          name: name,
+          description: description,
           file: file,
           placeholder: placeholder,
         ),
@@ -203,6 +227,11 @@ final class BundledPluginIndex {
   }
 
   final List<BundledIndexEntry> entries;
+
+  /// Not blank and at most [max] characters, counted as the manifest rules
+  /// count them.
+  static bool _isDisplayText(String text, int max) =>
+      text.trim().isNotEmpty && text.runes.length <= max;
 }
 
 /// A bundled package as an install source (kind `bundled`).
