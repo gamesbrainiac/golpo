@@ -764,6 +764,12 @@ belongs. At the first release, the owner replaces these, in the same commit that
 3. The placeholder `<<FINGERPRINT NOT PUBLISHED YET ...>>`: put the fingerprint of `tools/release/signing-fingerprint.txt`
    there, in the form of the release notes (`AB:CD:...`).
 
+4. The placeholder `<<ALTSTORE SOURCE ADDRESS NOT PUBLISHED YET ...>>` in part 8 (iPhone): put the real source address
+   there (the one in the release notes and the releases repository README), and remove the status notice at the top of
+   part 8 once an iPhone release has been installed on a real iPhone. The phrases "not tried yet" in that part are
+   claims that only a real iPhone can settle (the Live Activity extension on a free account, the keychain after
+   re-signing, background playback after a refresh, the missed-refresh case): replace each with what was seen.
+
 `tools/release/test/installing-open.test.mjs` fails when the guide shows a key or a fingerprint that looks real, so
 update that test's placeholder checks in the same commit. `make docs-check` runs the checksum and signature commands of
 the guide on a practice release.
