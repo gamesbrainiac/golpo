@@ -1,6 +1,6 @@
 ---
 title: Manifest reference
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Manifest reference
@@ -45,7 +45,7 @@ The object `permissions` has these members.
 
 | Field | Type | Required | Limits and rules | Description |
 | --- | --- | --- | --- | --- |
-| `permissions.network` | array of string | yes | at most 64 items | The host names the plugin may reach. Each entry is an exact host or a single-level wildcard such as `*.example.org`. An empty list means no network access. The schema does not check the entry grammar. |
+| `permissions.network` | array of string | yes | at most 64 items | The host names the plugin may reach. Each entry is an exact host or a single-level wildcard such as `*.example.org`. Since API 1.3 the entry `*` means any public website. An empty list means no network access. The schema does not check the entry grammar. |
 | `permissions.signIn` | array of string | no | at most 64 items; `null` counts as absent | The hosts where the user may type the store's password. Each entry is one exact host that a network entry matches. Required, and not empty, with the `account` capability. Absent without it. |
 | `permissions.secureStorage` | boolean | yes | none | Whether the plugin may use `host.secureStorage`. It must be `true` with the `account` capability. |
 
@@ -100,6 +100,7 @@ These rules look at more than one member of the manifest.
 The validator enforces these rules, and a schema cannot express them. The shared test vectors cover each one.
 
 - The grammar of a `permissions.network` entry: public suffixes, IP addresses, schemes, ports, escapes and duplicates after normalisation. See [Limits, permissions and trust levels](limits.md).
+- That the entry `*` of `permissions.network` needs `apiVersion` `1.3` or later.
 - That each `permissions.signIn` entry is one exact host, that a `permissions.network` entry matches it, and that no entry repeats.
 - That setting keys are unique, that option values are unique within a setting, and that the default of an `enum` setting is one of its option values.
 - That each number of `version` fits in a signed 64-bit integer.

@@ -1,6 +1,6 @@
 ---
 title: Search guide
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Search guide
