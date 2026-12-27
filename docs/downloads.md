@@ -99,9 +99,12 @@ The entry is stored as `preparing` and shown in the Active section with the stat
 
 - "Sent to {provider}. Preparing: {n}%" while the provider is fetching and gives a percent (never above 99);
 - "Sent to {provider}. Waiting in its queue." when it has not started;
+- "Sent to {provider}. Stopped at {n}%: nobody is sharing the rest of the files right now." when the provider has a part and nobody shares the rest (stage `queued` with a figure above 0);
 - "Sent to {provider}. Almost ready." once the fetch is over and the provider is copying or finishing the files: once any figure above 0 has been seen for a transfer, every later answer without a figure reads this, so the row never goes back to "Waiting" for the last minute;
 - "Sent to {provider}. Waiting for it to prepare the files." for any other case;
 - "{plugin name} is preparing this download." when no provider is known; "Offline. Golpo will check again when you are back online." while offline.
+
+When the percent has been the same for 5 minutes (`DownloadLimits.downloadPrepareStandstill`), whatever the stage, the row and the book screen add "Nothing has changed for a while. You can keep waiting, cancel, or change where {plugin name} downloads from in its settings." and a "Plugin settings" button beside Cancel. Only the listener changes the route. The next check reads the new setting, so the same row then downloads from there. The checks go on as before, because a stopped fetch can continue, and the 30 minutes end the wait as for any other preparing download. The time of the last change is kept with the entry, so a restart does not start the 5 minutes again.
 
 When the descriptor is accepted, the same entry (same id and book id) becomes `queued` with its files, so the title never shows twice. Nothing a plugin writes reaches a notification.
 

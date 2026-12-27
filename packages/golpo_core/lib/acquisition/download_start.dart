@@ -123,6 +123,7 @@ final class DownloadPreparing extends DownloadStartOutcome {
     required this.since,
     required this.nextCallAt,
     this.preparing,
+    this.figureSince,
   });
 
   /// When the first `getDownload` call of this start was made.
@@ -136,6 +137,10 @@ final class DownloadPreparing extends DownloadStartOutcome {
   /// 1.2, design D15): already validated by the gateway, null when the
   /// answer had none or nothing passed. Only for fixed host sentences.
   final PreparingDetail? preparing;
+
+  /// Since when the percent of [preparing] is the same
+  /// ([preparingFigureSince]); null when it shows none.
+  final DateTime? figureSince;
 }
 
 /// The source was still preparing [DownloadLimits.downloadPrepareCap] after
@@ -500,6 +505,8 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     final since = _clock.now();
     final deadline = since.add(DownloadLimits.downloadPrepareCap);
     _PrepareWait? wait;
+    PreparingDetail? shown;
+    DateTime? figureSince;
     try {
       while (true) {
         final cancel = CancelToken();
@@ -520,12 +527,21 @@ final class AcquisitionEnqueuer implements DownloadStarter {
         final last = !next.isBefore(deadline);
         if (last) next = deadline;
         wait ??= _waits[key] = _PrepareWait();
+        final detail = fetched is StartDescriptorFailed
+            ? fetched.preparing
+            : null;
+        figureSince = preparingFigureSince(
+          detail,
+          at: now,
+          before: shown,
+          since: figureSince,
+        );
+        shown = detail;
         _status[key] = DownloadPreparing(
           since: since,
           nextCallAt: next,
-          preparing: fetched is StartDescriptorFailed
-              ? fetched.preparing
-              : null,
+          preparing: detail,
+          figureSince: figureSince,
         );
         _changed(title);
         if (!await wait.sleep(_clock, next.difference(now))) {
@@ -636,11 +652,15 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     var result = first;
     // The last figure of the provider (task 7.6, design D15): see [_unlessFalling].
     var lastFigure = entry.detail?.progress;
+    // What the row shows, and since when its percent is the same (task 7.9).
+    var shown = entry.detail;
+    var figureSince = entry.figureSince;
     if (result == null) {
       _status[key] = DownloadPreparing(
         since: entry.enqueuedAt,
         nextCallAt: _clock.now(),
         preparing: entry.detail,
+        figureSince: entry.figureSince,
       );
       _changed(title);
     }
@@ -680,6 +700,13 @@ final class AcquisitionEnqueuer implements DownloadStarter {
       final detail = _unlessFalling(answered, lastFigure);
       lastFigure = answered?.progress ?? lastFigure;
       final now = _clock.now();
+      figureSince = preparingFigureSince(
+        detail,
+        at: now,
+        before: shown,
+        since: figureSince,
+      );
+      shown = detail;
       if (!now.isBefore(deadline)) return _tooLong(poll, entry);
       var next = now.add(delay);
       // No call at or after the cap: the last wait ends at the cap.
@@ -689,9 +716,14 @@ final class AcquisitionEnqueuer implements DownloadStarter {
         since: entry.enqueuedAt,
         nextCallAt: next,
         preparing: detail,
+        figureSince: figureSince,
       );
       try {
-        if (!await store.update(entry.entryId, detail)) {
+        if (!await store.update(
+          entry.entryId,
+          detail,
+          figureSince: figureSince,
+        )) {
           return const DownloadPrepareCancelled();
         }
       } on Object {
@@ -715,7 +747,9 @@ final class AcquisitionEnqueuer implements DownloadStarter {
   /// earlier, higher figure is NOT held (a bar stuck at 99% for minutes says
   /// nothing) and the lower one is not shown as if it were the same bar: the
   /// row reads "Waiting for it to prepare the files" for that poll, and the
-  /// next figure that is not lower than the new one shows again.
+  /// next figure that is not lower than the new one shows again. A stopped
+  /// fetch ([PreparingDetail.isStopped]) keeps its figure: it says where the
+  /// provider stands, and without it the row would say "Waiting in its queue".
   static PreparingDetail? _unlessFalling(
     PreparingDetail? detail,
     double? last,
@@ -724,7 +758,8 @@ final class AcquisitionEnqueuer implements DownloadStarter {
     if (detail == null ||
         progress == null ||
         last == null ||
-        progress >= last) {
+        progress >= last ||
+        detail.isStopped) {
       return detail;
     }
     return PreparingDetail(provider: detail.provider, stage: detail.stage);

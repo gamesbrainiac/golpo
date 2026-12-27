@@ -44,14 +44,16 @@ export interface Torrent {
  *   `folder_id`). TorBox with `download_finished: true` but `download_present: false` is `running`, not `ready`.
  * - `running`: not complete; `percent` is 0 to 100 when the provider says. A queued or copying transfer is `running`.
  *   `stage` is the provider's state mapped by design D15 (absent for a state the table does not name) and `progress`
- *   its own fraction 0..1 when it gives one; neither carries any provider text.
+ *   its own fraction 0..1 when it gives one; neither carries any provider text. `stopped` is true when the provider
+ *   has fetched a part and says that nobody shares the rest now (task 7.9; TorBox `stalled`): its `stage` is `queued`
+ *   and its `progress`, above 0, is passed on with it.
  * - `failed`: the provider reports an error or a dead transfer.
  * `providerState` is the provider's own state word, for the activity log only (DBR-604; the route filters it).
  * - `missing`: the id is unknown to the provider (the listener deleted it).
  */
 export type TransferStatus =
   | { readonly state: 'ready' }
-  | { readonly state: 'running'; readonly percent?: number; readonly providerState?: string; readonly stage?: PreparingStage; readonly progress?: number }
+  | { readonly state: 'running'; readonly percent?: number; readonly providerState?: string; readonly stage?: PreparingStage; readonly progress?: number; readonly stopped?: true }
   | { readonly state: 'failed'; readonly percent?: number; readonly providerState?: string }
   | { readonly state: 'missing' };
 

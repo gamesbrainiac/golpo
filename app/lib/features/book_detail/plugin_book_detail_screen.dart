@@ -24,6 +24,7 @@ import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo/features/search/search_covers.dart';
+import 'package:golpo/features/search/search_providers.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
@@ -455,12 +456,13 @@ class _SessionViewState extends ConsumerState<_SessionView> {
     onPressed: _openPluginSettings,
   );
 
-  /// The buttons of a download outcome: Cancel while preparing; "Try again"
+  /// The buttons of a download outcome: Cancel while preparing, with "Plugin
+  /// settings" once the provider has stood still for a while; "Try again"
   /// and "Plugin settings" after the 30 minutes or a failure of a plugin
   /// without an account; "Download now" after a failed start.
   void _downloadActions(AcquisitionDownload s, List<_ActionSpec> actions) {
     switch (s.outcome) {
-      case DownloadPreparing():
+      case DownloadPreparing(:final preparing, :final figureSince):
         actions.add(
           _ActionSpec(
             key: pluginBookCancelKey,
@@ -468,6 +470,14 @@ class _SessionViewState extends ConsumerState<_SessionView> {
             onPressed: () => _controller.cancelPreparing(),
           ),
         );
+        if (watchPreparingStandstill(
+          ref,
+          clock: ref.watch(searchClockProvider),
+          detail: preparing,
+          figureSince: figureSince,
+        )) {
+          actions.add(_settingsSpec);
+        }
       case DownloadPrepareTooLong():
         actions
           ..add(_tryAgainSpec)

@@ -6,7 +6,12 @@ import '../support/preparing_world.dart';
 /// Usage: the preparing entry offers {'Cancel'}
 Future<void> thePreparingEntryOffers(WidgetTester tester, String param1) async {
   final button = inDownloads(
-    find.byKey(downloadControlKey(preparingRowId(), 'cancel')),
+    find.byKey(
+      downloadControlKey(
+        preparingRowId(),
+        param1.toLowerCase().replaceAll(' ', '-'),
+      ),
+    ),
   );
   expect(button, findsOneWidget);
   expect(

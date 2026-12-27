@@ -61,17 +61,26 @@ extension DownloadManagerPreparing on DownloadManager {
         itemId: itemId,
         title: title,
         author: author,
-        metadataJson: PreparingMetadata.encode(detail, coverUrl: coverUrl),
+        metadataJson: PreparingMetadata.encode(
+          detail,
+          coverUrl: coverUrl,
+          figureSince: at ?? _clock.now(),
+        ),
         at: at,
       );
       return PreparingEntry.of(entry);
     });
   }
 
-  /// Keeps [detail] as the last detail of the preparing entry [entryId].
+  /// Keeps [detail] as the last detail of the preparing entry [entryId],
+  /// with [figureSince], since when its percent is the same.
   /// False when the entry is gone or no longer preparing (cancelled, failed,
   /// attached): the caller stops asking.
-  Future<bool> updatePreparing(String entryId, PreparingDetail? detail) {
+  Future<bool> updatePreparing(
+    String entryId,
+    PreparingDetail? detail, {
+    DateTime? figureSince,
+  }) {
     if (_closed) return Future.value(false);
     return _serial(() async {
       final record = await _store.find(entryId);
@@ -84,6 +93,7 @@ extension DownloadManagerPreparing on DownloadManager {
       final json = PreparingMetadata.replaceDetail(
         record.entry.metadataJson,
         detail,
+        figureSince: figureSince,
       );
       if (json != record.entry.metadataJson) {
         await _store.update(

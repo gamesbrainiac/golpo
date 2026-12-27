@@ -37,6 +37,7 @@ format has no room for a flag inside a file, so this table is the mark.
 | `torbox-add-rate-limited` | 429 `RATE_LIMIT_EXCEEDED`, `Retry-After: 45` | probe (code and header named in the design) |
 | `torbox-status-running` | `myitem`: `downloading`, `progress` 0.4 | probe |
 | `torbox-status-stalled` | `myitem` 4207: `stalled (no seeds)`, `progress` 0, `download_finished: false` (the other "accepted, nothing moving" states `queued`, `metaDL`, `checkingResumeData` are this answer with another `download_state`, built in test/preparing-detail.test.ts) (DBR-703) | **unverified** (the state word was seen by the probe for 2 minutes; this answer is written from it) |
+| `torbox-status-stalled-partial` | `myitem` 4208: `stalled (no seeds)` after a part was fetched: `progress` 0.936085, `availability` 0.936, no seeds, no peers, `eta` 8640000 (DBR-709) | the owner's tablet run of 2026-12-27: the state fields are the recorded values; id, hash, name and size are invented |
 | `torbox-status-copying` | `myitem`: `uploading (no peers)`, `download_finished: true`, `download_present: false` | probe |
 | `torbox-status-ready` | `myitem`: `completed`, `download_present: true`, `files[]` (ids, names, sizes) | probe |
 | `torbox-cache-hit-zip` | `checkcached` list entry whose `files[]` is ONE `<item>/<item>.zip`, `application/zip` (DBR-603) | live answer of 2026-12-24 for `pride_and_prejudice_librivox` (one zip, 317 torrent files), written with invented values |

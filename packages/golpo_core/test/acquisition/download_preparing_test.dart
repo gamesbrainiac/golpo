@@ -541,6 +541,92 @@ void _storedEntryTests() {
       );
     });
 
+    group('a fetch that stops part way (task 7.9)', () {
+      const stopped = PreparingDetail(
+        provider: 'TorBox',
+        progress: 0.936085,
+        stage: PreparingStage.queued,
+      );
+      StartDescriptorFailed answer(double p, PreparingStage stage) =>
+          StartDescriptorFailed(
+            'rate-limited',
+            retryAfterSeconds: 30,
+            pluginHasAccount: false,
+            preparing: PreparingDetail(
+              provider: 'TorBox',
+              progress: p,
+              stage: stage,
+            ),
+          );
+      Future<bool> still() async {
+        final entry = PreparingEntry.of(await w.requireEntry());
+        final status = w.enqueuer.statusOf(w.title)! as DownloadPreparing;
+        // The book screen and the Downloads row read the same moment.
+        expect(status.figureSince, entry.figureSince);
+        return preparingStandsStill(
+          entry.detail,
+          figureSince: entry.figureSince,
+          now: w.clock.now(),
+        );
+      }
+
+      test('stands still after 5 minutes with the same percent', () async {
+        await startPreparing(stopped);
+        expect(await still(), isFalse);
+        await w.pass(const Duration(minutes: 4, seconds: 30));
+        expect(await still(), isFalse);
+        final calls = w.port.calls;
+        await w.pass(const Duration(seconds: 30));
+        expect(await still(), isTrue);
+        // The polls go on: it can recover.
+        expect(w.port.calls, calls + 1);
+        w.answer = answer(0.96, PreparingStage.fetching);
+        await w.pass(const Duration(seconds: 30));
+        expect(await still(), isFalse);
+      });
+
+      test('a change of the state word alone is no change', () async {
+        await startPreparing(stopped);
+        for (var i = 0; i < 10; i++) {
+          w.answer = answer(
+            0.936085,
+            i.isEven ? PreparingStage.fetching : PreparingStage.queued,
+          );
+          await w.pass(const Duration(seconds: 30));
+        }
+        expect(await still(), isTrue);
+      });
+
+      test('a stopped fetch keeps a figure that is lower', () async {
+        await startPreparing(premiumize);
+        w.answer = answer(0.4, PreparingStage.queued);
+        await w.pass(const Duration(seconds: 30));
+        final entry = PreparingEntry.of(await w.requireEntry());
+        expect(entry.detail?.percent, 40);
+      });
+
+      test('the 30 minutes still end it, and Try again keeps the time of the '
+          'last change', () async {
+        await startPreparing(stopped);
+        final since = PreparingEntry.of(await w.requireEntry()).figureSince;
+        expect(since, isNotNull);
+        await w.pass(
+          const Duration(minutes: 31),
+          step: const Duration(seconds: 30),
+        );
+        final ended = await w.requireEntry();
+        expect(ended.state, DownloadEntryState.needsAttention);
+        expect(ended.stateReason, prepareTooLongReason);
+        expect(ended.attentionFix, PluginSettingsAttentionFix.retryAndSettings);
+        await w.manager.retry(ended.id);
+        await w.pump();
+        final again = PreparingEntry.of(await w.requireEntry());
+        expect(again.isPreparing, isTrue);
+        expect(again.figureSince, since);
+        expect(await still(), isTrue);
+      });
+    });
+
     test('the descriptor joins the same entry: no duplicate, no gap', () async {
       await startPreparing(premiumize);
       final before = await w.requireEntry();

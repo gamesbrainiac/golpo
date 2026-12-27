@@ -238,5 +238,42 @@ void main() {
       expect(kept?.percent, 99, reason: 'never 100% while preparing');
       expect(kept?.stage, PreparingStage.fetching);
     });
+
+    test('an entry of an older app has no figureSince; the next answer '
+        'starts it (task 7.9)', () {
+      const old =
+          '{"preparing":{"provider":"TorBox","progress":0.93,"stage":"queued"}}';
+      final detail = PreparingMetadata.decode(old);
+      expect(detail?.percent, 93);
+      final since = PreparingMetadata.decodeFigureSince(old);
+      expect(since, isNull);
+      final now = DateTime.utc(2026, 12, 27, 6);
+      expect(
+        preparingStandsStill(detail, figureSince: since, now: now),
+        isFalse,
+      );
+      final next = preparingFigureSince(
+        detail,
+        at: now,
+        before: detail,
+        since: since,
+      );
+      expect(next, now);
+      expect(
+        PreparingMetadata.decodeFigureSince(
+          PreparingMetadata.replaceDetail(old, detail, figureSince: next),
+        ),
+        now,
+      );
+      // Damaged values are no value.
+      for (final bad in ['5', '"soon"', 'null', '{}']) {
+        expect(
+          PreparingMetadata.decodeFigureSince(
+            '{"preparing":{"progress":0.5,"figureSince":$bad}}',
+          ),
+          isNull,
+        );
+      }
+    });
   });
 }

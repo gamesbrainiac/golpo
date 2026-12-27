@@ -138,7 +138,9 @@ const CASES: Case[] = [
   { name: 'queued at 0', provider: TB, file: 'torbox-status-stalled', edit: torbox(4207, { state: 'queued', progress: 0 }), id: '4207', handBuilt: true, expected: { provider: 'TorBox', stage: 'queued' } },
   { name: 'metaDL at 0', provider: TB, file: 'torbox-status-stalled', edit: torbox(4207, { state: 'metaDL', progress: 0 }), id: '4207', handBuilt: true, expected: { provider: 'TorBox', stage: 'queued' } },
   { name: 'checkingResumeData at 0', provider: TB, file: 'torbox-status-stalled', edit: torbox(4207, { state: 'checkingResumeData', progress: 0 }), id: '4207', handBuilt: true, expected: { provider: 'TorBox', stage: 'queued' } },
-  { name: 'stalled with a fraction of 0.25: no figure (7.6: only fetching shows one)', provider: TB, file: 'torbox-status-stalled', edit: torbox(4207, { state: 'stalled (no seeds)', progress: 0.25 }), id: '4207', handBuilt: true, expected: { provider: 'TorBox', stage: 'queued' }, percentInMessage: '25%' },
+  { name: 'stalled (no seeds) at 0.936 (recorded on the tablet, 7.9): the figure stays', provider: TB, file: 'torbox-status-stalled-partial', id: '4208', handBuilt: false, expected: { provider: 'TorBox', stage: 'queued', progress: 0.936085 }, percentInMessage: '94%' },
+  { name: 'queued with a fraction of 0.25: no figure (only a stopped fetch has one)', provider: TB, file: 'torbox-status-stalled', edit: torbox(4207, { state: 'queued', progress: 0.25 }), id: '4207', handBuilt: true, expected: { provider: 'TorBox', stage: 'queued' }, percentInMessage: '25%' },
+  { name: 'stalled once finished is still copying', provider: TB, file: 'torbox-status-stalled', edit: torbox(4207, { state: 'stalled', finished: true, progress: 1 }), id: '4207', handBuilt: true, expected: { provider: 'TorBox', stage: 'finalising' } },
   { name: 'a state the table does not name has no stage', provider: TB, file: 'torbox-status-stalled', edit: torbox(4207, { state: 'paused', progress: 0.5 }), id: '4207', handBuilt: true, expected: { provider: 'TorBox' }, percentInMessage: '50%' },
   { name: 'a progress above 1 is not passed on', provider: TB, file: 'torbox-status-running', edit: torbox(4201, { state: 'downloading', progress: 1.5 }), id: '4201', handBuilt: true, expected: { provider: 'TorBox', stage: 'fetching' } },
   // ---- Premiumize
@@ -178,6 +180,7 @@ describe('the preparing detail, state by state (design D15)', () => {
       'torbox-status-copying',
       'torbox-status-running',
       'torbox-status-stalled',
+      'torbox-status-stalled-partial',
     ]);
   });
 });
@@ -423,6 +426,48 @@ describe('almost ready (7.7, 7.8)', () => {
     const { host } = await hostFor(TB, '4201', answers);
     expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'queued' });
     expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox' });
+  });
+
+  // Task 7.9: the tablet run of 2026-12-27 (TorBox, 41 MB item): 5% to 93% in 6.5 minutes, then `stalled (no seeds)` for good.
+  describe('a fetch that stops part way (7.9)', () => {
+    const fetching = (progress: number) => recorded('torbox-status-running', torbox(4208, { state: 'downloading', progress }));
+    const stuck = () => recorded('torbox-status-stalled-partial');
+    const STOPPED = { provider: 'TorBox', stage: 'queued', progress: 0.936085 };
+
+    it('the recorded run: every figure is shown and the last one stays while it is stopped', async () => {
+      const run = [0.05, 0.13, 0.22, 0.35, 0.51, 0.66, 0.75, 0.81, 0.93];
+      const { host, clock } = await hostFor(TB, '4208', [...run.flatMap(fetching), ...stuck()]);
+      for (const progress of run) {
+        expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'fetching', progress });
+        clock.advance(43 * 1000);
+      }
+      for (let i = 0; i < 5; i += 1) {
+        expect(detail(await again(TB, host))).toEqual(STOPPED);
+        clock.advance(30 * 1000);
+      }
+    });
+
+    it('it goes on when somebody shares the rest', async () => {
+      const { host, clock } = await hostFor(TB, '4208', [...stuck(), ...fetching(0.97)]);
+      expect(detail(await again(TB, host))).toEqual(STOPPED);
+      clock.advance(30 * 1000);
+      expect(detail(await again(TB, host))).toEqual({ provider: 'TorBox', stage: 'fetching', progress: 0.97 });
+    });
+
+    it('the plugin does not give it up: after "Try again", and after hours with the app closed, the row still says stopped', async () => {
+      const { host, clock } = await hostFor(TB, '4208', [...fetching(0.93), ...stuck()]);
+      await again(TB, host);
+      for (const wait of [29 * MIN, 29 * MIN, 5 * 60 * MIN]) {
+        clock.advance(wait);
+        expect(detail(await again(TB, host))).toEqual(STOPPED);
+      }
+      expect(await record(host, TB)).toMatchObject({ id: '4208' });
+    });
+
+    it('stalled at 0 is still given up after 10 minutes', async () => {
+      const { host } = await hostFor(TB, '4207', recorded('torbox-status-stalled'), 11 * MIN);
+      expect((await again(TB, host)).fault.thrown?.code).toBe('network');
+    });
   });
 
   describe('the time limit', () => {

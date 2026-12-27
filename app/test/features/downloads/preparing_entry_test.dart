@@ -21,6 +21,18 @@ import '../../theme/font_loader.dart';
 
 int _n = 0;
 
+const _stopped = PreparingDetail(
+  provider: 'TorBox',
+  progress: 0.936085,
+  stage: PreparingStage.queued,
+);
+const _stoppedLine =
+    'Sent to TorBox. Stopped at 93%: nobody is sharing the rest of the files '
+    'right now.';
+const _standstill =
+    'Nothing has changed for a while. You can keep waiting, cancel, or change '
+    'where LibriVox downloads from in its settings.';
+
 DownloadItem _item(
   DownloadsScenario s, {
   String title = 'Dracula',
@@ -29,6 +41,7 @@ DownloadItem _item(
   DownloadEntryState state = DownloadEntryState.preparing,
   String? reason,
   String? fix,
+  Duration? unchangedFor = Duration.zero,
 }) {
   final at = s.clock.now();
   final n = _n++;
@@ -45,7 +58,10 @@ DownloadItem _item(
       attentionFix: fix,
       queueOrder: n,
       cellularOnce: false,
-      metadataJson: PreparingMetadata.encode(detail),
+      metadataJson: PreparingMetadata.encode(
+        detail,
+        figureSince: unchangedFor == null ? null : at.subtract(unchangedFor),
+      ),
       enqueuedAt: at.subtract(waited),
       updatedAt: at,
     ),
@@ -131,6 +147,18 @@ void main() {
           stage: PreparingStage.finalising,
         ),
         'Sent to Premiumize. Almost ready.',
+      ),
+      (
+        // The tablet's TorBox transfer of 2026-12-27 (task 7.9).
+        'provider, stopped part way',
+        _stopped,
+        _stoppedLine,
+      ),
+      (
+        'no provider, stopped part way',
+        const PreparingDetail(progress: 0.5, stage: PreparingStage.queued),
+        'LibriVox is preparing this download. Stopped at 50%: nobody is '
+            'sharing the rest of the files right now.',
       ),
       ('no provider', null, 'LibriVox is preparing this download.'),
       (
@@ -242,6 +270,123 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Waiting 3 min'), findsOneWidget);
       expect(find.text('Waiting less than a minute'), findsNothing);
+    });
+  });
+
+  group('a standstill (task 7.9)', () {
+    testWidgets('after 5 minutes the row points to the settings, by itself', (
+      tester,
+    ) async {
+      final s = downloadsScenario;
+      final item = _item(
+        s,
+        detail: _stopped,
+        unchangedFor: const Duration(minutes: 4, seconds: 50),
+      );
+      await _open(tester, [item]);
+      expect(find.text(_stoppedLine), findsOneWidget);
+      expect(find.text(_standstill), findsNothing);
+      expect(find.text('Plugin settings'), findsNothing);
+      // Only the clock moves.
+      s.clock.advance(const Duration(seconds: 20));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(_stoppedLine), findsOneWidget);
+      expect(find.text(_standstill), findsOneWidget);
+      expect(find.text('Plugin settings'), findsOneWidget);
+      expect(find.text('Cancel'), findsOneWidget);
+      expect(s.controller.calls, isEmpty, reason: 'nothing happens by itself');
+    });
+
+    testWidgets('an entry of an older app (no figureSince) shows its line '
+        'and no settings', (tester) async {
+      final s = downloadsScenario;
+      await _open(tester, [
+        _item(
+          s,
+          detail: _stopped,
+          waited: const Duration(minutes: 20),
+          unchangedFor: null,
+        ),
+      ]);
+      expect(tester.takeException(), isNull);
+      expect(find.text(_stoppedLine), findsOneWidget);
+      expect(find.text(_standstill), findsNothing);
+      expect(find.text('Plugin settings'), findsNothing);
+    });
+
+    testWidgets('a figure that stands still while fetching gets it too', (
+      tester,
+    ) async {
+      final s = downloadsScenario;
+      await _open(tester, [
+        _item(
+          s,
+          detail: const PreparingDetail(
+            provider: 'Premiumize',
+            progress: 0.42,
+            stage: PreparingStage.fetching,
+          ),
+          unchangedFor: const Duration(minutes: 5),
+        ),
+      ]);
+      expect(find.text('Sent to Premiumize. Preparing: 42%'), findsOneWidget);
+      expect(find.text(_standstill), findsOneWidget);
+    });
+
+    testWidgets('not without a provider or without a figure', (tester) async {
+      final s = downloadsScenario;
+      const long = Duration(minutes: 20);
+      await _open(tester, [
+        _item(
+          s,
+          detail: const PreparingDetail(progress: 0.5),
+          unchangedFor: long,
+        ),
+        _item(
+          s,
+          detail: const PreparingDetail(
+            provider: 'TorBox',
+            stage: PreparingStage.queued,
+          ),
+          unchangedFor: long,
+        ),
+      ]);
+      expect(find.text(_standstill), findsNothing);
+      expect(find.text('Plugin settings'), findsNothing);
+    });
+
+    testWidgets('not while offline', (tester) async {
+      final s = downloadsScenario;
+      await _open(tester, [
+        _item(s, detail: _stopped, unchangedFor: const Duration(minutes: 20)),
+      ], offline: true);
+      expect(find.text(_standstill), findsNothing);
+      expect(find.text('Plugin settings'), findsNothing);
+    });
+
+    testWidgets('a screen reader hears it, and both buttons', (tester) async {
+      final handle = tester.ensureSemantics();
+      try {
+        final s = downloadsScenario;
+        final item = _item(
+          s,
+          detail: _stopped,
+          waited: const Duration(minutes: 12),
+          unchangedFor: const Duration(minutes: 6),
+        );
+        await _open(tester, [item]);
+        expect(
+          spokenWithValue(rowInfoNode(tester, 'Dracula')),
+          'Dracula, preparing download, '
+          '$_stoppedLine Waiting 12 min. $_standstill',
+        );
+        expect(controlNodesOf(tester, item.id).map((n) => n.label), [
+          'Cancel Dracula',
+          'Plugin settings Dracula',
+        ]);
+      } finally {
+        handle.dispose();
+      }
     });
   });
 
@@ -378,9 +523,15 @@ void main() {
               reason: prepareTooLongReason,
               fix: PluginSettingsAttentionFix.retryAndSettings,
             );
+            final still = _item(
+              s,
+              title: 'Persuasion',
+              detail: _stopped,
+              unchangedFor: const Duration(minutes: 6),
+            );
             await _open(
               tester,
-              [preparing, stopped],
+              [preparing, still, stopped],
               dark: dark,
               scale: scale,
               size: size,
@@ -396,6 +547,7 @@ void main() {
             );
             await expectLater(tester, meetsGuideline(textContrastGuideline));
             await expectControlsReachable(tester, preparing.id);
+            await expectControlsReachable(tester, still.id);
             await expectControlsReachable(tester, stopped.id);
           } finally {
             handle.dispose();
