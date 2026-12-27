@@ -172,6 +172,20 @@ func checkRequests() async {
     expect(await ask(listener, 5, gone), .failure(.audioNotOnDevice), "missing \(gone)")
   }
 
+  // A file in which the player's time is no moment of the audio.
+  let uncertain = work.appendingPathComponent("variable.mp3")
+  let linkedUncertain = try! documents.link(uncertain, isFolder: false).address
+  engine.seconds = []
+  engine.asked = 0
+  for location in [uncertain.path, linkedUncertain, linkedUncertain] {
+    expect(await ask(listener, 5, location), .failure(.clockUncertain), "a clock not to be trusted")
+  }
+  expect(engine.asked, 0, "refused before any recognition")
+  expect(await files.heldCount, 0, "and access is given back")
+  try! FileManager.default.removeItem(at: uncertain)
+  expect(
+    await ask(listener, 5, uncertain.path), .failure(.clockUncertain), "looked up once for a file")
+
   // An engine that does not notice the cancel and answers late.
   engine.answer = {
     await withCheckedContinuation { done in
@@ -220,11 +234,15 @@ func checkRequests() async {
 final class CuttingEngine: SpeechEngine {
   var answer: () async throws -> [SpokenWord] = { [] }
   var seconds: [Double] = []
+  var asked = 0
   private(set) var most = 0
   private var now = 0
   private let lock = NSLock()
 
-  func support(_ language: String) async -> SpeechSupport { .ready }
+  func support(_ language: String) async -> SpeechSupport {
+    asked += 1
+    return .ready
+  }
   func prepare(_ language: String, languagesInUse: Set<String>) async {}
   func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {
     count(1)

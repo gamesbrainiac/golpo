@@ -147,7 +147,7 @@ Golpo SHALL skip an automatic recognition when a correction point of either kind
 - **THEN** it is cancelled, nothing changes and the controls worked all the time
 
 ### Requirement: A sure result becomes an automatic correction point
-A result SHALL count as sure only when enough of the recognised words agree with the text in order and no other place agrees nearly as well. A sure result inside the matched chapter SHALL be stored as an automatic correction point that ties the time of the last agreeing word to that word. An unsure result SHALL change nothing.
+A result SHALL count as sure only when enough of the recognised words agree with the text in order and no other place agrees nearly as well. A sure result inside the matched chapter SHALL be stored as an automatic correction point that ties the time of the last agreeing word to that word. An unsure result SHALL change nothing. In a file where the player's time can be more than about 2 seconds off, nothing SHALL be recognised.
 
 #### Scenario: Estimate is corrected on pause
 - **GIVEN** the estimate is 40 paragraphs behind the narrator

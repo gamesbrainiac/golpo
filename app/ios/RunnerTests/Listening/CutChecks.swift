@@ -37,7 +37,7 @@ func checkCut() async {
   let blocks = 2400  // 8 minutes 21
   let mp3 = work.appendingPathComponent("variable.mp3")
   let m4b = work.appendingPathComponent("book.m4b")
-  writeVariableRateMp3(mp3, blocks: blocks)
+  writeMp3(mp3, blocks: blocks, .variable)
   writeTones(m4b, blocks: blocks, format: kAudioFormatMPEG4AAC)
 
   // The premise: opened without precise timing, as AVPlayer would by itself, this MP3 has another

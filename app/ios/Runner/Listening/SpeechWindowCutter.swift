@@ -3,7 +3,7 @@ import AVFoundation
 /// Cuts a few seconds out of an audiobook file, into memory only (design D2).
 ///
 /// `AVAudioFile` counts the audio itself, so a time here is exact in every file. `AVAssetReader` is
-/// not used: in an MP3 with a variable rate it cut up to 102 s away, and with precise timing it
+/// not used: in an MP3 with a variable rate it cut up to 188 s away, and with precise timing it
 /// needed seconds to get to a place far into a long file. This reads beside the player and never
 /// touches the audio session.
 enum SpeechWindowCutter {

@@ -10,7 +10,7 @@ enum SpeechSupport: String {
 /// Why nothing was recognised (`SpeechWindowFailure` in golpo_core). It carries no text on purpose:
 /// a system error can hold a path or words.
 enum SpeechWindowFailure: String, Error {
-  case notReady, audioNotOnDevice, audioUnreadable, failed
+  case notReady, audioNotOnDevice, audioUnreadable, clockUncertain, failed
 }
 
 /// One word, with its times in seconds after the start of the audio it was heard in. Never logged.

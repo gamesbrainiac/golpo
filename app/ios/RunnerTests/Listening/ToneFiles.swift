@@ -52,24 +52,59 @@ enum Tones {
   }
 }
 
-/// An MPEG-1 Layer III file, 44.1 kHz, one channel, without a Xing header. The bit rate is 32 kbit/s
-/// in the first 40 percent, then 192, then 64, so a time guessed from the size is far off.
-func writeVariableRateMp3(_ url: URL, blocks: Int) {
-  let rates = [32: 1, 64: 5, 192: 11]
+/// How the bit rate of an MP3 goes.
+enum Mp3Rate {
+  case constant
+  /// Changes from the start, and is 32 kbit/s in the first 40 percent, then 192, then 64, so that a
+  /// time guessed from the size is far off.
+  case variable
+
+  func at(_ frame: Int, of total: Int) -> Int {
+    if self == .constant || frame % 10 == 9 { return 64 }
+    return frame * 10 < total * 4 ? 32 : frame * 10 < total * 7 ? 192 : 64
+  }
+}
+
+/// An MPEG-1 Layer III file, 44.1 kHz, one channel. `header` is `Xing`, `Info` or nil for none. The
+/// header's table is not right, only there: nothing here plays by it. `tag` is the size of an ID3
+/// tag before the audio.
+func writeMp3(
+  _ url: URL, blocks: Int, _ rate: Mp3Rate, header: String? = nil, tag: Int = 0
+) {
+  let codes = [32: 1, 64: 5, 192: 11]
   let total = blocks * Tones.framesPerBlock
-  var file = Data()
-  for frame in 0..<total {
-    let part = Double(frame) / Double(total)
-    let bitRate = part < 0.4 ? 32 : part < 0.7 ? 192 : 64
+  func start(_ bitRate: Int) -> Bits {
     var bits = Bits()
+    bits.add(0xFFFB, 16)  // sync, MPEG-1, layer III, no CRC
+    bits.add(codes[bitRate]!, 4)
+    bits.add(0, 4)  // 44.1 kHz, no padding
+    bits.add(0b1100_0000, 8)  // one channel
+    return bits
+  }
+  func fill(_ data: [UInt8], _ bitRate: Int) -> [UInt8] {
+    data + [UInt8](repeating: 0, count: 144 * bitRate * 1000 / 44100 - data.count)
+  }
+
+  var file = Data()
+  if tag > 0 {
+    let size = (0..<4).reversed().map { UInt8(tag >> (7 * $0) & 0x7F) }
+    // Holds what looks like a frame, as a cover can.
+    file += Array("ID3".utf8) + [4, 0, 0] + size + [0xFF, 0xFB, 0x50, 0xC0]
+    file += [UInt8](repeating: 0, count: tag - 4)
+  }
+  if let header = header {
+    let frames = (0..<4).reversed().map { UInt8(total >> (8 * $0) & 0xFF) }
+    file += fill(
+      start(192).bytes + [UInt8](repeating: 0, count: 17) + Array(header.utf8) + [0, 0, 0, 5]
+        + frames + (0..<100).map { UInt8($0 * 256 / 100) }, 192)
+  }
+  for frame in 0..<total {
+    let bitRate = rate.at(frame, of: total)
     let lines = Tones.digits(frame / Tones.framesPerBlock).enumerated()
       .map { Tones.line($0.offset, $0.element) }
     let pairs = lines.max()! / 2 + 1
     let spectrum = spectrumBits(lines, pairs)
-    bits.add(0xFFFB, 16)  // sync, MPEG-1, layer III, no CRC
-    bits.add(rates[bitRate]!, 4)
-    bits.add(0, 4)  // 44.1 kHz, no padding
-    bits.add(0b1100_0000, 8)  // one channel
+    var bits = start(bitRate)
     bits.add(0, 9 + 5 + 4)  // the frame's data begins in the frame
     for _ in 0..<2 {
       bits.add(spectrum.count, 12)
@@ -80,9 +115,7 @@ func writeVariableRateMp3(_ url: URL, blocks: Int) {
       bits.add(0, 4 + 3 + 3)
     }
     for _ in 0..<2 { bits.values += spectrum }
-    var data = bits.bytes
-    data += [UInt8](repeating: 0, count: 144 * bitRate * 1000 / 44100 - data.count)
-    file.append(contentsOf: data)
+    file += fill(bits.bytes, bitRate)
   }
   try! file.write(to: url)
 }

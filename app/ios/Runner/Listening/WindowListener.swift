@@ -93,6 +93,9 @@ final class WindowListener {
   ) async -> SpeechWindowOutcome {
     do {
       try Task.checkCancellation()
+      guard try await files.isClockTrusted(window.location) else {
+        return .failure(.clockUncertain)
+      }
       return .words(
         try await engines.recognise(window.language) { format in
           try await files.withFile(window.location) { file in
@@ -111,11 +114,20 @@ final class WindowListener {
 /// refused and never downloaded.
 actor LinkedFileAccess {
   private let documents: LinkedDocuments
+  private var trusted: [String: Bool] = [:]
 
   init(_ documents: LinkedDocuments) { self.documents = documents }
 
   /// Files whose access was not given back yet; for the checks.
   var heldCount: Int { documents.heldCount }
+
+  /// Whether the player's time in this file can be trusted; looked up once for each file.
+  func isClockTrusted(_ location: String) async throws -> Bool {
+    if let known = trusted[location] { return known }
+    let answer = try await withFile(location) { PlayerClock.isTrusted($0) }
+    trusted[location] = answer
+    return answer
+  }
 
   func withFile<T>(_ location: String, _ body: (URL) async throws -> T) async throws -> T {
     guard location.hasPrefix(BookmarkAddress.scheme) else {

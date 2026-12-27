@@ -60,7 +60,18 @@ Nothing else is tried. Alternatives: a shipped model such as Whisper (excluded b
 ### D2. The window
 15 seconds, ending at the current position in media time (playback speed plays no part), clipped to the start of the audio file. Under 8 seconds nothing is started automatically. The lead's range was 10 to 15 s: the trial shows that 15 s costs about 0.1 to 0.25 s more than 10 s and separates the best place better.
 
-iPhone reads with `AVAudioFile`, through the same resolved file access as the player (linked files hold a bookmark), mixes to one channel and converts to `bestAvailableAudioFormat`. The time must be exact in every file. Measured on 2026-12-27 on a Mac with files whose tones tell the time: `AVAudioFile` was exact everywhere, also in ten hours of MP3 with variable rate, in 60 to 300 ms; `AVAssetReader` cut such a file up to 102 s away, and with precise timing needed 1.5 to 5 s, once 160 s at low priority on a busy Mac. The checks make an MP3 with a variable rate and an M4B whose tones tell the time. The player's own clock is not exact after a seek in an MP3 with variable rate (up to about 90 s off in ten hours with a header, 102 s in 17 minutes without), so there the window can be other audio than what was heard. Precise timing in the player would mend that, but delays the first sound of a ten-hour MP3 by 7 to 8 s; it is a task of its own (`add-playback` 6.8). M4B and constant rate are not affected. The buffer lives in memory only. The shared audio session is not touched. A streamed or partly downloaded book is used only when the whole window is on the device.
+iPhone reads with `AVAudioFile`, through the same resolved file access as the player (linked files hold a bookmark), mixes to one channel and converts to `bestAvailableAudioFormat`. The time must be exact in every file. Measured on 2026-12-27 on a Mac with files whose tones tell the time: `AVAudioFile` was exact everywhere, also in ten hours of MP3 with variable rate, in 60 to 300 ms; `AVAssetReader` cut such a file up to 188 s away, and with precise timing needed 1.5 to 5 s, once 160 s at low priority on a busy Mac. The checks make an MP3 with a variable rate and an M4B whose tones tell the time. The buffer lives in memory only. The shared audio session is not touched. A streamed or partly downloaded book is used only when the whole window is on the device.
+
+**The player's clock.** AVPlayer finds a time in an MP3 with a variable rate by a table of 100 steps in the header, or by a guess without one, and its clock keeps that error after a seek, a chapter start and a resume. The window would be other audio than what was heard and "Place found" a wrong place. So `PlayerClock` looks at the first 256 KiB of the audio, once per file, and `recognise` answers `clockUncertain` before anything is recognised:
+
+| File | Worst error, about 120 places, Mac, 2026-12-27 | Trusted |
+| --- | --- | --- |
+| M4B, MP3 with constant rate, WAV | M4B and MP3 at most 0.03 s in 1000 s; WAV not measured | yes |
+| MP3, variable rate with a header | 300 s 1.6 s; 420 s 1.5 s; 480 s 2.2 s; 1000 s 3.3 s; 1800 s 6.4 s; 3600 s 11 s | up to 420 s |
+| MP3, variable rate without a header | 188 s in 1000 s | no |
+| VBRI header, other kinds | not measured | VBRI no; others when surely shorter than 420 s |
+
+Without a header a constant rate is told from the frames in those 256 KiB, so a file that begins evenly and varies later would be trusted wrongly. Precise timing in the player would make every clock right, but delays the first sound of a ten-hour MP3 by 7 to 8 s; it is a task of its own (`add-playback` 6.8).
 
 ### D3. Language
 The language of the companion text; when it is unknown, the language of the app. `supportedLocale(equivalentTo:)` picks the region. A wrong guess gives words that are not in the text, so "not sure", and no harm.
