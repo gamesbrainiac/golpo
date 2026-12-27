@@ -252,7 +252,9 @@ const notImplemented = (task, what) => {
 };
 
 Given(/^the Gutenberg contact is an email address that the sign-off names$/, function () {
-  notImplemented('OSP-602', 'the guard refuses an email address');
+  const s = gb(this);
+  contactFixture(s, 'golpo@golpo.dev', 'golpo@golpo.dev');
+  s.refusal = /gutenberg contact gate: REFUSED.*email address/s;
 });
 
 Given(/^the Gutenberg contact is Golpo's public GitHub page and the owner's sign-off names it$/, function () {

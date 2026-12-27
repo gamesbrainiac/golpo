@@ -33,7 +33,6 @@ Feature: Gutenberg is bundled in development builds and enabled by default
     When the bundling step packs the first-party plugins with a production key
     Then the bundled index does not mark Project Gutenberg as a placeholder and a release build lists it
 
-  @wip @OSP-602
   Scenario: Email address as contact is refused
     Given the Gutenberg plugin is loaded on the harness
     And the Gutenberg contact is an email address that the sign-off names
