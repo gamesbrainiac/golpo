@@ -27,11 +27,13 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/platform/audio/audio_session_adapter.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
 import 'package:golpo/platform/audio/spoken_audio_session.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show SampleFetcher;
+import 'package:golpo_plugin_host/golpo_plugin_host.dart'
+    show PluginHostReady, SampleFetcher;
 
 /// What the sample control shows.
 enum SamplePhase {
@@ -333,6 +335,18 @@ final sampleBackendFactoryProvider = Provider<AudioBackend Function()>((ref) {
         : configureSpokenAudioSession,
   );
 });
+
+/// Writes the entry of a sample the device's player opened by itself into the
+/// plugin's activity log. A downloaded sample has its entry from the host.
+final streamedSampleLogProvider =
+    Provider<void Function(String pluginId, Uri url, {required bool played})>((
+      ref,
+    ) {
+      final handle = ref.watch(pluginHostProvider).value;
+      return handle is PluginHostReady
+          ? handle.host.logStreamedSample
+          : (_, _, {required played}) {};
+    });
 
 /// How previews reach the book player (overridable).
 final sampleBookGateProvider = FutureProvider<SampleBookGate>((ref) async {

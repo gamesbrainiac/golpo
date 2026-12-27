@@ -208,6 +208,10 @@ final class ScriptedPluginSide implements DownloadsPluginSide {
   Future<void> fillCover(String bookId, String pluginId, Uri url) async {
     coverFills.add((bookId, pluginId, url));
   }
+
+  /// The log the entries of the transfers go to, when a test gives one.
+  @override
+  PluginRequestLog? requestLog;
 }
 
 final class _TextPort implements TextDescriptorPort {

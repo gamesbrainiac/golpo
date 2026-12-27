@@ -280,6 +280,36 @@ abstract interface class HopHooks {
   void onResponse(Uri url, int statusCode, Map<String, List<String>> headers);
 }
 
+/// The step a request has reached, as a [SecureHttpObserver] hears it.
+enum SecureHttpPhase { checking, lookup, connect, tls, waiting, reading }
+
+/// Watches one request for the plugin's activity log (log-plugin-requests
+/// design D1). It only listens: nothing it does changes the request, the
+/// client awaits none of it, and its methods must not throw.
+abstract interface class SecureHttpObserver {
+  /// A hop to the checked [url] starts with these [headers] (those of the
+  /// hooks included) and this [body].
+  void onHopStart(
+    String method,
+    Uri url,
+    Map<String, String> headers,
+    List<int>? body,
+  );
+
+  /// The current hop reached [phase].
+  void onPhase(SecureHttpPhase phase);
+
+  /// The head of the current hop's answer has arrived.
+  void onHopResponse(int statusCode, Map<String, List<String>> headers);
+
+  /// The answer redirects to [target], which is followed or refused next.
+  /// The text of a refused target is the server's: any length, any content.
+  void onRedirect(String target);
+
+  /// The last hop's body is about to be read; [received] counts its bytes.
+  void onBody(int Function() received);
+}
+
 /// Timeouts of one hop. Defaults come from the policy file.
 final class SecureHttpTimeouts {
   const SecureHttpTimeouts({
@@ -312,6 +342,7 @@ final class SecureHttpRequest {
     this.maxResponseBytes = fetchMaxResponseBytes,
     this.cancelled,
     this.hooks,
+    this.observer,
     this.followRedirects = true,
   });
 
@@ -335,6 +366,10 @@ final class SecureHttpRequest {
 
   /// Per-hop hooks, or null.
   final HopHooks? hooks;
+
+  /// What writes the plugin's log entry for this request. Null only for the
+  /// app's own requests (`request_log_guard_test.dart` lists them).
+  final SecureHttpObserver? observer;
 
   /// Whether redirects are followed (the default). When false, a redirect
   /// response is returned as it is, so a caller with its own redirect rules
@@ -548,6 +583,7 @@ final class SecureHttpClient {
     }
     var uri = _checkFirstUrl(request.url);
     var redirects = 0;
+    final observer = request.observer;
     while (true) {
       final hopHeaders = {...headers};
       final hooks = request.hooks;
@@ -564,7 +600,9 @@ final class SecureHttpClient {
         }
         _checkHeaderTotals(hopHeaders);
       }
-      final hop = await _hop(attempt, uri, method, hopHeaders, body);
+      observer?.onHopStart(method, uri, hopHeaders, body);
+      final hop = await _hop(attempt, uri, method, hopHeaders, body, observer);
+      observer?.onHopResponse(hop.response.statusCode, hop.headers);
       hooks?.onResponse(uri, hop.response.statusCode, hop.headers);
       final status = hop.response.statusCode;
       final locations = hop.headers['location'];
@@ -578,9 +616,11 @@ final class SecureHttpClient {
           method,
           redirects,
           request.maxResponseBytes,
+          observer,
         );
       }
       if (redirects == fetchMaxRedirects) {
+        observer?.onRedirect(locations.first);
         throw SecureHttpException(SecureHttpFailure.tooManyRedirects);
       }
       if (locations.length != 1) {
@@ -589,7 +629,13 @@ final class SecureHttpClient {
           'redirect with ${locations.length} Location headers',
         );
       }
-      final next = _checkRedirectTarget(uri, locations.single);
+      final Uri next;
+      try {
+        next = _checkRedirectTarget(uri, locations.single);
+      } on SecureHttpException {
+        observer?.onRedirect(_targetText(uri, locations.single));
+        rethrow;
+      }
       final crossOrigin = next.host != uri.host;
       // not-a-limit: HTTP redirect statuses that switch the method to GET
       if ((status == 303 && method != 'GET' && method != 'HEAD') ||
@@ -607,9 +653,11 @@ final class SecureHttpClient {
           method,
           redirects,
           request.maxResponseBytes,
+          observer,
         );
       }
       attempt.endHop();
+      observer?.onRedirect('$next');
       redirects++;
       if (crossOrigin) {
         headers.removeWhere((name, _) => !crossOriginHeaders.contains(name));
@@ -625,11 +673,15 @@ final class SecureHttpClient {
     String method,
     Map<String, String> headers,
     List<int>? body,
+    SecureHttpObserver? observer,
   ) async {
     final host = uri.host;
+    observer?.onPhase(SecureHttpPhase.lookup);
     final addresses = await _resolve(attempt, host);
-    final connection = _connect(attempt, host, addresses);
+    observer?.onPhase(SecureHttpPhase.connect);
+    final connection = _connect(attempt, host, addresses, observer);
     await connection;
+    observer?.onPhase(SecureHttpPhase.waiting);
 
     final client = HttpClient()
       ..findProxy = ((_) => 'DIRECT')
@@ -701,7 +753,7 @@ final class SecureHttpClient {
     } on SecureHttpException {
       rethrow;
     } on Object catch (e) {
-      throw SecureHttpException(SecureHttpFailure.dnsFailed, '$e');
+      throw SecureHttpException(SecureHttpFailure.dnsFailed, _describe(e));
     }
     if (addresses.isEmpty) {
       throw SecureHttpException(SecureHttpFailure.dnsFailed, 'no addresses');
@@ -734,6 +786,7 @@ final class SecureHttpClient {
     _Attempt attempt,
     String host,
     List<InternetAddress> addresses,
+    SecureHttpObserver? observer,
   ) async {
     final budget = Stopwatch()..start();
     Duration remaining() {
@@ -757,8 +810,12 @@ final class SecureHttpClient {
       }
     }
     if (raw == null) {
-      throw SecureHttpException(SecureHttpFailure.connectFailed, '$lastError');
+      throw SecureHttpException(
+        SecureHttpFailure.connectFailed,
+        _describe(lastError),
+      );
     }
+    observer?.onPhase(SecureHttpPhase.tls);
     final RawSecureSocket secure;
     try {
       // The handshake runs on [raw], which this attempt owns: closing it
@@ -775,7 +832,7 @@ final class SecureHttpClient {
     } on SecureHttpException {
       rethrow;
     } on Object catch (e) {
-      throw SecureHttpException(SecureHttpFailure.tlsFailed, '$e');
+      throw SecureHttpException(SecureHttpFailure.tlsFailed, _describe(e));
     }
     final socket = Future.value(PinnedTlsSocket(secure));
     unawaited(socket.then(attempt.ownSocket));
@@ -804,7 +861,9 @@ final class SecureHttpClient {
     String method,
     int redirects,
     int maxBytes,
+    SecureHttpObserver? observer,
   ) {
+    observer?.onPhase(SecureHttpPhase.reading);
     final response = hop.response;
     final encodings = [
       for (final v in hop.headers['content-encoding'] ?? const <String>[])
@@ -840,19 +899,21 @@ final class SecureHttpClient {
         'unsupported content encoding $encodings',
       );
     }
+    final body = _Body(
+      attempt,
+      response,
+      gzipped: gzipped,
+      maxBytes: maxBytes,
+      idle: _timeouts.idle,
+    );
+    observer?.onBody(() => body.count);
     return SecureHttpResponse._(
       statusCode: response.statusCode,
       reasonPhrase: response.reasonPhrase,
       url: uri,
       redirectCount: redirects,
       headers: hop.headers,
-      body: _Body(
-        attempt,
-        response,
-        gzipped: gzipped,
-        maxBytes: maxBytes,
-        idle: _timeouts.idle,
-      ),
+      body: body,
     );
   }
 
@@ -982,10 +1043,36 @@ SecureHttpException _asFailure(Object error, SecureHttpFailure fallback) =>
       TimeoutException() => SecureHttpException(SecureHttpFailure.timeout),
       TlsException() => SecureHttpException(
         SecureHttpFailure.tlsFailed,
-        '$error',
+        _describe(error),
       ),
-      _ => SecureHttpException(fallback, '$error'),
+      _ => SecureHttpException(fallback, _describe(error)),
     };
+
+/// What went wrong below HTTP, in the words of the system and without the
+/// address: `dart:io` puts the whole URL into an [HttpException]'s text and
+/// the IP address into a [SocketException]'s.
+String _describe(Object? error) => switch (error) {
+  SocketException(:final message, :final osError) => _join(message, osError),
+  TlsException(:final message, :final osError) => _join(message, osError),
+  HttpException(:final message) => message,
+  FormatException(:final message) => message,
+  _ => '${error.runtimeType}',
+};
+
+String _join(String message, OSError? os) => [
+  if (message.isNotEmpty) message,
+  if (os != null && os.message.isNotEmpty) os.message,
+].join(': ');
+
+/// [location] resolved against [current] for the log, or as it came.
+String _targetText(Uri current, String location) {
+  if (location.length > fetchMaxUrlLength) return location;
+  try {
+    return '${current.resolve(location)}';
+  } on FormatException {
+    return location;
+  }
+}
 
 void _ignore(Object _) {}
 
@@ -1216,7 +1303,9 @@ final class _Body {
     } on SecureHttpException catch (e) {
       attempt.abort(e);
     } on Object catch (e) {
-      attempt.abort(SecureHttpException(SecureHttpFailure.protocolError, '$e'));
+      attempt.abort(
+        SecureHttpException(SecureHttpFailure.protocolError, _describe(e)),
+      );
     }
   }
 
@@ -1240,7 +1329,9 @@ final class _Body {
       attempt.abort(e);
       return;
     } on Object catch (e) {
-      attempt.abort(SecureHttpException(SecureHttpFailure.protocolError, '$e'));
+      attempt.abort(
+        SecureHttpException(SecureHttpFailure.protocolError, _describe(e)),
+      );
       return;
     }
     _closed = true;

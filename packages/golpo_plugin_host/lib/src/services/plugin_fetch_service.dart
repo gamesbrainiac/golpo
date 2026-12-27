@@ -78,6 +78,12 @@
 /// and `Cookie` values are registered with the [SecretRegistry] so logs
 /// never show them.
 ///
+/// ## Activity log
+///
+/// Every call leaves one entry per hop in the plugin's log
+/// (`logging/request_log.dart`), refused calls included. Writing it changes
+/// neither the result, the error nor when they arrive.
+///
 /// ## Offline
 ///
 /// The [ConnectivityProbe] is asked first, before any slot, DNS lookup or
@@ -90,6 +96,7 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../logging/request_log.dart';
 import '../logging/secret_registry.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
@@ -133,6 +140,7 @@ final class PluginFetchService {
     this.connectivity = const AlwaysOnline(),
     this.secrets,
     this.hooks,
+    this.requests,
     this.deadline = fetchDeadline,
     this.maxConcurrent = fetchMaxConcurrent,
     this.resultLimitBytes = maxPluginValueBytes,
@@ -155,6 +163,9 @@ final class PluginFetchService {
   /// Per-hop hooks passed to every request (the cookie jar, task 3.5).
   final HopHooks? hooks;
 
+  /// Where the entries of the requests go.
+  final PluginRequestLog? requests;
+
   /// The overall deadline of a request.
   final Duration deadline;
 
@@ -176,16 +187,18 @@ final class PluginFetchService {
 
   /// The router handler: `fetch` of a [HostRequest].
   Future<Object?> handle(HostRequest request) =>
-      fetchForBridge(request.args, request.cancellation);
+      fetchForBridge(request.args, request.cancellation, origin: request);
 
   /// Like [fetch], but a large result comes as an [EncodedHostResult] made
-  /// in another isolate.
+  /// in another isolate. [origin] is the request it answers, for the log.
   Future<Object?> fetchForBridge(
     List<Object?> args,
-    HostCallCancellation cancellation,
-  ) => _fetch(
+    HostCallCancellation cancellation, {
+    HostRequest? origin,
+  }) => _fetch(
     args,
     cancellation,
+    origin,
     (answer) => answer.bytes.length <= hostInlineWorkChars
         ? answer.result()
         : runOffUi(
@@ -201,14 +214,31 @@ final class PluginFetchService {
   Future<Map<String, Object?>> fetch(
     List<Object?> args,
     HostCallCancellation cancellation,
-  ) => _fetch(args, cancellation, (answer) => answer.result());
+  ) => _fetch(args, cancellation, null, (answer) => answer.result());
 
   Future<R> _fetch<R>(
     List<Object?> args,
     HostCallCancellation cancellation,
+    HostRequest? origin,
     FutureOr<R> Function(_Answer) finish,
   ) async {
-    final parsed = _parse(args);
+    final url = args.isEmpty ? null : args.first;
+    final trace = requests?.begin(
+      pluginId: pluginId,
+      purpose: RequestPurpose.fetch,
+      url: url is String ? url : '',
+      callId: origin?.callId,
+      entryPoint: origin?.entryPoint,
+      allowlist: client.allowlist,
+    );
+    final _Parsed parsed;
+    try {
+      parsed = _parse(args);
+    } on HostCallError catch (e) {
+      trace?.refused(e.reason ?? e.code, e.message);
+      rethrow;
+    }
+    trace?.asks(parsed.method);
     final call = _Call();
     final timer = Timer(deadline, () {
       call.timedOut = true;
@@ -235,10 +265,12 @@ final class PluginFetchService {
           maxResponseBytes: _bodyLimit(),
           cancelled: call.stopped.future,
           hooks: hooks,
+          observer: trace,
         ),
       );
       final bytes = await response.readBytes();
-      return await finish(
+      trace?.bodyRead(bytes);
+      final result = await finish(
         _Answer(
           method: parsed.method,
           responseType: parsed.responseType,
@@ -249,8 +281,27 @@ final class PluginFetchService {
           limit: resultLimitBytes,
         ),
       );
+      trace?.answered();
+      return result;
     } on SecureHttpException catch (e) {
+      trace?.failed(e, deadline: call.timedOut ? deadline : null);
       throw _map(e, call);
+    } on HostCallError catch (e) {
+      if (slot) {
+        trace?.unusable(
+          e.reason ?? e.code,
+          e.message,
+          tooLarge: e.reason == SecureHttpFailure.responseTooLarge.reason,
+        );
+      } else if (call.isStopped) {
+        trace?.endedInQueue(deadline: call.timedOut ? deadline : null);
+      } else {
+        trace?.refused(e.reason ?? e.code, e.message);
+      }
+      rethrow;
+    } on Object {
+      trace?.unusable('host-error', 'Golpo could not finish the request');
+      rethrow;
     } finally {
       timer.cancel();
       if (slot) _release();

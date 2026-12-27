@@ -48,12 +48,16 @@ abstract final class SampleText {
 /// Builds nothing until [allowlist] resolves and allows [url].
 class PluginSampleControl extends ConsumerWidget {
   const PluginSampleControl({
+    required this.pluginId,
     required this.title,
     required this.url,
     required this.allowlist,
     required this.loader,
     super.key,
   });
+
+  /// Whose sample it is.
+  final String pluginId;
 
   /// The book title, for the spoken label.
   final String title;
@@ -77,6 +81,7 @@ class PluginSampleControl extends ConsumerWidget {
       builder: (context, snapshot) => sampleUrlAllowed(sample, snapshot.data)
           ? _SampleBody(
               key: pluginSampleControlKey,
+              pluginId: pluginId,
               title: title,
               url: sample,
               gate: book,
@@ -89,6 +94,7 @@ class PluginSampleControl extends ConsumerWidget {
 
 class _SampleBody extends ConsumerStatefulWidget {
   const _SampleBody({
+    required this.pluginId,
     required this.title,
     required this.url,
     required this.gate,
@@ -96,6 +102,7 @@ class _SampleBody extends ConsumerStatefulWidget {
     super.key,
   });
 
+  final String pluginId;
   final String title;
   final Uri url;
   final SampleBookGate gate;
@@ -126,6 +133,14 @@ class _SampleBodyState extends ConsumerState<_SampleBody>
   void _phaseChanged() {
     final phase = _preview.state.value.phase;
     final failedNow = phase == SamplePhase.failed && _phase != phase;
+    final opened = phase == SamplePhase.playing || phase == SamplePhase.failed;
+    if (widget.loader == null && _phase == SamplePhase.loading && opened) {
+      ref.read(streamedSampleLogProvider)(
+        widget.pluginId,
+        widget.url,
+        played: phase == SamplePhase.playing,
+      );
+    }
     _phase = phase;
     if (failedNow && mounted) {
       announceToScreenReader(context, SampleText.unavailable);

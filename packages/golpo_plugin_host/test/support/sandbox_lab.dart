@@ -22,6 +22,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
 
 import '../runtime/watchdog_test.dart' show FakeClock;
+import 'https_harness.dart';
 import 'shim.dart' show hostileFixture;
 
 /// A runaway call reaches its CPU budget in milliseconds and a 256 KB stack
@@ -107,7 +108,8 @@ enum FetchMode {
   /// Never, until a step answers (the host fetch "never responds").
   held,
 
-  /// At once, with [LabDispatcher.servedBody] (the default).
+  /// By the app's own service from a hermetic server, with
+  /// [LabDispatcher.servedBody] (the default).
   served,
 
   /// After [slowFetchRealWait] of real time, with the fake clock moved on by
@@ -115,8 +117,7 @@ enum FetchMode {
   slow,
 }
 
-/// The host side of every plugin: `host.fetch` per [FetchMode] (and the host
-/// records each fetch it answers in the plugin's log), secure storage
+/// The host side of every plugin: `host.fetch` per [FetchMode], secure storage
 /// through the real service; nothing else is granted to these fixtures.
 final class LabDispatcher implements HostDispatcher {
   LabDispatcher(this._lab);
@@ -151,7 +152,7 @@ final class LabDispatcher implements HostDispatcher {
     }
     switch (modes[request.pluginId] ?? FetchMode.served) {
       case FetchMode.served:
-        return Future.value(_answer(request));
+        return _fetch(request);
       case FetchMode.held:
         final held = Completer<Object?>();
         _held[request] = held;
@@ -169,36 +170,32 @@ final class LabDispatcher implements HostDispatcher {
     }
   }
 
-  /// The answer to [request]: what `host.fetch` resolves with. The host
-  /// also records the fetch in the plugin's log, with the request headers
-  /// the plugin sent (its log redacts them before storage).
-  Map<String, Object?> _answer(HostRequest request) {
-    final url = request.args.first! as String;
-    final options = request.args.length > 1 ? request.args[1] : null;
-    final headers = options is Map ? options['headers'] : null;
-    _lab.logs.add(
-      PluginLogEntry(
-        pluginId: request.pluginId,
-        time: DateTime.now(),
-        level: PluginLogLevel.info,
-        message: 'fetch GET $url 200',
-        fields: {
-          'url': url,
-          'status': 200,
-          'request': {'headers': headers ?? const <String, Object?>{}},
-        },
-        callId: request.callId,
-        entryPoint: request.entryPoint,
-        fromHost: true,
-      ),
-    );
-    return {
-      'status': 200,
-      'headers': const <String, String>{},
-      'url': url,
-      'body': servedBody,
-    };
+  /// The app's own `host.fetch`, against a hermetic server that answers every
+  /// address with [servedBody]; it writes the plugin's log as in the app.
+  Future<Object?> _fetch(HostRequest request) async {
+    final server = await (_server ??= HttpsHarness.start());
+    if (request.args.first case final String url) server.ok(url, servedBody);
+    return (_services[request.pluginId] ??= PluginFetchService(
+      pluginId: request.pluginId,
+      client: server.client(const [fixtureNetworkDomain]),
+      appVersion: '1.0.0',
+      secrets: _lab.secrets,
+      requests: PluginRequestLog(_lab.logs),
+    )).handle(request);
   }
+
+  Future<HttpsHarness>? _server;
+  final _services = <String, PluginFetchService>{};
+
+  Future<void> close() async => (await _server)?.close();
+
+  /// What `host.fetch` resolves with when no server is involved.
+  Map<String, Object?> _answer(HostRequest request) => {
+    'status': 200,
+    'headers': const <String, String>{},
+    'url': request.args.first,
+    'body': servedBody,
+  };
 
   /// Answers a held [request] (a late answer, after its call ended).
   void answerLate(HostRequest request) {
@@ -264,6 +261,7 @@ final class SandboxLab {
     final lab = SandboxLab._(db, dir);
     addTearDown(() async {
       await lab.scheduler.dispose();
+      await lab.dispatcher.close();
       await lab.logs.dispose();
       await db.close();
       dir.deleteSync(recursive: true);

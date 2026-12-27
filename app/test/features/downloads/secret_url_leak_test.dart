@@ -280,7 +280,11 @@ void main() {
       await tester.runAsync(() async {
         await lab.setKeys();
         final paths = DownloadPaths(platform.root);
-        final engine = platform.build(paths, events.stream);
+        final native = platform.build(paths, events.stream);
+        // As the composition wraps it: each transfer leaves an entry in the
+        // activity log, also in detail.
+        await lab.logs.detail.turnOn(leakPluginId);
+        final engine = LoggedTransferEngine(native, lab.requests);
         engine.events.listen(
           (e) => texts.add('event $e ${e is TransferFailed ? e.detail : ''}'),
         );
@@ -355,6 +359,7 @@ void main() {
         items = await controller.snapshot();
         controller.dispose();
         await manager.dispose();
+        await native.close();
         await engine.close();
         await lab.flushLogs();
       });
@@ -418,6 +423,34 @@ void main() {
       for (final e in stored) {
         final row = '${e.message} ${e.fieldsJson} ${e.entryPoint}';
         expect(_scan.findInText(row), isEmpty, reason: row);
+      }
+
+      // Every transfer has its entry: host, extension and parameter names,
+      // and never the path (not even of a link the host knows no secret of).
+      final requests = [for (final e in stored) ?PluginRequestInfo.of(e)];
+      expect(requests, hasLength(12));
+      for (final r in requests) {
+        expect(r.purpose, RequestPurpose.download);
+        expect(r.url, 'https://$_cdn/….mp3');
+        expect(r.params, 'file_id, key, token');
+        expect(r.isDetailed, isFalse);
+      }
+      expect(
+        [for (final r in requests.take(6)) (r.stage?.id, r.status)],
+        [
+          (null, null),
+          ('reading', 403),
+          ('refused', null),
+          ('connect', null),
+          ('refused', null),
+          ('reading', 500),
+        ],
+      );
+      for (final e in stored.where((e) => e.isRequest)) {
+        final row = '${e.message} ${e.fieldsJson}';
+        for (final piece in ['/dl/', 'token=', 'SENTINEL', 'TEST']) {
+          expect(row, isNot(contains(piece)), reason: row);
+        }
       }
 
       // The Downloads tab, every text and semantics label.

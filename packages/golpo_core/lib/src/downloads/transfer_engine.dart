@@ -21,6 +21,8 @@ final class TransferRequest {
     this.maxBytesWhenUnknown,
     this.entryBytes = 0,
     this.bytesBefore = 0,
+    this.pluginId = '',
+    this.isText = false,
   });
 
   /// The entry, and the file's position in it: together the transfer's id.
@@ -62,6 +64,11 @@ final class TransferRequest {
   /// check before a file. Zero: not told.
   final int entryBytes;
   final int bytesBefore;
+
+  /// Whose file it is, and whether it is a companion text: for the plugin's
+  /// activity log only. No engine uses or passes them on.
+  final String pluginId;
+  final bool isText;
 
   /// The id the engine reports events under.
   String get id => '$entryId/$ordinal';

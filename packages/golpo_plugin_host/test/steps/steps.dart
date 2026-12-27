@@ -25,6 +25,7 @@ import 'plugin_package_steps.dart';
 import 'plugin_sandbox_steps.dart';
 import 'preparing_detail_steps.dart';
 import 'release_server_steps.dart';
+import 'request_log_steps.dart';
 import 'reserved_id_steps.dart';
 import 'revocation_steps.dart';
 import 'same_id_install_steps.dart';
@@ -58,6 +59,7 @@ StepRegistry buildHostDomainRegistry() {
   registerPluginSandboxSteps(registry);
   registerPreparingDetailSteps(registry);
   registerReleaseServerSteps(registry);
+  registerRequestLogSteps(registry);
   registerReservedIdSteps(registry);
   registerRevocationSteps(registry);
   registerSameIdInstallSteps(registry);

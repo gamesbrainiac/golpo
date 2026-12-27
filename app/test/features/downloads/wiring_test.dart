@@ -26,6 +26,7 @@ import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo_core/acquisition/testing.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/testing.dart';
 
 import '../../support/downloads_wiring_rig.dart';
 import '../../support/player_harness.dart';
@@ -131,6 +132,31 @@ void main() {
       ['files.example'],
       ['other.example'],
     ]);
+  });
+
+  test('each file of a download leaves an entry in the log of its plugin '
+      '(NRL-102)', () async {
+    final lab = await SecretLeakLab.create(
+      source: 'export default {};',
+      capabilities: const {PluginCapability.source},
+      network: const ['files.example'],
+    );
+    addTearDown(lab.dispose);
+    rig.plugins.requestLog = lab.requests;
+    await rig.launch();
+    rig.offerMany('two', {'1.mp3': wiringAudio, '2.mp3': wiringAudio});
+    expect(await rig.acquire('two', 'Two Files'), isA<DownloadStarted>());
+    await rig.entryIn('Two Files', DownloadEntryState.finished);
+    final stored = await lab.logs.query(wiringPluginId, requests: true);
+    final infos = [for (final e in stored) PluginRequestInfo.of(e)!];
+    expect({for (final i in infos) i.file}, {1, 2});
+    expect(infos, hasLength(2));
+    for (final info in infos) {
+      expect(info.purpose, RequestPurpose.download);
+      expect(info.received, wiringAudio.length);
+      expect(info.failed, isFalse);
+      expect(info.url, endsWith('….mp3'));
+    }
   });
 
   test('an AES-CTR title is decrypted before the library gets it', () async {

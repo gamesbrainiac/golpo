@@ -28,6 +28,7 @@ Feature: Per-plugin logs and secret redaction
 
   Scenario: Host fetch logging omits authorization
     Given a plugin that runs the hostile fixture "authorized-fetch"
+    And the detailed request log of the plugin is on
     When the host calls "search" on the plugin
     Then the log entry for the fetch shows the URL and status
     And the "Authorization" header value is shown as "[redacted]"

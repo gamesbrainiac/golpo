@@ -57,6 +57,7 @@ const exampleHosts = [
   'openlibrary.org',
   'covers.openlibrary.org',
   'x7.cdn-of-the-day.net',
+  'allowed.example',
 ];
 
 /// A server context presenting the TEST ONLY leaf [name]: `example` (the

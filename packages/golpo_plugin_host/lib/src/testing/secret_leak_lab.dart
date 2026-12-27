@@ -292,10 +292,13 @@ final class SecretLeakLab {
   /// [source], [capabilities] and [network] replace the lab plugin's code
   /// (default [leakPluginSource]), capabilities (`search`) and allowlist
   /// (default [leakHost] only), for a proof that needs another entry point.
+  /// [timeouts] are those of its requests, [logClock] the time of its log.
   static Future<SecretLeakLab> create({
     String source = leakPluginSource,
     Set<PluginCapability> capabilities = const {PluginCapability.search},
     List<String> network = const [leakHost],
+    SecureHttpTimeouts timeouts = const SecureHttpTimeouts(),
+    Clock logClock = const SystemClock(),
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final dir = Directory.systemTemp.createTempSync('golpo-secret-leak-');
@@ -303,7 +306,7 @@ final class SecretLeakLab {
     final db = LibraryDatabase(NativeDatabase(dbFile));
     final server = await HttpsHarness.start();
     final lab = SecretLeakLab._(dir, dbFile, db, server);
-    await lab._wire(source, capabilities, network);
+    await lab._wire(source, capabilities, network, timeouts, logClock);
     return lab;
   }
 
@@ -319,6 +322,9 @@ final class SecretLeakLab {
   late final SecretSettingsStore secrets;
   late final LibraryPluginSettingsStore pluginSettings;
   late final PluginLogStore logs;
+
+  /// Writes the entries of the requests made for the plugin, as the app does.
+  late final PluginRequestLog requests;
   late final PluginScheduler scheduler;
   late final PluginGateway gateway;
   late final PluginSettingsService settingsService;
@@ -335,6 +341,8 @@ final class SecretLeakLab {
     String source,
     Set<PluginCapability> caps,
     List<String> network,
+    SecureHttpTimeouts timeouts,
+    Clock logClock,
   ) async {
     // The app's features, as `libraryFeatureRegistryProvider` builds them.
     features = LibraryFeatureRegistry()
@@ -360,12 +368,14 @@ final class SecretLeakLab {
       declarations: _declared,
       secrets: secrets,
     );
-    logs = PluginLogStore(db, secrets: registry);
+    logs = PluginLogStore(db, secrets: registry, clock: logClock);
+    requests = PluginRequestLog(logs);
     final fetch = PluginFetchService(
       pluginId: leakPluginId,
-      client: server.client(network),
+      client: server.client(network, timeouts: timeouts),
       appVersion: '1.0.0',
       secrets: registry,
+      requests: requests,
       resultLimitBytes: null,
     );
     final router = HostServiceRouter()

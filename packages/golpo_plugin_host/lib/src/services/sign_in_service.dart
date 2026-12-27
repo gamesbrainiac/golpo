@@ -84,6 +84,7 @@ import 'package:golpo_core/golpo_core.dart';
 import '../install/install_source.dart';
 import '../install/installed_plugins.dart';
 import '../install/publisher_keys.dart';
+import '../logging/request_log.dart';
 import '../logging/secret_registry.dart';
 import '../policy.dart';
 import '../runtime/host_bridge.dart';
@@ -127,6 +128,7 @@ final class SignInService {
     this.secrets,
     this.cookieStore,
     this.onCompleted,
+    this.requests,
   });
 
   /// Shows the warnings and the sheets.
@@ -154,6 +156,10 @@ final class SignInService {
   /// a plugin may ask for a sign-in outside its `signIn`.
   final void Function(String pluginId)? onCompleted;
 
+  /// Where the entry of each sheet goes. The page's own requests are the
+  /// system's: Golpo does not see them.
+  final PluginRequestLog? requests;
+
   bool _open = false;
 
   /// Whether a sign-in sheet is open now.
@@ -171,6 +177,40 @@ final class SignInService {
   /// Performs `host.auth.openSignIn` for [request]; see the library
   /// comment.
   Future<Object?> openSignIn(HostRequest request) async {
+    final options = request.args.isEmpty ? null : request.args.first;
+    final url = options is Map<String, Object?> ? options['url'] : null;
+    final trace = requests?.begin(
+      pluginId: request.pluginId,
+      purpose: RequestPurpose.signIn,
+      url: url is String ? url : '',
+      callId: request.callId,
+      entryPoint: request.entryPoint,
+    );
+    try {
+      final result = await _openSignIn(request);
+      trace?.handedToSystem(
+        'The sign-in page was shown and the user finished it; Golpo does not '
+        'see what the page itself requested',
+      );
+      return result;
+    } on HostCallError catch (e) {
+      switch (e.reason) {
+        case 'cancelled':
+          trace?.handedToSystem(
+            'The sign-in was closed before it was finished',
+            cause: e.reason,
+            stage: RequestStage.cancelled,
+          );
+        case 'sign-in-domain-not-allowed':
+          trace?.refused(e.reason!, _whyNotAllowed(url));
+        default:
+          trace?.refused(e.reason ?? e.code, e.message);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Object?> _openSignIn(HostRequest request) async {
     final (:url, :cookieNames) = _arguments(request.args);
     final manifest = manifests(request.pluginId);
     if (manifest == null ||
@@ -399,6 +439,14 @@ String _displayName(PluginManifest manifest) {
     ManifestLimits.nameMaxLength,
   ).trim();
   return name.isEmpty ? manifest.id : name;
+}
+
+/// The rule that refused [url], for the plugin's log.
+String _whyNotAllowed(Object? url) {
+  final (cause, why) = explainRefusedAddress('$url', null);
+  if (cause != RequestCause.hostNotInManifest) return why;
+  return '${normalizeHostName(Uri.parse('$url').host)} is missing from '
+      'permissions.signIn';
 }
 
 const _notAllowed = HostCallError(

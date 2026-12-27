@@ -150,50 +150,62 @@ void main() {
       expect(echoed, contains('$leakKeyB/percent'));
     });
 
-    test('logs, errors and the stored log hold none of the keys, in any '
-        'form, and neither does any file of the device', () async {
-      await lab.setKeys();
-      await lab.addLibraryContent();
-      // Registered at write: the plugin never has to read them first.
-      expect(lab.keychain.items.values, containsAll([leakKeyA, leakKeyB]));
+    for (final detailed in [false, true]) {
+      test(
+        'logs, errors and the stored log hold none of the keys, in any '
+        'form, and neither does any file of the device '
+        '(${detailed ? 'with' : 'without'} the detailed request log)',
+        () async {
+          await lab.setKeys();
+          if (detailed) await lab.logs.detail.turnOn(leakPluginId);
+          await lab.addLibraryContent();
+          // Registered at write: the plugin never has to read them first.
+          expect(lab.keychain.items.values, containsAll([leakKeyA, leakKeyB]));
 
-      final answers = <Object>[];
-      for (final mode in ['logs', 'echo-reported', 'echo-plain']) {
-        final r = await lab.search(mode);
-        if (mode == 'logs') {
-          expect(r, isA<GatewaySuccess<PluginSearchPage>>(), reason: '$r');
-        } else {
-          final error = r.errorOrNull;
-          expect(error, isNotNull, reason: '$mode: $r');
-          answers.add(_texts(error!));
-        }
-      }
-      expect(lab.echoes, isNotEmpty);
-      // Control: this is what the answers would carry without redaction.
-      expect(_scan.findInText(lab.echoes.join()), isNotEmpty);
+          final answers = <Object>[];
+          for (final mode in ['logs', 'echo-reported', 'echo-plain']) {
+            final r = await lab.search(mode);
+            if (mode == 'logs') {
+              expect(r, isA<GatewaySuccess<PluginSearchPage>>(), reason: '$r');
+            } else {
+              final error = r.errorOrNull;
+              expect(error, isNotNull, reason: '$mode: $r');
+              answers.add(_texts(error!));
+            }
+          }
+          expect(lab.echoes, isNotEmpty);
+          // Control: this is what the answers would carry without redaction.
+          expect(_scan.findInText(lab.echoes.join()), isNotEmpty);
 
-      expect(
-        _scan.findInText(answers.join('\n')),
-        isEmpty,
-        reason: 'an error answer leaked: $answers',
+          expect(
+            _scan.findInText(answers.join('\n')),
+            isEmpty,
+            reason: 'an error answer leaked: $answers',
+          );
+
+          // The export of the plugin log, every field of every entry.
+          final entries = await lab.logs.export(leakPluginId);
+          expect(entries.length, greaterThan(8));
+          // The two requests of each echo are in it, with their headers only
+          // while the detailed log is on.
+          final requests = [for (final e in entries) ?PluginRequestInfo.of(e)];
+          expect(requests, hasLength(4));
+          expect(requests.every((r) => r.isDetailed), detailed);
+          final text = _entryTexts(entries);
+          expect(text, contains(redactionMarker));
+          expect(_scan.findInText(text), isEmpty, reason: text);
+
+          // The database rows themselves, and every other file.
+          await lab.close();
+          final files = [
+            for (final f in lab.dir.listSync(recursive: true))
+              if (f is File) f.path,
+          ];
+          expect(files.any((p) => p.endsWith('golpo.db')), isTrue);
+          expect(await _scan.findInFiles(lab.dir), isEmpty);
+        },
       );
-
-      // The export of the plugin log, every field of every entry.
-      final entries = await lab.logs.export(leakPluginId);
-      expect(entries.length, greaterThan(8));
-      final text = _entryTexts(entries);
-      expect(text, contains(redactionMarker));
-      expect(_scan.findInText(text), isEmpty, reason: text);
-
-      // The database rows themselves, and every other file.
-      await lab.close();
-      final files = [
-        for (final f in lab.dir.listSync(recursive: true))
-          if (f is File) f.path,
-      ];
-      expect(files.any((p) => p.endsWith('golpo.db')), isTrue);
-      expect(await _scan.findInFiles(lab.dir), isEmpty);
-    });
+    }
   });
 
   group('a key the plugin encodes itself', () {

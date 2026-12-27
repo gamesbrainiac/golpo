@@ -43,6 +43,7 @@ import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
 import 'package:golpo/platform/downloads/android_transfer_engine.dart';
+import 'package:golpo/platform/downloads/native_transfer_engine.dart';
 import 'package:golpo/platform/secure_storage/flutter_secure_key_value_store.dart';
 import 'package:golpo/platform/storage/free_space.dart';
 import 'package:golpo/shell/root_navigator.dart';
@@ -101,6 +102,10 @@ abstract interface class DownloadsPluginSide {
   /// through the host's checked cover fetcher (the plugin's allowlist, HTTPS,
   /// size and type limits). A cover never fails anything: no throw.
   Future<void> fillCover(String bookId, String pluginId, Uri url);
+
+  /// Where the entries of the files' requests go (each plugin's activity
+  /// log), or null.
+  PluginRequestLog? get requestLog;
 }
 
 /// The plugin side over a running [PluginHost].
@@ -183,6 +188,9 @@ final class HostDownloadsPluginSide implements DownloadsPluginSide {
   Future<void> fillCover(String bookId, String pluginId, Uri url) async {
     await _host.fillBookCover(bookId, pluginId, url);
   }
+
+  @override
+  PluginRequestLog? get requestLog => _host.requests;
 }
 
 /// The plugin side while plugins are unavailable: nothing can be fetched;
@@ -216,6 +224,9 @@ final class UnavailableDownloadsPluginSide implements DownloadsPluginSide {
 
   @override
   Future<void> fillCover(String bookId, String pluginId, Uri url) async {}
+
+  @override
+  PluginRequestLog? get requestLog => null;
 
   @override
   Future<String?> displayNameOf(String pluginId) async => null;
@@ -377,7 +388,26 @@ final class DownloadsComposition {
             progressBytes: options.progressBytes,
           )
         : null;
-    final TransferEngine engine = native ?? dartEngine!;
+    // Every transfer leaves an entry in its plugin's activity log.
+    final requestLog = plugins.requestLog;
+    final logged = requestLog == null
+        ? null
+        : LoggedTransferEngine(native ?? dartEngine!, requestLog);
+    final TransferEngine engine = logged ?? native ?? dartEngine!;
+    final recovery = native == null || requestLog == null
+        ? null
+        : LoggedTransferRecovery(native, requestLog, (id) async {
+            final entry = (await store.find(id))?.entry;
+            return entry == null
+                ? null
+                : (
+                    pluginId: entry.pluginId,
+                    isText: entry.kind == DownloadKind.text,
+                  );
+          });
+    if (native is ChannelTransferEngine) {
+      native.onFailedWhileAway = recovery?.failedWhileAway;
+    }
     final source = plugins.descriptors;
     final probe = options.freeSpaceProbe;
     final freeSpace =
@@ -431,13 +461,16 @@ final class DownloadsComposition {
       controller: controller,
       plugins: plugins,
       networkSettings: networkSettings,
-      closeEngine: native?.close ?? dartEngine!.close,
+      closeEngine: () async {
+        await (native?.close ?? dartEngine!.close)();
+        await logged?.close();
+      },
       reconciler: DownloadReconciler(
         store: store,
         paths: paths,
         fileSystem: fs,
         fileRemover: cleanup,
-        recovery: native,
+        recovery: recovery ?? native,
       ),
       allowlists: allowlists,
     );

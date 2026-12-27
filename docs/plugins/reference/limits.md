@@ -11,7 +11,7 @@ This page lists what the host limits, what a manifest can ask for, and how Golpo
 
 ## Limits
 
-The host enforces 215 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
+The host enforces 230 limits on plugins and on what it exchanges with them. Each is named as in `policy/limits.json`, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.
 
 A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as `idMaxLength`, carries its group in the heading.
 
@@ -24,7 +24,7 @@ A limit name is also an anchor: every limit has a heading with that name in lowe
 | [Storage](#storage) | 4 | The private key-value store `host.storage`. |
 | [Secure storage](#secure-storage) | 4 | The private store in the platform keychain, `host.secureStorage`. |
 | [Crypto](#crypto) | 2 | Secure random bytes and SHA-256, `host.crypto`. |
-| [Logs, redaction and plugin errors](#logs-redaction-and-plugin-errors) | 31 | The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports. |
+| [Logs, redaction and plugin errors](#logs-redaction-and-plugin-errors) | 46 | The per-plugin structured log, the redaction of secrets from it, and the errors a plugin reports. |
 | [Package and archive](#package-and-archive) | 13 | The plugin archive (`.golpo`) and its unpacked form. |
 | [Manifest](#manifest) | 17 | The size and shape of `manifest.json`, and the lengths of its fields. |
 | [Results and descriptors](#results-and-descriptors) | 39 | The bounds the host applies to everything a plugin returns: search pages, details, progress, download descriptors and text descriptors. |
@@ -386,6 +386,66 @@ Value: 100. How many buffered entries make the log write without waiting for the
 #### `logFlushDelayMs`
 
 Value: 250 ms. How long the log waits after the first buffered entry before it writes the buffer.
+
+#### `maxRequestLogEntriesPerPlugin`
+
+Value: 500. Most request entries the log keeps per plugin, apart from the entries of the plugin itself. Older ones are evicted.
+
+#### `maxRequestLogBytesPerPlugin`
+
+Value: 524288. Most stored bytes of request entries per plugin, counted like [`maxLogBytesPerPlugin`](#maxlogbytesperplugin) and apart from it.
+
+#### `maxRequestLogAddressChars`
+
+Value: 1000 characters. Longest address a request entry shows. The whole address is redacted before it is cut.
+
+#### `maxRequestLogDetailChars`
+
+Value: 300 characters. Longest explanation of a failure in a request entry.
+
+#### `maxRequestLogWordChars`
+
+Value: 100 characters. Longest short text of a request entry, such as the method or the content type.
+
+#### `maxRequestLogParamNames`
+
+Value: 20. Most parameter names an entry for an audiobook or text file lists. Parameter values are never shown.
+
+#### `maxRequestLogParamNameChars`
+
+Value: 32 characters. Longest parameter name such an entry shows. A longer one is only counted, because it may itself be a key.
+
+#### `requestLogParamNameDigits`
+
+Value: 4. A parameter name with this many digits is only counted, because it may itself be a key.
+
+#### `requestLogDetailDurationMs`
+
+Value: 1 day (86400000 ms). How long the detailed request log stays on after the user turned it on.
+
+#### `maxRequestLogBodyChars`
+
+Value: 2000 characters. Longest beginning of a text body a detailed request entry shows.
+
+#### `requestLogBodyWindowChars`
+
+Value: 8000 characters. The beginning of an answer in which secrets are hidden before it is cut to [`maxRequestLogBodyChars`](#maxrequestlogbodychars).
+
+#### `requestLogBodyWindowBytes`
+
+Value: 32000 bytes. The bytes of an answer that are kept in memory for [`requestLogBodyWindowChars`](#requestlogbodywindowchars).
+
+#### `maxRequestLogRequestBodyBytes`
+
+Value: 32 KiB (32768 bytes). Largest request body that is checked for secrets. With a larger one a detailed entry shows no body.
+
+#### `maxRequestLogHeaders`
+
+Value: 40. Most headers a detailed request entry shows each way.
+
+#### `maxRequestLogFieldsChars`
+
+Value: 32768 characters. Longest fields JSON of a request entry. One over it loses its bodies, then its headers.
 
 #### `logQueryDefaultLimit`
 
