@@ -10546,12 +10546,12 @@ Log:
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: doing
 agent: srd-402
-lease: 2026-12-27T03:23:23Z
+lease: 2026-12-27T03:49:20Z
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T02:38:23Z
+updated: 2026-12-27T03:04:20Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10569,6 +10569,7 @@ Log:
 - 2026-12-27T02:17:47Z srd-402: heartbeat
 - 2026-12-27T02:37:46Z srd-402: heartbeat
 - 2026-12-27T02:38:23Z srd-402: heartbeat
+- 2026-12-27T03:04:20Z srd-402: heartbeat
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -16656,12 +16657,12 @@ Log:
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
 status: doing
 agent: opn-405
-lease: 2026-12-27T03:31:07Z
+lease: 2026-12-27T03:49:23Z
 depends: OPN-402, OPN-111, FND-306
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T02:46:07Z
+updated: 2026-12-27T03:04:23Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.5. Model tier: sonnet.
 
@@ -16674,6 +16675,7 @@ Log:
 - 2026-12-27T02:37:52Z opn-405: heartbeat
 - 2026-12-27T02:38:27Z opn-405: heartbeat
 - 2026-12-27T02:46:07Z opn-405: heartbeat
+- 2026-12-27T03:04:23Z opn-405: heartbeat
 
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: backlog
@@ -17195,11 +17197,11 @@ Log:
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: doing
 agent: lib-231
-lease: 2026-12-27T03:36:19Z
+lease: 2026-12-27T03:49:21Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-27T02:51:19Z
+updated: 2026-12-27T03:04:21Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
@@ -17214,6 +17216,7 @@ Log:
 - 2026-12-27T02:37:48Z lib-231: heartbeat
 - 2026-12-27T02:38:24Z lib-231: heartbeat
 - 2026-12-27T02:51:19Z lib-231: heartbeat
+- 2026-12-27T03:04:21Z lib-231: heartbeat
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
@@ -19386,10 +19389,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T03:44:10Z
+lease: 2026-12-27T03:49:22Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T02:59:10Z
+updated: 2026-12-27T03:04:22Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19406,6 +19409,7 @@ Log:
 - 2026-12-27T02:48:20Z net-102: heartbeat
 - 2026-12-27T02:49:22Z net-102: heartbeat
 - 2026-12-27T02:59:10Z net-102: heartbeat
+- 2026-12-27T03:04:22Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19771,13 +19775,12 @@ Log:
 - 2026-12-27T00:32:16Z lead: added by lead
 
 ### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
-status: doing
+status: done
 agent: ply-723
-lease: 2026-12-27T03:23:21Z
 depends: PLY-709
 group: add-playback
 priority: medium
-updated: 2026-12-27T02:38:21Z
+updated: 2026-12-27T03:07:48Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -19789,6 +19792,9 @@ Log:
 - 2026-12-27T02:17:46Z ply-723: heartbeat
 - 2026-12-27T02:37:45Z ply-723: heartbeat
 - 2026-12-27T02:38:21Z ply-723: heartbeat
+- 2026-12-27T03:04:20Z ply-723: heartbeat
+- 2026-12-27T03:07:48Z ply-723: Cast session calls on Android: 705e0d51, merged with main as 4f892e2b; gate 1 failed only on bridge_test.dart (test race fixed on main), which passes 81/81 after the merge; no real receiver was used
+- 2026-12-27T03:07:48Z ply-723: done
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: backlog
@@ -19803,12 +19809,13 @@ Log:
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: doing
 agent: plg-221
-lease: 2026-12-27T03:48:51Z
+lease: 2026-12-27T03:49:24Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T03:03:51Z
+updated: 2026-12-27T03:04:24Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
 - 2026-12-27T03:03:51Z plg-221: claimed
+- 2026-12-27T03:04:24Z plg-221: heartbeat
 
