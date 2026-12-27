@@ -93,7 +93,10 @@ final class _Rig {
 
   void _build() {
     final suspensions = LibrarySuspensionStore(db);
-    scheduler = PluginScheduler(store: suspensions);
+    scheduler = PluginScheduler(
+      store: suspensions,
+      signInFlavour: SignInFlavour.open,
+    );
     state = PluginStateService(
       store: InstalledPluginStore(db),
       layout: InstallLayout(root),

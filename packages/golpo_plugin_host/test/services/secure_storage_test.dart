@@ -804,6 +804,7 @@ void main() {
       final rt = PluginRuntime(
         bundle(id, secureStorage: secureStorage),
         hostDispatcher: (HostServiceRouter()..addAll(service.handlers)),
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(rt.dispose);
       await rt.load();
@@ -878,6 +879,7 @@ $_runner''');
           await restarted.preloadSecrets(id);
           order.add('preloaded ${later.valuesOf(id).length}');
         },
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(scheduler.dispose);
       await scheduler.register(

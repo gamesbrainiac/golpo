@@ -161,6 +161,7 @@ final class _World {
       logSink: logs,
       observerFor: (id) => observers.putIfAbsent(id, _Observer.new),
       beforeLoad: secure.preloadSecrets,
+      signInFlavour: SignInFlavour.open,
     );
     for (final entry in _plugins.entries) {
       await _register(entry.key, secureStorage: entry.value);
@@ -2133,6 +2134,7 @@ void main() {
       scheduler = PluginScheduler(
         hostDispatcher: directory,
         beforeLoad: secure.preloadSecrets,
+        signInFlavour: SignInFlavour.open,
       );
       for (final (id, host) in [
         (a, 'api.example.org'),

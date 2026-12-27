@@ -226,6 +226,7 @@ Future<_Ep> _world(ScenarioContext ctx) async {
     observerFor: (id) => _Calls(ep.started, id),
     logSink: ep.logs,
     secrets: ep.secrets,
+    signInFlavour: SignInFlavour.open,
   );
   ep.gateway = PluginGateway(
     scheduler: ep.scheduler,

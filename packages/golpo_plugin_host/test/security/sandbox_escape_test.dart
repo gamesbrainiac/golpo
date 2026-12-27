@@ -153,6 +153,7 @@ Future<PluginRuntime> _load(
     hostDispatcher: host ?? _Host(),
     logSink: logs,
     clock: FakeClock(),
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(rt.dispose);
   await rt.load();

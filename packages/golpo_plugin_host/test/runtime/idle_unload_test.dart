@@ -143,10 +143,12 @@ final class _Harness {
           hostDispatcher: dispatcher,
           observer: observer,
           clock: clock,
+          signInFlavour: SignInFlavour.open,
         );
         loads.update(bundle.pluginId, (v) => v + 1, ifAbsent: () => 1);
         return rt;
       },
+      signInFlavour: SignInFlavour.open,
     );
     addTearDown(scheduler.dispose);
   }

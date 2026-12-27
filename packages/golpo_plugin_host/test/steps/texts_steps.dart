@@ -145,6 +145,7 @@ final class _Lab {
     scheduler = PluginScheduler(
       observerFor: (id) => _Calls(started, id),
       logSink: sink,
+      signInFlavour: SignInFlavour.open,
     );
     gateway = PluginGateway(
       scheduler: scheduler,

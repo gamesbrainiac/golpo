@@ -240,6 +240,7 @@ async function search(q) {
           secureStorage: true,
         ),
         hostDispatcher: HostServiceRouter()..addAll(plugins.handlers),
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(rt.dispose);
       await rt.load();
@@ -349,6 +350,7 @@ async function search(q) {
         logSink: logs,
         secrets: secrets,
         observerFor: (_) => _FaultRecorder(faults),
+        signInFlavour: SignInFlavour.open,
       );
       table = GatewayPluginTable();
       gateway = PluginGateway(

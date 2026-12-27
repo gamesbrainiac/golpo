@@ -53,6 +53,7 @@ PluginRuntime _runtime(
       sha256: sha256 ?? _sha(file.readAsBytesSync()),
     ),
     limits: limits,
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(rt.dispose);
   return rt;

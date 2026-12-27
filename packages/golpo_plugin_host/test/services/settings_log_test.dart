@@ -263,6 +263,7 @@ async function getDetails(id) { return id; }
           sha256: _sha256Of(file),
         ),
         logSink: sink ?? store,
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(rt.dispose);
       await rt.load();

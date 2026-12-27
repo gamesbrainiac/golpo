@@ -114,7 +114,7 @@ void main() {
   setUpAll(() async {
     _dir = Directory.systemTemp.createTempSync('golpo-acquire-test');
     _table = GatewayPluginTable();
-    _scheduler = PluginScheduler();
+    _scheduler = PluginScheduler(signInFlavour: SignInFlavour.open);
     _gateway = PluginGateway(scheduler: _scheduler, plugins: _table);
   });
 

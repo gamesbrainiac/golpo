@@ -8,7 +8,6 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
 import 'package:plugin_fixtures/generator.dart' show firstPartyLabel;
@@ -118,23 +117,4 @@ void main() {
       expect((answer['result'] as Map)['callbackUrl'], '$address?code=1');
     });
   }
-
-  test('an account plugin gets no runtime without the flavour', () {
-    PluginRuntime runtime(Set<PluginCapability> capabilities) => PluginRuntime(
-      PluginBundle(
-        pluginId: _id,
-        capabilities: capabilities,
-        bundlePath: '/unused',
-        sha256: 'a' * 64,
-      ),
-    );
-    expect(
-      () => runtime({PluginCapability.search, PluginCapability.account}),
-      throwsArgumentError,
-    );
-    expect(
-      runtime({PluginCapability.search}).hostValues,
-      isNot(contains('auth.callbackUrl')),
-    );
-  });
 }

@@ -280,7 +280,7 @@ void main() {
       db: rig.db,
       root: rig.link.scratch,
       trustStore: rig.trustStore,
-      scheduler: PluginScheduler(),
+      scheduler: PluginScheduler(signInFlavour: SignInFlavour.open),
       wipes:
           wipes ??
           standardWipes(

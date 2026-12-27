@@ -157,6 +157,7 @@ PluginRuntime _runtime(
     hostDispatcher: dispatcher,
     logSink: sink,
     observer: observer,
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(rt.dispose);
   return rt;

@@ -78,6 +78,7 @@ final class _PreparingWorld {
       logSink: sink,
       secrets: registry,
       beforeLoad: secrets.preloadSecrets,
+      signInFlavour: SignInFlavour.open,
     );
     try {
       await scheduler.register(

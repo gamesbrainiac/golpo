@@ -104,7 +104,11 @@ void main() {
     sink = _Sink();
     secrets = InMemorySecretRegistry();
     table = GatewayPluginTable();
-    scheduler = PluginScheduler(logSink: sink, secrets: secrets);
+    scheduler = PluginScheduler(
+      logSink: sink,
+      secrets: secrets,
+      signInFlavour: SignInFlavour.open,
+    );
     gateway = PluginGateway(
       scheduler: scheduler,
       plugins: table,

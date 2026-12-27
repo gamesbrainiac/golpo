@@ -783,6 +783,7 @@ class _World {
       callDeadline: (_) => const Duration(seconds: 3),
       loadDeadline: const Duration(seconds: 3),
       cancelGrace: const Duration(seconds: 1),
+      signInFlavour: SignInFlavour.open,
     );
     final life = _Life.pick(r, plan);
     File('${out.path}/$_name-current-case.txt').writeAsStringSync(
@@ -870,6 +871,7 @@ class _World {
           stackBytes: 256 << 10,
           cpuBudget: Duration(seconds: 2),
         ),
+        signInFlavour: SignInFlavour.open,
       );
       _canaryRuntime = rt;
     }

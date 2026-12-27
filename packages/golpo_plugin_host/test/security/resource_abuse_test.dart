@@ -224,10 +224,12 @@ final class _Lab {
           logSink: sink,
           observer: observer,
           clock: clock,
+          signInFlavour: SignInFlavour.open,
         );
         runtimes[bundle.pluginId] = rt;
         return rt;
       },
+      signInFlavour: SignInFlavour.open,
     );
     addTearDown(scheduler.dispose);
   }

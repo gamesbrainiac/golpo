@@ -241,6 +241,7 @@ PluginRuntime _runtime(
     observer: observer,
     clock: clock ?? FakeClock(),
     exitGrace: exitGrace,
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(rt.dispose);
   return rt;

@@ -156,6 +156,7 @@ final class _Rig {
       hostDispatcher: dispatcher,
       observer: observer,
       clock: clock,
+      signInFlavour: SignInFlavour.open,
     );
     addTearDown(rt.dispose);
   }
@@ -508,7 +509,9 @@ void main() {
           hostDispatcher: dispatcher,
           observer: obs,
           clock: clock,
+          signInFlavour: SignInFlavour.open,
         ),
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(scheduler.dispose);
       final file = File('${_dir.path}/bundle-${_n++}.js')

@@ -627,8 +627,10 @@ void main() {
 
     test('a runtime for an unsupported version cannot be created', () {
       expect(
-        () =>
-            PluginRuntime(_bundle(_runner, apiVersion: const ApiVersion(1, 4))),
+        () => PluginRuntime(
+          _bundle(_runner, apiVersion: const ApiVersion(1, 4)),
+          signInFlavour: SignInFlavour.open,
+        ),
         throwsArgumentError,
       );
     });
@@ -767,6 +769,7 @@ void main() {
         final rt = PluginRuntime(
           _bundle('$prelude\n$_runner'),
           limits: _limits,
+          signInFlavour: SignInFlavour.open,
         );
         addTearDown(rt.dispose);
         await expectLater(rt.load(), throwsA(_exception()));
@@ -1309,8 +1312,10 @@ void main() {
           ),
           hostDispatcher: dispatcher,
           observer: obs,
+          signInFlavour: SignInFlavour.open,
         ),
         observerFor: (_) => observer,
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(scheduler.dispose);
     });

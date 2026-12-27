@@ -154,9 +154,9 @@ final class PluginRuntime {
   /// every error and fault text (see the library comment); without it only
   /// the pattern rules apply.
   ///
-  /// [signInFlavour] is the app's flavour. An account plugin's
-  /// `host.auth.callbackUrl` needs it, so without it such a plugin gets no
-  /// runtime ([ArgumentError]) rather than another flavour's address.
+  /// [signInFlavour] is the app's flavour, which an account plugin's
+  /// `host.auth.callbackUrl` names. It has no default, so that no caller
+  /// gives a plugin another flavour's address by leaving it out.
   PluginRuntime(
     this.bundle, {
     this.limits = defaultSandboxLimits,
@@ -170,7 +170,7 @@ final class PluginRuntime {
     this.loadDeadline = pluginLoadDeadline,
     this.cancelGrace = pluginCancelGrace,
     this.abandonedKillDelay = pluginAbandonedWorkerKillDelay,
-    this.signInFlavour,
+    required this.signInFlavour,
     this.secrets,
   }) : _redactor = SecretRedactor(secrets ?? InMemorySecretRegistry()),
        entryPoints = requiredEntryPoints(bundle.capabilities),
@@ -187,7 +187,7 @@ final class PluginRuntime {
         m.name: switch (m.value!) {
           HostValue.signInCallbackUrl => SignInCallbackAddress(
             bundle.pluginId,
-            flavour: ArgumentError.checkNotNull(signInFlavour, 'signInFlavour'),
+            flavour: signInFlavour,
           ).url,
         },
     });
@@ -235,9 +235,8 @@ final class PluginRuntime {
   /// plugin.
   late final Map<String, String> hostValues;
 
-  /// The flavour whose callback scheme `host.auth.callbackUrl` uses; null
-  /// only for a plugin without that value.
-  final SignInFlavour? signInFlavour;
+  /// The flavour whose callback scheme `host.auth.callbackUrl` uses.
+  final SignInFlavour signInFlavour;
   final HostDispatcher? hostDispatcher;
   final PluginLogSink? logSink;
   final PluginCallObserver? observer;

@@ -89,6 +89,7 @@ final class _World {
         secureStorage: true,
       ),
       hostDispatcher: router,
+      signInFlavour: SignInFlavour.open,
     );
     try {
       await rt.load();

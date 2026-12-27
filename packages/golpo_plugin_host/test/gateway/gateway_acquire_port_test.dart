@@ -194,7 +194,7 @@ void main() {
     _dir = Directory.systemTemp.createTempSync('golpo-acquire-port-test');
     _table = GatewayPluginTable();
     _secrets = InMemorySecretRegistry();
-    _scheduler = PluginScheduler();
+    _scheduler = PluginScheduler(signInFlavour: SignInFlavour.open);
     _gateway = PluginGateway(
       scheduler: _scheduler,
       plugins: _table,

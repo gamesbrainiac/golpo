@@ -212,7 +212,7 @@ typedef PluginRuntimeFactory = PluginRuntime Function(
 final class PluginScheduler {
   /// Runtimes are created by [runtimeFactory] (default: a [PluginRuntime]
   /// with the default limits, [hostDispatcher], [logSink], [clock] and
-  /// [signInFlavour], which account plugins need).
+  /// [signInFlavour], the app's flavour; a custom one passes it itself).
   /// [observerFor] gives each plugin's extra call observer (the log, tests);
   /// it sees every event the scheduler sees. [clock] measures queue waits
   /// and the fault window; [wallClock] stamps suspensions. [onSuspended] is
@@ -229,7 +229,7 @@ final class PluginScheduler {
     SuspensionStore? store,
     WatchdogClock? clock,
     DateTime Function()? wallClock,
-    SignInFlavour? signInFlavour,
+    required SignInFlavour signInFlavour,
     PluginRuntimeFactory? runtimeFactory,
     this.onSuspended,
     this.beforeLoad,
