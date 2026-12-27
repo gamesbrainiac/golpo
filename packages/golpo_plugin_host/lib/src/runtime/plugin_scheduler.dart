@@ -69,6 +69,9 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
+import 'package:golpo_core/golpo_core.dart'
+    show PluginGeneration, PluginGenerationCause;
+
 import '../logging/redaction.dart';
 import '../logging/secret_registry.dart';
 import '../policy.dart';
@@ -271,6 +274,11 @@ final class PluginScheduler {
 
   final _slots = <String, _Slot>{};
 
+  /// By plugin id; kept when a plugin is removed, so an installed-again one
+  /// goes on counting.
+  final _generations = <String, PluginGeneration>{};
+  final _generationChanges = StreamController<String>.broadcast();
+
   /// Plugins waiting for a loaded-runtime slot, in arrival order.
   final _loadWaiters = <_Slot>[];
   var _wake = Completer<void>();
@@ -280,6 +288,27 @@ final class PluginScheduler {
   /// Suspensions and resumptions, in order (for the management UI and the
   /// log). Closes when the scheduler is disposed.
   Stream<PluginSuspensionChange> get suspensionChanges => _changes.stream;
+
+  /// Rises with every change that makes a plugin another one to a user who
+  /// confirmed a spend: [register], [replace], [remove], a call made with
+  /// `changesAccount`, and [raiseGeneration].
+  PluginGeneration generationOf(String pluginId) =>
+      _generations[pluginId] ??
+      const PluginGeneration(0, PluginGenerationCause.availability);
+
+  /// The id of each plugin whose generation rose.
+  Stream<String> get generationChanges => _generationChanges.stream;
+
+  /// Raises [generationOf] for a [cause] the scheduler does not see itself
+  /// (another account seen, a session wiped).
+  void raiseGeneration(String pluginId, PluginGenerationCause cause) {
+    if (_disposed) return;
+    _generations[pluginId] = PluginGeneration(
+      generationOf(pluginId).number + 1,
+      cause,
+    );
+    _generationChanges.add(pluginId);
+  }
 
   /// The installed plugin ids.
   Iterable<String> get pluginIds => _slots.keys;
@@ -328,6 +357,7 @@ final class PluginScheduler {
     final slot = _Slot(id, clock.now)..extra = observerFor?.call(id);
     slot.runtime = _newRuntime(slot, bundle);
     _slots[id] = slot;
+    raiseGeneration(id, PluginGenerationCause.availability);
     if (stored != null) {
       _suspend(slot, stored);
       await slot.settled;
@@ -356,6 +386,7 @@ final class PluginScheduler {
     _checkOpen();
     final slot = _slots[bundle.pluginId];
     if (slot == null) throw StateError('plugin ${bundle.pluginId} unknown');
+    raiseGeneration(slot.id, PluginGenerationCause.updated);
     _failQueue(slot, PluginReplaced(slot.id));
     final old = slot.runtime;
     slot.runtime = _newRuntime(slot, bundle);
@@ -379,6 +410,7 @@ final class PluginScheduler {
     final slot = _slots.remove(pluginId);
     if (slot == null) return;
     slot.removed = true;
+    raiseGeneration(pluginId, PluginGenerationCause.availability);
     slot.idleTimer?.cancel();
     final error = PluginNotInstalled(pluginId);
     _failQueue(slot, error);
@@ -405,6 +437,7 @@ final class PluginScheduler {
     _notify();
     await Future.wait([for (final s in slots) s.disposeRuntimes()]);
     await _changes.close();
+    await _generationChanges.close();
   }
 
   // -------------------------------------------------------------------------
@@ -420,11 +453,20 @@ final class PluginScheduler {
   /// `plugin-fault`; [PluginDamaged]). An undeclared [entryPoint]
   /// ([ArgumentError]) or arguments that are not JSON
   /// ([JsonUnsupportedObjectError]) fail before anything is queued.
+  ///
+  /// With [generation] the call is made only while [generationOf] is still
+  /// that number: it is compared in the same synchronous step that hands the
+  /// call to the runtime, however long it was queued or loading; otherwise it
+  /// fails with [PluginGenerationChanged] and the plugin never sees it.
+  /// [changesAccount] marks a sign-in or sign-out: the generation rises when
+  /// it is handed over and again when it ends, before any later call starts.
   Future<Object?> call(
     String pluginId,
     String entryPoint, {
     List<Object?> args = const [],
     CallCancellation? cancellation,
+    int? generation,
+    bool changesAccount = false,
   }) {
     if (_disposed) return Future.error(const PluginRuntimeDisposed());
     final slot = _slots[pluginId];
@@ -454,7 +496,12 @@ final class PluginScheduler {
         ),
       );
     }
-    final pending = _PendingCall(entryPoint, List.unmodifiable(args));
+    final pending = _PendingCall(
+      entryPoint,
+      List.unmodifiable(args),
+      generation: generation,
+      changesAccount: changesAccount,
+    );
     slot.queue.add(pending);
     pending.queueTimer = clock.timer(pluginQueueWaitLimit, () {
       if (slot.queue.remove(pending)) {
@@ -558,10 +605,30 @@ final class PluginScheduler {
       }
       // Cancelled, suspended or removed while loading.
       if (pending.isDone) return;
+      if (pending.changesAccount) {
+        raiseGeneration(slot.id, PluginGenerationCause.account);
+      }
+      // No await between the comparison and the call.
+      final now = generationOf(slot.id);
+      if (pending.generation != null && pending.generation != now.number) {
+        throw PluginGenerationChanged(slot.id, now.cause);
+      }
       final future = rt.call(pending.entryPoint, pending.args);
       pending.callId = rt.activeCallId;
       slot.lastUsed = clock.now;
-      pending.succeed(await future);
+      try {
+        final result = await future;
+        if (pending.changesAccount) {
+          raiseGeneration(slot.id, PluginGenerationCause.account);
+        }
+        pending.succeed(result);
+      } on Object {
+        // A sign-in that failed may still have stored another session.
+        if (pending.changesAccount) {
+          raiseGeneration(slot.id, PluginGenerationCause.account);
+        }
+        rethrow;
+      }
     } on Object catch (e) {
       // A PluginRuntimeException; anything else (an ArgumentError for an
       // entry point the new version of an updated plugin dropped) still
@@ -858,7 +925,13 @@ final class PluginScheduler {
     slot.queue.clear();
     for (final p in waiting) {
       p.queueTimer?.cancel();
-      p.fail(error);
+      // A spend was made against this very plugin: say what changed.
+      final now = generationOf(slot.id);
+      p.fail(
+        p.generation != null && p.generation != now.number
+            ? PluginGenerationChanged(slot.id, now.cause)
+            : error,
+      );
     }
     _notify();
   }
@@ -914,7 +987,16 @@ final class _Slot {
 
 /// One call made through [PluginScheduler.call].
 final class _PendingCall {
-  _PendingCall(this.entryPoint, this.args);
+  _PendingCall(
+    this.entryPoint,
+    this.args, {
+    required this.generation,
+    required this.changesAccount,
+  });
+
+  /// See [PluginScheduler.call].
+  final int? generation;
+  final bool changesAccount;
 
   final String entryPoint;
   final List<Object?> args;

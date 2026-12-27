@@ -20,10 +20,11 @@
 // "plugin host" is
 // `packages/golpo_plugin_host/test/security/spend_and_isolation_test.dart`.
 //
-// NOT covered, because it does not hold yet: a confirmation binds the book,
-// the plugin's id, the price and the time, but neither the plugin's version
-// nor its account. After an update or a new sign-in between the sheet and the
-// spend, the new version or the new account is charged.
+// A confirmation binds the book, the plugin, the price, the time, and the
+// plugin's generation: its version and its account. That the generation rises
+// when it must, and is compared as the call is handed over, is walked with
+// the real sandbox in
+// `packages/golpo_plugin_host/test/gateway/spend_generation_test.dart`.
 @Tags(['security'])
 @Timeout(Duration(seconds: 30))
 library;
@@ -94,6 +95,58 @@ void main() {
           'packages/golpo_plugin_host/lib/src/gateway/plugin_gateway.dart';
       expect(spendPathViolations({...sources}..remove(path)), isNotEmpty);
     });
+  });
+
+  group('structure: the version and account travel with the spend', () {
+    late final sources = shippedSources(root);
+    const lib = 'packages/golpo_core/lib/acquisition';
+    const host = 'packages/golpo_plugin_host/lib/src';
+
+    test('every step carries it and the last one compares it', () {
+      expect(unboundSpends(sources), isEmpty);
+    });
+
+    for (final (what, path, from, to) in [
+      (
+        'an approval made without it',
+        '$lib/acquisition_controller.dart',
+        '      pluginGeneration: _flowGeneration!,\n',
+        '',
+      ),
+      (
+        'an approval that no longer requires it',
+        '$lib/acquisition_controller.dart',
+        '    required this.pluginGeneration,\n',
+        '    this.other = 0,\n',
+      ),
+      (
+        'a confirmation minted without it',
+        '$host/gateway/spend_confirmation.dart',
+        '      pluginGeneration: approval.pluginGeneration,\n',
+        '',
+      ),
+      (
+        'a gateway that keeps it to itself',
+        '$host/gateway/plugin_gateway.dart',
+        'generation: confirmation.pluginGeneration,',
+        '',
+      ),
+      (
+        'an await between the comparison and the call',
+        '$host/runtime/plugin_scheduler.dart',
+        '      final future = rt.call(',
+        '      await null;\n      final future = rt.call(',
+      ),
+    ]) {
+      test('catches: $what', () {
+        final code = sources[path]!;
+        expect(code, contains(from));
+        expect(
+          unboundSpends({...sources, path: code.replaceFirst(from, to)}),
+          hasLength(1),
+        );
+      });
+    }
   });
 
   group('behaviour: every path needs its own confirmation', () {
@@ -191,6 +244,22 @@ void main() {
       w.checkConfirmed(spent: 1);
       expect(w.spends.single.call.credits, 5);
     });
+
+    for (final cause in PluginGenerationCause.values) {
+      test('${cause.wireName} after Confirm: nothing is sent, and the next '
+          'spend has its own confirmation', () async {
+        final w = SpendWorld();
+        await w.tapUseCredits();
+        final approval = (await w.controller.confirm())!;
+        w.generations.raise(spendTitle.pluginId, cause);
+        await w.controller.acquire(approval);
+        await pumpEventQueue();
+        w.checkConfirmed(spent: 0);
+        await w.tapUseCredits();
+        await w.confirmAndSpend();
+        w.checkConfirmed(spent: 1);
+      });
+    }
 
     test('a minute after Confirm: nothing is sent', () async {
       final w = SpendWorld();

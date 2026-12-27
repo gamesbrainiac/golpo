@@ -570,7 +570,7 @@ class _SessionViewState extends ConsumerState<_SessionView> {
       ])
       ..addAll(_account(s))
       ..addAll([
-        if (s.message != null) _Message(s.message!),
+        if (s.message != null) _Notice(s.message!),
         PluginSampleControl(
           title: full?.item.title ?? widget.request.title,
           url: full?.sampleUrl,
@@ -828,6 +828,31 @@ class _FrameState extends ConsumerState<_Frame> {
     _stuck.value = !fits;
   }
 
+  /// The parts of [_Frame.lead] around a [_Notice], which gets a sliver of
+  /// its own: a list does not build what is far off the screen, and the
+  /// notice must be there to be scrolled to.
+  List<Widget> _leadSlivers(List<Widget> first) {
+    SliverPadding list(List<Widget> children) => SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+      sliver: SliverList(delegate: SliverChildListDelegate(children)),
+    );
+    final lead = [...widget.lead, const SizedBox(height: 8)];
+    final at = lead.indexWhere((w) => w is _Notice);
+    if (at < 0) {
+      return [
+        list([...first, ...lead]),
+      ];
+    }
+    return [
+      list([...first, ...lead.take(at)]),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: _sidePad),
+        sliver: SliverToBoxAdapter(child: lead[at]),
+      ),
+      list(lead.sublist(at + 1)),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _check());
@@ -861,75 +886,60 @@ class _FrameState extends ConsumerState<_Frame> {
             key: _viewKey,
             controller: _scroll,
             slivers: [
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  _sidePad,
-                  _sidePad,
-                  _sidePad,
-                  0,
+              const SliverPadding(padding: EdgeInsets.only(top: _sidePad)),
+              ..._leadSlivers([
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: _minTarget,
+                      minHeight: _minTarget,
+                    ),
+                    child: IconButton(
+                      key: pluginBookBackKey,
+                      tooltip: PluginBookText.back,
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
                 ),
-                sliver: SliverList(
-                  delegate: SliverChildListDelegate([
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          minWidth: _minTarget,
-                          minHeight: _minTarget,
+                _header(
+                  stacked: stacked,
+                  cover: url == null
+                      ? cover(null)
+                      : FutureBuilder<Uint8List?>(
+                          future: ref
+                              .read(searchCoverCacheProvider)
+                              .cover(request.pluginId, url),
+                          builder: (context, snapshot) => cover(snapshot.data),
                         ),
-                        child: IconButton(
-                          key: pluginBookBackKey,
-                          tooltip: PluginBookText.back,
-                          icon: const Icon(Icons.arrow_back),
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        ),
+                  texts: [
+                    Semantics(
+                      header: true,
+                      container: true,
+                      child: Text(title, style: theme.textTheme.headlineSmall),
+                    ),
+                    Semantics(
+                      container: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (authors.isNotEmpty)
+                            Text(
+                              PluginBookText.authors(authors),
+                              style: theme.textTheme.bodyLarge,
+                            ),
+                          Text(
+                            request.pluginName,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
                       ),
                     ),
-                    _header(
-                      stacked: stacked,
-                      cover: url == null
-                          ? cover(null)
-                          : FutureBuilder<Uint8List?>(
-                              future: ref
-                                  .read(searchCoverCacheProvider)
-                                  .cover(request.pluginId, url),
-                              builder: (context, snapshot) =>
-                                  cover(snapshot.data),
-                            ),
-                      texts: [
-                        Semantics(
-                          header: true,
-                          container: true,
-                          child: Text(
-                            title,
-                            style: theme.textTheme.headlineSmall,
-                          ),
-                        ),
-                        Semantics(
-                          container: true,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              if (authors.isNotEmpty)
-                                Text(
-                                  PluginBookText.authors(authors),
-                                  style: theme.textTheme.bodyLarge,
-                                ),
-                              Text(
-                                request.pluginName,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    ...widget.lead,
-                    const SizedBox(height: 8),
-                  ]),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 16),
+              ]),
               if (widget.actions.isNotEmpty)
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(horizontal: _sidePad),
@@ -1088,6 +1098,46 @@ class _Message extends StatelessWidget {
       child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
     );
   }
+}
+
+/// A line about something that just happened, scrolled into view when it
+/// appears: at large text its place can be below the visible part.
+class _Notice extends StatefulWidget {
+  const _Notice(this.text);
+
+  final String text;
+
+  @override
+  State<_Notice> createState() => _NoticeState();
+}
+
+class _NoticeState extends State<_Notice> {
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_Notice old) {
+    super.didUpdateWidget(old);
+    if (old.text != widget.text) _reveal();
+  }
+
+  /// Twice: the action area may be pinned over the end of the page because of
+  /// the first time.
+  void _reveal({bool again = true}) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        context.findRenderObject()?.showOnScreen();
+        if (again) {
+          _reveal(again: false);
+          WidgetsBinding.instance.scheduleFrame();
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) => _Message(widget.text);
 }
 
 class _ActionButton extends StatelessWidget {

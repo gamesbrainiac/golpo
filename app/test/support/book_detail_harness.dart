@@ -57,8 +57,12 @@ class ScriptedBookPorts implements PluginBookPorts {
   });
 
   @override
+  final FakePluginGenerations generations = FakePluginGenerations();
+
+  @override
   late final FakeAcquirePort acquire = FakeAcquirePort.answering(
     const AcquireNotSent('unavailable'),
+    generations: generations,
   );
 
   @override

@@ -91,6 +91,28 @@ final class FakeConnectivity implements ConnectivityPort {
   bool isOnline;
 }
 
+/// A [PluginGenerationPort] the test raises.
+final class FakePluginGenerations implements PluginGenerationPort {
+  final _current = <String, PluginGeneration>{};
+  final _changes = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get generationChanges => _changes.stream;
+
+  @override
+  PluginGeneration generationOf(String pluginId) =>
+      _current[pluginId] ??
+      const PluginGeneration(0, PluginGenerationCause.availability);
+
+  void raise(String pluginId, PluginGenerationCause cause) {
+    _current[pluginId] = PluginGeneration(
+      generationOf(pluginId).number + 1,
+      cause,
+    );
+    _changes.add(pluginId);
+  }
+}
+
 /// One `acquire` call a [FakeAcquirePort] received.
 final class FakeAcquireCall {
   const FakeAcquireCall(this.title, this.credits, this.token);
@@ -107,13 +129,16 @@ final class FakeAcquireCall {
 /// is refused as not sent and [handler] is not asked. [calls] lists what
 /// reached the "plugin".
 final class FakeAcquirePort implements AcquirePort {
-  FakeAcquirePort(this.handler);
+  FakeAcquirePort(this.handler, {this.generations});
 
-  FakeAcquirePort.answering(AcquireAnswer answer)
+  FakeAcquirePort.answering(AcquireAnswer answer, {this.generations})
     : handler = ((_) async => answer);
 
   Future<AcquireAnswer> Function(FakeAcquireCall call) handler;
   final calls = <FakeAcquireCall>[];
+
+  /// When given, an approval of an earlier generation is refused too.
+  final PluginGenerationPort? generations;
   final refusals = <String>[];
 
   @override
@@ -132,7 +157,10 @@ final class FakeAcquirePort implements AcquirePort {
     } else if (credits != approval.credits) {
       refusal = 'cost-changed';
     } else {
-      refusal = null;
+      final now = generations?.generationOf(title.pluginId);
+      refusal = now == null || now.number == approval.pluginGeneration
+          ? null
+          : now.cause.wireName;
     }
     if (refusal != null) {
       refusals.add(refusal);

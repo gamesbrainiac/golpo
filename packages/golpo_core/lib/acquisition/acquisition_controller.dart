@@ -147,6 +147,10 @@ enum ApprovalRefusal {
   /// The facts changed after the confirm.
   detailsChanged('details-changed'),
 
+  /// The plugin was updated, or its account changed, since the sheet's facts
+  /// were read.
+  pluginChanged('plugin-changed'),
+
   /// Issued by another controller.
   foreign('foreign');
 
@@ -178,6 +182,7 @@ final class ApprovalRedeemed extends ApprovalRedemption {
     required this.sourceId,
     required this.title,
     required this.credits,
+    required this.pluginGeneration,
     required this.issuedAt,
     required this.expiresAt,
   });
@@ -192,6 +197,10 @@ final class ApprovalRedeemed extends ApprovalRedemption {
   /// The title as the sheet showed it.
   final String title;
   final int credits;
+
+  /// The [PluginGeneration.number] under which the sheet's details and
+  /// account were read: the runtime refuses the spend under any other.
+  final int pluginGeneration;
 
   /// When the user tapped Confirm, and the first instant the approval (and
   /// the runtime confirmation minted from it) is no longer valid.
@@ -241,6 +250,7 @@ final class SpendApproval {
     required this.sourceId,
     required this.title,
     required this.credits,
+    required this.pluginGeneration,
     required this.issuedAt,
     required this.attemptId,
     required this._generation,
@@ -259,6 +269,9 @@ final class SpendApproval {
 
   /// The cost the sheet showed and the user confirmed.
   final int credits;
+
+  /// The [PluginGeneration.number] of the facts the sheet showed.
+  final int pluginGeneration;
 
   /// When the user tapped Confirm.
   final DateTime issuedAt;
@@ -291,6 +304,7 @@ final class AcquisitionController {
     required this._audit,
     required this._acquirer,
     required this._entitlement,
+    required this._generations,
     ConfirmationTokenSource? newToken,
     this.searchBadge,
     this._authority = const CostAuthority(),
@@ -299,6 +313,7 @@ final class AcquisitionController {
     this._downloads,
   }) : _newToken = newToken ?? secureConfirmationToken {
     _downloadSub = _downloads?.changes.listen(_onDownloadChanged);
+    _generationSub = _generations.generationChanges.listen(_onPluginChanged);
   }
 
   final PluginTitle title;
@@ -313,6 +328,11 @@ final class AcquisitionController {
   final AcquisitionAuditStore _audit;
   final AcquirePort _acquirer;
   final EntitlementPort _entitlement;
+
+  /// The host's counter of the plugin's versions and accounts: facts read
+  /// under one number never back a spend under another.
+  final PluginGenerationPort _generations;
+  StreamSubscription<String>? _generationSub;
   final ConfirmationTokenSource _newToken;
   final CostAuthority _authority;
 
@@ -355,6 +375,20 @@ final class AcquisitionController {
   bool _accountFailed = false;
   bool _inLibrary = false;
   bool _libraryKnown = false;
+
+  /// The [PluginGeneration.number] before each read began.
+  int? _detailsGeneration;
+  int? _accountGeneration;
+
+  /// The one the running load, and the running check or open sheet, began in.
+  int? _loadGeneration;
+  int? _flowGeneration;
+
+  /// Why the last sheet was closed by the host, until the details show again.
+  String? _changeNotice;
+
+  /// The audit write of a running [confirm].
+  Future<void>? _attemptStart;
 
   /// Changes whenever the facts behind a decision change.
   int _facts = 0;
@@ -489,8 +523,67 @@ final class AcquisitionController {
         _accountFailed = false;
         _accountAuthRejected = false;
         _authCleared = true;
+        _changeNotice = null;
         await _run();
     }
+  }
+
+  PluginGeneration get _pluginGeneration =>
+      _generations.generationOf(title.pluginId);
+
+  /// The plugin was updated, or its account changed. A sheet, a check or an
+  /// approval of before is void; other screens read again at the next tap.
+  void _onPluginChanged(String pluginId) {
+    if (_disposed || pluginId != title.pluginId) return;
+    final now = _pluginGeneration.number;
+    if (_state is AcquisitionCheckingCost ||
+        _state is AcquisitionConfirming ||
+        _state is AcquisitionConfirmed) {
+      if (_flowGeneration != now) unawaited(_restartAfterChange());
+    } else if (_changeNotice != null && _loadGeneration != now) {
+      // It changed again while the details were being read (a sign-in began,
+      // then finished).
+      unawaited(_restartAfterChange());
+    }
+  }
+
+  /// Closes the sheet with the reason, voids its approval, and reads details
+  /// and account again; the user must confirm afresh. Nothing is spent.
+  Future<void> _restartAfterChange() async {
+    final s = _state;
+    final text = AcquisitionStrings.pluginChanged(
+      _pluginGeneration.cause,
+      title.pluginName,
+    );
+    final from =
+        _flowFrom ??
+        (s is AcquisitionReady
+            ? s
+            : _loadedDetails == null
+            ? null
+            : _compose());
+    final approval = _approval;
+    if (approval != null) approval._used = true;
+    _dropApproval();
+    final generation = ++_generation;
+    _token?.cancel();
+    _lastCredits = null;
+    _changeNotice = text;
+    _loadedDetails = null;
+    _detailsAt = null;
+    _snapshot = null;
+    _accountAt = null;
+    _accountFailed = false;
+    _accountAuthRejected = false;
+    final showing = from?.withNotice(text).refreshing();
+    _emit(showing ?? const AcquisitionLoading());
+    // Their rows must be closed before the history is read: an open one means
+    // a spend that is still being checked.
+    await _attemptStart;
+    if (s is AcquisitionConfirming) await _quietly(_recordCancelled(s.sheet));
+    if (approval != null) await _quietly(_audit.cancel(approval.attemptId));
+    if (_disposed || generation != _generation) return;
+    await _run(showing: showing);
   }
 
   AcquisitionState _withNotice(AcquisitionState s, String text) => switch (s) {
@@ -791,6 +884,10 @@ final class AcquisitionController {
     if (_disposed || s is! AcquisitionConfirming || _sheetFacts != _facts) {
       return null;
     }
+    if (_flowGeneration != _pluginGeneration.number) {
+      await _restartAfterChange();
+      return null;
+    }
     final now = _clock.now();
     if (!_connectivity.isOnline) {
       _flowFrom = null;
@@ -804,6 +901,8 @@ final class AcquisitionController {
     final confirmed = AcquisitionConfirmed(sheet: s.sheet);
     _emit(confirmed); // From here a second confirm finds no open sheet.
     final AcquisitionAttempt attempt;
+    final settled = Completer<void>();
+    _attemptStart = settled.future;
     try {
       attempt = await _audit.start(
         pluginId: title.pluginId,
@@ -813,14 +912,26 @@ final class AcquisitionController {
         creditCost: s.sheet.credits,
       );
     } on Object {
+      settled.complete();
       if (!_disposed && identical(_state, confirmed)) {
         _flowFrom = null;
         _emit(s.ready.withNotice(AcquisitionStrings.generic));
       }
       return null;
     }
-    if (_disposed) {
+    if (_disposed || !identical(_state, confirmed)) {
+      // Closed, or the plugin changed, while the attempt was recorded.
       await _quietly(_audit.cancel(attempt.id));
+      settled.complete();
+      return null;
+    }
+    settled.complete();
+    if (_flowGeneration != _pluginGeneration.number) {
+      // Changed just now; the page has not heard of it yet.
+      await _quietly(_audit.cancel(attempt.id));
+      if (!_disposed && identical(_state, confirmed)) {
+        await _restartAfterChange();
+      }
       return null;
     }
     return _approval = SpendApproval._(
@@ -830,6 +941,7 @@ final class AcquisitionController {
       sourceId: title.sourceId,
       title: s.sheet.title,
       credits: s.sheet.credits,
+      pluginGeneration: _flowGeneration!,
       issuedAt: now,
       attemptId: attempt.id,
       generation: _sheetFacts,
@@ -956,6 +1068,15 @@ final class AcquisitionController {
               (probe is EntitlementUnknown && probe.code == 'auth-required');
         }
         _emit(authLost ? _signedOutState() : const AcquisitionUncertain());
+      case AcquireOutcomeKind.pluginChanged:
+        await _write(
+          () => _audit.fail(
+            attemptId,
+            errorCode: outcome.auditCode!,
+            errorMessage: outcome.auditMessage,
+          ),
+        );
+        if (!_disposed) await _restartAfterChange();
       case AcquireOutcomeKind.notSent || AcquireOutcomeKind.signInRequired:
         final signIn =
             outcome.kind == AcquireOutcomeKind.signInRequired ||
@@ -1037,9 +1158,10 @@ final class AcquisitionController {
   Future<AccountSnapshot?> _refreshAfterCall() async {
     if (_disposed) return null;
     final token = _token = CancelToken();
+    final under = _pluginGeneration.number;
     final result = await _attempt(() => _account.refresh(title, token));
     if (_disposed) return result.value;
-    _applyAccount(result);
+    _applyAccount(result, under);
     _facts++;
     return result.value;
   }
@@ -1077,6 +1199,8 @@ final class AcquisitionController {
       refusal = ApprovalRefusal.otherTitle;
     } else if (credits != approval.credits) {
       refusal = ApprovalRefusal.costChanged;
+    } else if (approval.pluginGeneration != _pluginGeneration.number) {
+      refusal = ApprovalRefusal.pluginChanged;
     } else if (approval._generation != _facts ||
         !identical(_approval, approval)) {
       refusal = ApprovalRefusal.detailsChanged;
@@ -1092,6 +1216,7 @@ final class AcquisitionController {
         sourceId: approval.sourceId,
         title: approval.title,
         credits: approval.credits,
+        pluginGeneration: approval.pluginGeneration,
         issuedAt: approval.issuedAt,
         expiresAt: approval.expiresAt,
       );
@@ -1107,15 +1232,20 @@ final class AcquisitionController {
     _approval = null;
     final from = _flowFrom;
     _flowFrom = null;
-    if (from != null) _emit(from.withoutNotice());
-    unawaited(
-      _quietly(
-        _audit.fail(
-          approval.attemptId,
-          errorCode: 'confirmation-${refusal.wireName}',
-        ),
+    final recorded = _quietly(
+      _audit.fail(
+        approval.attemptId,
+        errorCode: 'confirmation-${refusal.wireName}',
       ),
     );
+    if (refusal == ApprovalRefusal.pluginChanged) {
+      _attemptStart = recorded;
+      _flowFrom = from;
+      unawaited(_restartAfterChange());
+      return;
+    }
+    if (from != null) _emit(from.withoutNotice());
+    unawaited(recorded);
   }
 
   /// Cancels what is running and emits nothing more. An open sheet counts as
@@ -1138,6 +1268,7 @@ final class AcquisitionController {
     _token?.cancel();
     unawaited(_watchSub?.cancel());
     unawaited(_downloadSub?.cancel());
+    unawaited(_generationSub?.cancel());
     unawaited(_changes.close());
   }
 
@@ -1152,8 +1283,11 @@ final class AcquisitionController {
     _flowFrom = shown;
     _emit(const AcquisitionCheckingCost());
     final now = _clock.now();
-    final detailsStale = _isStale(_detailsAt, now);
-    final accountStale = _isStale(_accountAt, now);
+    final under = _flowGeneration = _pluginGeneration.number;
+    final detailsStale =
+        _isStale(_detailsAt, now) || _detailsGeneration != under;
+    final accountStale =
+        _isStale(_accountAt, now) || _accountGeneration != under;
     if (detailsStale || accountStale) {
       _token?.cancel();
       final token = _token = CancelToken();
@@ -1166,8 +1300,13 @@ final class AcquisitionController {
       final detailsResult = await detailsFuture;
       final accountResult = await accountFuture;
       if (generation != _generation || _disposed) return ActionGate.unavailable;
+      if (_pluginGeneration.number != under) {
+        // One of these answers may be of the old version or account.
+        await _restartAfterChange();
+        return ActionGate.unavailable;
+      }
       _flowFrom = null;
-      if (accountResult != null) _applyAccount(accountResult);
+      if (accountResult != null) _applyAccount(accountResult, under);
       _facts++;
       if (detailsResult != null) {
         final value = detailsResult.value;
@@ -1186,6 +1325,7 @@ final class AcquisitionController {
         }
         _loadedDetails = value;
         _detailsAt = _clock.now();
+        _detailsGeneration = under;
       }
     }
     final fresh = _compose();
@@ -1227,7 +1367,9 @@ final class AcquisitionController {
     await _audit.cancel(attempt.id);
   }
 
-  void _applyAccount(_Result<AccountSnapshot> result) {
+  /// [under] is the plugin generation before the read began.
+  void _applyAccount(_Result<AccountSnapshot> result, int under) {
+    _accountGeneration = under;
     _accountAt = _clock.now();
     _accountAuthRejected = false;
     if (result.value != null) {
@@ -1247,7 +1389,12 @@ final class AcquisitionController {
     }
   }
 
-  Future<void> _run({bool accountOnly = false}) async {
+  /// [showing] stays on the screen, instead of "loading", while the details
+  /// are read again.
+  Future<void> _run({
+    bool accountOnly = false,
+    AcquisitionReady? showing,
+  }) async {
     if (_disposed) return;
     // A title still being checked (the user left and came back) shows that,
     // never an action that would spend again.
@@ -1296,6 +1443,7 @@ final class AcquisitionController {
     _token?.cancel();
     final token = _token = CancelToken();
 
+    final under = _loadGeneration = _pluginGeneration.number;
     final needDetails = _loadedDetails == null;
     final needAccount = accountOnly || _snapshot == null;
     final needLibrary = !_libraryKnown;
@@ -1314,7 +1462,7 @@ final class AcquisitionController {
     }
 
     if (needDetails) {
-      _emit(const AcquisitionLoading());
+      _emit(showing ?? const AcquisitionLoading());
     } else if (_state case final AcquisitionReady ready
         when !ready.accountRefreshing) {
       _emit(ready.refreshing());
@@ -1336,7 +1484,7 @@ final class AcquisitionController {
     if (generation != _generation || _disposed) return;
 
     _facts++;
-    if (accountResult != null) _applyAccount(accountResult);
+    if (accountResult != null) _applyAccount(accountResult, under);
     if (libraryResult != null) {
       _inLibrary = libraryResult.value ?? false;
       _libraryKnown = libraryResult.value != null;
@@ -1349,15 +1497,25 @@ final class AcquisitionController {
           failure.notFound
               ? const AcquisitionNotFound()
               : failure.reason == AcquisitionFailureReason.signInRequired
-              ? AcquisitionSignInRequired(pluginName: title.pluginName)
+              ? _withChangeNotice(
+                  AcquisitionSignInRequired(pluginName: title.pluginName),
+                )
               : AcquisitionFailed(failure),
         );
         return;
       }
       _loadedDetails = value;
       _detailsAt = _clock.now();
+      _detailsGeneration = under;
     }
-    _emit(_compose());
+    _emit(_withChangeNotice(_compose()));
+  }
+
+  /// [s] with the reason the host closed the last sheet, said once.
+  AcquisitionState _withChangeNotice(AcquisitionState s) {
+    final text = _changeNotice;
+    _changeNotice = null;
+    return text == null ? s : _withNotice(s, text);
   }
 
   /// Reads this title's attempts (newest first). Sets

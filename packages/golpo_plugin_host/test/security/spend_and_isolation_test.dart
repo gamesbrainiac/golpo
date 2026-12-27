@@ -206,6 +206,7 @@ final class _Lab {
       clock: clock.now,
     );
     final page = AcquisitionController(
+      generations: port,
       title: PluginTitle(pluginId: id, pluginName: id, sourceId: book),
       header: const AcquisitionHeader(title: 'Dracula'),
       details: FakeDetailsPort.returning(

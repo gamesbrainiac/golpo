@@ -95,7 +95,8 @@ AcquireAnswer acquireAnswerForGatewayError(
 
 /// Calls `acquire` and `getDownload` through the gateway for the core
 /// acquisition controller.
-final class GatewayAcquirePort implements AcquirePort, EntitlementPort {
+final class GatewayAcquirePort
+    implements AcquirePort, EntitlementPort, PluginGenerationPort {
   /// [issuer] is the app's one [SpendConfirmationIssuer]; [secrets] is the
   /// registry the plugin log redacts with (the same one the gateway got).
   GatewayAcquirePort(this._gateway, this._issuer, {SecretRegistry? secrets})
@@ -109,6 +110,13 @@ final class GatewayAcquirePort implements AcquirePort, EntitlementPort {
   /// (`DriftAcquisitionAuditStore(redact: port.auditRedactor, ...)`): the
   /// plugin log's [SecretRedactor], so one redaction implementation exists.
   AcquisitionTextRedactor get auditRedactor => _redactor.redactText;
+
+  @override
+  PluginGeneration generationOf(String pluginId) =>
+      _gateway.scheduler.generationOf(pluginId);
+
+  @override
+  Stream<String> get generationChanges => _gateway.scheduler.generationChanges;
 
   @override
   Future<AcquireAnswer> acquire(

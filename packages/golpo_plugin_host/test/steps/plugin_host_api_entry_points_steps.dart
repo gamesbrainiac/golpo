@@ -906,7 +906,10 @@ void registerPluginHostApiEntryPointSteps(StepRegistry registry) {
       // cost, from the plugin's details.
       final details = (await ep.gateway.getDetails(ep.id, 'B001')).valueOrNull!;
       expect(details.acquireMethods, [AcquireMethod.credit]);
-      expect(SpendOffer.fromDetails(ep.id, details)?.credits, 1);
+      expect(
+        SpendOffer.fromDetails(ep.id, details, pluginGeneration: 1)?.credits,
+        1,
+      );
     })
     // ----- progress sync.
     ..given('a library with books from {string} and {string}', (ctx, args) {

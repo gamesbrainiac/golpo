@@ -76,6 +76,7 @@ final class _World {
   late final _ScriptedLibrary library;
   late final AcquisitionAuditStore store;
   late final AcquisitionController controller;
+  final generations = FakePluginGenerations();
   final redactorCalls = <(String, String)>[];
   final tokens = <String>[];
   var _ids = 0;
@@ -88,6 +89,7 @@ final class _World {
 
   AcquisitionController build({PluginTitle title = _title}) {
     final c = AcquisitionController(
+      generations: generations,
       title: title,
       header: _header,
       details: details,
@@ -98,6 +100,7 @@ final class _World {
       audit: store,
       acquirer: FakeAcquirePort.answering(
         const AcquireAccepted(pending: false),
+        generations: generations,
       ),
       entitlement: FakeEntitlementPort.answering(const EntitlementVerified()),
       pending: PendingAcquisitions(
@@ -1090,6 +1093,7 @@ void main() {
         '_audit',
         '_acquirer',
         '_entitlement',
+        '_generations',
         'newToken',
         'searchBadge',
         '_authority',

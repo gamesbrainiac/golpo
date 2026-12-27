@@ -495,7 +495,11 @@ void main() {
         await _gateway.getDetails(_pluginId, 'B001'),
         'details',
       );
-      final offer = SpendOffer.fromDetails(_pluginId, details)!;
+      final offer = SpendOffer.fromDetails(
+        _pluginId,
+        details,
+        pluginGeneration: _gateway.scheduler.generationOf(_pluginId).number,
+      )!;
       expect(offer.credits, 1);
       // What the app's controller does after the user's tap.
       final confirmation = SpendConfirmationIssuer().issueAfterUserConfirmed(
@@ -785,7 +789,11 @@ void main() {
           'details',
         );
         final confirmation = SpendConfirmationIssuer().issueAfterUserConfirmed(
-          SpendOffer.fromDetails(_pluginId, details)!,
+          SpendOffer.fromDetails(
+            _pluginId,
+            details,
+            pluginGeneration: _gateway.scheduler.generationOf(_pluginId).number,
+          )!,
         );
         final error = _fails(
           await _gateway.acquire(_pluginId, 'B005', 'credit', confirmation),

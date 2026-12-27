@@ -30,6 +30,14 @@ abstract final class AcquisitionStrings {
   static const uncertain = 'We could not confirm whether this went through';
   static const unverified = 'The store did not confirm this title';
 
+  /// A confirmation is void because the plugin or its account changed.
+  static String pluginChanged(PluginGenerationCause cause, String pluginName) =>
+      'Nothing was spent: ${switch (cause) {
+        PluginGenerationCause.updated => '$pluginName was updated',
+        PluginGenerationCause.account => 'your $pluginName account may have changed',
+        PluginGenerationCause.availability => '$pluginName was turned off or reinstalled',
+      }}. Confirm again.';
+
   /// Sign-in hand-off (task SRD-208).
   static const signIn = 'Sign in';
   static const signInFailed = 'Sign-in did not finish. Try again.';

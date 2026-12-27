@@ -316,6 +316,7 @@ Future<GatewayError?> _invoke(_Lab lab, String id, String entryPoint) async {
           ),
           acquireMethods: [AcquireMethod.credit],
         ),
+        pluginGeneration: lab.gateway.scheduler.generationOf(id).number,
       )!;
       final r = await lab.gateway.acquire(
         id,

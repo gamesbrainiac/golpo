@@ -37,6 +37,7 @@ final class _World {
       newId: () => 'attempt',
     );
     controller = AcquisitionController(
+      generations: FakePluginGenerations(),
       title: _title,
       header: _header,
       details: this.details,

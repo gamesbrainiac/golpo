@@ -150,6 +150,21 @@ Every confirmation SHALL mint a fresh random single-use token passed as the `acq
 - **WHEN** the user double-taps Confirm
 - **THEN** only one `acquire` call is made
 
+### Requirement: Confirmation bound to the plugin version and the account
+A confirmation SHALL be good only for the plugin version and the signed-in account its details and balance were read from. An update, a sign-in, a sign-out, a removal, a new install and switching the plugin off or on SHALL each void every earlier confirmation of that plugin, and so SHALL a session that ended and came back as another account. The host SHALL refuse the spend before the plugin is called, also one that was already queued, and SHALL record nothing as spent. A session the same account renews SHALL NOT void a confirmation; when the host cannot tell whether it is the same account it SHALL refuse. An open confirmation SHALL close with one plain sentence that gives the reason, and the details and the balance SHALL be read again before the user can confirm afresh.
+
+#### Scenario: Plugin updated after the confirmation
+- **WHEN** the plugin is updated between Confirm and the spend
+- **THEN** the plugin receives no `acquire` call, the attempt is not recorded as spent and the user must confirm again
+
+#### Scenario: Account changed after the confirmation
+- **WHEN** another account signs in to the plugin between Confirm and the spend
+- **THEN** the plugin receives no `acquire` call and the balance shown is read again
+
+#### Scenario: Open confirmation closes when the plugin or its account changes
+- **WHEN** the plugin is updated or its account changes while the confirmation is open
+- **THEN** the confirmation closes, one sentence that is also announced gives the reason, and the details and balance are read again
+
 ### Requirement: Cost comes from details only
 The cost and available methods used for any decision, label or confirmation SHALL come from `getDetails` for that title, and the search item availability SHALL be informational only. If details contradict the search badge, details SHALL win and the screen SHALL show the details-based options.
 

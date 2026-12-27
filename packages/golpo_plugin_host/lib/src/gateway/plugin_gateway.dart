@@ -128,6 +128,10 @@ final class PluginGateway {
   /// `<pluginId>/<entryPoint>`, until the stored time.
   final Map<String, DateTime> _backoffUntil = {};
 
+  /// The account each plugin was last seen signed in with, for
+  /// [_noteAccount]. Memory only.
+  final Map<String, _SeenAccount> _seenAccounts = {};
+
   /// Downloads whose preparing wait (a plugin `rate-limited` answer) is
   /// already in the log, by `<pluginId>/<entryPoint>/<subject>`, oldest
   /// first; at most [maxGatewayLoggedWaits].
@@ -201,14 +205,59 @@ final class PluginGateway {
   Future<GatewayResult<PluginAccountSummary>> _readAccount(
     String pluginId,
     CallCancellation? cancellation,
-  ) => _run(
-    pluginId,
-    'getAccount',
-    PluginCapability.account,
-    args: () => const [],
-    cancellation: cancellation,
-    validate: (raw, ctx) => validateAccountSummary(raw),
-  );
+  ) async {
+    final under = scheduler.generationOf(pluginId).number;
+    final result = await _run(
+      pluginId,
+      'getAccount',
+      PluginCapability.account,
+      args: () => const [],
+      cancellation: cancellation,
+      validate: (raw, ctx) => validateAccountSummary(raw),
+    );
+    _noteAccount(pluginId, under, result);
+    return result;
+  }
+
+  /// Raises the plugin's generation when a read shows another account than
+  /// the last one, with no sign-in through the host in between. The name the
+  /// plugin gives is all the host can compare:
+  ///
+  /// - a session renewed inside the plugin, or one that ended and came back
+  ///   under the same name, is the same account;
+  /// - another name, or a session that ended and came back without a name to
+  ///   compare, counts as another account.
+  void _noteAccount(
+    String pluginId,
+    int under,
+    GatewayResult<PluginAccountSummary> read,
+  ) {
+    if (scheduler.generationOf(pluginId).number != under) return;
+    final last = _seenAccounts[pluginId];
+    final seen = last?.generation == under ? last : null;
+    final summary = read.valueOrNull;
+    if (summary == null || !summary.signedIn) {
+      final ended =
+          summary != null ||
+          read.errorOrNull?.code == GatewayErrorCode.authRequired;
+      if (ended && seen != null) seen.ended = true;
+      return;
+    }
+    final name = summary.displayName;
+    if (seen != null && (seen.name != name || (seen.ended && name == null))) {
+      noteAccountChanged(pluginId);
+    }
+    _seenAccounts[pluginId] = _SeenAccount(
+      name,
+      scheduler.generationOf(pluginId).number,
+    );
+  }
+
+  /// The account of [pluginId] may be another one from now on (its session
+  /// was wiped, a sign-in sheet finished): no earlier spend confirmation is
+  /// good any more.
+  void noteAccountChanged(String pluginId) =>
+      scheduler.raiseGeneration(pluginId, PluginGenerationCause.account);
 
   /// `signIn()`: runs the plugin's sign-in (which opens the host sign-in
   /// sheet through `host.auth.openSignIn`; the call deadline is 120
@@ -222,18 +271,20 @@ final class PluginGateway {
     String pluginId, {
     CallCancellation? cancellation,
   }) async {
-    final result = await _signIn(pluginId, cancellation);
     final ledger = creditLedger;
-    if (ledger != null && result is GatewaySuccess<PluginAccountSummary?>) {
-      await ledger.exclusive(pluginId, () async {
+    if (ledger == null) return _signIn(pluginId, cancellation);
+    // The whole call, so that no balance of the new account is compared with
+    // the old account's before the baseline is reset.
+    return ledger.exclusive(pluginId, cancellation: cancellation, () async {
+      final result = await _signIn(pluginId, cancellation);
+      if (result case GatewaySuccess(:final value)) {
         await ledger.signedIn(pluginId);
-        final summary = result.value;
-        if (summary != null) {
-          await ledger.observe(pluginId, summary, entryPoint: 'signIn');
+        if (value != null) {
+          await ledger.observe(pluginId, value, entryPoint: 'signIn');
         }
-      });
-    }
-    return result;
+      }
+      return result;
+    });
   }
 
   Future<GatewayResult<PluginAccountSummary?>> _signIn(
@@ -245,6 +296,7 @@ final class PluginGateway {
     PluginCapability.account,
     args: () => const [],
     cancellation: cancellation,
+    changesAccount: true,
     validate: (raw, ctx) {
       if (raw == null) return const ContractAccepted(null);
       return switch (validateAccountSummary(raw)) {
@@ -274,6 +326,7 @@ final class PluginGateway {
       PluginCapability.account,
       args: () => const [],
       cancellation: cancellation,
+      changesAccount: true,
       validate: (raw, ctx) => const ContractAccepted<void>(null),
     );
     final ledger = creditLedger;
@@ -299,6 +352,11 @@ final class PluginGateway {
   /// 3. A confirmation that is spent, expired, or for another plugin or
   ///    title is [GatewayErrorCode.confirmationRefused] with the
   ///    `SpendRefusal` as reason; the plugin is not called.
+  ///    So is one from an earlier generation of the plugin (it was updated,
+  ///    or its account changed, since the sheet's facts were read), with the
+  ///    `PluginGenerationCause` as reason. That is compared before and after the
+  ///    balance read, and last by the scheduler in the step that hands the
+  ///    call to the plugin; no expected spend is left in the ledger.
   /// 4. Otherwise the usual gate (installed, enabled, `account` declared,
   ///    not suspended) and call path run, with the confirmation's token as
   ///    `confirmationToken` and the result validated as
@@ -359,6 +417,7 @@ final class PluginGateway {
             {'confirmationToken': token},
           ],
           validate: (raw, ctx) => validateAcquireResult(raw),
+          generation: confirmation.pluginGeneration,
         );
         final ledger = creditLedger;
         if (ledger == null) return call();
@@ -369,11 +428,29 @@ final class PluginGateway {
             pluginId,
             entryPoint,
             id,
-            confirmation.credits,
+            confirmation,
             call,
           ),
         );
     }
+  }
+
+  /// The refusal of a [confirmation] given for an earlier generation of
+  /// [pluginId], or null.
+  GatewayResult<PluginAcquireResult>? _generationRefusal(
+    String pluginId,
+    String entryPoint,
+    SpendConfirmation confirmation,
+  ) {
+    final now = scheduler.generationOf(pluginId);
+    return now.number == confirmation.pluginGeneration
+        ? null
+        : _fail(
+            pluginId,
+            entryPoint,
+            GatewayErrorCode.confirmationRefused,
+            reason: now.cause.wireName,
+          );
   }
 
   /// The `acquire` sequence under the credit ledger. Decisions (D16 is
@@ -394,12 +471,14 @@ final class PluginGateway {
   /// - **After read fails or has no balance**: the expected cost stays (see
   ///   `creditLateBillingWindow`) and the next successful read reconciles;
   ///   a failed read is never taken as a balance.
+  /// - **The plugin or its account changed**: the spend is refused, and a
+  ///   balance read after the change is not compared with the old account's.
   Future<GatewayResult<PluginAcquireResult>> _acquireChecked(
     CreditLedger ledger,
     String pluginId,
     String entryPoint,
     String id,
-    int credits,
+    SpendConfirmation confirmation,
     Future<GatewayResult<PluginAcquireResult>> Function() call,
   ) async {
     final refusal = _gate<PluginAcquireResult>(
@@ -417,7 +496,12 @@ final class PluginGateway {
         reason: problem.argument,
       );
     }
-    switch (await _readAccount(pluginId, null)) {
+    final stale = _generationRefusal(pluginId, entryPoint, confirmation);
+    if (stale != null) return stale;
+    final before = await _readAccount(pluginId, null);
+    final changed = _generationRefusal(pluginId, entryPoint, confirmation);
+    if (changed != null) return changed;
+    switch (before) {
       case GatewayFailure(:final error):
         ledger.noteUnverified(
           pluginId,
@@ -460,9 +544,22 @@ final class PluginGateway {
           ledger.noteUnverified(pluginId, entryPoint, 'before', 'no-balance');
         }
     }
-    await ledger.confirmedSpend(pluginId, credits: credits, itemId: id);
+    final expected = await ledger.confirmedSpend(
+      pluginId,
+      credits: confirmation.credits,
+      itemId: id,
+    );
     final result = await call();
-    switch (await _readAccount(pluginId, null)) {
+    if (result.errorOrNull?.code == GatewayErrorCode.confirmationRefused) {
+      await ledger.withdrawSpend(pluginId, expected);
+      return result;
+    }
+    final after = await _readAccount(pluginId, null);
+    if (_generationRefusal(pluginId, entryPoint, confirmation) != null) {
+      ledger.noteUnverified(pluginId, entryPoint, 'after', 'plugin-changed');
+      return result;
+    }
+    switch (after) {
       case GatewaySuccess(:final value)
           when value.signedIn && value.creditBalance != null:
         await ledger.observe(pluginId, value, entryPoint: entryPoint);
@@ -920,6 +1017,8 @@ final class PluginGateway {
     CallCancellation? cancellation,
     void Function(String pluginId, T value)? onAccepted,
     String? logSubject,
+    int? generation,
+    bool changesAccount = false,
   }) async {
     final refusal = _gate<T>(pluginId, entryPoint, capability);
     if (refusal != null) return refusal;
@@ -937,6 +1036,8 @@ final class PluginGateway {
       cancellation: cancellation,
       onAccepted: onAccepted,
       logSubject: logSubject,
+      generation: generation,
+      changesAccount: changesAccount,
     );
     _noteBackoff<T>(pluginId, entryPoint, result);
     return result;
@@ -953,6 +1054,8 @@ final class PluginGateway {
     CallCancellation? cancellation,
     void Function(String pluginId, T value)? onAccepted,
     String? logSubject,
+    int? generation,
+    bool changesAccount = false,
   }) async {
     final refusal = _gate<T>(pluginId, entryPoint, capability);
     if (refusal != null) return refusal;
@@ -972,6 +1075,8 @@ final class PluginGateway {
         entryPoint,
         args: args(),
         cancellation: cancellation,
+        generation: generation,
+        changesAccount: changesAccount,
       );
     } on PluginRuntimeException catch (e) {
       // A plugin disabled while the call ran is unregistered from the
@@ -1109,6 +1214,7 @@ final class PluginGateway {
   /// | `PluginNotInstalled` | not-installed | |
   /// | `PluginCallCancelled` | cancelled | |
   /// | `PluginDamaged` | damaged | package error code |
+  /// | `PluginGenerationChanged` | confirmation-refused | its cause |
   /// | `PluginReplaced`, `PluginRuntimeDisposed`, `IllegalTransition` | unavailable | |
   ///
   /// The message of a reported error is redacted with [pluginId]'s
@@ -1187,6 +1293,10 @@ final class PluginGateway {
       PluginDamaged() => make(
         GatewayErrorCode.damaged,
         reason: e.error.codeName,
+      ),
+      PluginGenerationChanged() => make(
+        GatewayErrorCode.confirmationRefused,
+        reason: e.cause.wireName,
       ),
       PluginReplaced() ||
       PluginRuntimeDisposed() ||
@@ -1378,4 +1488,17 @@ final class PluginGateway {
       }
     }
   }
+}
+
+/// One signed-in account a plugin reported.
+final class _SeenAccount {
+  _SeenAccount(this.name, this.generation);
+
+  final String? name;
+
+  /// The plugin's generation it was seen in.
+  final int generation;
+
+  /// The plugin has said since that nobody is signed in.
+  bool ended = false;
 }

@@ -102,6 +102,7 @@ SpendConfirmation _confirm(String pluginId, String bookId, {int credits = 1}) =>
       SpendOffer.fromDetails(
         pluginId,
         _details(bookId, availability: CreditAvailability(credits)),
+        pluginGeneration: _scheduler.generationOf(pluginId).number,
       )!,
     );
 
@@ -133,6 +134,7 @@ void main() {
       final offer = SpendOffer.fromDetails(
         'p',
         _details('B001', availability: const CreditAvailability(3)),
+        pluginGeneration: 1,
       )!;
       expect(offer.pluginId, 'p');
       expect(offer.bookId, 'B001');
@@ -145,6 +147,7 @@ void main() {
         SpendOffer.fromDetails(
           'p',
           _details('B', availability: const OwnedAvailability()),
+          pluginGeneration: 1,
         ),
         isNull,
       );
@@ -152,6 +155,7 @@ void main() {
         SpendOffer.fromDetails(
           'p',
           _details('B', availability: const FreeAvailability()),
+          pluginGeneration: 1,
         ),
         isNull,
       );
@@ -159,15 +163,24 @@ void main() {
         SpendOffer.fromDetails(
           'p',
           _details('B', methods: const [AcquireMethod.free]),
+          pluginGeneration: 1,
         ),
         isNull,
       );
-      expect(SpendOffer.fromDetails('p', _details('B', methods: [])), isNull);
+      expect(
+        SpendOffer.fromDetails(
+          'p',
+          _details('B', methods: []),
+          pluginGeneration: 1,
+        ),
+        isNull,
+      );
       for (final credits in [0, -1, ContractLimits.maxCredits + 1]) {
         expect(
           SpendOffer.fromDetails(
             'p',
             _details('B', availability: CreditAvailability(credits)),
+            pluginGeneration: 1,
           ),
           isNull,
           reason: '$credits',

@@ -532,7 +532,11 @@ String _freshBook() => 'B${(_nextBook++).toString().padLeft(3, '0')}';
 Future<SpendConfirmation> _confirm(String bookId) async {
   final details = (await _gateway.getDetails(_pluginId, bookId)).valueOrNull!;
   return _issuer.issueAfterUserConfirmed(
-    SpendOffer.fromDetails(_pluginId, details)!,
+    SpendOffer.fromDetails(
+      _pluginId,
+      details,
+      pluginGeneration: _scheduler.generationOf(_pluginId).number,
+    )!,
   );
 }
 
@@ -713,6 +717,7 @@ void _endToEnd() {
             ),
             acquireMethods: const [AcquireMethod.credit],
           ),
+          pluginGeneration: _scheduler.generationOf(_pluginId).number,
         )!,
       );
       final refused = await _gateway.acquire(_pluginId, next, 'credit', c);
