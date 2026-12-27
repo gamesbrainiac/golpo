@@ -10545,18 +10545,18 @@ Log:
 - 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: ready
+status: done
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T03:28:04Z
+updated: 2026-12-27T03:35:52Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test integration_test/search_to_listen_test.dart` passes on both targets
-- [ ] `make check` passes
+- [x] `cd app && flutter test integration_test/search_to_listen_test.dart` passes on both targets
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T20:25:40Z srd-402: claimed
@@ -10572,6 +10572,10 @@ Log:
 - 2026-12-27T03:12:32Z srd-402: Built, host journey passes, both test copies compile; gate 1 failed only on builtin_sweep_test.dart (twice: test and bdd), which passes alone after merging main; waits for the lead's tablet and simulator runs
 - 2026-12-27T03:28:03Z srd-402: Merged a55bba7d. iPhone simulator PASS 2026-12-27 (41 s). Tablet run open: waits for the owner to connect it. Lead gate k covers make check.
 - 2026-12-27T03:28:04Z srd-402: released
+- 2026-12-27T03:35:49Z srd-402: checked acceptance item 1
+- 2026-12-27T03:35:50Z srd-402: checked acceptance item 2
+- 2026-12-27T03:35:51Z srd-402: Tablet PASS 2026-12-27 04:35 (38 s), iPhone simulator PASS (41 s), Mac PASS, all at a55bba7d. make check: lead gate k.
+- 2026-12-27T03:35:52Z srd-402: done
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -19394,10 +19398,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T04:04:34Z
+lease: 2026-12-27T04:14:37Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T03:19:34Z
+updated: 2026-12-27T03:29:37Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19419,6 +19423,7 @@ Log:
 - 2026-12-27T03:18:36Z net-102: heartbeat
 - 2026-12-27T03:19:13Z net-102: heartbeat
 - 2026-12-27T03:19:34Z net-102: heartbeat
+- 2026-12-27T03:29:37Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19517,37 +19522,45 @@ Log:
 - 2026-12-27T03:16:29Z osp-201: done
 
 ### OSP-202 Add plugin screen in `offer` mode: the heading "Plugins from Golpo", one row per entry with name, sentence, state and an Install button that calls `installOffered` with the consent sheet, one plugin failing without blocking the ... [sonnet; tasks.md 2.2]
-status: doing
+status: done
 agent: osp-201
-lease: 2026-12-27T04:01:30Z
 depends: OSP-103,OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T03:16:30Z
+updated: 2026-12-27T03:29:52Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
 - 2026-12-27T03:16:30Z osp-201: claimed
+- 2026-12-27T03:29:51Z osp-201: offered section, consent route, wide-row fix, both-mode tests and goldens done
+- 2026-12-27T03:29:52Z osp-201: done
 
 ### OSP-203 The empty Plugins screen in `offer` mode shows the same offered rows and "Add plugin"; in `seed` mode it is unchanged (`list/plugin_list_screen.dart`, `list/plugin_list_text.dart`) [sonnet; tasks.md 2.3]
-status: backlog
+status: done
+agent: osp-201
 depends: OSP-202
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:08Z
+updated: 2026-12-27T03:32:38Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
+- 2026-12-27T03:29:52Z osp-201: claimed
+- 2026-12-27T03:32:38Z osp-201: empty Plugins screen offers the plugins; tests and goldens done
+- 2026-12-27T03:32:38Z osp-201: done
 
 ### OSP-204 Search with an empty field and the empty Library offer "Add a plugin" when no plugin is there, and stay as they are while the plugin host starts or has failed (`app/lib/features/search/`, ... [sonnet; tasks.md 2.4]
-status: backlog
+status: doing
+agent: osp-201
+lease: 2026-12-27T04:17:39Z
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:08Z
+updated: 2026-12-27T03:32:39Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
+- 2026-12-27T03:32:39Z osp-201: claimed
 
 ### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
 status: backlog
