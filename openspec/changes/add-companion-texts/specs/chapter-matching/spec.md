@@ -87,6 +87,42 @@ The system SHALL summarise the result as "N of M audio chapters matched" and SHA
 - **WHEN** a screen reader user edits a row
 - **THEN** each row announces "Audio chapter 5, Chapter 5, matched to text chapter, Chapter 5" and the picker is operable without drag gestures at 44 pt targets
 
+### Requirement: A correction moves the later chapters
+When the user corrects the match of one audio chapter, the automatic matches after it SHALL move with it at once, up to the next audio chapter the user corrected, so that an audiobook that only counts on ("Chapter 6" is really chapter 5.5 or an interlude) needs one correction. The moved chapters SHALL follow in order. A bare number that disagrees ("Chapter 7", "7", "VII", "Track 07") SHALL NOT stop them; a chapter whose real name matches SHALL keep its text chapter, and the order SHALL go on from it. Front and back matter, credits and part headings SHALL take no part. A chapter that finds no free text chapter SHALL have no match. A correction that agrees with the automatic match, and "No match", SHALL move nothing. Chapters before the corrected one SHALL NOT change, except one that would break the order or use the same text chapter, which SHALL have no match. The same titles and the same corrections SHALL always give the same matches, also after a re-match and after a restored backup. The screen SHALL say how many later chapters moved and SHALL offer Undo, which restores every match, whether it was the user's own, and the correction points the change discarded. Undo SHALL have no time limit while the screen is open. Matches of a book corrected before this rule existed SHALL stay until its chapters or corrections change.
+
+#### Scenario: Half chapter
+- **GIVEN** an audiobook with "Chapter 1" to "Chapter 9" and a text with chapters 1 to 5, 5.5 and 6 to 8
+- **WHEN** the user matches audio "Chapter 6" to text "Chapter 5.5"
+- **THEN** audio "Chapter 7", "Chapter 8" and "Chapter 9" are matched to text "Chapter 6", "Chapter 7" and "Chapter 8"
+
+#### Scenario: A real name keeps its chapter
+- **GIVEN** an audiobook and a text that both have a chapter named "The Storm" after a half chapter
+- **WHEN** the user matches the audio chapter that is really the half chapter
+- **THEN** "The Storm" keeps its text chapter and the chapters around it move
+
+#### Scenario: Up to the next corrected chapter
+- **GIVEN** the user corrected audio chapter 8 by hand
+- **WHEN** the user corrects audio chapter 4
+- **THEN** only audio chapters 5, 6 and 7 move
+
+#### Scenario: Moved chapters survive re-matching
+- **GIVEN** a correction moved the later chapters
+- **WHEN** the audiobook is matched again from the start
+- **THEN** every chapter has the same match as before
+
+#### Scenario: Undo gives everything back
+- **GIVEN** a later chapter has correction points
+- **WHEN** a correction moves that chapter and the user undoes it
+- **THEN** all matches and the correction points are as they were
+
+#### Scenario: Message and Undo
+- **WHEN** the user corrects audio chapter 12 of 24 and the later chapters move
+- **THEN** the screen says "11 later chapters moved too" until the user taps Undo, and the old matches are back
+
+#### Scenario: Undo with a screen reader
+- **WHEN** a screen reader user corrects a chapter
+- **THEN** the number of moved chapters is announced and the changed row offers the action "Undo this change" without a time limit
+
 ### Requirement: Manual choices survive re-matching
 When matching reruns because the text, the audio chapters or the audiobook's metadata changed, manual rows SHALL be kept where both chapters still exist, and dropped with a notice where they do not. A replaced text SHALL start without manual rows.
 

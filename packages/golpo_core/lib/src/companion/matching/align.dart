@@ -5,8 +5,7 @@ library;
 
 import 'dart:typed_data';
 
-import 'matter.dart';
-import 'normalise.dart';
+import 'manual_shift.dart';
 import 'score.dart';
 
 /// Penalty for every chapter, on either side, that is left unmatched (an
@@ -33,11 +32,11 @@ const double kOverLimitScore = 0.5;
 /// words stave and canto, "Chapters 4-5" ranges, name containment (TXT-327).
 /// 3: a Roman numeral after a dash at the end of a named title is a part
 /// number, not a name word (TXT-231).
+///
+/// Not bumped when later chapters began to move with a correction (TXT-328):
+/// without manual rows nothing changed, and a bump would have re-matched the
+/// books whose corrections people had already accepted.
 const int kAlignAlgorithmVersion = 3;
-
-/// Score given to a fixed (manual) pair inside the dynamic programme: far
-/// above anything the other pairs can add up to.
-const double _anchorScore = 1e6;
 
 /// Two totals closer than this are a tie (ties prefer matching, then
 /// skipping an audio chapter, then skipping a text chapter).
@@ -131,7 +130,8 @@ class ChapterAlignment {
   /// Number of text chapters.
   final int textCount;
 
-  /// The matched pairs, increasing in both positions.
+  /// The matched pairs, increasing in both positions (except where the user's
+  /// own rows go back).
   final List<AlignedPair> pairs;
 
   /// Matching used order only (titles carried no usable signal).
@@ -219,20 +219,31 @@ bool _samePairs(List<AlignedPair> a, List<AlignedPair> b) {
 /// [singleFileWithoutChapters] is for a one-file audiobook without chapter
 /// metadata: nothing is matched and [ChapterAlignment.noChapters] is set.
 ///
-/// [fixed] holds the user's manual rows as anchors: audio index to text
-/// index, or to null for "No match". A fixed audio chapter and a fixed text
-/// chapter are never used by an automatic pair. Fixed pairs that keep both
-/// positions increasing (taken in audio order, a pair that crosses an earlier
-/// one is skipped) are forced into the result with confidence 1 and not
-/// uncertain, and the other pairs are aligned around them. Out-of-range
-/// entries are ignored. The default (no [fixed]) behaves as before. In the
-/// over-limit fallback the fixed pairs are added without the monotonic
-/// check.
+/// [fixed] holds the user's manual rows: audio index to text index, or to null
+/// for "No match". They are in the result with confidence 1 and not uncertain,
+/// and the rows after each one move with it as [ManualShift] says. Without
+/// [fixed] the result is the automatic alignment. Out-of-range entries are
+/// ignored. Pairs increase in both positions, except where the user's own rows
+/// go back.
 ChapterAlignment alignChapters(
   List<String> audioTitles,
   List<String> textTitles, {
   bool singleFileWithoutChapters = false,
   Map<int, int?> fixed = const {},
+}) {
+  final automatic = _alignAutomatic(
+    audioTitles,
+    textTitles,
+    singleFileWithoutChapters: singleFileWithoutChapters,
+  );
+  if (fixed.isEmpty) return automatic;
+  return ManualShift(audioTitles, textTitles, automatic).align(fixed);
+}
+
+ChapterAlignment _alignAutomatic(
+  List<String> audioTitles,
+  List<String> textTitles, {
+  required bool singleFileWithoutChapters,
 }) {
   final n = audioTitles.length;
   final m = textTitles.length;
@@ -251,30 +262,15 @@ ChapterAlignment alignChapters(
     final k = (n < m ? n : m) < kMaxAlignChapters
         ? (n < m ? n : m)
         : kMaxAlignChapters;
-    final fixedAudio = {
-      for (final e in fixed.entries)
-        if (e.key >= 0 && e.key < n && (e.value == null || e.value! < m))
-          e.key: e.value,
-    };
-    final fixedText = {for (final t in fixedAudio.values) ?t};
     final fallback = [
       for (var i = 0; i < k; i++)
-        if (!fixedAudio.containsKey(i) && !fixedText.contains(i))
-          AlignedPair(
-            audio: i,
-            text: i,
-            confidence: kOverLimitScore,
-            uncertain: true,
-          ),
-      for (final e in fixedAudio.entries)
-        if (e.value != null)
-          AlignedPair(
-            audio: e.key,
-            text: e.value!,
-            confidence: 1,
-            uncertain: false,
-          ),
-    ]..sort((a, b) => a.audio.compareTo(b.audio));
+        AlignedPair(
+          audio: i,
+          text: i,
+          confidence: kOverLimitScore,
+          uncertain: true,
+        ),
+    ];
     return ChapterAlignment(
       audioCount: n,
       textCount: m,
@@ -284,8 +280,8 @@ ChapterAlignment alignChapters(
     );
   }
 
-  final audio = _prepare(audioTitles);
-  final text = _prepare(textTitles);
+  final audio = scoredTitles(audioTitles);
+  final text = scoredTitles(textTitles);
   final score = Float64List(n * m);
   final audioBody = [
     for (var i = 0; i < n; i++)
@@ -331,36 +327,6 @@ ChapterAlignment alignChapters(
     }
   }
 
-  // Manual rows: their chapters are out of the automatic pool; the chain of
-  // consistent ones is forced.
-  final anchors = <int, int>{};
-  if (fixed.isNotEmpty) {
-    final inRange = {
-      for (final e in fixed.entries)
-        if (e.key >= 0 && e.key < n && (e.value == null || e.value! < m))
-          e.key: e.value,
-    };
-    final audios = inRange.keys.toList()..sort();
-    var lastText = -1;
-    for (final i in audios) {
-      final j = inRange[i];
-      for (var c = 0; c < m; c++) {
-        score[i * m + c] = -1;
-      }
-      if (j == null) continue;
-      for (var r = 0; r < n; r++) {
-        score[r * m + j] = -1;
-      }
-      if (j > lastText) {
-        anchors[i] = j;
-        lastText = j;
-      }
-    }
-    for (final e in anchors.entries) {
-      score[e.key * m + e.value] = _anchorScore;
-    }
-  }
-
   // best[i][j]: best total for audio[i..] against text[j..].
   final w = m + 1;
   final best = Float64List((n + 1) * w);
@@ -389,7 +355,7 @@ ChapterAlignment alignChapters(
     final here = best[i * w + j];
     final s = score[i * m + j];
     if (s >= 0 && (s + best[(i + 1) * w + j + 1]) >= here - _tie) {
-      matches.add((i, j, anchors[i] == j ? 1.0 : s));
+      matches.add((i, j, s));
       i++;
       j++;
     } else if (best[(i + 1) * w + j] - kGapPenalty >= here - _tie) {
@@ -413,7 +379,7 @@ ChapterAlignment alignChapters(
         audio: ai,
         text: tj,
         confidence: s,
-        uncertain: anchors[ai] != tj && (s < kUncertainBelow || isolated),
+        uncertain: s < kUncertainBelow || isolated,
       ),
     );
   }
@@ -423,13 +389,4 @@ ChapterAlignment alignChapters(
     pairs: pairs,
     orderOnly: orderOnly,
   );
-}
-
-List<ScoredTitle> _prepare(List<String> titles) {
-  final normalised = normaliseChapterTitles(titles);
-  final matter = classifyMatterAll(normalised);
-  return [
-    for (var i = 0; i < titles.length; i++)
-      ScoredTitle(normalised[i], matter[i]),
-  ];
 }

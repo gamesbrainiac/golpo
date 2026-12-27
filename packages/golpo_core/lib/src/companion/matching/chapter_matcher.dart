@@ -6,7 +6,8 @@
 /// algorithm version and compares with the fingerprint stored with the
 /// matches; only a difference (or no matches) runs the alignment. A re-match
 /// carries the user's manual rows over (see `carryManualRows`) and aligns the
-/// automatic rows around them; manual rows whose chapters are gone are
+/// automatic rows around them (later chapters move with a correction, see
+/// `ManualShift`); manual rows whose chapters are gone are
 /// reported in [MatchResult.dropped].
 ///
 /// Every operation on one book runs one after the other; operations on
@@ -24,6 +25,8 @@ import '../link/link_types.dart';
 import '../position/correction_points.dart';
 import 'align.dart';
 import 'audio_chapters.dart';
+import 'manual_shift.dart';
+import 'match_correction.dart';
 import 'match_store.dart';
 import 'rematch.dart';
 
@@ -144,44 +147,38 @@ class MatchResult {
       : '${dropped.length} manual matches were dropped';
 }
 
-/// Why a manual edit was refused.
-enum MatchEditProblem {
-  /// The book has no stored matches (or no readable details).
-  notComputed,
-
-  /// The audio index is not a chapter of the stored list.
-  audioOutOfRange,
-
-  /// The text index is not a chapter of the stored text.
-  textOutOfRange,
-
-  /// Another manual row already uses that text chapter.
-  textChapterTaken,
-}
-
-/// A refused manual edit.
-final class MatchEditException implements Exception {
-  /// Creates the exception.
-  const MatchEditException(this.problem);
-
-  /// Why.
-  final MatchEditProblem problem;
-
-  @override
-  String toString() => 'MatchEditException(${problem.name})';
-}
-
 /// The outcome of a manual edit.
 class MatchEdit {
-  /// Creates the outcome.
-  const MatchEdit(this.snapshot, this.changedAudio);
+  /// Creates the outcome of an edit of audio chapter [audio].
+  MatchEdit(this.snapshot, this.audio, this.undo);
 
   /// The matches after the edit.
   final MatchSnapshot snapshot;
 
-  /// Audio chapters whose text chapter changed (their correction points are
-  /// to be discarded by the caller, spec "Correction points are durable").
-  final List<int> changedAudio;
+  /// The audio chapter the user edited.
+  final int audio;
+
+  /// Takes the edit back, see [ChapterMatcher.undo].
+  final MatchUndo undo;
+
+  /// Audio chapters whose text chapter changed (their correction points were
+  /// discarded, spec "Correction points are durable").
+  late final List<int> changedAudio = changedMatches(undo.before, undo.after);
+
+  /// How many later chapters moved to another text chapter with this one.
+  late final int movedLater = [
+    for (final i in changedAudio)
+      if (i > audio && undo.after[i].text != null) i,
+  ].length;
+
+  /// The other chapters that had a text chapter and now have none.
+  late final List<int> lost = [
+    for (final i in changedAudio)
+      if (i != audio &&
+          undo.after[i].text == null &&
+          undo.before[i].text != null)
+        i,
+  ];
 }
 
 /// Computes, re-matches and edits the matches of books.
@@ -241,58 +238,64 @@ class ChapterMatcher {
   Future<MatchEdit> setNoMatch(String bookId, int audio) =>
       _edit(bookId, audio, null);
 
-  Future<MatchEdit> _edit(String bookId, int audio, int? text) => _serial(
-    bookId,
-    () async {
-      final stored = await _store.read(bookId);
-      final meta = stored?.meta;
-      if (stored == null || meta == null) {
-        throw const MatchEditException(MatchEditProblem.notComputed);
-      }
-      if (audio < 0 || audio >= stored.rows.length) {
-        throw const MatchEditException(MatchEditProblem.audioOutOfRange);
-      }
-      if (text != null && (text < 0 || text >= meta.textTitles.length)) {
-        throw const MatchEditException(MatchEditProblem.textOutOfRange);
-      }
-      final next = [...stored.rows];
-      final changed = <int>{};
-      if (text != null) {
-        for (var i = 0; i < next.length; i++) {
-          if (i != audio && next[i].text == text) {
-            if (next[i].manual) {
-              throw const MatchEditException(MatchEditProblem.textChapterTaken);
-            }
-            next[i] = MatchRow(
-              audio: i,
-              text: null,
-              confidence: 0,
-              uncertain: false,
-              manual: false,
-            );
-            changed.add(i);
-          }
+  Future<MatchEdit> _edit(String bookId, int audio, int? text) =>
+      _serial(bookId, () async {
+        final stored = await _store.read(bookId);
+        final meta = stored?.meta;
+        if (stored == null || meta == null) {
+          throw const MatchEditException(MatchEditProblem.notComputed);
         }
-      }
-      if (next[audio].text != text) changed.add(audio);
-      next[audio] = MatchRow(
-        audio: audio,
-        text: text,
-        confidence: 1,
-        uncertain: false,
-        manual: true,
-      );
-      await _db.transaction(() async {
-        await _store.writeIn(bookId, next, meta);
-        await CorrectionPointStore(_db).discardChapters(bookId, changed);
+        final next = correctMatch(stored, audio, text, shift: _shiftOf);
+        final undo = await _db.transaction(() async {
+          await _store.writeIn(bookId, next, meta);
+          return MatchUndo(
+            before: stored.rows,
+            after: next,
+            fingerprint: meta.fingerprint,
+            textId: meta.textId,
+            points: await CorrectionPointStore(_db)
+                .takeChapters(bookId, changedMatches(stored.rows, next)),
+          );
+        });
+        return MatchEdit((await _snapshotOf(bookId))!, audio, undo);
       });
-      final fresh = (await _store.read(bookId))!;
-      return MatchEdit(
-        MatchSnapshot(fresh, meta.textTitles.length),
-        changed.toList()..sort(),
-      );
-    },
-  );
+
+  /// Takes the last edit of [bookId] back: every row, its origin and the
+  /// correction points the edit discarded. Throws [MatchEditException]
+  /// ([MatchEditProblem.undoExpired]) when the matches are no longer the ones
+  /// the edit left.
+  Future<MatchSnapshot> undo(String bookId, MatchUndo undo) =>
+      _serial(bookId, () async {
+        final stored = await _store.read(bookId);
+        final meta = stored?.meta;
+        if (stored == null ||
+            meta == null ||
+            !undo.fits(stored) ||
+            await _linkOf(bookId) == null) {
+          throw const MatchEditException(MatchEditProblem.undoExpired);
+        }
+        await _db.transaction(() async {
+          await _store.writeIn(bookId, undo.before, meta);
+          await CorrectionPointStore(_db).putBack(
+            bookId,
+            changedMatches(undo.before, undo.after),
+            undo.points,
+          );
+        });
+        return (await _snapshotOf(bookId))!;
+      });
+
+  /// The prepared rule of the last edited book: a second correction in a row
+  /// does not align again.
+  (String, ManualShift)? _lastShift;
+
+  ManualShift _shiftOf(MatchMeta meta) {
+    final last = _lastShift;
+    if (last != null && last.$1 == meta.fingerprint) return last.$2;
+    final shift = manualShiftOf(meta);
+    _lastShift = (meta.fingerprint, shift);
+    return shift;
+  }
 
   Future<MatchResult> _ensure(String bookId, {required bool reset}) async {
     final link = await _linkOf(bookId);
@@ -352,9 +355,7 @@ class ChapterMatcher {
       singleFileWithoutChapters: noChapters,
       fixed: fixed,
     );
-    final rows = <MatchRow>[
-      for (var i = 0; i < audioTitles.length; i++) _rowFor(i, result, fixed),
-    ];
+    final rows = matchRowsOf(result, fixed);
     final newMeta = MatchMeta(
       fingerprint: fp,
       textId: link.id,
@@ -368,8 +369,8 @@ class ChapterMatcher {
       await _store.writeIn(bookId, rows, newMeta);
       if (stored != null) {
         await CorrectionPointStore(_db).discardChapters(bookId, [
-          for (var i = 0; i < stored.rows.length; i++)
-            if (_matchChanged(stored.rows[i], meta, rows, newMeta)) i,
+          for (final r in stored.rows)
+            if (_matchChanged(r, meta, rows, newMeta)) r.audio,
         ]);
       }
     });
@@ -390,8 +391,11 @@ class ChapterMatcher {
     MatchMeta newMeta,
   ) {
     final i = old.audio;
-    if (oldMeta == null || oldMeta.textId != newMeta.textId) return true;
     if (i >= rows.length || rows[i].text != old.text) return true;
+    // A restored backup has the user's rows without the details: the same
+    // pair is all there is to go by, and its points were restored with it.
+    if (oldMeta == null) return false;
+    if (oldMeta.textId != newMeta.textId) return true;
     if (i >= oldMeta.audioTitles.length ||
         oldMeta.audioTitles[i] != newMeta.audioTitles[i]) {
       return true;
@@ -400,35 +404,6 @@ class ChapterMatcher {
     if (t == null) return false;
     return t >= oldMeta.textTitles.length ||
         oldMeta.textTitles[t] != newMeta.textTitles[t];
-  }
-
-  MatchRow _rowFor(int i, ChapterAlignment result, Map<int, int?> fixed) {
-    if (fixed.containsKey(i)) {
-      return MatchRow(
-        audio: i,
-        text: fixed[i],
-        confidence: 1,
-        uncertain: false,
-        manual: true,
-      );
-    }
-    final p = result.pairFor(i);
-    if (p == null) {
-      return MatchRow(
-        audio: i,
-        text: null,
-        confidence: 0,
-        uncertain: false,
-        manual: false,
-      );
-    }
-    return MatchRow(
-      audio: i,
-      text: p.text,
-      confidence: p.confidence.clamp(0, 1).toDouble(),
-      uncertain: p.uncertain,
-      manual: false,
-    );
   }
 
   Future<MatchSnapshot?> _snapshotOf(String bookId) async {

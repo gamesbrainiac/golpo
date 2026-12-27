@@ -100,4 +100,35 @@ abstract final class ChapterReviewText {
   static String lostChapter(int number) =>
       'Audio chapter $number now has no match, because its text chapter '
       'went to the chapter you changed';
+
+  /// Takes the last change back.
+  static const undo = 'Undo';
+
+  /// The same, as an action of the changed row for screen readers.
+  static const undoAction = 'Undo this change';
+
+  /// Said after a change, so a screen reader user knows where Undo is.
+  static const undoWhere =
+      'To take it back, use Undo at the bottom of the screen';
+
+  static const undoFailed = 'The change could not be undone. Try again.';
+  static const undoExpired =
+      'This change can no longer be undone, because the matches have changed '
+      'since.';
+
+  /// The undo bar's first sentence.
+  static String changed(int number) => 'Audio chapter $number changed';
+
+  /// "12 later chapters moved too".
+  static String movedLater(int count) => count == 1
+      ? '1 later chapter moved too'
+      : '$count later chapters moved too';
+
+  /// "2 other chapters now have no match".
+  static String lostCount(int count) => count == 1
+      ? '1 other chapter now has no match'
+      : '$count other chapters now have no match';
+
+  /// Announced after Undo.
+  static String undone(String summary) => 'Change undone. $summary';
 }

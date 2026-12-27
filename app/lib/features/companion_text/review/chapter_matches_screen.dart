@@ -6,13 +6,16 @@
 /// The summary sentence is the card's: [ChapterMatchSummary.fromSnapshot].
 /// Edits go through the matcher (which serialises them); the row being saved
 /// is disabled, the card's summary is refreshed and every change is announced
-/// once, politely. The screen only reads and edits stored matches: no timers,
+/// once, politely. Later chapters move with a corrected one (task 3.28): a bar
+/// above the footer says how many and offers Undo. It has no time limit; it
+/// stays until the next change, a reset or leaving the screen. The screen only reads and edits stored matches: no timers,
 /// no polling; a change underneath (re-match) loads again and keeps the
 /// scroll position.
 library;
 
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
@@ -33,6 +36,8 @@ const chapterMatchesErrorKey = ValueKey('chapter-matches-error');
 const chapterMatchesResetDialogKey = ValueKey('chapter-matches-reset-dialog');
 const chapterMatchesResetCancelKey = ValueKey('chapter-matches-reset-cancel');
 const chapterMatchesResetConfirmKey = ValueKey('chapter-matches-reset-confirm');
+const chapterMatchesUndoBarKey = ValueKey('chapter-matches-undo-bar');
+const chapterMatchesUndoKey = ValueKey('chapter-matches-undo');
 const chapterMatchesNoticeKey = ValueKey('chapter-matches-notice');
 
 /// Key of the row of audio chapter [index] (0-based).
@@ -60,6 +65,10 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
   bool _noText = false;
   final Set<int> _saving = {};
   bool _resetting = false;
+  bool _undoing = false;
+
+  /// The last edit, while it can be undone.
+  MatchEdit? _lastEdit;
   StreamSubscription<void>? _changes;
   int _loadGeneration = 0;
 
@@ -113,6 +122,11 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
         _noText = snapshot == null;
         _snapshot = snapshot ?? _snapshot;
         _header = header;
+        final edit = _lastEdit;
+        if (edit != null &&
+            (snapshot == null || !edit.undo.fits(snapshot.stored))) {
+          _lastEdit = null;
+        }
         if (result.droppedCount > 0) _dropped = result.droppedCount;
       });
       if (result.droppedCount > 0) _say(result.droppedNotice!);
@@ -171,14 +185,19 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
       setState(() {
         _snapshot = edit.snapshot;
         _noText = false;
+        _lastEdit = edit;
       });
       _refreshCard();
+      final lost = edit.lost;
       final parts = [
         ChapterReviewText.changedTo(audio + 1, _textTitle(edit.snapshot, text)),
-        for (final i in edit.changedAudio)
-          if (i != audio && before.rows[i].text != null)
-            ChapterReviewText.lostChapter(i + 1),
+        if (edit.movedLater > 0) ChapterReviewText.movedLater(edit.movedLater),
+        if (lost.length == 1 && edit.undo.before[lost.single].text == text)
+          ChapterReviewText.lostChapter(lost.single + 1)
+        else if (lost.isNotEmpty)
+          ChapterReviewText.lostCount(lost.length),
         _summaryLine(edit.snapshot),
+        ChapterReviewText.undoWhere,
       ];
       _say(parts.join('. '));
     } on MatchEditException catch (e) {
@@ -199,6 +218,32 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
     } finally {
       _saving.remove(audio);
       if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _undo() async {
+    final edit = _lastEdit;
+    if (edit == null || _undoing || _saving.isNotEmpty) return;
+    setState(() => _undoing = true);
+    try {
+      final snapshot = await _port.undo(widget.bookId, edit.undo);
+      if (!mounted) return;
+      setState(() {
+        _snapshot = snapshot;
+        _lastEdit = null;
+      });
+      _refreshCard();
+      _say(ChapterReviewText.undone(_summaryLine(snapshot)));
+      _summaryFocus.requestFocus();
+    } on MatchEditException {
+      if (!mounted) return;
+      setState(() => _lastEdit = null);
+      _showProblem(ChapterReviewText.undoExpired);
+      unawaited(_load(quiet: true));
+    } on Object {
+      if (mounted) _showProblem(ChapterReviewText.undoFailed);
+    } finally {
+      if (mounted) setState(() => _undoing = false);
     }
   }
 
@@ -234,6 +279,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
       setState(() {
         _snapshot = fresh ?? _snapshot;
         _dropped = 0;
+        _lastEdit = null;
       });
       if (fresh != null) {
         _refreshCard();
@@ -308,12 +354,21 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
                     manual: row.manual,
                     saving: _saving.contains(i),
                     onTap: () => unawaited(_pick(snapshot, i)),
+                    onUndo: _lastEdit?.audio == i
+                        ? () => unawaited(_undo())
+                        : null,
                   );
                 },
               ),
             ],
           ),
         ),
+        if (_lastEdit case final edit?)
+          _UndoBar(
+            edit: edit,
+            busy: _undoing || _saving.isNotEmpty,
+            onUndo: () => unawaited(_undo()),
+          ),
         _Footer(
           manual: manual,
           busy: _resetting,
@@ -438,6 +493,7 @@ class _Row extends StatelessWidget {
     required this.manual,
     required this.saving,
     required this.onTap,
+    required this.onUndo,
     super.key,
   });
 
@@ -448,6 +504,9 @@ class _Row extends StatelessWidget {
   final bool manual;
   final bool saving;
   final VoidCallback onTap;
+
+  /// Undoes the change made on this row, when it is the last one.
+  final VoidCallback? onUndo;
 
   @override
   Widget build(BuildContext context) {
@@ -468,6 +527,10 @@ class _Row extends StatelessWidget {
       hint: ChapterReviewText.changeHint,
       excludeSemantics: true,
       onTap: saving ? null : onTap,
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: ChapterReviewText.undoAction):
+            ?onUndo,
+      },
       child: Material(
         color: uncertain
             ? scheme.tertiaryContainer.withValues(alpha: 0.5)
@@ -563,6 +626,65 @@ class _Marker extends StatelessWidget {
         const SizedBox(width: 4),
         Text(text, style: theme.textTheme.labelMedium?.copyWith(color: color)),
       ],
+    );
+  }
+}
+
+/// What the last change did, and Undo. Not a snack bar: it does not go away
+/// by itself.
+class _UndoBar extends StatelessWidget {
+  const _UndoBar({
+    required this.edit,
+    required this.busy,
+    required this.onUndo,
+  });
+
+  final MatchEdit edit;
+  final bool busy;
+  final VoidCallback onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final lost = edit.lost.length;
+    final sentences = [
+      ChapterReviewText.changed(edit.audio + 1),
+      if (edit.movedLater > 0) ChapterReviewText.movedLater(edit.movedLater),
+      if (lost > 0) ChapterReviewText.lostCount(lost),
+    ];
+    return Material(
+      key: chapterMatchesUndoBarKey,
+      color: scheme.surfaceContainerHighest,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          children: [
+            Semantics(
+              container: true,
+              child: Text(
+                '${sentences.join('. ')}.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurface,
+                ),
+              ),
+            ),
+            TextButton(
+              key: chapterMatchesUndoKey,
+              onPressed: busy ? null : onUndo,
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(
+                  Size(_minTarget, _minTarget),
+                ),
+              ),
+              child: const Text(ChapterReviewText.undo),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

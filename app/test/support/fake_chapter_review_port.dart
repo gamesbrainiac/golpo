@@ -1,6 +1,5 @@
 // A fake of the Review chapter matches screen's port (task 3.9): holds rows
-// and answers the matcher's edit rules (a text chapter held by another MANUAL
-// row is refused; an automatic row holding it becomes unmatched), records the
+// and answers edits with the matcher's own rule (`correctMatch`), records the
 // calls and lets a test hold an edit open or fail a load.
 import 'dart:async';
 
@@ -142,35 +141,34 @@ final class FakeReviewPort implements ChapterMatchReviewPort {
       editError = null;
       throw error;
     }
-    final next = [...rows];
-    final changed = <int>{};
-    if (text != null) {
-      for (var i = 0; i < next.length; i++) {
-        if (i != audio && next[i].text == text) {
-          if (next[i].manual) {
-            throw const MatchEditException(MatchEditProblem.textChapterTaken);
-          }
-          next[i] = MatchRow(
-            audio: i,
-            text: null,
-            confidence: 0,
-            uncertain: false,
-            manual: false,
-          );
-          changed.add(i);
-        }
-      }
-    }
-    if (next[audio].text != text) changed.add(audio);
-    next[audio] = MatchRow(
-      audio: audio,
-      text: text,
-      confidence: 1,
-      uncertain: false,
-      manual: true,
+    final before = rows;
+    rows = correctMatch(StoredMatches(rows: rows, meta: meta), audio, text);
+    return MatchEdit(
+      snapshot,
+      audio,
+      MatchUndo(
+        before: before,
+        after: rows,
+        fingerprint: meta.fingerprint,
+        textId: meta.textId,
+      ),
     );
-    rows = next;
-    return MatchEdit(snapshot, changed.toList()..sort());
+  }
+
+  @override
+  Future<MatchSnapshot> undo(String bookId, MatchUndo undo) async {
+    calls.add('undo');
+    await hold?.future;
+    final error = editError;
+    if (error != null) {
+      editError = null;
+      throw error;
+    }
+    if (!undo.fits(StoredMatches(rows: rows, meta: meta))) {
+      throw const MatchEditException(MatchEditProblem.undoExpired);
+    }
+    rows = [...undo.before];
+    return snapshot;
   }
 
   @override
