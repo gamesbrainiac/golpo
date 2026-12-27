@@ -104,10 +104,11 @@ coverage-baseline: ## Rewrite tools/coverage/baseline.json from a fresh coverage
 test-tools-coverage: ## Test make coverage against fixture lcov files (no suite runs)
 	node --test tools/coverage/test/*.test.mjs
 
-test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors, the Live Activity's text checks and the linked-file (bookmark) checks (macOS swiftc; no simulator)
+test-ios-rules: ## Compile and run the iOS transfer engine's security rules against the shared vectors, the Live Activity's text checks, the linked-file (bookmark) checks and the listening checks (macOS swiftc; no simulator)
 	app/ios/RunnerTests/TransferRules/run.sh
 	app/ios/RunnerTests/LiveActivity/run.sh
 	app/ios/RunnerTests/LinkedDocuments/run.sh
+	app/ios/RunnerTests/Listening/run.sh
 
 ios-smoke: ## Run the opt-in "Building for the simulator" scenario (a real Xcode build, minutes; macOS)
 	GOLPO_IOS_SCENARIOS=1 npm --prefix tools test -- --name "Building for the simulator"

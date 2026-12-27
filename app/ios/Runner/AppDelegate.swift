@@ -58,6 +58,9 @@ import WebKit
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoLiveActivity") {
       LiveActivityChannel.register(messenger: registrar.messenger())
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoListening") {
+      ListeningChannel.register(messenger: registrar.messenger())
+    }
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "GolpoRoutePicker") {
       RoutePickerViewFactory.register(registrar: registrar)
     }

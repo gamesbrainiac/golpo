@@ -1,0 +1,261 @@
+import AVFoundation
+
+/// One of the transcribers of iOS 26, as a stand-in that notes what is asked of it.
+final class StandInAnalyzer: AnalyzerSystem {
+  var isAvailable = true
+  var known: Set<String> = ["en-US", "en-GB", "de-DE", "de-CH", "nl-NL"]
+  var here: [String] = []
+  var held: [String] = []
+  var reservedLimit = 5
+  var offline = false
+  var log: [String] = []
+  /// Runs instead of a recognition.
+  var onRecognise: () async throws -> [SpokenWord] = { [] }
+
+  func supported(_ language: String) async -> String? { known.contains(language) ? language : nil }
+  func installed() async -> [String] { here }
+  func reserved() async -> [String] { held }
+  func reserve(_ language: String) async throws {
+    log.append("reserve \(language)")
+    if held.count >= reservedLimit { throw SpeechWindowFailure.failed }
+    held.append(language)
+  }
+  func release(_ language: String) async {
+    log.append("release \(language)")
+    held.removeAll { $0 == language }
+  }
+  func download(_ language: String) async throws {
+    log.append("download \(language)")
+    if offline { throw URLError(.notConnectedToInternet) }
+    here.append(language)
+  }
+  func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {
+    log.append("recognise \(language)")
+    return try await onRecognise()
+  }
+}
+
+let noAudio: SpeechAudio = { _ in throw SpeechWindowFailure.audioUnreadable }
+
+func failure(_ body: () async throws -> [SpokenWord]) async -> SpeechWindowFailure? {
+  do {
+    _ = try await body()
+    return nil
+  } catch { return error as? SpeechWindowFailure }
+}
+
+func checkLanguages() async {
+  for (name, full) in [
+    "en": "en-US", "en-GB": "en-GB", "en_GB": "en-GB", "de": "de-DE", "zh-Hant": "zh-TW",
+    "zh-Hans": "zh-CN", "und": "", "": "",
+  ] {
+    expect(SpokenLanguage(name).withRegion, full, "the full name of \"\(name)\"")
+  }
+  expect(SpokenLanguage("en").isSame(as: "en-GB"), true, "English is English")
+  expect(SpokenLanguage("zh-Hans").isSame(as: "zh-TW"), false, "two scripts are two languages")
+
+  let system = StandInAnalyzer()
+  let engine = AnalyzerEngine(system: system)
+
+  expect(await engine.support("la"), .languageUnsupported, "an unknown language")
+  expect(await engine.support("en-GB"), .needsDownload, "a language whose data is missing")
+  system.here = ["en-GB"]
+  expect(await engine.support("en-GB"), .ready, "installed, although not reserved")
+  expect(await engine.support("en"), .ready, "any installed region will do for a plain \"en\"")
+  expect(await engine.support("en-US"), .needsDownload, "a named region is taken at its word")
+  system.isAvailable = false
+  expect(await engine.support("en-GB"), .deviceUnsupported, "a device without this transcriber")
+  system.isAvailable = true
+  expect(system.log, [], "asking loads and reserves nothing")
+
+  _ = try? await engine.recognise("en-GB", noAudio)
+  expect(system.log, ["reserve en-GB", "recognise en-GB"], "installed data is reserved unasked")
+  system.log = []
+  system.held = ["a", "b", "c", "d", "e"]
+  _ = try? await engine.recognise("en-GB", noAudio)
+  expect(system.log, ["recognise en-GB"], "at the limit a recognition gives up no language")
+
+  system.log = []
+  system.held = ["en-GB", "nl-NL", "fr-FR", "es-ES", "it-IT"]
+  await engine.prepare("de", languagesInUse: ["en", "de", "fr-CA"])
+  expect(
+    system.log, ["release nl-NL", "reserve de-DE", "download de-DE"],
+    "at the limit one that no text uses is given back")
+  expect(await engine.support("de"), .ready, "ready after the download")
+
+  expect(
+    AnalyzerEngine.toRelease(reserved: ["en-US"], wanted: "de-DE", inUse: ["en"], limit: 1), nil,
+    "a language in use is never given back")
+  expect(
+    AnalyzerEngine.toRelease(reserved: ["en-US"], wanted: "en-US", inUse: [], limit: 1), nil,
+    "nor the wanted one")
+
+  system.here = []
+  system.offline = true
+  await engine.prepare("de", languagesInUse: ["de"])
+  expect(await engine.support("de"), .needsDownload, "offline the data is still missing")
+}
+
+func checkEngines() async {
+  let new = StandInAnalyzer()
+  let old = StandInAnalyzer()
+  let engines = SpeechEngines(inOrder: [AnalyzerEngine(system: new), AnalyzerEngine(system: old)])
+
+  new.here = ["en-US"]
+  old.here = ["en-US", "nl-NL"]
+  _ = try? await engines.recognise("en-US", noAudio)
+  expect(new.log.contains("recognise en-US"), true, "the first engine is taken")
+  expect(old.log, [], "the second is left alone")
+
+  new.known = ["en-US"]
+  expect(await engines.choose("nl-NL").support, .ready, "the second knows a language more")
+  new.isAvailable = false
+  _ = try? await engines.recognise("en-US", noAudio)
+  expect(old.log.contains("recognise en-US"), true, "an older iPhone takes the second")
+  expect(await engines.choose("la").support, .languageUnsupported, "no engine knows it")
+  old.isAvailable = false
+  expect(await engines.choose("en-US").support, .deviceUnsupported, "no engine at all")
+  expect(await SpeechEngines(inOrder: []).choose("en").support, .deviceUnsupported, "none exists")
+
+  old.isAvailable = true
+  old.here = []
+  old.log = []
+  expect(
+    await failure { try await engines.recognise("nl-NL", noAudio) }, .notReady,
+    "a recognition never loads a language")
+  expect(old.log, [], "and does not even start")
+  expect(await engines.prepare("nl-NL", languagesInUse: []), .ready, "prepare loads it")
+  old.log = []
+  expect(await engines.prepare("nl-NL", languagesInUse: []), .ready, "prepare when it is there")
+  expect(old.log, [], "has nothing to do")
+}
+
+/// Asks for a window and gives the answer; `then` runs on the main thread right after the request.
+@MainActor
+func ask(
+  _ listener: WindowListener, _ id: Int, _ location: String, then: () -> Void = {}
+) async -> SpeechWindowOutcome {
+  await withCheckedContinuation { answer in
+    let window = SpeechWindow([
+      "id": id, "location": location, "startMs": 0, "endMs": 2000, "language": "en-US",
+    ])!
+    listener.recognise(window) { answer.resume(returning: $0) }
+    then()
+  }
+}
+
+@MainActor
+func checkRequests() async {
+  let word = SpokenWord(text: "a", start: 0.1234, end: .infinity, confidence: nil)
+  let system = StandInAnalyzer()
+  system.here = ["en-US"]
+  let documents = LinkedDocuments(
+    store: BookmarkStore(folder: work.appendingPathComponent("bookmarks")))
+  let files = LinkedFileAccess(documents)
+  let book = work.appendingPathComponent("stereo.wav")
+  let linked = try! documents.link(book, isFolder: false).address
+  let engine = CuttingEngine()
+  let listener = WindowListener(engines: SpeechEngines(inOrder: [engine]), files: files)
+
+  engine.answer = { [word] }
+  expect(await ask(listener, 1, book.path), .words([word]), "a copied file")
+  expect(await ask(listener, 2, linked), .words([word]), "a linked file")
+  expect(engine.seconds, [2, 2], "both were cut to the window")
+  expect(await files.heldCount, 0, "access to the linked file is given back")
+  engine.answer = { throw SpeechWindowFailure.failed }
+  expect(await ask(listener, 3, linked), .failure(.failed), "a failed recognition")
+  expect(await files.heldCount, 0, "gives access back too")
+  engine.answer = { throw URLError(.badURL) }
+  expect(await ask(listener, 4, linked), .failure(.failed), "a system error gets no text through")
+
+  for gone in ["/nowhere/a.mp3", "bookmark:0f8fad5b-d9cb-469f-a165-70867728950e", "bookmark:x"] {
+    expect(await ask(listener, 5, gone), .failure(.audioNotOnDevice), "missing \(gone)")
+  }
+
+  // A file in which the player's time is no moment of the audio.
+  let uncertain = work.appendingPathComponent("variable.mp3")
+  let linkedUncertain = try! documents.link(uncertain, isFolder: false).address
+  engine.seconds = []
+  engine.asked = 0
+  for location in [uncertain.path, linkedUncertain, linkedUncertain] {
+    expect(await ask(listener, 5, location), .failure(.clockUncertain), "a clock not to be trusted")
+  }
+  expect(engine.asked, 0, "refused before any recognition")
+  expect(await files.heldCount, 0, "and access is given back")
+  try! FileManager.default.removeItem(at: uncertain)
+  expect(
+    await ask(listener, 5, uncertain.path), .failure(.clockUncertain), "looked up once for a file")
+
+  // An engine that does not notice the cancel and answers late.
+  engine.answer = {
+    await withCheckedContinuation { done in
+      DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) { done.resume() }
+    }
+    return [word]
+  }
+  expect(
+    await ask(listener, 6, book.path) { listener.cancel(6) }, .cancelled, "cancelled at once")
+  let late = await ask(listener, 7, linked) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { listener.cancel(7) }
+  }
+  expect(late, .cancelled, "a late result is dropped")
+  expect(await files.heldCount, 0, "and access is given back")
+  expect(
+    await ask(listener, 8, book.path) { listener.cancel(7) }, .words([word]),
+    "a cancel for an older request does not touch a newer one")
+
+  var order: [String] = []
+  await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+    for id in 10...12 {
+      listener.recognise(
+        SpeechWindow([
+          "id": id, "location": book.path, "startMs": 0, "endMs": 1000, "language": "en-US",
+        ])!
+      ) { outcome in
+        order.append("\(id) \(outcome == .cancelled ? "cancelled" : "done")")
+        if order.count == 3 { done.resume() }
+      }
+    }
+  }
+  expect(order.sorted(), ["10 cancelled", "11 cancelled", "12 done"], "only the newest gets through")
+  expect(engine.most, 1, "never two at a time")
+
+  let wire = SpeechWindowOutcome.words([word]).wire["words"] as? [[String: Any]]
+  expect(wire?.first?["startMs"] as? Int, 123, "times are whole milliseconds")
+  expect(wire?.first?.keys.sorted(), ["startMs", "text"], "unknown values are left out")
+  expect(SpeechWindowOutcome.cancelled.wire["cancelled"] as? Bool, true, "cancelled")
+  expect(
+    SpeechWindowOutcome.failure(.audioNotOnDevice).wire["failure"] as? String, "audioNotOnDevice",
+    "a reason")
+  expect(SpeechWindow(["id": 1, "location": "a"]) == nil, true, "an incomplete request is refused")
+}
+
+/// Cuts the window like a real engine, then answers as told, and counts how many run together.
+final class CuttingEngine: SpeechEngine {
+  var answer: () async throws -> [SpokenWord] = { [] }
+  var seconds: [Double] = []
+  var asked = 0
+  private(set) var most = 0
+  private var now = 0
+  private let lock = NSLock()
+
+  func support(_ language: String) async -> SpeechSupport {
+    asked += 1
+    return .ready
+  }
+  func prepare(_ language: String, languagesInUse: Set<String>) async {}
+  func recognise(_ language: String, _ audio: SpeechAudio) async throws -> [SpokenWord] {
+    count(1)
+    defer { count(-1) }
+    let cut = try await audio(formats[0])
+    lock.withLock { seconds.append((Double(cut.frameLength) / 16000).rounded()) }
+    return try await answer()
+  }
+
+  private func count(_ change: Int) {
+    lock.withLock {
+      now += change
+      most = max(most, now)
+    }
+  }
+}
