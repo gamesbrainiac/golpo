@@ -1,6 +1,6 @@
 ---
 title: Security, privacy and sandbox
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Security, privacy and sandbox
@@ -28,6 +28,7 @@ The manifest is a promise to the user. The host shows every request before insta
 - **[Capabilities](glossary.md#capability).** Declare only the capabilities you implement. Each one adds a line the user reads, such as "Sign in to your account and use credits with your confirmation".
 - **Network.** List each host the plugin calls, and no more. An exact entry such as `api.example.org` does not cover its subdomains. Use a wildcard such as `*.cdn.example.org` only when you cannot name the hosts. A wildcard covers exactly one label.
 - **Download and sample hosts.** The host checks the URL of every file in a download [descriptor](glossary.md#descriptor) against the same list. If a CDN serves your files, list the CDN.
+- **Any website.** The entry `"*"` allows every public website. Use it only when you cannot know the hosts in advance. See "Contact any website".
 - **Secure storage.** Set `permissions.secureStorage` to `true` only when you keep tokens or keys. An `account` plugin must set it.
 - **Sign-in domains.** List only the exact hosts where the user types a password. The user sees each one, and `host.auth.openSignIn` refuses any other host.
 - **Settings.** Declare a setting for a choice the user makes. Do not use an ordinary setting for a token: the host does not treat a `string` setting value as a secret. A key the user types, such as a provider API key, uses a `secret` setting (API 1.1 or later). The host keeps it in the platform keychain. The plugin reads it with `host.settings.secret(key)`. See "Ask for a key with a secret setting".
@@ -47,6 +48,37 @@ This manifest excerpt is the smallest that a search plugin needs. It has no secu
 An account plugin adds three things: the `account` capability, `permissions.secureStorage` set to `true` and `permissions.signIn` with the login host. Every sign-in host must also match an entry of `permissions.network`.
 
 When a later version adds a permission, the user is asked to consent again. The publishing guide, `guides/publishing.md`, explains the update rules.
+
+## Contact any website
+
+Some services hand out links on servers that you cannot list in advance. A download service may give each file a new CDN host. For such a plugin, declare `"*"` in `permissions.network`. It needs `apiVersion` `1.3` or later:
+
+```json
+{
+  "apiVersion": "1.3",
+  "permissions": {
+    "network": ["api.example.org", "*"],
+    "secureStorage": false
+  }
+}
+```
+
+`"*"` may stand alone or beside named hosts. Still name the hosts you know, because the user sees them listed.
+
+**Do not use it when you know the hosts.** The user reads a stronger warning before the install: "Can contact any website". Below it stands "This plugin isn't limited to a list of websites. It can send what you type into it to any site." When the plugin has a `secret` setting or secure storage, the warning also names the keys the user enters. An update that adds `"*"` asks the user again.
+
+**Older apps.** An app that supports only API 1.2 refuses the plugin with `package.api-too-new`. The user sees "This plugin needs a newer version of Golpo. Update the app to use it." A manifest that declares `"*"` with an earlier `apiVersion` is refused with `manifest.invalid-permission`. The message says that `"*"` needs apiVersion 1.3 or later. The types and checks for 1.3 are in the coming release of the SDK. Version 0.1.0 on npm does not have them.
+
+**The other rules stay.** They hold for every request, redirect, file, cover and sample:
+
+- HTTPS on port 443 only, with no user name or password in the URL.
+- No IP address in any notation, no single-label name such as `printer`, and no local or reserved name such as `nas.local`.
+- No name under `.test`. Name such a host yourself when you develop against a mock store.
+- No host that resolves to a loopback, private, link-local, shared, multicast or unspecified address. The app checks this again for every redirect.
+- At most 5 redirects. The host drops `Authorization`, `Proxy-Authorization` and `Cookie` when a redirect leaves the host.
+- `permissions.signIn` never accepts `"*"`. It always names exact hosts.
+
+**Take care with keys.** `host.fetch` sends your other headers, such as `X-Api-Key`, along with a redirect. With `"*"` the redirect may lead to any public host. Send a key only in `Authorization`, or only to an address that does not redirect. The headers of a download file never leave the file's first host. A file link that carries a key from the user's secrets may redirect only inside the link's own domain, also with `"*"`.
 
 ## Handle tokens and user data
 
@@ -306,7 +338,7 @@ Your plugin runs in QuickJS, a small JavaScript engine, with a fixed list of glo
 | --- | --- | --- |
 | The file system: `fs`, `std`, `os` and any path | The engine has no file access compiled in, so a plugin cannot read the user's files or write to the device. | Keep small data in `host.storage` and secrets in `host.secureStorage`. Return a download descriptor and let the host fetch and store the files. |
 | Native code: native modules, WebAssembly and any call out of the engine | Only the interpreter runs, inside memory, stack and CPU limits. Native code would run outside them and could not be reviewed. | Write plain JavaScript or TypeScript. Bundle pure JavaScript packages with `golpo-plugin build`. |
-| Undeclared network: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and sockets | The engine has no network. The user consents to each host in `permissions.network` and the host checks every request against that list. | Call `host.fetch` and list the host in `permissions.network`. For live updates, ask again in a later call. |
+| Undeclared network: `fetch`, `XMLHttpRequest`, `WebSocket`, `EventSource` and sockets | The engine has no network. The user consents to each host in `permissions.network`, or to any website for `"*"`, and the host checks every request against that list. | Call `host.fetch` and list the host in `permissions.network`. For live updates, ask again in a later call. |
 | Unsafe requests through `host.fetch`: plain `http`, a port other than 443, an IP address, user info in the URL, a redirect to a host that is not listed, and a name that resolves to a non-public address | These requests would bypass the user's consent or reach the user's own network, such as a router or a cloud metadata service. The host checks every redirect and every resolved address. | Use `https` and the name of a host on your list. A request that fails with `domain-not-allowed` or `address-not-allowed` needs a changed manifest or a different host. |
 | Dynamic code evaluation: `eval`, `new Function` and a string passed to a timer | Code built at run time cannot be reviewed or signed with the plugin. The SDK build refuses it. The engine does not block it. | Write the code out. Use `JSON.parse` for data and a `switch` or a table of functions to choose behaviour. `golpo-plugin build` refuses `eval` with the error `build.eval`. |
 | Timers: `setTimeout`, `setInterval` and `setImmediate` | A call must end within its deadline and CPU budget. A plugin has no work after the call returns, and nothing wakes it. | `await` host calls. `queueMicrotask` exists. To ask the app to try again later, throw `rate-limited` with `retryAfterSeconds`. |
@@ -329,7 +361,7 @@ Check each item. The command or place that proves it is in the second column.
 
 | Check | How to prove it |
 | --- | --- |
-| Every host in `permissions.network` is used | Search your source for each host name. Remove any that you do not call. |
+| Every host in `permissions.network` is used | Search your source for each host name. Remove any that you do not call. Remove `"*"` when you can name the hosts instead. |
 | `permissions.secureStorage` is `true` only for a plugin that stores a token or key | Read `manifest.json`. |
 | No secret reaches a log or an error message | Run your tests, then read the plugin's log in the app after a sign-in. Look for `[redacted]` where you expect a secret and for nothing readable. |
 | The build finds no banned code | Run `golpo-plugin build`. It exits 0 with no `build.eval`, `build.banned-import` or `build.dynamic-import`. |

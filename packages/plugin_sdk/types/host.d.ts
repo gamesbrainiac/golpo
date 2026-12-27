@@ -1,4 +1,4 @@
-// Golpo host API 1.2: the `host` object a plugin program against.
+// Golpo host API 1.3: the `host` object a plugin program against.
 //
 // Written by hand from `packages/golpo_plugin_host/doc/host-api-v1.md` (section numbers below refer to
 // it). `test/host-types-drift.test.ts` keeps the member names, the error codes and the error reasons
@@ -529,7 +529,8 @@ export interface HostBase<V extends string = ApiVersion> {
 // two interfaces below are the registry the SDK gates on. API 1.1 added only `host.settings.secret`, a member
 // of a member: `HostSettings<V>` types it from `ApiMinorsUpTo` directly, so `HostMembersSince` has nothing for
 // 1.1. API 1.2 added only the `preparing` option of a `rate-limited` error, typed the same way by
-// `PluginErrorRetryOptions<V>`. A later minor's author adds one line to each interface (module augmentation does the same in the
+// `PluginErrorRetryOptions<V>`. API 1.3 added only the entry `"*"` of `permissions.network` in the manifest, so `host` has
+// nothing new for it. A later minor's author adds one line to each interface (module augmentation does the same in the
 // type tests, with a clearly marked pretend minor):
 //
 //     interface ApiMinorsUpTo { '1.1': '1.0' | '1.1' }          // the minors 1.1 includes
@@ -543,6 +544,7 @@ export interface ApiMinorsUpTo {
   readonly '1.0': '1.0';
   readonly '1.1': '1.0' | '1.1';
   readonly '1.2': '1.0' | '1.1' | '1.2';
+  readonly '1.3': '1.0' | '1.1' | '1.2' | '1.3';
 }
 
 /** A declared API minor the SDK has types for. */

@@ -3,6 +3,7 @@
 // the real controller and screen, with scripted plugin ports (details,
 // account, sign-in), an in-memory audit store and the scenario's fake clock.
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart' show AxisDirection, Scrollable, SizedBox;
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
@@ -79,6 +80,17 @@ class ScriptedBookPorts implements PluginBookPorts {
   @override
   Future<DomainAllowlist?> allowlistOf(String pluginId) async =>
       scenario.allowlists[pluginId];
+
+  @override
+  Future<File?> downloadSample(
+    String pluginId,
+    Uri url,
+    Future<void> cancelled,
+  ) {
+    scenario.sampleDownloads.add((pluginId, url));
+    unawaited(cancelled.then((_) => scenario.sampleDownloadsEnded++));
+    return scenario.sampleDownload();
+  }
 }
 
 /// The state of one book detail scenario.
@@ -110,6 +122,14 @@ class BookScenario {
 
   /// Every preview backend the screen created (the second, private player).
   final samples = <FakeAudioBackend>[];
+
+  /// Samples the host was asked to download, and how many of those were
+  /// ended (stopped, left or finished).
+  final sampleDownloads = <(String, Uri)>[];
+  int sampleDownloadsEnded = 0;
+
+  /// What the host's sample download answers.
+  Future<File?> Function() sampleDownload = () async => null;
 
   /// Sample addresses the fake preview backend cannot open.
   final unplayable = <String>{};
@@ -259,7 +279,7 @@ Future<void> openBookDetail(
   bookScenario.allowlists[pluginId] = DomainAllowlist.parse([
     ...pluginScenario.plugin(source).network,
     ...sampleDomains,
-  ]);
+  ], allowAnyHost: true);
   bookScenario.details = draculaDetails(
     sampleUrl: sampleUrl,
     id: '${pluginScenario.plugin(source).id}-0',
@@ -295,6 +315,7 @@ Future<void> openBookDetailWithSample(
   required String source,
   required String sample,
   bool broken = false,
+  List<String> domains = const ['samples.example.org'],
 }) async {
   final bookWasPlaying = playerScenario.loaded;
   if (bookWasPlaying) {
@@ -308,7 +329,7 @@ Future<void> openBookDetailWithSample(
     title: title,
     source: source,
     sampleUrl: Uri.parse(sample),
-    sampleDomains: const ['samples.example.org'],
+    sampleDomains: domains,
   );
   if (bookWasPlaying) await playBookInScope(tester);
 }

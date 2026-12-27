@@ -145,6 +145,52 @@ DomainPatternProblem? _problem(String pattern) {
 }
 
 void main() {
+  group('any website is for plugin manifests only', () {
+    test('parse refuses it by default, so the app\'s own requests, sign-in '
+        'and package hosts can never use it', () {
+      for (final parse in [
+        () => DomainPattern.parse('*'),
+        () => DomainAllowlist.parse(['*']),
+        () => DomainAllowlist.parse(['example.org', '*']),
+      ]) {
+        expect(
+          parse,
+          throwsA(
+            isA<DomainPatternException>().having(
+              (e) => e.problem,
+              'problem',
+              DomainPatternProblem.badWildcard,
+            ),
+          ),
+        );
+      }
+    });
+
+    test('namesHost ignores it', () {
+      final list = DomainAllowlist.parse([
+        '*',
+        'mock-store.golpo.test',
+        '*.archive.org',
+      ], allowAnyHost: true);
+      expect(list.allowsAnyHost, isTrue);
+      expect(list.allowsHost('librivox.org'), isTrue);
+      expect(list.namesHost('librivox.org'), isFalse);
+      expect(list.namesHost('ia800.archive.org'), isTrue);
+      expect(list.namesHost('MOCK-STORE.golpo.test.'), isTrue);
+      expect(list.namesHost('127.0.0.1'), isFalse);
+    });
+
+    test('the message below API 1.3 names 1.3', () {
+      final error = DomainAllowlist.validate([
+        '*',
+      ], apiVersion: const ApiVersion(1, 2)).single;
+      expect(
+        error.detail,
+        '"*" (any public website) needs apiVersion 1.3 or later',
+      );
+    });
+  });
+
   group('Punycode (RFC 3492 section 7.1 samples)', () {
     _rfc3492Samples.forEach((name, sample) {
       final (unicode, puny) = sample;

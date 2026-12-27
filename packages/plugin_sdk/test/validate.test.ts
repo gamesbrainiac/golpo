@@ -17,11 +17,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DomainAllowlist, DomainPattern, DomainPatternError, validateAllowlist } from '../src/manifest/allowlist.js';
+import { anyHostSupported, DomainAllowlist, DomainPattern, DomainPatternError, validateAllowlist } from '../src/manifest/allowlist.js';
 import { ERROR_CODES, type PackageError } from '../src/manifest/errors.js';
 import { decodeStrictJson, StrictJsonError } from '../src/manifest/strict-json.js';
 import { validateManifestBytes } from '../src/manifest/validate.js';
-import { checkApiCompatibility, HOST_API, parseApiVersion } from '../src/manifest/versions.js';
+import { type ApiVersion, checkApiCompatibility, HOST_API, parseApiVersion } from '../src/manifest/versions.js';
 import { getLimits } from '../src/policy/limits.js';
 import { casesOf, loadVectors, type VectorCase } from '../src/testing/vectors.js';
 
@@ -144,7 +144,7 @@ describe('manifest vectors', () => {
         const normalized = expected['normalized'] as Json | undefined;
         if (normalized !== undefined && result.ok) {
           if ('network' in normalized) {
-            expect(DomainAllowlist.parse(result.manifest.permissions.network).patterns).toEqual(normalized['network']);
+            expect(DomainAllowlist.parse(result.manifest.permissions.network, anyHostSupported(result.manifest.apiVersion)).patterns).toEqual(normalized['network']);
           }
           if ('signIn' in normalized) expect(result.manifest.permissions.signInDomains).toEqual(normalized['signIn']);
         }
@@ -234,17 +234,21 @@ describe('allowlist pattern vectors', () => {
   }
 });
 
+/** The API version a list or match case is judged for (1.0 when it names none). */
+const apiOf = (c: VectorCase): ApiVersion => parseApiVersion((c['apiVersion'] as string | undefined) ?? '1.0') as ApiVersion;
+
 describe('allowlist list vectors', () => {
   for (const c of listCases) {
     it(`${c.name}: ${c.description}`, () => {
       consumed.list++;
-      requireKeys(c, ['name', 'description', 'patterns', 'expected'], [], c.name);
+      requireKeys(c, ['name', 'description', 'patterns', 'expected'], ['apiVersion'], c.name);
       const patterns = c['patterns'] as string[];
       const expected = c['expected'] as Json;
-      const errors = validateAllowlist(patterns);
+      const api = apiOf(c);
+      const errors = validateAllowlist(patterns, undefined, undefined, api);
       if (expected['ok'] === true) {
         expect(errors, describeErrors(errors)).toEqual([]);
-        expect(DomainAllowlist.parse(patterns).patterns).toEqual(expected['canonical']);
+        expect(DomainAllowlist.parse(patterns, anyHostSupported(api)).patterns).toEqual(expected['canonical']);
       } else {
         const wanted = expected['errors'] as Json[];
         expect(pairs(errors)).toEqual(pairs(wanted.map((e) => ({ code: e['code'] as string, field: e['field'] as string }))));
@@ -259,8 +263,8 @@ describe('allowlist match vectors', () => {
     const kind = 'host' in c ? 'host' : 'url';
     it(`${c.name}: ${c.description}`, () => {
       consumed.match++;
-      requireKeys(c, ['name', 'description', 'patterns', kind, 'expected'], [], c.name);
-      const list = DomainAllowlist.parse(c['patterns'] as string[]);
+      requireKeys(c, ['name', 'description', 'patterns', kind, 'expected'], ['apiVersion'], c.name);
+      const list = DomainAllowlist.parse(c['patterns'] as string[], anyHostSupported(apiOf(c)));
       const expected = (c['expected'] as Json)['allowed'];
       const actual = kind === 'host' ? list.allowsHost(c[kind] as string) : list.allowsUrl(c[kind] as string);
       expect(actual).toBe(expected);

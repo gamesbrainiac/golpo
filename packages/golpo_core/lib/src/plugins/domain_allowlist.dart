@@ -4,13 +4,16 @@
 ///
 /// ## Pattern grammar
 ///
-/// A pattern is a bare host name, nothing else:
+/// A pattern is a bare host name, or the single character `*`:
 /// - an exact host, `librivox.org` or `api.example.co.uk`, which matches only
 ///   that host;
 /// - a single-level wildcard, `*.archive.org`, which matches exactly one
 ///   further label (`ia800.archive.org`) but neither the apex
 ///   (`archive.org`, declare it separately) nor deeper names
-///   (`a.b.archive.org`).
+///   (`a.b.archive.org`);
+/// - any website, `*` alone, which matches every host name that looks public
+///   (below). Only a plugin manifest with `apiVersion` 1.3 or later may use
+///   it: every other caller of [DomainAllowlist.parse] gets it refused.
 ///
 /// Patterns are normalised with [normalizeHostName] (lowercase, one trailing
 /// dot removed, Unicode labels to A-labels), and so is every host checked
@@ -19,9 +22,9 @@
 /// escapes and whitespace; IP literals in every form a URL parser accepts;
 /// `localhost` and special-use or local-only names (see [specialUseNames]);
 /// single-label names; public suffixes themselves (`com`, `co.uk`,
-/// `github.io`); wildcards directly on a public suffix (`*`, `*.com`,
-/// `*.co.uk`, `*.github.io`); `*` anywhere but a leading `*.`; duplicates; and
-/// more than [DomainAllowlist.maxPatterns] entries. An empty list is valid and
+/// `github.io`); wildcards directly on a public suffix (`*.com`,
+/// `*.co.uk`, `*.github.io`); `*` in any other place (`**`, `*.*`, `*x`);
+/// duplicates; and more than [DomainAllowlist.maxPatterns] entries. An empty list is valid and
 /// allows nothing (spec: "An empty list means no network access").
 ///
 /// ## Matching
@@ -32,6 +35,13 @@
 /// normalised is refused. Callers that go on to connect must use the host
 /// from [DomainAllowlist.checkedUri], the exact name that was checked, so no
 /// second parser can read the URL differently.
+///
+/// A named entry can never be a local name, because the entry itself is
+/// refused, so a list of names keeps such hosts out by itself. `*` does not,
+/// so it checks the host: at least two labels ([isPublicLookingHost]), and
+/// not under `test`, which only a plugin that names the host may reach. IP
+/// literals never get this far ([normalizeHostName] refuses them). What the
+/// name resolves to is checked by whoever connects, as for every entry.
 library;
 
 import 'host_name.dart';
@@ -39,6 +49,7 @@ import 'manifest_parser.dart';
 import 'package_error.dart';
 import 'plugin_manifest.dart';
 import 'public_suffix.dart';
+import 'versions.dart';
 
 /// Top-level labels that never name a public Internet host: the special-use
 /// names of RFC 6761 and RFC 6762 (`localhost`, `invalid`, `local`), RFC 7686
@@ -64,6 +75,22 @@ const specialUseNames = <String>{
   'onion',
 };
 
+/// The network permission that means any public website.
+const anyHostPermission = '*';
+
+/// Whether a manifest that declares [version] may use [anyHostPermission]:
+/// it arrived with plugin API 1.3.
+bool anyHostSupported(ApiVersion version) =>
+    version.major > 1 || (version.major == 1 && version.minor >= 3);
+
+/// Whether [normalizedHost] (from [normalizeHostName]) has the shape of a
+/// public host name: at least two labels, the last one not a special-use or
+/// local-only name.
+bool isPublicLookingHost(String normalizedHost) {
+  final labels = normalizedHost.split('.');
+  return labels.length >= 2 && !specialUseNames.contains(labels.last);
+}
+
 /// Why a network permission entry was rejected.
 enum DomainPatternProblem {
   empty('is empty'),
@@ -81,7 +108,11 @@ enum DomainPatternProblem {
     'is a wildcard on a public suffix, which would cover hosts of many '
     'owners',
   ),
-  badWildcard('may use * only as a whole leading label, as in *.example.org'),
+  badWildcard(
+    'may use * only as a whole leading label, as in *.example.org, or alone '
+    'for any public website',
+  ),
+  anyHostNeedsNewerApi('(any public website) needs apiVersion 1.3 or later'),
   invalidHostName('is not a valid host name'),
   duplicate('is declared more than once');
 
@@ -108,12 +139,17 @@ final class DomainPattern {
   const DomainPattern._(this.host, {required this.isWildcard});
 
   /// Parses [text], throwing [DomainPatternException] when it is not
-  /// acceptable.
-  factory DomainPattern.parse(String text) {
+  /// acceptable. [anyHostPermission] is acceptable only with [allowAnyHost],
+  /// which is for the network permissions of a plugin manifest.
+  factory DomainPattern.parse(String text, {bool allowAnyHost = false}) {
     DomainPatternException fail(DomainPatternProblem p) =>
         DomainPatternException(text, p);
 
     if (text.isEmpty) throw fail(DomainPatternProblem.empty);
+    if (text == anyHostPermission) {
+      if (allowAnyHost) return anyHost;
+      throw fail(DomainPatternProblem.badWildcard);
+    }
     final isWildcard = text.startsWith('*.');
     final rest = isWildcard ? text.substring(2) : text;
     if (looksLikeIpLiteral(rest)) throw fail(DomainPatternProblem.ipLiteral);
@@ -139,15 +175,25 @@ final class DomainPattern {
     return DomainPattern._(host, isWildcard: isWildcard);
   }
 
+  /// The entry [anyHostPermission].
+  static const anyHost = DomainPattern._(anyHostPermission, isWildcard: false);
+
   /// The normalised host: the whole pattern for an exact entry, the part
-  /// after `*.` for a wildcard.
+  /// after `*.` for a wildcard, [anyHostPermission] for [anyHost].
   final String host;
+
+  /// Whether this is [anyHost], which names no host.
+  bool get isAnyHost => host == anyHostPermission;
 
   /// Whether this is a single-level wildcard (`*.host`).
   final bool isWildcard;
 
   /// Whether the already normalised [normalizedHost] is covered.
   bool matches(String normalizedHost) {
+    if (isAnyHost) {
+      return isPublicLookingHost(normalizedHost) &&
+          !normalizedHost.endsWith('.test');
+    }
     if (!isWildcard) return normalizedHost == host;
     final suffix = '.$host';
     if (!normalizedHost.endsWith(suffix)) return false;
@@ -188,7 +234,14 @@ final class DomainAllowlist {
   /// Builds the allowlist from manifest entries, throwing
   /// [DomainPatternException] for the first bad entry and [ArgumentError]
   /// for too many. Use [validate] to collect every problem.
-  factory DomainAllowlist.parse(List<String> patterns) {
+  ///
+  /// [anyHostPermission] is refused unless [allowAnyHost] is set. The app's
+  /// own requests (updates, packages, repositories) never set it; a plugin's
+  /// list comes from [DomainAllowlist.fromManifest].
+  factory DomainAllowlist.parse(
+    List<String> patterns, {
+    bool allowAnyHost = false,
+  }) {
     if (patterns.length > maxPatterns) {
       throw ArgumentError.value(
         patterns.length,
@@ -198,7 +251,7 @@ final class DomainAllowlist {
     }
     final parsed = <DomainPattern>[];
     for (final text in patterns) {
-      final p = DomainPattern.parse(text);
+      final p = DomainPattern.parse(text, allowAnyHost: allowAnyHost);
       if (parsed.contains(p)) {
         throw DomainPatternException(text, DomainPatternProblem.duplicate);
       }
@@ -209,7 +262,10 @@ final class DomainAllowlist {
 
   /// The allowlist of a validated [manifest] (see [DomainAllowlist.parse]).
   factory DomainAllowlist.fromManifest(PluginManifest manifest) =>
-      DomainAllowlist.parse(manifest.permissions.network);
+      DomainAllowlist.parse(
+        manifest.permissions.network,
+        allowAnyHost: anyHostSupported(manifest.apiVersion),
+      );
 
   /// An allowlist that allows nothing.
   static final none = DomainAllowlist._(const []);
@@ -227,12 +283,30 @@ final class DomainAllowlist {
   /// Whether no host is allowed.
   bool get isEmpty => _patterns.isEmpty;
 
+  /// Whether the list holds [anyHostPermission].
+  bool get allowsAnyHost => _patterns.any((p) => p.isAnyHost);
+
+  /// Whether an entry that names a host (exact or wildcard) covers [host].
+  /// False for a host that only [anyHostPermission] lets through. The
+  /// development-host exemption applies only to named hosts.
+  bool namesHost(String host) {
+    final normalized = normalizeHostName(host);
+    return normalized != null &&
+        _patterns.any((p) => !p.isAnyHost && p.matches(normalized));
+  }
+
   /// The allowlist of a file whose URL carries a plugin secret
   /// (add-librivox-debrid design D11): only those of these patterns that
   /// lie under [url]'s own registrable domain (eTLD+1, pinned Public Suffix
-  /// List snapshot), in their order. It only ever REMOVES entries: a kept
-  /// entry is the same object (an exact entry stays exact, a wildcard keeps
-  /// its one-label rule), and nothing is added or widened.
+  /// List snapshot), in their order. A kept entry is the same object (an exact
+  /// entry stays exact, a wildcard keeps its one-label rule).
+  ///
+  /// [anyHostPermission] is never kept: the address itself is the key, so it
+  /// must not follow a redirect to just any host. When that entry covers
+  /// [url]'s host, it is replaced by names inside the same domain: the
+  /// domain, and a one-label wildcard for each level between it and the host
+  /// (allow-any-host design D6). So nothing the plugin could not reach
+  /// before is ever added.
   ///
   /// An entry lies under the domain when the registrable domain of its host
   /// (the part after `*.` for a wildcard) equals [url]'s. Every host such an
@@ -258,18 +332,48 @@ final class DomainAllowlist {
       for (final p in _patterns)
         if (domain == null
             ? !p.isWildcard && p.host == normalized
-            : registrableDomain(p.host) == domain)
+            : !p.isAnyHost && registrableDomain(p.host) == domain)
           p,
     ];
+    if (allowsAnyHost) {
+      if (DomainPattern.anyHost.matches(normalized)) {
+        for (final p in _domainPatterns(normalized, domain)) {
+          if (kept.length == maxPatterns) break;
+          if (!kept.contains(p)) kept.add(p);
+        }
+      }
+      return DomainAllowlist._(kept);
+    }
     return kept.length == _patterns.length ? this : DomainAllowlist._(kept);
+  }
+
+  /// The entries that stand in for [anyHostPermission] in
+  /// [narrowedToDomainOf], the one that covers [host] first.
+  static List<DomainPattern> _domainPatterns(String host, String? domain) {
+    if (domain == null) return [DomainPattern._(host, isWildcard: false)];
+    final levels = <String>[];
+    for (var h = host; h != domain;) {
+      h = h.substring(h.indexOf('.') + 1);
+      levels.add(h);
+    }
+    return [
+      for (final level in levels) DomainPattern._(level, isWildcard: true),
+      DomainPattern._(domain, isWildcard: false),
+      DomainPattern._(domain, isWildcard: true),
+    ];
   }
 
   /// Every problem with [patterns] as `manifest.invalid-permission` errors,
   /// named by field path `[field][i]` and the entry as written.
+  ///
+  /// [apiVersion] is the manifest's: from 1.3 on [anyHostPermission] is an
+  /// acceptable entry. Without it that entry is a bad wildcard.
   static List<PackageError> validate(
     List<String> patterns, {
     String field = 'permissions.network',
+    ApiVersion? apiVersion,
   }) {
+    final allowAnyHost = apiVersion != null && anyHostSupported(apiVersion);
     final errors = <PackageError>[];
     if (patterns.length > maxPatterns) {
       errors.add(
@@ -285,11 +389,14 @@ final class DomainAllowlist {
       final text = patterns[i];
       DomainPatternProblem? problem;
       try {
-        if (!seen.add(DomainPattern.parse(text))) {
+        final pattern = DomainPattern.parse(text, allowAnyHost: allowAnyHost);
+        if (!seen.add(pattern)) {
           problem = DomainPatternProblem.duplicate;
         }
       } on DomainPatternException catch (e) {
-        problem = e.problem;
+        problem = apiVersion != null && text == anyHostPermission
+            ? DomainPatternProblem.anyHostNeedsNewerApi
+            : e.problem;
       }
       if (problem != null) {
         errors.add(
@@ -357,5 +464,8 @@ class NetworkPermissionValidator implements ManifestValidator {
 
   @override
   List<PackageError> validate(PluginManifest manifest) =>
-      DomainAllowlist.validate(manifest.permissions.network);
+      DomainAllowlist.validate(
+        manifest.permissions.network,
+        apiVersion: manifest.apiVersion,
+      );
 }

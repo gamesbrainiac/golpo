@@ -9,7 +9,7 @@
 // lengths count Unicode code points except where the app counts UTF-16 units
 // (a setting key's length).
 import { getLimits } from '../policy/limits.js';
-import { DomainPattern, DomainPatternError, PATTERN_PROBLEMS, type PatternProblem, tryParsePattern, validateAllowlist } from './allowlist.js';
+import { anyHostSupported, DomainPattern, DomainPatternError, maxNetworkPatterns, PATTERN_PROBLEMS, type PatternProblem, tryParsePattern, validateAllowlist } from './allowlist.js';
 import { clip, codePointLength, makeError, type PackageError } from './errors.js';
 import type { ManifestValidator, PluginManifest, SettingField } from './parse.js';
 
@@ -261,7 +261,7 @@ function checkEnum(s: SettingField, bad: (field: string, detail: string) => void
 
 /** `permissions.network` entries follow the allowlist grammar; every bad entry is reported in one pass. */
 export const networkPermissionValidator: ManifestValidator = {
-  validate: (manifest) => validateAllowlist(manifest.permissions.network),
+  validate: (manifest) => validateAllowlist(manifest.permissions.network, 'permissions.network', maxNetworkPatterns(), manifest.apiVersion),
 };
 
 const SIGN_IN_FIELD = 'permissions.signIn';
@@ -331,7 +331,7 @@ export const signInPermissionValidator: ManifestValidator = {
     }
     // Bad network entries are reported by the network validator and match nothing here.
     const network = manifest.permissions.network.flatMap((text) => {
-      const p = tryParsePattern(text);
+      const p = tryParsePattern(text, anyHostSupported(manifest.apiVersion));
       return p === undefined ? [] : [p];
     });
     const seen = new Set<string>();

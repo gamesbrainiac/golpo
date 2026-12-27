@@ -1727,6 +1727,23 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('any website is read with its explanation as one item', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester, (h) => h.put('a', network: ['*']));
+      await _scrollTo(tester, find.byKey(accessSectionKey));
+      expect(
+        find.bySemanticsLabel(
+          RegExp('^$anyWebsiteLine\n.*It can send what you type into it'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(networkHeading), findsNothing);
+      expect(find.byKey(accessNoNetworkKey), findsNothing);
+      handle.dispose();
+    });
+
     testWidgets('a domain with a wildcard announces its explanation', (
       tester,
     ) async {

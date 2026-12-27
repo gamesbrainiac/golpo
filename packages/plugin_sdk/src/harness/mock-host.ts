@@ -29,6 +29,7 @@
 // Time: everything time-dependent reads the host's clock (clock.ts; a
 // MockClock by default), including the plugin's own `Date` in the engine.
 import { formatApiVersion, HOST_API, checkApiCompatibility, parseApiVersion } from '../manifest/versions.js';
+import { anyHostSupported, DomainAllowlist } from '../manifest/allowlist.js';
 import { JsonFloat, type JsonValue } from '../manifest/strict-json.js';
 import type { PluginManifest } from '../manifest/parse.js';
 import { judgePreparingDetail, type PreparingVerdict } from './preparing.js';
@@ -145,7 +146,7 @@ export interface MockHostOptions {
   /** The plugin's manifest: a validated PluginManifest, or the manifest's JSON. */
   readonly manifest: PluginManifest | ManifestJson;
   /**
-   * The API the mock host supports (default: the SDK's `HOST_API`, 1.2). Pass `'1.1'` to test what a plugin that
+   * The API the mock host supports (default: the SDK's `HOST_API`, 1.3). Pass `'1.1'` to test what a plugin that
    * declares 1.2 meets on an app that supports only 1.1: no host at all (`IncompatibleApiError`).
    */
   readonly hostApi?: string;
@@ -198,6 +199,12 @@ function jsonValue(v: JsonValue | unknown): unknown {
 
 function isParsed(m: PluginManifest | ManifestJson): m is PluginManifest {
   return typeof (m as PluginManifest).apiVersion === 'object';
+}
+
+/** Whether a plugin declaring `apiVersion` may use the network permission `*` (as the app's `DomainAllowlist.fromManifest`). */
+function anyHostAllowed(apiVersion: string): boolean {
+  const v = parseApiVersion(apiVersion);
+  return v !== undefined && anyHostSupported(v);
 }
 
 /** The `host` of one plugin in the harness. */
@@ -260,7 +267,7 @@ export class MockHost {
     });
     this.fetch = this.members.includes('fetch')
       ? new MockFetch({
-          allowlist: facts.network,
+          allowlist: DomainAllowlist.parse(facts.network, anyHostAllowed(facts.apiVersion)),
           pluginId: this.pluginId,
           limits,
           ...(options.appVersion === undefined ? {} : { appVersion: options.appVersion }),

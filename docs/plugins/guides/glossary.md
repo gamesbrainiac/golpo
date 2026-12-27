@@ -1,6 +1,6 @@
 ---
 title: Glossary
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Glossary
@@ -15,7 +15,7 @@ A package that the app installs. A plugin has a manifest, a bundle, an optional 
 
 ### Capability
 
-A named ability that a plugin declares in its manifest. The capabilities of host API 1.2 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
+A named ability that a plugin declares in its manifest. The capabilities of host API 1.3 are `search`, `source`, `account`, `metadata`, `progress-sync` and `texts`. The host calls only the entry points of the capabilities that you declare.
 
 ### Manifest
 
@@ -67,7 +67,7 @@ The key and the initialisation values that decrypt a downloaded file. A content 
 
 **Permission.** An entry in the manifest's `permissions` that grants a member of the host object. Examples are `permissions.network`, `permissions.secureStorage` and `permissions.signIn`.
 
-**Allowlist.** The list of host names in `permissions.network`. The host refuses a request to any other host.
+**Allowlist.** The list of host names in `permissions.network`. The host refuses a request to any other host. The entry `"*"` allows every public host.
 
 **Public suffix.** A domain such as `co.uk` that many owners share. A manifest cannot declare a public suffix as a network host.
 

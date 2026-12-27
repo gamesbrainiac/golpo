@@ -15,7 +15,8 @@
 /// 2. The URL must be `https` ([SecureHttpFailure.insecureScheme]
 ///    otherwise) and pass [DomainAllowlist.checkedUri]: no userinfo, port
 ///    443 only, host matching the allowlist after IDNA, case and trailing
-///    dot normalisation; IP literals never match
+///    dot normalisation; IP literals never match, and neither does a local
+///    or single-label name, also when the allowlist holds `*`
 ///    ([SecureHttpFailure.domainNotAllowed]). This happens before any DNS
 ///    lookup or connection. From here on only the normalised host that was
 ///    checked is used.
@@ -459,7 +460,9 @@ final class SecureHttpClient {
   ///
   /// [developmentHosts] asks for the development-host rules of
   /// add-reference-plugins D9 (`services/dev_hosts.dart`); only the
-  /// clients under `host.fetch` and the package fetcher ask. It has no effect at all unless the build
+  /// clients under `host.fetch` and the package fetcher ask, and they hold
+  /// only for a host that [allowlist] names: `*` alone never reaches a
+  /// development host or a private address. It has no effect at all unless the build
   /// defines `GOLPO_DEV_HOSTS` ([golpoDevHosts]), which no store or release
   /// target does. [developmentHostsForTesting] replaces the development
   /// defines in tests and is ignored in the same way.
@@ -681,8 +684,8 @@ final class SecureHttpClient {
       if (!category.isPublic) {
         final dev = _dev;
         if (golpoDevHosts && dev != null) {
-          if (dev.exempts(host, address)) continue;
-          if (dev.lists(host)) {
+          if (_isNamedDevHost(dev, host)) {
+            if (dev.exempts(host, address)) continue;
             throw SecureHttpException(
               SecureHttpFailure.addressNotAllowed,
               dev.refusal(host, category),
@@ -752,11 +755,18 @@ final class SecureHttpClient {
     return socket;
   }
 
-  /// The trust for [host]: the development CA alone for a listed
-  /// development name, the platform roots for every other host.
+  /// Whether the development rules hold for [host]: a listed development
+  /// name that the plugin's allowlist names, not one that only `*` covers.
+  bool _isNamedDevHost(DevHostPolicy dev, String host) =>
+      dev.lists(host) && allowlist.namesHost(host);
+
+  /// The trust for [host]: the development CA alone for a named development
+  /// host, the platform roots for every other host.
   SecurityContext _contextFor(String host) {
     final dev = _dev;
-    if (golpoDevHosts && dev != null && dev.lists(host)) return dev.context;
+    if (golpoDevHosts && dev != null && _isNamedDevHost(dev, host)) {
+      return dev.context;
+    }
     return _context;
   }
 

@@ -7,6 +7,8 @@
 /// replace the whole [PluginBookPorts] with a scripted one.
 library;
 
+import 'dart:io';
+
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
@@ -27,6 +29,15 @@ abstract interface class PluginBookPorts {
   /// The plugin's network allowlist, or null when unknown. The sample
   /// preview checks the gateway-validated `sampleUrl` against it again.
   Future<DomainAllowlist?> allowlistOf(String pluginId);
+
+  /// The sample at [url] as a temporary file, downloaded under the host's
+  /// rules, or null when that was refused, failed or [cancelled]. For a
+  /// plugin that may contact any website, whose samples are never streamed.
+  Future<File?> downloadSample(
+    String pluginId,
+    Uri url,
+    Future<void> cancelled,
+  );
 }
 
 String _key(PluginTitle t) => '${t.pluginId}\u0000${t.sourceId}';
@@ -88,6 +99,13 @@ final class HostPluginBookPorts implements PluginBookPorts {
       return null;
     }
   }
+
+  @override
+  Future<File?> downloadSample(
+    String pluginId,
+    Uri url,
+    Future<void> cancelled,
+  ) => _host.downloadSample(pluginId, url, cancelled: cancelled);
 
   Future<PluginBookDetails> _fetch(PluginTitle title, CancelToken cancel) {
     final key = _key(title);
@@ -237,6 +255,12 @@ final class UnavailablePluginBookPorts implements PluginBookPorts {
   PluginBookDetails? fullDetails(PluginTitle title) => null;
   @override
   Future<DomainAllowlist?> allowlistOf(String pluginId) async => null;
+  @override
+  Future<File?> downloadSample(
+    String pluginId,
+    Uri url,
+    Future<void> cancelled,
+  ) async => null;
 }
 
 final class _UnavailableDetails implements DetailsPort {

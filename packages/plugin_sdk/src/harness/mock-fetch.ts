@@ -280,7 +280,7 @@ export class MockFetch {
 
   constructor(options: MockFetchOptions) {
     this.limits = options.limits ?? getLimits();
-    this.allowlist = options.allowlist instanceof DomainAllowlist ? options.allowlist : DomainAllowlist.parse(options.allowlist);
+    this.allowlist = options.allowlist instanceof DomainAllowlist ? options.allowlist : DomainAllowlist.parse(options.allowlist, true);
     this.pluginId = options.pluginId ?? 'org.example.plugin';
     this.appVersion = options.appVersion ?? '0.0.0';
     this.fixturesDir = options.fixturesDir;

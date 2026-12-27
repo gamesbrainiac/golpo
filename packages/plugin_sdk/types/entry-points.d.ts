@@ -297,7 +297,7 @@ export interface PluginDeclaration {
   /** The manifest's `capabilities`. */
   readonly capabilities: readonly Capability[];
   readonly permissions?: {
-    /** The manifest's `permissions.network`: a non-empty list grants `host.fetch`. */
+    /** The manifest's `permissions.network`: a non-empty list grants `host.fetch`. `"*"` means any public website (API 1.3). */
     readonly network?: readonly string[];
     /** The manifest's `permissions.secureStorage`: `true` grants `host.secureStorage`. */
     readonly secureStorage?: boolean;

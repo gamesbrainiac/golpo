@@ -1,13 +1,13 @@
 ---
 title: Source guide
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Source guide
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `source` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs one [entry point](glossary.md#entry-point): `getDownload`.
 
-The guide targets [host API](glossary.md#host-api) 1.2, and marks the parts that need 1.1 or 1.2. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two plugins in the repository. `plugins/org.golpo.librivox/` comes with the app and serves free files with no protection. `plugins/org.golpo.mockstore/` is a development-only plugin for a test store, and serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
+The guide targets [host API](glossary.md#host-api) 1.3, and marks the parts that need a later version than 1.0. It builds one small plugin, included from `examples/source/`, and explains each part. The example follows two plugins in the repository. `plugins/org.golpo.librivox/` comes with the app and serves free files with no protection. `plugins/org.golpo.mockstore/` is a development-only plugin for a test store, and serves protected files. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first.
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md) and [limits.md](../reference/limits.md).
 
@@ -61,6 +61,8 @@ Every file URL must use HTTPS and name a host of your manifest's `permissions.ne
 
 A URL on another host rejects the descriptor with the issue `url-not-allowed`. The host also follows redirects, at most 5. It checks each hop against the same list, so a redirect must stay on declared hosts. A file link that redirects to a mirror needs the mirror in the manifest. The LibriVox manifest lists `archive.org`, `*.archive.org`, `*.us.archive.org` and `*.ca.archive.org` for this reason. The host drops `Authorization`, `Proxy-Authorization` and `Cookie` when a redirect leaves the host.
 
+Some services hand out links on servers that you cannot list in advance. Then add `"*"` to `permissions.network` and declare `apiVersion` `1.3`. Every public host is then allowed, for the first URL and for redirects. HTTPS, port 443 and the address checks still apply. The user reads "Can contact any website" before the install, so list the hosts instead when you know them. The [security guide](security.md#contact-any-website) has an example and the rules that remain.
+
 ### Content keys
 
 A content key tells the host how to decrypt the files. Set it only when the store encrypts them. The host decrypts with its own code. These schemes exist, and the names are case-sensitive:
@@ -109,7 +111,7 @@ A service may want the key in the address of a file, as a `token` in the query. 
 - The host does not recognise a key that is percent-encoded twice, hashed or split. Such a URL keeps the full list.
 - The host keeps these URLs in memory, and on Android in an encrypted request store that it deletes when the transfer ends. It never writes them to a log, a backup or the downloads tables.
 
-List every download host in `permissions.network`, because the host refuses a file on any other host. A wildcard still covers exactly one label. The LibriVox plugin lists the five European TorBox regions, such as `*.weur.tb-cdn.st`, and no other `tb-cdn` domain.
+List every download host in `permissions.network`, because the host refuses a file on any other host. Use `"*"` when the service picks hosts that you cannot list. A wildcard still covers exactly one label. The LibriVox plugin lists the five European TorBox regions, such as `*.weur.tb-cdn.st`, and no other `tb-cdn` domain.
 
 ### Waiting for the source
 
