@@ -20006,7 +20006,7 @@ status: done
 agent: srd-420
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T06:42:40Z
+updated: 2026-12-27T06:43:03Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -20020,6 +20020,7 @@ Log:
 - 2026-12-27T06:42:40Z srd-420: heartbeat
 - 2026-12-27T06:42:40Z srd-420: 8523c355: root rule closes the iOS keyboard on tap/drag for every field, Done in Search; gate green (1586 BDD passed); simulator journey ios-keyboard not run yet
 - 2026-12-27T06:42:40Z srd-420: done
+- 2026-12-27T06:43:03Z srd-420: Lead: merged; ios-keyboard journey PASS on the simulator with the real iOS keyboard; in TestFlight 1.0.0 (4)
 
 ### TXT-331 Suggest a correction when chapter lengths show a shift
 status: doing
