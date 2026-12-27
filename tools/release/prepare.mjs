@@ -1,0 +1,203 @@
+// `make release-prepare TAG=<tag>` (add-open-distribution task 4.5; owner decision of 2026-12-26: a release is built on
+// the owner's Mac, nothing is built or published by GitHub).
+//
+// The command is a list of STEPS that run in order and stop at the first failure. Today there is one step, `verify`;
+// the build step (4.6), the plan step (4.7), signing and publishing (4.9) are added to STEPS, each as
+// { id, title, run(context) } returning null on success or ONE plain sentence on failure. Nothing here builds anything:
+// when `verify` fails, no later step runs. Step `plan` (4.7) calls approvedNotes() of release-notes.mjs itself.
+//
+// `verify` checks, cheapest first, and stops at the first that fails:
+//   tag shape, tag on the default branch and version match (check-version.mjs), no APK on a release of the code
+//   repository (no-binaries.mjs), the docker guard, no deferred scenario of a released capability, then the slow test
+//   steps `make check`, `make flavour-parity`, `make coverage` and `make audit` (they run on this machine whatever the
+//   owner chooses). DRY_RUN=1 runs it on a branch with no tag: the tag need not exist, the default branch is not asked,
+//   and a "could not check" of the no-APK check is reported and passed.
+//
+// TAGS AND OUTPUT ARE UNTRUSTED TEXT: the tag must match a strict pattern before it goes anywhere, every command is
+// started with an argument list (no shell), and text printed from a command is stripped of control characters.
+//
+// CLI: node prepare.mjs [--tag <tag>] [--dry-run] [--root <repo>] [--code-repo <owner/name>] [--api <local fake url>]
+//        [--default-branch <ref>]; without --tag the environment variable GOLPO_TAG is read (the Makefile sets it, with
+//        GOLPO_DRY_RUN, so no shell ever sees the tag). Exit 0 when every step passed, 1 when one stopped, 2 on bad usage.
+import { spawn, spawnSync } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkVersion } from './check-version.mjs';
+import { VersionError, computeVersion } from './version.mjs';
+import { apiBase, checkNoBinaries, codeRepoSlug, plain } from './no-binaries.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const TAG_SHAPE = /^v\d{1,4}\.\d{1,2}\.\d{1,2}(?:-rc\.\d{1,2})?$/;
+
+// ------------------------------------------------------------------------------------------------ running commands
+
+/** Runs a command with an argument list; output goes to io.write as it comes and the last lines are kept. */
+function runCommand(command, args, { cwd, io }) {
+  return new Promise((done) => {
+    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    let kept = '';
+    const take = (chunk) => {
+      const text = chunk.toString('utf8');
+      io.write(text);
+      kept = (kept + text).slice(-20000);
+    };
+    child.stdout.on('data', take);
+    child.stderr.on('data', take);
+    child.on('error', (e) => done({ status: null, output: `${e.message}\n` }));
+    child.on('close', (status) => done({ status, output: kept }));
+  });
+}
+
+/** The line that names what failed: the first line that mentions a scenario, else the last line printed. */
+export function failureLine(output) {
+  const lines = output.split('\n').map((l) => l.replace(/[^\x20-\x7e]/g, ' ').trim()).filter(Boolean);
+  const scenario = lines.find((l) => /scenario/i.test(l));
+  return scenario ?? lines.at(-1) ?? '(it printed nothing)';
+}
+
+// ------------------------------------------------------------------------------------------------ the checks of verify
+
+const slow = (id, title, make) => ({
+  id, title,
+  async run(ctx) {
+    const r = await runCommand('make', ['-C', ctx.root, make], { cwd: ctx.root, io: ctx.io });
+    if (r.status === 0) return null;
+    const why = r.status === null ? `could not be started (${plain(failureLine(r.output), 100)})` : `failed with exit code ${r.status}`;
+    return `\`make ${make}\` ${why}; it printed: ${plain(failureLine(r.output), 160)}`;
+  },
+});
+
+export const VERIFY_CHECKS = [
+  {
+    id: 'tag-shape', title: 'the tag has the shape v<major>.<minor>.<patch> or -rc.<n>',
+    async run(ctx) {
+      if (typeof ctx.tag !== 'string' || !TAG_SHAPE.test(ctx.tag)) {
+        return `the tag ${JSON.stringify(plain(ctx.tag ?? '', 40))} is not v<major>.<minor>.<patch> or v<major>.<minor>.<patch>-rc.<n>, for example v1.4.0`;
+      }
+      try { computeVersion(ctx.tag); } catch (e) {
+        if (e instanceof VersionError) return `the tag ${ctx.tag} is not allowed: ${plain(e.message, 160)}`;
+        throw e;
+      }
+      return null;
+    },
+  },
+  {
+    id: 'tag-on-default-branch', title: 'the tag points at the checked-out commit and that commit is on the default branch',
+    async run(ctx) {
+      if (ctx.dryRun) return { skipped: 'dry run: no tag is needed' };
+      const git = (...a) => spawnSync('git', ['-C', ctx.root, ...a], { encoding: 'utf8' });
+      const tagged = git('rev-parse', '--verify', '--quiet', `refs/tags/${ctx.tag}^{commit}`);
+      if (tagged.status !== 0) return `the tag ${ctx.tag} does not exist in this repository (create it first, or use DRY_RUN=1 to try a branch)`;
+      const head = git('rev-parse', '--verify', 'HEAD');
+      if (head.stdout.trim() !== tagged.stdout.trim()) return `the checked-out commit is not the one tag ${ctx.tag} points at: check out the tag first`;
+      const tip = git('rev-parse', '--verify', '--quiet', `${ctx.defaultBranch}^{commit}`);
+      if (tip.status !== 0) return `the default branch ${plain(ctx.defaultBranch, 40)} cannot be found in this repository`;
+      if (git('merge-base', '--is-ancestor', tagged.stdout.trim(), tip.stdout.trim()).status !== 0) {
+        return `the tag ${ctx.tag} is not on the default branch ${plain(ctx.defaultBranch, 40)}`;
+      }
+      return null;
+    },
+  },
+  {
+    id: 'version-match', title: 'pubspec.yaml and CHANGELOG.md agree with the tag',
+    async run(ctx) {
+      const r = checkVersion(ctx.tag, { root: ctx.root, ancestry: false });
+      return r.ok ? null : `the version does not match the tag: ${r.problems.map((p) => plain(p, 200)).join('; ')}`;
+    },
+  },
+  {
+    id: 'no-binaries', title: 'no release of the code repository carries an APK',
+    async run(ctx) {
+      const base = apiBase(ctx.api);
+      const slug = codeRepoSlug(ctx.root, ctx.codeRepo);
+      const r = base === null
+        ? { status: 'unchecked', reason: 'the API address is not api.github.com' }
+        : await checkNoBinaries({ slug, api: base, fetchImpl: ctx.fetch });
+      if (r.status === 'clean') return null;
+      if (r.status === 'found') return `a release of the code repository carries an APK (${r.apks.slice(0, 3).join(', ')}${r.apks.length > 3 ? ', ...' : ''}): remove it, the code repository hosts no binary`;
+      const why = slug === null && base !== null ? 'no GitHub repository is known for this checkout (give CODE_REPO or set the origin remote)' : r.reason;
+      if (ctx.dryRun) return { skipped: `could not check that no release of the code repository carries an APK (${why}); a dry run goes on` };
+      return `could not check that no release of the code repository carries an APK (${why}); a real run stops here, try again with a network (or DRY_RUN=1 to go on without this check)`;
+    },
+  },
+  {
+    id: 'docker-guard', title: 'the docker guard finds no docker use',
+    async run(ctx) {
+      const r = await runCommand('sh', [join(here, '..', 'guardrails', 'no-docker.sh')], { cwd: ctx.root, io: ctx.io });
+      return r.status === 0 ? null : `the docker guard failed (exit ${r.status}); it printed: ${plain(failureLine(r.output), 160)}`;
+    },
+  },
+  {
+    id: 'deferred-released', title: 'no deferred scenario belongs to a released capability',
+    async run(ctx) {
+      const r = spawnSync(process.execPath, [join(here, '..', 'trace', 'trace.mjs'), '--json', '--root', ctx.root], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+      let report;
+      try { report = JSON.parse(r.stdout); } catch { return `the trace check gave no readable result (exit ${r.status}): ${plain(failureLine(r.stderr || r.stdout), 160)}`; }
+      const left = report.archivedWip ?? [];
+      if (left.length === 0) return null;
+      const first = left[0];
+      return `scenario "${plain(first.name, 100)}" of the released capability ${plain(first.capability, 60)} is still deferred (@wip ${plain(first.taskId ?? '', 20)}, ${plain(first.path, 120)}:${first.line})${left.length > 1 ? `, and ${left.length - 1} more` : ''}`;
+    },
+  },
+  slow('make-check', 'make check passes', 'check'),
+  slow('flavour-parity', 'make flavour-parity passes', 'flavour-parity'),
+  slow('coverage', 'make coverage passes', 'coverage'),
+  slow('audit', 'make audit passes', 'audit'),
+];
+
+async function verify(ctx) {
+  for (const [i, check] of VERIFY_CHECKS.entries()) {
+    ctx.io.write(`  verify ${i + 1}/${VERIFY_CHECKS.length}: ${check.title}\n`);
+    const result = await check.run(ctx);
+    if (result && typeof result === 'object') ctx.io.write(`    skipped: ${result.skipped}\n`);
+    else if (typeof result === 'string') return result;
+  }
+  return null;
+}
+
+/** The steps in order. 4.6 adds `build`, 4.7 `plan`, 4.9 signing and publishing, each after the one before. */
+export const STEPS = [{ id: 'verify', title: 'check that this commit may be released', run: verify }];
+
+// ------------------------------------------------------------------------------------------------ the command
+
+/** Runs the steps; returns { ok, step, sentence } and never throws for a failed step. */
+export async function runPrepare({ root, tag, dryRun = false, codeRepo, api, defaultBranch = 'origin/main', io = {}, fetchImpl = fetch, steps = STEPS }) {
+  const out = { write: io.write ?? ((t) => process.stdout.write(t)) };
+  const ctx = { root: resolve(root), tag, dryRun, codeRepo, api, defaultBranch, io: out, fetch: fetchImpl };
+  out.write(`release-prepare ${plain(tag ?? '', 40)}${dryRun ? ' (DRY RUN: nothing is built or published)' : ''}\n`);
+  for (const [i, step] of steps.entries()) {
+    out.write(`step ${i + 1}/${steps.length} ${step.id}: ${step.title}\n`);
+    const sentence = await step.run(ctx);
+    if (sentence) {
+      out.write(`release-prepare stopped at step ${step.id}: ${sentence}. Nothing was built.\n`);
+      return { ok: false, step: step.id, sentence };
+    }
+  }
+  out.write('release-prepare: every step passed.\n');
+  return { ok: true, step: null, sentence: '' };
+}
+
+export async function main(argv, env = process.env, io = {}) {
+  const err = io.err ?? ((t) => process.stderr.write(t));
+  const usage = (why) => { err(`release-prepare: ${why}; usage: make release-prepare TAG=v1.4.0 [DRY_RUN=1]\n`); return 2; };
+  const opts = { root: join(here, '..', '..') };
+  const valued = { '--tag': 'tag', '--root': 'root', '--code-repo': 'codeRepo', '--api': 'api', '--default-branch': 'defaultBranch' };
+  for (let i = 0; i < argv.length; i += 1) {
+    const a = argv[i];
+    if (a in valued) {
+      if (i + 1 >= argv.length) return usage(`${a} needs a value`);
+      opts[valued[a]] = argv[(i += 1)];
+    } else if (a === '--dry-run') opts.dryRun = true;
+    else return usage(`unknown argument ${plain(a, 30)}`);
+  }
+  opts.tag ??= env.GOLPO_TAG;
+  if (opts.tag === undefined || opts.tag === '') return usage('give TAG=<tag>, for example TAG=v1.4.0');
+  const flag = env.GOLPO_DRY_RUN ?? '';
+  if (flag !== '' && flag !== '1') return usage('DRY_RUN must be 1 or empty');
+  if (flag === '1') opts.dryRun = true;
+  opts.codeRepo ??= env.GOLPO_CODE_REPO;
+  const r = await runPrepare({ ...opts, io });
+  return r.ok ? 0 : 1;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));

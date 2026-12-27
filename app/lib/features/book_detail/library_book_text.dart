@@ -12,6 +12,7 @@ abstract final class LibraryBookText {
   static const resume = 'Resume';
   static const fileMissing = 'File missing';
   static const accessRemoved = 'Access to the file was removed';
+  static const notDownloaded = 'Not downloaded to this device';
   static const partlyMissing = 'Some files are missing';
   static const currentChapter = 'current chapter';
   static const current = 'Now';

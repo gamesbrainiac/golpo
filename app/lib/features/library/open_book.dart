@@ -73,6 +73,13 @@ Future<void> _showRecovery(
   return showMissingFileDialog(
     context,
     title: book.title,
+    needsDownload:
+        ref
+            .read(libraryAvailabilityProvider)
+            .value
+            ?.availabilityOf(book.id)
+            ?.needsDownload ??
+        false,
     onLocate: () => unawaited(locateMissingFiles(context, ref, book)),
     onRemove: () => unawaited(confirmAndDelete(context, ref, book)),
   );
@@ -98,7 +105,9 @@ Future<AvailabilityStatus> _checkedStatus(WidgetRef ref, String bookId) async {
   }
 }
 
-/// Explains that the files of [title] are gone and offers the recovery
+/// Explains that the files of [title] are gone, or with [needsDownload] that
+/// they are only in a cloud service (Golpo never downloads them unasked), and
+/// offers the recovery
 /// choices of the spec: find the file again, remove the entry, or cancel.
 ///
 /// A choice closes the dialog and then calls [onLocate] or [onRemove]; a
@@ -107,6 +116,7 @@ Future<AvailabilityStatus> _checkedStatus(WidgetRef ref, String bookId) async {
 Future<void> showMissingFileDialog(
   BuildContext context, {
   required String title,
+  bool needsDownload = false,
   VoidCallback? onLocate,
   VoidCallback? onRemove,
 }) {
@@ -125,10 +135,18 @@ Future<void> showMissingFileDialog(
       return AlertDialog(
         key: missingFileDialogKey,
         scrollable: true,
-        title: Semantics(header: true, child: const Text('File missing')),
+        title: Semantics(
+          header: true,
+          child: Text(needsDownload ? 'Not downloaded' : 'File missing'),
+        ),
         content: Text(
-          'The audio files of "$title" are not on this device any more. '
-          'Your place in the book is kept.',
+          needsDownload
+              ? 'The audio files of "$title" are in iCloud or another cloud '
+                    'service and not on this device. Download them in the '
+                    'Files app, then open the book again. Your place in the '
+                    'book is kept.'
+              : 'The audio files of "$title" are not on this device any more. '
+                    'Your place in the book is kept.',
         ),
         actions: [
           TextButton(

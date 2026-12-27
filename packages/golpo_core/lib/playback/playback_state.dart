@@ -63,6 +63,10 @@ enum PlaybackErrorKind {
   /// Files expected on disk are gone (reported by the book source).
   missingFiles,
 
+  /// Linked files are still there, but only in a cloud service (reported by
+  /// the book source): the user has to download them first.
+  notDownloaded,
+
   /// The backend could not open a file.
   fileMissing,
 

@@ -54,11 +54,12 @@ void main() {
           isA<ApiCompatible>(),
         );
         // LibriVox moved to API 1.1 with its debrid settings (add-librivox-debrid
-        // 4.3) and to 1.2 with the preparing detail (7.3).
+        // 4.3), to 1.2 with the preparing detail (7.3) and to 1.3 with
+        // any-website access for the providers' links (NET-102).
         final isLibrivox = file.path.contains('org.golpo.librivox');
         expect(
           result.manifest!.apiVersion,
-          isLibrivox ? const ApiVersion(1, 2) : const ApiVersion(1, 0),
+          isLibrivox ? const ApiVersion(1, 3) : const ApiVersion(1, 0),
         );
       });
     }

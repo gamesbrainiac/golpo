@@ -38,6 +38,10 @@ abstract interface class ChapterMatchReviewPort {
   /// Sets audio chapter [audio] to "No match".
   Future<MatchEdit> setNoMatch(String bookId, int audio);
 
+  /// Takes the last edit back (throws [MatchEditException] when the matches
+  /// changed since).
+  Future<MatchSnapshot> undo(String bookId, MatchUndo undo);
+
   /// Discards the manual rows and matches again.
   Future<MatchResult> reset(String bookId);
 
@@ -84,6 +88,10 @@ final class ServiceChapterMatchReviewPort implements ChapterMatchReviewPort {
   @override
   Future<MatchEdit> setNoMatch(String bookId, int audio) async =>
       (await _matcher).setNoMatch(bookId, audio);
+
+  @override
+  Future<MatchSnapshot> undo(String bookId, MatchUndo undo) async =>
+      (await _matcher).undo(bookId, undo);
 
   @override
   Future<MatchResult> reset(String bookId) async =>

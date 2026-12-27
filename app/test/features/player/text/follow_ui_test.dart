@@ -404,5 +404,63 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 3));
     });
+
+    test('a correction moves the later chapters: the playing one follows at '
+        'once, and back again on Undo', () async {
+      final rig = await CompanionWiringRig.start();
+      addTearDown(rig.close);
+      await rig.launch(
+        overrides: [followAudioChapterProvider.overrideWith((ref, id) => 1)],
+      );
+      final repository = await rig.container.read(
+        libraryRepositoryProvider.future,
+      );
+      // The audiobook counts one ahead of the text's Chapter One and Two.
+      final book = await repository.createBook(
+        const NewBook(
+          title: 'Wiring',
+          files: [NewBookFile(relativePath: 'a.mp3', durationMs: 120000)],
+          chapters: [
+            NewBookChapter(title: 'Chapter Two', startMs: 0, endMs: 60000),
+            NewBookChapter(
+              title: 'Chapter Three',
+              startMs: 60000,
+              endMs: 120000,
+            ),
+          ],
+        ),
+      );
+      await addThroughCard(rig, book.id);
+      final subscription = rig.container.listen(
+        textFollowControllerProvider(book.id),
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+      final controller = subscription.read()..textOpened();
+      final jumps = <int?>[];
+      final commands = controller.commands.listen(
+        (j) => jumps.add(j.textChapter),
+      );
+      addTearDown(commands.cancel);
+      Future<void> untilTarget(int? text) async {
+        for (var i = 0; i < 100; i++) {
+          if (controller.state.targetTextChapter == text) return;
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        fail('the target stayed ${controller.state.targetTextChapter}');
+      }
+
+      final matcher = rig.composition.chapterMatcher;
+      await matcher.ensure(book.id);
+      expect(controller.state.targetTextChapter, isNull);
+
+      final edit = await matcher.setTextChapter(book.id, 0, 0);
+      expect(edit.movedLater, 1);
+      await untilTarget(1);
+      expect(jumps, [1]);
+
+      await matcher.undo(book.id, edit.undo);
+      await untilTarget(null);
+    });
   });
 }

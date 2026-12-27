@@ -8,6 +8,7 @@ export const JOURNEYS = [
   { name: 'text-reader-perf', minutes: 10 },
   { name: 'incoming-files', minutes: 3 },
   { name: 'ios-link', minutes: 5, skip: { android: 'it links files through the bookmarks of iOS; Android links through its own document access' } },
+  { name: 'ios-linked-playback', minutes: 5, skip: { android: 'it plays files linked through the bookmarks of iOS; Android plays through its own document access' } },
   { name: 'sign-in-web-view', minutes: 5 },
   { name: 'plugin-sandbox', minutes: 5 },
   { name: 'plugin-journey', minutes: 5 },

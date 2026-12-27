@@ -123,11 +123,17 @@ final class LinkedDocuments {
     /// Nil for a folder, and when only the cloud knows it.
     let size: Int64?
     let modifiedMs: Int64?
+    /// False when only the cloud has its content: it is there, and `open` refuses it.
+    let isDownloaded: Bool
   }
 
+  /// One file of a player's list: where it is now, or why it cannot be played.
+  typealias Playable = Result<String, LinkedDocumentFailure>
+
+  /// What `close` gives back: an open descriptor, or the files a player holds.
   private struct Opened {
-    let descriptor: Int32
-    let access: ScopedAccess
+    var descriptor: Int32?
+    let access: [ScopedAccess]
   }
 
   private let store: BookmarkStore
@@ -220,10 +226,7 @@ final class LinkedDocuments {
   func open(_ text: String) throws -> (handle: Int, descriptor: Int32, size: Int64) {
     let (url, _, access) = try begin(text)
     do {
-      guard let found = try existing(url), system.isDownloaded(url) else {
-        throw LinkedDocumentFailure.notDownloaded
-      }
-      guard found.st_mode & S_IFMT == S_IFREG else { throw LinkedDocumentFailure.other }
+      try checkReadable(url)
       let descriptor = Darwin.open(url.path, O_RDONLY | O_CLOEXEC)
       guard descriptor >= 0 else { throw LinkedDocumentFailure(errno: errno) }
       var now = stat()
@@ -231,21 +234,63 @@ final class LinkedDocuments {
         Darwin.close(descriptor)
         throw LinkedDocumentFailure.other
       }
-      let handle = nextHandle
-      nextHandle += 1
-      opened[handle] = Opened(descriptor: descriptor, access: access)
-      return (handle, descriptor, Int64(now.st_size))
+      return (keep(Opened(descriptor: descriptor, access: [access])), descriptor, Int64(now.st_size))
     } catch {
       access.end()
       throw error
     }
   }
 
+  /// Finds the files of a player's list and keeps access to them until `close(handle)`, however long
+  /// that is: the player opens a file by its path, and a later one of the list only when it gets
+  /// there. Access is begun once per picked item, so once for a whole folder.
+  ///
+  /// A file that is only in the cloud is refused like in `open`: playing it would make the system
+  /// download it unasked.
+  func hold(_ texts: [String]) -> (handle: Int, files: [Playable]) {
+    var roots: [String: Result<(URL, ScopedAccess), LinkedDocumentFailure>] = [:]
+    let files = texts.map { text -> Playable in
+      guard let address = BookmarkAddress(text) else { return .failure(.revoked) }
+      let root = roots[address.id] ?? asResult { try beginRoot(address.id) }
+      roots[address.id] = root
+      return root.flatMap { found in
+        asResult {
+          let url = try locate(address, in: found.0)
+          try checkReadable(url)
+          return url.path
+        }
+      }
+    }
+    let access = roots.values.compactMap { try? $0.get().1 }
+    return (keep(Opened(descriptor: nil, access: access)), files)
+  }
+
   /// Closing twice is harmless.
   func close(_ handle: Int) {
     guard let file = opened.removeValue(forKey: handle) else { return }
-    Darwin.close(file.descriptor)
-    file.access.end()
+    if let descriptor = file.descriptor { Darwin.close(descriptor) }
+    file.access.forEach { $0.end() }
+  }
+
+  /// Open files and player lists that were not closed yet.
+  var heldCount: Int { opened.count }
+
+  private func keep(_ file: Opened) -> Int {
+    let handle = nextHandle
+    nextHandle += 1
+    opened[handle] = file
+    return handle
+  }
+
+  private func asResult<T>(_ body: () throws -> T) -> Result<T, LinkedDocumentFailure> {
+    Result(catching: body).mapError { $0 as? LinkedDocumentFailure ?? .other }
+  }
+
+  private func checkReadable(_ url: URL) throws {
+    guard let found = try existing(url), system.isDownloaded(url) else {
+      throw LinkedDocumentFailure.notDownloaded
+    }
+    guard found.st_mode & S_IFMT == S_IFREG else { throw LinkedDocumentFailure.other }
   }
 
   // MARK: Finding the file
@@ -260,9 +305,18 @@ final class LinkedDocuments {
   /// Finds the file and begins access to the picked item that covers it. The caller ends it; on a
   /// failure it is ended here.
   private func begin(_ text: String) throws -> (URL, BookmarkAddress, ScopedAccess) {
-    guard let address = BookmarkAddress(text), let entry = store.read(address.id) else {
-      throw LinkedDocumentFailure.revoked
+    guard let address = BookmarkAddress(text) else { throw LinkedDocumentFailure.revoked }
+    let (root, access) = try beginRoot(address.id)
+    do {
+      return (try locate(address, in: root), address, access)
+    } catch {
+      access.end()
+      throw error
     }
+  }
+
+  private func beginRoot(_ id: String) throws -> (URL, ScopedAccess) {
+    guard let entry = store.read(id) else { throw LinkedDocumentFailure.revoked }
     let found: (url: URL, isStale: Bool)
     do {
       found = try system.resolve(entry.bookmark)
@@ -276,14 +330,16 @@ final class LinkedDocuments {
       // Best effort: the old bookmark still works, and the next use tries again.
       var renewed = entry
       renewed.bookmark = fresh
-      try? store.write(renewed, id: address.id)
+      try? store.write(renewed, id: id)
     }
-    let url = address.path.reduce(found.url) { $0.appendingPathComponent($1) }
-    if !address.isGrant && !Self.isInside(url, found.url) {
-      access.end()
-      throw LinkedDocumentFailure.notFound
-    }
-    return (url, address, access)
+    return (found.url, access)
+  }
+
+  /// The file [address] names below its picked item, which is at [root].
+  private func locate(_ address: BookmarkAddress, in root: URL) throws -> URL {
+    let url = address.path.reduce(root) { $0.appendingPathComponent($1) }
+    if !address.isGrant && !Self.isInside(url, root) { throw LinkedDocumentFailure.notFound }
+    return url
   }
 
   private func info(_ url: URL, _ address: BookmarkAddress) throws -> Info {
@@ -296,7 +352,8 @@ final class LinkedDocuments {
       size: isFolder ? nil : found.map { Int64($0.st_size) },
       modifiedMs: found.map {
         Int64($0.st_mtimespec.tv_sec) * 1000 + Int64($0.st_mtimespec.tv_nsec) / 1_000_000
-      })
+      },
+      isDownloaded: isFolder || (found != nil && system.isDownloaded(url)))
   }
 
   /// The attributes of [url], or nil for one that only its cloud placeholder stands for.

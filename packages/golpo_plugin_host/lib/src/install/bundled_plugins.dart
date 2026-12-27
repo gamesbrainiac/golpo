@@ -448,7 +448,8 @@ final class BundledPluginSeeder {
   final BundledPluginMode mode;
 
   /// The consent hook the update path may use for a newer bundled version
-  /// (a permission change needs the user's approval; the default declines).
+  /// (a permission change needs the user's approval; the default declines, and
+  /// the user then updates from the plugin's screen, see [updateBundled]).
   /// Fresh installs never use it: seeding and restoring accept a first-party
   /// package without a sheet, [installOffered] asks its caller's hook.
   final ConsentHook updateConsent;
@@ -467,6 +468,58 @@ final class BundledPluginSeeder {
   /// installed without the user's consent.
   Future<BundledSeedReport> restoreBuiltIns() =>
       _serialized(() => _run(restore: true));
+
+  /// Offers the newer bundled version of the installed plugin [pluginId] to
+  /// the update path with [consent]: the user tapped Update after the launch
+  /// run left a version alone because it asks for new access. Data, settings,
+  /// secrets and sign-in stay, as in any update. Never installs a plugin that
+  /// is not installed, and never downgrades. Null when nothing newer is
+  /// bundled for [pluginId].
+  Future<BundledSeedResult?> updateBundled(
+    String pluginId, {
+    required ConsentHook consent,
+  }) => _serialized(() async {
+    for (final package in await catalog.packages()) {
+      if (package.id != pluginId) continue;
+      final installed = await installer.installed.byId(pluginId);
+      if (installed == null ||
+          !isNewerBundled(package.version, installed.version)) {
+        return null;
+      }
+      return _update(package, consent);
+    }
+    return null;
+  });
+
+  /// Whether [bundled] is a newer version than [installed]. An unreadable
+  /// version never is.
+  static bool isNewerBundled(String bundled, String installed) {
+    final a = SemanticVersion.tryParse(bundled);
+    final b = SemanticVersion.tryParse(installed);
+    return a != null && b != null && a.compareTo(b) > 0;
+  }
+
+  Future<BundledSeedResult> _update(
+    BundledPluginPackage package,
+    ConsentHook consent,
+  ) async {
+    final outcome = await installer.install(
+      BundledPluginSource(package),
+      consent: consent,
+    );
+    return outcome is AlreadyInstalled
+        ? BundledSeedResult(
+            package.id,
+            package.version,
+            BundledSeedStatus.updateAvailable,
+          )
+        : BundledSeedResult(
+            package.id,
+            package.version,
+            BundledSeedStatus.updateHandled,
+            outcome: outcome,
+          );
+  }
 
   /// Installs the bundled plugin [pluginId] in either mode, after [consent].
   ///
@@ -569,18 +622,10 @@ final class BundledPluginSeeder {
       // Installed (by us, earlier, or by hand): remember it was seeded so a
       // later removal sticks, and repair a crash between commit and marker.
       await store.markSeeded(package.id);
-      final have = SemanticVersion.tryParse(installedVersion);
-      if (restore || have == null || bundled.compareTo(have) <= 0) {
+      if (restore || !isNewerBundled(package.version, installedVersion)) {
         return result(BundledSeedStatus.current);
       }
-      final outcome = await installer.install(
-        BundledPluginSource(package),
-        consent: updateConsent,
-      );
-      return switch (outcome) {
-        AlreadyInstalled() => result(BundledSeedStatus.updateAvailable),
-        _ => result(BundledSeedStatus.updateHandled, outcome),
-      };
+      return _update(package, updateConsent);
     }
 
     if (mode == BundledPluginMode.offer) {

@@ -137,16 +137,57 @@ scores.
 On the Review chapter matches screen (`app/lib/features/companion_text/review/`) the user can:
 
 - **Change a match**: pick a text chapter for an audio chapter. The row becomes manual (confidence
-  1, never "to check"). If an automatic row held that text chapter it loses it. If another manual
-  row holds it, the edit is refused (`MatchEditProblem.textChapterTaken`).
+  1, never "to check") and the later chapters move with it (next section). If another manual row
+  holds that text chapter, the edit is refused (`MatchEditProblem.textChapterTaken`).
 - **No match**: set an audio chapter to "No match". This is a manual row with no text chapter and
-  stays unmatched on re-matching.
+  stays unmatched on re-matching. It moves no other row.
+- **Undo**: after a change a bar says what happened ("Audio chapter 6 changed. 12 later chapters
+  moved too.") and offers Undo. It has no time limit; it goes with the next change, a reset, or when
+  the screen is left. The changed row has the same as the screen reader action "Undo this change".
+  One step: `ChapterMatcher.undo` puts back every row with its origin and the correction points the
+  change discarded, and refuses when the matches have changed since.
 - **Reset to automatic**: after a confirmation, every manual row is discarded and every row is
   computed again.
 
-Manual rows are anchors in the alignment (`fixed` argument): their chapters are removed from the
-automatic pool, the ones that keep both positions increasing are forced into the result, and the
-rest of the book is aligned around them.
+### A correction moves the later chapters
+
+Many audiobooks only count on: "Chapter 6" is really chapter 5.5 or an interlude, and from there
+every match by number is one off. One correction puts the rest right. `manual_shift.dart`
+(`ManualShift`) applies the manual rows to the automatic alignment. For the rows between a corrected
+row and the next one the user corrected:
+
+1. **The correction agrees with the automatic match**: nothing moves. It agrees when it names the
+   same text chapter, or when automatic matching left the row open and the text chapter lies between
+   the matches around it. Open rows right after such a one are filled in order, up to the next
+   automatic match.
+2. **Otherwise the rows are counted**: each takes the next text chapter. A number that says something
+   else ("Chapter 7", "7", "VII", "Track 07") is ignored. Only a jump in the audio's own numbers
+   ("Chapter 7" straight after "Chapter 3", an abridged recording) skips as many text chapters.
+3. **A real name keeps its row** ("The Storm" on both sides), and the count goes on from there. A
+   counted row before it that would now sit after it has no match. A name counts when the names agree
+   at `kUncertainBelow` (0.7) or better and it picks out one chapter; the book's title in every file
+   name does not. A name used several times without numbers ("Interlude") counts when both lists have
+   it equally often.
+4. **Front and back matter, credits and part headings** ("PART TWO") keep their own match and use up
+   no chapter.
+5. **Past the end** of the text the remaining rows have no match.
+
+A counted row has confidence `kCountedScore` (0.75) and is not "to check", unless both titles have
+real names that share no word (`kCountedNameDisagreesScore`, 0.5). Rows before the corrected one do not
+change, except a row that would now sit after it or uses its text chapter: that one has no match.
+A manual row may go back (an interlude read early); the count then follows the nearest manual row
+above.
+
+| Audio | Text | Corrected | Before | Now |
+| --- | --- | --- | --- | --- |
+| 1 to 9 | 1 to 5, 5.5, 6 to 8 | 6 to 5.5 | 7, 8 stay on 7, 8; 9 has no match | 7, 8, 9 on 6, 7, 8 |
+| 1 to 7, "The Storm", 9 | 1 to 5, 5.5, 6, "The Storm", 8 | 6 to 5.5 | 7 and 9 have no match | 7 on 6, "The Storm" stays, 9 on 8 |
+
+The result depends only on the titles and the manual rows, so an edit, a re-match and a restored
+backup give the same rows, and nothing extra is stored. `kAlignAlgorithmVersion` was not raised for
+this rule: a book corrected before it keeps its rows as the user left them. There a new correction
+works out only the rows from it to the next manual row (`correctMatch`); a real re-match (changed
+chapters, a restored backup) applies the rule to the whole book.
 
 ## Re-matching and relinking
 
@@ -157,7 +198,8 @@ the no-chapters flag, and the normalised titles and counts of both lists (`remat
 renaming "Chapter 1" to "CHAPTER I." does not trigger a re-match. Only a difference runs the
 alignment.
 
-When it does run, manual rows are carried over (`carryManualRows`). Old chapters are found in
+When it does run, manual rows are carried over (`carryManualRows`) and the rows after them follow the
+rule above. Old chapters are found in
 the new lists by normalised title plus occurrence number; a chapter whose title is not found
 follows its index if both lists have the same length (a rename) and is gone otherwise. A manual
 row whose audio or text chapter is gone, or that collides with another manual row, is dropped.
@@ -327,7 +369,8 @@ seconds (30 under the gate).
   disagrees and is not matched.
 - **Abridged audio, different editions.** Chapters missing from one side are skipped at the gap
   penalty, but a different order, merged or split chapters, or a renumbered edition produce
-  "to check" rows or no match. A renumbered edition with equal names is flagged
+  "to check" rows or no match. An extra chapter on one side that the numbers hide needs one
+  correction ("A correction moves the later chapters"); it is not noticed by itself. A renumbered edition with equal names is flagged
   (`kRenumberedScore`, below the threshold).
 - **Non-Latin titles.** Words of any script are compared as folded words and digits of other
   scripts are read, but chapter words, number words and matter names are English only. A book in
@@ -555,8 +598,9 @@ a counted word of the matched text chapter.
   between `(0, 0)` and `(duration, totalWords)`, dropping any that coincide with
   those ends.
 - **Discarded** when: that audio chapter's match changes (manual edit, "No match",
-  a chapter that loses its text to another, reset, or a re-match where its titles
-  or text changed); unlink with Delete file; another text takes the link; the
+  a chapter that moved with a correction or lost its text to another, reset, or
+  a re-match where its titles or text changed; Undo on the review screen brings
+  them back); unlink with Delete file; another text takes the link; the
   text file is deleted; the audiobook is deleted; the text's converter version
   changes (word offsets may shift); `clearChapter` / `clearBook`.
   **Kept** when: other chapters' matches change; unlink with Keep file (restored
@@ -602,7 +646,7 @@ one correction after it. If it is far off in every chapter, the text probably di
   `app/test/steps/`.
 - Unit tests: `packages/golpo_core/test/companion/matching/` (`normalise_test.dart`,
   `matter_test.dart`, `align_test.dart`, `follow_test.dart`, `persist_test.dart`,
-  `audio_chapters_test.dart`, `golden_test.dart`); correction points:
+  `audio_chapters_test.dart`, `manual_shift_test.dart`, `golden_test.dart`); correction points:
   `packages/golpo_core/test/companion/position/corrections_test.dart`; fixtures in
   `packages/golpo_core/test/fixtures/chapter_matching/` (see its `README.md`).
 - Position estimate: `packages/golpo_core/test/companion/position/` and the widget tests under

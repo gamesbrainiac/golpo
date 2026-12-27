@@ -5,7 +5,8 @@
 /// For a plugin installed from a link: "Update available" with an Update
 /// button, "Check for updates", and the per-plugin switch. For a plugin
 /// installed from a file: the note that updates are installed by hand and
-/// nothing else. Update goes through the consent hook (the permission change
+/// nothing else. For a built-in plugin whose newer version asks for new access:
+/// "Update available" with the Update button and nothing else. Update goes through the consent hook (the permission change
 /// screen, or the full consent screen with the same-author warning and the
 /// risk tick for an unsigned plugin); nothing is installed before the user
 /// approves there.
@@ -80,15 +81,28 @@ class _PluginUpdateSectionState extends ConsumerState<PluginUpdateSection> {
     final port = ref.read(pluginUpdatePortProvider);
     if (port == null || _updating) return;
     final consent = ref.read(pluginConsentHookProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final builtIn =
+        ref.read(pluginUpdateProvider(widget.pluginId))?.kind ==
+        PluginUpdateKind.bundled;
     setState(() {
       _updating = true;
       _message = null;
     });
+    var updated = false;
     String message;
     try {
-      message = (await port.applyUpdate(widget.pluginId, consent)).message;
+      final result = await port.applyUpdate(widget.pluginId, consent);
+      updated = result.updated;
+      message = result.message;
     } on Object {
       message = 'The plugin could not be updated. Nothing was changed.';
+    }
+    if (builtIn && updated) {
+      // The card goes away with the last thing it offered.
+      messenger
+        ?..removeCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
     if (!mounted) return;
     setState(() {
@@ -204,79 +218,83 @@ class _PluginUpdateSectionState extends ConsumerState<PluginUpdateSection> {
             ),
           ),
         );
-        children.add(const SizedBox(height: GolpoSpacing.lg));
+        if (info.kind == PluginUpdateKind.link) {
+          children.add(const SizedBox(height: GolpoSpacing.lg));
+        }
       }
-      children.add(
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            key: checkForUpdatesKey,
-            style: OutlinedButton.styleFrom(
-              minimumSize: const Size(_minTarget, _minTarget),
-            ),
-            onPressed: _checking || !info.checksOn
-                ? null
-                : () => unawaited(_check()),
-            icon: _checking
-                ? const SizedBox(
-                    key: checkingKey,
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  )
-                : const Icon(Icons.refresh),
-            label: Text(
-              _checking ? checkingForUpdatesLabel : checkForUpdatesLabel,
-            ),
-          ),
-        ),
-      );
-      children.add(const SizedBox(height: GolpoSpacing.md));
-      children.add(
-        Semantics(
-          container: true,
-          label: updateChecksSwitchLabel,
-          toggled: info.checksOn,
-          excludeSemantics: true,
-          onTap: () => unawaited(_setChecks(!info.checksOn)),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: _minTarget),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        updateChecksSwitchLabel,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      Text(
-                        info.checksOn
-                            ? updateChecksSwitchHint
-                            : updateChecksOffHint,
-                        style: muted,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: GolpoSpacing.md),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    minWidth: _minTarget,
-                    minHeight: _minTarget,
-                  ),
-                  child: Switch(
-                    key: updateChecksSwitchKey,
-                    value: info.checksOn,
-                    onChanged: (on) => unawaited(_setChecks(on)),
-                  ),
-                ),
-              ],
+      if (info.kind == PluginUpdateKind.link) {
+        children.add(
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: checkForUpdatesKey,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(_minTarget, _minTarget),
+              ),
+              onPressed: _checking || !info.checksOn
+                  ? null
+                  : () => unawaited(_check()),
+              icon: _checking
+                  ? const SizedBox(
+                      key: checkingKey,
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    )
+                  : const Icon(Icons.refresh),
+              label: Text(
+                _checking ? checkingForUpdatesLabel : checkForUpdatesLabel,
+              ),
             ),
           ),
-        ),
-      );
+        );
+        children.add(const SizedBox(height: GolpoSpacing.md));
+        children.add(
+          Semantics(
+            container: true,
+            label: updateChecksSwitchLabel,
+            toggled: info.checksOn,
+            excludeSemantics: true,
+            onTap: () => unawaited(_setChecks(!info.checksOn)),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _minTarget),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          updateChecksSwitchLabel,
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                        Text(
+                          info.checksOn
+                              ? updateChecksSwitchHint
+                              : updateChecksOffHint,
+                          style: muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: GolpoSpacing.md),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      minWidth: _minTarget,
+                      minHeight: _minTarget,
+                    ),
+                    child: Switch(
+                      key: updateChecksSwitchKey,
+                      value: info.checksOn,
+                      onChanged: (on) => unawaited(_setChecks(on)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
     }
     final message = _message;
     if (message != null) {

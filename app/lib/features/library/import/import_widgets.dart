@@ -114,8 +114,7 @@ class ImportAddButton extends ConsumerWidget {
 }
 
 /// The "Files" or "Folder" choice of "Add books". On an iPhone or iPad it says
-/// where the system's picker looks (it is shown there once linking is on, see
-/// `iosLinkingEnabled`).
+/// where the system's picker looks.
 class ImportChooser extends StatelessWidget {
   const ImportChooser({super.key});
 

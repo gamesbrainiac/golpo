@@ -36,7 +36,9 @@ enum ScanOutcome {
 /// covering grant is gone, or whose `stat` fails as revoked, counts as missing
 /// with removed access (`BookAvailability.revokedFileIndexes`); a document
 /// that is gone (deleted, moved or renamed: the URI no longer resolves) counts
-/// as missing. When the platform call itself fails, the linked parts are left
+/// as missing. A file that is there but only in a cloud service is missing
+/// too, and named apart (`BookAvailability.notDownloadedFileIndexes`). When the
+/// platform call itself fails, the linked parts are left
 /// out of the result (not flagged) and the next check tries again.
 ///
 /// Safe next to imports and deletions: before a result is stored the book is
@@ -227,6 +229,7 @@ final class LibraryAvailability {
       if (!_sameFiles(details.files, fresh.files)) continue;
       final missing = <int>[];
       final revoked = <int>[];
+      final notDownloaded = <int>[];
       for (final f in details.files) {
         if (f.link != null) {
           switch (linked[(id, f.index)]) {
@@ -235,6 +238,9 @@ final class LibraryAvailability {
             case _LinkState.revoked:
               missing.add(f.index);
               revoked.add(f.index);
+            case _LinkState.notDownloaded:
+              missing.add(f.index);
+              notDownloaded.add(f.index);
             case _LinkState.present || null:
               break;
           }
@@ -245,11 +251,13 @@ final class LibraryAvailability {
       }
       missing.sort();
       revoked.sort();
+      notDownloaded.sort();
       final result = BookAvailability(
         bookId: id,
         fileCount: details.files.length,
         missingFileIndexes: missing,
         revokedFileIndexes: revoked,
+        notDownloadedFileIndexes: notDownloaded,
       );
       if (_known[id] != result) {
         _known[id] = result;
@@ -307,7 +315,7 @@ final class LibraryAvailability {
         result[(id, f.index)] = stat == null
             ? _LinkState.present
             : stat.isOk
-            ? _LinkState.present
+            ? (stat.downloaded ? _LinkState.present : _LinkState.notDownloaded)
             : stat.error == DocumentErrorKind.revoked
             ? _LinkState.revoked
             : _LinkState.gone;
@@ -341,7 +349,7 @@ final class LibraryAvailability {
   }
 }
 
-enum _LinkState { present, gone, revoked }
+enum _LinkState { present, gone, revoked, notDownloaded }
 
 /// The persisted grants, asked for once per scan or single check.
 final class _GrantsLookup {

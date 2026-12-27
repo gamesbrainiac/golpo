@@ -18,7 +18,7 @@ For a plugin whose network permissions hold `*`, `host.fetch` and cover download
 - **THEN** the promise rejects with `network` reason `insecure-scheme`
 
 ### Requirement: Addresses and redirects with any-website access
-For such a plugin every resolved address MUST be public, at most 5 redirects SHALL be followed with every hop checked, and `Authorization`, `Proxy-Authorization` and a caller-set `Cookie` SHALL be dropped on a redirect to another host. A development build's exemption for its own store SHALL apply only to a host that the plugin names.
+For such a plugin every resolved address MUST be public, at most 5 redirects SHALL be followed with every hop checked, and a redirect to another host SHALL carry only the safe headers and no request body, as for every plugin (add-plugin-runtime, "Fetch redirect and address safety"). A development build's exemption for its own store SHALL apply only to a host that the plugin names.
 
 #### Scenario: Private address refused with any-website access
 - **WHEN** a plugin allowed `*` fetches a host name that resolves to `192.168.1.1`

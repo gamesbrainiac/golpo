@@ -7,7 +7,7 @@ Defines the first-party LibriVox plugin: search, details and free per-chapter do
 ## ADDED Requirements
 
 ### Requirement: Package and permissions
-The plugin SHALL have id `org.golpo.librivox`, declare capabilities `search` and `source` only, declare network permissions limited to `librivox.org`, `archive.org`, `*.archive.org`, `*.us.archive.org` and `*.ca.archive.org` (the archive's download servers, such as `dn720001.ca.archive.org`, are two labels below `archive.org`, which a single-level wildcard does not match), declare `secureStorage: false`, and be signed with the first-party key. It SHALL conform to the plugin-sdk conformance suite.
+The plugin SHALL have id `org.golpo.librivox`, declare capabilities `search` and `source` only, declare network permissions limited to `librivox.org`, `archive.org`, `*.archive.org`, `*.us.archive.org` and `*.ca.archive.org` (the archive's download servers, such as `dn720001.ca.archive.org`, are two labels below `archive.org`, which a single-level wildcard does not match) for this route (the change `add-librivox-debrid` adds the provider hosts, and `*` for their download links only), declare `secureStorage: false`, and be signed with the first-party key. It SHALL conform to the plugin-sdk conformance suite.
 
 #### Scenario: Manifest validates
 - **WHEN** the package is validated by the app and by the SDK

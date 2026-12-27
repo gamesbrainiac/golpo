@@ -24,7 +24,9 @@ Future<bool> _ioFileExists(String path) => File(path).exists();
 ///
 /// A linked part (add-library design L6) plays from its document URI. Opening
 /// checks it with [DocumentAccess]: a grant that is gone or a document that
-/// cannot be read is a missing file too. Without a [DocumentAccess] every
+/// cannot be read is a missing file too; when all that is wrong is that the
+/// files are only in a cloud service, the failure says so
+/// ([BookSourceException.notDownloaded]). Without a [DocumentAccess] every
 /// linked part counts as missing.
 final class LibraryBookSource implements BookSource {
   /// Creates the source. [fileExists] defaults to a `dart:io` check.
@@ -49,20 +51,22 @@ final class LibraryBookSource implements BookSource {
     if (details.files.isEmpty) {
       throw BookSourceException(BookSourceFailure.noFiles, bookId);
     }
-    final readable = await _readableDocuments(details.files);
+    final stats = await _documentStats(details.files);
     final files = <PlayableFile>[];
     final missing = <int>[];
     final missingNames = <String>[];
+    var notDownloaded = true;
     for (final f in details.files) {
       final link = f.link;
       final location = link != null
           ? link.documentUri
           : _resolver.tryResolveStored('Books/$bookId/${f.relativePath}');
       final present = link != null
-          ? readable.contains(link.documentUri)
+          ? stats[link.documentUri]?.isReadable ?? false
           : location != null && await _exists(location);
       if (location == null || !present) {
         missing.add(f.index);
+        notDownloaded &= stats[link?.documentUri]?.isOk ?? false;
         missingNames.add(fileDisplayName(f.relativePath));
         continue;
       }
@@ -71,6 +75,7 @@ final class LibraryBookSource implements BookSource {
           index: f.index,
           location: location,
           duration: Duration(milliseconds: f.durationMs),
+          name: link?.displayName,
         ),
       );
     }
@@ -81,6 +86,7 @@ final class LibraryBookSource implements BookSource {
         missingIndexes: missing,
         missingNames: missingNames,
         fileCount: details.files.length,
+        notDownloaded: notDownloaded,
       );
     }
     final cover = details.book.coverPath;
@@ -102,8 +108,8 @@ final class LibraryBookSource implements BookSource {
     );
   }
 
-  /// The document URIs among [parts] that have a grant and can be read.
-  Future<Set<String>> _readableDocuments(List<BookFile> parts) async {
+  /// What is known about the documents of [parts] that have a grant, by URI.
+  Future<Map<String, DocumentStat>> _documentStats(List<BookFile> parts) async {
     final links = [
       for (final f in parts)
         if (f.link != null) f.link!,
@@ -114,10 +120,8 @@ final class LibraryBookSource implements BookSource {
     final stats = await documents.stat([for (final l in links) l.documentUri]);
     return {
       for (var i = 0; i < links.length; i++)
-        if (granted.contains(links[i].grantUri) &&
-            i < stats.length &&
-            stats[i].isOk)
-          links[i].documentUri,
+        if (granted.contains(links[i].grantUri) && i < stats.length)
+          links[i].documentUri: stats[i],
     };
   }
 

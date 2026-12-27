@@ -2,7 +2,7 @@
 
 An owner-run check of the LibriVox download routes through TorBox and Premiumize. It needs the tablet, and it needs your own provider accounts. The lead helps over adb. Nothing here is automatic: you do each step and write what you saw.
 
-The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.2. Section I (steps 22 to 28) checks the preparing state of LibriVox 0.2.5 and app builds that have it.
+The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.8. Section I (steps 22 to 28) checks the preparing state of LibriVox 0.2.5 and app builds that have it.
 
 ## Before you start
 
@@ -24,8 +24,8 @@ These are accepted, so they are not failures:
 
 - **No silent fallback.** If a provider download fails, the app offers "Try again" and "Plugin settings". It never switches to archive.org by itself.
 - **Size-only check.** The app checks the size of every file. It does not check the content. A provider that served other bytes of the same length would not be noticed.
-- **A TorBox link carries your key.** TorBox download links hold your API key. The key goes only to TorBox's own hosts, and it is never logged or backed up.
-- **Five TorBox regions.** The plugin accepts TorBox download servers in `weur`, `neur`, `ceur`, `nord` and `seur` only. A download from any other region is refused. The plugin log then names the host (the name only), and the download shows "LibriVox could not prepare this download. Its activity log says why."
+- **A TorBox link carries your key.** TorBox download links hold your API key. The key goes to TorBox's API and to the server that a TorBox link names, and to no other. It is never logged or backed up.
+- **LibriVox says "Can contact any website".** TorBox and Premiumize choose the download server, and nobody can list all of them. The plugin uses an unlisted server only for a link that one of them has just handed out. Searches, archive.org and the providers' own addresses stay on the plugin's short list.
 - **A restart gap.** If you change the route in the middle of a download and then restart the app, a partly downloaded file may carry on from the earlier source's bytes. Changing the route without a restart starts the file again from zero (step 14).
 - **Removing a key does not stop a running download.** The download that already runs keeps using the key until it ends or you cancel it.
 
@@ -132,10 +132,17 @@ The app must never write your key into a log or a backup. You check this on the 
     - Expect: an offline message while it is off, and no crash. When you are back online and download again, the provider's dashboard (TorBox or Premiumize) shows **one** item for the book, not two.
     - Result: ______________________
 
-### H. An unlisted region (only if it happens)
+### H. The update to 0.2.8 and a download from any server
 
-21. **A refused TorBox host.** If a TorBox download is refused with "LibriVox could not prepare this download. Its activity log says why.", open the plugin log.
-    - Expect: an entry that names a download server. Write the server's host name here, and tell the lead. Do not copy the whole log. The plugin needs an update to add that region.
+21. **Update an installed 0.2.7.** Use a tablet that has LibriVox 0.2.7 with "Download from" set to TorBox and the key "Set". Install the new app over the old one and open it. Open Plugins.
+    - Expect: no sheet opens by itself. The LibriVox row says "Update available". Its screen has a card "Updates" with "Version 0.2.8 is available" and an Update button.
+    - Tap Update. Expect the title "Update LibriVox to 0.2.8?", then "New access" and "New: can contact any website" with an explanation that names the keys. Tap Cancel first: nothing changes, and the update is still offered. Then tap Update again and approve.
+    - Expect: "Updated LibriVox to 0.2.8". "Download from" still says TorBox, and the key row still says "Set".
+    - Result: ______________________
+
+21a. **A small download through each provider.** Use a short LibriVox recording (the whole item under 200 MB) with TorBox, then another one with Premiumize.
+    - Expect: both finish. The lead reads the server names from `adb logcat -s GolpoTransfer`. A server outside `tb-cdn.st` and `energycdn.com` is now fine. Write only the server name here.
+    - If the app says "TorBox returned a link that is not usable" in the plugin log, tell the lead. Do not copy the link.
     - Result: ______________________
 
 ### I. The preparing state in Downloads (LibriVox 0.2.6, host API 1.2)

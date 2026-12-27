@@ -663,7 +663,11 @@ Each error is a `network` error, except `invalid-request`, which is a
 - Redirects: 5 at most (`fetchMaxRedirects`). Each hop is checked
   against the allowlist and the HTTPS rule. The first hop that fails
   rejects with `domain-not-allowed`. On a redirect to another host the
-  host drops `Authorization`, `Proxy-Authorization` and `Cookie`.
+  host sends only these headers of the plugin: `Accept`,
+  `Accept-Language`, `User-Agent`, `Range` and the conditional headers
+  (`If-*`). It never sends the request body to another host: a redirect
+  that would (307 and 308, and 301 and 302 for methods other than
+  `POST`) is not followed, and its 3xx answer is returned.
 - Addresses: the host refuses connections to loopback, link-local,
   private, CGNAT, multicast and unspecified addresses. This includes
   such IPv4 addresses inside IPv4-mapped IPv6 or NAT64 addresses. It

@@ -89,7 +89,7 @@ Results out of JS use the shim's **structural serializer**, not `JSON.stringify`
 2. Resolve DNS in Dart; reject loopback, private (RFC 1918, RFC 4193), link-local, CGNAT, multicast and unspecified addresses, after unwrapping IPv4-mapped and IPv4-compatible IPv6 (`::ffff:0:0/96`, `::/96`) and the NAT64 prefixes (`64:ff9b::/96`, `64:ff9b:1::/48`) to the embedded IPv4 address; connect a `SecureSocket` to the vetted IP with the original host name for SNI and certificate validation (prevents DNS rebinding between check and connect).
 3. Strip forbidden headers; pass a plugin-set `User-Agent` through when it is at most 256 printable ASCII characters, otherwise send `Golpo/<version> (plugin <id>)`; attach cookies from the plugin's own jar (`plugin_cookies` Drift table keyed by plugin id).
 4. Stream the body with a byte counter and timeout; abort at the limit.
-5. For 3xx, repeat steps 1–4 for the `Location` target, up to 5 hops. When the target host differs from the previous hop, drop `Authorization`, `Proxy-Authorization` and caller-set `Cookie` headers before sending.
+5. For 3xx, repeat steps 1–4 for the `Location` target, up to 5 hops. When the target host differs from the previous hop, send on only the caller's `Accept`, `Accept-Language`, `User-Agent`, `Range` and conditional headers, and never the request body: a redirect that would repeat a body on another host is not followed and its 3xx answer is returned (allow-any-host D10).
 
 Download descriptor URLs are validated with the same matcher before hand-off, so the download manager never fetches an off-allowlist URL on a plugin's behalf. Manifest validation uses a pinned Public Suffix List snapshot in `golpo_core` to reject wildcards on public suffixes.
 

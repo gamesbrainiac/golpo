@@ -255,6 +255,42 @@ class CorrectionPointStore {
         return n;
       });
 
+  /// Removes the points of the given audio chapters and returns them, so
+  /// that [putBack] can undo it.
+  Future<List<TextCorrectionPoint>> takeChapters(
+    String bookId,
+    Iterable<int> audioChapters,
+  ) => _db.transaction(() async {
+    final chapters = audioChapters.toSet();
+    final taken = [for (final c in chapters) ...await _read(bookId, c)];
+    await discardChapters(bookId, chapters);
+    return taken;
+  });
+
+  /// Replaces the points of the given audio chapters with [points] (taken by
+  /// [takeChapters]).
+  Future<void> putBack(
+    String bookId,
+    Iterable<int> audioChapters,
+    List<TextCorrectionPoint> points,
+  ) => _db.transaction(() async {
+    await discardChapters(bookId, audioChapters);
+    for (final p in points) {
+      await _db
+          .into(_db.textCorrectionPoints)
+          .insert(
+            TextCorrectionPointsCompanion.insert(
+              bookId: bookId,
+              audioChapterId: p.audioChapterId,
+              audioMs: p.audioMs,
+              textBlock: p.textBlock,
+              wordOffset: p.wordOffset,
+              createdAt: p.createdAt,
+            ),
+          );
+    }
+  });
+
   /// Removes every point of [bookId]; returns how many went.
   Future<int> clearBook(String bookId) => (_db.delete(
     _db.textCorrectionPoints,
