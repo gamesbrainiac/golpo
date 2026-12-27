@@ -10544,12 +10544,12 @@ Log:
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: doing
 agent: srd-402
-lease: 2026-12-27T03:02:47Z
+lease: 2026-12-27T03:23:23Z
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T02:17:47Z
+updated: 2026-12-27T02:38:23Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10565,6 +10565,8 @@ Log:
 - 2026-12-27T02:03:02Z srd-402: heartbeat
 - 2026-12-27T02:06:11Z srd-402: heartbeat
 - 2026-12-27T02:17:47Z srd-402: heartbeat
+- 2026-12-27T02:37:46Z srd-402: heartbeat
+- 2026-12-27T02:38:23Z srd-402: heartbeat
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -16652,12 +16654,12 @@ Log:
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
 status: doing
 agent: opn-405
-lease: 2026-12-27T03:13:47Z
+lease: 2026-12-27T03:31:07Z
 depends: OPN-402, OPN-111, FND-306
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T02:28:47Z
+updated: 2026-12-27T02:46:07Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.5. Model tier: sonnet.
 
@@ -16667,6 +16669,9 @@ Acceptance:
 
 Log:
 - 2026-12-27T02:28:47Z opn-405: claimed
+- 2026-12-27T02:37:52Z opn-405: heartbeat
+- 2026-12-27T02:38:27Z opn-405: heartbeat
+- 2026-12-27T02:46:07Z opn-405: heartbeat
 
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: backlog
@@ -17188,11 +17193,11 @@ Log:
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: doing
 agent: lib-231
-lease: 2026-12-27T03:11:08Z
+lease: 2026-12-27T03:36:19Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-27T02:26:08Z
+updated: 2026-12-27T02:51:19Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
@@ -17204,6 +17209,9 @@ Log:
 - 2026-12-27T02:17:48Z lib-231: heartbeat
 - 2026-12-27T02:21:05Z lib-231: heartbeat
 - 2026-12-27T02:26:08Z lib-231: heartbeat
+- 2026-12-27T02:37:48Z lib-231: heartbeat
+- 2026-12-27T02:38:24Z lib-231: heartbeat
+- 2026-12-27T02:51:19Z lib-231: heartbeat
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
@@ -19376,10 +19384,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T03:12:26Z
+lease: 2026-12-27T03:34:22Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T02:27:26Z
+updated: 2026-12-27T02:49:22Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19390,14 +19398,18 @@ Log:
 - 2026-12-27T02:18:57Z net-102: heartbeat
 - 2026-12-27T02:24:11Z net-102: heartbeat
 - 2026-12-27T02:27:26Z net-102: heartbeat
+- 2026-12-27T02:36:40Z net-102: heartbeat
+- 2026-12-27T02:37:50Z net-102: heartbeat
+- 2026-12-27T02:38:26Z net-102: heartbeat
+- 2026-12-27T02:48:20Z net-102: heartbeat
+- 2026-12-27T02:49:22Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
-status: doing
+status: done
 agent: osp-101
-lease: 2026-12-27T03:02:43Z
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T02:17:43Z
+updated: 2026-12-27T02:54:35Z
 
 Log:
 - 2026-12-27T00:32:05Z lead: added by lead
@@ -19412,45 +19424,66 @@ Log:
 - 2026-12-27T01:17:46Z osp-101: heartbeat
 - 2026-12-27T01:57:44Z osp-101: heartbeat
 - 2026-12-27T02:17:43Z osp-101: heartbeat
+- 2026-12-27T02:37:43Z osp-101: heartbeat
+- 2026-12-27T02:38:20Z osp-101: heartbeat
+- 2026-12-27T02:54:35Z osp-101: heartbeat
+- 2026-12-27T02:54:35Z osp-101: 3dc29ef9; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:35Z osp-101: done
 
 ### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
-status: backlog
+status: done
+agent: osp-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:06Z
+updated: 2026-12-27T02:54:36Z
 
 Log:
 - 2026-12-27T00:32:06Z lead: added by lead
+- 2026-12-27T02:54:35Z osp-101: claimed
+- 2026-12-27T02:54:36Z osp-101: dac1ef0a; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:36Z osp-101: done
 
 ### OSP-103 Give `BundledPluginSeeder` and `PluginHost` the mode `seed` or `offer` and the call `installOffered(pluginId, consent)` of design D3 (`install/bundled_plugins.dart`, `plugin_host.dart`, the worlds in `lib/src/testing/`); the ... [opus; tasks.md 1.3]
-status: backlog
+status: done
+agent: osp-101
 depends: OSP-101,OSP-102
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:06Z
+updated: 2026-12-27T02:54:37Z
 
 Log:
 - 2026-12-27T00:32:06Z lead: added by lead
+- 2026-12-27T02:54:37Z osp-101: claimed
+- 2026-12-27T02:54:37Z osp-101: cbea71d2; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:37Z osp-101: done
 
 ### OSP-104 Refuse a package from any source whose id is in the bundled index, placeholder entries included, unless the first-party key signed it, before the consent hook and with the message of the spec (design D6) [opus; tasks.md 1.4]
-status: backlog
+status: done
+agent: osp-101
 depends: OSP-103
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:06Z
+updated: 2026-12-27T02:54:38Z
 
 Log:
 - 2026-12-27T00:32:06Z lead: added by lead
+- 2026-12-27T02:54:37Z osp-101: claimed
+- 2026-12-27T02:54:38Z osp-101: 52fb07f7; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:38Z osp-101: done
 
 ### OSP-105 Wipe secure storage of a plugin id before a fresh install of it, as `docs/platform-config.md` demands: write the failing test first; if the wipe already happens somewhere, keep the test and report it [opus; tasks.md 1.5]
-status: backlog
+status: done
+agent: osp-101
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:07Z
+updated: 2026-12-27T02:54:39Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
+- 2026-12-27T02:54:39Z osp-101: claimed
+- 2026-12-27T02:54:39Z osp-101: c8200d89; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:39Z osp-101: done
 
 ### OSP-201 Write the @widget and @tooling scenarios for the offered plugins, the empty Plugins screen, Search and Library without plugins, restoring a backup, and the store edition scenarios in `features/plugin-librivox`, ... [sonnet; tasks.md 2.1]
 status: backlog
@@ -19737,11 +19770,11 @@ Log:
 ### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
 status: doing
 agent: ply-723
-lease: 2026-12-27T03:02:46Z
+lease: 2026-12-27T03:23:21Z
 depends: PLY-709
 group: add-playback
 priority: medium
-updated: 2026-12-27T02:17:46Z
+updated: 2026-12-27T02:38:21Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -19751,6 +19784,8 @@ Log:
 - 2026-12-27T01:27:04Z ply-723: heartbeat
 - 2026-12-27T01:57:47Z ply-723: heartbeat
 - 2026-12-27T02:17:46Z ply-723: heartbeat
+- 2026-12-27T02:37:45Z ply-723: heartbeat
+- 2026-12-27T02:38:21Z ply-723: heartbeat
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: backlog
