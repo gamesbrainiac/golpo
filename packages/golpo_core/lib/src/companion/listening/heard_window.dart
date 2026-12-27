@@ -23,8 +23,9 @@ final class HeardWord {
   /// "not rated") or anything outside means unknown.
   final double? confidence;
 
+  /// Times only: what was heard never goes into a log.
   @override
-  String toString() => 'HeardWord($text)';
+  String toString() => 'HeardWord($startMs to $endMs ms)';
 }
 
 /// The recognised words of one window, in the order they were spoken.
@@ -47,4 +48,9 @@ final class HeardWindow {
 
   /// See [startMs].
   final int endMs;
+
+  /// Counts and times only: what was heard never goes into a log.
+  @override
+  String toString() =>
+      'HeardWindow(${words.length} words, $startMs to $endMs ms)';
 }

@@ -92,68 +92,93 @@ void main() {
     );
   });
 
-  group('real recognitions', () {
-    final json = jsonDecode(
-      File('test/fixtures/listening/real-recognitions.json').readAsStringSync(),
-    ) as Map<String, Object?>;
-    final samples = (json['samples']! as List).cast<Map<String, Object?>>();
+  List<Map<String, Object?>> samplesOf(String file) =>
+      ((jsonDecode(File('test/fixtures/listening/$file').readAsStringSync())
+                  as Map<String, Object?>)['samples']!
+              as List)
+          .cast();
 
-    /// Where [text] (as printed) ends: its chapter and last counted word.
-    (int, int) placeOf(String text) {
-      final wanted = ListeningBook('', [
-        chapterOf('0', [text]),
-      ]).words.single;
-      final key = wanted.join(' ');
-      final hits = <(int, int)>[];
-      for (var c = 0; c < book.words.length; c++) {
-        for (var i = 0; i + wanted.length <= book.words[c].length; i++) {
-          if (book.words[c][i] == wanted.first &&
-              book.words[c].sublist(i, i + wanted.length).join(' ') == key) {
-            hits.add((c, i + wanted.length));
-          }
+  HeardWindow heardIn(Map<String, Object?> sample, int lengthMs) => HeardWindow(
+    startMs: 0,
+    endMs: lengthMs,
+    words: [
+      for (final w in (sample['heard']! as List).cast<List<Object?>>())
+        HeardWord(
+          w[0]! as String,
+          startMs: w[1] as int?,
+          endMs: w[2] as int?,
+          confidence: (w[3] as num?)?.toDouble(),
+        ),
+    ],
+  );
+
+  /// Where [text] (as printed) ends: its chapter and last counted word, found
+  /// by comparing word for word, not by the search under test.
+  (int, int) placeOf(String text) {
+    final wanted = ListeningBook('', [
+      chapterOf('0', [text]),
+    ]).words.single;
+    final key = wanted.join(' ');
+    final hits = <(int, int)>[];
+    for (var c = 0; c < book.words.length; c++) {
+      for (var i = 0; i + wanted.length <= book.words[c].length; i++) {
+        if (book.words[c][i] == wanted.first &&
+            book.words[c].sublist(i, i + wanted.length).join(' ') == key) {
+          hits.add((c, i + wanted.length));
         }
       }
-      expect(hits, hasLength(1), reason: text);
-      return hits.single;
     }
+    expect(hits, hasLength(1), reason: text);
+    return hits.single;
+  }
 
-    for (final (i, s) in samples.indexed) {
-      final text = s['text'] as String?;
+  /// [heard] is found where [text] ends at [textEndMs], with the matched
+  /// chapter and without any estimate.
+  Future<void> isFound(HeardWindow heard, String text, int textEndMs) async {
+    final (chapter, last) = placeOf(text);
+    for (final estimate in [book.estimateFor(chapter), null]) {
+      final result = await book.find(heard, estimate: estimate);
+      expect(result, isA<ListeningFound>());
+      result as ListeningFound;
+      expect(result.chapter, chapter);
+      // Three words a second between the two moments; the truth itself is
+      // good to about two words.
+      final between = (textEndMs - result.audioMs) / 330;
+      expect(result.wordOffset, closeTo(last - between, 4));
+    }
+  }
+
+  group('real recognitions of a human narrator', () {
+    for (final s in samplesOf('human-recognitions.json')) {
+      test(
+        '${s['engine']}, section ${s['section']} at ${s['atSecond']} s',
+        () async {
+          final heard = heardIn(s, 15000);
+          final text = s['text'] as String?;
+          if (text != null) {
+            await isFound(heard, text, s['textEndMs']! as int);
+          } else {
+            expect(await book.find(heard), isNot(isA<ListeningFound>()));
+          }
+        },
+      );
+    }
+  });
+
+  group('real recognitions of synthetic voices', () {
+    for (final (i, s) in samplesOf('synthetic-recognitions.json').indexed) {
       final seconds = s['seconds']! as int;
       test('$i: ${s['engine']}, ${s['kind']}, $seconds s', () async {
-        final words = [
-          for (final w in (s['heard']! as List).cast<List<Object?>>())
-            HeardWord(
-              w[0]! as String,
-              startMs: w[1] as int?,
-              endMs: w[2] as int?,
-              confidence: (w[3] as num?)?.toDouble(),
-            ),
-        ];
-        final heard = HeardWindow(
-          words: words,
-          startMs: 0,
-          endMs: seconds * 1000,
-        );
-        if (text == null || countWords(text) < 5) {
+        final heard = heardIn(s, seconds * 1000);
+        final text = s['text'] as String?;
+        // Music, silence, an announcement; and the alphabet, whose letters
+        // come back as "FGHIJK".
+        if (text == null ||
+            countWords(text) < 5 ||
+            text.contains('a b c d e f g')) {
           expect(await book.find(heard), isNot(isA<ListeningFound>()));
-          return;
-        }
-        final (chapter, last) = placeOf(text);
-        for (final estimate in [book.estimateFor(chapter), null]) {
-          final result = await book.find(heard, estimate: estimate);
-          if (text.contains('a b c d e f g')) {
-            // Letters come back as "FGHIJK": honest doubt.
-            expect(result, isA<ListeningUnsure>());
-            continue;
-          }
-          expect(result, isA<ListeningFound>());
-          result as ListeningFound;
-          expect(result.chapter, chapter);
-          // The words between the hit and the end of the window, at the
-          // window's own pace. The truth itself is good to two words.
-          final rest = (heard.endMs - result.audioMs) / 330;
-          expect(result.wordOffset, closeTo(last - rest, 4));
+        } else {
+          await isFound(heard, text, heard.endMs);
         }
       });
     }

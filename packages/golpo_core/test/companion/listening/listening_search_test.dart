@@ -576,6 +576,30 @@ void main() {
     });
   });
 
+  test('what was heard never shows in a text for a log', () async {
+    const secret = 'zanzibar';
+    final words = [secret, for (final w in beacon.words[24].take(30)) w];
+    final heard = windowOf(words);
+    final texts = [
+      heard.toString(),
+      for (final w in heard.words) w.toString(),
+      for (final window in [
+        heard,
+        _say(secret),
+        _say(List.filled(20, secret).join(' ')),
+        _say('$secret ${_text(8, 25)}'),
+      ])
+        (await beacon.find(window)).toString(),
+    ];
+    for (final text in texts) {
+      expect(text, isNot(contains(secret)));
+      for (final w in beacon.words[24].take(30).where((w) => w.length > 5)) {
+        expect(text, isNot(contains(w)));
+      }
+    }
+    expect(heard.words.first.toString(), 'HeardWord(0 to 300 ms)');
+  });
+
   test('it runs in an isolate', () async {
     final c = longest();
     final chapters = beacon.chapters;
