@@ -25,6 +25,12 @@
 /// offsets may shift) and [CorrectionPointStore.clearChapter] / `clearBook`.
 /// What keeps them: unlink with Keep file (restored on relinking the same
 /// text) and edits of OTHER chapters.
+///
+/// The places found by listening (`heard_points.dart`, table
+/// `text_heard_points`) are not corrections by the user: this store never
+/// returns them. It removes them where the user's own points decide: a new
+/// point drops the heard ones it contradicts, and everything here that
+/// discards or clears a chapter or a book does so for both kinds.
 library;
 
 import 'package:drift/drift.dart';
@@ -46,7 +52,7 @@ int? audioChapterIndexOf(String id) {
 }
 
 /// Whether [a] and [b] can both stay: strictly increasing in both axes.
-bool _compatible(TextCorrectionPoint a, TextCorrectionPoint b) =>
+bool correctionsAgree(TextCorrectionPoint a, TextCorrectionPoint b) =>
     (a.audioMs < b.audioMs && a.wordOffset < b.wordOffset) ||
     (a.audioMs > b.audioMs && a.wordOffset > b.wordOffset);
 
@@ -72,7 +78,7 @@ List<TextCorrectionPoint> insertCorrection(
   }
   final kept = [
     for (final p in existing)
-      if (_compatible(p, added)) p,
+      if (correctionsAgree(p, added)) p,
   ];
   while (kept.length + 1 > cap && kept.isNotEmpty) {
     var oldest = 0;
@@ -145,26 +151,36 @@ class CorrectionPointStore {
           .watch()
           .asyncMap((_) => pointsFor(bookId, audioChapter));
 
-  /// How many points each audio chapter of [bookId] has now, by audio
-  /// chapter index (chapters without points are absent): emits the current
+  /// How many points each audio chapter of [bookId] has now, the user's own
+  /// and those found by listening together, by audio chapter index (chapters
+  /// without points are absent): emits the current
   /// counts, then again whenever the rows change. Empty when the book has no
   /// linked text. The clear actions name these numbers.
-  Stream<Map<int, int>> watchCounts(String bookId) =>
-      (_db.select(
-        _db.textCorrectionPoints,
-      )..where((t) => t.bookId.equals(bookId))).watch().asyncMap((rows) async {
+  Stream<Map<int, int>> watchCounts(String bookId) => _db
+      .customSelect(
+        'SELECT audio_chapter_id AS chapter, COUNT(*) AS points FROM ('
+        'SELECT audio_chapter_id FROM text_correction_points '
+        'WHERE book_id = ?1 UNION ALL '
+        'SELECT audio_chapter_id FROM text_heard_points '
+        'WHERE book_id = ?1) GROUP BY audio_chapter_id',
+        variables: [Variable.withString(bookId)],
+        readsFrom: {_db.textCorrectionPoints, _db.textHeardPoints},
+      )
+      .watch()
+      .asyncMap((rows) async {
         if (!await _linked(bookId)) return const <int, int>{};
         final counts = <int, int>{};
         for (final row in rows) {
-          final index = audioChapterIndexOf(row.audioChapterId);
-          if (index != null) counts[index] = (counts[index] ?? 0) + 1;
+          final index = audioChapterIndexOf(row.read<String>('chapter'));
+          if (index != null) counts[index] = row.read<int>('points');
         }
         return counts;
       });
 
   /// Adds the point "at [audioMs] of audio chapter [audioChapter] the
   /// narrator is at counted word [word] of [chapter]" with contradiction
-  /// replacement, in one transaction. [audioMs] is clamped to
+  /// replacement, in one transaction; places found by listening that
+  /// contradict it go too. [audioMs] is clamped to
   /// `[0, durationMs]` and [word] to `[1, chapter.totalWords]`. Repeating a
   /// call changes nothing.
   Future<CorrectionOutcome> add({
@@ -223,6 +239,7 @@ class CorrectionPointStore {
             mode: InsertMode.insertOrReplace,
           );
     }
+    await _dropHeardAgainst(point);
     return CorrectionOutcome(
       CorrectionStatus.stored,
       points: await _read(bookId, audioChapter),
@@ -230,15 +247,31 @@ class CorrectionPointStore {
     );
   });
 
+  /// Removes the heard points of the chapter that contradict [own].
+  Future<void> _dropHeardAgainst(TextCorrectionPoint own) =>
+      (_db.delete(_db.textHeardPoints)..where(
+            (t) =>
+                t.bookId.equals(own.bookId) &
+                t.audioChapterId.equals(own.audioChapterId) &
+                ((t.audioMs.isSmallerThanValue(own.audioMs) &
+                            t.wordOffset.isSmallerThanValue(own.wordOffset)) |
+                        (t.audioMs.isBiggerThanValue(own.audioMs) &
+                            t.wordOffset.isBiggerThanValue(own.wordOffset)))
+                    .not(),
+          ))
+          .go();
+
   bool Function(TextCorrectionPoint) _same(TextCorrectionPoint a) =>
       (p) => p.audioMs == a.audioMs && p.wordOffset == a.wordOffset;
 
-  /// Removes the points of one audio chapter; returns how many went.
+  /// Removes the points of one audio chapter, those found by listening too;
+  /// returns how many went.
   Future<int> clearChapter(String bookId, int audioChapter) =>
       discardChapters(bookId, [audioChapter]);
 
-  /// Removes the points of the given audio chapters (the matcher's hook for
-  /// chapters whose match changed); returns how many went. Joins the
+  /// Removes the points of the given audio chapters, those found by listening
+  /// too (the matcher's hook for chapters whose match changed); returns how
+  /// many went. Joins the
   /// caller's transaction when there is one.
   Future<int> discardChapters(String bookId, Iterable<int> audioChapters) =>
       _db.transaction(() async {
@@ -251,12 +284,20 @@ class CorrectionPointStore {
                         t.audioChapterId.equals(audioChapterIdOf(c)),
                   ))
                   .go();
+          n +=
+              await (_db.delete(_db.textHeardPoints)..where(
+                    (t) =>
+                        t.bookId.equals(bookId) &
+                        t.audioChapterId.equals(audioChapterIdOf(c)),
+                  ))
+                  .go();
         }
         return n;
       });
 
-  /// Removes the points of the given audio chapters and returns them, so
-  /// that [putBack] can undo it.
+  /// Removes the points of the given audio chapters and returns the user's
+  /// own, so that [putBack] can undo it. Those found by listening go too and
+  /// are not returned.
   Future<List<TextCorrectionPoint>> takeChapters(
     String bookId,
     Iterable<int> audioChapters,
@@ -268,7 +309,7 @@ class CorrectionPointStore {
   });
 
   /// Replaces the points of the given audio chapters with [points] (taken by
-  /// [takeChapters]).
+  /// [takeChapters]); those found by listening meanwhile go.
   Future<void> putBack(
     String bookId,
     Iterable<int> audioChapters,
@@ -291,10 +332,17 @@ class CorrectionPointStore {
     }
   });
 
-  /// Removes every point of [bookId]; returns how many went.
-  Future<int> clearBook(String bookId) => (_db.delete(
-    _db.textCorrectionPoints,
-  )..where((t) => t.bookId.equals(bookId))).go();
+  /// Removes every point of [bookId], those found by listening too; returns
+  /// how many went.
+  Future<int> clearBook(String bookId) => _db.transaction(
+    () async =>
+        await (_db.delete(
+          _db.textCorrectionPoints,
+        )..where((t) => t.bookId.equals(bookId))).go() +
+        await (_db.delete(
+          _db.textHeardPoints,
+        )..where((t) => t.bookId.equals(bookId))).go(),
+  );
 
   Future<bool> _linked(String bookId) async =>
       await (_db.select(
@@ -322,7 +370,7 @@ class CorrectionPointStore {
         wordOffset: r.wordOffset,
         createdAt: r.createdAt,
       );
-      if (out.isEmpty || _compatible(out.last, p)) out.add(p);
+      if (out.isEmpty || correctionsAgree(out.last, p)) out.add(p);
     }
     return out;
   }
@@ -330,18 +378,25 @@ class CorrectionPointStore {
 
 /// Discards correction points of texts whose converter version changed.
 extension CorrectionPointDiscard on LibraryDatabase {
-  /// Removes the points of every audiobook that is linked to [textId] or has
-  /// it preserved. Word offsets are counted words of the converted text, so
+  /// Removes the points of both kinds of every audiobook that is linked to
+  /// [textId] or has it preserved. Word offsets are counted words of the converted text, so
   /// a new converter version (or counting rules) may shift them.
-  Future<void> dropCorrectionPointsOfText(String textId) async {
-    await customUpdate(
-      'DELETE FROM text_correction_points WHERE book_id IN ('
-      'SELECT book_id FROM companion_texts WHERE id = ? '
-      'AND book_id IS NOT NULL UNION '
-      "SELECT substr(key, 21) FROM settings WHERE key LIKE 'companion.preserved.%' "
-      'AND value = ?)',
-      variables: [Variable.withString(textId), Variable.withString(textId)],
-      updates: {textCorrectionPoints},
-    );
-  }
+  Future<void> dropCorrectionPointsOfText(String textId) => transaction(
+    () async {
+      for (final table in <TableInfo<Table, Object?>>[
+        textCorrectionPoints,
+        textHeardPoints,
+      ]) {
+        await customUpdate(
+          'DELETE FROM ${table.actualTableName} WHERE book_id IN ('
+          'SELECT book_id FROM companion_texts WHERE id = ? '
+          'AND book_id IS NOT NULL UNION '
+          'SELECT substr(key, 21) FROM settings '
+          "WHERE key LIKE 'companion.preserved.%' AND value = ?)",
+          variables: [Variable.withString(textId), Variable.withString(textId)],
+          updates: {table},
+        );
+      }
+    },
+  );
 }

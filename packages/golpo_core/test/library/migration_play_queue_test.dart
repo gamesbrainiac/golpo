@@ -34,7 +34,7 @@ void main() {
     if (dir.existsSync()) dir.deleteSync(recursive: true);
   });
 
-  test('v7 migrates to v8 keeping all data and matching a new v8', () async {
+  test('v7 migrates to the current version keeping all data and matching a new one', () async {
     File(v1FixturePath).copySync(path);
     final v7 = await testRunner(
       migrations: LibraryMigrations(
@@ -84,9 +84,9 @@ void main() {
     final opened = outcome as LibraryOpened;
     expect(
       (opened.fromVersion, opened.toVersion, opened.migrated),
-      (7, 8, true),
+      (7, 9, true),
     );
-    expect(userVersionOf(path), 8);
+    expect(userVersionOf(path), 9);
 
     final db = sqlite3.open(path);
     try {
@@ -129,11 +129,11 @@ void main() {
     File(v1FixturePath).copySync(path);
     await testRunner(migrations: coreLibraryMigrations()).prepare(path);
     final raw = sqlite3.open(path);
-    raw.execute('PRAGMA user_version = 9');
+    raw.execute('PRAGMA user_version = 10');
     raw.close();
     final outcome = await testRunner(migrations: coreLibraryMigrations())
         .prepare(path);
     expect(outcome, isA<LibraryNewerSchema>());
-    expect(userVersionOf(path), 9);
+    expect(userVersionOf(path), 10);
   });
 }

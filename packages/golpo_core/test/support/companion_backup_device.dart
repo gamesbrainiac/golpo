@@ -222,7 +222,10 @@ final class CompanionBackupDevice {
     return r;
   }
 
-  Future<List<int>> export({BackupSectionRegistry? sections}) async {
+  Future<List<int>> export({
+    BackupSectionRegistry? sections,
+    int schemaVersion = LibraryDatabase.currentSchemaVersion,
+  }) async {
     final dest = CaptureFileSystem();
     final result = await BackupExporter(
       library: repo,
@@ -232,7 +235,7 @@ final class CompanionBackupDevice {
       sourceFileSystem: fs,
       now: () => DateTime.utc(2026, 12, 19, 10),
       appVersion: 'test',
-      schemaVersion: LibraryDatabase.currentSchemaVersion,
+      schemaVersion: schemaVersion,
       registry: sections ?? registry,
       deflater: createIoZipDeflater,
     ).export(BackupDestination(fileSystem: dest, path: '/out/b.zip'));

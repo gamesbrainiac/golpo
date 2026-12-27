@@ -450,10 +450,10 @@ class CompanionTextService {
 
   /// Removes the link of [bookId]; the audiobook itself is untouched. With
   /// [UnlinkChoice.keepFile] the book's chapter matches, correction points
-  /// and reading position are preserved for this (book, text) pair. With
-  /// [UnlinkChoice.deleteFile] the row, the text directory (original and
-  /// converted cache) and all derived data go, including what other books
-  /// had preserved for this text.
+  /// and reading position are preserved for this (book, text) pair; places
+  /// found by listening are not. With [UnlinkChoice.deleteFile] the row, the
+  /// text directory (original and converted cache) and all derived data go,
+  /// including what other books had preserved for this text.
   Future<CompanionUnlinkOutcome> unlink(
     String bookId, {
     required UnlinkChoice choice,
@@ -471,6 +471,7 @@ class CompanionTextService {
         )..where((t) => t.id.equals(row.id))).go();
       } else {
         await _db.markPreserved(bookId, row.id);
+        await _db.dropHeardPoints(bookId);
         await (_db.update(_db.companionTexts)
               ..where((t) => t.id.equals(row.id)))
             .write(const CompanionTextsCompanion(bookId: Value(null)));
@@ -566,6 +567,11 @@ class CompanionTextService {
                     ),
                   );
           if (n != 1) throw StateError('the link changed meanwhile');
+          // Places found by listening were found in the old words.
+          if (text.sha256 != old.sha256 ||
+              text.convertedVersion != old.convertedVersion) {
+            await _db.dropHeardPoints(bookId);
+          }
           await _db.customUpdate(
             'UPDATE settings SET value = ? WHERE key LIKE ? AND value = ?',
             variables: [

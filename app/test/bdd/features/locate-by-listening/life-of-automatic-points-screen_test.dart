@@ -15,6 +15,6 @@ void main() {
       await aChapterWithOneOwnAndTwoAutomaticPoints(tester);
       await theListenerChoosesToClearItsCorrections(tester);
       await theQuestionNamesCorrectionsAndAllAreRemovedAfterTheYes(tester, 3);
-    }, tags: ['wip']);
+    });
   });
 }
