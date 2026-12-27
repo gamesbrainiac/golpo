@@ -816,6 +816,12 @@ void main() {
         final call = rt.call('search');
         await d.waitFor(1);
         final r = d.requests.single;
+        // The request is sent from inside running plugin code. A cancel that
+        // lands before that code has returned interrupts it, and the runtime
+        // is then freed (design D4). This test is about the wait after it,
+        // which nothing outside the worker can observe, so it gives the
+        // worker ample time to get there.
+        await Future<void>.delayed(const Duration(seconds: 1));
         expect(rt.cancel(r.callId), isTrue);
         expect(rt.cancel(r.callId), isFalse, reason: 'already cancelled');
         expect(r.cancellation.isCancelled, isTrue);
