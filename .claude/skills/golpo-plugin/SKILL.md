@@ -85,6 +85,7 @@ The harness runs the bundle in the app's own engine with the app's limits and ho
 
 - `fixtures/*.json` (format 1) hold recorded answers to `host.fetch`. Every request the plugin makes needs one, or the call fails with `no-fixture`. Write them by hand or scrub them: no real tokens, cookies, passwords or account data; use obviously fake values.
 - `conformance.json` names the sample queries and ids the suite uses.
+- When a plugin does not work, read the request log first. In `golpo-plugin test` a failed check lists the requests the plugin made in it, each with its stage and cause (`[refused: host-not-in-manifest]`, `[refused: no-fixture]`). In your own tests read `host.requestLog.entries` or `host.requestLog.lines()`. In the app, open Settings, Plugins, the plugin, "Activity log", then "Failed requests". Guide `guides/troubleshooting.md`, section "Read the request log". Never paste a log with a secret in it: see `guides/security.md`, "What the request log holds".
 - Write your own tests with `bundlePlugin` and `MockHost` from `@golpoaudio/plugin-sdk` (examples: `docs/plugins/examples/*/test` in the Golpo repository, https://github.com/gamesbrainiac/golpo). Test the cases conformance cannot reach: errors, paging end, secrets absent from logs.
 - Example plugins to copy from: `org.golpo.librivox` (search and source), `org.golpo.gutenberg` (texts), `org.golpo.openlibrary` (metadata), `org.golpo.mockstore` (account, credits, protected downloads; DEVELOPMENT ONLY, it talks to a test store). In the repository they are under `plugins/`.
 
