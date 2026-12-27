@@ -13,6 +13,13 @@ abstract final class SearchScreenText {
   /// Tooltip and label of the clear control.
   static const clear = 'Clear search';
 
+  /// The control beside the field that closes the keyboard on iPhone and
+  /// iPad.
+  static const done = 'Done';
+
+  /// What a screen reader says for it.
+  static const doneLabel = 'Done, close the keyboard';
+
   /// Title of the initial state with no recent searches.
   static const initialTitle = 'Search for audiobooks';
 

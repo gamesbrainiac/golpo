@@ -11,10 +11,14 @@
 /// notification or a log entry).
 library;
 
+import '../src/downloads/download_limits.dart';
+
 /// How far the provider is, as the plugin reports it. A closed set: any
 /// other word is dropped by the host.
 enum PreparingStage {
-  /// Accepted by the provider, nothing moving yet.
+  /// Accepted by the provider, nothing moving. With a progress above 0 the
+  /// provider has a part and nobody shares the rest at the moment
+  /// ([PreparingDetail.isStopped]).
   queued('queued'),
 
   /// The provider is fetching the files.
@@ -61,6 +65,11 @@ final class PreparingDetail {
   /// Whether nothing was kept (the host then shows its fallback sentence).
   bool get isEmpty => provider == null && progress == null && stage == null;
 
+  /// Whether the provider has a part of the files and is stopped because
+  /// nobody shares the rest now: stage `queued` with a progress above 0
+  /// (task 7.9). It can go on by itself.
+  bool get isStopped => stage == PreparingStage.queued && (progress ?? 0) > 0;
+
   /// [progress] as the whole percent a screen shows: rounded down and at
   /// most 99, so a still-preparing download never shows 100% (design D15).
   /// Null when the progress is unknown.
@@ -88,3 +97,31 @@ final class PreparingDetail {
       'PreparingDetail(provider: ${provider == null ? 'none' : 'kept'}, '
       'progress: ${progress ?? 'none'}, stage: ${stage?.wireName ?? 'none'})';
 }
+
+/// Since when the percent that [detail] shows has been the same, for the
+/// answer received [at]; [before] and [since] are the answer before it and
+/// its value of this function. Null when [detail] shows no percent.
+DateTime? preparingFigureSince(
+  PreparingDetail? detail, {
+  required DateTime at,
+  PreparingDetail? before,
+  DateTime? since,
+}) {
+  final percent = detail?.percent;
+  if (percent == null) return null;
+  return before?.percent == percent ? since ?? at : at;
+}
+
+/// Whether a screen now also points to the plugin's settings (task 7.9): the
+/// percent has not changed for [DownloadLimits.downloadPrepareStandstill],
+/// and the detail names a provider, which is the label of one of the
+/// plugin's own settings, so there is a setting to change.
+bool preparingStandsStill(
+  PreparingDetail? detail, {
+  required DateTime? figureSince,
+  required DateTime now,
+}) =>
+    detail?.provider != null &&
+    detail?.percent != null &&
+    figureSince != null &&
+    now.difference(figureSince) >= DownloadLimits.downloadPrepareStandstill;

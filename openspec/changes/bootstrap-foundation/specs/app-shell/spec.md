@@ -90,3 +90,10 @@ Settings SHALL show the app version and build number and a screen listing open-s
 #### Scenario: Viewing version
 - **WHEN** the user opens Settings
 - **THEN** the app version and build number are visible
+
+### Requirement: Leaving a text field on iPhone and iPad
+On iPhone and iPad every text field, on a screen, in a sheet or in a dialog, SHALL lose the on-screen keyboard when the user touches anything outside it or drags the content around it, by one rule for the whole app. The touch SHALL still act on the control it lands on, and a touch in another field SHALL move the focus without closing the keyboard in between. With a hardware keyboard a touch outside SHALL leave the focus in the field.
+
+#### Scenario: A field in a dialog
+- **WHEN** the user of an iPhone types in the text field of a dialog and taps the dialog's title
+- **THEN** the keyboard closes and the dialog stays open with the typed text

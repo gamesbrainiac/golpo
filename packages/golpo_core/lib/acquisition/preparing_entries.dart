@@ -38,8 +38,13 @@ abstract interface class PreparingEntries {
     required DateTime at,
   });
 
-  /// Keeps [detail]; false when the entry is gone or no longer preparing.
-  Future<bool> update(String entryId, PreparingDetail? detail);
+  /// Keeps [detail] and [figureSince], since when its percent is the same;
+  /// false when the entry is gone or no longer preparing.
+  Future<bool> update(
+    String entryId,
+    PreparingDetail? detail, {
+    DateTime? figureSince,
+  });
 
   /// Attaches the files of [request] to the entry in one transaction; null
   /// when the entry is gone or no longer preparing.
@@ -94,8 +99,11 @@ final class ManagerPreparingEntries implements PreparingEntries {
   );
 
   @override
-  Future<bool> update(String entryId, PreparingDetail? detail) =>
-      _manager.updatePreparing(entryId, detail);
+  Future<bool> update(
+    String entryId,
+    PreparingDetail? detail, {
+    DateTime? figureSince,
+  }) => _manager.updatePreparing(entryId, detail, figureSince: figureSince);
 
   @override
   Future<EnqueueOutcome?> attach(String entryId, DownloadRequest request) =>
@@ -130,6 +138,13 @@ abstract final class PreparingStrings {
   /// The button.
   static const cancel = 'Cancel';
 
+  /// Added after the percent has stood still for a while
+  /// ([preparingStandsStill]), beside a "Plugin settings" button. The app
+  /// never changes the route by itself.
+  static String standstill(String pluginName) =>
+      'Nothing has changed for a while. You can keep waiting, cancel, or '
+      'change where $pluginName downloads from in its settings.';
+
   /// The detail line for [detail] (null: nothing kept) of a download that
   /// [pluginName] prepares, or [offline] when the device has no network.
   static String detailLine({
@@ -140,6 +155,13 @@ abstract final class PreparingStrings {
     if (isOffline) return offline;
     final provider = detail?.provider;
     final percent = detail?.percent;
+    if (detail != null && detail.isStopped) {
+      final lead = provider == null
+          ? '$pluginName is preparing this download.'
+          : 'Sent to $provider.';
+      return '$lead Stopped at $percent%: nobody is sharing the rest of the '
+          'files right now.';
+    }
     if (provider == null) {
       return percent == null
           ? '$pluginName is preparing this download.'

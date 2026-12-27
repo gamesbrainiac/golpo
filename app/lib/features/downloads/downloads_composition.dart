@@ -610,8 +610,12 @@ final class _CompositionPreparing implements PreparingEntries {
   );
 
   @override
-  Future<bool> update(String entryId, PreparingDetail? detail) async =>
-      (await _entries).update(entryId, detail);
+  Future<bool> update(
+    String entryId,
+    PreparingDetail? detail, {
+    DateTime? figureSince,
+  }) async =>
+      (await _entries).update(entryId, detail, figureSince: figureSince);
 
   @override
   Future<EnqueueOutcome?> attach(

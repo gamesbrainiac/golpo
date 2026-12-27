@@ -350,7 +350,11 @@ final class InMemoryPreparingEntries implements PreparingEntries {
         state: DownloadEntryState.preparing,
         queueOrder: _n,
         cellularOnce: false,
-        metadataJson: PreparingMetadata.encode(detail, coverUrl: coverUrl),
+        metadataJson: PreparingMetadata.encode(
+          detail,
+          coverUrl: coverUrl,
+          figureSince: at,
+        ),
         enqueuedAt: at,
         updatedAt: clock.now(),
       ),
@@ -360,7 +364,11 @@ final class InMemoryPreparingEntries implements PreparingEntries {
   }
 
   @override
-  Future<bool> update(String entryId, PreparingDetail? detail) async {
+  Future<bool> update(
+    String entryId,
+    PreparingDetail? detail, {
+    DateTime? figureSince,
+  }) async {
     final i = _index(entryId);
     if (i < 0 || _entries[i].state != DownloadEntryState.preparing) {
       return false;
@@ -368,7 +376,11 @@ final class InMemoryPreparingEntries implements PreparingEntries {
     _replace(
       i,
       metadata: Patch.set(
-        PreparingMetadata.replaceDetail(_entries[i].metadataJson, detail),
+        PreparingMetadata.replaceDetail(
+          _entries[i].metadataJson,
+          detail,
+          figureSince: figureSince,
+        ),
       ),
     );
     return true;

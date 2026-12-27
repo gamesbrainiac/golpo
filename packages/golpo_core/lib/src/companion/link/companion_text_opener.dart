@@ -165,6 +165,19 @@ class CompanionTextOpener {
     return store.load(currentVersion: current);
   }
 
+  /// The word index of [textId] as it is stored, or null when there is none
+  /// that is valid. Unlike [OpenedCompanionText.wordIndex] this never builds
+  /// or rebuilds anything.
+  Future<WordIndex?> storedWordIndex(String textId) async {
+    final row = await (_db.select(
+      _db.companionTexts,
+    )..where((t) => t.id.equals(textId))).getSingleOrNull();
+    if (row == null) return null;
+    final text = _toLink(row);
+    return _wordStore(text)
+        .load(currentVersion: currentConverterVersion(text.format));
+  }
+
   TextCacheStore _store(CompanionTextLink text) =>
       TextCacheStore(_fs, cacheDirectory(text));
 

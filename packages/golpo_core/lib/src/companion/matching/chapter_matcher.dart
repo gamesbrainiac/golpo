@@ -25,6 +25,7 @@ import '../link/link_types.dart';
 import '../position/correction_points.dart';
 import 'align.dart';
 import 'audio_chapters.dart';
+import 'length_shift.dart';
 import 'manual_shift.dart';
 import 'match_correction.dart';
 import 'match_store.dart';
@@ -54,6 +55,84 @@ final class OpenerTextChapterTitles implements TextChapterTitles {
       return null;
     }
   }
+}
+
+/// The counted words of every chapter of a stored text, in reading order.
+abstract interface class TextChapterWords {
+  /// The words per chapter of text [textId], or null when they are not
+  /// stored. Never builds anything: asking costs one small file.
+  Future<List<int>?> wordsOf(String textId);
+}
+
+/// [TextChapterWords] over the index stored when the text was linked.
+final class OpenerTextChapterWords implements TextChapterWords {
+  /// Creates the adapter.
+  const OpenerTextChapterWords(this._opener);
+
+  final CompanionTextOpener _opener;
+
+  @override
+  Future<List<int>?> wordsOf(String textId) async {
+    try {
+      final index = await _opener.storedWordIndex(textId);
+      return index == null
+          ? null
+          : [for (final c in index.chapters) c.totalWords];
+    } on Object {
+      return null;
+    }
+  }
+}
+
+/// The gap check over the lengths (replaceable to run it on another isolate).
+typedef LengthShiftFinder = FutureOr<LengthShift?> Function(
+  StoredMatches stored,
+  List<Duration?> audioLengths,
+  List<int> textWords,
+);
+
+LengthShift? _findHere(
+  StoredMatches stored,
+  List<Duration?> audioLengths,
+  List<int> textWords,
+) => findLengthShift(
+  stored: stored,
+  audioLengths: audioLengths,
+  textWords: textWords,
+);
+
+/// A correction the chapter lengths suggest: from audio chapter [audio] on
+/// the text seems shifted, and [audio] seems to read text chapter [text].
+class ShiftSuggestion {
+  /// Creates the suggestion for the matches with [fingerprint].
+  const ShiftSuggestion({
+    required this.audio,
+    required this.text,
+    required this.fingerprint,
+  });
+
+  /// Audio chapter index.
+  final int audio;
+
+  /// Text chapter index.
+  final int text;
+
+  /// The matches it was worked out for.
+  final String fingerprint;
+
+  /// Whether it still applies to [stored].
+  bool fits(StoredMatches stored) =>
+      stored.meta?.fingerprint == fingerprint && stored.manualRows.isEmpty;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShiftSuggestion &&
+      other.audio == audio &&
+      other.text == text &&
+      other.fingerprint == fingerprint;
+
+  @override
+  int get hashCode => Object.hash(audio, text, fingerprint);
 }
 
 /// The alignment function (replaceable to count runs in tests).
@@ -183,19 +262,24 @@ class MatchEdit {
 
 /// Computes, re-matches and edits the matches of books.
 class ChapterMatcher {
-  /// Creates the matcher. [align] defaults to [alignChapters].
+  /// Creates the matcher. [align] defaults to [alignChapters]. Without
+  /// [words] no correction is ever suggested.
   ChapterMatcher({
     required LibraryDatabase database,
     required this._audio,
     required this._texts,
+    this._words,
     this._align = alignChapters,
+    this._findShift = _findHere,
   }) : _db = database,
        _store = ChapterMatchStore(database);
 
   final LibraryDatabase _db;
   final AudioChapterSource _audio;
   final TextChapterTitles _texts;
+  final TextChapterWords? _words;
   final AlignFunction _align;
+  final LengthShiftFinder _findShift;
   final ChapterMatchStore _store;
   final Map<String, Future<void>> _tails = {};
 
@@ -238,27 +322,98 @@ class ChapterMatcher {
   Future<MatchEdit> setNoMatch(String bookId, int audio) =>
       _edit(bookId, audio, null);
 
-  Future<MatchEdit> _edit(String bookId, int audio, int? text) =>
-      _serial(bookId, () async {
-        final stored = await _store.read(bookId);
-        final meta = stored?.meta;
-        if (stored == null || meta == null) {
-          throw const MatchEditException(MatchEditProblem.notComputed);
-        }
-        final next = correctMatch(stored, audio, text, shift: _shiftOf);
-        final undo = await _db.transaction(() async {
-          await _store.writeIn(bookId, next, meta);
-          return MatchUndo(
-            before: stored.rows,
-            after: next,
+  /// The correction the chapter lengths of [bookId] suggest, or null (see
+  /// `length_shift.dart`; also null when the user refused it for this text).
+  /// Changes nothing. Works on the stored matches, so call it after [ensure];
+  /// it holds up no other call for the book while it reads and compares.
+  Future<ShiftSuggestion?> shiftSuggestion(String bookId) async {
+    final words = _words;
+    if (words == null) return null;
+    final stored = (await snapshot(bookId))?.stored;
+    final meta = stored?.meta;
+    if (stored == null ||
+        meta == null ||
+        meta.shiftDismissed ||
+        !mayHaveLengthShift(stored)) {
+      return null;
+    }
+    final link = await _linkOf(bookId);
+    if (link == null) return null;
+    final audio = await _audio.chaptersOf(bookId);
+    // A file of unknown length is missing from the list.
+    if (!audio.isReady || audio.skippedFiles > 0) return null;
+    final lengths = [
+      for (final c in audio.chapters.take(stored.rows.length + 1))
+        switch ((c.start, c.end)) {
+          (final start?, final end?) => end - start,
+          _ => null,
+        },
+    ];
+    final key = Object.hash(link.id, meta.fingerprint, Object.hashAll(lengths));
+    final last = _lastCheck;
+    if (last != null && last.$1 == key) return last.$2;
+    final textWords = await words.wordsOf(link.id);
+    if (textWords == null) return null;
+    final found = await _findShift(stored, lengths, textWords);
+    final suggestion = found == null
+        ? null
+        : ShiftSuggestion(
+            audio: found.audio,
+            text: found.text,
             fingerprint: meta.fingerprint,
-            textId: meta.textId,
-            points: await CorrectionPointStore(_db)
-                .takeChapters(bookId, changedMatches(stored.rows, next)),
           );
-        });
-        return MatchEdit((await _snapshotOf(bookId))!, audio, undo);
-      });
+    _lastCheck = (key, suggestion);
+    return suggestion;
+  }
+
+  /// The last answer of the check: the card asks again whenever a book row
+  /// changes, also while listening.
+  (int, ShiftSuggestion?)? _lastCheck;
+
+  /// Applies [suggestion] as an ordinary correction by the user: the later
+  /// chapters move with it and [undo] takes it back. Throws
+  /// [MatchEditException] ([MatchEditProblem.suggestionExpired]) when the
+  /// matches are no longer the ones it was worked out for.
+  Future<MatchEdit> applyShift(String bookId, ShiftSuggestion suggestion) =>
+      _edit(bookId, suggestion.audio, suggestion.text, suggestion: suggestion);
+
+  /// Remembers that the user refused the suggested correction: it is not
+  /// offered again for the linked text. Another text starts without it.
+  Future<void> dismissShift(String bookId) => _serial(bookId, () async {
+    final stored = await _store.read(bookId);
+    final meta = stored?.meta;
+    if (stored == null || meta == null || meta.shiftDismissed) return;
+    await _store.writeMeta(bookId, stored.rows, meta.withShiftDismissed());
+  });
+
+  Future<MatchEdit> _edit(
+    String bookId,
+    int audio,
+    int? text, {
+    ShiftSuggestion? suggestion,
+  }) => _serial(bookId, () async {
+    final stored = await _store.read(bookId);
+    final meta = stored?.meta;
+    if (stored == null || meta == null) {
+      throw const MatchEditException(MatchEditProblem.notComputed);
+    }
+    if (suggestion != null && !suggestion.fits(stored)) {
+      throw const MatchEditException(MatchEditProblem.suggestionExpired);
+    }
+    final next = correctMatch(stored, audio, text, shift: _shiftOf);
+    final undo = await _db.transaction(() async {
+      await _store.writeIn(bookId, next, meta);
+      return MatchUndo(
+        before: stored.rows,
+        after: next,
+        fingerprint: meta.fingerprint,
+        textId: meta.textId,
+        points: await CorrectionPointStore(_db)
+            .takeChapters(bookId, changedMatches(stored.rows, next)),
+      );
+    });
+    return MatchEdit((await _snapshotOf(bookId))!, audio, undo);
+  });
 
   /// Takes the last edit of [bookId] back: every row, its origin and the
   /// correction points the edit discarded. Throws [MatchEditException]
@@ -364,6 +519,8 @@ class ChapterMatcher {
       overLimit: result.overLimit,
       audioTitles: audioTitles,
       textTitles: textTitles,
+      shiftDismissed:
+          meta != null && meta.shiftDismissed && meta.textId == link.id,
     );
     await _db.transaction(() async {
       await _store.writeIn(bookId, rows, newMeta);

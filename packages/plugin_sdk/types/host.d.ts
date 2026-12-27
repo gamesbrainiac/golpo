@@ -168,7 +168,11 @@ export interface PreparingDetail {
   readonly provider?: string | undefined;
   /** The provider's own fraction done, from 0 to 1. Any other value (NaN, negative, above 1) means unknown. */
   readonly progress?: number | undefined;
-  /** How far the provider is: accepted and waiting, fetching the files, or copying them to its storage. */
+  /**
+   * How far the provider is: accepted and waiting, fetching the files, or copying them to its storage. `queued` with a
+   * `progress` above 0 means that the provider has a part of the files and has stopped because nobody shares the rest
+   * at the moment: the app says so ("Stopped at 93%"). Send no `progress` with `queued` for any other wait.
+   */
   readonly stage?: 'queued' | 'fetching' | 'finalising' | undefined;
 }
 

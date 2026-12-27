@@ -1,7 +1,8 @@
 # Study: can chapter lengths reveal a shifted chapter match?
 
 Task 3.30 of `openspec/changes/add-companion-texts/tasks.md` (27 December 2026). A study only: nothing
-in the app changed. How matching works today is in [chapter-matching.md](chapter-matching.md).
+in the app changed. How matching works today is in [chapter-matching.md](chapter-matching.md). Task 3.31
+built "The smallest useful design" below: see "A shift the lengths show" there.
 
 ## The question
 
