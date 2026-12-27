@@ -19772,7 +19772,7 @@ agent: osp-401
 depends: OSP-303,OSP-401
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:45:36Z
+updated: 2026-12-27T11:27:39Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
@@ -19780,15 +19780,15 @@ Log:
 - 2026-12-27T09:52:31Z osp-401: edition read from GOLPO_FLAVOUR alone; PluginHost requires signInFlavour; store APK manifest holds golpo-plugin, not golpo-open-plugin
 - 2026-12-27T09:52:31Z osp-401: done
 - 2026-12-27T10:45:36Z osp-401: the first full check FAILED: 239 plugin host tests ran an account plugin without the sign-in flavour; being fixed and the full check repeated
+- 2026-12-27T11:27:39Z osp-401: second full check PASSED (five PASS lines) after signInFlavour became a required argument of the runtime and the scheduler (23dd0109)
 
 ### OSP-403 Remove `GOLPO_STORE_SAFE`: the constant and `resolveStoreSafe` in `policy.dart`, the define in `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, ... [sonnet; tasks.md 4.3]
-status: doing
+status: done
 agent: osp-401
-lease: 2026-12-27T11:37:57Z
 depends: OSP-304,OSP-305,OSP-402
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:52:57Z
+updated: 2026-12-27T11:27:39Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
@@ -19799,6 +19799,10 @@ Log:
 - 2026-12-27T10:45:36Z osp-401: heartbeat
 - 2026-12-27T10:45:39Z osp-401: heartbeat
 - 2026-12-27T10:52:57Z osp-401: heartbeat
+- 2026-12-27T11:04:59Z osp-401: heartbeat
+- 2026-12-27T11:23:40Z osp-401: heartbeat
+- 2026-12-27T11:27:39Z osp-401: GOLPO_STORE_SAFE removed; second full make check passed, first failed (fixed in 23dd0109); make guard-flavours passed on both release APKs, run before that fix
+- 2026-12-27T11:27:39Z osp-401: done
 
 ### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
 status: done
@@ -20217,11 +20221,11 @@ Log:
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
 status: doing
 agent: ref-214
-lease: 2026-12-27T11:33:33Z
+lease: 2026-12-27T12:08:41Z
 depends: REF-213
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T10:48:33Z
+updated: 2026-12-27T11:23:41Z
 
 Log:
 - 2026-12-27T09:19:04Z lead: added by lead
@@ -20229,6 +20233,12 @@ Log:
 - 2026-12-27T10:45:38Z ref-214: heartbeat
 - 2026-12-27T10:45:39Z ref-214: heartbeat
 - 2026-12-27T10:48:33Z ref-214: claimed
+- 2026-12-27T11:04:36Z ref-214: heartbeat
+- 2026-12-27T11:04:57Z ref-214: heartbeat
+- 2026-12-27T11:04:59Z ref-214: heartbeat
+- 2026-12-27T11:21:10Z ref-214: heartbeat
+- 2026-12-27T11:23:40Z ref-214: heartbeat
+- 2026-12-27T11:23:41Z ref-214: heartbeat
 
 ### TXT-332 Link a text: hide the text search field while no plugin offers texts
 status: done
