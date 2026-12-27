@@ -48,9 +48,9 @@ export const RULES = Object.freeze([
   // the repository root
   [/^(Makefile|pubspec\.yaml|pubspec\.lock|\.fvmrc|\.tool-versions)$/, BOTH, 'the root build files'],
   [
-    /^(docs|openspec|features|\.agents|\.claude|\.github)\/|^(README\.md|LICENSE|golpo\.board\.md|CODEOWNERS|Containerfile|\.containerignore|\.editorconfig|\.gitignore|\.gitleaks\.toml|\.mcp\.json|analysis_options\.yaml|lefthook\.yml)$/,
+    /^(docs|openspec|features|\.agents|\.claude|\.github)\/|^(README\.md|CHANGELOG\.md|LICENSE|golpo\.board\.md|CODEOWNERS|Containerfile|\.containerignore|\.editorconfig|\.gitignore|\.gitleaks\.toml|\.mcp\.json|analysis_options\.yaml|lefthook\.yml)$/,
     NONE,
-    'documentation, plan text, features, repository settings',
+    'documentation (the CHANGELOG.md of `make release-bump` too), plan text, features, repository settings',
   ],
 ]);
 

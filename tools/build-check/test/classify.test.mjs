@@ -36,6 +36,7 @@ describe('which paths trigger which build', () => {
     ['tools/android/build.sh', 'android'],
     ['docs/ci.md', 'none'],
     ['README.md', 'none'],
+    ['CHANGELOG.md', 'none'],
     ['openspec/changes/x/tasks.md', 'none'],
     ['features/quality-gates/build-verification.feature', 'none'],
     ['golpo.board.md', 'none'],
