@@ -21,7 +21,7 @@ const stub = (text, pattern) => Given(new RegExp(pattern), () => {
 stub("the build check inspects the application or bundle id of each", "^the build check inspects the application or bundle id of each$");
 stub("it reports a separate result for the open Android build and test run", "^it reports a separate result for the open Android build and test run$");
 stub("it reports a separate result for the store Android build and test run", "^it reports a separate result for the store Android build and test run$");
-stub("a build sets the \"store\" flavour with store-safe mode \"off\"", "^a build sets the \"([^\"]*)\" flavour with store-safe mode \"([^\"]*)\"$");
+stub("a build sets the \"store\" flavour together with a releases repository", "^a build sets the \"([^\"]*)\" flavour together with a releases repository$");
 stub("a built open package and a built store package", "^a built open package and a built store package$");
 stub("a change that breaks only the open flavour", "^a change that breaks only the open flavour$");
 stub("a clean checkout", "^a clean checkout$");
@@ -36,7 +36,7 @@ stub("it names the open flavour", "^it names the open flavour$");
 stub("neither replaced the other", "^neither replaced the other$");
 stub("neither requests access to the storage or secure storage of the other", "^neither requests access to the storage or secure storage of the other$");
 stub("a change to be pushed", "^a change to be pushed$");
-stub("the app is produced with store-safe mode off and the open identity", "^the app is produced with store-safe mode off and the open identity$");
+stub("the app is produced as the open edition with the open identity", "^the app is produced as the open edition with the open identity$");
 stub("the build fails with an error naming the inconsistency", "^the build fails with an error naming the inconsistency$");
 stub("the check fails and names the missing size \"xxhdpi\"", "^the check fails and names the missing size \"([^\"]*)\"$");
 stub("the commands of docs/flavours.md are executed", "^the commands of docs\\/flavours\\.md are executed$");

@@ -1,9 +1,9 @@
 @build-flavours @tooling
-Feature: Flavour and store-safe flag agree
-  The flavour and the store-safe flag are compile-time constants that must agree:
-  the store flavour implies safe mode on and the open flavour implies it off.
+Feature: The build defines of a flavour agree
+  The flavour is one compile-time constant, GOLPO_FLAVOUR. Only the open flavour
+  may name a releases repository; a build whose defines disagree does not compile.
 
-  @wip @OPN-114
+  @wip @OSP-402
   Scenario: Flag and flavour agree
-    When a build sets the "store" flavour with store-safe mode "off"
+    When a build sets the "store" flavour together with a releases repository
     Then the build fails with an error naming the inconsistency
