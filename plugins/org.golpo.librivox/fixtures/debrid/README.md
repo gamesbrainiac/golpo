@@ -8,12 +8,12 @@ or pass a copy of single files.
 **Every file is one self-contained scenario.** Files for the same endpoint (for example
 `torbox-cache-miss.json` and `torbox-cache-hit.json`) answer the same URL differently, so a test loads
 the files it needs, not the whole folder. The status files use distinct ids (TorBox 4201 running, 4202
-copying, 4203 ready, 4204 ready with an unlisted region, 4500 server error), so those can be combined.
+copying, 4203 ready, 4204 ready with a link in a region that the manifest does not name, 4500 server error), so those can be combined.
 
 All values are invented. The key is `TEST-KEY` (`authorization: Bearer TEST-KEY`, `token=TEST-KEY`). The item
 is `beacon_test_librivox` with three 64 kbps files; the info hash is `1111111111222222222233333333334444444444`.
 No account id, customer id or e-mail appears. TorBox links are `https://nexus-1.weur.tb-cdn.st/dl/fixture/<file>?token=TEST-KEY`;
-Premiumize links are on `0-cdn2-ovh-fra.energycdn.com`. Two files use an invented host that no plugin list holds:
+Premiumize links are on `0-cdn2-ovh-fra.energycdn.com`. Two files use an invented host that the manifest does not name (a link there is accepted since 0.2.8):
 `nexus-9.zzreg.tb-cdn.st` and `files.unlisted-cdn.example`.
 
 `test/fixtures-scrubbed.test.ts` checks the rules of design D12 on this folder (rules in `test/support/fixture-scrub.mjs`).

@@ -126,6 +126,11 @@ const first = (d: Doc) => d.fixtures[0] as { request: Json; response: Json };
 const retarget = (url: string) => (d: Doc) => {
   first(d).request['url'] = url;
 };
+/** The Premiumize file links on an unlisted server, each with the flow's key in the form `form` gives it. */
+const premiumizeLinksWith = (form: (key: string) => string) => (d: Doc) => {
+  const key = String(first(d).request['headers'].authorization).replace(/^Bearer /, '');
+  for (const f of first(d).response['body'].json.content) f.link = `https://node.example/dl/${f.name}?k=${form(key)}`;
+};
 const torboxAddId = (id: number) => (d: Doc) => {
   first(d).response['body'].json.data.torrent_id = id;
 };
@@ -209,7 +214,7 @@ const TORBOX: Flow[] = [
     provider: 'torbox',
     stored: { id: '4204' },
     uses: [u('torbox-status-ready', torboxItemId(4204), 'the ready item as id 4204'), u('torbox-links-unlisted-region')],
-    expect: { code: 'not-entitled', message: /nexus-9\.zzreg\.tb-cdn\.st/, warns: 1 },
+    expect: { descriptor: true, storedAfter: '4204', warns: 0 },
   },
   { name: 'bad key', provider: 'torbox', uses: [u('torbox-account-bad-key', retarget(`${TB}/mylist?bypass_cache=true`), 'the 401 BAD_TOKEN answer on the first call')], expect: { code: 'auth-required' } },
   { name: 'quota (slots full)', provider: 'torbox', uses: [u('torbox-find-miss'), u('torbox-cache-miss'), u('torbox-add-quota')], expect: { code: 'not-entitled' } },
@@ -272,7 +277,22 @@ const PREMIUMIZE: Flow[] = [
     provider: 'premiumize',
     stored: { id: 'TEST-TRANSFER-1' },
     uses: [u('premiumize-status-finished', premiumizeFolder('TEST-FOLDER-2'), 'the folder with unlisted links'), u('premiumize-files-unlisted-host')],
-    expect: { code: 'not-entitled', message: /files\.unlisted-cdn\.example/, warns: 1 },
+    expect: { descriptor: true, warns: 0 },
+  },
+  // The link may name any server now, so a link that carries the key in any form must not leave the plugin.
+  {
+    name: 'link that carries the key',
+    provider: 'premiumize',
+    stored: { id: 'TEST-TRANSFER-1' },
+    uses: [u('premiumize-status-finished'), u('premiumize-files', premiumizeLinksWith((key) => encodeURIComponent(key)), 'links with the key')],
+    expect: { code: 'network', message: /PluginError: Premiumize returned a link that carries the key$/ },
+  },
+  {
+    name: 'link that carries the key in base64',
+    provider: 'premiumize',
+    stored: { id: 'TEST-TRANSFER-1' },
+    uses: [u('premiumize-status-finished'), u('premiumize-files', premiumizeLinksWith((key) => Buffer.from(key).toString('base64')), 'links with the key in base64')],
+    expect: { code: 'network', message: /PluginError: Premiumize returned a link that carries the key$/ },
   },
   { name: 'bad key', provider: 'premiumize', uses: [u('premiumize-account-bad-key', retarget(`${PM}/transfer/list`), 'the authentication_failed answer on the first call')], expect: { code: 'auth-required' } },
   { name: 'quota (account limit)', provider: 'premiumize', uses: [emptyList, u('premiumize-cache-miss'), u('premiumize-add-quota')], expect: { code: 'not-entitled', message: /account limit/ } },

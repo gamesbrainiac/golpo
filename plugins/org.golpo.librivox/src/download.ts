@@ -15,6 +15,7 @@ import type { ItemId } from '@golpoaudio/plugin-sdk/entry-points';
 import { identifierOf, NOT_FINISHED } from './records.js';
 import { chaptersOf, isObject, type Json, notFound, orderedSections, readRecord } from './details.js';
 import { Client } from './client.js';
+import { usableHost } from './hosts.js';
 import { PROVIDER_LABEL, type ProviderId, type ProviderRegistry } from './debrid/provider.js';
 import { LINK_LIFETIME_MS, providerLinks } from './debrid/route.js';
 import { PROVIDERS } from './debrid/registry.js';
@@ -154,7 +155,9 @@ async function directDescriptor(id: ItemId): Promise<{ descriptor: DownloadDescr
     used.add(file.name);
     names.push(file.name);
     if (file.size === undefined) throw new host.PluginError('not-entitled', `incomplete recording: the archive lists no known size for ${file.name}`);
-    out.push({ url: `https://archive.org/download/${identifier}/${encodeURIComponent(file.name)}`, sizeBytes: file.size, mimeType: 'audio/mpeg' });
+    const url = `https://archive.org/download/${identifier}/${encodeURIComponent(file.name)}`;
+    if (usableHost(url, 'own-request') === undefined) throw incomplete('a file has no usable address');
+    out.push({ url, sizeBytes: file.size, mimeType: 'audio/mpeg' });
   }
   return { descriptor: { files: out, chapters }, identifier, names };
 }

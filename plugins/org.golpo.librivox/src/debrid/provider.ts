@@ -99,7 +99,7 @@ export interface DebridProvider {
 
   /**
    * One HTTPS link per requested file, in the order given. For TorBox: `requestdl/batch` with `redirect=false`, never
-   * the API permalink. The route checks every link's host against the manifest list before returning it.
+   * the API permalink. The route checks every link (`checkLink`) before returning it; it may be on any public host.
    */
   links(ctx: ProviderContext, id: string, files: readonly ProviderFile[]): Promise<string[]>;
 }

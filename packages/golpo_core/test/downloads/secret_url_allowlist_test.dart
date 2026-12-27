@@ -9,6 +9,8 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -491,6 +493,112 @@ void main() {
         expect(text, isNot(contains('/files/book.bin')), reason: text);
         expect(text, isNot(contains('${request.url}')), reason: text);
       }
+    });
+  });
+
+  // Owner decision of 2026-12-27: LibriVox accepts a TorBox link on a server
+  // nobody listed, and the key in it goes to that server and no other.
+  group('a TorBox link on an unlisted host, with the list LibriVox ships', () {
+    final shipped = PluginManifest.fromJson(
+      jsonDecode(
+        File('../../plugins/org.golpo.librivox/manifest.json')
+            .readAsStringSync(),
+      ) as Map<String, Object?>,
+    );
+    final list = DomainAllowlist.fromManifest(
+      (shipped as ManifestParsed).manifest,
+    );
+    final link = Uri.parse(
+      'https://node-3.cdn-of-the-day.net/dl/f1.mp3?token=$_key',
+    );
+
+    test(
+      'the manager starts the marked file with its own domain only',
+      () async {
+        final rig = DownloadManagerRig(allowlist: list.patterns);
+        addTearDown(rig.close);
+        await rig.enqueue(
+          'Unlisted',
+          descriptor: DownloadDescriptor(
+            files: [
+              DownloadFile(
+                url: link,
+                sizeBytes: 1000,
+                mimeType: 'audio/mpeg',
+                secretBearing: true,
+              ),
+            ],
+          ),
+        );
+        expect(rig.engine.started.single.allowlist.patterns, [
+          '*.cdn-of-the-day.net',
+          'cdn-of-the-day.net',
+        ]);
+      },
+    );
+
+    test('a redirect to another domain is refused and the key is not sent '
+        'there, even when the server puts it in the Location', () async {
+      final first = await FakeRangeServer.start();
+      final sibling = await FakeRangeServer.start();
+      // One stand-in per domain a plugin with `*` could otherwise reach:
+      // another public host, a TorBox server and LibriVox's own archive.org.
+      final others = {
+        for (final name in [
+          'collector.example.net',
+          'nexus-1.weur.tb-cdn.st',
+          'archive.org',
+        ])
+          name: await FakeRangeServer.start(),
+      };
+      final connector = RecordingConnector(1);
+      final policy = NamedStandInPolicy(
+        {
+          first.base: link.host,
+          sibling.base: 'node-4.cdn-of-the-day.net',
+          for (final MapEntry(:key, :value) in others.entries) value.base: key,
+        },
+        SecureTransferPolicy(
+          resolver: ScriptedResolver(),
+          connector: connector,
+        ),
+      );
+      final rig = await RangeEngineRig.start(
+        server: first,
+        connectionPolicy: policy,
+      );
+      TransferRequest to(FakeRangeServer target) {
+        final url = first.file('book.bin', {
+          'size': 1000,
+          'token': _key,
+          'redirect':
+              '${target.file('book.bin', {'size': 1000, 'token': _key})}',
+        });
+        final base = rig.request('book.bin', size: 1000, url: url);
+        return TransferRequest(
+          entryId: base.entryId,
+          ordinal: base.ordinal,
+          url: url,
+          partFile: base.partFile,
+          expectedBytes: base.expectedBytes,
+          allowlist: list.narrowedToDomainOf(link),
+        );
+      }
+
+      for (final MapEntry(key: name, value: server) in others.entries) {
+        final last = await rig.run(to(server));
+        expect(
+          (last as TransferFailed).kind,
+          TransferFailureKind.unsafeLink,
+          reason: name,
+        );
+        expect(await server.requests(), isEmpty, reason: name);
+        expect('$last ${last.detail}', isNot(contains(_key)));
+      }
+      expect(connector.connected, isEmpty);
+      // Inside the link's own domain the redirect is followed.
+      expect(await rig.run(to(sibling)), isA<TransferCompleted>());
+      expect(await sibling.requests(), hasLength(1));
     });
   });
 }

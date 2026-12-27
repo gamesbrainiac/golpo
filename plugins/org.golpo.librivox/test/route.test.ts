@@ -394,25 +394,36 @@ describe('a ready provider copy', () => {
     expectNoKey(ctx);
   });
 
-  it('refuses a link on an unlisted TorBox region, logs the host only and returns no descriptor', async () => {
-    const ctx = await load({ settings: torbox, entries: await readyEntries({ links: (n, i) => (i === 3 ? `https://nexus-7.xyz.tb-cdn.st/dl/${n}?token=${KEY}` : `https://nexus-1.weur.tb-cdn.st/dl/${n}?token=${KEY}`) }) });
-    const fault = await failure(ctx.download());
-    expect(fault.thrown?.code).toBe('not-entitled');
-    expect(fault.message).toContain("This TorBox download server is not on the plugin's list yet: nexus-7.xyz.tb-cdn.st");
-    const warns = ctx.logs.filter((l) => l.level === 'warn');
-    expect(warns).toHaveLength(1);
-    expect(JSON.stringify(warns[0])).toContain('nexus-7.xyz.tb-cdn.st');
-    expect(JSON.stringify(warns[0])).not.toMatch(/token|\?|\/dl\//);
+  it.each(['nexus-7.xyz.tb-cdn.st', 'node-3.cdn-of-the-day.net'])('returns a link on a server that nobody listed: %s', async (server) => {
+    const link = (n: string) => `https://${server}/dl/${n}?token=${KEY}`;
+    const ctx = await load({ settings: torbox, entries: await readyEntries({ links: (n, i) => (i === 3 ? link(n) : `https://nexus-1.weur.tb-cdn.st/dl/${n}?token=${KEY}`) }) });
+    const dl = await ctx.download();
+    expect(dl.files).toHaveLength(12);
+    expect(new URL(dl.files[3].url).host).toBe(server);
+    // The plugin hands the link on and never asks that server for anything itself.
+    expect(ctx.urls().filter((u) => new URL(u).host === server)).toEqual([]);
+    expect(ctx.logs.filter((l) => l.level === 'warn')).toEqual([]);
     expectNoKey(ctx);
   });
 
   it.each([
-    ['an API permalink', (n: string) => `https://api.torbox.app/v1/api/torrents/requestdl?token=${KEY}&file=${n}`],
-    ['a link that is not https', (n: string) => `http://nexus-1.weur.tb-cdn.st/dl/${n}`],
-  ])('refuses %s', async (_name, link) => {
+    ['a link that is not https', (n: string) => `http://nexus-1.weur.tb-cdn.st/dl/${n}?token=${KEY}`],
+    ['another port', (n: string) => `https://nexus-1.weur.tb-cdn.st:8443/dl/${n}?token=${KEY}`],
+    ['a user part', (n: string) => `https://${KEY}@node.example/dl/${n}`],
+    ['an IP address', (n: string) => `https://192.168.1.1/dl/${n}?token=${KEY}`],
+    ['a local name', (n: string) => `https://nas.local/dl/${n}?token=${KEY}`],
+  ])('refuses %s with the plain message and one line without the address', async (_name, link) => {
     const ctx = await load({ settings: torbox, entries: await readyEntries({ links: link }) });
     const fault = await failure(ctx.download());
-    expect(fault.thrown?.code).toBe('network');
+    expect(fault.thrown).toMatchObject({ code: 'network', message: 'TorBox returned a link that is not usable' });
+    expect(detailLines(ctx)).toEqual([{ message: 'a download link has an address the plugin does not use', fields: { provider: 'torbox' } }]);
+    expect(JSON.stringify(ctx.logs)).not.toMatch(/token|\/dl\/|https?:|nas\.local|192\.168/);
+    expectNoKey(ctx);
+  });
+
+  it('refuses an API permalink', async () => {
+    const ctx = await load({ settings: torbox, entries: await readyEntries({ links: (n) => `https://api.torbox.app/v1/api/torrents/requestdl?token=${KEY}&file=${n}` }) });
+    expect((await failure(ctx.download())).thrown?.code).toBe('network');
     expectNoKey(ctx);
   });
 
