@@ -14,9 +14,9 @@ Feature: From a search to listening
   scenario checks one; no book is in the library before the hand-off.
 
   The same journey through the app's own screens (host, tablet, iOS simulator)
-  is in device_journey.feature. The scenarios tagged @SRD-403 add the faults and
-  the ones tagged @SRD-404 the spending security. The task that builds them
-  gives them the layer tag they need.
+  is in device_journey.feature. The scenarios tagged @SRD-403 add the faults; the
+  task that builds them gives them the layer tag they need. The two tagged with
+  the security tag guard the spending (dart test --tags security).
 
   Scenario: A credit title found in a search is acquired once and queued
     Given the enabled account plugin "Credit Store" using the fixture "credit-store"
@@ -88,12 +88,12 @@ Feature: From a search to listening
     When the plugin's sign-in has expired when a link must be refreshed
     Then the entry shows the sign-in fix and goes on after sign-in, with no second spend and one library book for the title
 
-  @wip @SRD-404
+  @security
   Scenario: No spend path calls acquire without a confirmation
     When every code path that can reach a plugin's acquire is exercised
     Then each of them needs a confirmation record and none calls acquire without one
 
-  @wip @SRD-404
+  @security
   Scenario: Hostile plugin fixtures cannot affect other sources or downloads
     When hostile plugin fixtures answer searches, details, acquisitions and descriptors
     Then other sources keep their results and other downloads keep their state and files

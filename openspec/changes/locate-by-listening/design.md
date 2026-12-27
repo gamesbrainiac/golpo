@@ -1,0 +1,146 @@
+# Design
+
+## Context
+
+See proposal.md (Why). This change builds on design D16 of `add-companion-texts`: `PositionMap`, `insertCorrection` and `CorrectionPointStore` in `packages/golpo_core/lib/src/companion/position/`, and the Text tab in `app/lib/features/player/text/`. Requirements are in `specs/locate-by-listening`; this document explains how.
+
+| Area | Location |
+| --- | --- |
+| Search for the words, decision when to listen, service, port | `packages/golpo_core/lib/src/companion/listening/` |
+| Automatic points, their part in the estimate | `packages/golpo_core/lib/src/companion/position/heard_points.dart`, `position_map.dart` |
+| Table and migration | `packages/golpo_core/lib/library/db/tables.dart`, `migrations/m0009_heard_points.dart` |
+| Channel adapter | `app/lib/platform/listening/` |
+| iPhone | `app/ios/Runner/Listening/` |
+| Android | `app/android/app/src/main/kotlin/me/nafiulis/golpo/ListeningChannel.kt` |
+| Switch | `app/lib/features/settings/listening_section.dart` |
+| Text tab | `app/lib/features/player/text/listening/` |
+| Gherkin | `features/locate-by-listening/` |
+
+## Goals / Non-Goals
+
+**Goals:** a better place in the text after a pause, with no model in the app, no audio leaving the device, and a cost that nobody notices.
+
+**Non-Goals:** following word by word, listening ahead, recognising for any other purpose, a second recognition engine of our own.
+
+## The trial (2026-12-27)
+
+A Swift program outside the repository ran Apple's on-device recognition on a Mac (macOS 27.2). **The speech was synthetic**: no LibriVox recording was on the Mac and nothing was to be downloaded, so five voices of macOS read seven chapters of "The Beacon Second Reader" (public domain, 23,842 words), stored as 64 kbit/s MP3. A human narrator, an accent or an old recording will be recognised less well. The numbers show that the way works and what it costs on a Mac; they are no promise of a hit rate on an iPhone.
+
+21 places, `en_US`. "In place" means that a simple search of the whole book ended at most 3 words from the truth. Time includes cutting the window. Processor time is that of the program alone; the work in system processes and on the Neural Engine is not in it.
+
+| Window | `SpeechTranscriber`: time median / longest | processor | words right (median) | in place | `DictationTranscriber`: time median / longest | processor | words right (median) | in place |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 5 s | 0.20 / 0.49 s | 15 ms | 91 % | 20 of 21 | 0.29 / 0.46 s | 22 ms | 87 % | 21 of 21 |
+| 10 s | 0.30 / 0.50 s | 23 ms | 94 % | 20 of 21 | 0.48 / 0.74 s | 40 ms | 92 % | 21 of 21 |
+| 15 s | 0.40 / 0.53 s | 32 ms | 94 % | 20 of 21 | 0.72 / 1.76 s | 63 ms | 91 % | 21 of 21 |
+| 20 s | 0.49 / 0.64 s | 40 ms | 96 % | 20 of 21 | 1.00 / 1.90 s | 80 ms | 93 % | 21 of 21 |
+
+- The one miss is a passage that recites the alphabet twice, which `SpeechTranscriber` writes as one long word. It is a case for "not sure".
+- With 5 s the second best place scored up to 0.95 of a full match, with 15 s at most 0.56. 5 s is too short to be sure.
+- Runs of words that occur once in the book: 3 words 83 %, 5 words 97 %, 8 words 99 %.
+- Silence and a generated chord as music gave no words at all (one sample of each at each length). Music under the voice changed nothing (3 of 3 places at each length).
+- A spoken chapter announcement gives fluent words that are not in the text ("section 15 of the beacon 2nd reader ..."). When the window ended there, the best place was wrong and agreed in only 17 to 23 % of the words.
+- Numbers come back as digits: "2nd", "10 sets" for "ten sets". The search must treat both alike.
+- Cutting 15 s out of a ten-hour file took 83 to 102 ms (M4B), up to 145 ms (MP3, variable rate) and up to 190 ms (MP3, constant rate), at the right place also near the end.
+- Neither transcriber asked for a permission; the speech permission stood at "not determined" throughout. `SFSpeechRecognizer` was not measured, because it needs that permission; Apple says that `DictationTranscriber` uses the same models.
+
+## Decisions
+
+### D1. One port, three engines on iPhone
+`SpeechWindowRecogniser` (Dart, in `golpo_core`) has four calls: `support(language)`, `prepare(language)` (permission, language data), `recognise(request)`, `cancel()`. The adapter speaks to the channel `golpo/listening`. Native code cuts the window and recognises it in one call, so audio never passes through Dart.
+
+`support` answers `ready`, `needsDownload`, `needsPermission`, `permissionRefused`, `languageUnsupported` or `deviceUnsupported`. iPhone takes the first engine that supports the language:
+
+1. iOS 26 and later: `SpeechTranscriber`, when `isAvailable`. Users in Apple's forum report `false` on iPhone 11 and iPhone SE (2nd generation); Apple's page only says to ask.
+2. iOS 26 and later: `DictationTranscriber`, which Apple calls "compatible with older devices". This is an addition to the lead's design: it closes the gap of those iPhones without a permission dialog.
+3. iOS 16.1 to 18: `SFSpeechRecognizer`, only if `supportsOnDeviceRecognition` is true, always with `requiresOnDeviceRecognition = true`. Apple: "The request only honors this setting if the supportsOnDeviceRecognition property is also true", so the check comes before every request.
+
+Nothing else is tried. Alternatives: a shipped model such as Whisper (excluded by the owner); `SFSpeechRecognizer` alone (a permission dialog for everybody, and older models).
+
+### D2. The window
+15 seconds, ending at the current position in media time (playback speed plays no part), clipped to the start of the audio file. Under 8 seconds nothing is started automatically. The lead's range was 10 to 15 s: the trial shows that 15 s costs about 0.1 to 0.25 s more than 10 s and separates the best place better.
+
+iPhone reads with `AVAssetReader` and a time range, or `AVAudioFile`, through the same resolved file access as the player (linked files hold a bookmark), mixes to one channel and converts to `bestAvailableAudioFormat`. The time base must be the player's: the task tests an MP3 with variable rate. The buffer lives in memory only. The shared audio session is not touched. A streamed or partly downloaded book is used only when the whole window is on the device.
+
+### D3. Language
+The language of the companion text; when it is unknown, the language of the app. `supportedLocale(equivalentTo:)` picks the region. A wrong guess gives words that are not in the text, so "not sure", and no harm.
+
+The status has a trap, seen in the trial: a language that is installed but not reserved by the app reports `supported`, not `installed`. So `support` first looks at `installedLocales`. Installed: `reserve(locale:)`, no question. Otherwise `needsDownload`, and only after the listener's yes `assetInstallationRequest(supporting:)` and `downloadAndInstall()`. Apple: the assets are "downloaded from Apple's servers and managed by the system", shared between apps, and limited to a number of languages per app (5 on this Mac). At the limit Golpo releases one that no linked text uses. For iOS 16.1 to 18 we found no documented call that loads a language: the text points to the dictation languages in the system settings, to be checked on such a device.
+
+### D4. From words to a place
+LOC-201 owns the search (`listening/`): normalise, numbers as digits and words alike, run-based candidates, order: around the estimate, matched chapter, neighbours, whole text. It answers `sure(chapter, word, index of the last agreeing word)` or `notSure`. The trial suggests as a start: at least 8 agreeing words, at least 60 % of the recognised words, and the second best place clearly below the best. The real thresholds are set by its tests with `samples.json` of the trial, and must be looked at again with a human narrator (task 8.4).
+
+The point is not "end of the window is the last word", as the lead's design implied: the last words are often cut or wrong. The recogniser gives a time for each word, so the point ties the time of the last AGREEING word to its place in the text. Where a system gives no times, the end of the window stands in, less the words after the last agreeing one.
+
+### D5. When to listen
+`ListeningPolicy` is pure Dart: input is the state (switch, foreground, Text tab, playing, reason of the pause, sleep timer, low power, heat, points near, last cancelled) and a trigger; output is listen, skip with a reason, or cancel. Rules as in the spec. A pause must last 1 s, so that a double tap costs nothing. Opening the tab during playback is allowed, because recognition reads the file beside the player; playing on then does not cancel it. A pause by the sleep timer does not count: the listener is asleep. "Near" is 60 s of audio. On iPhone, low power is `isLowPowerModeEnabled` and hot is `thermalState` `serious` or worse; on Android `isPowerSaveMode` and `THERMAL_STATUS_SEVERE` or worse. The time limit is 10 s, about five times the longest run of the trial.
+
+Recognition runs at low priority (`SpeechAnalyzer.Options`), without keeping the model in memory afterwards.
+
+### D6. Android needs an answer from the owner first
+Google's class documentation: "the application must have RECORD_AUDIO permission to use this class". A file does not change that. In Android's source, `RecognitionService.dispatchStartListening` skips only the first check when `EXTRA_AUDIO_SOURCE` is there; `checkPermissionAndStartDataDelivery` then still demands `RECORD_AUDIO` and otherwise answers `ERROR_INSUFFICIENT_PERMISSIONS`. So the listener sees Android's question whether Golpo may record audio, for a feature that does not record.
+
+There is a second problem. Google on `EXTRA_AUDIO_SOURCE`: "If this extra is not set or the recognizer does not support this feature, the recognizer will open the mic for audio". We found no documented way to ask beforehand whether a recogniser supports it. Our rule "never the microphone" can therefore not be promised for every Android device.
+
+So: no Android code and no permission before the owner has agreed. If yes, only from API 33 (`EXTRA_AUDIO_SOURCE`), only `createOnDeviceSpeechRecognizer` when `isOnDeviceRecognitionAvailable`, never `createSpeechRecognizer` (its documentation says that audio is likely to go to servers, and `EXTRA_PREFER_OFFLINE` "may have no effect"). The audio goes through a pipe; if nothing is read from it within 500 ms the recognition is cancelled, the feature is switched off and marked as not possible on this device. That shortens a wrong use of the microphone, it does not rule it out, and the Settings text on Android must say so. Language data: `checkRecognitionSupport` and, after the listener's yes, `triggerModelDownload` (API 33; progress from API 34), which "might trigger user interaction to approve the download". Word times only from API 34 (`EXTRA_REQUEST_WORD_TIMING`). The two on-device calls are marked as deprecated for a coming Android version; that is watched, not solved here.
+
+Until then Android shows no switch. Devices below API 33 never get one.
+
+### D7. Automatic points in their own table
+Table `text_heard_points` (schema version 9): `book_id` (cascade), `audio_chapter_id`, `audio_ms`, `text_block`, `word_offset`, `created_at`, key as in `text_correction_points`. An own table, not a column: the listener's store, its backup section and its tests stay as they are.
+
+`mergeAnchors(own, heard)` gives the anchors for `PositionMap.withCorrections`: all own points, and each heard point that is strictly increasing with every own point. Adding a heard point that contradicts an own one stores nothing. Adding an own point deletes the heard ones it contradicts, in the same transaction. Between heard points the newer one wins (`insertCorrection`, same limit per chapter).
+
+They are not in the backup: they can be found again, like automatic chapter matches, which are not in it either. For the same reason any unlink removes them, also with "Keep file". Everything else that discards own points discards them too: replace, new converter version, changed match, "Clear corrections", deleted audiobook. Whole-book estimates (books without chapters) use them only when that estimate is switched on.
+
+### D8. Another chapter
+The search may find the words in a chapter that is not the matched one. Then the Text tab shows one line, built like the shift suggestion of `add-companion-texts`; "Match this chapter" calls the same correction as the review screen, which also moves later chapters and has Undo. "Not now" is kept in memory for the open player.
+
+### D9. Settings and permission dialogs
+The switch is stored on the device (`companion.listening`) and left out of the backup, because permission and language data belong to the device.
+
+| System | Dialogs |
+| --- | --- |
+| iOS 26 and later | None by the system. Golpo asks once before language data is loaded, if it is missing |
+| iOS 16.1 to 18 | Once: "Golpo would like to access Speech Recognition", with our reason |
+| Android 13 and later, if the owner agrees | Once: allow Golpo to record audio. Golpo explains first why. Perhaps one by the system for the language data |
+| Android 12 and older | None, no switch |
+
+Apple writes that the permission process "only applies to speech recognition using SFSpeechRecognizer", and the trial agrees; the owner's iPhone has to confirm it (task 8.4). `NSSpeechRecognitionUsageDescription`, needed because "your app will crash" without it on the old way: "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone." No microphone key on iPhone.
+
+### D10. Privacy declarations
+- iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.
+- App Store Connect: no "Audio Data". Apple: "Data that is processed only on device is not 'collected'".
+- Play Console: not declared as collected; Google says the same of data "only processed locally on the user's device and not sent off device". `RECORD_AUDIO` would appear among the app's permissions.
+
+### D11. Tests on devices
+`SpeechTranscriber` does not work in the iPhone simulator: forum users report `isAvailable` `false` and no languages (none of them marked as Apple staff). Of `SFSpeechRecognizer` forum users report that it works there with limits. For `DictationTranscriber` we found nothing.
+
+So the journey `listening` has two parts. (1) The whole way with the real app, real file and real cutting, and a fake at the port that answers with the words for the requested time; it proves pause, place, own points, Undo and cancel. (2) The real `support` call, whose answer is printed; if it says `ready` without a permission or download, one real recognition follows, else the journey says "real recognition not available here" and does not count it as passed. The audio is made on the Mac at run time (`say` reading a public domain passage) and never committed. Real recognition with a real narrator is checked by the owner on the iPhone.
+
+## Sources read on 2026-12-27
+
+- Apple, Speech framework documentation: `SpeechAnalyzer`, `SpeechTranscriber`, `DictationTranscriber`, `AssetInventory`, `SFSpeechRecognizer` (one minute of audio at most, limits per device and day because it is "a network-based service"), `requiresOnDeviceRecognition`, "Asking Permission to Use Speech Recognition".
+- Apple, "Describing use of required reason API"; "App privacy details on the App Store".
+- Apple Developer Forums, threads 802969, 806765 (users, not Apple); 840302 only through a search summary.
+- Google, `SpeechRecognizer` and `RecognizerIntent` reference; Play Console Help 10787469.
+- Android source, `core/java/android/speech/RecognitionService.java`, main branch (GitHub mirror).
+
+Not found: a statement by Apple on use in the background or on limits for the on-device way. We never run in the background, and a limit would show as "not available".
+
+## Risks / Trade-offs
+
+- [Human narrators are recognised less well than the synthetic voices of the trial] -> thresholds that prefer "not sure"; the owner's checklist counts hits with a real book.
+- [A wrong but sure hit moves the text] -> limits of D4, own points win, Undo, clear.
+- [The system unloads language data] -> `support` is asked before each recognition; "not available" with the reason.
+- [Battery and heat are not measured] -> triggers of D5; the owner's checklist looks at the battery page after an evening.
+- [Text and audio are different editions] -> few agreeing words, so "not sure".
+- [Another change takes schema version 9 first] -> the storage task takes the next free number.
+
+## Migration Plan
+
+Additive: one new table, one new switch that is off. Removing the feature means removing the switch; the table can stay empty.
+
+## Open Questions
+
+- For the owner: may Golpo ask for the microphone permission on Android for this (D6)? Recommendation: first finish the iPhone, then decide with that experience.

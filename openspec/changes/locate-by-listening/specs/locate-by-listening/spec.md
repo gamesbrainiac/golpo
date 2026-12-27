@@ -1,0 +1,259 @@
+# Spec Delta
+
+## Purpose
+
+Defines how Golpo finds the place in a companion text by letting the device recognise a few seconds of the audiobook and searching the text for the words: when it listens, what it uses, what a result changes, the switch and permissions, the states the listener sees, and privacy.
+
+## ADDED Requirements
+
+### Requirement: Listening is a choice, off by default
+Settings SHALL have a switch "Find the place by listening", off after installation, after an update and after a restored backup. One plain sentence SHALL say what it does and that the audio stays on the device. While it is off, no recognition SHALL run, no permission SHALL be asked for and "Find my place" SHALL NOT be shown. Switching off SHALL stop a running recognition; places already found SHALL stay.
+
+#### Scenario: Off after installation
+- **WHEN** the listener opens Settings for the first time
+- **THEN** "Find the place by listening" is off and the sentence beside it says what it does and that the audio stays on this device
+
+#### Scenario: Nothing runs while the switch is off
+- **GIVEN** the switch is off and the Text tab is showing
+- **WHEN** the listener pauses
+- **THEN** no audio is read for recognition and "Find my place" is not shown
+
+#### Scenario: Switching off stops a recognition
+- **GIVEN** a recognition is running
+- **WHEN** the listener switches the feature off
+- **THEN** the recognition is cancelled and no place is stored
+
+#### Scenario: Restored backup leaves the switch off
+- **GIVEN** a backup made while the switch was on
+- **WHEN** it is restored on another device
+- **THEN** the switch is off there
+
+### Requirement: The switch says what the device can do
+Before the switch goes on, the system SHALL check the device, its system version and the language of the text or, when that is unknown, of the app. Where one is missing the switch SHALL stay off and SHALL say why and what helps. A condition lost later SHALL be shown in the same place.
+
+#### Scenario: Ready at once
+- **GIVEN** the device supports recognition in the text's language and the language data is there
+- **WHEN** the listener turns the switch on
+- **THEN** it is on, without a download question
+
+#### Scenario: Device cannot recognise speech by itself
+- **GIVEN** the system offers no recognition on the device
+- **WHEN** the listener looks at the switch
+- **THEN** it cannot be turned on and the text says that this device or system version cannot do it
+
+#### Scenario: Language is not supported
+- **GIVEN** the text is in a language the device cannot recognise
+- **WHEN** the listener opens the Text tab with the switch on
+- **THEN** "Find my place" says that this device does not recognise that language, and no recognition runs
+
+### Requirement: Permission and language data are asked for
+A permission SHALL be asked for only after the listener has turned the switch on, never at start-up. Language data SHALL be loaded only after the listener has agreed to a question that says that the device's system downloads it.
+
+#### Scenario: Language data needs a download
+- **GIVEN** the language is supported but its data is not on the device
+- **WHEN** the listener turns the switch on
+- **THEN** a question says that the system downloads the language data, and nothing is loaded before the listener agrees
+
+#### Scenario: Download refused or failed
+- **GIVEN** the question about language data is open
+- **WHEN** the listener cancels, or the device is offline
+- **THEN** the switch stays off and says that the language data is missing, with a way to try again
+
+#### Scenario: Permission refused
+- **GIVEN** the system asks for a permission
+- **WHEN** the listener refuses it
+- **THEN** the switch is off, says which permission is missing and offers the system settings
+
+### Requirement: Only the book's own audio, only on the device
+Recognition SHALL get audio only from the file of the audiobook that is loaded, and only the window before the current position. It SHALL NOT use the microphone or the sound of other apps. It SHALL use only recognition that the system runs on the device and SHALL NOT fall back to a server. The window SHALL be deleted from memory after use and SHALL NOT be written to storage. The recognised words SHALL NOT be stored, logged, exported or shown.
+
+#### Scenario: Window before the position
+- **GIVEN** a book paused at 12:00 of a chapter
+- **WHEN** Golpo listens
+- **THEN** the audio given to the system is 11:45 to 12:00 of that book's file
+
+#### Scenario: No recognition on the device means none
+- **GIVEN** the system could recognise the language only through a server
+- **WHEN** the listener asks for "Find my place"
+- **THEN** nothing is recognised and the listener reads that the device cannot do it
+
+#### Scenario: Works offline
+- **GIVEN** the device is offline and the language data is installed
+- **WHEN** the listener asks for "Find my place"
+- **THEN** the place is found as when online
+
+#### Scenario: Words are not kept
+- **WHEN** a recognition ends, with or without a result
+- **THEN** neither the audio window nor the recognised words are in the database, the logs, a backup or a file
+
+#### Scenario: Audio is not on the device
+- **GIVEN** the part of the book before the position is not downloaded or its file is missing
+- **WHEN** Golpo would listen
+- **THEN** no recognition starts, and on request the listener reads that this part is not on the device
+
+### Requirement: When Golpo listens
+With the switch on, Golpo SHALL listen when playback pauses while the Text tab is showing, when the Text tab is opened, and when the listener chooses "Find my place". It SHALL never listen continuously, in the background, with the screen off, while the sleep timer fades or after the sleep timer paused the book. At most one recognition SHALL run at a time.
+
+#### Scenario: Pause with the text showing
+- **GIVEN** the switch is on and the Text tab is showing
+- **WHEN** the listener pauses and stays paused for one second
+- **THEN** one recognition runs for the current position
+
+#### Scenario: Pause under the cover
+- **GIVEN** the switch is on and Cover is showing
+- **WHEN** the listener pauses
+- **THEN** no recognition runs
+
+#### Scenario: Text tab is opened
+- **GIVEN** the switch is on
+- **WHEN** the listener changes from Cover to Text
+- **THEN** one recognition runs for the current position and playback goes on as before
+
+#### Scenario: Sleep timer
+- **GIVEN** the sleep timer is fading the sound or has just paused the book
+- **WHEN** the Text tab is showing
+- **THEN** no recognition starts
+
+#### Scenario: App leaves the foreground
+- **GIVEN** a recognition is running
+- **WHEN** the listener leaves the app or the screen goes off
+- **THEN** the recognition is cancelled and nothing changes
+
+#### Scenario: Seeking or playing on cancels
+- **GIVEN** a recognition that a pause started
+- **WHEN** the listener plays on, seeks or opens another book
+- **THEN** the recognition is cancelled and nothing changes
+
+### Requirement: Listening costs little
+Golpo SHALL skip an automatic recognition when a correction point of either kind lies within 60 seconds of audio of the position, in low power mode, on a device that reports that it is hot, or in a chapter that has no estimate. "Find my place" SHALL run in all these cases. A recognition that has not ended after 10 seconds SHALL be cancelled. Playback, scrolling and the controls SHALL NOT wait for a recognition.
+
+#### Scenario: A point is already near
+- **GIVEN** a place was found at 12:00 of the chapter
+- **WHEN** the listener pauses at 12:40
+- **THEN** no recognition runs
+
+#### Scenario: Low power mode
+- **GIVEN** the device is in low power mode
+- **WHEN** the listener pauses with the Text tab showing
+- **THEN** no recognition runs, and "Find my place" still works
+
+#### Scenario: Hot device
+- **GIVEN** the device reports that it is hot
+- **WHEN** the listener pauses with the Text tab showing
+- **THEN** no recognition runs, and "Find my place" still works
+
+#### Scenario: Recognition takes too long
+- **WHEN** a recognition has no result after 10 seconds
+- **THEN** it is cancelled, nothing changes and the controls worked all the time
+
+### Requirement: A sure result becomes an automatic correction point
+A result SHALL count as sure only when enough of the recognised words agree with the text in order and no other place agrees nearly as well. A sure result inside the matched chapter SHALL be stored as an automatic correction point that ties the time of the last agreeing word to that word. An unsure result SHALL change nothing.
+
+#### Scenario: Estimate is corrected on pause
+- **GIVEN** the estimate is 40 paragraphs behind the narrator
+- **WHEN** the listener pauses and the words are found once in the matched chapter
+- **THEN** the marker moves to the paragraph being read and later positions follow from there
+
+#### Scenario: Words that occur twice
+- **GIVEN** the recognised words stand in two places of the text
+- **WHEN** the search ends
+- **THEN** the result is not sure and the estimate does not change
+
+#### Scenario: Music, silence or an announcement
+- **GIVEN** the window holds only music, silence or words that are not in the text
+- **WHEN** the search ends
+- **THEN** the estimate does not change
+
+#### Scenario: Free reading is not disturbed
+- **GIVEN** the listener has scrolled away and the text no longer follows
+- **WHEN** a pause finds the place
+- **THEN** the page does not move, and the text goes to the found place when following is turned on again
+
+### Requirement: The listener's own points win
+Automatic points SHALL be stored apart from the listener's own correction points. An automatic point SHALL never change, move or delete one of the listener's own. Where the two contradict each other the listener's own SHALL be used and the automatic one SHALL be dropped, whichever came first.
+
+#### Scenario: Own point stays
+- **GIVEN** the listener marked 10:00 as paragraph 30
+- **WHEN** listening at 12:00 finds paragraph 25
+- **THEN** the listener's point is unchanged and the automatic one is not stored
+
+#### Scenario: New own point beats an automatic one
+- **GIVEN** an automatic point at 12:00 for paragraph 40
+- **WHEN** the listener marks 11:00 as paragraph 50
+- **THEN** the listener's point is stored and the automatic one is gone
+
+### Requirement: Life of automatic points
+Automatic points SHALL survive a restart. They SHALL NOT be in a backup. They SHALL be removed when the text is unlinked, with or without its file, when it is replaced or converted again, when the match of their chapter changes, and when the audiobook is deleted. "Clear corrections" SHALL remove both kinds, and its number SHALL count both.
+
+#### Scenario: Automatic points survive a restart
+- **GIVEN** a place was found by listening
+- **WHEN** the app is closed and opened again
+- **THEN** the estimate still uses it
+
+#### Scenario: Not in a backup
+- **WHEN** a backup is made and restored
+- **THEN** the listener's own points are there and the automatic ones are not
+
+#### Scenario: Match of the chapter changes
+- **GIVEN** chapters 3 and 5 have automatic points
+- **WHEN** the match of chapter 5 changes
+- **THEN** the automatic points of chapter 5 are gone and those of chapter 3 stay
+
+#### Scenario: Unlinking the text
+- **WHEN** the text is unlinked and its file is kept
+- **THEN** the automatic points are gone and the listener's own points are kept for a new link
+
+#### Scenario: Clear both kinds
+- **GIVEN** a chapter with one own and two automatic points
+- **WHEN** the listener chooses to clear its corrections
+- **THEN** the question names 3 corrections and all are removed after the yes
+
+### Requirement: Another chapter is only suggested
+When the words are found surely in another text chapter than the matched one, or the audio chapter has no match, the system SHALL NOT change a match or store a point. It SHALL show one line that names the text chapter, with "Match this chapter" and "Not now". "Match this chapter" SHALL be an ordinary correction of that chapter with its Undo.
+
+#### Scenario: Found in the next chapter
+- **GIVEN** audio chapter 6 is matched to text chapter 6
+- **WHEN** listening finds the words in text chapter 7
+- **THEN** a line says that this sounds like chapter 7, and no match has changed
+
+#### Scenario: Suggestion accepted
+- **GIVEN** the line suggests text chapter 7 for audio chapter 6
+- **WHEN** the listener chooses "Match this chapter"
+- **THEN** audio chapter 6 is matched to text chapter 7 as a correction by the listener, with Undo
+
+#### Scenario: Suggestion refused
+- **WHEN** the listener chooses "Not now"
+- **THEN** the line goes away and does not come back for this chapter while the player stays open
+
+### Requirement: What the Text tab shows
+With the switch on, the Text tab SHALL offer "Find my place". An automatic recognition SHALL show no message unless it changed the place. "Find my place" SHALL always end with one of: found, not sure, or not available with the reason. When a place was found the Text tab SHALL offer Undo, which restores the points as they were. "Find my place" SHALL also turn following on when the place was found.
+
+#### Scenario: Listening and found
+- **WHEN** the listener chooses "Find my place" and the place is found
+- **THEN** the Text tab says "Listening..." and then "Place found", the text goes to the place and Undo is offered
+
+#### Scenario: Not sure
+- **WHEN** the listener chooses "Find my place" and the result is not sure
+- **THEN** the Text tab says that the place was not found and that trying again a little later can help, and nothing has moved
+
+#### Scenario: Quiet when nothing was found on pause
+- **WHEN** a pause starts a recognition that finds nothing
+- **THEN** no message is shown and nothing has moved
+
+#### Scenario: Undo
+- **GIVEN** a place was found by listening
+- **WHEN** the listener chooses Undo
+- **THEN** the estimate is as it was before
+
+### Requirement: Listening is accessible
+The switch, "Find my place", the messages, the suggestion and Undo SHALL be usable by screen reader and keyboard, SHALL have targets of at least 44 by 44 points on iPhone and 48 by 48 on Android, and SHALL fit a width of 320 points at 200 percent text size. A result of "Find my place" SHALL be announced once. An automatic recognition SHALL NOT move the screen reader's focus and SHALL be announced only when it changed the place. No state SHALL be shown by colour or movement alone.
+
+#### Scenario: Screen reader hears the result
+- **GIVEN** a screen reader is on
+- **WHEN** the listener chooses "Find my place"
+- **THEN** the result is announced once and the focus stays on the button
+
+#### Scenario: Large text on a small phone
+- **GIVEN** a width of 320 points and 200 percent text size
+- **WHEN** each state of the Text tab and the switch is shown
+- **THEN** every word can be read and every action can be reached

@@ -51,6 +51,11 @@ const double _leadShare = 0.15;
 const double _fullCoverage = 0.5;
 const _Demand _pieceDemand = (bits: 80, agreement: 0.75, words: 10);
 
+/// A believable place where fewer words agree than this may be a passage that
+/// is told again with changes nearby (fairy tales do that): the next chapters
+/// are read too before it is accepted.
+const double _clearAgreement = 0.8;
+
 /// Fewer heard words, or fewer different ones, are never searched for.
 const int _minWords = 8;
 const int _minDifferentWords = 6;
@@ -123,6 +128,10 @@ final class _Search {
 
   final List<Place> _places = [];
 
+  // The chapters of the round just read, when there is another round: an
+  // unclear hit in them waits for it.
+  List<int> _compareFurther = const [];
+
   Future<ListeningResult> run() async {
     _prepareHeard();
     if (profile.length < _minWords || profile.different < _minDifferentWords) {
@@ -147,7 +156,7 @@ final class _Search {
             ],
           ];
     var first = true;
-    for (final round in rounds) {
+    for (final (r, round) in rounds.indexed) {
       for (final chapter in round) {
         if (index.chapters[chapter].totalWords == 0) continue;
         // Microtasks alone would never let a cancel message in.
@@ -164,6 +173,7 @@ final class _Search {
         profile.count(words);
         _places.addAll(findPlaces(profile, words, chapter));
       }
+      _compareFurther = r + 1 < rounds.length ? round : const [];
       final decided = _decide();
       if (decided != null) return decided;
     }
@@ -272,6 +282,9 @@ final class _Search {
         (p.coverage >= _fullCoverage || meets(_pieceDemand));
   }
 
+  bool _unclear(Place p) =>
+      p.agreement < _clearAgreement && _compareFurther.contains(p.chapter);
+
   /// The answer the places so far allow, or null to look farther.
   ListeningResult? _decide() {
     if (_places.isEmpty) return null;
@@ -285,6 +298,7 @@ final class _Search {
     ];
     if (close.length == 1) {
       if (!_believable(best.place, best.bits)) return null;
+      if (_unclear(best.place)) return null;
       final next = ranked.length > 1 ? ranked[1].bits : 0.0;
       return _found(best.place, best.bits, best.bits - next);
     }

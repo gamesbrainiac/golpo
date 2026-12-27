@@ -1,0 +1,221 @@
+/// The port through which the device turns a few seconds of an audiobook file
+/// into words (change locate-by-listening, design D1).
+library;
+
+/// What the device can do for one language, now.
+enum SpeechSupport {
+  /// [SpeechWindowRecogniser.recognise] can run without any question.
+  ready,
+
+  /// The language is supported, but the system has not loaded its data yet.
+  /// [SpeechWindowRecogniser.prepare] loads it; ask the listener first. After
+  /// a `prepare` this means that the load failed, for example offline.
+  needsDownload,
+
+  /// The system has to ask the listener once;
+  /// [SpeechWindowRecogniser.prepare] makes it ask.
+  needsPermission,
+
+  /// The listener refused the permission, or the device forbids it. Only the
+  /// system settings can change that.
+  permissionRefused,
+
+  /// This device recognises speech by itself, but not this language.
+  languageUnsupported,
+
+  /// This device or system version has no recognition of its own.
+  deviceUnsupported,
+}
+
+/// Which seconds of which file to recognise.
+final class SpeechWindowRequest {
+  /// Asks for the audio of [location] from [start] to [end].
+  const SpeechWindowRequest({
+    required this.location,
+    required this.start,
+    required this.end,
+    required this.language,
+  });
+
+  /// The window of [length] that ends at [position] in the file, cut off at
+  /// the start of the file. Whether what is left is long enough is the
+  /// caller's decision: compare [duration] with [shortestAutomatic].
+  factory SpeechWindowRequest.before(
+    Duration position, {
+    required String location,
+    required String language,
+    Duration length = usualLength,
+  }) {
+    final end = position.isNegative ? Duration.zero : position;
+    return SpeechWindowRequest(
+      location: location,
+      start: end > length ? end - length : Duration.zero,
+      end: end,
+      language: language,
+    );
+  }
+
+  /// How much audio one recognition gets (design D2).
+  static const usualLength = Duration(seconds: 15);
+
+  /// With less audio than this nothing is started automatically (design D2).
+  static const shortestAutomatic = Duration(seconds: 8);
+
+  /// The audio file, exactly as the player gets it: a path, a `file:` URI, or
+  /// the address of a linked file. Never log it: a path names the listener's
+  /// own folders.
+  final String location;
+
+  /// Where the window begins, on the player's clock for this FILE (not for the
+  /// chapter or the book). Playback speed plays no part.
+  final Duration start;
+
+  /// Where the window ends, on the same clock.
+  final Duration end;
+
+  /// BCP 47 language of the text, such as `en` or `en-GB`.
+  final String language;
+
+  /// How long the window is.
+  Duration get duration => end - start;
+
+  @override
+  String toString() => 'SpeechWindowRequest($start to $end, $language)';
+}
+
+/// One recognised word.
+final class RecognisedWord {
+  /// A word, with its times when the system gives them.
+  const RecognisedWord(this.text, {this.startMs, this.endMs, this.confidence});
+
+  /// As the system wrote it, with its punctuation. Never store, log or show
+  /// it.
+  final String text;
+
+  /// When the word starts, in ms after [SpeechWindowRequest.start]; null when
+  /// unknown.
+  final int? startMs;
+
+  /// When the word ends, in ms after [SpeechWindowRequest.start]; null when
+  /// unknown.
+  final int? endMs;
+
+  /// How sure the system is, from 0 to 1; null when unknown.
+  final double? confidence;
+
+  /// Leaves the word out, so that it cannot reach a log by accident.
+  @override
+  String toString() => 'RecognisedWord($startMs to $endMs)';
+}
+
+/// How a recognition ended.
+sealed class SpeechWindowResult {
+  const SpeechWindowResult();
+}
+
+/// The window was recognised.
+final class SpeechWindowWords extends SpeechWindowResult {
+  /// The result with [words], in the order they were spoken.
+  const SpeechWindowWords(this.words);
+
+  /// Empty for silence and music.
+  final List<RecognisedWord> words;
+
+  @override
+  String toString() => 'SpeechWindowWords(${words.length})';
+}
+
+/// [SpeechWindowRecogniser.cancel] or a newer request ended it.
+final class SpeechWindowCancelled extends SpeechWindowResult {
+  /// The one value.
+  const SpeechWindowCancelled();
+
+  @override
+  String toString() => 'SpeechWindowCancelled()';
+}
+
+/// Why there is no result.
+enum SpeechWindowFailure {
+  /// [SpeechWindowRecogniser.support] no longer answers `ready`; ask it why.
+  notReady,
+
+  /// The file is missing, only in the cloud, or access to it was removed.
+  audioNotOnDevice,
+
+  /// The file holds no audio that can be read for this window.
+  audioUnreadable,
+
+  /// The system's recognition failed.
+  failed,
+}
+
+/// Nothing was recognised.
+final class SpeechWindowFailed extends SpeechWindowResult {
+  /// No result because of [reason].
+  const SpeechWindowFailed(this.reason);
+
+  /// Why.
+  final SpeechWindowFailure reason;
+
+  @override
+  String toString() => 'SpeechWindowFailed(${reason.name})';
+}
+
+/// What speaks against extra work right now.
+final class DeviceLoad {
+  /// The device's state.
+  const DeviceLoad({this.lowPower = false, this.hot = false});
+
+  /// The listener's low power mode is on.
+  final bool lowPower;
+
+  /// The system says that the device is hot.
+  final bool hot;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DeviceLoad && other.lowPower == lowPower && other.hot == hot;
+
+  @override
+  int get hashCode => Object.hash(lowPower, hot);
+
+  @override
+  String toString() => 'DeviceLoad(lowPower: $lowPower, hot: $hot)';
+}
+
+/// The device's own speech recognition, for one short window of an audiobook
+/// file at a time.
+///
+/// It never uses the microphone or a server, never touches playback, and keeps
+/// neither the audio nor the words. No call throws: what goes wrong is one of
+/// the answers. It has no time limit of its own; the caller sets one and calls
+/// [cancel].
+abstract interface class SpeechWindowRecogniser {
+  /// What is possible for [language] (BCP 47). Asks the listener nothing and
+  /// loads nothing.
+  Future<SpeechSupport> support(String language);
+
+  /// Makes [language] ready: lets the system ask for its permission, then load
+  /// the language data. Call it only after the listener agreed to both.
+  /// Answers what is possible afterwards; anything but [SpeechSupport.ready]
+  /// says what is still missing.
+  ///
+  /// The system limits the languages of an app. When that is reached, one that
+  /// is not in [languagesInUse] (those of all linked texts) is given back.
+  Future<SpeechSupport> prepare(
+    String language, {
+    Set<String> languagesInUse = const {},
+  });
+
+  /// Recognises one window. A request that is still running is cancelled
+  /// first, so at most one runs.
+  Future<SpeechWindowResult> recognise(SpeechWindowRequest request);
+
+  /// Ends the running [recognise], whose future completes with
+  /// [SpeechWindowCancelled] at once; an answer that still comes is dropped.
+  /// Harmless when nothing runs. A running [prepare] goes on.
+  Future<void> cancel();
+
+  /// Low power mode and heat, read now.
+  Future<DeviceLoad> load();
+}

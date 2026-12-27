@@ -6,7 +6,7 @@ lease: 45m
 columns:
   - { id: backlog, kind: backlog }
   - { id: ready, kind: ready }
-  - { id: doing, kind: active, wip: 6 }
+  - { id: doing, kind: active, wip: 8 }
   - { id: review, kind: review }
   - { id: done, kind: done }
   - { id: cancelled, kind: cancelled }
@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  loc-501: { model: sonnet, role: builder }
+  loc-301: { model: sonnet, role: builder }
+  loc-102: { model: sonnet, role: builder }
   loc-201: { model: sonnet, role: builder }
   loc-101: { model: sonnet, role: builder }
   ply-714: { model: sonnet, role: builder }
@@ -5478,12 +5481,12 @@ Log:
 ### PLY-711 Connect the file server to Cast loading and handle the phone leaving Wi-Fi and unsupported formats
 status: doing
 agent: ply-714
-lease: 2026-12-27T14:30:20Z
+lease: 2026-12-27T15:08:48Z
 depends: PLY-709, PLY-710, PLY-719
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-27T13:45:20Z
+updated: 2026-12-27T14:23:48Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.11. Model tier: sonnet.
 
@@ -5495,6 +5498,8 @@ Log:
 - 2026-12-27T13:42:40Z ply-714: claimed
 - 2026-12-27T13:43:44Z ply-714: heartbeat
 - 2026-12-27T13:45:20Z ply-714: heartbeat
+- 2026-12-27T14:03:47Z ply-714: heartbeat
+- 2026-12-27T14:23:48Z ply-714: heartbeat
 
 ### PLY-712 Implement AirPlay remote behaviour as a system route with local effects kept, smart rewind on every output and the boost note on Cast (boost is Android only)
 status: backlog
@@ -5525,12 +5530,12 @@ Acceptance:
 ### PLY-714 Add output error states for device unavailable, connection failed with Retry and receiver busy with take-over
 status: doing
 agent: ply-714
-lease: 2026-12-27T14:30:20Z
+lease: 2026-12-27T15:08:49Z
 depends: PLY-709, PLY-719
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-27T13:45:20Z
+updated: 2026-12-27T14:23:49Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.14. Model tier: sonnet.
 
@@ -5544,6 +5549,10 @@ Log:
 - 2026-12-27T13:43:42Z ply-714: heartbeat
 - 2026-12-27T13:43:45Z ply-714: heartbeat
 - 2026-12-27T13:45:20Z ply-714: heartbeat
+- 2026-12-27T14:03:43Z ply-714: heartbeat
+- 2026-12-27T14:03:47Z ply-714: heartbeat
+- 2026-12-27T14:23:42Z ply-714: heartbeat
+- 2026-12-27T14:23:49Z ply-714: heartbeat
 
 ### PLY-715 Add picker accessibility (row labels, 44 pt targets, 200 percent text, screen reader announcements on output change) and the landscape picker layout
 status: done
@@ -10638,18 +10647,18 @@ Acceptance:
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
 status: doing
 agent: srd-404
-lease: 2026-12-27T14:28:45Z
+lease: 2026-12-27T15:08:49Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T13:43:45Z
+updated: 2026-12-27T14:25:11Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.4. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags security` passes and the tag list matches the spec scenarios
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags security` passes and the tag list matches the spec scenarios
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T13:26:47Z srd-404: claimed
@@ -10658,6 +10667,13 @@ Log:
 - 2026-12-27T13:41:00Z srd-404: heartbeat
 - 2026-12-27T13:43:41Z srd-404: heartbeat
 - 2026-12-27T13:43:45Z srd-404: heartbeat
+- 2026-12-27T14:03:42Z srd-404: heartbeat
+- 2026-12-27T14:03:48Z srd-404: heartbeat
+- 2026-12-27T14:23:40Z srd-404: heartbeat
+- 2026-12-27T14:23:49Z srd-404: heartbeat
+- 2026-12-27T14:25:10Z srd-404: checked acceptance item 1
+- 2026-12-27T14:25:10Z srd-404: checked acceptance item 2
+- 2026-12-27T14:25:11Z srd-404: f447dfdb: guard and tests in, gate green. NOT done: a confirmation does not bind plugin version or account (2 failing tests), 6 hanging plugins starve the 7th; lead to decide
 
 ### SRD-405 Run the device checklist for background transfer, notifications and force-quit resume on one iOS and one Android device and record the results
 status: backlog
@@ -20009,17 +20025,21 @@ Log:
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
 status: doing
 agent: osp-801
-lease: 2026-12-27T14:28:46Z
+lease: 2026-12-27T15:08:50Z
 depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T13:43:46Z
+updated: 2026-12-27T14:23:50Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
 - 2026-12-27T13:26:46Z osp-801: claimed
 - 2026-12-27T13:43:40Z osp-801: heartbeat
 - 2026-12-27T13:43:46Z osp-801: heartbeat
+- 2026-12-27T14:03:40Z osp-801: heartbeat
+- 2026-12-27T14:03:48Z osp-801: heartbeat
+- 2026-12-27T14:23:39Z osp-801: heartbeat
+- 2026-12-27T14:23:50Z osp-801: heartbeat
 
 ### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
 status: backlog
@@ -20385,26 +20405,263 @@ Log:
 - 2026-12-27T13:25:03Z osp-803: done
 
 ### LOC-101 Plan finding the place by listening, with a trial of the system recognition on the Mac
-status: doing
+status: done
 agent: loc-101
-lease: 2026-12-27T14:45:32Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:00:32Z
+updated: 2026-12-27T14:15:59Z
 
 Log:
 - 2026-12-27T14:00:31Z lead: added by lead
 - 2026-12-27T14:00:32Z loc-101: claimed
+- 2026-12-27T14:03:44Z loc-101: heartbeat
+- 2026-12-27T14:03:49Z loc-101: heartbeat
+- 2026-12-27T14:13:57Z loc-101: heartbeat
+- 2026-12-27T14:15:59Z loc-101: 20bd2358: change locate-by-listening valid (strict), trace OK; trial with SYNTHETIC speech, no LibriVox audio on the Mac; make check-docs refuses openspec/ files; Android waits for the owner (microphone permission)
+- 2026-12-27T14:15:59Z loc-101: done
 
 ### LOC-201 Find recognised words in the companion text (pure Dart)
 status: doing
 agent: loc-201
-lease: 2026-12-27T14:45:33Z
+lease: 2026-12-27T15:08:50Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:00:33Z
+updated: 2026-12-27T14:23:50Z
 
 Log:
 - 2026-12-27T14:00:32Z lead: added by lead
 - 2026-12-27T14:00:33Z loc-201: claimed
+- 2026-12-27T14:03:04Z loc-201: heartbeat
+- 2026-12-27T14:03:46Z loc-201: heartbeat
+- 2026-12-27T14:03:49Z loc-201: heartbeat
+- 2026-12-27T14:16:01Z loc-201: heartbeat
+- 2026-12-27T14:23:44Z loc-201: heartbeat
+- 2026-12-27T14:23:50Z loc-201: heartbeat
+
+### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
+status: doing
+agent: loc-102
+lease: 2026-12-27T15:08:51Z
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:23:51Z
+
+Log:
+- 2026-12-27T14:16:49Z lead: added by lead
+- 2026-12-27T14:18:53Z loc-102: claimed
+- 2026-12-27T14:19:32Z loc-102: heartbeat
+- 2026-12-27T14:23:51Z loc-102: heartbeat
+
+### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
+status: doing
+agent: loc-301
+lease: 2026-12-27T15:08:51Z
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:23:51Z
+
+Log:
+- 2026-12-27T14:16:50Z lead: added by lead
+- 2026-12-27T14:17:01Z loc-301: claimed
+- 2026-12-27T14:20:21Z loc-301: heartbeat
+- 2026-12-27T14:23:45Z loc-301: heartbeat
+- 2026-12-27T14:23:51Z loc-301: heartbeat
+
+### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
+status: backlog
+depends: LOC-301
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:50Z
+
+Log:
+- 2026-12-27T14:16:50Z lead: added by lead
+
+### LOC-303 Add SFSpeechRecognizer for iOS 16.1 to 18, only on the device, with NSSpeechRecognitionUsageDescription and th
+status: backlog
+depends: LOC-302
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:51Z
+
+Log:
+- 2026-12-27T14:16:51Z lead: added by lead
+
+### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
+status: doing
+agent: loc-501
+lease: 2026-12-27T15:08:52Z
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:23:52Z
+
+Log:
+- 2026-12-27T14:16:51Z lead: added by lead
+- 2026-12-27T14:18:52Z loc-501: claimed
+- 2026-12-27T14:19:31Z loc-501: heartbeat
+- 2026-12-27T14:23:47Z loc-501: heartbeat
+- 2026-12-27T14:23:52Z loc-501: heartbeat
+
+### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
+status: backlog
+depends: LOC-501
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:52Z
+
+Log:
+- 2026-12-27T14:16:52Z lead: added by lead
+
+### LOC-503 Add ListeningPolicy and the service that joins trigger, recogniser, search and store in packages/golpo_core/li
+status: backlog
+depends: LOC-201,LOC-301,LOC-501
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:52Z
+
+Log:
+- 2026-12-27T14:16:52Z lead: added by lead
+
+### LOC-601 Add the switch to Settings with its sentence, the reasons why it cannot be on, the question before language da
+status: backlog
+depends: LOC-301,LOC-102
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:53Z
+
+Log:
+- 2026-12-27T14:16:53Z lead: added by lead
+
+### LOC-602 Text tab
+status: backlog
+depends: LOC-502,LOC-503,LOC-102
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:54Z
+
+Log:
+- 2026-12-27T14:16:54Z lead: added by lead
+
+### LOC-603 The line for another chapter with "Match this chapter" and "Not now"
+status: backlog
+depends: LOC-602
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:54Z
+
+Log:
+- 2026-12-27T14:16:54Z lead: added by lead
+
+### LOC-701 Privacy
+status: backlog
+depends: LOC-303
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:55Z
+
+Log:
+- 2026-12-27T14:16:55Z lead: added by lead
+
+### LOC-702 Documents
+status: backlog
+depends: LOC-503
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:56Z
+
+Log:
+- 2026-12-27T14:16:56Z lead: added by lead
+
+### LOC-801 Journey listening for the iPhone simulator
+status: backlog
+depends: LOC-303,LOC-603
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:56Z
+
+Log:
+- 2026-12-27T14:16:56Z lead: added by lead
+
+### LOC-802 The same journey on the tablet, with the fake at the port, and a check that Android shows no switch and starts
+status: backlog
+depends: LOC-801
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:57Z
+
+Log:
+- 2026-12-27T14:16:57Z lead: added by lead
+
+### LOC-803 Write docs/listening-iphone-checklist.md, at most one page
+status: backlog
+depends: LOC-101
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:57Z
+
+Log:
+- 2026-12-27T14:16:57Z lead: added by lead
+
+### LOC-804 Owner-run
+status: backlog
+depends: LOC-801,LOC-803
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:58Z
+
+Log:
+- 2026-12-27T14:16:58Z lead: added by lead
+
+### LOC-805 Record what the iPhone showed in design D9 and D11
+status: backlog
+depends: LOC-804
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:58Z
+
+Log:
+- 2026-12-27T14:16:58Z lead: added by lead
+
+### LOC-806 Remove the last @wip tags of this change and run every proof on the finished state
+status: backlog
+depends: LOC-601,LOC-701,LOC-702,LOC-801,LOC-802
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:59Z
+
+Log:
+- 2026-12-27T14:16:59Z lead: added by lead
+
+### LOC-401 Owner's answer
+status: backlog
+depends: LOC-805
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:16:59Z
+
+Log:
+- 2026-12-27T14:16:59Z lead: added by lead
+
+### LOC-402 Recognise a window on Android 13 and later in ListeningChannel.kt
+status: backlog
+depends: LOC-301,LOC-401
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:17:00Z
+
+Log:
+- 2026-12-27T14:17:00Z lead: added by lead
+
+### LOC-403 Show the switch on Android 13 and later with a text that names the microphone question, and extend the journey
+status: backlog
+depends: LOC-402,LOC-601,LOC-802
+group: locate-by-listening
+priority: high
+updated: 2026-12-27T14:17:00Z
+
+Log:
+- 2026-12-27T14:17:00Z lead: added by lead
 

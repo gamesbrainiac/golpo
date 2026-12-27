@@ -4,7 +4,7 @@
 
 See proposal.md (Why). This change sits on `bootstrap-foundation` (BDD harness, shell, tokens), `add-library` (Drift database and migration list, repository, storage root, delete flow, storage usage views, backup), `add-playback` (player layout, `BookTimeline`, chapter list, player accessibility), `add-plugin-runtime` (the `texts` capability, `PluginGateway.searchTexts` and `getTextDownload`, text descriptor validation: runtime tasks 4.15 to 4.18), `add-search-and-downloads` (search coordinator and sources, download manager and hand-off, book detail screen) and `add-reference-plugins` (SDK and bundling). Requirements live in `specs/companion-texts`, `specs/text-reader`, `specs/chapter-matching` and `specs/plugin-gutenberg`; this document explains how.
 
-Hard constraints from the project context: one text per audiobook; chapter-level matching plus an estimated in-chapter position by proportion of words (no speech model); companions only (Golpo is not an ebook reader); reading happens in a Text tab inside the player; no DRM; plugins return descriptors and never write files; no sentence-level alignment and no speech model.
+Hard constraints from the project context: one text per audiobook; chapter-level matching plus an estimated in-chapter position by proportion of words; companions only (Golpo is not an ebook reader); reading happens in a Text tab inside the player; no DRM; plugins return descriptors and never write files; no sentence-level alignment and no speech model in the app (the optional recognition by the device itself is the change `locate-by-listening`, owner decision of 2026-12-27).
 
 Code placement:
 
@@ -31,7 +31,7 @@ Code placement:
 
 **Non-Goals:**
 - Pixel-faithful EPUB rendering, fixed layout, MathML, audio or video overlays, scripting, or any web view.
-- Text search inside the book, annotations, dictionary, and any sentence-level alignment or speech model (an estimated position by word proportion is in scope, D16).
+- Text search inside the book, annotations, dictionary, and any sentence-level alignment or speech model of our own (an estimated position by word proportion is in scope, D16).
 - Storing text bytes in the library backup.
 
 ## Decisions
@@ -68,7 +68,7 @@ A shift the lengths show is suggested, never applied (owner decision of 2026-12-
 `TextFollowController` (core, Dart) takes streams of audio chapter changes (from `BookTimeline`/engine), reader scroll events and user actions, and holds `following` or `free`. Rules: audio chapter change while `following` moves the reader to the matched text chapter; any manual scroll (inside or beyond the current chapter), contents navigation or an internal link set `free`, and in `free` the reader never moves on its own, including on audio chapter changes (owner decision); tapping the "Estimated position" toggle, switching Cover and back to Text, and "Listen from this chapter" set `following`; tapping the toggle while `following` sets `free`. There is only `following` and `free`; there is no paused sub-state. Opening the Text tab reads the saved reading position and the current audio chapter and applies the spec's rule (saved position wins only when it lies in the chapter matched to the playing audio chapter). The estimate and scroll policy are specified in D16. Pure and unit-tested with fake streams.
 
 ### D16. Estimated in-chapter position (proportional, with correction points)
-Product-owner decision: inside a matched chapter the Text tab scrolls to an estimate; no sentence alignment, no speech model.
+Product-owner decision: inside a matched chapter the Text tab scrolls to an estimate; no sentence alignment, no speech model in the app. Since the owner decision of 2026-12-27 the estimate can also take automatic correction points, found with the speech recognition of the device: see the change `locate-by-listening`, which owns them. Everything below holds without it.
 
 Index: at link time the converter (D7) adds, per text chapter, a word-offset index: for each block its first counted word offset, and the chapter's counted word total. Words are counted with a simple Unicode word-break rule; blocks classified as front or back matter by D8 (for example a licence or "Produced by" header inside a chapter) are not counted. It is stored as `chapters/words.json` beside the cache and referenced from the link row, so it is rebuilt with the cache and by a converter version bump. Offsets are in words, so font size, system text scale and margins never change it.
 
@@ -80,7 +80,7 @@ Scroll policy (`AutoScrollPolicy`, pure Dart in `packages/golpo_core/lib/src/com
 
 Books without chapters: a one-file audiobook without chapters gets no estimate unless the user opts in per book (owner decision); when on, it uses whole-book proportion over the text body (front and back matter excluded). Drift over hours is larger, so the switch is labelled rough and correction points are the remedy. The opt-in flag is stored with the link. Editing a chapter match discards correction points only for the chapters whose match changed. Several files act as chapters (D8); unmatched chapters get nothing.
 
-Alternatives: forced alignment with a speech model (accurate, but heavy models, language coverage, battery and a product-owner non-goal); proportion by characters (punctuation and long words skew it; words track speech time better); proportion by paragraphs (dialogue-heavy text has very short paragraphs, badly skewed). Binary search over a prefix array was chosen over scanning for constant cost.
+Alternatives: forced alignment with a speech model of our own (accurate, but heavy models, language coverage, battery and a product-owner non-goal; `locate-by-listening` recognises only a few seconds with what the system offers); proportion by characters (punctuation and long words skew it; words track speech time better); proportion by paragraphs (dialogue-heavy text has very short paragraphs, badly skewed). Binary search over a prefix array was chosen over scanning for constant cost.
 
 Risks and mitigations: uneven pace and pauses give local drift, mitigated by the "about here" wording, the dead band so small error does not make the page jump, and correction points. Spoken intros (LibriVox disclaimers, "This is a LibriVox recording") shift the whole chapter; correction points absorb it, and a later change may let plugins declare intro lengths per source (out of scope here). Edition differences (abridged audio, extra prefaces, different chapter splits) are partly handled by matching exclusions and the uncertain flag, and by corrections; a wrong match is fixed on the review screen, which discards that chapter's corrections. Cost is negligible: index built once at link time, O(log n) per update, no audio-thread work.
 

@@ -103,7 +103,7 @@ void main() {
     endMs: lengthMs,
     words: [
       for (final w in (sample['heard']! as List).cast<List<Object?>>())
-        HeardWord(
+        RecognisedWord(
           w[0]! as String,
           startMs: w[1] as int?,
           endMs: w[2] as int?,

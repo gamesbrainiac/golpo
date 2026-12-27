@@ -115,7 +115,11 @@ HeardWindow windowOf(List<String> words, {int startMs = 0}) => HeardWindow(
   endMs: startMs + words.length * msPerWord,
   words: [
     for (var i = 0; i < words.length; i++)
-      HeardWord(words[i], startMs: i * msPerWord, endMs: (i + 1) * msPerWord),
+      RecognisedWord(
+        words[i],
+        startMs: i * msPerWord,
+        endMs: (i + 1) * msPerWord,
+      ),
   ],
 );
 
@@ -133,9 +137,9 @@ HeardWindow hearWithErrors(
   int shiftMs = 0,
 }) {
   final text = book.words[c];
-  final out = <HeardWord>[];
+  final out = <RecognisedWord>[];
   void say(String word, int i, [int length = 1]) => out.add(
-    HeardWord(
+    RecognisedWord(
       word,
       startMs: i * msPerWord,
       endMs: (i + length) * msPerWord,

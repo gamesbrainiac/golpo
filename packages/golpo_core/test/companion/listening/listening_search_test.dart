@@ -126,8 +126,9 @@ void main() {
       final result = await beacon.find(
         HeardWindow(
           words: [
-            for (final w in beacon.words[c].sublist(100, 130)) HeardWord(w),
-            for (final w in _filler(1, 10)) HeardWord(w),
+            for (final w in beacon.words[c].sublist(100, 130))
+              RecognisedWord(w),
+            for (final w in _filler(1, 10)) RecognisedWord(w),
           ],
           startMs: 50000,
           endMs: 62000,
@@ -144,7 +145,7 @@ void main() {
         HeardWindow(
           words: [
             for (final w in beacon.words[c].sublist(100, 130))
-              HeardWord(w, startMs: 99999999, endMs: -5, confidence: 0),
+              RecognisedWord(w, startMs: 99999999, endMs: -5, confidence: 0),
           ],
           startMs: 50000,
           endMs: 62000,
@@ -291,6 +292,29 @@ void main() {
         _unsure(ListeningUnsureReason.severalPlaces),
       );
     });
+
+    test(
+      'a passage told again with changes next door is not mistaken',
+      () async {
+        // Mother Frost: the good girl's walk and the lazy girl's, a chapter on.
+        const told =
+            'then she walked on until she came to the apple tree full of red '
+            'apples shake me it cried for my apples are all quite ripe';
+        const again =
+            'then she went away until she saw at last the apple tree full of '
+            'big apples shake me it said now for my apples are all too ripe';
+        final book = ListeningBook('frost', [
+          chapterOf('1', [_text(1, 300), again, _text(2, 300)]),
+          chapterOf('2', [_text(3, 300), told, _text(4, 300)]),
+          chapterOf('3', [_text(5, 300)]),
+        ]);
+        final result = await book.find(
+          _say(told, startMs: 300 * msPerWord),
+          estimate: book.estimateFor(0),
+        );
+        expect(result, _foundAt(1, 300 + countWords(told)));
+      },
+    );
 
     test('a contents list does not win over the chapters', () async {
       final titles = [for (var i = 0; i < 12; i++) _text(100 + i, 4)];
@@ -597,7 +621,7 @@ void main() {
         expect(text, isNot(contains(w)));
       }
     }
-    expect(heard.words.first.toString(), 'HeardWord(0 to 300 ms)');
+    expect(heard.words.first.toString(), 'RecognisedWord(0 to 300)');
   });
 
   test('it runs in an isolate', () async {
