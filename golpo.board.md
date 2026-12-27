@@ -20033,11 +20033,11 @@ Log:
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
 status: doing
 agent: osp-801
-lease: 2026-12-27T15:08:50Z
+lease: 2026-12-27T15:28:45Z
 depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T14:23:50Z
+updated: 2026-12-27T14:43:45Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
@@ -20048,6 +20048,8 @@ Log:
 - 2026-12-27T14:03:48Z osp-801: heartbeat
 - 2026-12-27T14:23:39Z osp-801: heartbeat
 - 2026-12-27T14:23:50Z osp-801: heartbeat
+- 2026-12-27T14:43:39Z osp-801: heartbeat
+- 2026-12-27T14:43:45Z osp-801: heartbeat
 
 ### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
 status: backlog
@@ -20431,10 +20433,10 @@ Log:
 ### LOC-201 Find recognised words in the companion text (pure Dart)
 status: doing
 agent: loc-201
-lease: 2026-12-27T15:17:06Z
+lease: 2026-12-27T15:28:45Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:32:06Z
+updated: 2026-12-27T14:43:45Z
 
 Log:
 - 2026-12-27T14:00:32Z lead: added by lead
@@ -20447,15 +20449,17 @@ Log:
 - 2026-12-27T14:23:50Z loc-201: heartbeat
 - 2026-12-27T14:27:47Z loc-201: heartbeat
 - 2026-12-27T14:32:06Z loc-201: heartbeat
+- 2026-12-27T14:43:41Z loc-201: heartbeat
+- 2026-12-27T14:43:45Z loc-201: heartbeat
 
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
 agent: loc-102
-lease: 2026-12-27T15:22:02Z
+lease: 2026-12-27T15:29:07Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:37:02Z
+updated: 2026-12-27T14:44:07Z
 
 Log:
 - 2026-12-27T14:16:49Z lead: added by lead
@@ -20463,15 +20467,17 @@ Log:
 - 2026-12-27T14:19:32Z loc-102: heartbeat
 - 2026-12-27T14:23:51Z loc-102: heartbeat
 - 2026-12-27T14:37:02Z loc-102: heartbeat
+- 2026-12-27T14:43:46Z loc-102: heartbeat
+- 2026-12-27T14:44:07Z loc-102: heartbeat
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:26:25Z
+lease: 2026-12-27T15:29:31Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:41:25Z
+updated: 2026-12-27T14:44:31Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20482,6 +20488,9 @@ Log:
 - 2026-12-27T14:32:56Z loc-301: heartbeat
 - 2026-12-27T14:33:48Z loc-301: heartbeat
 - 2026-12-27T14:41:25Z loc-301: heartbeat
+- 2026-12-27T14:43:42Z loc-301: heartbeat
+- 2026-12-27T14:43:46Z loc-301: heartbeat
+- 2026-12-27T14:44:31Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
@@ -20506,11 +20515,11 @@ Log:
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
 status: doing
 agent: loc-501
-lease: 2026-12-27T15:22:01Z
+lease: 2026-12-27T15:29:07Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:37:01Z
+updated: 2026-12-27T14:44:07Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
@@ -20519,6 +20528,9 @@ Log:
 - 2026-12-27T14:23:47Z loc-501: heartbeat
 - 2026-12-27T14:23:52Z loc-501: heartbeat
 - 2026-12-27T14:37:01Z loc-501: heartbeat
+- 2026-12-27T14:43:43Z loc-501: heartbeat
+- 2026-12-27T14:43:47Z loc-501: heartbeat
+- 2026-12-27T14:44:07Z loc-501: heartbeat
 
 ### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
 status: backlog
@@ -20683,16 +20695,17 @@ Log:
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: doing
 agent: srd-404
-lease: 2026-12-27T15:17:15Z
+lease: 2026-12-27T15:28:47Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T14:32:15Z
+updated: 2026-12-27T14:43:47Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
 - 2026-12-27T14:27:53Z srd-404: claimed
 - 2026-12-27T14:32:15Z srd-404: heartbeat
+- 2026-12-27T14:43:47Z srd-404: heartbeat
 
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
 status: backlog
@@ -20707,14 +20720,15 @@ Log:
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:17:56Z
+lease: 2026-12-27T15:28:47Z
 depends: PLY-607
 group: add-playback
 priority: high
-updated: 2026-12-27T14:32:56Z
+updated: 2026-12-27T14:43:47Z
 
 Log:
 - 2026-12-27T14:32:03Z lead: added by lead
 - 2026-12-27T14:32:08Z loc-301: claimed
 - 2026-12-27T14:32:56Z loc-301: heartbeat
+- 2026-12-27T14:43:47Z loc-301: heartbeat
 
