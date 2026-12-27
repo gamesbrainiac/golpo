@@ -98,6 +98,10 @@ final class OpenedCompanionText {
   /// then unavailable). Never throws.
   Future<WordIndex?> wordIndex() => _opener._wordIndex(text);
 
+  /// The stored chapters, for a reader in another isolate (the search by
+  /// listening). It repairs nothing: see [loadChapter].
+  TextCacheStore get cache => _opener._store(text);
+
   /// The chapter list. Replaced when a chapter file turns out to be damaged
   /// and the cache is rebuilt while reading.
   TextManifest get manifest => _manifest;
