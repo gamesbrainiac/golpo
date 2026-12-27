@@ -257,7 +257,8 @@ class _ConsentSheetState extends State<ConsentSheet>
 
     Widget warning(String text, {Key? key}) => ConsentWarning(text, key: key);
 
-    final domains = request.networkDomains;
+    final anyWebsite = request.networkDomains.contains(anyHostPermission);
+    final domains = namedDomains(request.networkDomains);
     return Column(
       key: consentSheetKey,
       mainAxisSize: MainAxisSize.min,
@@ -306,15 +307,23 @@ class _ConsentSheetState extends State<ConsentSheet>
                     child: Text(request.description),
                   ),
                 heading(accessHeading),
+                if (anyWebsite)
+                  ConsentWarning(
+                    anyWebsiteLine,
+                    key: consentAnyWebsiteKey,
+                    detail: anyWebsiteExplanation(
+                      keys: consentHoldsKeys(request),
+                    ),
+                  ),
                 if (request.capabilities.isEmpty)
                   line(noCapabilitiesLine)
                 else if (shownCapabilities.isEmpty)
                   line(noFeaturesYetLine),
                 for (final capability in shownCapabilities)
                   line(capabilityAccessLine(capability)),
-                if (domains.isEmpty)
+                if (request.networkDomains.isEmpty)
                   line(noNetworkAccessLine, icon: Icons.public_off)
-                else ...[
+                else if (domains.isNotEmpty) ...[
                   heading(networkHeading),
                   for (final domain in domains)
                     line(
@@ -324,7 +333,10 @@ class _ConsentSheetState extends State<ConsentSheet>
                       icon: Icons.public,
                     ),
                 ],
-                ConsentKeys(request.secretSettingLabels),
+                ConsentKeys(
+                  request.secretSettingLabels,
+                  anyWebsite: anyWebsite,
+                ),
                 if (request.signInDomains.isNotEmpty ||
                     request.usesSecureStorage ||
                     request.settingsCount > 0)

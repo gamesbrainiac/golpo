@@ -34,9 +34,13 @@ const diffNothingNewLine = 'This update does not ask for any new access.';
 /// Spec text ("New: can contact analytics.example.com").
 String diffNewNetworkLine(String domain) => isWildcardDomain(domain)
     ? 'New: can contact $domain. ${wildcardExplanation(domain)}'
-    : 'New: can contact $domain';
+    : 'New: can contact ${_website(domain)}';
 
-String diffRemovedNetworkLine(String domain) => 'Removed: can contact $domain';
+String diffRemovedNetworkLine(String domain) =>
+    'Removed: can contact ${_website(domain)}';
+
+String _website(String domain) =>
+    domain == anyHostPermission ? 'any website' : domain;
 
 String diffTitle(ConsentRequest request) =>
     'Update ${request.name} to ${request.version}?';
@@ -131,10 +135,16 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
   List<Widget> _added() {
     final d = _diff;
     return [
+      if (d.addedNetworkDomains.contains(anyHostPermission))
+        ConsentWarning(
+          diffNewNetworkLine(anyHostPermission),
+          key: consentAnyWebsiteKey,
+          detail: anyWebsiteExplanation(keys: consentHoldsKeys(widget.request)),
+        ),
       for (final c in d.addedCapabilities)
         if (_shown(c))
           ConsentLine('New: ${capabilityAccessLine(c)}', icon: Icons.add),
-      for (final domain in d.addedNetworkDomains)
+      for (final domain in namedDomains(d.addedNetworkDomains))
         ConsentLine(diffNewNetworkLine(domain), icon: Icons.add),
       for (final domain in d.addedSignInDomains)
         ConsentLine('New: ${signInDomainLine(domain)}', icon: Icons.add),
@@ -171,7 +181,10 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
           ConsentLine(capabilityAccessLine(c)),
       for (final domain in r.networkDomains)
         if (!d.addedNetworkDomains.contains(domain))
-          ConsentLine(domain, icon: Icons.public),
+          ConsentLine(
+            domain == anyHostPermission ? anyWebsiteLine : domain,
+            icon: Icons.public,
+          ),
       for (final domain in r.signInDomains)
         if (!d.addedSignInDomains.contains(domain))
           ConsentLine(signInDomainLine(domain), icon: Icons.login),
@@ -237,7 +250,12 @@ class _PermissionDiffSheetState extends State<PermissionDiffSheet>
                     ),
                   ),
                 ],
-                ConsentKeys(request.secretSettingLabels),
+                ConsentKeys(
+                  request.secretSettingLabels,
+                  anyWebsite: request.networkDomains.contains(
+                    anyHostPermission,
+                  ),
+                ),
                 if (unchanged.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: GolpoSpacing.md),

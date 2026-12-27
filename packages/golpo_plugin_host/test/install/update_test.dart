@@ -295,6 +295,63 @@ void main() {
             },
           ),
           (
+            'any website added',
+            _manifest,
+            () => _manifest(network: ['librivox.org', '*'], apiVersion: '1.3'),
+            (d) {
+              expect(d.addedNetworkDomains, ['*']);
+              expect(d.removedNetworkDomains, isEmpty);
+              expect(d.requiresConsent, isTrue);
+            },
+          ),
+          (
+            'any website added to a plugin with no network access',
+            () => _manifest(network: []),
+            () => _manifest(network: ['*'], apiVersion: '1.3'),
+            (d) {
+              expect(d.addedNetworkDomains, ['*']);
+              expect(d.requiresConsent, isTrue);
+            },
+          ),
+          (
+            'any website dropped',
+            () => _manifest(network: ['*', 'librivox.org'], apiVersion: '1.3'),
+            () => _manifest(network: ['librivox.org', '*.archive.org']),
+            (d) {
+              expect(d.addedNetworkDomains, isEmpty);
+              expect(d.removedNetworkDomains, ['*']);
+              expect(d.requiresConsent, isFalse);
+            },
+          ),
+          (
+            'named public hosts beside any website',
+            () => _manifest(network: ['*'], apiVersion: '1.3'),
+            () => _manifest(
+              network: ['*', 'archive.org', '*.cdn.example.com'],
+              apiVersion: '1.3',
+            ),
+            (d) {
+              expect(d.addedNetworkDomains, isEmpty);
+              expect(d.removedNetworkDomains, isEmpty);
+              expect(d.requiresConsent, isFalse);
+            },
+          ),
+          (
+            'a host that any website never covered',
+            () => _manifest(network: ['*'], apiVersion: '1.3'),
+            () => _manifest(
+              network: ['*', 'store.golpo.test', '*.mockstore.test'],
+              apiVersion: '1.3',
+            ),
+            (d) {
+              expect(d.addedNetworkDomains, [
+                'store.golpo.test',
+                '*.mockstore.test',
+              ]);
+              expect(d.requiresConsent, isTrue);
+            },
+          ),
+          (
             'exact host widened to a wildcard',
             () => _manifest(network: ['api.example.com']),
             () => _manifest(network: ['*.example.com']),
@@ -462,6 +519,7 @@ void main() {
         'x.other.org',
         '*.other.org',
         'librivox.org',
+        '*',
       ];
       const hosts = [
         'a.example.com',
@@ -491,7 +549,7 @@ void main() {
         if (caps.isEmpty) caps.add('search');
         List<String>? signIn;
         if (r.nextBool()) {
-          final allow = DomainAllowlist.parse(network);
+          final allow = DomainAllowlist.parse(network, allowAnyHost: true);
           final options = [
             for (final h in hosts)
               if (allow.allowsHost(h)) h,
@@ -506,6 +564,7 @@ void main() {
           }
         }
         final json = PluginPackageFixture.valid().withManifest({
+          'apiVersion': '1.3',
           'capabilities': caps,
           'permissions': {
             'network': network,
@@ -534,10 +593,12 @@ void main() {
           final oldAllow = DomainAllowlist.fromManifest(a);
           final newAllow = DomainAllowlist.fromManifest(b);
           final added = [
-            for (final p in d.addedNetworkDomains) DomainPattern.parse(p),
+            for (final p in d.addedNetworkDomains)
+              DomainPattern.parse(p, allowAnyHost: true),
           ];
           final removed = [
-            for (final p in d.removedNetworkDomains) DomainPattern.parse(p),
+            for (final p in d.removedNetworkDomains)
+              DomainPattern.parse(p, allowAnyHost: true),
           ];
           for (final h in hosts) {
             if (newAllow.allowsHost(h) && !oldAllow.allowsHost(h)) {
@@ -558,7 +619,9 @@ void main() {
           // Each added pattern really reaches something new: it is not
           // covered by an old pattern.
           for (final p in added) {
-            if (!p.isWildcard) {
+            if (p.isAnyHost) {
+              expect(oldAllow.allowsAnyHost, isFalse);
+            } else if (!p.isWildcard) {
               expect(oldAllow.allowsHost(p.host), isFalse);
             }
           }

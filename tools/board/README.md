@@ -15,7 +15,7 @@ node --test tools/board/test/parse.test.mjs
 - `- [ ] <group>.<n> <text> (verify: <v>; model: <haiku|sonnet|opus>; depends: <list>)`; `[x]` or `[X]` is done. The suffix is anchored at the end of the line; `verify` may contain `;`, backticks and parentheses.
 - Board id = `<PREFIX>-<group><two-digit n>` (task 7.30 of add-reference-plugins is `REF-730`, 7.15 of bootstrap-foundation is `FND-715`).
 - `depends`: `none`, or a comma list of `N.M` (same change), `<change>/N.M` or `<change> N.M` (the last form is used by `add-librivox-debrid 7.3`).
-- `prefixes.json` maps each prefix to its change: FND, LIB, PLY, PLG, SRD, REF, TXT, OPN, and DBR (add-librivox-debrid) and OSP (open-store-plugins), which are not in the task text's list of eight.
+- `prefixes.json` maps each prefix to its change: FND, LIB, PLY, PLG, SRD, REF, TXT, OPN, and DBR (add-librivox-debrid), OSP (open-store-plugins) and ANY (allow-any-host; not NET, whose board ids are whole tickets), which are not in the task text's list of eight.
 
 ## Deliberate handling of lines that differ
 

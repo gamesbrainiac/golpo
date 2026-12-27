@@ -728,15 +728,27 @@ void main() {
       File('test/platform/downloads/fixtures/transfer_security_vectors.json')
           .readAsStringSync(),
     ) as Map<String, Object?>;
-    final list = DomainAllowlist.parse(
-      (vectors['urlPatterns']! as List).cast<String>(),
-    );
+    final cases = [
+      for (final (patterns, urls) in const [
+        ('urlPatterns', 'urls'),
+        ('anyHostPatterns', 'anyUrls'),
+      ])
+        for (final v in (vectors[urls]! as List).cast<Map<String, Object?>>())
+          (
+            patterns,
+            DomainAllowlist.parse(
+              (vectors[patterns]! as List).cast<String>(),
+              allowAnyHost: true,
+            ),
+            v,
+          ),
+    ];
 
-    for (final v in (vectors['urls']! as List).cast<Map<String, Object?>>()) {
+    for (final (patterns, list, v) in cases) {
       final url = v['url']! as String;
       final allowed = v['allowed']! as bool;
       test(
-        '$url ${allowed ? 'reaches' : 'never reaches'} the platform',
+        '$patterns: $url ${allowed ? 'reaches' : 'never reaches'} the platform',
         () async {
           final Uri uri;
           try {

@@ -8,5 +8,6 @@
   "TXT": "add-companion-texts",
   "OPN": "add-open-distribution",
   "DBR": "add-librivox-debrid",
-  "OSP": "open-store-plugins"
+  "OSP": "open-store-plugins",
+  "ANY": "allow-any-host"
 }

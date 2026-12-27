@@ -420,7 +420,7 @@ final class _World {
     SecureHttpTimeouts timeouts = const SecureHttpTimeouts(),
     bool trustTestCa = true,
   }) => SecureHttpClient(
-    allowlist: DomainAllowlist.parse(allowlist),
+    allowlist: DomainAllowlist.parse(allowlist, allowAnyHost: true),
     resolver: resolver,
     connector: h.connector,
     timeouts: timeouts,
@@ -617,6 +617,148 @@ void main() {
   });
   tearDownAll(w.stop);
   setUp(w.reset);
+
+  // -------------------------------------------------------------------------
+  // A plugin whose allowlist is `*` (allow-any-host): the hosts are open,
+  // every other rule is not.
+  group('any-website access keeps every other rule', () {
+    setUp(() => w.configure(alpha, allow: const ['*']));
+
+    test('a public host nobody listed is reached', () async {
+      w.h.ok('https://x7.cdn-of-the-day.net/f', 'file');
+      final r = await w.response(alpha, 'https://x7.cdn-of-the-day.net/f');
+      expect(r['error'], isNull);
+      expect(r['body'], 'file');
+    });
+
+    test('scheme, port, user info, IP literals and local names are refused '
+        'before any lookup', () async {
+      for (final (url, expected) in const [
+        ('http://example.net/', 'network/insecure-scheme'),
+        ('ftp://example.net/', 'network/insecure-scheme'),
+        ('https://example.net:8443/', _domainNotAllowed),
+        ('https://example.net:80/', _domainNotAllowed),
+        ('https://user:pw@example.net/', _domainNotAllowed),
+        ('https://user@example.net/', _domainNotAllowed),
+        ('https://93.184.215.14/', _domainNotAllowed),
+        ('https://[2606:4700::1111]/', _domainNotAllowed),
+        ('https://[::ffff:93.184.215.14]/', _domainNotAllowed),
+        ('https://1572395790/', _domainNotAllowed),
+        ('https://0x7f.1/', _domainNotAllowed),
+        ('https://0x7f000001/', _domainNotAllowed),
+        ('https://127.1/', _domainNotAllowed),
+        ('https://127%2E0%2E0%2E1/', _domainNotAllowed),
+        ('https://printer/', _domainNotAllowed),
+        ('https://localhost/', _domainNotAllowed),
+        ('https://localhost./', _domainNotAllowed),
+        ('https://router.local/', _domainNotAllowed),
+        ('https://nas.lan/', _domainNotAllowed),
+        ('https://nas.home.arpa/', _domainNotAllowed),
+        ('https://metadata.google.internal/', _domainNotAllowed),
+        ('https://abc.onion/', _domainNotAllowed),
+        ('https://mock-store.golpo.test/', _domainNotAllowed),
+      ]) {
+        expect(await w.outcome(alpha, url), expected, reason: url);
+        // The same target after a redirect.
+        w.h.redirect('https://api.example.org/r', url);
+        expect(
+          await w.outcome(alpha, 'https://api.example.org/r'),
+          _domainNotAllowed,
+          reason: 'redirect to $url',
+        );
+      }
+      expect(w.lookups.toSet(), {'api.example.org'});
+      expect(w.connected.toSet(), {publicAddress.address});
+    });
+
+    test('every address vector has the verdict of a named host', () async {
+      const url = 'https://x7.cdn-of-the-day.net/f';
+      w.h.ok(url, 'ok');
+      for (final v in addressVectors) {
+        w.h.resolver.answer('x7.cdn-of-the-day.net', _addresses(v.input));
+        w.h.connector.connected.clear();
+        w.h.requests.clear();
+        expect(await w.outcome(alpha, url), v.expected, reason: v.name);
+        expect(
+          w.connected,
+          v.expected == 'ok' ? [_addresses(v.input).first.address] : isEmpty,
+          reason: v.name,
+        );
+        expect(w.h.requests, hasLength(v.expected == 'ok' ? 1 : 0));
+      }
+    });
+
+    test('a redirect to a host that resolves privately is refused', () async {
+      w.h.resolver.answer('x7.cdn-of-the-day.net', [
+        InternetAddress('10.0.0.5'),
+      ]);
+      w.h.redirect(
+        'https://api.example.org/r',
+        'https://x7.cdn-of-the-day.net/f',
+      );
+      expect(
+        await w.outcome(alpha, 'https://api.example.org/r'),
+        _addressNotAllowed,
+      );
+      expect(w.connected, [publicAddress.address]);
+      expect(w.h.requestsTo('x7.cdn-of-the-day.net'), isEmpty);
+    });
+
+    test('rebinding: the vetted address is the one connected', () async {
+      var asked = 0;
+      w.h.resolver.answers['x7.cdn-of-the-day.net'] = () =>
+          asked++ == 0 ? [publicAddress] : [InternetAddress('127.0.0.1')];
+      w.h.ok('https://x7.cdn-of-the-day.net/f', 'ok');
+      expect(await w.outcome(alpha, 'https://x7.cdn-of-the-day.net/f'), 'ok');
+      expect(w.connected, [publicAddress.address]);
+      expect(
+        await w.outcome(alpha, 'https://x7.cdn-of-the-day.net/f'),
+        _addressNotAllowed,
+      );
+    });
+
+    test('at most five redirects', () async {
+      for (var i = 0; i < 6; i++) {
+        w.h.redirect(
+          'https://api.example.org/c$i',
+          'https://api.example.org/c${i + 1}',
+        );
+      }
+      w.h.ok('https://api.example.org/c6', 'end');
+      expect(await w.outcome(alpha, 'https://api.example.org/c1'), 'ok');
+      expect(
+        await w.outcome(alpha, 'https://api.example.org/c0'),
+        'network/too-many-redirects',
+      );
+    });
+
+    test('Authorization and Cookie stay with the first host', () async {
+      w.h
+        ..redirect(
+          'https://api.example.org/a',
+          'https://x7.cdn-of-the-day.net/f',
+        )
+        ..ok('https://x7.cdn-of-the-day.net/f', 'file');
+      final r = await w.response(alpha, 'https://api.example.org/a', {
+        'headers': {'Authorization': 'Bearer abc', 'Cookie': 'sid=1'},
+      });
+      expect(r['error'], isNull);
+      final [first, second] = w.h.requests;
+      expect(first.header('authorization'), 'Bearer abc');
+      expect(first.header('cookie'), 'sid=1');
+      expect(second.host, 'x7.cdn-of-the-day.net');
+      expect(second.header('authorization'), isNull);
+      expect(second.header('cookie'), isNull);
+      // Proxy-Authorization from a plugin never reaches any server.
+      w.h.requests.clear();
+      await w.outcome(alpha, 'https://api.example.org/a', {
+        'headers': {'Proxy-Authorization': 'Basic abc'},
+      });
+      for (final request in w.h.requests) {
+        expect(request.header('proxy-authorization'), isNull);
+      }
+    });
+  });
 
   // -------------------------------------------------------------------------
   group('the fetch-safety vectors', () {

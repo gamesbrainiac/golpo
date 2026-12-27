@@ -155,8 +155,12 @@ class PluginScenario {
       'version': '1.2.0',
       'author': {'name': 'Example Author'},
       'description': 'Finds audiobooks.',
-      // Secret settings arrived with API 1.1.
-      'apiVersion': c.secretSettings.isEmpty ? '1.0' : '1.1',
+      // Secret settings arrived with API 1.1, any website with 1.3.
+      'apiVersion': c.network.contains(anyHostPermission)
+          ? '1.3'
+          : c.secretSettings.isEmpty
+          ? '1.0'
+          : '1.1',
       'capabilities': c.capabilities,
       'permissions': {
         'network': c.network,
@@ -481,7 +485,10 @@ Future<void> consentReflows(WidgetTester tester) async {
     expect(render.text.toPlainText(), isNotEmpty);
   }
   for (final domain in pluginScenario.consent.network) {
-    await showsInConsent(tester, domain);
+    await showsInConsent(
+      tester,
+      domain == anyHostPermission ? anyWebsiteLine : domain,
+    );
   }
   expect(tester.takeException(), isNull);
 }

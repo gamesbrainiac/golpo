@@ -10,7 +10,7 @@ Feature: Host API surface and versioning
     And the host's own calls are unaffected
 
   Scenario: Plugin sees its negotiated version
-    Given the host supports API "1.2"
+    Given the host supports API "1.3"
     And a plugin declares apiVersion "1.0"
     When the plugin reads "host.apiVersion"
     Then it reads "1.0"

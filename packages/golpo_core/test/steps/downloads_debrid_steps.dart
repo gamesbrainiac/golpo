@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -153,6 +154,81 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
       expect(decision, isA<PinnedConnectionAllowed>());
       expect((decision! as PinnedConnectionAllowed).host, w.target!.host);
       expect(w.resolver.lookups, [w.target!.host]);
+    });
+
+  // any-website.feature (allow-any-host): the manager's request of a plugin
+  // allowed `*`, put to the production policy hop by hop.
+  registry
+    ..define(
+      'a file on {string} of a plugin allowed any website, with the header '
+      '{string}',
+      (ctx, args) =>
+          _anyWebsiteFile(ctx, args[0]! as String, args[1]! as String),
+    )
+    ..define(
+      'a secret file on {string} of a plugin allowed any website',
+      (ctx, args) => _anyWebsiteFile(ctx, args[0]! as String, null),
+    )
+    ..define("the file's server redirects to {string}", (ctx, args) async {
+      final w = _secret(ctx);
+      w.target = Uri.https(args[0]! as String, '/f');
+      w.decision = await w.policy.check(w.request, w.target!, hop: 1);
+    })
+    ..define('both hops are allowed', (ctx, args) async {
+      final w = _secret(ctx);
+      expect(
+        await w.policy.check(w.request, w.request.url, hop: 0),
+        isA<PinnedConnectionAllowed>(),
+      );
+      expect(w.decision, isA<PinnedConnectionAllowed>());
+    })
+    ..define('the header {string} goes only to {string}', (ctx, args) {
+      final w = _secret(ctx);
+      final name = args[0]! as String;
+      expect(w.request.headers.keys, [name]);
+      expect(w.request.url.host, args[1]);
+      // The engines send headers only to the first URL's own origin (proved
+      // over real connections in `range_engine_test.dart`).
+      expect(w.target!.origin, isNot(w.request.url.origin));
+    })
+    ..define("the file's server redirects to each of these addresses:", (
+      ctx,
+      args,
+    ) async {
+      final w = _secret(ctx);
+      w.resolver.answer('nas.example.net', [
+        [InternetAddress('192.168.1.1')],
+      ]);
+      w.decisions = [
+        for (final row in (ctx.table ?? const <List<String>>[]).skip(1))
+          await w.policy.check(w.request, Uri.parse(row.single), hop: 1),
+      ];
+    })
+    ..define('every hop is refused and no connection is made to it', (
+      ctx,
+      args,
+    ) {
+      final w = _secret(ctx);
+      expect(w.decisions, isNotEmpty);
+      expect(w.decisions, everyElement(isA<ConnectionRefused>()));
+      expect(w.connector.connected, isEmpty);
+    })
+    ..define('the hop is refused before a request is sent', (ctx, args) {
+      final w = _secret(ctx);
+      expect(w.decision, isA<ConnectionRefused>());
+      expect(w.resolver.lookups, isEmpty);
+      expect(w.connector.connected, isEmpty);
+    })
+    ..define('a redirect to {string} is followed', (ctx, args) async {
+      final w = _secret(ctx);
+      expect(
+        await w.policy.check(
+          w.request,
+          Uri.https(args[0]! as String, '/f'),
+          hop: 1,
+        ),
+        isA<PinnedConnectionAllowed>(),
+      );
     });
 
   // secret-urls.feature (DBR-206): link lifetimes. The manager's object graph
@@ -354,6 +430,33 @@ void registerDownloadsDebridSteps(StepRegistry registry) {
     });
 }
 
+/// Enqueues one file on [host] of a plugin whose allowlist is `*`: with
+/// [header], or carrying the plugin's registered key when that is null.
+Future<void> _anyWebsiteFile(
+  ScenarioContext ctx,
+  String host,
+  String? header,
+) async {
+  final rig = DownloadManagerRig(allowlist: ['*']);
+  addTearDown(rig.close);
+  ctx[downloadsRigKey] = rig;
+  final secret = header == null;
+  await rig.enqueue(
+    _secretTitle,
+    descriptor: DownloadDescriptor(
+      files: [
+        DownloadFile(
+          url: Uri.https(host, '/f', secret ? {'token': _secretKey} : null),
+          sizeBytes: 1000,
+          mimeType: 'audio/mpeg',
+          headers: {?header: 'secret'},
+        ),
+      ],
+    ).markSecretBearingFiles((u) => '$u'.contains(_secretKey)),
+  );
+  ctx.state[_secretWorldKey] = _SecretWorld(rig.engine.started.single);
+}
+
 Future<void> _enqueueSecret(
   DownloadManagerRig rig,
   String title,
@@ -445,6 +548,7 @@ final class _SecretWorld {
   );
   Uri? target;
   ConnectionDecision? decision;
+  List<ConnectionDecision> decisions = const [];
 }
 
 /// An [AcquisitionEnqueuer] of one title over a scripted `getDownload`.

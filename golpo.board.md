@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  net-102: { model: sonnet, role: builder }
   plg-703: { model: sonnet, role: builder }
   opn-416: { model: sonnet, role: builder }
   lib-231: { model: sonnet, role: builder }
@@ -10542,12 +10543,12 @@ Log:
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
 status: doing
 agent: srd-402
-lease: 2026-12-27T02:36:29Z
+lease: 2026-12-27T02:51:11Z
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T01:51:29Z
+updated: 2026-12-27T02:06:11Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10559,6 +10560,9 @@ Log:
 - 2026-12-26T20:25:40Z srd-402: claimed
 - 2026-12-26T20:25:50Z srd-402: released
 - 2026-12-27T01:51:29Z srd-402: claimed
+- 2026-12-27T01:57:48Z srd-402: heartbeat
+- 2026-12-27T02:03:02Z srd-402: heartbeat
+- 2026-12-27T02:06:11Z srd-402: heartbeat
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -16782,12 +16786,12 @@ Acceptance:
 ### OPN-415 Implement the attestation availability probe (an attestation of a throwaway file in the `verify` job with `continue-on-error`) and the conditional `actions/attest-build-provenance` step alongside the release-key signature, and record in `docs/releasing.md` whether attestations are available on the current plan
 status: doing
 agent: opn-415
-lease: 2026-12-27T02:06:11Z
+lease: 2026-12-27T02:42:45Z
 depends: OPN-404
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T01:21:11Z
+updated: 2026-12-27T01:57:45Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.15. Model tier: sonnet.
 
@@ -16801,6 +16805,7 @@ Log:
 - 2026-12-27T01:08:11Z opn-415: claimed
 - 2026-12-27T01:17:49Z opn-415: heartbeat
 - 2026-12-27T01:21:11Z opn-415: heartbeat
+- 2026-12-27T01:57:45Z opn-415: heartbeat
 
 ### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
 status: backlog
@@ -17161,16 +17166,18 @@ Log:
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: doing
 agent: lib-231
-lease: 2026-12-27T02:36:30Z
+lease: 2026-12-27T02:42:49Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-27T01:51:30Z
+updated: 2026-12-27T01:57:49Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.31; model: sonnet; verify: `cd app && fvm flutter test integration_test/ios_linked_playback_test.dart` passes on the simulator; also make check passes; scenarios already written @wip @LIB-231 (plan commit lib-plan)
 - 2026-12-27T01:51:30Z lib-231: claimed
+- 2026-12-27T01:53:59Z lib-231: heartbeat
+- 2026-12-27T01:57:49Z lib-231: heartbeat
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
@@ -19309,12 +19316,11 @@ Log:
 - 2026-12-27T00:31:05Z opn-122: done
 
 ### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
-status: doing
+status: done
 agent: net-101
-lease: 2026-12-27T02:25:24Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T01:40:24Z
+updated: 2026-12-27T02:04:31Z
 
 Log:
 - 2026-12-26T23:45:24Z lead: added by lead
@@ -19335,24 +19341,32 @@ Log:
 - 2026-12-27T01:17:43Z net-101: heartbeat
 - 2026-12-27T01:28:07Z net-101: heartbeat
 - 2026-12-27T01:40:24Z net-101: heartbeat
+- 2026-12-27T01:55:10Z net-101: heartbeat
+- 2026-12-27T01:57:43Z net-101: heartbeat
+- 2026-12-27T02:03:58Z net-101: heartbeat
+- 2026-12-27T02:04:30Z net-101: Merged by the lead. Gate 1 lost test and bdd to the full disk and a missing prefix (fixed); bdd rerun 1511 passed; lead gate k covers the merged tree.
+- 2026-12-27T02:04:31Z net-101: done
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
-status: backlog
+status: doing
+agent: net-102
+lease: 2026-12-27T02:53:36Z
 group: allow-any-host
 priority: high
-updated: 2026-12-26T23:46:26Z
+updated: 2026-12-27T02:08:36Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
 - 2026-12-26T23:46:26Z lead: Owner 2026-12-27: only for the download links. Manifest declares *, code uses unlisted hosts only for links just handed out by TorBox or Premiumize; everything else on the short list. Starts after NET-101 is merged.
+- 2026-12-27T02:08:36Z net-102: claimed
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: doing
 agent: osp-101
-lease: 2026-12-27T02:02:46Z
+lease: 2026-12-27T02:42:44Z
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T01:17:46Z
+updated: 2026-12-27T01:57:44Z
 
 Log:
 - 2026-12-27T00:32:05Z lead: added by lead
@@ -19365,6 +19379,7 @@ Log:
 - 2026-12-27T00:51:54Z osp-101: heartbeat
 - 2026-12-27T00:57:46Z osp-101: heartbeat
 - 2026-12-27T01:17:46Z osp-101: heartbeat
+- 2026-12-27T01:57:44Z osp-101: heartbeat
 
 ### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
 status: backlog
@@ -19690,11 +19705,11 @@ Log:
 ### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
 status: doing
 agent: ply-723
-lease: 2026-12-27T02:12:04Z
+lease: 2026-12-27T02:42:47Z
 depends: PLY-709
 group: add-playback
 priority: medium
-updated: 2026-12-27T01:27:04Z
+updated: 2026-12-27T01:57:47Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -19702,6 +19717,7 @@ Log:
 - 2026-12-27T01:17:51Z ply-723: heartbeat
 - 2026-12-27T01:22:27Z ply-723: heartbeat
 - 2026-12-27T01:27:04Z ply-723: heartbeat
+- 2026-12-27T01:57:47Z ply-723: heartbeat
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: backlog

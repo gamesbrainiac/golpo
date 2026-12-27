@@ -134,7 +134,7 @@ export async function runConformance(plugin: PluginUnderTest, options: Conforman
         engine,
         config,
         get contract(): ContractContext {
-          return { allowlist: DomainAllowlist.parse(manifest.permissions.network), now: host.clock.now() };
+          return { allowlist: DomainAllowlist.parse(manifest.permissions.network, true), now: host.clock.now() };
         },
         present: loaded.present,
         records,

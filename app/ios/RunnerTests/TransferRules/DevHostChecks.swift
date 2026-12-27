@@ -175,6 +175,29 @@ func checkDevHosts(
       audit([HopFact(url: origin, remoteAddress: configured, headerNames: [], status: 200)]) == "connected to a loopback address",
       "audit: a record without development hosts refuses the configured address")
 
+    // MARK: `*` (any public website) never reaches a development host
+
+    let any = Allowlist.parse(["*"])!
+    expect(any.exemption(dev, for: store) == nil, "* gives no exemption")
+    expect(Allowlist.parse(["*", store])!.exemption(dev, for: store) != nil, "* beside the name keeps it")
+    var anyRecord = record.keepingDevHosts(of: spec)
+    anyRecord.allowlist = ["*"]
+    expect(
+      audit([HopFact(url: origin, remoteAddress: configured, headerNames: [], status: 200)], anyRecord) != nil,
+      "audit: * does not cover the development name")
+    var realArgs = devArgs
+    realArgs["devHostNames"] = ["librivox.org"]
+    if let real = try? TransferSpec.parse(realArgs, staging: staging) {
+      let hop = [HopFact(url: "https://librivox.org/a", remoteAddress: configured, headerNames: [], status: 200)]
+      expect(
+        audit(hop, anyRecord.keepingDevHosts(of: real)) == "connected to a loopback address",
+        "audit: a development name only * covers is refused")
+      anyRecord.allowlist = ["*", "librivox.org"]
+      expect(audit(hop, anyRecord.keepingDevHosts(of: real)) == nil, "audit: named beside * it passes")
+    } else {
+      expect(false, "a public development name parses")
+    }
+
     // MARK: URL rules are untouched
 
     if case .refused(let r) = UrlRules.check("https://\(store):8443/files/c1.mp3", allowlist: spec.allowlist) {

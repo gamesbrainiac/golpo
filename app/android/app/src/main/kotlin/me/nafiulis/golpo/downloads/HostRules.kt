@@ -142,12 +142,36 @@ object HostRules {
         val result = out.joinToString(".")
         return if (result.length > MAX_NAME_LENGTH) null else result
     }
+
+    /**
+     * `isPublicLookingHost` of domain_allowlist.dart: [normalized] has at
+     * least two labels and no special-use top label.
+     */
+    fun isPublicLookingHost(normalized: String): Boolean {
+        val labels = normalized.split(".")
+        return labels.size >= 2 && labels.last() !in specialUseNames
+    }
 }
 
-/** One allowlist entry as Dart sends it (`DomainPattern.toString()`). */
-class AllowlistPattern private constructor(val host: String, val isWildcard: Boolean) {
-    /** `DomainPattern.matches`: [normalizedHost] is already normalised. */
+/**
+ * One allowlist entry as Dart sends it (`DomainPattern.toString()`).
+ * [isAnyHost] is the entry `*` (any public website, plugin API 1.3): [host]
+ * is then empty.
+ */
+class AllowlistPattern private constructor(
+    val host: String,
+    val isWildcard: Boolean,
+    val isAnyHost: Boolean = false,
+) {
+    /**
+     * `DomainPattern.matches`: [normalizedHost] is already normalised (so
+     * never an IP address). `*` checks the shape a named entry gives by
+     * itself: no single label, no special-use name, no `.test` name.
+     */
     fun matches(normalizedHost: String): Boolean {
+        if (isAnyHost) {
+            return HostRules.isPublicLookingHost(normalizedHost) && !normalizedHost.endsWith(".test")
+        }
         if (!isWildcard) return normalizedHost == host
         val suffix = ".$host"
         if (!normalizedHost.endsWith(suffix)) return false
@@ -155,29 +179,36 @@ class AllowlistPattern private constructor(val host: String, val isWildcard: Boo
         return label.isNotEmpty() && !label.contains('.')
     }
 
-    override fun toString(): String = if (isWildcard) "*.$host" else host
+    override fun toString(): String = when {
+        isAnyHost -> ANY_HOST
+        isWildcard -> "*.$host"
+        else -> host
+    }
 
     /** Value equality: two parses of the same text are the same pattern. */
     override fun equals(other: Any?): Boolean =
-        other is AllowlistPattern && other.host == host && other.isWildcard == isWildcard
+        other is AllowlistPattern && other.host == host &&
+            other.isWildcard == isWildcard && other.isAnyHost == isAnyHost
 
-    override fun hashCode(): Int = 31 * host.hashCode() + isWildcard.hashCode()
+    override fun hashCode(): Int = toString().hashCode()
 
     companion object {
+        /** `anyHostPermission` in domain_allowlist.dart. */
+        const val ANY_HOST = "*"
+
         /**
-         * The pattern [text], which must already be in the normal form the
+         * The pattern [text]: exactly `*`, or a named entry, which must already be in the normal form the
          * Dart allowlist records (lowercase A-labels, `*.` only as the whole
          * first label, at least two labels, no special-use top label). Null
          * for anything else: the engine never repairs a pattern.
          */
         fun parse(text: String): AllowlistPattern? {
+            if (text == ANY_HOST) return AllowlistPattern("", isWildcard = false, isAnyHost = true)
             val wildcard = text.startsWith("*.")
             val rest = if (wildcard) text.substring(2) else text
             val normalized = HostRules.normalizeHostName(rest) ?: return null
             if (normalized != rest) return null
-            val labels = normalized.split(".")
-            if (labels.size < 2) return null
-            if (labels.last() in HostRules.specialUseNames) return null
+            if (!HostRules.isPublicLookingHost(normalized)) return null
             return AllowlistPattern(normalized, wildcard)
         }
     }
@@ -200,6 +231,15 @@ class Allowlist(val patterns: List<AllowlistPattern>) {
     fun checkedHost(host: String): String? {
         val normalized = HostRules.normalizeHostName(host) ?: return null
         return if (patterns.any { it.matches(normalized) }) normalized else null
+    }
+
+    /**
+     * `DomainAllowlist.namesHost`: an entry other than `*` covers [host].
+     * Development hosts need this ([HopPolicy]).
+     */
+    fun namesHost(host: String): Boolean {
+        val normalized = HostRules.normalizeHostName(host) ?: return false
+        return patterns.any { !it.isAnyHost && it.matches(normalized) }
     }
 
     companion object {

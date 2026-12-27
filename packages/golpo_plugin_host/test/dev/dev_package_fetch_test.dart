@@ -746,6 +746,7 @@ void main() {
         'src/enrichment/enrichment_cover_fetcher.dart',
         'src/install/package_fetch.dart',
         'src/install/repo_resolver.dart',
+        'src/samples/sample_fetcher.dart',
         'src/services/host_services_directory.dart',
         'src/services/secure_http_client.dart',
       ]);

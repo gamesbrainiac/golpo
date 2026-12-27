@@ -1,6 +1,6 @@
 // The app's manifest rules for plugin authors: `golpo-plugin validate` and the
 // SDK's later commands (build, pack, verify) share this module.
-export { DomainAllowlist, DomainPattern, DomainPatternError, validateAllowlist } from './allowlist.js';
+export { ANY_HOST, DomainAllowlist, DomainPattern, DomainPatternError, validateAllowlist } from './allowlist.js';
 export { ERROR_CODES, type PackageError, type PackageErrorCode, makeError } from './errors.js';
 export { normalizeHostName } from './host-name.js';
 export type { Capability, ManifestValidator, PluginManifest, SettingField, SettingType } from './parse.js';

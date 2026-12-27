@@ -155,8 +155,9 @@ final class CoverWorld {
     final https = await HttpsHarness.start();
     final root = Directory.systemTemp.createTempSync('golpo-enrich-covers-');
     final fetcher = EnrichmentCoverFetcher(
-      allowlistOf: (id) async =>
-          id == 'a' ? DomainAllowlist.parse(allowlist) : null,
+      allowlistOf: (id) async => id == 'a'
+          ? DomainAllowlist.parse(allowlist, allowAnyHost: true)
+          : null,
       storageRoot: FixedStorageRoot(root.resolveSymbolicLinksSync()),
       clientFor: (allow) => SecureHttpClient(
         allowlist: allow,

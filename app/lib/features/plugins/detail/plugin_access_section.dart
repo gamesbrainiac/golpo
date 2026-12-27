@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Keys of the access section's parts, for tests.
 const accessSectionKey = ValueKey('plugin-access');
+const accessAnyWebsiteKey = ValueKey('plugin-access-any-website');
 const accessNoNetworkKey = ValueKey('plugin-access-no-network');
 const accessSecureStorageKey = ValueKey('plugin-access-secure-storage');
 
@@ -21,7 +22,7 @@ ValueKey<String> accessSignInDomainKey(String domain) =>
     ValueKey('plugin-access-sign-in-$domain');
 
 /// "What this plugin can access": what each capability does (in the order of
-/// the chips), every network domain in full, where it signs in, and whether
+/// the chips), whether it may contact any website, every network domain in full, where it signs in, and whether
 /// it keeps tokens in secure storage. A plugin with no network access says
 /// so. Domains are shown exactly as the host validated them (ASCII or
 /// punycode) and never cut; a long list simply makes the page longer.
@@ -41,6 +42,7 @@ class PluginAccessSection extends ConsumerWidget {
         if (isCapabilityShown(c, progressSyncShown: progressSyncShown)) c,
     ];
     final muted = theme.textTheme.bodySmall?.copyWith(color: palette.muted);
+    final domains = namedDomains(p.networkDomains);
 
     return DecoratedBox(
       key: accessSectionKey,
@@ -71,6 +73,32 @@ class PluginAccessSection extends ConsumerWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               ),
+            if (p.networkDomains.contains(anyHostPermission))
+              _Line(
+                key: accessAnyWebsiteKey,
+                icon: Icons.public,
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        anyWebsiteLine,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        anyWebsiteExplanation(
+                          keys:
+                              p.usesSecureStorage ||
+                              p.secretSettings.isNotEmpty,
+                        ),
+                        style: muted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             if (p.networkDomains.isEmpty)
               _Line(
                 key: accessNoNetworkKey,
@@ -80,14 +108,14 @@ class PluginAccessSection extends ConsumerWidget {
                   style: theme.textTheme.bodyMedium,
                 ),
               )
-            else
+            else if (domains.isNotEmpty)
               _Line(
                 icon: Icons.public,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(networkHeading, style: theme.textTheme.bodyMedium),
-                    for (final d in p.networkDomains)
+                    for (final d in domains)
                       Padding(
                         padding: const EdgeInsets.only(top: GolpoSpacing.sm),
                         child: _Domain(

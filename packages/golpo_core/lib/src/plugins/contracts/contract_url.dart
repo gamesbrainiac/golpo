@@ -71,8 +71,7 @@ UrlOutcome checkContractUrl(String text, {DomainAllowlist? allowlist}) {
   }
   final normalized = normalizeHostName(host);
   if (normalized == null) return fail(ContractReason.invalidUrl);
-  final labels = normalized.split('.');
-  if (labels.length < 2 || specialUseNames.contains(labels.last)) {
+  if (!isPublicLookingHost(normalized)) {
     return fail(ContractReason.urlNotAllowed);
   }
   return (uri: uri.replace(host: normalized), reason: null);

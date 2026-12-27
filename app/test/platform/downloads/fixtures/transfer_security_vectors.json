@@ -636,5 +636,291 @@
       "address": "1fff::1",
       "category": "reserved"
     }
+  ],
+  "anyHostPatterns": [
+    "*"
+  ],
+  "anyHosts": [
+    {
+      "host": "x7.cdn-of-the-day.net",
+      "allowed": true,
+      "normalized": "x7.cdn-of-the-day.net"
+    },
+    {
+      "host": "LibriVox.ORG.",
+      "allowed": true,
+      "normalized": "librivox.org"
+    },
+    {
+      "host": "a.b.c.example.org",
+      "allowed": true,
+      "normalized": "a.b.c.example.org"
+    },
+    {
+      "host": "example.org",
+      "allowed": true,
+      "normalized": "example.org"
+    },
+    {
+      "host": "s3.amazonaws.com",
+      "allowed": true,
+      "normalized": "s3.amazonaws.com"
+    },
+    {
+      "host": "127.0.0.1.example.net",
+      "allowed": true,
+      "normalized": "127.0.0.1.example.net"
+    },
+    {
+      "host": "bücher.example",
+      "allowed": true,
+      "normalized": "xn--bcher-kva.example"
+    },
+    {
+      "host": "localhost",
+      "allowed": false,
+      "normalized": "localhost"
+    },
+    {
+      "host": "printer",
+      "allowed": false,
+      "normalized": "printer"
+    },
+    {
+      "host": "com",
+      "allowed": false,
+      "normalized": "com"
+    },
+    {
+      "host": "nas.local",
+      "allowed": false,
+      "normalized": "nas.local"
+    },
+    {
+      "host": "router.lan",
+      "allowed": false,
+      "normalized": "router.lan"
+    },
+    {
+      "host": "db.internal",
+      "allowed": false,
+      "normalized": "db.internal"
+    },
+    {
+      "host": "host.home.arpa",
+      "allowed": false,
+      "normalized": "host.home.arpa"
+    },
+    {
+      "host": "app.localhost",
+      "allowed": false,
+      "normalized": "app.localhost"
+    },
+    {
+      "host": "x.onion",
+      "allowed": false,
+      "normalized": "x.onion"
+    },
+    {
+      "host": "mock-store.golpo.test",
+      "allowed": false,
+      "normalized": "mock-store.golpo.test"
+    },
+    {
+      "host": "127.0.0.1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "2130706433",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "0x7f000001",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "0177.0.0.1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "127.1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "0x7f.1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "127.0.0.1.",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "[::1]",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "::1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "[::ffff:127.0.0.1]",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "１２７.0.0.1",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": ".",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "*",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "a..example.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "example.org:443",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "user@example.org",
+      "allowed": false,
+      "normalized": null
+    },
+    {
+      "host": "example%2eorg",
+      "allowed": false,
+      "normalized": null
+    }
+  ],
+  "anyUrls": [
+    {
+      "url": "https://x7.cdn-of-the-day.net/f?t=1",
+      "allowed": true
+    },
+    {
+      "url": "https://EXAMPLE.org:443/a",
+      "allowed": true
+    },
+    {
+      "url": "https://example.org./a",
+      "allowed": true
+    },
+    {
+      "url": "http://example.org/a",
+      "allowed": false
+    },
+    {
+      "url": "ftp://example.org/a",
+      "allowed": false
+    },
+    {
+      "url": "https://example.org:8443/a",
+      "allowed": false
+    },
+    {
+      "url": "https://example.org:80/a",
+      "allowed": false
+    },
+    {
+      "url": "https://user:pw@example.org/a",
+      "allowed": false
+    },
+    {
+      "url": "https://user@example.org/a",
+      "allowed": false
+    },
+    {
+      "url": "https://127.0.0.1/a",
+      "allowed": false
+    },
+    {
+      "url": "https://8.8.8.8/a",
+      "allowed": false
+    },
+    {
+      "url": "https://2130706433/a",
+      "allowed": false
+    },
+    {
+      "url": "https://0x7f000001/a",
+      "allowed": false
+    },
+    {
+      "url": "https://0177.0.0.1/a",
+      "allowed": false
+    },
+    {
+      "url": "https://127.1/a",
+      "allowed": false
+    },
+    {
+      "url": "https://[::1]/a",
+      "allowed": false
+    },
+    {
+      "url": "https://[2606:4700:4700::1111]/a",
+      "allowed": false
+    },
+    {
+      "url": "https://[::ffff:10.0.0.1]/a",
+      "allowed": false
+    },
+    {
+      "url": "https://127%2E0%2E0%2E1/a",
+      "allowed": false
+    },
+    {
+      "url": "https://localhost/a",
+      "allowed": false
+    },
+    {
+      "url": "https://printer/a",
+      "allowed": false
+    },
+    {
+      "url": "https://nas.local/a",
+      "allowed": false
+    },
+    {
+      "url": "https://db.internal/a",
+      "allowed": false
+    },
+    {
+      "url": "https://mock-store.golpo.test/a",
+      "allowed": false
+    },
+    {
+      "url": "https:///a",
+      "allowed": false
+    },
+    {
+      "url": "//example.org/a",
+      "allowed": false
+    }
   ]
 }
