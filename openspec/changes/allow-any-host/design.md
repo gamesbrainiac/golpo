@@ -66,6 +66,10 @@ A request body never goes to another host. No rule names a reason to send it the
 
 The Dart client and the SDK's mock host and live transport share the rule and the vectors. The Kotlin and Swift engines send no descriptor header beyond the first origin, which is stricter.
 
+### D11. A built-in plugin that asks for new access (NET-102)
+
+The launch run applies a newer built-in version only when it asks for nothing new; its consent hook declines. No screen offered the declined version, so the first built-in plugin with new access (LibriVox with `"*"`) could never have updated. The host now lists the newer built-in versions that are left (`PluginHost.bundledUpdates`) and applies one with a given consent hook (`updateBundled`). The plugin list shows "Update available", and the plugin's "Updates" card shows the Update button, in every edition. The button opens the existing permission change screen. No sheet opens by itself at launch.
+
 ## Risks / Trade-offs
 
 - [A plugin with `"*"` can send anything it knows anywhere] -> said on every consent screen; the network guide tells authors to list hosts when they can; revocation still applies.

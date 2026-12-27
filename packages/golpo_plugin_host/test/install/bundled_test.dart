@@ -443,6 +443,55 @@ void main() {
       await expectNoResidue(root, db, before);
     });
 
+    test('updateBundled asks the given consent, and only for a newer version '
+        'of an installed plugin', () async {
+      Future<ConsentDecision> never(ConsentRequest _) async =>
+          fail('nothing to ask');
+      catalog.add(_firstId, '1.2.0', await _package(_fp));
+      final asking = seeder(
+        using: installer(
+          onUpdate: (c) async {
+            await c.consent(
+              ConsentRequest.of(
+                manifest: c.package.manifest,
+                trust: c.trust,
+                signer: c.package.trust.publisherKey,
+                source: c.source,
+              ),
+            );
+            return const InstallCancelled(
+              InstallCancelReason.declined,
+              InstallStage.consent,
+            );
+          },
+        ),
+      );
+      // Not installed: an update never installs.
+      expect(await asking.updateBundled(_firstId, consent: never), isNull);
+      expect(await installedIds(), isEmpty);
+      await asking.seedOnFirstLaunch();
+      // Installed at the bundled version, and a plugin that is not bundled.
+      expect(await asking.updateBundled(_firstId, consent: never), isNull);
+      expect(await asking.updateBundled('org.other', consent: never), isNull);
+
+      catalog.add(_firstId, '1.3.0', await _package(_fp, version: '1.3.0'));
+      final asked = <String>[];
+      final result = await asking.updateBundled(
+        _firstId,
+        consent: (r) async {
+          asked.add(r.version);
+          return ConsentDecision.decline;
+        },
+      );
+      expect(asked, ['1.3.0']);
+      expect(result!.status, BundledSeedStatus.updateHandled);
+      expect(result.outcome, isA<InstallCancelled>());
+      expect((await InstalledPluginStore(db).byId(_firstId))!.version, '1.2.0');
+
+      catalog.add(_firstId, '1.1.0', await _package(_fp, version: '1.1.0'));
+      expect(await asking.updateBundled(_firstId, consent: never), isNull);
+    });
+
     test('the same or an older bundled version is a no-op and never '
         'reaches the handler', () async {
       await seedOld();
