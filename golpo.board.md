@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-101: { model: sonnet, role: builder }
   lib-230: { model: sonnet, role: builder }
   net-101: { model: sonnet, role: builder }
   opn-309: { model: sonnet, role: builder }
@@ -19267,4 +19268,337 @@ updated: 2026-12-26T23:46:26Z
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
 - 2026-12-26T23:46:26Z lead: Owner 2026-12-27: only for the download links. Manifest declares *, code uses unlisted hosts only for links just handed out by TorBox or Premiumize; everything else on the short list. Starts after NET-101 is merged.
+
+### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
+status: doing
+agent: osp-101
+lease: 2026-12-27T01:17:16Z
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:16Z
+
+Log:
+- 2026-12-27T00:32:05Z lead: added by lead
+- 2026-12-27T00:32:16Z osp-101: claimed
+
+### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
+status: backlog
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:06Z
+
+Log:
+- 2026-12-27T00:32:06Z lead: added by lead
+
+### OSP-103 Give `BundledPluginSeeder` and `PluginHost` the mode `seed` or `offer` and the call `installOffered(pluginId, consent)` of design D3 (`install/bundled_plugins.dart`, `plugin_host.dart`, the worlds in `lib/src/testing/`); the ... [opus; tasks.md 1.3]
+status: backlog
+depends: OSP-101,OSP-102
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:06Z
+
+Log:
+- 2026-12-27T00:32:06Z lead: added by lead
+
+### OSP-104 Refuse a package from any source whose id is in the bundled index, placeholder entries included, unless the first-party key signed it, before the consent hook and with the message of the spec (design D6) [opus; tasks.md 1.4]
+status: backlog
+depends: OSP-103
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:06Z
+
+Log:
+- 2026-12-27T00:32:06Z lead: added by lead
+
+### OSP-105 Wipe secure storage of a plugin id before a fresh install of it, as `docs/platform-config.md` demands: write the failing test first; if the wipe already happens somewhere, keep the test and report it [opus; tasks.md 1.5]
+status: backlog
+depends: OSP-101
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:07Z
+
+Log:
+- 2026-12-27T00:32:07Z lead: added by lead
+
+### OSP-201 Write the @widget and @tooling scenarios for the offered plugins, the empty Plugins screen, Search and Library without plugins, restoring a backup, and the store edition scenarios in `features/plugin-librivox`, ... [sonnet; tasks.md 2.1]
+status: backlog
+depends: OSP-101
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:07Z
+
+Log:
+- 2026-12-27T00:32:07Z lead: added by lead
+
+### OSP-202 Add plugin screen in `offer` mode: the heading "Plugins from Golpo", one row per entry with name, sentence, state and an Install button that calls `installOffered` with the consent sheet, one plugin failing without blocking the ... [sonnet; tasks.md 2.2]
+status: backlog
+depends: OSP-103,OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:07Z
+
+Log:
+- 2026-12-27T00:32:07Z lead: added by lead
+
+### OSP-203 The empty Plugins screen in `offer` mode shows the same offered rows and "Add plugin"; in `seed` mode it is unchanged (`list/plugin_list_screen.dart`, `list/plugin_list_text.dart`) [sonnet; tasks.md 2.3]
+status: backlog
+depends: OSP-202
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:08Z
+
+Log:
+- 2026-12-27T00:32:08Z lead: added by lead
+
+### OSP-204 Search with an empty field and the empty Library offer "Add a plugin" when no plugin is there, and stay as they are while the plugin host starts or has failed (`app/lib/features/search/`, ... [sonnet; tasks.md 2.4]
+status: backlog
+depends: OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:08Z
+
+Log:
+- 2026-12-27T00:32:08Z lead: added by lead
+
+### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
+status: backlog
+depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:08Z
+
+Log:
+- 2026-12-27T00:32:08Z lead: added by lead
+
+### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
+status: backlog
+depends: OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:09Z
+
+Log:
+- 2026-12-27T00:32:09Z lead: added by lead
+
+### OSP-302 Remove the store restrictions from the plugin host, as one commit that can be reverted (design D1, D2): `install/store_policy.dart`, `isTrustAllowed`, every `storeSafe` parameter and every `if (golpoStoreSafe)` in ... [opus; tasks.md 3.2]
+status: backlog
+depends: OSP-205,OSP-301
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:09Z
+
+Log:
+- 2026-12-27T00:32:09Z lead: added by lead
+
+### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
+status: backlog
+depends: OSP-302
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:09Z
+
+Log:
+- 2026-12-27T00:32:09Z lead: added by lead
+
+### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
+status: backlog
+depends: OSP-303
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-305 The parity run compares the file, link, repository, manifest and unpacked safety tests in both editions; `store-routes-absent` is replaced by the first-start job of each edition, and every entry left in `EXCLUDED` has a reason ... [opus; tasks.md 3.5]
+status: backlog
+depends: OSP-303
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-401 Change the `flavour-and-flag-agree`, `building-with-a-flavour` and `nothing-remote-can-flip-the-flavour` features to the one constant and add "Sign-in callback follows the flavour", tagged `@wip` [haiku; tasks.md 4.1]
+status: backlog
+depends: OSP-301
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-402 Read the edition from `GOLPO_FLAVOUR` alone, in one commit: `app/lib/flavour/flavour.dart`, `update_check_policy.dart`, `install_source_text.dart`, `backup_text.dart`, `app/android/app/build.gradle.kts` (`golpoCallbackScheme`) ... [opus; tasks.md 4.2]
+status: backlog
+depends: OSP-303,OSP-401
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:10Z
+
+Log:
+- 2026-12-27T00:32:10Z lead: added by lead
+
+### OSP-403 Remove `GOLPO_STORE_SAFE`: the constant and `resolveStoreSafe` in `policy.dart`, the define in `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, ... [sonnet; tasks.md 4.3]
+status: backlog
+depends: OSP-304,OSP-305,OSP-402
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:11Z
+
+Log:
+- 2026-12-27T00:32:11Z lead: added by lead
+
+### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
+status: backlog
+depends: OSP-301
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:11Z
+
+Log:
+- 2026-12-27T00:32:11Z lead: added by lead
+
+### OSP-502 Plugin author documents: `publishing.md`, `getting-started.md`, `troubleshooting.md`, `glossary.md` and `account.md` under `docs/plugins/guides/`, the generated `errors.md` and `limits.md` through their sources ... [sonnet; tasks.md 5.2]
+status: backlog
+depends: OSP-303,OSP-501
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:16Z
+
+Log:
+- 2026-12-27T00:32:11Z lead: added by lead
+- 2026-12-27T00:32:16Z lead: Reread design D4, D7, D9 and task 5.4 after NET-101 (plugins may contact any website): consent then no longer names every site for such a plugin.
+
+### OSP-503 Listener and developer documents: the edition table and texts in `README.md`, `docs/flavours.md` (what differs, the guard, first start, update, backup), `docs/device-tests.md` and the comment in `tools/e2e-android/build.sh`, ... [sonnet; tasks.md 5.3]
+status: backlog
+depends: OSP-403
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:12Z
+
+Log:
+- 2026-12-27T00:32:12Z lead: added by lead
+
+### OSP-504 Review position: rewrite sections 8 to 10 of `packages/golpo_plugin_host/doc/trust-and-policy.md` and `doc/host-api-v1.md` from design D9, with draft review notes that name plugin installs plainly, replace D10, D11, W8 and the ... [opus; tasks.md 5.4]
+status: backlog
+depends: OSP-303
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:17Z
+
+Log:
+- 2026-12-27T00:32:12Z lead: added by lead
+- 2026-12-27T00:32:17Z lead: See OSP-502 log: NET-101 weakens the argument 'consent names every web site'.
+
+### OSP-505 Bring the older texts in line: compare each requirement of this change with its older copy in `add-plugin-runtime`, `add-open-distribution` (also design D1 and D9 and the proposal), `add-reference-plugins` and ... [sonnet; tasks.md 5.5]
+status: backlog
+depends: OSP-403,OSP-502,OSP-504
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:12Z
+
+Log:
+- 2026-12-27T00:32:12Z lead: added by lead
+
+### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
+status: backlog
+depends: OSP-201
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:13Z
+
+Log:
+- 2026-12-27T00:32:13Z lead: added by lead
+
+### OSP-602 Bring `plugins/org.golpo.gutenberg/POLICY.md` sections 1 to 8 up to date for the owner's review with the contact `https://github.com/gamesbrainiac/golpo`, without touching the "Owner sign-off" lines; ... [opus; tasks.md 6.2]
+status: backlog
+depends: OSP-601
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:13Z
+
+Log:
+- 2026-12-27T00:32:13Z lead: added by lead
+
+### OSP-603 Owner-run: read the updated `POLICY.md` and write by hand in "Owner sign-off" the line `Contact: https://github.com/gamesbrainiac/golpo` and today's date; no agent may do this [haiku; tasks.md 6.3]
+status: backlog
+depends: OSP-602
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:13Z
+
+Log:
+- 2026-12-27T00:32:13Z lead: added by lead
+
+### OSP-604 Change `src/contact.ts` to the signed address, raise the plugin to 0.2.0 in `manifest.json` and `package.json`, rebuild the bundle with `make bundle-plugins`, make the guard's test demand `real` for the committed contact, and ... [sonnet; tasks.md 6.4]
+status: backlog
+depends: OSP-603
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:14Z
+
+Log:
+- 2026-12-27T00:32:14Z lead: added by lead
+
+### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
+status: backlog
+depends: OSP-101
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:14Z
+
+Log:
+- 2026-12-27T00:32:14Z lead: added by lead
+
+### OSP-702 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text ... [opus; tasks.md 7.2]
+status: backlog
+depends: OSP-701
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:14Z
+
+Log:
+- 2026-12-27T00:32:14Z lead: added by lead
+
+### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
+status: backlog
+depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:15Z
+
+Log:
+- 2026-12-27T00:32:15Z lead: added by lead
+
+### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
+status: backlog
+depends: OSP-801,OSP-604
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:15Z
+
+Log:
+- 2026-12-27T00:32:15Z lead: added by lead
+
+### OSP-803 Write the device checks for the store edition into a new `docs/store-edition-device-checklist.md`: first start, the offered plugins, an unsigned plugin from a file and from a link, sign-in returning to the app, reporting a ... [haiku; tasks.md 8.3]
+status: backlog
+depends: OSP-503,OSP-702
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:15Z
+
+Log:
+- 2026-12-27T00:32:15Z lead: added by lead
+
+### OSP-804 Owner-run: the checklist of 8.3 on the Android tablet, and on an iPhone once a signed store build exists [haiku; tasks.md 8.4]
+status: backlog
+depends: OSP-801,OSP-803
+group: open-store-plugins
+priority: high
+updated: 2026-12-27T00:32:16Z
+
+Log:
+- 2026-12-27T00:32:16Z lead: added by lead
 
