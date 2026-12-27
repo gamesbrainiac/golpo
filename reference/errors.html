@@ -69,7 +69,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.2</strong></p>
+<p class="banner">For host API <strong>1.3</strong></p>
 </header>
 <div class="layout">
 <div class="side">
@@ -127,7 +127,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p>This page is generated from <code>packages/plugin_sdk/types/host.d.ts</code> by <code>npm run docs:gen:errors</code>. Do not edit it by hand: change the source and run the command again.</p>
 </blockquote>
 <p>The run-time codes come from <code>types/host.d.ts</code> and from the host API document in the Golpo repository. The validation codes come from the SDK's own validator.</p>
-<p>This page lists every error code in host API 1.2, in two families. Run-time codes are the <code>code</code> of a <code>host.PluginError</code>: your plugin throws them and the host reports them when a host call fails. Validation codes are the codes that <code>golpo-plugin validate</code>, <code>pack</code> and <code>verify</code> and the app's installer report about a plugin package. Each code has its meaning, what the host does and how to fix it. The troubleshooting guide (<code>guides/troubleshooting.md</code>) has an entry for each code.</p>
+<p>This page lists every error code in host API 1.3, in two families. Run-time codes are the <code>code</code> of a <code>host.PluginError</code>: your plugin throws them and the host reports them when a host call fails. Validation codes are the codes that <code>golpo-plugin validate</code>, <code>pack</code> and <code>verify</code> and the app's installer report about a plugin package. Each code has its meaning, what the host does and how to fix it. The troubleshooting guide (<code>guides/troubleshooting.md</code>) has an entry for each code.</p>
 <h2 id="run-time-error-codes">Run-time error codes</h2>
 <p>A plugin reports a failure with <code>throw host.PluginError(code, message, options)</code>. See <a href="host-api.html#hostpluginerror"><code>host.PluginError</code></a> for the constructor and its members. The table shows what the host does for each code. The next sections show which reasons you may set and what each reason means.</p>
 <h3 id="codes-and-host-behaviour">Codes and host behaviour</h3>
@@ -697,7 +697,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </tr>
 <tr>
 <td><code>bad-wildcard</code></td>
-<td>The entry may use * only as a whole leading label, as in *.example.org.</td>
+<td>The entry may use * only as a whole leading label, as in *.example.org, or alone for any public website.</td>
+</tr>
+<tr>
+<td><code>any-host-needs-newer-api</code></td>
+<td>The entry (any public website) needs apiVersion 1.3 or later.</td>
 </tr>
 <tr>
 <td><code>invalid-host-name</code></td>

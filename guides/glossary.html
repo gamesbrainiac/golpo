@@ -69,7 +69,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.2</strong></p>
+<p class="banner">For host API <strong>1.3</strong></p>
 </header>
 <div class="layout">
 <div class="side">
@@ -128,7 +128,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <h3 id="plugin">Plugin</h3>
 <p>A package that the app installs. A plugin has a manifest, a bundle, an optional icon and an optional signature. The app runs the plugin code in the sandbox.</p>
 <h3 id="capability">Capability</h3>
-<p>A named ability that a plugin declares in its manifest. The capabilities of host API 1.2 are <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code> and <code>texts</code>. The host calls only the entry points of the capabilities that you declare.</p>
+<p>A named ability that a plugin declares in its manifest. The capabilities of host API 1.3 are <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code> and <code>texts</code>. The host calls only the entry points of the capabilities that you declare.</p>
 <h3 id="manifest">Manifest</h3>
 <p>The file <code>manifest.json</code>, one JSON object. It declares the plugin's id, name, version, author, host API version, capabilities, permissions, bundle and icon. <code>golpo-plugin validate</code> checks it.</p>
 <h3 id="descriptor">Descriptor</h3>
@@ -154,7 +154,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p><strong>Signature.</strong> The <code>signature</code> file beside the manifest. <code>golpo-plugin sign</code> makes it from the manifest, and it names the key that signed the plugin.</p>
 <p><strong>Key id.</strong> The id of a signing key. It is <code>ed25519:</code> followed by the public key in base64url.</p>
 <p><strong>Permission.</strong> An entry in the manifest's <code>permissions</code> that grants a member of the host object. Examples are <code>permissions.network</code>, <code>permissions.secureStorage</code> and <code>permissions.signIn</code>.</p>
-<p><strong>Allowlist.</strong> The list of host names in <code>permissions.network</code>. The host refuses a request to any other host.</p>
+<p><strong>Allowlist.</strong> The list of host names in <code>permissions.network</code>. The host refuses a request to any other host. The entry <code>&quot;*&quot;</code> allows every public host.</p>
 <p><strong>Public suffix.</strong> A domain such as <code>co.uk</code> that many owners share. A manifest cannot declare a public suffix as a network host.</p>
 <p><strong>Sign-in sheet.</strong> The page that <code>host.auth.openSignIn</code> shows, so that the user can sign in. It needs the <code>account</code> capability.</p>
 <p><strong>Secure storage.</strong> The device's secure store, which <code>host.secureStorage</code> uses for secrets. It needs <code>permissions.secureStorage</code>.</p>

@@ -69,7 +69,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.2</strong></p>
+<p class="banner">For host API <strong>1.3</strong></p>
 </header>
 <div class="layout">
 <div class="side">
@@ -126,7 +126,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <blockquote>
 <p>This page is generated from <code>packages/plugin_sdk/types/host.d.ts</code> by <code>npm run docs:gen:host</code>. Do not edit it by hand: change the source and run the command again.</p>
 </blockquote>
-<p>The <code>host</code> object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of <code>host</code> in host API 1.2: its signature, what grants it, its limits and its errors.</p>
+<p>The <code>host</code> object is how a plugin reaches the network, its storage, its settings, the log and the sign-in sheet. This page lists every member of <code>host</code> in host API 1.3: its signature, what grants it, its limits and its errors.</p>
 <p>A member that your manifest does not grant is missing from <code>host</code> at run time, and using it is a compile error. The signatures below are the declarations you compile against. The limits come from <code>policy/limits.json</code>. For what the host does when a call fails, see the <a href="errors.html#run-time-error-codes">error code reference</a>.</p>
 <h2 id="members">Members</h2>
 <div class="table-wrap" tabindex="0"><table>
@@ -484,7 +484,7 @@ fetch(url: string, options: FetchOptions): Promise&lt;FetchResponse&lt;JsonValue
 <ul>
 <li><code>readonly provider?: string | undefined</code>: Where the files are being prepared. Kept only when, after trimming, it is at most 40 characters (<code>maxPreparingProviderChars</code>) of one line with no control, bidi or zero-width character, contains no secret, and equals, character for character, the <code>label</code> of an option of one of this plugin's own <code>enum</code> settings.</li>
 <li><code>readonly progress?: number | undefined</code>: The provider's own fraction done, from 0 to 1. Any other value (NaN, negative, above 1) means unknown.</li>
-<li><code>readonly stage?: 'queued' | 'fetching' | 'finalising' | undefined</code>: How far the provider is: accepted and waiting, fetching the files, or copying them to its storage.</li>
+<li><code>readonly stage?: 'queued' | 'fetching' | 'finalising' | undefined</code>: How far the provider is: accepted and waiting, fetching the files, or copying them to its storage. <code>queued</code> with a <code>progress</code> above 0 means that the provider has a part of the files and has stopped because nobody shares the rest at the moment: the app says so (&quot;Stopped at 93%&quot;). Send no <code>progress</code> with <code>queued</code> for any other wait.</li>
 </ul>
 <p>Limits named above, from <code>policy/limits.json</code>:</p>
 <ul>
@@ -514,8 +514,8 @@ fetch(url: string, options: FetchOptions): Promise&lt;FetchResponse&lt;JsonValue
 <p>Type parameters: <code>R extends FetchResponseType = FetchResponseType</code>.</p>
 <ul>
 <li><code>readonly method?: FetchMethod | Lowercase&lt;FetchMethod&gt; | undefined</code>: Default <code>GET</code>.</li>
-<li><code>readonly headers?: { readonly [name: string]: string; } | undefined</code>: Request headers, string values only. Two names that differ only in case are refused (<code>duplicate header name</code>), as are more than 64 (<code>fetchMaxRequestHeaders</code>). The host removes without an error <code>accept-encoding</code>, <code>connection</code>, <code>content-length</code>, <code>expect</code>, <code>host</code>, <code>http2-settings</code>, <code>keep-alive</code>, <code>te</code>, <code>trailer</code>, <code>transfer-encoding</code>, <code>upgrade</code> and every <code>proxy-*</code> name. <code>Cookie</code> is sent, and dropped on a redirect to another host. <code>User-Agent</code> (matched without case): a value of 1 to 256 printable ASCII characters (<code>fetchMaxUserAgentChars</code>) is sent unchanged on every hop. Without one, or with an empty, longer or non-printable-ASCII value, the host sends <code>Golpo/&lt;app version&gt; (plugin &lt;plugin id&gt;)</code>: an unusable value is replaced, the call does not fail. The host never sends the system client's own <code>User-Agent</code>. It applies to this plugin's <code>host.fetch</code> requests only.</li>
-<li><code>readonly body?: FetchBody | undefined</code></li>
+<li><code>readonly headers?: { readonly [name: string]: string; } | undefined</code>: Request headers, string values only. Two names that differ only in case are refused (<code>duplicate header name</code>), as are more than 64 (<code>fetchMaxRequestHeaders</code>). The host removes without an error <code>accept-encoding</code>, <code>connection</code>, <code>content-length</code>, <code>expect</code>, <code>host</code>, <code>http2-settings</code>, <code>keep-alive</code>, <code>te</code>, <code>trailer</code>, <code>transfer-encoding</code>, <code>upgrade</code> and every <code>proxy-*</code> name. <code>Cookie</code> is sent. On a redirect to another host only <code>accept</code>, <code>accept-language</code>, <code>if-match</code>, <code>if-modified-since</code>, <code>if-none-match</code>, <code>if-range</code>, <code>if-unmodified-since</code>, <code>range</code> and <code>user-agent</code> go along. Every other header is dropped, also when a later redirect returns to the first host. <code>User-Agent</code> (matched without case): a value of 1 to 256 printable ASCII characters (<code>fetchMaxUserAgentChars</code>) is sent unchanged on every hop. Without one, or with an empty, longer or non-printable-ASCII value, the host sends <code>Golpo/&lt;app version&gt; (plugin &lt;plugin id&gt;)</code>: an unusable value is replaced, the call does not fail. The host never sends the system client's own <code>User-Agent</code>. It applies to this plugin's <code>host.fetch</code> requests only.</li>
+<li><code>readonly body?: FetchBody | undefined</code>: Never sent to another host. A redirect that would send it there (307 and 308, and 301 and 302 for methods other than <code>POST</code>) is not followed: its 3xx answer is returned.</li>
 <li><code>readonly responseType?: R | undefined</code>: Default <code>text</code>.</li>
 </ul>
 <p>Limits named above, from <code>policy/limits.json</code>:</p>
@@ -572,6 +572,7 @@ fetch(url: string, options: FetchOptions): Promise&lt;FetchResponse&lt;JsonValue
 <li><code>readonly '1.0': '1.0'</code></li>
 <li><code>readonly '1.1': '1.0' | '1.1'</code></li>
 <li><code>readonly '1.2': '1.0' | '1.1' | '1.2'</code></li>
+<li><code>readonly '1.3': '1.0' | '1.1' | '1.2' | '1.3'</code></li>
 </ul>
 <h3 id="apiversion"><code>ApiVersion</code></h3>
 <p>A declared API minor the SDK has types for.</p>

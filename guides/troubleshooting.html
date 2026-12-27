@@ -69,7 +69,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.2</strong></p>
+<p class="banner">For host API <strong>1.3</strong></p>
 </header>
 <div class="layout">
 <div class="side">
@@ -342,7 +342,7 @@ manifest.invalid-field  id: must be reverse-DNS: lowercase letters, digits and h
 <p>Fix: set <code>retryAfterSeconds</code> to the number of seconds the store asks you to wait. The host rounds it up and caps it at 3600. The host drops a negative or non-finite value.</p>
 <h3 id="network"><code>network</code></h3>
 <p>Cause: the plugin could not reach its service. Reasons such as <code>domain-not-allowed</code>, <code>insecure-scheme</code>, <code>dns-failed</code>, <code>tls-failed</code> and <code>timeout</code> come from the host. This is not a fault.</p>
-<p>Fix: check that the host of the URL is in <code>permissions.network</code> in the manifest. Check that the URL uses HTTPS and that the service is up. The reference lists every reason.</p>
+<p>Fix: check that the host of the URL is in <code>permissions.network</code> in the manifest. Check that the URL uses HTTPS and that the service is up. The reference lists every reason. When the service picks hosts that you cannot list, see <a href="security.html#contact-any-website">Contact any website</a>.</p>
 <h3 id="plugin-fault"><code>plugin-fault</code></h3>
 <p>Cause: the plugin broke the contract or a sandbox limit. The reason tells you which. For example, <code>invalid-output</code> means the host refused a result. <code>invalid-descriptor</code> means the host refused a download or text <a href="glossary.html#descriptor">descriptor</a>. <code>cpu-limit</code> and <code>memory-limit</code> mean the call used too much. <code>exception</code> means a thrown value that is not a <code>host.PluginError</code>.</p>
 <p>Fix: read the reason, then fix the code it points to. Five faults within 10 minutes suspend the plugin.</p>
@@ -367,7 +367,7 @@ manifest.invalid-field  id: must be reverse-DNS: lowercase letters, digits and h
 <p>Fix: use one of <code>search</code>, <code>source</code>, <code>account</code>, <code>metadata</code>, <code>progress-sync</code> or <code>texts</code>. Check the spelling.</p>
 <h3 id="manifestinvalid-permission"><code>manifest.invalid-permission</code></h3>
 <p>Cause: a network entry is not allowed. <code>validate</code> names the entry and a problem, such as <code>ip-literal</code>, <code>public-suffix</code> or <code>single-label</code>. The reference lists every problem.</p>
-<p>Fix: declare a host name such as <code>books.example.org</code>, or a wildcard such as <code>*.example.org</code> that is not a public suffix. Do not use an IP address, a URL, a port or a path.</p>
+<p>Fix: declare a host name such as <code>books.example.org</code>, or a wildcard such as <code>*.example.org</code> that is not a public suffix. Do not use an IP address, a URL, a port or a path. The problem <code>any-host-needs-newer-api</code> means that <code>&quot;*&quot;</code> needs <code>apiVersion</code> <code>1.3</code> or later.</p>
 <h3 id="manifestinconsistent-permissions"><code>manifest.inconsistent-permissions</code></h3>
 <p>Cause: the permissions do not match the capabilities. For example, only a plugin with the <code>account</code> capability may declare sign-in hosts.</p>
 <p>Fix: add the missing capability or permission, or remove the one that does not belong.</p>
@@ -429,7 +429,7 @@ manifest.invalid-field  id: must be reverse-DNS: lowercase letters, digits and h
 <h3 id="what-does-golpo-plugin-test-run">What does <code>golpo-plugin test</code> run?</h3>
 <p><code>golpo-plugin test</code> runs the conformance suite, the only suite there is. <code>golpo-plugin test --conformance</code> does the same.</p>
 <h3 id="why-does-the-conformance-suite-ask-for-a-fixture">Why does the conformance suite ask for a fixture?</h3>
-<p>The suite never uses the network. Each <code>host.fetch</code> request must have a fixture in the <code>fixtures/</code> folder. A request with no fixture rejects the call with <code>plugin-fault</code> and the reason <code>no-fixture</code>.</p>
+<p>The suite never uses the network, also when the plugin declares <code>&quot;*&quot;</code>. Each <code>host.fetch</code> request must have a fixture in the <code>fixtures/</code> folder. A request with no fixture rejects the call with <code>plugin-fault</code> and the reason <code>no-fixture</code>.</p>
 <h3 id="does-a-reason-that-my-plugin-sets-always-reach-the-app">Does a reason that my plugin sets always reach the app?</h3>
 <p>No. The host keeps only some reasons that a plugin sets. It drops the others. The reference lists which reasons a plugin may set for each code.</p>
 <h3 id="does-rate-limited-count-toward-suspension">Does <code>rate-limited</code> count toward suspension?</h3>

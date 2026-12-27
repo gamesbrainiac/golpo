@@ -69,7 +69,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.2</strong></p>
+<p class="banner">For host API <strong>1.3</strong></p>
 </header>
 <div class="layout">
 <div class="side">
@@ -128,7 +128,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </blockquote>
 <p>This page lists what the host limits, what a manifest can ask for, and how Golpo trusts a plugin. The limits come from <code>policy/limits.json</code>. The permission rules come from the SDK types and the shared test vectors. The trust levels come from the package vectors and a short hand-written section on what the user sees.</p>
 <h2 id="limits">Limits</h2>
-<p>The host enforces 213 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
+<p>The host enforces 215 limits on plugins and on what it exchanges with them. Each is named as in <code>policy/limits.json</code>, the file that the app and this SDK share. Sizes and times are shown in a readable unit, with the exact value in brackets. A count has no unit. The sections below follow the groups of the file.</p>
 <p>A limit name is also an anchor: every limit has a heading with that name in lower case. A name that two groups share, such as <code>idMaxLength</code>, carries its group in the heading.</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -221,7 +221,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </tr>
 <tr>
 <td><a href="#installer-trust-and-revocation">Installer, trust and revocation</a></td>
-<td>18</td>
+<td>20</td>
 <td>The bounds the app applies while it installs, pins keys and checks revocation.</td>
 </tr>
 </tbody>
@@ -663,6 +663,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <p>Value: 64 KiB (65536 bytes). Largest index file of the bundled plugins that the app parses.</p>
 <h4 id="maxbundledplugins"><code>maxBundledPlugins</code></h4>
 <p>Value: 64. Most packages a bundled-plugin index may list.</p>
+<h4 id="maxbundlednamechars"><code>maxBundledNameChars</code></h4>
+<p>Value: 40 characters. Longest plugin name in a bundled-plugin index.</p>
+<h4 id="maxbundleddescriptionchars"><code>maxBundledDescriptionChars</code></h4>
+<p>Value: 300 characters. Longest plugin description in a bundled-plugin index.</p>
 <h4 id="maxfirstpartykeysbytes"><code>maxFirstPartyKeysBytes</code></h4>
 <p>Value: 4 KiB (4096 bytes). Largest first-party key file the app accepts.</p>
 <h4 id="maxfirstpartykeys"><code>maxFirstPartyKeys</code></h4>
@@ -704,7 +708,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <tr>
 <td><code>permissions.network</code></td>
 <td><code>readonly string[]</code></td>
-<td>The manifest's <code>permissions.network</code>: a non-empty list grants <code>host.fetch</code>.</td>
+<td>The manifest's <code>permissions.network</code>: a non-empty list grants <code>host.fetch</code>. <code>&quot;*&quot;</code> means any public website (API 1.3).</td>
 </tr>
 <tr>
 <td><code>permissions.secureStorage</code></td>
@@ -788,6 +792,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <td>&quot;Connects to these websites&quot;, then every entry, in manifest order. A wildcard entry also shows &quot;Any subdomain of&quot; and its domain.</td>
 </tr>
 <tr>
+<td><code>permissions.network</code> with <code>&quot;*&quot;</code></td>
+<td>A warning, &quot;Can contact any website&quot;, with &quot;This plugin isn't limited to a list of websites. It can send what you type into it to any site.&quot; With secret settings or secure storage the second sentence says &quot;what you type into it, including keys you enter,&quot;. Named entries are still listed.</td>
+</tr>
+<tr>
 <td><code>permissions.network</code> empty</td>
 <td>&quot;This plugin can't connect to any website.&quot;</td>
 </tr>
@@ -802,7 +810,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </tbody>
 </table>
 </div>
-<p>The user always sees every domain in full. Declare only the domains the plugin needs.</p>
+<p>The user always sees every domain in full. Declare only the domains the plugin needs, and use <code>&quot;*&quot;</code> only when you cannot know them in advance.</p>
 <h3 id="network-access">Network access</h3>
 <p><code>permissions.network</code> lists the hosts <code>host.fetch</code> may reach. An empty list means no network access. The list holds at most 64 entries (<a href="#maxnetworkpatterns"><code>maxNetworkPatterns</code></a>). An entry is a bare host name or one wildcard label followed by a host name.</p>
 <ul>
@@ -810,6 +818,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <li>A wildcard entry, such as <code>*.archive.org</code>, allows hosts exactly one label below it, and not the host itself. List both to allow both.</li>
 <li>The host normalises each entry: it lowercases ASCII, removes one trailing dot and turns a Unicode label into its A-label. Two entries that are equal after normalising are duplicates.</li>
 <li>The host refuses an IP address, a local or reserved name, a public suffix and a wildcard on a public suffix.</li>
+<li>The entry <code>*</code>, since API 1.3, allows any public website. It may stand beside named hosts. It never allows an IP address, a single-label name, a local or reserved name, or a name under <code>.test</code>. A manifest that declares an earlier API version is refused. See <a href="../guides/security.html#contact-any-website">Contact any website</a>.</li>
 </ul>
 <p>Entries the host accepts and refuses:</p>
 <div class="table-wrap" tabindex="0"><table>
@@ -907,9 +916,9 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <td>A wildcard on a top-level domain.</td>
 </tr>
 <tr>
-<td><code>*</code></td>
+<td><code>**.example.org</code></td>
 <td>refused: a wildcard that is not one leading <code>*.</code> label</td>
-<td>A bare star.</td>
+<td>Two stars in the first label.</td>
 </tr>
 <tr>
 <td><code>a.*.example.org</code></td>
@@ -988,6 +997,30 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <td><code>127.0.0.1</code></td>
 <td>refused</td>
 <td>IPv4 literal.</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>example.net</code></td>
+<td>allowed</td>
+<td>A public name nobody listed.</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>printer</code></td>
+<td>refused</td>
+<td>A single label is a name on the local network.</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>93.184.216.34</code></td>
+<td>refused</td>
+<td>An IPv4 literal.</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td><code>mock-store.golpo.test</code></td>
+<td>refused</td>
+<td>A name under test must be named.</td>
 </tr>
 </tbody>
 </table>

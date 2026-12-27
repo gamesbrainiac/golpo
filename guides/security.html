@@ -69,7 +69,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="top">
 <a class="brand" href="../index.html"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="116" fill="#F7AE33"/><rect x="136" y="112" width="250" height="304" rx="34" fill="#0E6B5E"/><path d="M166 372 H386 V398 a18 18 0 0 1 -18 18 H166 a22 22 0 0 1 0 -44 Z" fill="#FFF4DC"/><path d="M318 372 V446 L340 428 L362 446 V372 Z" fill="#F0785A"/><path d="M112 258 C112 140 176 76 261 76 C346 76 410 140 410 258" fill="none" stroke="#1B2233" stroke-width="26" stroke-linecap="round"/><rect x="80" y="206" width="62" height="112" rx="31" fill="#F0785A"/><rect x="380" y="206" width="62" height="112" rx="31" fill="#F0785A"/><g fill="#FFF4DC"><circle cx="216" cy="234" r="17"/><circle cx="306" cy="234" r="17"/></g><path d="M231 272 q30 30 60 0" fill="none" stroke="#FFF4DC" stroke-width="14" stroke-linecap="round"/><g fill="#F0785A" opacity=".8"><ellipse cx="186" cy="274" rx="18" ry="12"/><ellipse cx="336" cy="274" rx="18" ry="12"/></g></svg>Golpo plugin docs</a>
-<p class="banner">For host API <strong>1.2</strong></p>
+<p class="banner">For host API <strong>1.3</strong></p>
 </header>
 <div class="layout">
 <div class="side">
@@ -140,6 +140,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <li><strong><a href="glossary.html#capability">Capabilities</a>.</strong> Declare only the capabilities you implement. Each one adds a line the user reads, such as &quot;Sign in to your account and use credits with your confirmation&quot;.</li>
 <li><strong>Network.</strong> List each host the plugin calls, and no more. An exact entry such as <code>api.example.org</code> does not cover its subdomains. Use a wildcard such as <code>*.cdn.example.org</code> only when you cannot name the hosts. A wildcard covers exactly one label.</li>
 <li><strong>Download and sample hosts.</strong> The host checks the URL of every file in a download <a href="glossary.html#descriptor">descriptor</a> against the same list. If a CDN serves your files, list the CDN.</li>
+<li><strong>Any website.</strong> The entry <code>&quot;*&quot;</code> allows every public website. Use it only when you cannot know the hosts in advance. See &quot;Contact any website&quot;.</li>
 <li><strong>Secure storage.</strong> Set <code>permissions.secureStorage</code> to <code>true</code> only when you keep tokens or keys. An <code>account</code> plugin must set it.</li>
 <li><strong>Sign-in domains.</strong> List only the exact hosts where the user types a password. The user sees each one, and <code>host.auth.openSignIn</code> refuses any other host.</li>
 <li><strong>Settings.</strong> Declare a setting for a choice the user makes. Do not use an ordinary setting for a token: the host does not treat a <code>string</code> setting value as a secret. A key the user types, such as a provider API key, uses a <code>secret</code> setting (API 1.1 or later). The host keeps it in the platform keychain. The plugin reads it with <code>host.settings.secret(key)</code>. See &quot;Ask for a key with a secret setting&quot;.</li>
@@ -154,6 +155,29 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 }</code></pre>
 <p>An account plugin adds three things: the <code>account</code> capability, <code>permissions.secureStorage</code> set to <code>true</code> and <code>permissions.signIn</code> with the login host. Every sign-in host must also match an entry of <code>permissions.network</code>.</p>
 <p>When a later version adds a permission, the user is asked to consent again. The publishing guide, <code>guides/publishing.md</code>, explains the update rules.</p>
+<h2 id="contact-any-website">Contact any website</h2>
+<p>Some services hand out links on servers that you cannot list in advance. A download service may give each file a new CDN host. For such a plugin, declare <code>&quot;*&quot;</code> in <code>permissions.network</code>. It needs <code>apiVersion</code> <code>1.3</code> or later:</p>
+<pre tabindex="0"><code class="language-json">{
+  &quot;apiVersion&quot;: &quot;1.3&quot;,
+  &quot;permissions&quot;: {
+    &quot;network&quot;: [&quot;api.example.org&quot;, &quot;*&quot;],
+    &quot;secureStorage&quot;: false
+  }
+}</code></pre>
+<p><code>&quot;*&quot;</code> may stand alone or beside named hosts. Still name the hosts you know, because the user sees them listed.</p>
+<p><strong>Do not use it when you know the hosts.</strong> The user reads a stronger warning before the install: &quot;Can contact any website&quot;. Below it stands &quot;This plugin isn't limited to a list of websites. It can send what you type into it to any site.&quot; When the plugin has a <code>secret</code> setting or secure storage, the warning also names the keys the user enters. An update that adds <code>&quot;*&quot;</code> asks the user again.</p>
+<p><strong>Older apps.</strong> An app that supports only API 1.2 refuses the plugin with <code>package.api-too-new</code>. The user sees &quot;This plugin needs a newer version of Golpo. Update the app to use it.&quot; A manifest that declares <code>&quot;*&quot;</code> with an earlier <code>apiVersion</code> is refused with <code>manifest.invalid-permission</code>. The message says that <code>&quot;*&quot;</code> needs apiVersion 1.3 or later. The types and checks for 1.3 need SDK version 0.2.0 or later. Version 0.1.0 does not have them.</p>
+<p><strong>The other rules stay.</strong> They hold for every request, redirect, file, cover and sample:</p>
+<ul>
+<li>HTTPS on port 443 only, with no user name or password in the URL.</li>
+<li>No IP address in any notation, no single-label name such as <code>printer</code>, and no local or reserved name such as <code>nas.local</code>.</li>
+<li>No name under <code>.test</code>. Name such a host yourself when you develop against a mock store.</li>
+<li>No host that resolves to a loopback, private, link-local, shared, multicast or unspecified address. The app checks this again for every redirect.</li>
+<li>At most 5 redirects. On a redirect to another host, <code>host.fetch</code> sends only a short list of your headers and never your request body.</li>
+<li><code>permissions.signIn</code> never accepts <code>&quot;*&quot;</code>. It always names exact hosts.</li>
+</ul>
+<p><strong>What a redirect carries.</strong> On a redirect to another host, <code>Accept</code>, <code>Accept-Language</code>, <code>User-Agent</code> and <code>Range</code> go along. So do the conditional headers <code>If-Range</code>, <code>If-Match</code>, <code>If-None-Match</code>, <code>If-Modified-Since</code> and <code>If-Unmodified-Since</code>. The host drops every other header, such as <code>Authorization</code>, <code>Cookie</code> or <code>X-Api-Key</code>. A dropped header does not come back when a later redirect returns to the first host. The host does not follow a redirect that would send your request body to another host. You then get the 3xx answer itself, with its <code>location</code> header. This happens for 307 and 308, and for 301 and 302 when the method is not <code>POST</code>.</p>
+<p><strong>Take care with keys in an address.</strong> A key in the query of a <code>host.fetch</code> address goes to the host that you name. Never copy it into an address that a server gives you. The headers of a download file never leave the file's first host. A file link that carries a key from the user's secrets may redirect only inside the link's own domain, also with <code>&quot;*&quot;</code>.</p>
 <h2 id="handle-tokens-and-user-data">Handle tokens and user data</h2>
 <h3 id="keep-secrets-in-secure-storage">Keep secrets in secure storage</h3>
 <p><code>host.secureStorage</code> keeps strings in the platform keychain. It exists only with <code>permissions.secureStorage: true</code>. The keychain item is private to your plugin, and it does not sync to other devices. Keys use the characters <code>A-Z a-z 0-9 _ -</code> and have at most 64 characters. A value has at most 8 KiB. You may keep 32 entries.</p>
@@ -355,7 +379,7 @@ export async function refreshSession(): Promise&lt;void&gt; {
 </tr>
 <tr>
 <td>Undeclared network: <code>fetch</code>, <code>XMLHttpRequest</code>, <code>WebSocket</code>, <code>EventSource</code> and sockets</td>
-<td>The engine has no network. The user consents to each host in <code>permissions.network</code> and the host checks every request against that list.</td>
+<td>The engine has no network. The user consents to each host in <code>permissions.network</code>, or to any website for <code>&quot;*&quot;</code>, and the host checks every request against that list.</td>
 <td>Call <code>host.fetch</code> and list the host in <code>permissions.network</code>. For live updates, ask again in a later call.</td>
 </tr>
 <tr>
@@ -448,7 +472,7 @@ export async function refreshSession(): Promise&lt;void&gt; {
 <tbody>
 <tr>
 <td>Every host in <code>permissions.network</code> is used</td>
-<td>Search your source for each host name. Remove any that you do not call.</td>
+<td>Search your source for each host name. Remove any that you do not call. Remove <code>&quot;*&quot;</code> when you can name the hosts instead.</td>
 </tr>
 <tr>
 <td><code>permissions.secureStorage</code> is <code>true</code> only for a plugin that stores a token or key</td>
