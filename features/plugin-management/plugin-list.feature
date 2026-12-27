@@ -21,3 +21,10 @@ Feature: Plugin list screen
     Given the user has removed every plugin
     When the Plugins screen is opened
     Then the empty state offers "Add plugin" and "Restore built-in plugins"
+
+  @wip @OSP-203
+  Scenario: Empty list in the store edition
+    Given the store edition offers its plugins and none is installed
+    When the Plugins screen is opened
+    Then each offered plugin shows its name, a sentence about it and an Install button
+    And the Plugins screen offers "Add plugin" and no "Restore built-in plugins"

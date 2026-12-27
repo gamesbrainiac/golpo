@@ -282,4 +282,18 @@ void registerStoreEditionSteps(StepRegistry registry) {
         }, bundledPluginIds.toSet()..remove(_openLibrary));
       },
     );
+
+  // Stubs (task 2.1); task 2.5 (OSP-205) replaces them.
+  for (final step in const [
+    'Project Gutenberg is offered and not installed',
+    'the store edition was launched for the first time',
+    'a book is imported into the store edition',
+    'Open Library is not installed and is offered',
+    'no request is made to Open Library from the store edition',
+    'a backup made in an installation with plugins',
+    'the backup is imported into the store edition',
+    'the books, progress and bookmarks of the backup appear',
+  ]) {
+    registry.define(step, (ctx, args) => throw UnimplementedError(step));
+  }
 }

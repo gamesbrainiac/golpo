@@ -33,6 +33,8 @@ const pluginHostCapabilities = <String>{
   'plugin-sandbox',
   'plugin-host-api',
   'plugin-management',
+  'plugin-gutenberg',
+  'plugin-librivox',
   'plugin-open-library',
 };
 

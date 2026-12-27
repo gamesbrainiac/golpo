@@ -37,3 +37,11 @@ Feature: Plugins of the store edition
     When the store edition is updated and launched
     Then Open Library is offered and not installed
     And a plugin that is new in the update is offered and not installed
+
+  @wip @OSP-205
+  Scenario: Restore into a store edition without plugins
+    Given a backup made in an installation with plugins
+    And a fresh installation of the store edition
+    When the backup is imported into the store edition
+    Then the books, progress and bookmarks of the backup appear
+    And the store edition has no plugin installed
