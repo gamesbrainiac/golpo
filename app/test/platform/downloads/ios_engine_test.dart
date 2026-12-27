@@ -533,7 +533,17 @@ void main() {
               'junk',
             ]
           : null;
+      final away = <Object?>[];
+      engine.onFailedWhileAway = (id, kind, detail) =>
+          away.add((id, kind, detail));
       final recovered = await engine.recoveredTransfers();
+      expect(away, [
+        (
+          'entry-1/3',
+          TransferFailureKind.network,
+          'the user force-quit the app',
+        ),
+      ]);
       expect(recovered, hasLength(2));
       expect(recovered[0], isA<RecoveredRunning>());
       expect(recovered[0].id, 'entry-1/0');

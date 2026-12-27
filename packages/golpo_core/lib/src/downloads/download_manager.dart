@@ -1057,6 +1057,8 @@ final class DownloadManager {
       lastModified: file.lastModified,
       entryBytes: total,
       bytesBefore: before,
+      pluginId: entry.pluginId,
+      isText: entry.kind == DownloadKind.text,
     );
   }
 

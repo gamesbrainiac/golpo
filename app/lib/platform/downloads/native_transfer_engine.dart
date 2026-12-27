@@ -141,6 +141,11 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
   @override
   Stream<TransferEvent> get events => _events.stream;
 
+  /// Told of each transfer that failed while the app was not running (a
+  /// recovery report of state `failed`), with its cleaned detail.
+  void Function(String id, TransferFailureKind kind, String? detail)?
+  onFailedWhileAway;
+
   /// Ids running now.
   Set<String> get running => Set.unmodifiable(_running.keys);
 
@@ -305,6 +310,7 @@ abstract base class ChannelTransferEngine implements NativeTransferEngine {
       '$id: failed while the app was not running: '
       '${_kind(item['kind']).name} (${_detail(item['detail']) ?? ''})',
     );
+    onFailedWhileAway?.call(id, _kind(item['kind']), _detail(item['detail']));
     await acknowledge(id);
   }
 

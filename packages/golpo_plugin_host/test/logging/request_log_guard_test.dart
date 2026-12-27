@@ -32,9 +32,9 @@ const _others = <String, String>{
   'packages/golpo_plugin_host/lib/src/install/repo_resolver.dart':
       'finding a package in a repository is the request of the app',
   'packages/golpo_core/lib/src/downloads/io/secure_transfer_policy.dart':
-      'the Dart transfer engine; task NRL-102 writes its entries',
+      'the connections of the Dart transfer engine, wrapped (see below)',
   'packages/golpo_core/lib/src/downloads/io/http_range_engine.dart':
-      'the Dart transfer engine; task NRL-102 writes its entries',
+      'the Dart transfer engine, wrapped (see below)',
   'app/lib/features/updates/releases_transport.dart':
       'the update check of the app',
 };
@@ -61,6 +61,44 @@ void main() {
   /// [text] without comments.
   String code(String text) =>
       text.split('\n').where((l) => !l.trimLeft().startsWith('//')).join('\n');
+
+  test('every transfer engine is wrapped where it is built', () {
+    // The engines, and the interfaces and base classes they share.
+    final declares = RegExp(
+      r'class (\w+)[^{]*\b(?:extends|implements)\b[^{]*'
+      r'\b\w*(?:TransferEngine|QueueAheadEngine|QueueAheadChannelEngine)\b',
+    );
+    final engines = {
+      for (final file in sources())
+        for (final m in declares.allMatches(code(file.readAsStringSync())))
+          m[1]!,
+    };
+    expect(engines, {
+      'NativeTransferEngine',
+      'ChannelTransferEngine',
+      'QueueAheadChannelEngine',
+      'AndroidTransferEngine',
+      'IosTransferEngine',
+      'HttpRangeEngine',
+      'QueueAheadEngine',
+      'LoggedTransferEngine',
+      '_LoggedQueueAheadEngine',
+    });
+    // The one place that gives a download manager its engine.
+    final managers = [
+      for (final file in sources())
+        if (RegExp(
+          r'(?<!class )\bDownloadManager\($',
+          multiLine: true,
+        ).hasMatch(code(file.readAsStringSync())))
+          file.path.substring(root.path.length + 1),
+    ]..sort();
+    expect(managers, ['app/lib/features/downloads/downloads_composition.dart']);
+    final composition = File('${root.path}/${managers.first}')
+        .readAsStringSync();
+    expect(composition, contains('LoggedTransferEngine(native ?? dartEngine!'));
+    expect(composition, contains('LoggedTransferRecovery(native, requestLog'));
+  });
 
   test('every caller is listed, and those for plugins write entries', () {
     final found = <String>{};

@@ -8,6 +8,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:golpo_bdd/golpo_bdd.dart';
+import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
@@ -258,9 +259,25 @@ void registerRequestLogSteps(StepRegistry registry) {
       );
     });
   _registerDetailSteps(registry);
-  for (final step in _later) {
-    registry.define(step, (ctx, args) => throw UnimplementedError(step));
-  }
+  _registerFileSteps(registry);
+}
+
+/// None of [texts], in any encoding, is in the log or its export.
+Future<void> _expectNowhere(ScenarioContext ctx, List<String> texts) async {
+  final lab = _world(ctx).lab;
+  final export = await lab.logs.export(leakPluginId);
+  final rows = await lab.db.customSelect('SELECT * FROM plugin_logs').get();
+  _expect(export.isNotEmpty && rows.isNotEmpty, 'The log is empty');
+  final all = [
+    for (final e in export) '${e.message} ${e.fieldsJson}',
+    for (final r in rows) jsonEncode(r.data),
+  ].join('\n');
+  final found = [
+    ...SecretScan(texts).findInText(all),
+    for (final t in texts)
+      if (all.contains(t)) t,
+  ];
+  _expect(found.isEmpty, 'The log holds $found');
 }
 
 /// The page of these scenarios.
@@ -308,22 +325,10 @@ void _registerDetailSteps(StepRegistry registry) {
         'The plugin did not send the key',
       );
     })
-    ..define('the key is nowhere in its log or the export of it', (
-      ctx,
-      args,
-    ) async {
-      final lab = _world(ctx).lab;
-      final export = await lab.logs.export(leakPluginId);
-      final rows = await lab.db.customSelect('SELECT * FROM plugin_logs').get();
-      _expect(export.isNotEmpty && rows.isNotEmpty, 'The log is empty');
-      final found = SecretScan(const [leakKeyA, leakKeyB]).findInText(
-        [
-          for (final e in export) '${e.message} ${e.fieldsJson}',
-          for (final r in rows) jsonEncode(r.data),
-        ].join('\n'),
-      );
-      _expect(found.isEmpty, 'The log holds $found');
-    })
+    ..define(
+      'the key is nowhere in its log or the export of it',
+      (ctx, args) => _expectNowhere(ctx, const [leakKeyA, leakKeyB]),
+    )
     ..define('{string} answers with a page that begins {string}', (ctx, args) {
       _world(ctx).lab.server.on(args[0]! as String, (r) {
         r.response
@@ -433,10 +438,60 @@ void _registerDetailSteps(StepRegistry registry) {
     });
 }
 
-/// Steps of the scenario of NRL-102.
-const _later = [
-  'a book of it is downloaded from {string} with the query {string} and a '
+/// What stands for a secret in a file's link that the host does not know.
+const _sentinel = 'SENTINEL-7f3a';
+
+void _registerFileSteps(StepRegistry registry) {
+  registry
+    ..define(
+      'a book of it is downloaded from {string} with the query {string} and a '
       'sentinel',
-  'the request entry names the host {string} and the parameter {string}',
-  'the sentinel is nowhere in its log or the export of it',
-];
+      (ctx, args) async {
+        final lab = _world(ctx).lab;
+        final url = Uri.parse(args[0]! as String);
+        lab.server.ok('$url', 'x' * 1000);
+        trustTestCaInThisProcess();
+        // The app's Dart engine with its own connection rules, wrapped as the
+        // downloads composition wraps every engine.
+        final dart = HttpRangeEngine(
+          policy: SecureTransferPolicy(
+            resolver: lab.server.resolver,
+            connector: lab.server.connector,
+          ),
+        );
+        final engine = LoggedTransferEngine(dart, lab.requests);
+        final end = engine.events.firstWhere((e) => e is! TransferProgress);
+        await engine.start(
+          TransferRequest(
+            entryId: 'e1',
+            ordinal: 0,
+            url: Uri.parse('$url?${args[1]}$_sentinel'),
+            partFile: '${lab.dir.path}/one.part',
+            expectedBytes: 1000,
+            allowlist: DomainAllowlist.parse([url.host]),
+            pluginId: leakPluginId,
+          ),
+        );
+        final event = await end;
+        await dart.close();
+        await engine.close();
+        _expect(event is TransferCompleted, 'The download ended with $event');
+      },
+    )
+    ..define(
+      'the request entry names the host {string} and the parameter {string}',
+      (ctx, args) async {
+        final info = await _world(ctx).info();
+        _expect(
+          info.purpose == RequestPurpose.download &&
+              info.url == 'https://${args[0]}/….mp3' &&
+              info.params == args[1],
+          'It names ${info.url} and ${info.params}',
+        );
+      },
+    )
+    ..define(
+      'the sentinel is nowhere in its log or the export of it',
+      (ctx, args) => _expectNowhere(ctx, const [_sentinel, '/dl/']),
+    );
+}

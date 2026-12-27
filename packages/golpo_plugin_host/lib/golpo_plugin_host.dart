@@ -57,6 +57,8 @@ export 'src/install/unpacked_validation.dart';
 export 'src/install/update.dart';
 export 'src/install/update_check_store.dart';
 export 'src/logging/log_store.dart';
+export 'src/logging/logged_transfer_engine.dart'
+    show LoggedTransferEngine, LoggedTransferRecovery;
 export 'src/logging/plugin_library_feature.dart';
 export 'src/logging/redaction.dart';
 export 'src/logging/request_log.dart'

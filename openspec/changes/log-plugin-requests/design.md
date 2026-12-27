@@ -4,9 +4,11 @@
 
 At the place that makes the request, not in the plugin bridge, so that refused requests, redirect hops and host-made requests (covers, samples, transfers) are covered by the same code. A guard test lists every caller of the secure HTTP client and the transfer engines and fails when one makes a plugin's request without an entry.
 
+Audiobook and text files are fetched by one of three engines (Dart, Android, iOS). All three report the same few failures in the same fixed words, so their entries are written once, in Dart, by `LoggedTransferEngine`, which the downloads composition wraps around the engine; no native code changes. One transfer is one entry. Its redirects and the engine's own retries are not entries of their own, because no engine reports them; a refused redirect is explained in the entry of the file. A file that ended while Golpo was not running gets its entry at the next launch, without an address (it is never stored). An entry never repeats an engine's text: known ones are explained in fixed sentences, others are only called unknown.
+
 ## D2 What an entry says
 
-Method, address, purpose (fetch, sign-in, cover, sample, download, text), entry point and call id, status, content type, bytes sent and received, duration, and the hop number for a redirect. On failure: the stage (refused by the rules, name lookup, connection, TLS, waiting, reading, size limit, cancelled) and the rule or limit that applied, for example the host that is missing from `permissions.network`. The error the plugin itself receives does not change.
+Method, address, purpose (fetch, sign-in, cover, sample, download, text), entry point and call id, status, content type, bytes sent and received, duration, and the hop number for a redirect. An entry of an audiobook file has its number in the book, because its path is hidden and files that fail alike would else be folded into one. On failure: the stage (refused by the rules, name lookup, connection, TLS, waiting, reading, size limit, cancelled) and the rule or limit that applied, for example the host that is missing from `permissions.network`. The error the plugin itself receives does not change.
 
 A redirect is not a purpose of its own: a hop keeps the purpose of the request it belongs to and has a hop number from 1. The stages also include "queue", for a request whose time ran out before it had a free place. A server that answers with an error status did answer, so its entry has a status and no stage, and is a warning.
 

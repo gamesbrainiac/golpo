@@ -29,12 +29,13 @@
 /// | `method`      | `GET`, `POST`, ... |
 /// | `url`         | the address, redacted, then cut to [maxRequestLogAddressChars]; of an audiobook, text or sample file only host and extension: `https://host/….mp3` |
 /// | `params`      | of such a file and of a sign-in, whose `url` ends before the query: the names of the query parameters, `expires, token` |
+/// | `file`        | of an audiobook file: its number in the book, from 1 |
 /// | `hop`         | 1 for the first redirect target, 2 for the next, ... |
 /// | `status`      | the HTTP status, when an answer arrived |
 /// | `contentType` | the answer's `Content-Type` |
 /// | `sent`        | bytes of the request body |
 /// | `received`    | bytes of the answer's body that were read, after decompression |
-/// | `ms`          | milliseconds from the start of this hop to its end |
+/// | `ms`          | milliseconds from the start of this hop to its end; absent for a file the system fetched at a time of its own |
 /// | `stage`       | only on failure, where it ended: [RequestStage.id] |
 /// | `cause`       | only on failure, a fixed word: [RequestCause] or the `reason` the plugin got |
 /// | `detail`      | the explanation, a sentence |
@@ -164,6 +165,7 @@ final class PluginRequestRecord {
     required this.address,
     required this.hop,
     required this.elapsed,
+    this.file,
     this.callId,
     this.entryPoint,
     this.status,
@@ -185,7 +187,12 @@ final class PluginRequestRecord {
   final String method;
   final String address;
   final int hop;
-  final Duration elapsed;
+
+  /// The number of an audiobook file in its book, from 1.
+  final int? file;
+
+  /// Null when nobody knows it.
+  final Duration? elapsed;
   final int? callId;
   final String? entryPoint;
   final int? status;
@@ -216,6 +223,7 @@ final class PluginRequestLog {
     required RequestPurpose purpose,
     required String url,
     String method = 'GET',
+    int? file,
     int? callId,
     String? entryPoint,
     DomainAllowlist? allowlist,
@@ -228,6 +236,7 @@ final class PluginRequestLog {
         : purpose,
     url: url,
     method: method,
+    file: file,
     callId: callId,
     entryPoint: entryPoint,
     allowlist: allowlist,
@@ -246,6 +255,7 @@ final class PluginRequestTrace implements SecureHttpObserver {
     required this._purpose,
     required String url,
     required this._method,
+    required this._file,
     required this._callId,
     required this._entryPoint,
     required this._allowlist,
@@ -256,6 +266,7 @@ final class PluginRequestTrace implements SecureHttpObserver {
   final String _pluginId;
   final int _generation;
   final RequestPurpose _purpose;
+  final int? _file;
   final int? _callId;
   final String? _entryPoint;
   final DomainAllowlist? _allowlist;
@@ -273,6 +284,7 @@ final class PluginRequestTrace implements SecureHttpObserver {
   int? _status;
   String? _contentType;
   int Function()? _received;
+  bool _timed = true;
   RequestCapture? _capture;
   bool _ended = false;
 
@@ -403,6 +415,23 @@ final class PluginRequestTrace implements SecureHttpObserver {
   void handedToSystem(String detail, {String? cause, RequestStage? stage}) =>
       _end(stage: stage, cause: cause, detail: detail);
 
+  /// Ends the entry of a file that a transfer engine fetched. [received] are
+  /// the bytes it got; without [timed] nobody knows how long that took.
+  void transferred({
+    RequestStage? stage,
+    String? cause,
+    String? detail,
+    int? status,
+    int received = 0,
+    bool timed = true,
+  }) {
+    if (_ended) return;
+    _status = status;
+    _received = () => received;
+    _timed = timed;
+    _end(stage: stage, cause: cause, detail: detail);
+  }
+
   // -------------------------------------------------------------------------
 
   String get _whileDoing => switch (_phase) {
@@ -467,7 +496,8 @@ final class PluginRequestTrace implements SecureHttpObserver {
         method: _method,
         address: _address,
         hop: _hop,
-        elapsed: _answeredAt ?? _clock.elapsed,
+        file: _file,
+        elapsed: _timed ? _answeredAt ?? _clock.elapsed : null,
         callId: _callId,
         entryPoint: _entryPoint,
         status: _status,
@@ -569,12 +599,13 @@ PluginLogEntry requestEntryOf(
         ? _pageAddress(record.address)
         : _address(record.address),
     if (file || signIn) 'params': ?_paramNames(record.address),
+    'file': ?record.file,
     if (record.hop > 0) 'hop': record.hop,
     'status': ?record.status,
     if (record.contentType case final type?) 'contentType': _clean(type),
     'sent': record.sent,
     'received': record.received,
-    'ms': record.elapsed.inMilliseconds,
+    'ms': ?record.elapsed?.inMilliseconds,
     'stage': ?record.stage?.id,
     'cause': ?record.cause,
     if (record.detail case final detail?) 'detail': _clean(detail),
@@ -801,7 +832,10 @@ String? requestMessageOf(Map<String, Object?>? fields) {
       RequestPurpose.signIn => 'Sign-in: ',
       RequestPurpose.cover => 'Cover: ',
       RequestPurpose.sample => 'Sample: ',
-      RequestPurpose.download => 'Audiobook file: ',
+      RequestPurpose.download => switch (info.file) {
+        final file? => 'Audiobook file $file: ',
+        null => 'Audiobook file: ',
+      },
       RequestPurpose.text => 'Text file: ',
       RequestPurpose.fetch => '',
     });
@@ -810,11 +844,10 @@ String? requestMessageOf(Map<String, Object?>? fields) {
   if (info.params case final names?) out.write(' (parameters: $names)');
   final status = info.status;
   final stage = info.stage;
-  if (status != null) {
-    out.write(
-      ', status $status, ${_grouped(info.received)} bytes, '
-      '${_seconds(info.duration)}',
-    );
+  if (status != null || info.received > 0) {
+    if (status != null) out.write(', status $status');
+    out.write(', ${_grouped(info.received)} bytes');
+    if (info.duration case final time?) out.write(', ${_seconds(time)}');
   } else if (stage != null && stage.nothingSent) {
     out.write(', nothing was sent');
   } else if (stage != null) {
@@ -836,6 +869,7 @@ final class PluginRequestInfo {
     required this.method,
     required this.url,
     required this.params,
+    required this.file,
     required this.hop,
     required this.status,
     required this.contentType,
@@ -883,12 +917,13 @@ final class PluginRequestInfo {
       method: method,
       url: url,
       params: text('params'),
+      file: f['file'] is int ? number('file') : null,
       hop: number('hop'),
       status: f['status'] is int ? number('status') : null,
       contentType: text('contentType'),
       sent: number('sent'),
       received: number('received'),
-      duration: Duration(milliseconds: number('ms')),
+      duration: f['ms'] is int ? Duration(milliseconds: number('ms')) : null,
       stage: _byId(RequestStage.values, (s) => s.id, f['stage']),
       cause: text('cause'),
       detail: text('detail'),
@@ -912,11 +947,16 @@ final class PluginRequestInfo {
 
   /// 0 for the address asked for, 1 and up for redirect targets.
   final int hop;
+
+  /// The number of an audiobook file in its book, from 1.
+  final int? file;
   final int? status;
   final String? contentType;
   final int sent;
   final int received;
-  final Duration duration;
+
+  /// Null when the system fetched a file at a time of its own.
+  final Duration? duration;
 
   /// Where it failed, or null.
   final RequestStage? stage;

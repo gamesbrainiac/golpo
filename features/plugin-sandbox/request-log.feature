@@ -47,7 +47,6 @@ Feature: Every request of a plugin is logged
     Then the request entry shows "[redacted]" in both places
     And the key is nowhere in its log or the export of it
 
-  @wip @NRL-102
   Scenario: Download link stays private
     Given a requesting plugin that may contact "cdn.example.org"
     When a book of it is downloaded from "https://cdn.example.org/dl/one.mp3" with the query "token=" and a sentinel
