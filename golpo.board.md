@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  txt-328: { model: sonnet, role: builder }
   osp-201: { model: sonnet, role: builder }
   plg-221: { model: sonnet, role: builder }
   opn-405: { model: sonnet, role: builder }
@@ -10544,14 +10545,12 @@ Log:
 - 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: doing
-agent: srd-402
-lease: 2026-12-27T03:49:20Z
+status: ready
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T03:12:32Z
+updated: 2026-12-27T03:28:04Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10571,6 +10570,8 @@ Log:
 - 2026-12-27T02:38:23Z srd-402: heartbeat
 - 2026-12-27T03:04:20Z srd-402: heartbeat
 - 2026-12-27T03:12:32Z srd-402: Built, host journey passes, both test copies compile; gate 1 failed only on builtin_sweep_test.dart (twice: test and bdd), which passes alone after merging main; waits for the lead's tablet and simulator runs
+- 2026-12-27T03:28:03Z srd-402: Merged a55bba7d. iPhone simulator PASS 2026-12-27 (41 s). Tablet run open: waits for the owner to connect it. Lead gate k covers make check.
+- 2026-12-27T03:28:04Z srd-402: released
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -16658,12 +16659,12 @@ Log:
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
 status: doing
 agent: opn-405
-lease: 2026-12-27T03:49:23Z
+lease: 2026-12-27T04:03:40Z
 depends: OPN-402, OPN-111, FND-306
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T03:04:23Z
+updated: 2026-12-27T03:18:40Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.5. Model tier: sonnet.
 
@@ -16677,6 +16678,7 @@ Log:
 - 2026-12-27T02:38:27Z opn-405: heartbeat
 - 2026-12-27T02:46:07Z opn-405: heartbeat
 - 2026-12-27T03:04:23Z opn-405: heartbeat
+- 2026-12-27T03:18:40Z opn-405: heartbeat
 
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: backlog
@@ -17198,11 +17200,11 @@ Log:
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: doing
 agent: lib-231
-lease: 2026-12-27T03:49:21Z
+lease: 2026-12-27T04:03:32Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-27T03:04:21Z
+updated: 2026-12-27T03:18:32Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
@@ -17218,6 +17220,8 @@ Log:
 - 2026-12-27T02:38:24Z lib-231: heartbeat
 - 2026-12-27T02:51:19Z lib-231: heartbeat
 - 2026-12-27T03:04:21Z lib-231: heartbeat
+- 2026-12-27T03:16:23Z lib-231: heartbeat
+- 2026-12-27T03:18:32Z lib-231: heartbeat
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
@@ -19390,10 +19394,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T03:54:11Z
+lease: 2026-12-27T04:04:34Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T03:09:11Z
+updated: 2026-12-27T03:19:34Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19412,6 +19416,9 @@ Log:
 - 2026-12-27T02:59:10Z net-102: heartbeat
 - 2026-12-27T03:04:22Z net-102: heartbeat
 - 2026-12-27T03:09:11Z net-102: heartbeat
+- 2026-12-27T03:18:36Z net-102: heartbeat
+- 2026-12-27T03:19:13Z net-102: heartbeat
+- 2026-12-27T03:19:34Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19495,28 +19502,32 @@ Log:
 - 2026-12-27T02:54:39Z osp-101: done
 
 ### OSP-201 Write the @widget and @tooling scenarios for the offered plugins, the empty Plugins screen, Search and Library without plugins, restoring a backup, and the store edition scenarios in `features/plugin-librivox`, ... [sonnet; tasks.md 2.1]
-status: doing
+status: done
 agent: osp-201
-lease: 2026-12-27T04:00:02Z
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T03:15:02Z
+updated: 2026-12-27T03:16:29Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
 - 2026-12-27T03:09:50Z osp-201: claimed
 - 2026-12-27T03:15:02Z osp-201: heartbeat
+- 2026-12-27T03:16:28Z osp-201: scenarios written, deferred to OSP-202..205; trace OK
+- 2026-12-27T03:16:29Z osp-201: done
 
 ### OSP-202 Add plugin screen in `offer` mode: the heading "Plugins from Golpo", one row per entry with name, sentence, state and an Install button that calls `installOffered` with the consent sheet, one plugin failing without blocking the ... [sonnet; tasks.md 2.2]
-status: backlog
+status: doing
+agent: osp-201
+lease: 2026-12-27T04:01:30Z
 depends: OSP-103,OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:07Z
+updated: 2026-12-27T03:16:30Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
+- 2026-12-27T03:16:30Z osp-201: claimed
 
 ### OSP-203 The empty Plugins screen in `offer` mode shows the same offered rows and "Add plugin"; in `seed` mode it is unchanged (`list/plugin_list_screen.dart`, `list/plugin_list_text.dart`) [sonnet; tasks.md 2.3]
 status: backlog
@@ -19815,13 +19826,36 @@ Log:
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: doing
 agent: plg-221
-lease: 2026-12-27T03:49:24Z
+lease: 2026-12-27T04:03:45Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T03:04:24Z
+updated: 2026-12-27T03:18:45Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
 - 2026-12-27T03:03:51Z plg-221: claimed
 - 2026-12-27T03:04:24Z plg-221: heartbeat
+- 2026-12-27T03:18:45Z plg-221: heartbeat
+
+### TXT-328 A corrected chapter match moves the later chapters too, with Undo
+status: doing
+agent: txt-328
+lease: 2026-12-27T04:13:06Z
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T03:28:06Z
+
+Log:
+- 2026-12-27T03:28:05Z lead: added by lead
+- 2026-12-27T03:28:06Z txt-328: claimed
+
+### TXT-330 Study: do audio lengths and word counts reveal shifted chapter numbers?
+status: backlog
+depends: TXT-328
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T03:28:05Z
+
+Log:
+- 2026-12-27T03:28:05Z lead: added by lead
 
