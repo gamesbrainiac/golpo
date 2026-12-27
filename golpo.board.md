@@ -20948,32 +20948,42 @@ Log:
 - 2026-12-27T20:02:58Z nrl-301: done
 
 ### NRL-302 Document how to read the request log
-status: backlog
+status: done
+agent: nrl-302
 depends: NRL-201,NRL-301
 group: log-plugin-requests
 priority: high
-updated: 2026-12-27T17:24:14Z
+updated: 2026-12-27T20:19:10Z
 
 Log:
 - 2026-12-27T17:24:14Z lead: added by lead
+- 2026-12-27T20:19:09Z nrl-302: claimed
+- 2026-12-27T20:19:09Z nrl-302: merged; docs checks and SDK suite green; mock-store scenarios need the container
+- 2026-12-27T20:19:10Z nrl-302: done
 
 ### LOC-604 Ear and position as icon buttons in the top row of the Text tab, states by colour, messages that go by themselves
-status: backlog
+status: doing
+agent: loc-604
+lease: 2026-12-27T21:02:59Z
 depends: LOC-603
 group: locate-by-listening
 priority: urgent
-updated: 2026-12-27T20:17:01Z
+updated: 2026-12-27T20:17:59Z
 
 Log:
 - 2026-12-27T20:17:01Z lead: added by lead
+- 2026-12-27T20:17:59Z loc-604: claimed
 
 ### LOC-605 Explain a failure of listening: own messages, one more try, the last attempts in Settings, and the cause found
-status: backlog
+status: doing
+agent: loc-605
+lease: 2026-12-27T21:02:53Z
 depends: LOC-603
 group: locate-by-listening
 priority: urgent
-updated: 2026-12-27T20:17:01Z
+updated: 2026-12-27T20:17:53Z
 
 Log:
 - 2026-12-27T20:17:01Z lead: added by lead
+- 2026-12-27T20:17:53Z loc-605: claimed
 

@@ -295,6 +295,37 @@ export async function refreshSession(): Promise<void> {
 
 Write a fixture by hand, or record one with the `record` option of `MockHost` in a script of your own. The `golpo-plugin test` command has no record flag. Record mode redacts tokens, cookies and secret-named fields from the files it writes, and it refuses to run when the `CI` variable is set. Check every fixture before you commit it, and replace any secret that is left with `[REDACTED]`.
 
+## What the request log holds
+
+Golpo writes an entry to the plugin's activity log for every network request made for it. The user can read, copy and export these entries. The troubleshooting guide, `guides/troubleshooting.md`, shows how to read them. This section says what is in them.
+
+### What it never holds
+
+- **Keys and tokens.** Every entry passes the same redaction as `host.log`, so a registered secret appears as `[redacted]`. That covers the values of `secret` settings, secure storage, `Authorization` and `Cookie` headers and the callback address of a sign-in. See [What the host hides](#what-the-host-hides).
+- **Sign-in contents.** The address of a sign-in shows its origin, its path and the names of its query parameters, never their values. The detailed log keeps no headers or contents of a sign-in exchange, and none of a request that carries a secret in its body.
+- **Private parts of download links.** A link to an audiobook, text or sample file may open the file for anybody who holds it. Such an entry shows the host, the file extension and the names of the parameters. It never shows the path or a value.
+- **User info.** A user name or password in an address never appears.
+
+### What it can hold
+
+- **Search terms and other values in an address.** For `host.fetch` the entry shows the whole address after redaction, with the query. A search for a title or a name is visible in it.
+- **Headers and contents, while the detailed log is on.** The user turns it on per plugin. It then keeps the headers of each request and answer of `host.fetch`, and the first 2000 characters of a text body each way. It does not keep a body of binary content or of a file transfer. It turns itself off after 24 hours. Entries made while it was on stay in the log until newer ones replace them or the user clears the log.
+
+A body can hold names, titles and other personal data. Do not ask a user to turn the detailed log on for a service that sends more than the plugin needs.
+
+### Its limits
+
+The log hides what the host knows or can recognise. A secret that your plugin changed itself, such as a hash, a reversed or re-encoded value or one split over two parameters, cannot be recognised. A token that arrives in an answer under an unusual name, and that the plugin has not stored, may stay readable in the detailed log. A request body larger than 32 KiB is not checked, so the detailed log keeps no body for it.
+
+### Look over an export before you send it
+
+The user saves the log with "Export log". The file has one line for each entry, oldest first. Each line has the time in UTC, the level, who asked, a readable message and all fields as JSON. Ask the user to send it only to you. Before you pass it on, or before you attach it to a public report:
+
+1. Search the file for `authorization`, `cookie`, `token`, `key`, `secret`, `password` and `session`. Each value should read `[redacted]`.
+2. Search for `requestBody` and `responseBody`. A line that has them came from the detailed log. Read each one for names, e-mail addresses and anything the user searched for.
+3. Read the addresses that carry a query. They show the search terms.
+4. Remove or replace what you find. Send a short excerpt of the failing requests rather than the whole file.
+
 ## Spend credits only with the host's confirmation
 
 The host owns the confirmation of every credit spend. It shows a sheet that names the title, your plugin and the exact number of credits. No setting of the app or of your plugin skips it. The host calls `acquire` only after the user taps.
@@ -365,7 +396,7 @@ Check each item. The command or place that proves it is in the second column.
 | --- | --- |
 | Every host in `permissions.network` is used | Search your source for each host name. Remove any that you do not call. Remove `"*"` when you can name the hosts instead. |
 | `permissions.secureStorage` is `true` only for a plugin that stores a token or key | Read `manifest.json`. |
-| No secret reaches a log or an error message | Run your tests, then read the plugin's log in the app after a sign-in. Look for `[redacted]` where you expect a secret and for nothing readable. |
+| No secret reaches a log or an error message | Run your tests, then read the plugin's log in the app after a sign-in, requests included. Look for `[redacted]` where you expect a secret and for nothing readable. |
 | The build finds no banned code | Run `golpo-plugin build`. It exits 0 with no `build.eval`, `build.banned-import` or `build.dynamic-import`. |
 | The package passes validation | Run `golpo-plugin validate`. |
 | `signOut` removes every key that grants access | Sign in and out in a test and read `host.secureStorage` afterwards. |
