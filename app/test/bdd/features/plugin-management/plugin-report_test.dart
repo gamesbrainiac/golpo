@@ -36,7 +36,7 @@ void main() {
         'Example Books',
         '1.2.0',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Report holds nothing about the person''', (tester) async {
       await theSignedinPluginHasAStoredKeyAndChangedSettings(
         tester,
@@ -48,13 +48,13 @@ void main() {
         'Example Books',
         '1.2.0',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Cancelling a report''', (tester) async {
       await thePluginWithVersionIsInstalled(tester, 'Example Books', '1.2.0');
       await theUserTapsTheReportButtonOf(tester, 'Example Books');
       await theUserCancelsWhereTheReportAddressIsShown(tester);
       await noBrowserIsOpenedAndNothingIsRequested(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Hostile plugin name in a report''', (tester) async {
       await aPluginWhoseNameHoldsALineBreakABacktickAndADirectionchangingCharacter(
         tester,
@@ -67,7 +67,7 @@ void main() {
         tester,
         40,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''No browser for a report''', (tester) async {
       await thePluginWithVersionIsInstalled(tester, 'Example Books', '1.2.0');
       await theDeviceCannotOpenAnAddress(tester);
@@ -78,7 +78,7 @@ void main() {
         'GitHub could not be opened',
         'https://github.com/gamesbrainiac/golpo/issues/new',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Report button is accessible''', (tester) async {
       await aScreenReaderIsOn(tester);
       await theSystemTextScaleIs(tester, 200);
@@ -88,6 +88,6 @@ void main() {
         'Report a problem with this plugin, opens GitHub in your browser',
         44,
       );
-    }, tags: ['wip']);
+    });
   });
 }

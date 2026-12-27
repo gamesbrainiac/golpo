@@ -38,14 +38,24 @@ const externalLinkCancelKey = ValueKey('external-link-cancel');
 
 const double _minTarget = 48;
 
+/// What the sheet says about an address of a book.
+const externalLinkFromBookText =
+    'This address comes from the book. It opens in your browser '
+    'only if you choose Open.';
+
 /// Handles a tap on an address of the book: refuses what
 /// [classifyExternalLink] does not allow (silently, as the spec says), and
 /// otherwise shows the confirmation and opens only after "Open".
+///
+/// [explanation] says where the address comes from. [onNotOpened] replaces the
+/// short message shown when the address could not be opened.
 Future<void> confirmExternalLink(
   BuildContext context,
   String address,
-  ExternalLinkLauncher launcher,
-) async {
+  ExternalLinkLauncher launcher, {
+  String explanation = externalLinkFromBookText,
+  VoidCallback? onNotOpened,
+}) async {
   // One source of truth: the sheet shows, and the launcher is given, what
   // [resolveExternalLink] derived (TXT-220-3). Anything it refuses is ignored.
   final link = resolveExternalLink(address);
@@ -55,7 +65,7 @@ Future<void> confirmExternalLink(
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (_) => ExternalLinkSheet(link: link),
+    builder: (_) => ExternalLinkSheet(link: link, explanation: explanation),
   );
   if (confirmed != true) return;
   var opened = false;
@@ -66,6 +76,7 @@ Future<void> confirmExternalLink(
     opened = false;
   }
   if (!opened && context.mounted) {
+    if (onNotOpened != null) return onNotOpened();
     ScaffoldMessenger.maybeOf(
       context,
     )?.showSnackBar(const SnackBar(content: Text('Could not open the link')));
@@ -74,9 +85,16 @@ Future<void> confirmExternalLink(
 
 /// The content of the confirmation.
 class ExternalLinkSheet extends StatelessWidget {
-  const ExternalLinkSheet({super.key, required this.link});
+  const ExternalLinkSheet({
+    super.key,
+    required this.link,
+    this.explanation = externalLinkFromBookText,
+  });
 
   final ResolvedExternalLink link;
+
+  /// Where the address comes from, above the address.
+  final String explanation;
 
   @override
   Widget build(BuildContext context) {
@@ -99,11 +117,7 @@ class ExternalLinkSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Text(
-              'This address comes from the book. It opens in your browser '
-              'only if you choose Open.',
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text(explanation, style: theme.textTheme.bodyMedium),
             const SizedBox(height: 12),
             // Directionality is fixed to left to right: an address is Latin
             // text, and a right-to-left surround must not reorder its parts.
