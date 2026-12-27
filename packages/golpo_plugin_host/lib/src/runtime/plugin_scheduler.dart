@@ -337,7 +337,18 @@ final class PluginScheduler {
   /// A suspension and the fault window carry over (an update does not
   /// re-enable a paused plugin). Completes when the old runtime is disposed.
   /// The new version's host members follow from [bundle].
-  Future<void> replace(PluginBundle bundle) async {
+  ///
+  /// [onSwitched] is called once, synchronously, at the moment between the
+  /// two versions: the old one's running call has ended (at once when none
+  /// runs) and no call of the new one has started. What the host derives from
+  /// the manifest outside the runtime (the network allowlist of `host.fetch`,
+  /// the settings and sign-in declarations) is switched there, so neither
+  /// version ever runs with the other's. It is not called when the plugin is
+  /// removed or the scheduler disposed before that moment.
+  Future<void> replace(
+    PluginBundle bundle, {
+    void Function()? onSwitched,
+  }) async {
     _checkOpen();
     final slot = _slots[bundle.pluginId];
     if (slot == null) throw StateError('plugin ${bundle.pluginId} unknown');
@@ -346,7 +357,12 @@ final class PluginScheduler {
     slot.runtime = _newRuntime(slot, bundle);
     // The old runtime finishes its running call, if any, then goes.
     final running = slot.running;
-    if (running != null) await running.finished;
+    if (running != null) {
+      slot.onSwitched = onSwitched;
+      await running.finished;
+    } else {
+      onSwitched?.call();
+    }
     await old.dispose();
     await _settleRuntime(slot);
   }
@@ -363,7 +379,7 @@ final class PluginScheduler {
     final error = PluginNotInstalled(pluginId);
     _failQueue(slot, error);
     slot.running?.fail(error);
-    await slot.runtime.dispose();
+    await slot.disposeRuntimes();
     await store.remove(pluginId);
   }
 
@@ -383,7 +399,7 @@ final class PluginScheduler {
       slot.running?.fail(error);
     }
     _notify();
-    await Future.wait([for (final s in slots) s.runtime.dispose()]);
+    await Future.wait([for (final s in slots) s.disposeRuntimes()]);
     await _changes.close();
   }
 
@@ -507,6 +523,11 @@ final class PluginScheduler {
           slot.running = null;
           slot.reserved = false;
           slot.lastUsed = clock.now;
+          // An update waited for this call: the next one runs on the new
+          // version.
+          final switched = slot.onSwitched;
+          slot.onSwitched = null;
+          if (!slot.removed) switched?.call();
           pending.markFinished();
           _notify();
         }
@@ -856,9 +877,19 @@ final class _Slot {
   /// Holds a loaded-runtime slot for a load about to start.
   bool reserved = false;
 
+  /// Disposes the runtime, and the one of the replaced version that a
+  /// [PluginScheduler.replace] still lets finish its call.
+  Future<void> disposeRuntimes() => Future.wait([
+    for (final rt in {runtime, ?running?.runtime}) rt.dispose(),
+  ]);
+
   /// Counts down to the idle unload.
   Timer? idleTimer;
   bool removed = false;
+
+  /// What [PluginScheduler.replace] was asked to do when the running call of
+  /// the replaced version ends.
+  void Function()? onSwitched;
   Duration lastUsed;
   PluginSuspension? suspension;
 

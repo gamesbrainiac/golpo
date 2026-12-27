@@ -178,9 +178,25 @@ final class ScriptedPluginSide implements DownloadsPluginSide {
     ),
   };
 
+  /// The hosts in the plugin's manifest now.
+  List<String> network = const ['files.example'];
+
+  final StreamController<String> _records = StreamController.broadcast();
+
+  /// The plugin was updated to a version that names [hosts].
+  void updateTo(List<String> hosts) {
+    network = hosts;
+    _records.add(wiringPluginId);
+  }
+
+  Future<void> close() => _records.close();
+
+  @override
+  Stream<String> get recordChanges => _records.stream;
+
   @override
   Future<DomainAllowlist?> allowlistOf(String pluginId) async =>
-      DomainAllowlist.parse(const ['files.example']);
+      DomainAllowlist.parse(network);
 
   @override
   Future<String?> displayNameOf(String pluginId) async => 'Mock Store';
@@ -235,6 +251,9 @@ final class WiringRig {
   final SteppingClock clock = SteppingClock();
   final TestConnectivity connectivity = TestConnectivity(NetworkKind.wifi);
 
+  /// Decides every connection; default: all of them (loopback).
+  TransferConnectionPolicy transferPolicy = const LoopbackTransferPolicy();
+
   /// The free-space probe; null: none (storage never blocks).
   FakeFreeSpaceProbe? freeSpace;
 
@@ -273,7 +292,7 @@ final class WiringRig {
         downloadsStoreClockProvider.overrideWithValue(clock),
         downloadsOptionsProvider.overrideWithValue(
           DownloadsOptions(
-            transferPolicy: const LoopbackTransferPolicy(),
+            transferPolicy: transferPolicy,
             clock: clock,
             freeSpaceProbe: freeSpace,
             progressBytes: 512,
@@ -342,6 +361,7 @@ final class WiringRig {
   Future<void> close() async {
     await _shutDown();
     await accountChanges.close();
+    await plugins.close();
     await server.close();
     await dir.delete(recursive: true);
   }

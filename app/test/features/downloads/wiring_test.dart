@@ -30,6 +30,26 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import '../../support/downloads_wiring_rig.dart';
 import '../../support/player_harness.dart';
 
+/// Allows every connection and records the allowlist it was asked under;
+/// [onFirst] runs before the first answer.
+final class _RecordingPolicy implements TransferConnectionPolicy {
+  _RecordingPolicy(this.onFirst);
+
+  final Future<void> Function() onFirst;
+  final asked = <List<String>>[];
+
+  @override
+  Future<ConnectionDecision> check(
+    TransferRequest request,
+    Uri target, {
+    required int hop,
+  }) async {
+    asked.add(request.allowlist.patterns);
+    if (asked.length == 1) await onFirst();
+    return const ConnectionAllowed();
+  }
+}
+
 void main() {
   late WiringRig rig;
 
@@ -94,6 +114,23 @@ void main() {
     await rig.controller.clearFinished(done.id);
     await rig.itemsWhere((items) => items.isEmpty);
     expect(await bookFrom('dracula'), isNotNull, reason: 'the book stays');
+  });
+
+  test('after a plugin update, the next file of a running download goes out '
+      'under the new allowlist', () async {
+    final policy = _RecordingPolicy(() async {
+      rig.plugins.updateTo(const ['other.example']);
+      await pumpEventQueue();
+    });
+    rig.transferPolicy = policy;
+    await rig.launch();
+    rig.offerMany('two', {'1.mp3': wiringAudio, '2.mp3': wiringAudio});
+    expect(await rig.acquire('two', 'Two Files'), isA<DownloadStarted>());
+    await rig.entryIn('Two Files', DownloadEntryState.finished);
+    expect(policy.asked, [
+      ['files.example'],
+      ['other.example'],
+    ]);
   });
 
   test('an AES-CTR title is decrypted before the library gets it', () async {
