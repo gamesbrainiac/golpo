@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ref-739: { model: sonnet, role: builder }
   txt-331: { model: opus, role: builder }
   dbr-709: { model: sonnet, role: builder }
   srd-420: { model: sonnet, role: builder }
@@ -20005,11 +20006,11 @@ Log:
 ### TXT-331 Suggest a correction when chapter lengths show a shift
 status: doing
 agent: txt-331
-lease: 2026-12-27T06:49:03Z
+lease: 2026-12-27T06:55:08Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T06:04:03Z
+updated: 2026-12-27T06:10:08Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -20017,14 +20018,15 @@ Log:
 - 2026-12-27T05:50:40Z txt-331: heartbeat
 - 2026-12-27T05:52:30Z txt-331: claimed
 - 2026-12-27T06:04:03Z txt-331: heartbeat
+- 2026-12-27T06:10:08Z txt-331: heartbeat
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
 status: doing
 agent: dbr-709
-lease: 2026-12-27T06:49:01Z
+lease: 2026-12-27T06:54:59Z
 group: add-librivox-debrid
 priority: high
-updated: 2026-12-27T06:04:01Z
+updated: 2026-12-27T06:09:59Z
 
 Log:
 - 2026-12-27T05:43:47Z lead: added by lead
@@ -20033,13 +20035,18 @@ Log:
 - 2026-12-27T05:54:04Z dbr-709: heartbeat
 - 2026-12-27T06:03:05Z dbr-709: heartbeat
 - 2026-12-27T06:04:01Z dbr-709: heartbeat
+- 2026-12-27T06:09:59Z dbr-709: heartbeat
 
 ### REF-739 Prepare SDK 0.2.0 (API 1.3, any website) for npm; the owner publishes
-status: backlog
+status: doing
+agent: ref-739
+lease: 2026-12-27T06:59:54Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T06:07:24Z
+updated: 2026-12-27T06:14:54Z
 
 Log:
 - 2026-12-27T06:07:24Z lead: added by lead
+- 2026-12-27T06:08:47Z ref-739: claimed
+- 2026-12-27T06:14:54Z ref-739: claimed
 
