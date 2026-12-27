@@ -10645,14 +10645,13 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
-status: doing
+status: done
 agent: srd-404
-lease: 2026-12-27T15:08:49Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T14:25:11Z
+updated: 2026-12-27T14:27:51Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.4. Model tier: opus.
 
@@ -10674,6 +10673,7 @@ Log:
 - 2026-12-27T14:25:10Z srd-404: checked acceptance item 1
 - 2026-12-27T14:25:10Z srd-404: checked acceptance item 2
 - 2026-12-27T14:25:11Z srd-404: f447dfdb: guard and tests in, gate green. NOT done: a confirmation does not bind plugin version or account (2 failing tests), 6 hanging plugins starve the 7th; lead to decide
+- 2026-12-27T14:27:51Z srd-404: done
 
 ### SRD-405 Run the device checklist for background transfer, notifications and force-quit resume on one iOS and one Android device and record the results
 status: backlog
@@ -20423,10 +20423,10 @@ Log:
 ### LOC-201 Find recognised words in the companion text (pure Dart)
 status: doing
 agent: loc-201
-lease: 2026-12-27T15:08:50Z
+lease: 2026-12-27T15:12:47Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:23:50Z
+updated: 2026-12-27T14:27:47Z
 
 Log:
 - 2026-12-27T14:00:32Z lead: added by lead
@@ -20437,6 +20437,7 @@ Log:
 - 2026-12-27T14:16:01Z loc-201: heartbeat
 - 2026-12-27T14:23:44Z loc-201: heartbeat
 - 2026-12-27T14:23:50Z loc-201: heartbeat
+- 2026-12-27T14:27:47Z loc-201: heartbeat
 
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
@@ -20664,4 +20665,37 @@ updated: 2026-12-27T14:17:00Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
+
+### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
+status: doing
+agent: srd-404
+lease: 2026-12-27T15:12:53Z
+depends: SRD-404
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-27T14:27:53Z
+
+Log:
+- 2026-12-27T14:27:52Z lead: added by lead
+- 2026-12-27T14:27:53Z srd-404: claimed
+
+### SRD-407 Keep one plugin from being locked out by six hanging ones
+status: backlog
+depends: SRD-404
+group: add-search-and-downloads
+priority: low
+updated: 2026-12-27T14:27:52Z
+
+Log:
+- 2026-12-27T14:27:52Z lead: added by lead
+
+### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
+status: backlog
+depends: PLY-607
+group: add-playback
+priority: high
+updated: 2026-12-27T14:32:03Z
+
+Log:
+- 2026-12-27T14:32:03Z lead: added by lead
 
