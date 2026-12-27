@@ -19,7 +19,7 @@ void main() {
         tester,
         'Find the place by listening',
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Nothing runs while the switch is off''', (tester) async {
       await theSwitchIsOffAndTheTextTabIsShowing(tester);
       await theListenerPauses(tester);

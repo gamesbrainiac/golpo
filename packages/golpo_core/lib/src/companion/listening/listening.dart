@@ -5,3 +5,4 @@ library;
 export 'heard_window.dart';
 export 'listening_result.dart';
 export 'listening_search.dart';
+export 'listening_setting.dart';
