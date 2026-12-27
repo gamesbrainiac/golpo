@@ -7,5 +7,6 @@
   "REF": "add-reference-plugins",
   "TXT": "add-companion-texts",
   "OPN": "add-open-distribution",
-  "DBR": "add-librivox-debrid"
+  "DBR": "add-librivox-debrid",
+  "ANY": "allow-any-host"
 }
