@@ -82,6 +82,28 @@ final class HostPluginPort
   Future<List<StoredPluginLog>> exportLog(String pluginId) =>
       host.logs.export(pluginId);
 
+  @override
+  Future<StoredPluginLog?> readLogEntry(String pluginId, int entryId) async {
+    final found = await host.logs.query(
+      pluginId,
+      beforeId: entryId + 1,
+      limit: 1,
+    );
+    return found.where((e) => e.id == entryId).firstOrNull;
+  }
+
+  @override
+  Future<void> clearLog(String pluginId) => host.logs.clear(pluginId);
+
+  @override
+  Stream<DateTime?> watchDetailedLog(String pluginId) =>
+      host.logs.detail.watch(pluginId);
+
+  @override
+  Future<void> setDetailedLog(String pluginId, {required bool on}) => on
+      ? host.logs.detail.turnOn(pluginId)
+      : host.logs.detail.turnOff(pluginId);
+
   // -------------------------------------------------------------------------
   // Plugins.
 
@@ -642,4 +664,20 @@ final class DeferredPluginLogPort implements PluginLogPort {
   @override
   Future<List<StoredPluginLog>> exportLog(String pluginId) async =>
       (await _port).exportLog(pluginId);
+
+  @override
+  Future<StoredPluginLog?> readLogEntry(String pluginId, int entryId) async =>
+      (await _port).readLogEntry(pluginId, entryId);
+
+  @override
+  Future<void> clearLog(String pluginId) async =>
+      (await _port).clearLog(pluginId);
+
+  @override
+  Stream<DateTime?> watchDetailedLog(String pluginId) =>
+      _afterReady(_port, (port) => port.watchDetailedLog(pluginId));
+
+  @override
+  Future<void> setDetailedLog(String pluginId, {required bool on}) async =>
+      (await _port).setDetailedLog(pluginId, on: on);
 }

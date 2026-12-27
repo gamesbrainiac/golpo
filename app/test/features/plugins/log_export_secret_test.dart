@@ -10,7 +10,8 @@
 // through the real fetch service to a fake HTTPS server, and throws the
 // error the server echoes them in. The entries come from the real log store
 // (a database file), go through the real log screen and the real export
-// (`logExportText`), and the saved bytes are searched for each key as it is,
+// (`logExportText`), the details and the copy of each entry, and the saved
+// bytes are searched for each key as it is,
 // percent-encoded, in base64 (three alignments) and in hex.
 //
 // What `secret_setting_row_test.dart` already proves (the typed key is in no
@@ -26,12 +27,15 @@ library;
 
 import 'dart:convert';
 import 'dart:io' show HttpOverrides;
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/detail/plugin_detail_screen.dart';
+import 'package:golpo/features/plugins/log/log_dialogs.dart';
+import 'package:golpo/features/plugins/log/log_entry_screen.dart';
 import 'package:golpo/features/plugins/log/log_exporter.dart';
+import 'package:golpo/features/plugins/log/log_options.dart';
 import 'package:golpo/features/plugins/log/plugin_log_screen.dart';
 import 'package:golpo/features/plugins/log/plugin_log_text.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
@@ -40,47 +44,21 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_plugin_log_port.dart';
+import '../../support/plugin_log_harness.dart';
 import '../../support/secret_settings_harness.dart';
 
 final _scan = SecretScan(const [leakKeyA, leakKeyB]);
 
-/// A log port over the real store of the lab, as `HostPluginPort` is over
-/// `PluginHost.logs`: the viewer lists the stored entries, the export is the
-/// store's `export`. Database work needs the real zone, so both are read
-/// before the screen runs and handed over here.
-class _StorePort implements PluginLogPort {
-  _StorePort({required this.listed, required this.exported});
+/// Lists what was read first, and reads one entry from [now].
+class _LateReader extends FakePluginLogPort {
+  _LateReader(super.entries);
 
-  /// What the viewer lists (the store's entries, newest first).
-  final List<StoredPluginLog> listed;
-
-  /// What `PluginLogStore.export` returned (oldest first).
-  final List<StoredPluginLog> exported;
-
-  var exports = 0;
+  List<StoredPluginLog> now = const [];
 
   @override
-  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
-      Stream.value(listed);
-
-  @override
-  Future<List<StoredPluginLog>> exportLog(String pluginId) async {
-    exports++;
-    return exported;
-  }
-}
-
-/// A port that returns [entries] as they are (control).
-class _RawPort implements PluginLogPort {
-  _RawPort(this.entries);
-  final List<StoredPluginLog> entries;
-
-  @override
-  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
-      Stream.value(entries.reversed.toList());
-
-  @override
-  Future<List<StoredPluginLog>> exportLog(String pluginId) async => entries;
+  Future<StoredPluginLog?> readLogEntry(String pluginId, int entryId) async =>
+      now.where((e) => e.id == entryId).firstOrNull;
 }
 
 class _Saved implements LogExporter {
@@ -96,12 +74,18 @@ class _Saved implements LogExporter {
   }
 }
 
+/// A log port with what `PluginLogStore.export` returned. Database work needs
+/// the real zone, so the store is read before the screen runs.
+FakePluginLogPort _over(List<StoredPluginLog> exported) =>
+    FakePluginLogPort(exported.reversed.toList());
+
 Future<void> _pumpLog(
   WidgetTester tester,
   PluginLogPort port,
-  _Saved exporter,
-) async {
-  tester.view.physicalSize = const Size(390, 844);
+  _Saved exporter, {
+  Size size = const Size(390, 844),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
@@ -119,10 +103,8 @@ Future<void> _pumpLog(
   await tester.pumpAndSettle();
 }
 
-Future<void> _tapExport(WidgetTester tester) async {
-  await tester.tap(find.byKey(logExportKey));
-  await tester.pumpAndSettle();
-}
+Future<void> _tapExport(WidgetTester tester) =>
+    tapLogOption(tester, logExportKey);
 
 /// Every text the screen holds: Text, RichText, semantics.
 Future<String> _screenText(WidgetTester tester) async {
@@ -142,8 +124,12 @@ Future<String> _screenText(WidgetTester tester) async {
   return out.join('\n');
 }
 
-/// The lab with both keys set and every plugin behaviour run once.
-Future<SecretLeakLab> _device(WidgetTester tester) async {
+/// The lab with both keys set and every plugin behaviour run once, with the
+/// [detailed] log on or off.
+Future<SecretLeakLab> _device(
+  WidgetTester tester, {
+  bool detailed = false,
+}) async {
   // The test binding answers every HttpClient request with 400; the lab's
   // fetch goes to its own loopback server.
   HttpOverrides.global = null;
@@ -152,6 +138,7 @@ Future<SecretLeakLab> _device(WidgetTester tester) async {
   final results = <String>[];
   await tester.runAsync(() async {
     await lab.setKeys();
+    if (detailed) await lab.logs.detail.turnOn(leakPluginId);
     for (final mode in ['logs', 'echo-reported', 'echo-plain']) {
       results.add('$mode: ${await lab.search(mode)}');
     }
@@ -172,7 +159,7 @@ void main() {
     ))!;
     expect(stored.length, greaterThan(8));
     final exporter = _Saved();
-    final port = _StorePort(listed: stored.reversed.toList(), exported: stored);
+    final port = _over(stored);
     await _pumpLog(tester, port, exporter);
 
     // The screen, before and after the entries scroll.
@@ -217,7 +204,7 @@ void main() {
       ),
     ];
     final exporter = _Saved();
-    await _pumpLog(tester, _RawPort(raw), exporter);
+    await _pumpLog(tester, _over(raw), exporter);
     expect(_scan.findInText(await _screenText(tester)), isNotEmpty);
     await _tapExport(tester);
     expect(_scan.find(exporter.files.single.$2), isNotEmpty);
@@ -225,6 +212,106 @@ void main() {
       _scan.find(exporter.files.single.$2),
       containsAll(['$leakKeyA/raw', '$leakKeyB/percent']),
     );
+  });
+
+  testWidgets('each entry opened in full and copied holds none of the keys, '
+      'with the detailed log on, and clearing removes them all', (
+    tester,
+  ) async {
+    final lab = await _device(tester, detailed: true);
+    final stored = (await tester.runAsync(
+      () => lab.logs.export(leakPluginId),
+    ))!;
+    final detailed = stored.where(logEntryIsDetailed);
+    expect(detailed, isNotEmpty);
+    // So tall that every row and every field is built.
+    final port = _over(stored);
+    await _pumpLog(tester, port, _Saved(), size: const Size(390, 9000));
+    final copied = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add('${(call.arguments as Map)['text']}');
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    var seen = '';
+    for (final entry in stored) {
+      await tester.tap(find.byKey(logRowKey(entry.id)));
+      await tester.pumpAndSettle();
+      seen += await _screenText(tester);
+      await tester.tap(find.byKey(logEntryCopyKey));
+      await tester.pumpAndSettle();
+      if (logEntryIsDetailed(entry)) {
+        await tester.tap(find.byKey(logDialogConfirmKey));
+        await tester.pumpAndSettle();
+      }
+      await tester.tap(find.byKey(logEntryBackKey));
+      await tester.pumpAndSettle();
+    }
+    expect(copied, hasLength(stored.length));
+    for (final text in [seen, copied.join('\n')]) {
+      expect(text, contains('Headers sent'));
+      expect(text, contains(redactionMarker));
+      expect(_scan.findInText(text), isEmpty, reason: text);
+    }
+
+    await tapLogOption(tester, logClearKey);
+    await tester.tap(find.byKey(logDialogConfirmKey));
+    await tester.pumpAndSettle();
+    expect(port.clears, 1);
+    expect(_scan.findInText(await _screenText(tester)), isEmpty);
+    await tester.runAsync(() async {
+      await lab.logs.clear(leakPluginId);
+      expect(await lab.logs.export(leakPluginId), isEmpty);
+    });
+  });
+
+  testWidgets('a key learned after the entry was opened is not copied', (
+    tester,
+  ) async {
+    const late = 'learned-later-5kq9XwZ2pL7';
+    final lab = await _device(tester);
+    Future<List<StoredPluginLog>> read() async =>
+        (await tester.runAsync(() => lab.logs.export(leakPluginId)))!;
+    lab.logs.add(
+      PluginLogEntry(
+        pluginId: leakPluginId,
+        time: DateTime.utc(2026),
+        level: PluginLogLevel.info,
+        message: 'got $late',
+      ),
+    );
+    final before = await read();
+    expect(before.last.message, contains(late));
+    final port = _LateReader(before.reversed.toList());
+    await _pumpLog(tester, port, _Saved(), size: const Size(390, 9000));
+    await tester.tap(find.byKey(logRowKey(before.last.id)));
+    await tester.pumpAndSettle();
+    lab.registry.add(leakPluginId, late);
+    port.now = await read();
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = '${(call.arguments as Map)['text']}';
+        }
+        return null;
+      },
+    );
+    await tester.tap(find.byKey(logEntryCopyKey));
+    await tester.pumpAndSettle();
+    expect(copied, contains(redactionMarker));
+    expect(copied, isNot(contains(late)));
   });
 
   testWidgets('the plugin detail screen with both keys set shows neither, '

@@ -10,9 +10,9 @@ import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 import '../../support/device_fixtures.dart';
+import '../../support/fake_plugin_log_port.dart';
 import '../../support/shell_harness.dart';
 import 'plugin_detail_test.dart' show DetailHost;
 
@@ -25,15 +25,6 @@ class _Launcher implements PluginAccountLauncher {
   Future<void> signIn(String pluginId) async {}
   @override
   Future<void> signOut(String pluginId) async => signOuts.add(pluginId);
-}
-
-final class _EmptyLogPort implements PluginLogPort {
-  @override
-  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
-      Stream.value(const []);
-
-  @override
-  Future<List<StoredPluginLog>> exportLog(String pluginId) async => const [];
 }
 
 /// Opens the detail screen of a signed-in account plugin named [name].
@@ -61,7 +52,7 @@ Future<_Launcher> _open(
     location: pluginDetailLocation('a'),
     overrides: [
       pluginHostPortProvider.overrideWithValue(host),
-      pluginLogPortProvider.overrideWithValue(_EmptyLogPort()),
+      pluginLogPortProvider.overrideWithValue(FakePluginLogPort()),
       pluginDetailNowProvider.overrideWithValue(() => _now),
       pluginAccountLauncherProvider.overrideWithValue(launcher),
     ],

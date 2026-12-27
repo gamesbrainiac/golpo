@@ -33,6 +33,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_fixtures.dart';
+import 'fake_plugin_log_port.dart';
 import 'player_ui_harness.dart';
 import 'secret_settings_fake.dart';
 import 'shell_harness.dart';
@@ -112,14 +113,6 @@ class _FakePicker implements PluginPackagePicker {
   };
   @override
   Future<void> discard(File file) async {}
-}
-
-class _EmptyLogPort implements PluginLogPort {
-  @override
-  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
-      Stream.value(const []);
-  @override
-  Future<List<StoredPluginLog>> exportLog(String pluginId) async => const [];
 }
 
 /// The state of one plugin-management scenario.
@@ -226,7 +219,7 @@ class PluginScenario {
   List<Override> overrides() => [
     pluginHostPortProvider.overrideWithValue(host),
     pluginSettingsPortProvider.overrideWithValue(settingsPort),
-    pluginLogPortProvider.overrideWithValue(_EmptyLogPort()),
+    pluginLogPortProvider.overrideWithValue(FakePluginLogPort()),
     pluginDetailNowProvider.overrideWithValue(() => scenarioNow),
     pluginAcquisitionHistoryProvider.overrideWith(
       (ref, pluginId) async => [

@@ -16,6 +16,8 @@ import './../../../steps/the_activity_log_of_a_plugin_holds_contents_from_the_de
 import './../../../steps/the_user_exports_the_activity_log.dart';
 import './../../../steps/golpo_first_says_that_it_may_hold_personal_data.dart';
 import './../../../steps/the_exported_file_holds_every_entry_shown.dart';
+import './../../../steps/the_user_clears_the_activity_log_and_confirms.dart';
+import './../../../steps/its_messages_and_request_entries_are_gone.dart';
 
 void main() {
   group('''Requests in the activity log''', () {
@@ -28,7 +30,7 @@ void main() {
       );
       await theUserNarrowsTheActivityLogToFailedRequests(tester);
       await exactlyTheFailedRequestsAreListed(tester, 2);
-    }, tags: ['wip']);
+    });
     testWidgets('''Entry opened in full''', (tester) async {
       await theActivityLogOfAPluginHoldsAFailedRequest(tester);
       await theUserOpensThatRequestAtPointsWidthAndPercentText(
@@ -38,12 +40,22 @@ void main() {
       );
       await itsAddressStatusDurationAndCauseCanBeReadWithoutCutting(tester);
       await aScreenReaderReadsThemInThatOrder(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Export with a warning''', (tester) async {
       await theActivityLogOfAPluginHoldsContentsFromTheDetailedLog(tester);
       await theUserExportsTheActivityLog(tester);
       await golpoFirstSaysThatItMayHoldPersonalData(tester);
       await theExportedFileHoldsEveryEntryShown(tester);
-    }, tags: ['wip']);
+    });
+    testWidgets('''Log cleared''', (tester) async {
+      await theActivityLogOfAPluginHoldsRequestsOfThemFailedAndMessages(
+        tester,
+        10,
+        2,
+        3,
+      );
+      await theUserClearsTheActivityLogAndConfirms(tester);
+      await itsMessagesAndRequestEntriesAreGone(tester);
+    });
   });
 }

@@ -190,6 +190,45 @@ void main() {
       expect(await port.exportLog('org.golpo.gutenberg'), isEmpty);
     });
 
+    test('one entry is read by its id, and clearing removes messages and '
+        'requests of that plugin only', () async {
+      const other = 'org.example.other';
+      final logs = port.host.logs;
+      for (final id in [_librivox, other]) {
+        logs.add(
+          PluginLogEntry(
+            pluginId: id,
+            time: DateTime.utc(2026, 12, 17),
+            level: PluginLogLevel.info,
+            message: 'hello',
+          ),
+        );
+        PluginRequestLog(logs)
+            .begin(
+              pluginId: id,
+              purpose: RequestPurpose.cover,
+              url: 'https://covers.example.org/1.jpg',
+            )
+            .refused('invalid', 'Not valid');
+      }
+      final log = await port.exportLog(_librivox);
+      expect([for (final e in log) e.isRequest], [false, true]);
+      final first = await port.readLogEntry(_librivox, log.first.id);
+      expect(first?.message, 'hello');
+      final foreign = (await port.exportLog(other)).last;
+      expect(await port.readLogEntry(_librivox, foreign.id), isNull);
+
+      await port.setDetailedLog(_librivox, on: true);
+      await port.clearLog(_librivox);
+      expect(await port.exportLog(_librivox), isEmpty);
+      expect(await port.exportLog(other), hasLength(2));
+      // The switch is no part of what is cleared.
+      expect(await port.watchDetailedLog(_librivox).first, isNotNull);
+      expect(await port.watchDetailedLog(other).first, isNull);
+      await port.setDetailedLog(_librivox, on: false);
+      expect(await port.watchDetailedLog(_librivox).first, isNull);
+    });
+
     test('acknowledging an unknown credit alert reports it', () async {
       expect(await port.acknowledgeCreditAlert(999), isFalse);
       expect(await port.creditAlerts(), isEmpty);

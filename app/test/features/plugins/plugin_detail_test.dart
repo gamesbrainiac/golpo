@@ -22,6 +22,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/device_fixtures.dart';
+import '../../support/fake_plugin_log_port.dart';
 import '../../support/shell_harness.dart';
 
 final _now = DateTime.utc(2026, 12, 10, 12);
@@ -274,7 +275,7 @@ Future<DetailHost> _open(
     location: location ?? pluginDetailLocation(id),
     overrides: [
       pluginHostPortProvider.overrideWithValue(host),
-      pluginLogPortProvider.overrideWithValue(_EmptyLogPort()),
+      pluginLogPortProvider.overrideWithValue(FakePluginLogPort()),
       pluginDetailNowProvider.overrideWithValue(() => _now),
       if (progressSyncShown != null)
         progressSyncShownProvider.overrideWithValue(progressSyncShown),
@@ -283,16 +284,6 @@ Future<DetailHost> _open(
     settle: settle,
   );
   return host;
-}
-
-/// The log screen's port: an empty log.
-final class _EmptyLogPort implements PluginLogPort {
-  @override
-  Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
-      Stream.value(const []);
-
-  @override
-  Future<List<StoredPluginLog>> exportLog(String pluginId) async => const [];
 }
 
 Finder _text(String t) => find.text(t);
