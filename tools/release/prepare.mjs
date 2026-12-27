@@ -8,7 +8,8 @@
 //
 // `verify` checks, cheapest first, and stops at the first that fails:
 //   tag shape, tag on the default branch and version match (check-version.mjs), the owner's plugin key in the app and not
-//   the TEST ONLY one (first-party-packages.mjs), no APK on a release of the code repository (no-binaries.mjs), the
+//   the TEST ONLY one (first-party-packages.mjs), every plugin of the app signed with it and equal to its sources
+//   (bundle-plugins.sh), no APK on a release of the code repository (no-binaries.mjs), the
 //   docker guard, no deferred scenario of a released capability, then the slow test steps `make check`,
 //   `make flavour-parity`, `make coverage` and `make audit` (they run on this machine whatever the owner chooses).
 //   DRY_RUN=1 runs it on a branch with no tag: the tag need not exist, the default branch is not asked, and the TEST ONLY
@@ -118,6 +119,18 @@ export const VERIFY_CHECKS = [
       if (!testOnly) return null;
       const why = `the app still holds the TEST ONLY plugin key (${APP_KEYS_FILE}), so the plugins of a finished app would not work; the owner puts the real key in first, as docs/first-party-key.md says`;
       return ctx.dryRun ? { skipped: `${why}; a real run stops here, a dry run goes on` } : why;
+    },
+  },
+  {
+    id: 'plugins-signed', title: "every plugin in the app is signed with the owner's key and is what its sources give",
+    async run(ctx) {
+      // only a dry run gets here with the TEST ONLY key
+      if (appHoldsTestKey(ctx.root)) return { skipped: 'the app holds the TEST ONLY plugin key, so no plugin can be signed yet' };
+      const r = await runCommand('sh', [join(ctx.root, 'tools', 'bundle-plugins.sh'), '--check', '--release'], { cwd: ctx.root, io: ctx.io });
+      if (r.status === 0) return null;
+      const found = r.output.split('\n').flatMap((l) => /^first-party-packages: (.*)$/.exec(l)?.[1] ?? []);
+      const why = found.length ? found.map((l) => plain(l, 200)).join('; ') : plain(failureLine(r.output), 200);
+      return `the plugins in the app are not ready for a release: ${why}; the owner signs them (make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1), as docs/first-party-key.md says`;
     },
   },
   {

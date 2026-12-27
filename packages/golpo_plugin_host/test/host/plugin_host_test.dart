@@ -117,7 +117,7 @@ void main() {
         database: world.db,
         root: world.root,
         firstPartyKeys: () async =>
-            FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
+            FirstPartyKeys.ofApp(shippedKeyBytes(), productBuild: false),
         revocationList: () async => throw StateError('no asset'),
         catalog: FolderBundledCatalog.app(),
         secureStore: world.secureStore,
@@ -329,7 +329,7 @@ void main() {
         database: world.db,
         root: world.root,
         firstPartyKeys: () async =>
-            FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
+            FirstPartyKeys.ofApp(shippedKeyBytes(), productBuild: false),
         revocationList: () async => null,
         catalog: FolderBundledCatalog.app(),
         secureStore: world.secureStore,

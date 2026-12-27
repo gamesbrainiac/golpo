@@ -167,8 +167,10 @@ else
 fi
 
 # The committed bundled packages (app/assets/plugins) must equal a fresh bundle of the sources
-# (REF-209).
-if "$REPO_ROOT/tools/bundle-plugins.sh" --check >/dev/null; then
+# (REF-209), or, once the app holds the owner's key, what the owner signed (REF-213: a NOTICE line names the plugins that
+# need a signature before the next release).
+if bundle_check="$("$REPO_ROOT/tools/bundle-plugins.sh" --check)"; then
+  grep "^bundle-plugins: NOTICE" <<<"$bundle_check" || true
   echo "bundled plugins up to date: PASS"
 else
   echo "bundled plugins up to date: FAIL (run make bundle-plugins)"
@@ -291,6 +293,13 @@ else
   status=1
 fi
 
+# A plugin that changed after the owner signed it (REF-213): accepted with a notice, refused for a release.
+if node --test "$REPO_ROOT/tools/release/test/unsigned-plugins.test.mjs"; then
+  echo "release unsigned-plugins (node --test): PASS"
+else
+  echo "release unsigned-plugins (node --test): FAIL"
+  status=1
+fi
 # Signing the first-party plugins (REF-211): throwaway keys in a throwaway copy of the repository, the real build of the plugins.
 if node --test "$REPO_ROOT/tools/release/test/sign-first-party.test.mjs"; then
   echo "release sign-first-party (node --test): PASS"

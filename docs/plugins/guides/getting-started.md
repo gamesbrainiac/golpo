@@ -211,17 +211,17 @@ npx golpo-plugin verify org.example.books-0.1.0.golpo
 
 ## 10. Install it in the app
 
-Golpo has two editions. The store edition installs only the plugins bundled in it, so it cannot install yours. The open edition installs a plugin from a file or a link.
+Golpo has two editions, the store edition and Golpo Open. Both install your plugin from a file or a link, in the same way.
 
-There is no public release of the app yet. You build the open edition from the repository. You need an Android device or emulator, and the tools that the repository's README lists.
+There is no public release of the app yet. You build it from the repository. These steps use Golpo Open. You need an Android device or emulator, and the tools that the repository's README lists.
 
-1. Connect the device, then build and install the open edition. Run `make install-android-open` in the root folder of the repository.
+1. Connect the device, then build and install the app. Run `make install-android-open` in the root folder of the repository. For the store edition, run `make install-android-store`.
 2. In the app, open Settings, then Plugins, then Add plugin.
 3. Tap "Choose a package file" and pick the `.golpo` file you made in step 8. Or paste the address of a hosted package and tap "Install from link". The ways to host a package are in [publishing](publishing.md#distributing-without-a-registry).
 
 The app checks the hash, the signature and the manifest rules again. Then it asks the user to confirm the permissions your manifest declares. Golpo did not sign the package, so the app shows the plugin as unverified. The confirmation names the risk, and the user must tick "I understand the risk" before the plugin installs. This is correct for a plugin you sign yourself.
 
-The open edition cannot be installed on an iPhone yet, so you cannot install your plugin there.
+These steps are for Android. There is no ready way to install either edition on an iPhone yet.
 
 **Development only.** The repository also has a mock store and a development build of the app, `make build-android-dev`. They exist to test a plugin with sign-in and [credits](glossary.md#credit) on an emulator. You do not need them for this tutorial. The development build accepts a test certificate and a private address that the normal app refuses, so never give it to a listener. `tools/mock-store/README.md` in the repository explains both.
 

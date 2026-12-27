@@ -240,11 +240,14 @@ void main() {
     'A restore installs no plugin: not the import, and not the next start of '
     'an app that offers its plugins',
     () async {
-      // The backup comes from an installation with the three plugins.
+      // The backup comes from an installation with the bundled plugins.
       final before = _pluginHost(_store, BundledPluginMode.seed);
       expect(await before.start(), isA<PluginHostReady>());
       await before.dispose();
-      expect(await InstalledPluginStore(_store.db).all(), hasLength(3));
+      expect(
+        await InstalledPluginStore(_store.db).all(),
+        hasLength(bundledPluginIds.length),
+      );
 
       final result = await _import(_open, await _store.exportBackup());
       expect(result, isA<BackupImported>(), reason: '$result');

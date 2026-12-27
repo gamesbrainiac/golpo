@@ -109,7 +109,7 @@ import 'trust/revocation_service.dart';
 import 'trust/trust_store.dart';
 
 /// Loads the shipped first-party keys (the app parses its asset with
-/// `FirstPartyKeys.parse`). May throw; [PlaceholderFirstPartyKeyError] means
+/// `FirstPartyKeys.ofApp`). May throw; [PlaceholderFirstPartyKeyError] means
 /// a product build was given the TEST ONLY key.
 typedef FirstPartyKeysLoader = Future<FirstPartyKeys> Function();
 
@@ -614,7 +614,11 @@ final class PluginHost implements EnrichmentPlugins {
         }
       },
     );
-    final revocation = RevocationService(db, firstParty: keys);
+    final revocation = RevocationService(
+      db,
+      firstParty: keys,
+      refusedKeyIds: _productBuild ? testOnlyKeyIds : const {},
+    );
     final trust = TrustStore(
       db,
       firstParty: keys,

@@ -79,7 +79,7 @@ final class OpenLibraryWorld {
       database: device.db,
       root: device.root,
       firstPartyKeys: () async =>
-          FirstPartyKeys.parse(shippedKeyBytes(), productBuild: false),
+          FirstPartyKeys.ofApp(shippedKeyBytes(), productBuild: false),
       revocationList: () async => shippedRevocationBytes(),
       catalog: FolderBundledCatalog.app(),
       bundledPlugins: bundledPlugins,

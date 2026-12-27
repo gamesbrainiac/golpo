@@ -7,6 +7,7 @@
 // a golden. Regenerate them from the `app/` directory with:
 //   fvm flutter test --update-goldens test/features/plugins/a11y_test.dart
 import 'dart:async';
+import 'dart:convert' show jsonDecode;
 import 'dart:io' show File;
 import 'dart:typed_data';
 import 'dart:ui' show CheckedState, Tristate;
@@ -360,15 +361,20 @@ class _Host implements PluginHostPort, PluginUpdatePort {
 
 /// The plugins the app ships, with the words of its index.
 final _shipped = [
-  for (final e in BundledPluginIndex.parse(
-    File('assets/plugins/index.json').readAsBytesSync(),
-  ).entries)
+  // From the sources: the bundle holds more or fewer plugins before and after
+  // a release, and the pictures show these three.
+  for (final e in [
+    for (final id in ['librivox', 'openlibrary', 'gutenberg'])
+      jsonDecode(
+        File('../plugins/org.golpo.$id/manifest.json').readAsStringSync(),
+      ) as Map<String, Object?>,
+  ])
     BundledPluginPackage(
-      id: e.id,
+      id: e['id']! as String,
       // Not the shipped version: a plugin release would change the pictures.
       version: '1.0.0',
-      name: e.name,
-      description: e.description,
+      name: e['name']! as String,
+      description: e['description']! as String,
       open: () => const Stream<List<int>>.empty(),
     ),
 ];

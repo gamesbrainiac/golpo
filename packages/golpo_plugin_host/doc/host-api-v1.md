@@ -751,7 +751,7 @@ sheet is the app's (`app/lib/features/plugins/sign_in/`).
 completes a sign-in sheet of this plugin. Send it to the store as the
 OAuth redirect address.
 
-| Flavour | `host.auth.callbackUrl` |
+| Edition | `host.auth.callbackUrl` |
 | --- | --- |
 | store | `golpo-plugin://callback/<plugin id>` |
 | open | `golpo-open-plugin://callback/<plugin id>` |
@@ -762,6 +762,9 @@ no encoding and the address is a valid URL for every id. Each flavour
 registers only its own scheme, and ids are unique, so two installed
 flavours, or two plugins, never receive each other's callbacks. Read
 the value at run time and send it as given; do not build it yourself.
+
+Both editions install any plugin, so register **both** addresses with the
+store. With only one, sign-in fails in the other edition.
 
 **What counts as the callback.** A navigation completes the sheet only
 when it is exactly your address, optionally followed directly by a

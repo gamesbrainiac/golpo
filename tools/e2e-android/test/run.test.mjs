@@ -309,7 +309,11 @@ test('the script and the app name the same journeys in the same order, and the s
 test('the fixtures hold the files the journeys read, and nothing private', () => {
   const names = Object.keys(collectFixtures());
   for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub', 'packages/golpo_plugin_host/test/fixtures/conformance/plugin.js', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
-  assert.ok(names.every((n) => /^(app\/(assets\/fonts|android\/app\/src\/main\/res\/xml)|packages\/[a-z_]+\/test\/fixtures)\//.test(n)));
+  const others = names.filter((n) => !/^(app\/(assets\/fonts|android\/app\/src\/main\/res\/xml)|packages\/[a-z_]+\/test\/fixtures)\//.test(n));
+  // Project Gutenberg, exactly when the app's own bundle (that of a release) does not have it.
+  const gutenberg = 'org.golpo.gutenberg.golpo';
+  const bundled = existsSync(join(repoRoot, 'app/assets/plugins', gutenberg));
+  assert.deepEqual(others.sort(), bundled ? [] : ['development-plugins/index.json', `development-plugins/${gutenberg}`]);
 });
 
 test('the shortened Dracula is what its script writes, and says that it is not a Gutenberg file', () => {

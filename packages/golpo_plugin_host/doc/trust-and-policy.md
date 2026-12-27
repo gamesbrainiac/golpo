@@ -8,8 +8,8 @@ store submission.
 It was written from the code on `main`, from `openspec/config.yaml` (the
 owner's recorded decisions) and from design decisions D9 and D11 of
 `openspec/changes/add-plugin-runtime/design.md`. Where a statement comes from
-a decision, the decision is named. Nothing here is new store guidance: the
-store rules are quoted from D11 and nothing else.
+a decision, the decision is named. The store rules are quoted from Apple's and
+Google's own pages, with the date they were read (section 8).
 
 A script, `tool/check_trust_doc.dart` in this package, checks that this page
 names every file in `assets/trust/` and every D11 policy point. Run it from
@@ -62,6 +62,15 @@ loudly instead of trusting a key whose private half is public.
 or make the check depend on a flag, an environment variable or a build
 flavour. If a release build "needs" the placeholder to work, the right fix is
 the production key (section 7), not a change to the guard.
+
+**Development builds.** The owner signs only before a release (decision of
+2026-12-27), so a plugin that changed since is bundled with the TEST ONLY
+signature. `FirstPartyKeys.ofApp`, with which the app loads its keys, trusts
+`developmentKeyId` beside the shipped key, but only when `isProductBuild`, a
+compile-time constant, is false; no caller can turn it on in a release build.
+There every key in `testOnlyKeyIds` counts as revoked
+(`RevocationService.refusedKeyIds`), also for a plugin that a development build
+installed before.
 
 Consequence today: the bundled plugins in `app/assets/plugins/` are signed with
 the placeholder key, and their index marks each entry `"placeholder": true`
@@ -179,39 +188,115 @@ moves a plugin's pin; it never changes a plugin's trust level. Only keys in
 
 ## 8. What store policy says, and what Golpo's position is
 
-All points here are from design D11 of add-plugin-runtime. This page does not
-add review guidance of its own. Each point has a short id, which the check
-script requires (the id is written as "D11 point `id`").
+**What the app does.** Both editions install any plugin: from a file, a link to
+a package, a link to a `manifest.json` or a GitHub repository address. The
+store edition starts without plugins and offers LibriVox and Open Library in
+Settings; the listener installs them there. Golpo Open has these two installed
+at its first start. No finished version has Project Gutenberg. The owner chose
+this on 2026-12-26 and knows the risk below (`openspec/config.yaml`;
+open-store-plugins designs D1 to D9).
+
+The quotations were read on **2026-12-27** at their source:
+
+- [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/):
+  the page says "Last Updated: October 16, 2026".
+- [Apple Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/):
+  the page says "including its Schedule 1 last updated October 29, 2026", and
+  that the version accepted in the developer account is the binding one.
+- [Google Play, Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/16559646?hl=en):
+  the page shows no revision date.
+
+Each point has a short id, which the check script requires (written as "D11
+point `id`"; the points are in design D11 of add-plugin-runtime).
 
 ### Apple
 
-- (D11 point `apple-interpreted-code`) The Developer Program License Agreement
-  permits downloaded interpreted code only if it does not change the app's
-  primary purpose, does not create a store or storefront for other code, and
-  does not bypass OS signing or sandboxing.
-- (D11 point `apple-guideline-2-5-2`) App Review Guideline 2.5.2 forbids
-  downloading code that changes features.
-- (D11 point `apple-guideline-4-7`) Guideline 4.7 sets conditions for plug-in
-  style software not embedded in the binary.
-- (D11 point `advertised-purpose`) Golpo's position: plugins only implement the
-  advertised purpose (finding and downloading audiobooks and their free
-  companion ebooks) through a fixed host API that adds no new device
-  capabilities.
-- (D11 point `safe-mode-bundled-only`) In safe mode the only plugins are the
-  bundled first-party ones, reviewed as part of the binary, with no in-app
-  sideloading and no plugin directory.
-- (D11 point `no-money-purchases`) Money purchases are not supported at all
-  (credits only), which keeps the plugin API clear of Guideline 3.1 in-app
-  purchase rules.
+- (D11 point `apple-guideline-2-5-2`) Guideline 2.5.2: apps may not "download,
+  install, or execute code which introduces or changes features or
+  functionality of the app". A plugin from a link is downloaded code that adds a
+  catalogue. **This is the most likely reason for a refusal.**
+- (D11 point `apple-guideline-4-7`) Guideline 4.7: "Apps may offer certain
+  software that is not embedded in the binary, specifically HTML5 and JavaScript
+  mini apps and mini games, streaming games, chatbots, and plug-ins." It goes
+  on: "You are responsible for all such software offered in your app". This and
+  the next point are Golpo's answer to 2.5.2.
+- (D11 point `apple-interpreted-code`) License Agreement, 3.3.1(B):
+  "Interpreted code may be downloaded to an Application but only so long as such
+  code: (a) does not change the primary purpose of the Application by providing
+  features or functionality that are inconsistent with the intended and
+  advertised purpose of the Application (b) does not bypass signing, sandbox, or
+  other security features of the OS; and (c) for Applications distributed on the
+  App Store, does not create a store or storefront for other Applications."
+- (D11 point `apple-4-7-conditions`) What 4.7 asks for, and what Golpo has:
+
+  | Rule | Asks for | Golpo |
+  | --- | --- | --- |
+  | 4.7.1 | "a method for filtering objectionable material, a mechanism to report content and timely responses to concerns, and the ability to block abusive users" | No filter. Reporting: a button is planned and **not built yet** (open-store-plugins task 7.2). A plugin can be switched off for everyone by an app update (section 6) |
+  | 4.7.2 | no "native platform APIs or technologies" for the software "without prior permission from Apple" | Plugins reach only the host API. Whether Apple counts that API is unknown |
+  | 4.7.3 | "explicit user consent in each instance" before data or permissions are shared | The consent screen before every install, and again when an update wants more |
+  | 4.7.4 | "an index of software and metadata available in your app", with universal links | None. Golpo offers two plugins, both in the app. Whether pasted links count as offered is unknown |
+  | 4.7.5 | "a way for users to identify software that exceeds the app's age rating", and an age restriction | None. Golpo does not know the age rating of a plugin by someone else |
+
+- (D11 point `apple-guideline-5-2-3`) Guideline 5.2.3: no ability to "save,
+  convert, or download media from third-party sources" "without explicit
+  authorization from those sources". A plugin by someone else could break this,
+  and Golpo cannot check it.
+- (D11 point `apple-guideline-3-1-1`) Guideline 3.1.1: apps "may not use their
+  own mechanisms to unlock content or functionality, such as license keys". The
+  TorBox and Premiumize keys, and the credits of a store plugin, may be read
+  that way.
+- (D11 point `apple-guideline-2-5-19`) Guideline 2.5.19: "Don't include any
+  hidden, dormant, or undocumented features in your app". And 2.3.1(a): new
+  features "must be described with specificity in the Notes for Review section
+  of App Store Connect (generic descriptions will be rejected)". So the review
+  notes name plugin installs first (section 12).
 
 ### Google Play
 
-- (D11 point `play-device-network-abuse`) The Device and Network Abuse policy
-  forbids downloading executable code from outside Play but explicitly allows
-  code running in a virtual machine or interpreter with only indirect access to
-  Android APIs; QuickJS with the host API qualifies.
-- (D11 point `play-safe-mode`) Play builds still use safe mode to keep review
-  predictable.
+- (D11 point `play-device-network-abuse`) "an app may not download executable
+  code (such as dex, JAR, .so files) from a source other than Google Play. This
+  restriction does not apply to code that runs in a virtual machine or an
+  interpreter where either provides indirect access to Android APIs (such as
+  JavaScript in a webview or browser)." Plugins are JavaScript in the QuickJS
+  interpreter with the host API, so this is likely not a problem.
+- (D11 point `play-interpreted-languages`) "Apps or third-party code, like SDKs,
+  with interpreted languages (JavaScript, Python, Lua, etc.) loaded at run time
+  (for example, not packaged with the app) must not allow potential violations of
+  Google Play policies." So Golpo stays answerable for what a plugin does.
+- (D11 point `play-no-self-update`) An app from Google Play "may not modify,
+  replace, or update itself using any method other than Google Play's update
+  mechanism." The store edition has no update check of the app. It does check
+  plugins for updates.
+
+### Golpo's position
+
+- (D11 point `advertised-purpose`) Plugins only implement the advertised purpose
+  (finding and downloading audiobooks and their free companion ebooks) through a
+  fixed host API that adds no new device capabilities.
+- (D11 point `any-source-installs`) Both editions install any plugin at the
+  listener's own risk. A plugin that Golpo did not sign shows "Unverified plugin
+  — Golpo cannot confirm who made this", and Install stays off until the
+  listener ticks "I understand the risk".
+- (D11 point `offered-plugins-in-binary`) The two offered plugins are inside the
+  app package and are reviewed with it. Installing them downloads no code.
+- (D11 point `no-plugin-directory`) Nothing in the app lists, advertises or links
+  to plugins by others.
+- (D11 point `any-website`) The consent screen names the websites a plugin may
+  contact, **or** says "Can contact any website" for a plugin that asks for
+  `"*"`. For such a plugin there is no list. **Golpo's own LibriVox plugin asks
+  for it**, because TorBox and Premiumize hand out download links on servers
+  that nobody can list in advance. So never write that consent names every
+  website.
+- (D11 point `no-money-purchases`) Money purchases are not supported at all
+  (credits only).
+
+### What is not known
+
+How a reviewer weighs 2.5.2 against 4.7 for an app like this; whether the host
+API counts under 4.7.2; whether a pasted link counts as software "offered"; and
+which age rating the stores' questions lead to. No precedent was looked for and
+none is claimed. If Apple refuses, nothing is changed without the owner. Golpo
+Open does not go through store review.
 
 ### Re-checking
 
@@ -223,37 +308,52 @@ script requires (the id is written as "D11 point `id`").
 
 From `openspec/config.yaml`:
 
+- **The store edition installs any plugin** (2026-12-26), "just like the open
+  version allowing you to install any plugin at your own risk, but does not come
+  with plugins installed". Section 8 says what that means for review.
+- **No finished version has Project Gutenberg** (2026-12-27). The plugin is an
+  example in the repository and in development builds.
+- **A plugin may ask for any public website** (2026-12-27) with `"*"`. HTTPS on
+  port 443, the refusal of local and private addresses and the named sign-in
+  sites stay.
+- **"Report a problem with this plugin"** (2026-12-27) will open a public GitHub
+  issue form. Not built yet.
 - **No real Audible integration and no DRM circumvention.** The Audible-style
   flow (account, credits, purchase, protected download with key delivery) is
   proven only against a mock store that runs in podman, by a development-only
   plugin that is not bundled in release builds. Real first-party plugins are
-  DRM-free: LibriVox and Open Library.
-- **The LibriVox debrid route (TorBox, Premiumize) stays in every build.** It is
-  optional, off by default (`downloadRoute` is `direct`), and uses
-  subscriptions the user buys themselves with the provider. The user's provider
-  key is stored in the platform keychain and sent to no host other than the
-  provider's own API and download hosts.
+  DRM-free: LibriVox and Open Library. **The host API can do it all the same**: a
+  plugin by someone else may sign in to a store, spend credits after the
+  listener confirms, and hand Golpo the content key that the store issued, with
+  which Golpo decrypts the file. The review notes say so.
+- **The LibriVox debrid route (TorBox, Premiumize) stays in every build**
+  (2026-12-23), store builds included. It is optional, off by default
+  (`downloadRoute` is `direct`), and uses a subscription the user buys
+  themselves with the provider. The user's provider key is stored in the
+  platform keychain. The plugin sends it only to the provider's own API. A
+  TorBox download link also contains the key, so the server that TorBox names in
+  that link receives it. Golpo uploads the book's `.torrent` file from
+  archive.org to the provider; the provider fetches the book, and the app itself
+  does not use BitTorrent.
 - **Money purchases are not supported anywhere.** The plugin API has no money
   acquisition method and no price display.
-
-The owner has decided the debrid route (2026-12-23): it stays in every build,
-store builds included, because it is completely optional and the user buys the
-subscription themselves. D11 says nothing about it. Describe it plainly in the
-review notes.
 
 ## 10. Pre-submission checklist (App Store and Google Play)
 
 Tick each item for the exact build being submitted.
 
-- [ ] Re-read the current Apple and Google guideline text named in section 8
-      (D11 point `recheck-before-submission`).
-- [ ] The build is the store flavour with `GOLPO_STORE_SAFE` on (design D10), so
-      only the bundled plugins exist and the sideload code is compiled out
-      (`safe-mode-bundled-only`, `play-safe-mode`). Not done yet in the
-      repository: there are no `build-<platform>-store` targets in the
-      `Makefile`; add-open-distribution adds them.
-- [ ] The app shows no way to install, browse or find plugins from outside the
-      binary (`safe-mode-bundled-only`).
+- [ ] Re-read the current Apple and Google texts named in section 8, and correct
+      each quotation and date there (D11 point `recheck-before-submission`).
+- [ ] The build is the store edition: About says "Store edition", and
+      `make guard-flavours` passes. The guard proves that the build has the
+      install routes together with the unverified warning and the risk tick, and
+      nothing of Golpo Open's own update check. Not done yet in the repository:
+      no command makes a store build that is signed for a store.
+- [ ] A fresh install starts without plugins and offers exactly LibriVox and Open
+      Library (`offered-plugins-in-binary`). Project Gutenberg is nowhere in it.
+- [ ] An unsigned plugin installs from a file and from a link, and only after the
+      warning and the tick (`any-source-installs`).
+- [ ] The app lists and links to no plugin by anyone else (`no-plugin-directory`).
 - [ ] `assets/trust/first_party_keys.json` holds only the production key. None of
       the key ids in `testOnlyKeyIds` is in it, and the release build starts
       without `PlaceholderFirstPartyKeyError` (section 3).
@@ -264,14 +364,11 @@ Tick each item for the exact build being submitted.
 - [ ] The mock-store plugin is not in the build (section 9).
 - [ ] The build was made without `GOLPO_DEV_HOSTS` and its artefact does not
       contain the development marker (section 11).
-- [ ] No money purchase, price display or external payment link exists
-      (`no-money-purchases`).
-- [ ] The review notes describe plugins as implementing only the advertised
-      purpose through the fixed host API (`advertised-purpose`) and say that
-      the plugins are bundled and reviewed with the binary.
-- [ ] The review notes describe the debrid route plainly: optional, off by
-      default, and using a subscription the user buys from the provider outside
-      the app (section 9).
+- [ ] No money purchase, price display or external payment link exists in the
+      app or in the two offered plugins (`no-money-purchases`).
+- [ ] The review notes are those of section 12, finished: every sentence was
+      checked against this build, every `[bracket]` is filled in, and a test
+      plugin for the reviewer is at the address they give.
 - [ ] Release checksums, signatures and the signed provenance file exist for the
       build (section 4).
 
@@ -322,3 +419,129 @@ artefacts, such as an IPA or a `.app` (it also flags App Transport Security
 relaxations in an `Info.plist`). Its fixture test, run by `make check`, plants
 each marker and checks that the guardrail fails and names the file.
 
+## 12. Draft review notes
+
+Drafts for the owner, written on 2026-12-27. **Not ready to send**: the
+`[brackets]` are open, and task 8.2 of open-store-plugins checks each sentence
+against the build. Leave a sentence out when it is not true of that build. Never
+shorten the part on plugins by strangers.
+
+The app is shown in the notes as it is on `main`. The report button is not in it
+yet; when it is, add: "Every plugin's page has 'Report a problem with this
+plugin', which opens our public issue form on GitHub."
+
+App Store Connect takes at most 4000 bytes of notes
+([its help page](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/),
+read on 2026-12-27). Count them again after filling in the brackets.
+
+### App Store Connect, Notes for Review
+
+```text
+WHAT GOLPO IS
+Golpo is an audiobook player. It plays audiobooks that the user imports, and it
+finds and downloads audiobooks through plugins.
+
+PLUGINS: THE APP INSTALLS CODE THAT IS NOT IN THE BINARY
+Please read this part first. Users can add plugins to Golpo, including plugins
+that we did not write and have not checked.
+- A plugin is JavaScript. It can add a catalogue to search, a source of
+  downloads, book details, or texts to read along.
+- The app starts with no plugin installed. Two plugins of our own, LibriVox and
+  Open Library, are inside the app binary. The user can install them in
+  Settings > Plugins.
+- In Settings > Plugins > Add plugin the user can also install any other plugin:
+  from a file, from a link, or from a GitHub repository address. This code is
+  downloaded and is not part of the binary you review.
+- Golpo has no list or directory of plugins by others and does not link to any.
+  The user must bring the file or the address.
+- We do not review, filter or age-rate plugins by others.
+
+WHAT THE USER SEES BEFORE AN INSTALL
+- Every install shows a screen with what the plugin can do and which websites it
+  can contact. A plugin may ask for any website; the screen then says "Can
+  contact any website". Our own LibriVox plugin asks for this, because the
+  download services described below use servers we cannot list in advance.
+- A plugin that we did not sign is marked "Unverified plugin - Golpo cannot
+  confirm who made this". The Install button works only after the user ticks
+  "I understand the risk".
+- Golpo checks plugins from a link or repository for updates and installs one
+  only when the user taps Update. Our own two are updated with the app. A plugin
+  that wants more access asks the user again.
+
+WHAT A PLUGIN CAN AND CANNOT DO
+- Plugins run in a JavaScript interpreter (QuickJS) inside the app. They get a
+  fixed set of functions: web requests over HTTPS, their own small storage and
+  settings, a log, and sign-in.
+- They have no access to the user's files or to other plugins' data.
+- A plugin can sign the user in to a store, after a warning if it is unverified.
+- A plugin can use credits that the user has at such a store to get a book. Golpo
+  asks for confirmation first, but cannot see what a plugin does in the store.
+  Golpo has no payment in money.
+- A plugin can give Golpo a decryption key that a store issued for a protected
+  file, and Golpo decrypts the file. Our own two plugins do none of these three.
+- The user can turn off or remove a plugin. We can block a harmful plugin for all
+  users with an app update.
+
+THE TWO PLUGINS IN THE BINARY
+- LibriVox: free public-domain audiobooks from librivox.org and archive.org.
+- Open Library: book descriptions and covers from openlibrary.org. It sends the
+  title and author of imported books there.
+- Optional, off by default: LibriVox can download the same books through TorBox or
+  Premiumize, paid services by other companies. The user types in the key of
+  their own account. The app sends the service the book's torrent file from
+  archive.org, the service fetches the book, and the app downloads it over HTTPS.
+  The app itself does not use BitTorrent.
+
+HOW TO TEST
+1. Settings > Plugins: "No plugins installed". Under "Plugins from Golpo", tap
+   Install at LibriVox and accept.
+2. Search for "[title]", open the book and download it.
+3. Settings > Plugins > Add plugin: paste [address of the test plugin] and tap
+   "Install from link". This plugin is not signed by us, so you see the warning
+   and the tick box.
+No Golpo account exists or is needed.
+
+GUIDELINES
+We believe plugins fall under guideline 4.7 (plug-ins) and section 3.3.1(B) of
+the License Agreement (interpreted code). We know that 2.5.2 limits downloaded
+code.
+```
+
+### Google Play Console, notes for the review
+
+```text
+Golpo is an audiobook player. Users can add plugins to it, including plugins that
+we did not write and have not checked.
+
+- A plugin is JavaScript that runs in an interpreter (QuickJS) inside the app. It
+  has no direct access to Android APIs, only to a fixed set of functions: web
+  requests over HTTPS, its own small storage and settings, a log, and sign-in.
+  The app downloads no dex, JAR or .so files.
+- The app starts with no plugin installed. Two plugins of our own, LibriVox and
+  Open Library, are inside the app package. The user can install them in
+  Settings > Plugins.
+- In Settings > Plugins > Add plugin the user can install any other plugin from a
+  file, a link or a GitHub repository address. This code does not come from
+  Google Play. Golpo has no list of plugins by others and does not link to any.
+  We do not review, filter or age-rate them.
+- Every install shows what the plugin can do and which websites it can contact.
+  A plugin may ask for any website; the screen then says "Can contact any
+  website". Our own LibriVox plugin asks for this. A plugin that we did not sign
+  shows a warning, and the user must tick "I understand the risk".
+- A plugin can sign the user in to a store, use credits the user already has
+  there, and give Golpo a decryption key that the store issued for a protected
+  file. Golpo asks for confirmation before credits are used, but cannot see what
+  a plugin does in the store. Our own two plugins do none of this. Golpo has no
+  payment in money.
+- Optional, off by default: the LibriVox plugin can download the same
+  public-domain books through TorBox or Premiumize, paid services by other
+  companies, with the user's own account key. The app sends the service the
+  book's torrent file; the app itself does not use BitTorrent.
+- Golpo looks for updates of plugins that came from a link and installs one only
+  when the user taps Update. The app itself is updated only by Google Play.
+- We can block a harmful plugin for all users with an app update.
+
+To test: Settings > Plugins, install LibriVox, search for "[title]" and download
+it. Then Add plugin, paste [address of the test plugin], tap "Install from link"
+and read the warning. No Golpo account exists or is needed.
+```

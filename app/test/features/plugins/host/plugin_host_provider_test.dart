@@ -21,6 +21,7 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/library_db_io.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+import 'package:golpo_plugin_host/testing.dart' show bundledPluginIds;
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 
@@ -29,11 +30,7 @@ import '../../../support/library_harness.dart';
 import '../../../support/shell_harness.dart';
 import '../../../support/test_only_app_bundle.dart';
 
-const _bundledIds = [
-  'org.golpo.gutenberg',
-  'org.golpo.librivox',
-  'org.golpo.openlibrary',
-];
+final _bundledIds = [...bundledPluginIds]..sort();
 
 /// A presenter that never shows anything (no plugin signs in here).
 final class _NoSheets implements SignInPresenter {
