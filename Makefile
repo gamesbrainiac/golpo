@@ -240,10 +240,23 @@ check: ## Run every local gate (format, analyze, test, bdd, trace)
 # plugin's inclusion needs the owner's sign-off in plugins/org.golpo.gutenberg/POLICY.md
 # (tools/guardrails/gutenberg-policy-signoff.sh, unchanged). LibriVox bundles without it.
 # Usage: make bundle-plugins [RELEASE=1] [PLUGINS="org.golpo.librivox org.golpo.openlibrary"]
+# Once the app holds the owner's key, RELEASE=1 takes the plugins that `make sign-first-party` signed.
 .PHONY: bundle-plugins
 bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gutenberg plugin only with the owner's policy sign-off)
 	RELEASE=$(RELEASE) tools/bundle-plugins.sh $(PLUGINS)
 # --- TXT-412: Project Gutenberg release gate (end) ---
+
+# --- REF-211: signing Golpo's own plugins with the owner's key (start) ---
+# docs/first-party-key.md. KEY and DRY_RUN are untrusted text: `value` keeps make from expanding them, and they reach the
+# command through the environment, so no shell reads them. KEY names a file; the key itself is never in a variable.
+.PHONY: sign-first-party
+# (make would otherwise expand them once more to hand them to the recipe under their own names)
+unexport KEY DRY_RUN
+sign-first-party: export GOLPO_SIGN_KEY = $(value KEY)
+sign-first-party: export GOLPO_SIGN_DRY_RUN = $(value DRY_RUN)
+sign-first-party: ## OWNER ONLY: build and sign the first-party plugins into build/first-party: KEY=<encrypted key file> [DRY_RUN=1]
+	@tools/release/sign-first-party.sh sign
+# --- REF-211: signing Golpo's own plugins with the owner's key (end) ---
 
 # --- REF-415: release-build guardrail, no development trust (start) ---
 # add-reference-plugins design D9: builds the RELEASE APK of both flavours (no development define)

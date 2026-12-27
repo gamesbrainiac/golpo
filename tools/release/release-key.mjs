@@ -61,12 +61,13 @@ export function encryptKey(privateKey, passphrase) {
 
 /**
  * Makes a new key and writes it to `file`, which must not exist. `created()` is called as soon as the file exists: until
- * this function returns, the caller removes it when anything fails. Returns the raw public half.
+ * this function returns, the caller removes it when anything fails. `what` is the first word of the remark that says which
+ * key it is. Returns the raw public half.
  */
-export function writeNewKey({ file, name, passphrase, created }) {
+export function writeNewKey({ file, name, passphrase, created, what = 'Golpo release signing key' }) {
   const { privateKey } = generateKeyPairSync('ed25519');
   // the line before the PEM block says what the file is; OpenSSL skips it
-  const text = `Golpo release signing key: ${name}\n${encryptKey(privateKey, passphrase)}`;
+  const text = `${what}: ${name}\n${encryptKey(privateKey, passphrase)}`;
   let fd;
   try {
     fd = openSync(file, 'wx', 0o600); // x: never an existing file, nor one that a link points to
