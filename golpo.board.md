@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-601: { model: sonnet, role: builder }
   ref-739: { model: sonnet, role: builder }
   txt-331: { model: opus, role: builder }
   dbr-709: { model: sonnet, role: builder }
@@ -19797,14 +19798,17 @@ Log:
 - 2026-12-27T00:32:12Z lead: added by lead
 
 ### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
-status: backlog
+status: doing
+agent: osp-601
+lease: 2026-12-27T07:02:56Z
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:13Z
+updated: 2026-12-27T06:17:56Z
 
 Log:
 - 2026-12-27T00:32:13Z lead: added by lead
+- 2026-12-27T06:17:56Z osp-601: claimed
 
 ### OSP-602 Bring `plugins/org.golpo.gutenberg/POLICY.md` sections 1 to 8 up to date for the owner's review with the contact `https://github.com/gamesbrainiac/golpo`, without touching the "Owner sign-off" lines; ... [opus; tasks.md 6.2]
 status: backlog
