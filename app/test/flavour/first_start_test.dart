@@ -186,10 +186,7 @@ void main() {
     await old.settings.set(_librivox, _routeKey, 'torbox');
     await old.secretSettings.write(_librivox, _secretKey, _secretValue);
     expect(await old.state.disable(_openLibrary), isA<Disabled>());
-    // Only a development bundle has it; the next test removes one in any case.
-    if (bundledPluginIds.contains(_gutenberg)) {
-      expect(await old.remove(_gutenberg), isA<Removed>());
-    }
+    expect(await old.remove(_gutenberg), isA<Removed>());
     final before = await InstalledPluginStore(phone.db).all();
     final keysBefore = {...phone.keychain.items};
     expect(keysBefore.values, contains(_secretValue));

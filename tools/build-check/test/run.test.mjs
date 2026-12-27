@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
+import { bumpedChangelog } from '../../release/bump.mjs';
 import { verifyAndroid, verifyIos } from '../verify.mjs';
 import { VERSIONS, createFixture } from './fixture.mjs';
 
@@ -33,6 +34,17 @@ describe('what is built for a change', () => {
       assert.match(line(r, l), /^SKIP\s+.*not needed, because only documentation, plan text and tooling changed \(3 files\)/);
     }
     assert.match(r.out, /PASS: no build was needed/);
+  });
+
+  it('the CHANGELOG.md that the first release adds needs no build and is a classified path', () => {
+    const f = fixture();
+    f.write('CHANGELOG.md', bumpedChangelog('', '0.1.0', '- The first release.'));
+    f.commit();
+    const r = f.run();
+    assert.equal(r.code, 0, r.out);
+    assert.deepEqual(f.calls(), []);
+    assert.match(line(r, 'android store'), /^SKIP\s+.*not needed, because only documentation, plan text and tooling changed \(1 file\)/);
+    assert.doesNotMatch(r.out, /CHANGELOG\.md.*not classified|not classified.*CHANGELOG\.md/);
   });
 
   it('a change to the app builds both Android flavours and iOS, and checks each', mac, () => {

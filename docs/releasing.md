@@ -68,7 +68,8 @@ command and removes the APKs.
 - minimum SDK 26, not debuggable, zip-aligned, signed with the debug key and nothing else;
 - no development trust: the whole of `tools/guardrails/no-dev-trust.mjs` runs on each file (development hosts code path,
   development CA, debug network configuration, debug Flutter kernel);
-- the bundled plugins equal the committed ones (`app/assets/plugins`);
+- the plugins inside are exactly the files of the release bundle (`app/release_plugins`), and no plugin that is for development
+  only is in the file under any path ([two folders](first-party-key.md#two-folders-one-for-releases-one-for-development));
 - what is looked up by name survived shrinking (next section).
 
 - the Play services dependencies (`tools/android/check-play-services.sh`, task 2.11, run on each file): every Play services
@@ -546,8 +547,9 @@ make sign-first-party KEY="$KEYS/golpo-first-party.key"
 make bundle-plugins RELEASE=1
 ```
 
-Then commit `app/assets/plugins`, before the tag: the builds below take the plugins from there and check that they are the
-committed ones. **The key does not exist yet**, so an app built today offers none of these plugins.
+Then commit `app/release_plugins` and `app/assets/plugins`, before the tag. Every release build takes the plugins from
+`app/release_plugins`; the commands below refuse to build when that folder is not signed with the key in the app, and check that
+the finished file holds exactly its files. **The key does not exist yet**, so a release built today has no plugin inside.
 
 ## Signing (task 2.5): only the owner, on the owner's Mac
 
@@ -661,7 +663,7 @@ changelog has a heading for the version already. Read the diff, commit it, then 
 names it and ends in "Nothing was built." Today there is one step, `verify`, which checks in this order: the tag shape;
 that the tag exists, is the checked-out commit and is on the default branch (`origin/main`); that `app/pubspec.yaml` and
 `CHANGELOG.md` agree with the tag; that the app holds the owner's plugin key and not the TEST ONLY one
-([how to put it in](first-party-key.md)); that every plugin in the app is signed with that key and is what its sources give now
+([how to put it in](first-party-key.md)); that every plugin of the release bundle (`app/release_plugins`) is signed with that key and is what its sources give now
 (it names the ones that are not); that no release of the code repository carries an APK (read from the public
 GitHub API; `CODE_REPO=<owner/name>` names the repository when `origin` does not); the docker guard; that no deferred
 (`@wip`) scenario belongs to a released capability; then `make check`, `make flavour-parity`, `make coverage` and
@@ -700,7 +702,8 @@ What `tools/release/make-ipa.sh` does, in this order:
 3. Packs `Payload/Runner.app` into the zip (`ipa-zip.mjs`). **Reproducible**: entries sorted by name, every time fixed to
    1980-01-01 00:00:00, modes 0755 (anything executable) and 0644, no extra fields, symbolic links kept as links. The same
    app folder gives the same bytes; the deflate bytes depend on the zlib of the Node that runs it.
-4. Checks the finished IPA file, not the build folder (`ipa-check.mjs`), and writes the record.
+4. Checks the finished IPA file, not the build folder (`ipa-check.mjs`, then `tools/guardrails/no-dev-trust.mjs`, then that its
+   plugins are exactly those of `app/release_plugins`), and writes the record.
 
 ### What the command checks in the IPA
 

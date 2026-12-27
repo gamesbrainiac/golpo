@@ -4,7 +4,6 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { After } from '@cucumber/cucumber';
-import { buildDevelopmentPlugin } from '../../e2e-android/fixtures.mjs';
 import { hostAllowed, loadSdk, tickingClock } from './librivox.js';
 import { requireCli, sdkDir, sdkImportName } from './sdk.js';
 
@@ -40,18 +39,7 @@ import { requireCli, sdkDir, sdkImportName } from './sdk.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 export const PLUGIN_DIR = join(root, 'plugins/org.golpo.gutenberg');
-const COMMITTED_PACKAGE = join(root, 'app/assets/plugins/org.golpo.gutenberg.golpo');
-let built;
-
-/** The package a development build has: the committed one, or, while the app's bundle is that of a release, one built now. */
-export function bundledPackage() {
-  if (existsSync(COMMITTED_PACKAGE)) return COMMITTED_PACKAGE;
-  if (built === undefined) {
-    built = buildDevelopmentPlugin('org.golpo.gutenberg', root);
-    process.on('exit', () => rmSync(built, { recursive: true, force: true }));
-  }
-  return join(built, 'org.golpo.gutenberg.golpo');
-}
+export const BUNDLED_PACKAGE = join(root, 'app/assets/plugins/org.golpo.gutenberg.golpo');
 export const ENTRY_POINTS = ['searchTexts', 'getTextDownload'];
 /** Entry points of the other capabilities: none may exist (spec: no audiobook entry points). */
 export const OTHER_ENTRY_POINTS = [

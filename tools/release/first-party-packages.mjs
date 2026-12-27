@@ -9,17 +9,22 @@
 //     exit 0 when every package of the folder `signed` passes the SDK's own check, is signed with a key the app holds, and
 //     holds exactly what `fresh` (the same plugins just built from the sources, without a signature) holds. With --part
 //     `fresh` is only some of the plugins and the others are not looked at. With --development (the owner signs only before a
-//     release, task 2.13) a plugin that changed after it was signed passes too, in one of two forms: the package that the owner
-//     signed, or one with the TEST ONLY key that holds what the sources give now. One line on standard output names them.
-//     A plugin of the fixed rule is refused in any case.
+//     release, task 2.13) a plugin that is not signed yet, or changed after it was signed, passes too, and one line on
+//     standard output names it. A plugin of the fixed rule is refused in `signed`; in `fresh` it is left out.
 //   node first-party-packages.mjs develop --root REPO --fresh DIR --signed DIR
 //     turns the unsigned plugins in `fresh` into a development bundle, in their place: a plugin that is in `signed` as the
 //     sources give it now keeps the owner's signature, the others are signed with the TEST ONLY key and marked placeholder.
+//   node first-party-packages.mjs release-ready --root REPO
+//     exit 0 when a release build may be made with the plugins of RELEASE_DIR as they are: with the owner's key in the app,
+//     every plugin of a finished version is there and signed with it; with the TEST ONLY key the list there is empty.
+//   node first-party-packages.mjs release-artefact --root REPO ARTEFACT...
+//     exit 0 when each finished APK, AAB, IPA or .app holds exactly the plugin files of RELEASE_DIR, byte for byte
 //
 // tools/bundle-plugins.sh starts them; sign-first-party.mjs uses the functions.
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { readZipBytes } from '../audit/zip.mjs';
 
 /** The public key (or keys) the app trusts as first-party; relative to the repository. */
 export const APP_KEYS_FILE = 'packages/golpo_plugin_host/assets/trust/first_party_keys.json';
@@ -28,6 +33,16 @@ export const TEST_KEYS_FILE = 'packages/golpo_plugin_host/test/fixtures/packages
 export const TEST_KEY_LABEL = 'golpo TEST ONLY first-party key';
 /** The one list of plugins that no finished version has; the app is built from the same file. */
 export const NEVER_RELEASED_FILE = 'packages/golpo_plugin_host/lib/src/install/never_released.dart';
+/** The plugins of development builds: all of them. Always what the sources give, so it needs no key to make. */
+export const DEVELOPMENT_DIR = 'app/assets/plugins';
+/**
+ * The plugins of release builds: the signed packages and their list, or an empty list while the app holds the TEST ONLY key.
+ * app/android/app/build.gradle.kts and app/ios/release_plugins.sh put this folder in the place of DEVELOPMENT_DIR in every
+ * release build.
+ */
+export const RELEASE_DIR = 'app/release_plugins';
+/** The development-only store plugin: in no bundle at all, it is installed by link from the mock store. */
+export const MOCK_STORE = 'org.golpo.mockstore';
 const SDK = 'packages/plugin_sdk';
 const SDK_HINT = `run npm --prefix ${SDK} run build`;
 
@@ -105,44 +120,41 @@ function contents(sdk, bytes) {
 }
 
 /** The line of the index for a package, from its own manifest. */
-function entryOfPackage(sdk, bytes) {
+function entryOfPackage(sdk, bytes, placeholder) {
   const { id, version, name, description } = sdk.parseStrictJson(sdk.readArchive(bytes).files.manifest);
-  return { id, version, name, description, file: `${id}.golpo`, placeholder: false };
+  return { id, version, name, description, file: `${id}.golpo`, placeholder };
 }
 
 /**
- * What is wrong with the packages in `signedDir`, one sentence each; none: they may be used. `entryOf` turns the index entry
- * of a freshly built plugin into the one that is expected in the signed index.
+ * What is wrong with the packages in `signedDir`, one sentence each; none: they may be used. Every package has to be signed
+ * with a key the app holds, to have the line in the index that its own manifest gives (with this `placeholder`), and to hold
+ * what `freshDir`, the plugins just built from the sources, holds.
  *
- * Without `unsigned` every package has to be signed with a key the app holds and to hold what the sources give: the rule for
- * a release. With the array `unsigned` (development only) a plugin that changed after it was signed is put into it as
- * { id, stale } instead: `stale` when the package is still the one that was signed, not stale when it is the changed plugin
- * with a TEST ONLY signature, which only a development build accepts (FirstPartyKeys.ofApp).
+ * Without `freshDir` nothing is compared with the sources, and `expected` names the plugins that have to be there. With the
+ * array `waiting` (between releases) a plugin that is not signed yet, or changed after it was signed, is put into it instead.
  */
-export function signedProblems({ sdk, root, freshDir, signedDir, part = false, entryOf = (e) => e, unsigned = null }) {
-  const fresh = readIndex(freshDir);
+export function signedProblems({ sdk, root, freshDir = null, signedDir, part = false, placeholder = false, waiting = null, expected = null }) {
+  const never = neverReleased(root);
   const signed = readIndex(signedDir);
-  if (!fresh?.length) return ['no plugin was built'];
+  const ids = (expected ?? (readIndex(freshDir) ?? []).map((e) => e.id)).filter((id) => !never.includes(id));
+  if (ids.length === 0) return ['no plugin was built'];
   if (!signed) return [`${signedDir} holds no list of signed plugins (index.json)`];
   const keys = appKeyIds(root);
   const problems = [];
   // the fixed rule, whatever was built, signed or listed
-  for (const id of neverReleased(root)) {
-    if (existsSync(join(signedDir, `${id}.golpo`)) || [...fresh, ...signed].some((e) => e.id === id)) problems.push(`${id} is never part of a finished version of Golpo (${NEVER_RELEASED_FILE})`);
-  }
+  for (const id of never) if (existsSync(join(signedDir, `${id}.golpo`)) || signed.some((e) => e.id === id)) problems.push(`${id} is never part of a finished version of Golpo (${NEVER_RELEASED_FILE})`);
   if (!part) {
-    const expected = fresh.map((e) => e.id);
-    for (const { id } of signed) if (!expected.includes(id)) problems.push(`${id} is in the signed list but may not be released`);
+    for (const { id } of signed) if (!ids.includes(id) && !never.includes(id)) problems.push(`${id} is in the signed list but may not be released`);
     if (new Set(signed.map((e) => e.id)).size !== signed.length) problems.push('a plugin is in the signed list (index.json) twice');
-    const files = ['index.json', ...expected.map((id) => `${id}.golpo`)];
+    const files = ['index.json', ...[...ids, ...never].map((id) => `${id}.golpo`)];
     for (const name of readdirSync(signedDir)) if (!name.startsWith('.') && !files.includes(name)) problems.push(`${name} does not belong in ${signedDir}`);
   }
-  const testKeyId = unsigned && testKeys(root).find((k) => k.label === TEST_KEY_LABEL).keyId;
-  for (const entry of fresh) {
-    const { id } = entry;
+  for (const id of ids) {
     const file = join(signedDir, `${id}.golpo`);
+    const line = signed.find((e) => e.id === id);
     if (!existsSync(file)) {
-      problems.push(`${id} is not signed yet`);
+      if (waiting && !line) waiting.push(id);
+      else problems.push(`${id} is not signed yet`);
       continue;
     }
     const bytes = readFileSync(file);
@@ -155,41 +167,69 @@ export function signedProblems({ sdk, root, freshDir, signedDir, part = false, e
       problems.push(`${id}: the package has no signature`);
       continue;
     }
-    const { keyId } = verdict.trust;
-    const byOwner = keys.includes(keyId);
-    if (!byOwner && keyId !== testKeyId) {
-      problems.push(`${id}: signed with ${keyId}, which is not the key in the app`);
+    if (!keys.includes(verdict.trust.keyId)) {
+      problems.push(`${id}: signed with ${verdict.trust.keyId}, which is not the key in the app`);
       continue;
     }
-    const current = contents(sdk, bytes) === contents(sdk, readFileSync(join(freshDir, `${id}.golpo`)));
-    let expected = entryOf(entry);
-    if (!byOwner) {
-      if (!current) {
-        problems.push(`${id}: neither signed with the key in the app nor what the sources give now: run make bundle-plugins`);
-        continue;
-      }
-      expected = { ...entry, placeholder: true };
-    } else if (!current) {
-      if (!unsigned) {
-        problems.push(`${id}: the signed package is not what the sources give now (they changed after it was signed)`);
-        continue;
-      }
-      expected = entryOfPackage(sdk, bytes);
+    const entry = entryOfPackage(sdk, bytes, placeholder);
+    if (entry.id !== id) problems.push(`${id}: the package is that of ${entry.id}`);
+    else if (JSON.stringify(line) !== JSON.stringify(entry)) problems.push(`${id}: its line in the signed list (index.json) is not the one of its package`);
+    else if (freshDir && contents(sdk, bytes) !== contents(sdk, readFileSync(join(freshDir, `${id}.golpo`)))) {
+      if (waiting) waiting.push(id);
+      else problems.push(`${id}: the signed package is not what the sources give now (they changed after it was signed)`);
     }
-    if (expected.id !== id) problems.push(`${id}: the package is that of ${expected.id}`);
-    else if (JSON.stringify(signed.find((e) => e.id === id)) !== JSON.stringify(expected)) problems.push(`${id}: its line in the signed list (index.json) is not the one ${byOwner && !current ? 'of its package' : 'the sources give now'}`);
-    else if (!byOwner || !current) unsigned.push({ id, stale: byOwner });
   }
   return problems;
 }
 
-/** The one line that names the plugins of `unsigned` (signedProblems), or null when there is none. */
-export function signatureNotice(unsigned) {
-  if (unsigned.length === 0) return null;
-  const stale = unsigned.filter((u) => u.stale).map((u) => u.id);
-  const hint = stale.length ? `; development builds run ${stale.join(', ')} as last signed until make bundle-plugins` : '';
-  return `NOTICE: the owner has to sign before the next release: ${unsigned.map((u) => u.id).join(', ')}${hint}`;
+/** What is wrong with RELEASE_DIR for a release build made now, whatever the sources say (`release-ready` above). */
+export async function releaseFolderProblems(root) {
+  const dir = join(root, RELEASE_DIR);
+  if (appHoldsTestKey(root)) {
+    const listed = readIndex(dir);
+    if (listed?.length === 0 && !readdirSync(dir).some((name) => name.endsWith('.golpo'))) return [];
+    return [`${RELEASE_DIR} has to hold an empty list and no plugin while the app holds the TEST ONLY key`];
+  }
+  const expected = (readIndex(join(root, DEVELOPMENT_DIR)) ?? []).map((e) => e.id);
+  return signedProblems({ sdk: await loadSdk(root), root, signedDir: dir, expected });
 }
+
+/** The plugin files inside a finished APK, AAB, IPA or .app: a map of name to bytes. */
+function pluginFilesOf(artefact) {
+  const found = new Map();
+  const take = (path, read) => {
+    const name = /(?:^|\/)flutter_assets\/assets\/plugins\/(.+)$/.exec(path)?.[1];
+    if (name && !name.endsWith('/')) found.set(name, read());
+  };
+  if (statSync(artefact).isDirectory()) {
+    for (const e of readdirSync(artefact, { recursive: true, withFileTypes: true })) {
+      const path = join(e.parentPath, e.name);
+      if (e.isFile()) take(relative(artefact, path), () => readFileSync(path));
+    }
+  } else for (const [name, read] of readZipBytes(readFileSync(artefact), { strict: true })) take(name, read);
+  return found;
+}
+
+/** What is wrong with the plugin files `inside` a release build: they have to be exactly those of RELEASE_DIR. */
+export function releaseFilesProblems(root, inside) {
+  const dir = join(root, RELEASE_DIR);
+  const want = existsSync(dir) ? readdirSync(dir).filter((name) => name === 'index.json' || name.endsWith('.golpo')) : [];
+  if (!want.includes('index.json')) return [`${RELEASE_DIR} holds no list of plugins (index.json) to compare with`];
+  return [
+    ...want.filter((name) => !inside.has(name)).map((name) => `${name} of ${RELEASE_DIR} is missing from the release build`),
+    ...want.filter((name) => inside.has(name) && !readFileSync(join(dir, name)).equals(inside.get(name))).map((name) => `${name} in the release build is not the one of ${RELEASE_DIR}`),
+    ...[...inside.keys()].filter((name) => !want.includes(name)).map((name) => `${name} is in the release build but not in ${RELEASE_DIR}`),
+  ];
+}
+
+/** The id of the plugin that no finished version has when `path` names its package file, else undefined. */
+export function neverShippedFile(path, ids) {
+  const name = basename(path).toLowerCase();
+  return ids.find((id) => name === `${id}.golpo`);
+}
+
+/** The one line that names the plugins of `waiting` (signedProblems), or null when there is none. */
+export const signatureNotice = (waiting) => (waiting.length === 0 ? null : `NOTICE: the owner has to sign before the next release: ${waiting.join(', ')}`);
 
 /** Makes the freshly built plugins in `freshDir` a development bundle (the command `develop` above). Reads no owner's key. */
 export function makeDevelopmentBundle({ sdk, root, freshDir, signedDir }) {
@@ -216,7 +256,15 @@ export function makeDevelopmentBundle({ sdk, root, freshDir, signedDir }) {
 async function main(argv) {
   const [command, ...rest] = argv;
   const opts = {};
-  for (let i = 0; i < rest.length; i++) opts[rest[i].slice(2)] = ['--part', '--development'].includes(rest[i]) ? true : rest[++i];
+  const artefacts = [];
+  for (let i = 0; i < rest.length; i++) {
+    if (!rest[i].startsWith('--')) artefacts.push(rest[i]);
+    else opts[rest[i].slice(2)] = ['--part', '--development'].includes(rest[i]) ? true : rest[++i];
+  }
+  const report = (problems) => {
+    for (const p of problems) process.stderr.write(`first-party-packages: ${p}\n`);
+    return problems.length ? 1 : 0;
+  };
   try {
     if (command === 'app-key' && opts.root) {
       process.stdout.write(`${appHoldsTestKey(opts.root) ? 'test-only' : 'real'}\n`);
@@ -227,24 +275,38 @@ async function main(argv) {
       return 0;
     }
     if (command === 'compare' && opts.root && opts.fresh && opts.signed) {
-      const unsigned = opts.development ? [] : null;
-      const problems = signedProblems({ sdk: await loadSdk(opts.root), root: opts.root, freshDir: opts.fresh, signedDir: opts.signed, part: opts.part, unsigned });
-      for (const p of problems) process.stderr.write(`first-party-packages: ${p}\n`);
-      if (problems.length) return 1;
-      const notice = signatureNotice(unsigned ?? []);
-      if (notice) process.stdout.write(`${notice}\n`);
-      return 0;
+      const waiting = opts.development ? [] : null;
+      const code = report(signedProblems({ sdk: await loadSdk(opts.root), root: opts.root, freshDir: opts.fresh, signedDir: opts.signed, part: opts.part, waiting }));
+      const notice = signatureNotice(waiting ?? []);
+      if (code === 0 && notice) process.stdout.write(`${notice}\n`);
+      return code;
     }
     if (command === 'develop' && opts.root && opts.fresh && opts.signed) {
       makeDevelopmentBundle({ sdk: await loadSdk(opts.root), root: opts.root, freshDir: opts.fresh, signedDir: opts.signed });
       return 0;
+    }
+    if (command === 'release-ready' && opts.root) {
+      const code = report(await releaseFolderProblems(opts.root));
+      if (code) process.stderr.write(`first-party-packages: ${RELEASE_DIR} is not ready for a release build (docs/first-party-key.md)\n`);
+      else process.stdout.write(appHoldsTestKey(opts.root) ? 'release plugins: none, because the app holds the TEST ONLY key\n' : `release plugins: ${readIndex(join(opts.root, RELEASE_DIR)).map((e) => `${e.id} ${e.version}`).join(', ')}\n`);
+      return code;
+    }
+    if (command === 'release-artefact' && opts.root && artefacts.length) {
+      let code = 0;
+      for (const artefact of artefacts) {
+        const inside = pluginFilesOf(artefact);
+        const wrong = report(releaseFilesProblems(opts.root, inside).map((p) => `${artefact}: ${p}`));
+        if (!wrong) process.stdout.write(`release plugins: ok ${artefact} (${[...inside.keys()].sort().join(', ')})\n`);
+        code ||= wrong;
+      }
+      return code;
     }
   } catch (e) {
     if (!(e instanceof PackagesError)) throw e;
     process.stderr.write(`first-party-packages: ${e.message}\n`);
     return 1;
   }
-  process.stderr.write('usage: first-party-packages.mjs app-key --root REPO | never-released --root REPO | compare --root REPO --fresh DIR --signed DIR [--part] [--development] | develop --root REPO --fresh DIR --signed DIR\n');
+  process.stderr.write('usage: first-party-packages.mjs app-key | never-released | compare --fresh DIR --signed DIR [--part] [--development] | develop --fresh DIR --signed DIR | release-ready | release-artefact ARTEFACT..., each with --root REPO\n');
   return 2;
 }
 

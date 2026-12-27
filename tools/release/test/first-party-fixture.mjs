@@ -9,7 +9,7 @@ import { createPrivateKey } from 'node:crypto';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { APP_KEYS_FILE, NEVER_RELEASED_FILE, TEST_KEYS_FILE } from '../first-party-packages.mjs';
+import { APP_KEYS_FILE, NEVER_RELEASED_FILE, RELEASE_DIR, TEST_KEYS_FILE } from '../first-party-packages.mjs';
 import { REAL_ROOT } from './android-open-fixture.mjs';
 import { git, randomPassword } from './sign-apk-fixture.mjs';
 
@@ -33,6 +33,9 @@ export function createFirstPartyFixture(base) {
   copy(TEST_KEYS_FILE);
   copy(NEVER_RELEASED_FILE);
   copy('app/assets/plugins');
+  // no plugin is signed yet, also when the owner has signed those of the real repository
+  mkdirSync(join(f.root, RELEASE_DIR), { recursive: true });
+  writeFileSync(join(f.root, RELEASE_DIR, 'index.json'), `${JSON.stringify({ format: 'golpo-bundled-plugins', version: 1, plugins: [] }, null, 2)}\n`);
   for (const id of [...PLUGINS, GUTENBERG]) {
     for (const name of ['manifest.json', 'icon.svg', 'src']) copy(`plugins/${id}/${name}`);
     symlinkSync(join(REAL_ROOT, 'plugins', id, 'node_modules'), join(f.root, 'plugins', id, 'node_modules'));

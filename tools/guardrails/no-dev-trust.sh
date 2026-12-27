@@ -7,7 +7,8 @@
 #       scan release artefacts you already have (APK, AAB, IPA, .app, .xcarchive, a directory)
 #   no-dev-trust.sh --build-android                     (make guard-dev-trust)
 #       build the RELEASE APK of each flavour (store, open) with the flavour's defines from
-#       tools/lib/flavour.sh and no development define, then scan both; they must be clean.
+#       tools/lib/flavour.sh and no development define, then scan both; they must be clean, and hold exactly the
+#       plugins of app/release_plugins (add-reference-plugins task 2.14).
 #       No build here ever sets the development define (design D9).
 #
 # Canary (by hand; no target depends on the development build, which
@@ -51,6 +52,10 @@ source "$REPO_ROOT/tools/lib/flavour.sh"
 # shellcheck disable=SC1091 # resolved at runtime
 GOLPO_ANDROID_SDK_ONLY=1 source "$REPO_ROOT/tools/android/env.sh" || exit 2
 
+# The plugins of a release build: signed by the owner, or none while the app holds the TEST ONLY key.
+PLUGINS=(node "$REPO_ROOT/tools/release/first-party-packages.mjs")
+"${PLUGINS[@]}" release-ready --root "$REPO_ROOT" || exit 2
+
 OUT="$REPO_ROOT/build/guardrails/no-dev-trust"
 mkdir -p "$OUT"
 
@@ -74,3 +79,4 @@ for flavour in "${GOLPO_FLAVOURS[@]}"; do
   apks+=("$OUT/app-$flavour-release.apk")
 done
 "${SCAN[@]}" "${apks[@]}"
+"${PLUGINS[@]}" release-artefact --root "$REPO_ROOT" "${apks[@]}"

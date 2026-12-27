@@ -5,7 +5,7 @@ import { chmodSync, cpSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFi
 import { delimiter, dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { tempDir } from './android-open-fixture.mjs';
+import { tempDir, NO_PLUGINS, writePluginState } from './android-open-fixture.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REAL_ROOT = join(here, '../../..');
@@ -198,6 +198,7 @@ export function writeApp(dir, o = {}) {
   put(join(app, 'Frameworks/App.framework/App'), fat(exe({ trailing: o.appTrailing ?? `\0${REGISTRANT}\0` })));
   put(join(app, 'Frameworks/App.framework/Info.plist'), binaryPlist({ CFBundleIdentifier: 'io.flutter.flutter.app' }));
   put(join(app, 'Frameworks/App.framework/flutter_assets/AssetManifest.bin'), 'manifest');
+  put(join(app, 'Frameworks/App.framework/flutter_assets/assets/plugins/index.json'), NO_PLUGINS);
   put(join(app, 'Frameworks/Flutter.framework/Flutter'), machO({ sig: o.flutterSig ?? 'linker' }));
   chmodSync(join(app, 'Frameworks/Flutter.framework/Flutter'), 0o700);
   put(join(app, 'Frameworks/Flutter.framework/icudtl.dat'), Buffer.alloc(4096, 3));
@@ -235,6 +236,7 @@ export function createIpaCommandFixture() {
     cpSync(join(REAL_ROOT, f), join(root, f));
   }
   put(join(root, 'tools/versions.env'), 'APP_ID=me.nafiulis.golpo\nAPP_ID_OPEN=me.nafiulis.golpo.open\nRELEASES_REPO=example/releases\nIOS_MIN_VERSION=16.1\n');
+  writePluginState(root);
   const calls = join(base, 'calls.log');
   writeFileSync(calls, '');
   // fake flutter: logs its arguments and writes the stand-in app, changed by FAKE_APP (JSON options of writeApp)

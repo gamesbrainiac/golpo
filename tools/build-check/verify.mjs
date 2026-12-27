@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { FLUTTER_DEFAULT_ICON_HASHES } from '../brand/default-icons.mjs';
 import { MARKERS, caMarkers, scanArtefact } from '../guardrails/no-dev-trust.mjs';
+import { releaseFilesProblems } from '../release/first-party-packages.mjs';
 
 /** Launcher labels by flavour (app/android/app/build.gradle.kts resValue app_name; CFBundleDisplayName on iOS is the store's). */
 export const LABELS = Object.freeze({ store: 'Golpo', open: 'Golpo Open' });
@@ -39,12 +40,12 @@ function devMarkers(root, release) {
 }
 
 /**
- * The findings of the development-trust scan that matter in a debug build (the debug kernel is expected). For a release
- * build (`release`) every marker of the guard counts, the debug kernel included.
+ * The findings of the development-trust scan that matter in a debug build (the debug kernel and the plugins of development
+ * builds are expected). For a release build (`release`) every finding of the guard counts.
  */
 function devFindings(artefact, root, release = false) {
   const r = scanArtefact(artefact, { markers: devMarkers(root, release) });
-  return r.findings.filter((f) => release || f.marker.id !== 'debug-kernel').map((f) => `${f.file}: ${f.marker.what}`);
+  return r.findings.filter((f) => release || !['debug-kernel', 'never-shipped-plugin'].includes(f.marker.id)).map((f) => `${f.file}: ${f.marker.what}`);
 }
 
 /** The committed plugin bundle: { name: bytes } of app/assets/plugins. */
@@ -130,7 +131,11 @@ export function verifyAndroid({ apk, flavour, root, env = process.env, release =
   // bundled plugins
   const prefix = 'assets/flutter_assets/assets/plugins/';
   const inside = new Set([...entries].filter((e) => e.startsWith(prefix) && !e.endsWith('/')).map((e) => e.slice(prefix.length)));
-  comparePlugins(root, inside, (n) => read(prefix + n), problems, notes);
+  if (release) {
+    const wrong = releaseFilesProblems(root, new Map([...inside].map((n) => [n, read(prefix + n)])));
+    problems.push(...wrong);
+    if (wrong.length === 0) notes.push(`the bundled plugin files are those of a release (${[...inside].sort().join(', ')})`);
+  } else comparePlugins(root, inside, (n) => read(prefix + n), problems, notes);
 
   // development certificate and debug-only trust
   if (entries.has('res/raw/golpo_dev_ca.pem') && read('res/raw/golpo_dev_ca.pem').length > 0) problems.push('res/raw/golpo_dev_ca.pem holds a development certificate');

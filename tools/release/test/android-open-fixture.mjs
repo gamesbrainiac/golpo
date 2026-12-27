@@ -1,18 +1,20 @@
 // Stand-in APKs and a stand-in Android SDK for the tests of `make release-android-open` (task 2.3): no Gradle, no real
 // aapt2. An APK here is a real zip; the fake aapt2, zipalign and apksigner answer from the `fake/` files inside it.
-import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { BY_NAME_CLASSES, REQUIRED_NATIVE, SHIPPED_ABIS, UNIVERSAL } from '../android-open-check.mjs';
+import { APP_KEYS_FILE, NEVER_RELEASED_FILE, RELEASE_DIR, TEST_KEYS_FILE, appKeysText } from '../first-party-packages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REAL_ROOT = join(here, '../../..');
 export const APP_ID = 'me.nafiulis.golpo.open';
 export const COMPONENTS = ['me.nafiulis.golpo.MainActivity', 'me.nafiulis.golpo.ArtworkProvider', 'com.ryanheise.audioservice.AudioService'];
 export const CHANNELS = ['me.nafiulis.golpo/cast', 'me.nafiulis.golpo/downloads'];
-const PLUGINS = { 'index.json': '{"plugins":[]}\n', 'org.golpo.one.golpo': 'plugin one' };
+/** The plugins of a release build while the app holds the TEST ONLY key: none. */
+export const NO_PLUGINS = '{"format":"golpo-bundled-plugins","version":1,"plugins":[]}\n';
 const DEBUG_SIGNER = 'V2 Signer: certificate DN: C=US, O=Android, CN=Android Debug\nV2 Signer: certificate SHA-256 digest: 1a13f85953096911f077d26af80c5bdeb63590105214ba076603cdfe92c7f28f\n';
 
 const put = (path, text) => {
@@ -24,10 +26,18 @@ const program = (path, text) => {
   chmodSync(path, 0o755);
 };
 
+/** What the release commands read about plugins: an app with the TEST ONLY key, so an empty release bundle, and the fixed rule. */
+export function writePluginState(root) {
+  const { keyId } = JSON.parse(readFileSync(join(REAL_ROOT, TEST_KEYS_FILE), 'utf8')).keys[0];
+  put(join(root, APP_KEYS_FILE), appKeysText(keyId));
+  for (const f of [TEST_KEYS_FILE, NEVER_RELEASED_FILE]) put(join(root, f), readFileSync(join(REAL_ROOT, f)));
+  put(join(root, RELEASE_DIR, 'index.json'), NO_PLUGINS);
+}
+
 /** A repository root as the checks read it: versions.env, the committed plugins, the Kotlin channel names. */
 export function writeRoot(root) {
   put(join(root, 'tools/versions.env'), 'APP_ID=me.nafiulis.golpo\nAPP_ID_OPEN=me.nafiulis.golpo.open\nRELEASES_REPO=example/releases\n');
-  for (const [name, text] of Object.entries(PLUGINS)) put(join(root, 'app/assets/plugins', name), text);
+  writePluginState(root);
   // Play services listing (task 2.4 runs tools/android/check-play-services.sh): the real script and list, a Gradle file declaring the one library.
   for (const f of ['tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt']) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
@@ -71,7 +81,7 @@ esac
 /**
  * Writes a stand-in APK. Options (all optional): abis (default all), appId, name, code, minSdk, debuggable, label,
  * signer (apksigner output), signerExit, aligned, lose (class names missing from the dex), loseChannel, extraDex (text
- * planted in the dex), kernel (adds kernel_blob.bin), pluginText (changes a bundled plugin).
+ * planted in the dex), kernel (adds kernel_blob.bin), pluginText (changes the list of plugins), plugin (adds a plugin file).
  */
 export function writeApk(path, o = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'golpo-fake-apk-'));
@@ -96,7 +106,8 @@ export function writeApk(path, o = {}) {
     const classes = [...new Set([...BY_NAME_CLASSES, ...components])].filter((c) => !lose.has(c));
     const channels = CHANNELS.filter((c) => c !== o.loseChannel);
     put(join(dir, 'classes.dex'), `dex\n035\0${classes.map((c) => `L${c.replaceAll('.', '/')};`).join('\0')}\0${channels.join('\0')}\0${o.extraDex ?? ''}`);
-    for (const [name, text] of Object.entries(PLUGINS)) put(join(dir, 'assets/flutter_assets/assets/plugins', name), name === 'org.golpo.one.golpo' && o.pluginText ? o.pluginText : text);
+    put(join(dir, 'assets/flutter_assets/assets/plugins/index.json'), o.pluginText ?? NO_PLUGINS);
+    if (o.plugin) put(join(dir, 'assets/flutter_assets/assets/plugins', o.plugin), 'a plugin');
     put(join(dir, 'res/1a.png'), 'a launcher icon that is not the Flutter default');
     if (o.kernel) put(join(dir, 'assets/flutter_assets/kernel_blob.bin'), 'kernel');
     mkdirSync(dirname(path), { recursive: true });
@@ -134,7 +145,7 @@ export function createCommandFixture() {
     'tools/release/build-android-open.sh', 'tools/release/android-open-check.mjs', 'tools/release/build-record.mjs', 'tools/release/version.mjs',
     'tools/lib/toolchain.sh', 'tools/lib/flavour.sh', 'tools/android/env.sh', 'tools/build-check/verify.mjs',
     'tools/brand/default-icons.mjs', 'tools/guardrails/no-dev-trust.mjs',
-    'tools/audit/zip.mjs', 'tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt',
+    'tools/audit/zip.mjs', 'tools/release/first-party-packages.mjs', 'tools/android/check-play-services.sh', 'tools/android/play-services-dependencies.txt',
   ]) {
     mkdirSync(dirname(join(root, f)), { recursive: true });
     cpSync(join(REAL_ROOT, f), join(root, f));

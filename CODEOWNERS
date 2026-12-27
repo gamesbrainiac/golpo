@@ -45,6 +45,9 @@
 /packages/plugin_sdk/src/manifest/allowlist.ts @gamesbrainiac  # which network hosts a plugin may reach (SDK side)
 
 # Signing a release
+/app/release_plugins/ @gamesbrainiac  # the signed plugins that every release build holds
+/app/ios/release_plugins.sh @gamesbrainiac  # what puts them into an iPhone release build (Android: app/android/app/build.gradle.kts)
+/tools/release/first-party-packages.mjs @gamesbrainiac  # the check that only plugins signed with the key in the app are released
 /tools/release/sign-apk.sh @gamesbrainiac  # the start of the signing step: what the process around the key inherits
 /tools/release/sign-apk.mjs @gamesbrainiac  # the signing step: it receives the password and opens the release key
 /tools/release/signing-command.mjs @gamesbrainiac  # what both signing steps share: how a password is asked for and forgotten

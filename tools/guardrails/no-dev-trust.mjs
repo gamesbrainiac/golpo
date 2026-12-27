@@ -15,7 +15,10 @@
 //     `debug-overrides`, its resource names, its `golpo_dev_ca` raw resource, cleartext permission,
 //     or any `networkSecurityConfig` in the manifest (release builds have none at all); on iOS an
 //     App Transport Security relaxation in an Info.plist;
-//   - a debug Flutter kernel (`kernel_blob.bin`): the artefact is not a release build.
+//   - a debug Flutter kernel (`kernel_blob.bin`): the artefact is not a release build;
+//   - the package file of a plugin that no finished version has (add-reference-plugins task 2.14): `<id>.golpo` of the fixed
+//     rule (`neverReleasedPluginIds`, Project Gutenberg) or of the mock store's plugin, anywhere in the artefact. Only the
+//     file NAME counts: the app's code holds the ids, because it holds the rule. This is so with either plugin key.
 // Text is searched as UTF-8 (Dart one-byte strings, dex, Swift, plist) and UTF-16LE (Android
 // binary XML string pools), in file contents and in file paths. Nested zips (bundled plugin
 // packages, an IPA's payload) are opened too, in memory (see scanArtefact).
@@ -35,6 +38,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readZipBytes } from '../audit/zip.mjs';
+import { MOCK_STORE, neverReleased, neverShippedFile } from '../release/first-party-packages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const repoRoot = resolve(here, '..', '..');
@@ -128,7 +132,10 @@ export function scanArtefact(artefact, { markers = MARKERS } = {}) {
   const report = (file, m) => {
     if (!result.findings.some((f) => f.file === file && f.marker.id === m.id)) result.findings.push({ artefact, file, marker: m });
   };
+  const neverShipped = [...neverReleased(repoRoot), MOCK_STORE];
   const checkPath = (label, inner) => {
+    const plugin = neverShippedFile(inner, neverShipped);
+    if (plugin) report(label, { id: 'never-shipped-plugin', text: `${plugin}.golpo`, what: 'plugin that no finished version has' });
     const pathBuf = Buffer.from(inner, 'utf8');
     for (const m of prepared) if (m.needles.some((x) => pathBuf.includes(x))) report(label, m);
   };

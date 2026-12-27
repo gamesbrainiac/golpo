@@ -1,68 +1,69 @@
 #!/bin/sh
-# Packs the first-party plugins into app/assets/plugins/ (task REF-209, add-reference-plugins 2.9).
+# Packs the first-party plugins. There are two bundles, both committed (REF-214):
+#   app/assets/plugins/     the DEVELOPMENT bundle: every plugin, always what the sources give. Debug, profile and test builds.
+#   app/release_plugins/    the RELEASE bundle: the plugins of a finished version, signed by the owner. Every release build has
+#                           it in the place of the other (app/android/app/build.gradle.kts, app/ios/release_plugins.sh).
+#                           An empty list while the app holds the TEST ONLY key.
 #
-# Usage: tools/bundle-plugins.sh [--check] [--release] [--for-signing] [plugin-id ...]   (default: every bundled plugin below)
-#   --release (or RELEASE=1 in the environment, as `make bundle-plugins RELEASE=1` sets it; REF-515)
-#             a release bundle: what a finished version of Golpo has. The development-only plugin
-#             org.golpo.mockstore (in no bundle at all: it reaches development builds only by link install
-#             from the mock store) and the plugins of the FIXED RULE are never listed, built or written, are
-#             refused when asked for, and a package of theirs from an earlier bundle is removed.
-#   --check   build into a scratch folder and fail when app/assets/plugins/ differs (drift check;
-#             writes nothing). `make check` runs it through tools/test.sh.
-#
-#   --for-signing   what `make sign-first-party` starts (tools/release/sign-first-party.mjs): UNSIGNED packages and their
-#             index in the folder GOLPO_BUNDLE_OUT_DIR, which must be given; no key is touched. It is a release bundle.
+# Usage: tools/bundle-plugins.sh [--check] [--release] [--for-signing] [plugin-id ...]   (default: every plugin of the bundle)
+#   (nothing)            writes the development bundle. A plugin that the owner signed as it is now keeps that signature, any
+#                        other is signed with the TEST ONLY key and marked "placeholder": true. A development build accepts that
+#                        key beside the owner's (FirstPartyKeys.ofApp); a finished build neither lists such a plugin nor
+#                        accepts its signature. Needs no key.
+#   --release            (or RELEASE=1 in the environment, as `make bundle-plugins RELEASE=1` sets it; REF-515) takes the packages
+#                        that the owner signed (`make sign-first-party`, build/first-party/) into the release bundle, after
+#                        checking that each is signed with the app's key and is what the sources give, and writes the
+#                        development bundle again.
+#   --check              writes nothing; fails when the development bundle is not what the sources give, or the release bundle
+#                        holds something that the owner did not sign. The owner signs only before a release (REF-213), so a
+#                        plugin that waits for a signature passes, and one NOTICE line names it. `make check` runs it.
+#   --check --release    checks the release bundle as a release needs it: every plugin signed, and what the sources give today.
+#   --for-signing        what `make sign-first-party` starts (tools/release/sign-first-party.mjs): UNSIGNED packages of a finished
+#                        version and their index in the folder GOLPO_BUNDLE_OUT_DIR, which must be given; no key is touched.
 #
 # THE FIXED RULE (OSP-604; owner decision of 2026-12-27): Project Gutenberg is in no finished version, whatever its contact,
 # its POLICY.md or the signing key says. The list is neverReleasedPluginIds in
-# packages/golpo_plugin_host/lib/src/install/never_released.dart; the app obeys the same list at run time. A development
-# bundle holds the plugin, and its index entry is always marked "placeholder": true.
+# packages/golpo_plugin_host/lib/src/install/never_released.dart; the app obeys the same list at run time. With --release and
+# --for-signing such a plugin, and the development-only org.golpo.mockstore (in no bundle at all: it reaches development builds
+# only by link install from the mock store), is never listed, built or written, and is refused when asked for.
 #
-# WITH THE OWNER'S KEY (REF-211). Once first_party_keys.json holds a real key, packages signed with the TEST ONLY key are of
-# no use to a finished app, and this script cannot sign with the real one. For app/assets/plugins it then does this instead:
-#   --release  takes the packages the owner signed (`make sign-first-party`, build/first-party/), after checking that each is
-#              signed with the app's key and holds exactly what the sources give today
-#   --check    checks the committed packages. The owner signs only before a release (REF-213), so a plugin that changed since
-#              passes, and one NOTICE line names it: its package is the one last signed, or the one of `neither`
-#   --check --release   checks them as a release needs them: every plugin signed, and what the sources give today
-#   neither    a DEVELOPMENT bundle: a plugin that is signed and unchanged stays, a changed one is signed with the TEST ONLY
-#              key and marked "placeholder": true. A development build accepts that key beside the owner's
-#              (FirstPartyKeys.ofApp); a finished build neither lists such a plugin nor accepts its signature
-# A bundle into a scratch folder (GOLPO_BUNDLE_OUT_DIR, tests) is signed with the TEST ONLY key as ever.
+# With GOLPO_BUNDLE_OUT_DIR (tests) the bundle goes into that folder, or is compared with it, and every package is signed with
+# the TEST ONLY key.
 #
 # What it does, per plugin (all offline; npm dependencies are the plugin's own `npm ci` setup step):
 #   1. for org.golpo.gutenberg the contact guard (tools/guardrails/gutenberg-contact.sh: never an email
 #      address). A plugin it refuses stops the run before anything is built.
 #   2. builds and validates the plugin in a scratch copy (the committed manifest keeps its hash),
-#   3. signs it with the TEST ONLY first-party key from the host's fixture keys (see below),
+#   3. signs it (see below),
 #   4. packs it (the SDK writes a byte-reproducible archive) and verifies the archive with the SDK,
-#   5. writes app/assets/plugins/<id>.golpo and app/assets/plugins/index.json. Each index entry carries the
+#   5. writes <id>.golpo and index.json. Each index entry carries the
 #      name and description of the plugin's manifest, so the app can show a plugin that is not installed
 #      (OSP-102; the consent screen shows the verified manifest, never the index).
 # The seeding test (packages/golpo_plugin_host/test/install/bundled_seeding_test.dart) then installs
 # the result through the real installer under the shipped first-party key, as the app does.
 #
-# THE KEY. The app seeds only packages that verify under its first-party key. That key is today the
-# TEST ONLY placeholder (docs/first-party-key.md), whose private seed is PUBLIC in
-# packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json. This script uses exactly that
-# key, never prints it, and never reads or accepts any other key material. Because the package is
-# signed with a public key, every index entry is marked "placeholder": true, so a product build
-# never lists it (AssetBundledPluginCatalog) and FirstPartyKeys refuses the key there. Release
-# packages are signed by the owner with `make sign-first-party` (task 2.11), not by this script.
+# THE KEY. This script signs with one key only: the TEST ONLY first-party key (docs/first-party-key.md), whose private seed
+# is PUBLIC in packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json. It never prints it, and never reads or accepts
+# any other key material. The entry of a package signed with it is marked "placeholder": true, so a product build never lists
+# it (AssetBundledPluginCatalog), and FirstPartyKeys refuses the key there. The packages of a release are signed by the owner
+# with `make sign-first-party` (task 2.11), not by this script.
 #
 # Test hooks (tests only; the committed files stay put):
 #   GOLPO_BUNDLE_KEY_IS_PRODUCTION=1  treat the signing key as a production key, so only the
 #                                     fixed rule marks an entry as placeholder
-#   GOLPO_BUNDLE_OUT_DIR=<dir>        write (or compare with) <dir> instead of app/assets/plugins
+#   GOLPO_BUNDLE_OUT_DIR=<dir>        write (or compare with) <dir> instead of the app's folders
 #   GOLPO_GUTENBERG_CONTACT_FILE      a fixture copy of contact.ts for the contact guard
 #
-# COMMITTED. The packed .golpo and index.json are committed, so the seeding test and
-# `make build-android-host` need no Node build. Drift is caught by `--check`.
+# COMMITTED. Both bundles are committed (public files, no secret), so tests and builds need no Node build, and a release
+# is made from its commit alone. Drift is caught by `--check`.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
-out_dir=${GOLPO_BUNDLE_OUT_DIR:-"$repo/app/assets/plugins"}
+scratch=${GOLPO_BUNDLE_OUT_DIR:-}
+dev_dir="$repo/app/assets/plugins"
+release_dir="$repo/app/release_plugins"
+out_dir=${scratch:-$dev_dir}
 keys_json="$repo/packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json"
 key_label="golpo TEST ONLY first-party key"
 all_plugins="org.golpo.librivox org.golpo.openlibrary org.golpo.gutenberg"
@@ -83,48 +84,54 @@ for arg in "$@"; do
   esac
 done
 
-# "signed": the result is for the app itself and the app holds a real key (see WITH THE OWNER'S KEY above).
-signed=0
-signed_dir="$repo/build/first-party"
-if [ "$for_signing" -eq 1 ]; then
-  [ -n "${GOLPO_BUNDLE_OUT_DIR:-}" ] || { echo "bundle-plugins: --for-signing needs the folder GOLPO_BUNDLE_OUT_DIR" >&2; exit 2; }
-elif [ -z "${GOLPO_BUNDLE_OUT_DIR:-}" ]; then
-  app_key=$(node "$here/release/first-party-packages.mjs" app-key --root "$repo") || exit 1
-  [ "$app_key" = real ] && signed=1
+if [ "$for_signing" -eq 1 ] && [ -z "$scratch" ]; then
+  echo "bundle-plugins: --for-signing needs the folder GOLPO_BUNDLE_OUT_DIR" >&2
+  exit 2
 fi
 
-# What this bundle may hold. The app with a real key holds a release bundle, so --check is one then.
+# What may be asked for: a release bundle has no plugin of the fixed rule, the development bundle has all.
 never=$(node "$here/release/first-party-packages.mjs" never-released --root "$repo") || exit 1
-if [ "$release" -eq 1 ] || [ "$signed" -eq 1 ]; then
-  finished=1
+if [ "$release" -eq 1 ]; then
   for id in $ids; do
     case " $dev_only_plugins $never " in
       *" $id "*) echo "bundle-plugins: a development-only plugin is refused in a release bundle; nothing was bundled" >&2; exit 1 ;;
     esac
   done
-  known=""
-  for id in $all_plugins; do
-    case " $never " in *" $id "*) ;; *) known="${known:+$known }$id" ;; esac
-  done
-else
-  finished=0
-  known=$all_plugins
 fi
+released=""
+for id in $all_plugins; do
+  case " $never " in *" $id "*) ;; *) released="${released:+$released }$id" ;; esac
+done
+known=$all_plugins
+[ "$release" -eq 0 ] || known=$released
 ids=$(echo ${ids:-$known})
 
-if [ "$signed" -eq 1 ] && [ "$check" -eq 0 ]; then
-  if [ "$ids" != "$known" ]; then
-    echo "bundle-plugins: with the owner's key in the app a bundle takes every plugin: leave PLUGINS out; nothing was bundled" >&2
+signed_dir="$repo/build/first-party"
+if [ -z "$scratch" ]; then
+  app_key=$(node "$here/release/first-party-packages.mjs" app-key --root "$repo") || exit 1
+  if [ "$release" -eq 1 ] && [ "$app_key" != real ]; then
+    echo "bundle-plugins: the app holds the TEST ONLY key, so there is no release bundle yet (docs/first-party-key.md); nothing was bundled" >&2
     exit 1
   fi
-  if [ "$release" -eq 1 ] && [ ! -f "$signed_dir/index.json" ]; then
-    echo "bundle-plugins: there are no signed plugins in $signed_dir: the owner runs make sign-first-party KEY=<file> first (docs/first-party-key.md); nothing was bundled" >&2
-    exit 1
+  if [ "$check" -eq 0 ]; then
+    if [ "$ids" != "$known" ]; then
+      echo "bundle-plugins: a bundle takes every plugin: leave PLUGINS out; nothing was bundled" >&2
+      exit 1
+    fi
+    if [ "$release" -eq 1 ]; then
+      if [ ! -f "$signed_dir/index.json" ]; then
+        echo "bundle-plugins: there are no signed plugins in $signed_dir: the owner runs make sign-first-party KEY=<file> first (docs/first-party-key.md); nothing was bundled" >&2
+        exit 1
+      fi
+      # the development bundle is written too
+      known=$all_plugins
+      ids=$all_plugins
+    fi
   fi
 fi
 # Packages without a signature: to be signed, or to compare signed ones with.
 unsigned=0
-[ "$for_signing" -eq 1 ] || [ "$signed" -eq 1 ] && unsigned=1
+[ "$for_signing" -eq 1 ] || [ -z "$scratch" ] && unsigned=1
 
 # Look at every requested plugin first, so a refusal builds and writes nothing.
 for id in $ids; do
@@ -206,52 +213,46 @@ node -e '
   process.stdout.write(JSON.stringify({ format: "golpo-bundled-plugins", version: 1, plugins: entries }, null, 2) + "\n");
 ' "$index_entries" > "$stage/index.json"
 
-if [ "$signed" -eq 1 ]; then
+if [ -z "$scratch" ]; then
   packages() { node "$here/release/first-party-packages.mjs" "$@" --root "$repo" --fresh "$stage"; }
-  if [ "$release" -eq 1 ] && [ "$check" -eq 0 ]; then
+  part=""
+  [ "$ids" = "$known" ] || part="--part"
+  if [ "$check" -eq 1 ] && [ "$release" -eq 1 ]; then
+    packages compare --signed "$release_dir" $part || {
+      echo "bundle-plugins: $release_dir is not ready for a release; the owner runs make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1 (docs/first-party-key.md)" >&2
+      exit 1
+    }
+    echo "bundle-plugins: app/release_plugins is up to date and signed with the app's key"
+    exit 0
+  fi
+  if [ "$release" -eq 1 ]; then
     packages compare --signed "$signed_dir" || {
       echo "bundle-plugins: the signed plugins in $signed_dir cannot be used; the owner runs make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1 (docs/first-party-key.md); nothing was bundled" >&2
       exit 1
     }
-    from=$signed_dir
-  elif [ "$check" -eq 0 ]; then
-    packages develop --signed "$out_dir" || { echo "bundle-plugins: nothing was bundled" >&2; exit 1; }
-    from=$stage
-  else
-    part=""
-    [ "$ids" = "$known" ] || part="--part"
-    if [ "$release" -eq 1 ]; then
-      packages compare --signed "$out_dir" $part || {
-        echo "bundle-plugins: $out_dir is not ready for a release; the owner runs make sign-first-party KEY=<file>, then make bundle-plugins RELEASE=1 (docs/first-party-key.md)" >&2
+    # the packages of an earlier release go, so that one that is left out now does not stay behind
+    mkdir -p "$release_dir"
+    rm -f "$release_dir"/*.golpo
+    for id in $released; do cp "$signed_dir/$id.golpo" "$release_dir/$id.golpo"; done
+    cp "$signed_dir/index.json" "$release_dir/index.json"
+    echo "bundle-plugins: took the signed plugins of $signed_dir into $release_dir (ids: $released)"
+  fi
+  notice=""
+  if [ "$check" -eq 1 ]; then
+    if [ "$app_key" = real ]; then
+      # (the plugins of the fixed rule are never signed: nothing to look at when only they are asked for)
+      asked=""
+      for id in $ids; do case " $released " in *" $id "*) asked="$asked $id" ;; esac; done
+      [ -z "$asked" ] || notice=$(packages compare --signed "$release_dir" --development $part) || {
+        echo "bundle-plugins: $release_dir holds something that the owner did not sign (docs/first-party-key.md)" >&2
         exit 1
       }
-      notice=""
     else
-      notice=$(packages compare --signed "$out_dir" --development $part) || {
-        echo "bundle-plugins: $out_dir holds something that is neither what the sources give nor what the owner signed; run make bundle-plugins (docs/first-party-key.md)" >&2
-        exit 1
-      }
+      node "$here/release/first-party-packages.mjs" release-ready --root "$repo" >/dev/null || exit 1
     fi
-    if [ -n "$notice" ]; then
-      echo "bundle-plugins: $notice"
-    else
-      echo "bundle-plugins: app/assets/plugins is up to date and signed with the app's key"
-    fi
-    exit 0
   fi
-  # the packages of an earlier bundle go, so that one that is left out now does not stay behind
-  mkdir -p "$out_dir"
-  rm -f "$out_dir"/*.golpo
-  for id in $ids; do cp "$from/$id.golpo" "$out_dir/$id.golpo"; done
-  cp "$from/index.json" "$out_dir/index.json"
-  if [ "$release" -eq 1 ]; then
-    echo "bundle-plugins: took the signed plugins of $signed_dir into $out_dir (ids: $ids)"
-  else
-    echo "bundle-plugins: wrote $out_dir for development builds (ids: $ids)"
-    notice=$(packages compare --signed "$out_dir" --development) || exit 1
-    [ -z "$notice" ] || echo "bundle-plugins: $notice"
-  fi
-  exit 0
+  packages develop --signed "$release_dir" || { echo "bundle-plugins: nothing was bundled" >&2; exit 1; }
+  [ -z "$notice" ] || echo "bundle-plugins: $notice"
 fi
 
 if [ "$check" -eq 1 ]; then
@@ -263,7 +264,7 @@ if [ "$check" -eq 1 ]; then
     [ "$name" = index.json ] && [ "$ids" != "$known" ] && continue
     cmp -s "$f" "$out_dir/$name" || { echo "bundle-plugins: $out_dir/$name is stale or missing; run 'make bundle-plugins'" >&2; status=1; }
   done
-  if [ "$finished" -eq 1 ]; then
+  if [ "$release" -eq 1 ]; then
     for id in $never; do
       [ ! -e "$out_dir/$id.golpo" ] || { echo "bundle-plugins: $out_dir/$id.golpo does not belong in a release bundle" >&2; status=1; }
     done
@@ -273,10 +274,12 @@ if [ "$check" -eq 1 ]; then
 fi
 
 mkdir -p "$out_dir"
+# (a plugin that is no longer bundled does not stay behind)
+[ -n "$scratch" ] || rm -f "$out_dir"/*.golpo
 for f in "$stage"/*; do
   cp "$f" "$out_dir/$(basename "$f")"
 done
-if [ "$finished" -eq 1 ]; then
+if [ "$release" -eq 1 ] && [ -n "$scratch" ]; then
   for id in $never; do rm -f "$out_dir/$id.golpo"; done
 fi
 echo "bundle-plugins: wrote $out_dir (ids: $ids)"

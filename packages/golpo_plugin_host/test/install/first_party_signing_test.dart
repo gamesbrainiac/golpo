@@ -92,7 +92,7 @@ void main() {
     for (final step in pluginLibraryFeature().steps) {
       await step.apply(_Ctx(db));
     }
-    final assets = Directory('$copy/app/assets/plugins');
+    final assets = Directory('$copy/app/release_plugins');
     final catalog = _ReleaseCatalog(
       assets,
       BundledPluginIndex.parse(

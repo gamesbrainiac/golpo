@@ -152,9 +152,14 @@ describe('no development trust, bundled plugins', () => {
     const { check } = setup({ overrides: { universal: { kernel: true } } });
     assert.ok(has(check(), 'debug Flutter kernel'));
   });
-  it('a bundled plugin that differs from the committed one fails', () => {
+  it('a plugin of development builds fails', () => {
+    const { check } = setup({ overrides: { universal: { plugin: 'org.golpo.gutenberg.golpo' } } });
+    assert.ok(has(check(), 'org.golpo.gutenberg.golpo is in the release build but not in app/release_plugins'));
+    assert.ok(has(check(), 'plugin that no finished version has'));
+  });
+  it('a list of plugins that differs from the committed one fails', () => {
     const { check } = setup({ overrides: { universal: { pluginText: 'changed' } } });
-    assert.ok(has(check(), 'bundled plugins differ from the committed ones'));
+    assert.ok(has(check(), 'index.json in the release build is not the one of app/release_plugins'));
   });
 });
 

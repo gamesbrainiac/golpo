@@ -74,6 +74,9 @@ VERSION_CODE="${VERSION##* }"
 # shellcheck disable=SC1091 # resolved at runtime
 GOLPO_ANDROID_SDK_ONLY=1 source "$REPO_ROOT/tools/android/env.sh" || exit 2
 
+# The plugins this build will hold: signed by the owner, or none while the app holds the TEST ONLY key.
+node "$SCRIPT_DIR/first-party-packages.mjs" release-ready --root "$REPO_ROOT" || exit 1
+
 # The source as it is before the build; BUILD-RECORD.json compares it with the source after the build.
 SOURCE_STATE="$(node "$SCRIPT_DIR/build-record.mjs" state --root "$REPO_ROOT")"
 

@@ -33,7 +33,11 @@ void main() {
     expect(index.entries, isNotEmpty);
     expect(
       index.entries.map((e) => e.id),
-      containsAll(['org.golpo.librivox', 'org.golpo.openlibrary']),
+      containsAll([
+        'org.golpo.librivox',
+        'org.golpo.openlibrary',
+        'org.golpo.gutenberg',
+      ]),
     );
     final packages = await AssetBundledPluginCatalog(productBuild: false)
         .packages();
@@ -41,8 +45,7 @@ void main() {
     expect(packages.map((p) => p.name), [
       'LibriVox',
       'Open Library',
-      // In a development bundle only.
-      if (packages.length > 2) 'Project Gutenberg',
+      'Project Gutenberg',
     ]);
     expect(
       packages.map((p) => p.description),

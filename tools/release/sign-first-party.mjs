@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { APP_KEYS_FILE, PackagesError, TEST_KEYS_FILE, TEST_KEY_LABEL, appHoldsTestKey, appKeyIds, appKeysText, isTestKeyId, loadSdk, neverReleased, signedProblems, testKeys } from './first-party-packages.mjs';
+import { APP_KEYS_FILE, MOCK_STORE, PackagesError, TEST_KEYS_FILE, TEST_KEY_LABEL, appHoldsTestKey, appKeyIds, appKeysText, isTestKeyId, loadSdk, neverReleased, signedProblems, testKeys } from './first-party-packages.mjs';
 import { writeNewKey } from './release-key.mjs';
 import { rawPublicKey } from './release-signature.mjs';
 import { openKey, readKeyFile } from './sign-release.mjs';
@@ -36,8 +36,6 @@ const WHAT = 'first-party plugin key';
 const GUIDE = 'docs/first-party-key.md';
 const REVOKED_FILE = 'packages/golpo_plugin_host/assets/trust/revoked.json';
 const OUT = 'build/first-party';
-/** The development-only plugin; like the plugins that are never released, the owner's key never vouches for it. */
-const MOCK_STORE = 'org.golpo.mockstore';
 const COMMANDS = ['sign', 'new-key', 'app-key', 'revocations'];
 const USAGE = `usage: make sign-first-party KEY=FILE [DRY_RUN=1]
        tools/release/sign-first-party.sh new-key|app-key|revocations --key FILE [--passphrase-stdin]`;
@@ -122,7 +120,7 @@ async function signPlugins(opts, state, say) {
   writeFileSync(join(signedDir, 'index.json'), `${JSON.stringify({ ...index, plugins: index.plugins.map(entryOf) }, null, 2)}\n`);
   chmodSync(join(signedDir, 'index.json'), 0o644);
   chmodSync(signedDir, 0o755);
-  const problems = signedProblems({ sdk, root, freshDir, signedDir, entryOf });
+  const problems = signedProblems({ sdk, root, freshDir, signedDir, placeholder: testKey });
   if (problems.length) refuse(`the signed plugins do not pass the check:\n  ${problems.join('\n  ')}`);
   await signalPoint();
 

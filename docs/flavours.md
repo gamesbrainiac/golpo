@@ -28,7 +28,8 @@ The iOS ids and names are set by Xcode configurations (see [iOS](#ios) below), n
 
 The plugins of a finished version are LibriVox and Open Library. A development build also has Project Gutenberg, as an
 example; no finished version ever has it (`neverReleasedPluginIds` in
-`packages/golpo_plugin_host/lib/src/install/never_released.dart`), so a listener links a text from a file there.
+`packages/golpo_plugin_host/lib/src/install/never_released.dart`; a release build has
+[another folder of plugins](first-party-key.md#two-folders-one-for-releases-one-for-development)), so a listener links a text from a file there.
 The `open` edition installs its plugins at its first start. The `store` edition starts without plugins and
 offers them under Settings, Plugins and Settings, Plugins, Add plugin; each is installed only after the listener accepts
 its consent screen. An update of either edition keeps the installed plugins, their settings and their keys.
@@ -223,7 +224,9 @@ make guard-flavours STORE=path/to/store.aab OPEN=path/to/open.apk
 ```
 
 The first form builds both release APKs (minutes, no device) and runs the development-trust guard on them too; the
-second checks files that exist and builds nothing. Exit 0: right. Exit 1: a leak, a missing marker or the wrong
+second runs both guards on files that exist (APK, AAB, IPA or `.app`) and builds nothing. The development-trust guard also fails
+when a file holds a plugin that no finished version has (`org.golpo.gutenberg.golpo`, `org.golpo.mockstore.golpo`); the first
+form compares the plugins with `app/release_plugins` as well. Exit 0: right. Exit 1: a leak, a missing marker or the wrong
 edition, each named with its file and ABI. Exit 2: a file could not be checked (damaged, unknown layout, no Dart
 snapshot, a debug build), which is never a pass. Behind `make` both show as a failed target; run the script itself for
 the exact code. A **debug** build cannot be judged: the compiler drops unused code only in release builds, so the
