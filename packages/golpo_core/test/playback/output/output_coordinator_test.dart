@@ -43,7 +43,7 @@ final class _Transport implements RemoteTransport {
   @override
   Stream<RemoteStatus> get status => const Stream.empty();
   @override
-  Future<void> connect(String id) async {}
+  Future<void> connect(String id, {bool takeOver = false}) async {}
   @override
   Future<void> load(Uri url, Duration position, {String? contentType}) async {}
   @override

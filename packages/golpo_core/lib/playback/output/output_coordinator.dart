@@ -314,7 +314,8 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
 
   @override
   Future<OutputSwitchOutcome> select(String id) async {
-    if (!_choices.any((c) => c.id == id)) return OutputSwitchOutcome.failed;
+    final choice = _choices.where((c) => c.id == id).firstOrNull;
+    if (choice == null) return OutputSwitchOutcome.failed;
     final session = this.session;
     _selecting++;
     try {
@@ -322,6 +323,7 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
         if (session == null) return OutputSwitchOutcome.failed;
         final outcome = await session.start(
           id.substring(OutputCoordinator.remotePrefix.length),
+          name: choice.route.name,
         );
         _rebuild();
         return outcome == RemoteStartOutcome.started
@@ -329,6 +331,8 @@ final class DefaultOutputCoordinator implements OutputCoordinator {
             : OutputSwitchOutcome.failed;
       }
       final localId = id.substring(OutputCoordinator.localPrefix.length);
+      // Choosing a local output also dismisses the error of an earlier try.
+      session?.dismissFailure();
       if (session != null && session.state.phase != RemoteSessionPhase.idle) {
         await session.end();
         _rebuild();

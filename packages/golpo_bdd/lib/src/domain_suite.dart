@@ -47,6 +47,17 @@ String? capabilityOf(String featureFile) {
   return parts.length > 2 && parts.first == 'features' ? parts[1] : null;
 }
 
+/// The scenario tag of a security regression. Such a scenario is also tagged
+/// `security` in package:test, so `dart test --tags security` runs it with
+/// the package's other security tests.
+const securityTag = '@security';
+
+/// The package:test tags of [scenario] in [feature].
+List<String> testTagsOf(GherkinFeature feature, GherkinScenario scenario) => [
+  ?capabilityOf(feature.file),
+  if (scenario.tags.contains(securityTag)) securityTag.substring(1),
+];
+
 /// The suite that runs the scenarios of [featureFile], a path relative to the
 /// repository root (`features/<capability>/...`).
 DomainSuite domainSuiteOf(String featureFile) {
@@ -102,7 +113,7 @@ void runDomainSuite({
           if (result.isFailure) fail(result.message);
         },
         skip: skipReason,
-        tags: capabilityOf(feature.file),
+        tags: testTagsOf(feature, scenario),
       );
       if (skipReason != null) {
         results.add(

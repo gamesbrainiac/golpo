@@ -6,7 +6,7 @@ lease: 45m
 columns:
   - { id: backlog, kind: backlog }
   - { id: ready, kind: ready }
-  - { id: doing, kind: active, wip: 8 }
+  - { id: doing, kind: active, wip: 12 }
   - { id: review, kind: review }
   - { id: done, kind: done }
   - { id: cancelled, kind: cancelled }
@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  loc-803: { model: sonnet, role: builder }
+  loc-601: { model: sonnet, role: builder }
   loc-501: { model: sonnet, role: builder }
   loc-301: { model: sonnet, role: builder }
   loc-102: { model: sonnet, role: builder }
@@ -5479,26 +5481,30 @@ Log:
 - 2026-12-18T18:09:44Z ply-710: done
 
 ### PLY-711 Connect the file server to Cast loading and handle the phone leaving Wi-Fi and unsupported formats
-status: doing
+status: done
 agent: ply-714
-lease: 2026-12-27T14:48:47Z
 depends: PLY-709, PLY-710, PLY-719
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-27T14:03:47Z
+updated: 2026-12-27T14:36:59Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (file serving, Wi-Fi loss and format scenarios green)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (file serving, Wi-Fi loss and format scenarios green)
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T13:42:40Z ply-714: claimed
 - 2026-12-27T13:43:44Z ply-714: heartbeat
 - 2026-12-27T13:45:20Z ply-714: heartbeat
 - 2026-12-27T14:03:47Z ply-714: heartbeat
+- 2026-12-27T14:23:48Z ply-714: heartbeat
+- 2026-12-27T14:36:56Z ply-714: checked acceptance item 1
+- 2026-12-27T14:36:57Z ply-714: checked acceptance item 2
+- 2026-12-27T14:36:58Z ply-714: core: errors, retry, take-over, served files, Wi-Fi loss; gate green
+- 2026-12-27T14:36:59Z ply-714: done
 
 ### PLY-712 Implement AirPlay remote behaviour as a system route with local effects kept, smart rewind on every output and the boost note on Cast (boost is Android only)
 status: backlog
@@ -5527,20 +5533,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-714 Add output error states for device unavailable, connection failed with Retry and receiver busy with take-over
-status: doing
+status: done
 agent: ply-714
-lease: 2026-12-27T14:48:47Z
 depends: PLY-709, PLY-719
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
-updated: 2026-12-27T14:03:47Z
+updated: 2026-12-27T14:36:55Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.14. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (error scenarios green with a fake client)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (error scenarios green with a fake client)
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T13:26:47Z ply-714: claimed
@@ -5550,6 +5555,12 @@ Log:
 - 2026-12-27T13:45:20Z ply-714: heartbeat
 - 2026-12-27T14:03:43Z ply-714: heartbeat
 - 2026-12-27T14:03:47Z ply-714: heartbeat
+- 2026-12-27T14:23:42Z ply-714: heartbeat
+- 2026-12-27T14:23:49Z ply-714: heartbeat
+- 2026-12-27T14:36:51Z ply-714: checked acceptance item 1
+- 2026-12-27T14:36:53Z ply-714: checked acceptance item 2
+- 2026-12-27T14:36:54Z ply-714: core: errors, retry, take-over, served files, Wi-Fi loss; gate green
+- 2026-12-27T14:36:55Z ply-714: done
 
 ### PLY-715 Add picker accessibility (row labels, 44 pt targets, 200 percent text, screen reader announcements on output change) and the landscape picker layout
 status: done
@@ -10642,20 +10653,19 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
-status: doing
+status: done
 agent: srd-404
-lease: 2026-12-27T14:48:48Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T14:03:48Z
+updated: 2026-12-27T14:27:51Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.4. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags security` passes and the tag list matches the spec scenarios
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags security` passes and the tag list matches the spec scenarios
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T13:26:47Z srd-404: claimed
@@ -10666,6 +10676,12 @@ Log:
 - 2026-12-27T13:43:45Z srd-404: heartbeat
 - 2026-12-27T14:03:42Z srd-404: heartbeat
 - 2026-12-27T14:03:48Z srd-404: heartbeat
+- 2026-12-27T14:23:40Z srd-404: heartbeat
+- 2026-12-27T14:23:49Z srd-404: heartbeat
+- 2026-12-27T14:25:10Z srd-404: checked acceptance item 1
+- 2026-12-27T14:25:10Z srd-404: checked acceptance item 2
+- 2026-12-27T14:25:11Z srd-404: f447dfdb: guard and tests in, gate green. NOT done: a confirmation does not bind plugin version or account (2 failing tests), 6 hanging plugins starve the 7th; lead to decide
+- 2026-12-27T14:27:51Z srd-404: done
 
 ### SRD-405 Run the device checklist for background transfer, notifications and force-quit resume on one iOS and one Android device and record the results
 status: backlog
@@ -20017,11 +20033,11 @@ Log:
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
 status: doing
 agent: osp-801
-lease: 2026-12-27T14:48:48Z
+lease: 2026-12-27T15:08:50Z
 depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T14:03:48Z
+updated: 2026-12-27T14:23:50Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
@@ -20030,6 +20046,8 @@ Log:
 - 2026-12-27T13:43:46Z osp-801: heartbeat
 - 2026-12-27T14:03:40Z osp-801: heartbeat
 - 2026-12-27T14:03:48Z osp-801: heartbeat
+- 2026-12-27T14:23:39Z osp-801: heartbeat
+- 2026-12-27T14:23:50Z osp-801: heartbeat
 
 ### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
 status: backlog
@@ -20413,10 +20431,10 @@ Log:
 ### LOC-201 Find recognised words in the companion text (pure Dart)
 status: doing
 agent: loc-201
-lease: 2026-12-27T15:01:01Z
+lease: 2026-12-27T15:17:06Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:01Z
+updated: 2026-12-27T14:32:06Z
 
 Log:
 - 2026-12-27T14:00:32Z lead: added by lead
@@ -20425,32 +20443,45 @@ Log:
 - 2026-12-27T14:03:46Z loc-201: heartbeat
 - 2026-12-27T14:03:49Z loc-201: heartbeat
 - 2026-12-27T14:16:01Z loc-201: heartbeat
+- 2026-12-27T14:23:44Z loc-201: heartbeat
+- 2026-12-27T14:23:50Z loc-201: heartbeat
+- 2026-12-27T14:27:47Z loc-201: heartbeat
+- 2026-12-27T14:32:06Z loc-201: heartbeat
 
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
 agent: loc-102
-lease: 2026-12-27T15:03:53Z
+lease: 2026-12-27T15:22:02Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:18:53Z
+updated: 2026-12-27T14:37:02Z
 
 Log:
 - 2026-12-27T14:16:49Z lead: added by lead
 - 2026-12-27T14:18:53Z loc-102: claimed
+- 2026-12-27T14:19:32Z loc-102: heartbeat
+- 2026-12-27T14:23:51Z loc-102: heartbeat
+- 2026-12-27T14:37:02Z loc-102: heartbeat
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:02:01Z
+lease: 2026-12-27T15:26:25Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:17:01Z
+updated: 2026-12-27T14:41:25Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
 - 2026-12-27T14:17:01Z loc-301: claimed
+- 2026-12-27T14:20:21Z loc-301: heartbeat
+- 2026-12-27T14:23:45Z loc-301: heartbeat
+- 2026-12-27T14:23:51Z loc-301: heartbeat
+- 2026-12-27T14:32:56Z loc-301: heartbeat
+- 2026-12-27T14:33:48Z loc-301: heartbeat
+- 2026-12-27T14:41:25Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
@@ -20475,15 +20506,19 @@ Log:
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
 status: doing
 agent: loc-501
-lease: 2026-12-27T15:03:52Z
+lease: 2026-12-27T15:22:01Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:18:52Z
+updated: 2026-12-27T14:37:01Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
 - 2026-12-27T14:18:52Z loc-501: claimed
+- 2026-12-27T14:19:31Z loc-501: heartbeat
+- 2026-12-27T14:23:47Z loc-501: heartbeat
+- 2026-12-27T14:23:52Z loc-501: heartbeat
+- 2026-12-27T14:37:01Z loc-501: heartbeat
 
 ### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
 status: backlog
@@ -20644,4 +20679,42 @@ updated: 2026-12-27T14:17:00Z
 
 Log:
 - 2026-12-27T14:17:00Z lead: added by lead
+
+### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
+status: doing
+agent: srd-404
+lease: 2026-12-27T15:17:15Z
+depends: SRD-404
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-27T14:32:15Z
+
+Log:
+- 2026-12-27T14:27:52Z lead: added by lead
+- 2026-12-27T14:27:53Z srd-404: claimed
+- 2026-12-27T14:32:15Z srd-404: heartbeat
+
+### SRD-407 Keep one plugin from being locked out by six hanging ones
+status: backlog
+depends: SRD-404
+group: add-search-and-downloads
+priority: low
+updated: 2026-12-27T14:27:52Z
+
+Log:
+- 2026-12-27T14:27:52Z lead: added by lead
+
+### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
+status: doing
+agent: loc-301
+lease: 2026-12-27T15:17:56Z
+depends: PLY-607
+group: add-playback
+priority: high
+updated: 2026-12-27T14:32:56Z
+
+Log:
+- 2026-12-27T14:32:03Z lead: added by lead
+- 2026-12-27T14:32:08Z loc-301: claimed
+- 2026-12-27T14:32:56Z loc-301: heartbeat
 
