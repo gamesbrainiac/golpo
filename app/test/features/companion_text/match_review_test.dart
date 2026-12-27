@@ -253,9 +253,15 @@ void main() {
         rig.said.last,
         contains('Audio chapter 5 matched to Text chapter 6'),
       );
-      // Audio chapter 6 held text chapter 6 automatically: it lost it.
-      expect(port.rows[5].text, isNull);
-      expect(rig.said.last, contains('Audio chapter 6 now has no match'));
+      // The later chapters moved with it; the last one finds no chapter.
+      expect(port.rows[5].text, 6);
+      expect(port.rows[23].text, isNull);
+      expect(
+        rig.said.last,
+        contains(
+          '18 later chapters moved too. 1 other chapter now has no match',
+        ),
+      );
       // The card behind says 23 of 24.
       rig.router.pop();
       await tester.pumpAndSettle();
@@ -349,6 +355,107 @@ void main() {
             .isEnabled,
         Tristate.isTrue,
       );
+    });
+  });
+
+  group('a correction moves the later chapters', () {
+    Finder bar(String text) => find.descendant(
+      of: find.byKey(chapterMatchesUndoBarKey),
+      matching: find.text(text),
+    );
+
+    testWidgets('the bar says how many and stays; Undo gives the rows back '
+        'and the card follows', (tester) async {
+      final port = reviewPort(manual: {1});
+      final before = port.rows;
+      final rig = await pumpReview(tester, port);
+      expect(find.byKey(chapterMatchesUndoBarKey), findsNothing);
+      await _openPicker(tester, 4);
+      await _choose(tester, find.byKey(chapterPickerEntryKey(5)));
+      const sentence =
+          'Audio chapter 5 changed. 18 later chapters moved too. '
+          '1 other chapter now has no match.';
+      expect(bar(sentence), findsOneWidget);
+      expect(rig.said.last, contains(ChapterReviewText.undoWhere));
+
+      // No time limit, and a refresh underneath or another row changes
+      // nothing.
+      await tester.pump(const Duration(hours: 1));
+      port.emitChange();
+      await tester.pumpAndSettle();
+      await _openPicker(tester, 9);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(bar(sentence), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(chapterMatchesUndoKey)).height,
+        greaterThanOrEqualTo(48),
+      );
+
+      await tester.tap(find.byKey(chapterMatchesUndoKey));
+      await tester.pumpAndSettle();
+      expect(port.rows, before);
+      expect(find.byKey(chapterMatchesUndoBarKey), findsNothing);
+      expect(rig.said.last, 'Change undone. 24 of 24 audio chapters matched');
+      rig.router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('24 of 24 audio chapters matched'), findsOneWidget);
+    });
+
+    testWidgets('one chapter, and none', (tester) async {
+      final port = reviewPort(audio: 4, text: 9);
+      await pumpReview(tester, port);
+      await _openPicker(tester, 2);
+      await _choose(tester, find.byKey(chapterPickerEntryKey(5)));
+      expect(
+        bar('Audio chapter 3 changed. 1 later chapter moved too.'),
+        findsOneWidget,
+      );
+      await _openPicker(tester, 3);
+      await _choose(tester, find.byKey(chapterPickerNoMatchKey));
+      expect(bar('Audio chapter 4 changed.'), findsOneWidget);
+    });
+
+    testWidgets('a reset or a change underneath takes the bar away', (
+      tester,
+    ) async {
+      final port = reviewPort();
+      await pumpReview(tester, port);
+      await _openPicker(tester, 4);
+      await _choose(tester, find.byKey(chapterPickerEntryKey(5)));
+      port.rows = reviewRows(24, uncertain: {3});
+      port.emitChange();
+      await tester.pumpAndSettle();
+      expect(find.byKey(chapterMatchesUndoBarKey), findsNothing);
+
+      await _openPicker(tester, 4);
+      await _choose(tester, find.byKey(chapterPickerEntryKey(5)));
+      await tester.tap(find.byKey(chapterMatchesResetKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(chapterMatchesResetConfirmKey));
+      await tester.pumpAndSettle();
+      expect(find.byKey(chapterMatchesUndoBarKey), findsNothing);
+    });
+
+    testWidgets('an Undo that fails can be tried again; one that comes too '
+        'late says so', (tester) async {
+      final port = reviewPort();
+      final rig = await pumpReview(tester, port);
+      await _openPicker(tester, 4);
+      await _choose(tester, find.byKey(chapterPickerEntryKey(5)));
+      port.editError = StateError('disk');
+      await tester.tap(find.byKey(chapterMatchesUndoKey));
+      await tester.pumpAndSettle();
+      expect(rig.said.last, ChapterReviewText.undoFailed);
+      expect(find.byKey(chapterMatchesUndoBarKey), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      port.rows = reviewRows(24);
+      await tester.tap(find.byKey(chapterMatchesUndoKey));
+      await tester.pumpAndSettle();
+      expect(rig.said.last, ChapterReviewText.undoExpired);
+      expect(find.byKey(chapterMatchesUndoBarKey), findsNothing);
     });
   });
 
@@ -496,6 +603,30 @@ void main() {
         semantics.dispose();
       });
 
+      testWidgets('the screen after a correction', (tester) async {
+        final semantics = tester.ensureSemantics();
+        final port = reviewPort(audio: 24);
+        await pumpReview(
+          tester,
+          port,
+          dark: dark,
+          textScale: 2,
+          size: const Size(320, 900),
+        );
+        await _openPicker(tester, 1);
+        await _choose(tester, find.byKey(chapterPickerEntryKey(2)));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('goldens/review_moved_$theme.png'),
+        );
+        semantics.dispose();
+      });
+
       testWidgets('the picker', (tester) async {
         final semantics = tester.ensureSemantics();
         final port = reviewPort(audio: 8, manual: {3});
@@ -568,6 +699,10 @@ void main() {
       );
       final stored = (await port.load(book.id)).snapshot!;
       expect(stored.rows[0].text, isNull);
+
+      final undone = await port.undo(book.id, set.undo);
+      expect(undone.rows, edit.snapshot.rows);
+      await port.setTextChapter(book.id, 1, 0);
 
       final reset = await port.reset(book.id);
       expect(reset.snapshot!.rows.where((r) => r.manual), isEmpty);

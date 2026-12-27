@@ -9,7 +9,7 @@ Future<void> thePairIsSavedAsManualAndTheSummaryUpdates(
   final row = reviewRig.port.rows[4];
   expect(row.text, 5);
   expect(row.manual, isTrue);
-  // Audio chapter 6 held text chapter 6 automatically and lost it.
+  // The later chapters moved with it, so the last one has no text chapter.
   // The card behind the screen shows the new summary.
   expect(find.text('23 of 24 audio chapters matched'), findsOneWidget);
 }
