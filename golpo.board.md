@@ -19683,11 +19683,11 @@ Log:
 ### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
 status: doing
 agent: osp-301
-lease: 2026-12-27T07:31:04Z
+lease: 2026-12-27T08:08:45Z
 depends: OSP-302
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T06:46:04Z
+updated: 2026-12-27T07:23:45Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
@@ -19698,6 +19698,8 @@ Log:
 - 2026-12-27T06:23:48Z osp-301: heartbeat
 - 2026-12-27T06:33:19Z osp-301: heartbeat
 - 2026-12-27T06:46:04Z osp-301: heartbeat
+- 2026-12-27T07:03:44Z osp-301: heartbeat
+- 2026-12-27T07:23:45Z osp-301: heartbeat
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: backlog
@@ -19817,19 +19819,22 @@ Log:
 - 2026-12-27T06:25:33Z osp-601: done
 
 ### OSP-602 Bring `plugins/org.golpo.gutenberg/POLICY.md` sections 1 to 8 up to date for the owner's review with the contact `https://github.com/gamesbrainiac/golpo`, without touching the "Owner sign-off" lines; ... [opus; tasks.md 6.2]
-status: doing
+status: done
 agent: osp-601
-lease: 2026-12-27T07:31:04Z
 depends: OSP-601
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T06:46:04Z
+updated: 2026-12-27T07:36:07Z
 
 Log:
 - 2026-12-27T00:32:13Z lead: added by lead
 - 2026-12-27T06:25:34Z osp-601: claimed
 - 2026-12-27T06:30:19Z osp-601: heartbeat
 - 2026-12-27T06:46:04Z osp-601: heartbeat
+- 2026-12-27T07:03:45Z osp-601: heartbeat
+- 2026-12-27T07:23:45Z osp-601: heartbeat
+- 2026-12-27T07:36:07Z osp-601: policy sections 1-8 rewritten, sign-off untouched; guard refuses email, user part, non-https; one full make check green
+- 2026-12-27T07:36:07Z osp-601: done
 
 ### OSP-603 Owner-run: read the updated `POLICY.md` and write by hand in "Owner sign-off" the line `Contact: https://github.com/gamesbrainiac/golpo` and today's date; no agent may do this [haiku; tasks.md 6.3]
 status: backlog
@@ -20068,12 +20073,11 @@ Log:
 - 2026-12-27T06:52:55Z dbr-709: done
 
 ### REF-739 Prepare SDK 0.2.0 (API 1.3, any website) for npm; the owner publishes
-status: doing
+status: done
 agent: ref-739
-lease: 2026-12-27T07:31:01Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T06:46:01Z
+updated: 2026-12-27T07:33:16Z
 
 Log:
 - 2026-12-27T06:07:24Z lead: added by lead
@@ -20082,19 +20086,26 @@ Log:
 - 2026-12-27T06:20:37Z ref-739: heartbeat
 - 2026-12-27T06:23:45Z ref-739: heartbeat
 - 2026-12-27T06:46:01Z ref-739: heartbeat
+- 2026-12-27T07:03:41Z ref-739: heartbeat
+- 2026-12-27T07:23:41Z ref-739: heartbeat
+- 2026-12-27T07:33:16Z ref-739: SDK 0.2.0 prepared: version, template, examples, CHANGELOG, fresh-folder checks; nothing published
+- 2026-12-27T07:33:16Z ref-739: done
 
 ### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
 status: doing
 agent: ref-212
-lease: 2026-12-27T07:36:21Z
+lease: 2026-12-27T08:21:25Z
 depends: REF-211
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T06:51:21Z
+updated: 2026-12-27T07:36:25Z
 
 Log:
 - 2026-12-27T06:15:19Z lead: added by lead
 - 2026-12-27T06:45:49Z ref-212: claimed
 - 2026-12-27T06:46:03Z ref-212: heartbeat
 - 2026-12-27T06:51:21Z ref-212: heartbeat
+- 2026-12-27T07:03:43Z ref-212: heartbeat
+- 2026-12-27T07:23:43Z ref-212: heartbeat
+- 2026-12-27T07:36:25Z ref-212: heartbeat
 
