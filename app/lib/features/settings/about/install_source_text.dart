@@ -9,12 +9,10 @@
 
 import 'package:golpo/features/settings/about/install_source.dart';
 import 'package:golpo/flavour/flavour.dart' show golpoFlavourDefine;
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
 
 /// Whether this build contains the install source and update path text: only
 /// an open build does. False in every store build.
-const bool installSourceCompiledIn =
-    !golpoStoreSafe && golpoFlavourDefine != 'store';
+const bool installSourceCompiledIn = golpoFlavourDefine != 'store';
 
 /// The installer line for [source], or null (the line is omitted).
 String? installerLine(InstallSource source) {

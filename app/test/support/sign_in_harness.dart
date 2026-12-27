@@ -208,6 +208,11 @@ PluginManifest signInTestManifest({
 /// account plugin {string} with the sign-in domain {string}".
 SignInHarness? signInScenario;
 
+/// The plugin of the scenario "Sign-in callback follows the flavour", and the
+/// callback address it read.
+PluginManifest? callbackScenarioPlugin;
+String? callbackScenarioAddress;
+
 /// The domain the page went to in "the sign-in page navigates to the
 /// domain {string}".
 String? signInScenarioDomain;

@@ -5,7 +5,7 @@
 // The gate runs this file twice: with the app suite (no defines, an open
 // build) and again under the store defines (tools/test.sh):
 //   flutter test test/features/updates/update_checker_store_build_test.dart \
-//     --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true
+//     --dart-define=GOLPO_FLAVOUR=store
 // Every test holds in both builds; the "this build" tests prove the store
 // build itself.
 @Timeout(Duration(seconds: 30))
@@ -24,8 +24,6 @@ import 'package:golpo/features/updates/update_providers.dart';
 import 'package:golpo/features/updates/update_rows.dart';
 import 'package:golpo/flavour/flavour.dart';
 import 'package:golpo/shell/destinations.dart';
-
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
 
 import '../../support/shell_harness.dart';
 import '../../support/update_check_harness.dart';
@@ -77,7 +75,6 @@ final _asStore = FutureProvider<UpdateChecker?>(
 void main() {
   test('the compile-time switch follows the flavour', () {
     expect(updateChecksCompiledIn, golpoFlavour == Flavour.open);
-    expect(updateChecksCompiledIn, !golpoStoreSafe);
   });
 
   test('a store flavour builds no checker and sends nothing', () async {

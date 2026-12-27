@@ -139,6 +139,7 @@ final class _Device {
       catalog: _Catalog(catalog),
       secureStore: keychain,
       signInPresenter: NoSignInPresenter(),
+      signInFlavour: SignInFlavour.open,
       appVersion: '1.0.0',
       productBuild: false,
       bundledUpdateConsent: bundledConsent,

@@ -25,7 +25,6 @@ import 'package:golpo/features/plugins/detail/plugin_secret_row.dart';
 import 'package:golpo/features/plugins/detail/plugin_settings_section.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/bookmark_harness.dart';
@@ -162,20 +161,19 @@ final _surfaces = [
       await openSecretSheet(tester, 'First key');
     },
   ),
-  if (!golpoStoreSafe)
-    _Surface(
-      'add a plugin',
-      'features/plugins/add/install_source_controls.dart',
-      installUrlFieldKey,
-      (tester) async {
-        await openPluginScreen(tester, addPluginLocation);
-        await tester.scrollUntilVisible(
-          find.byKey(installUrlFieldKey),
-          200,
-          scrollable: find.byType(Scrollable).first,
-        );
-      },
-    ),
+  _Surface(
+    'add a plugin',
+    'features/plugins/add/install_source_controls.dart',
+    installUrlFieldKey,
+    (tester) async {
+      await openPluginScreen(tester, addPluginLocation);
+      await tester.scrollUntilVisible(
+        find.byKey(installUrlFieldKey),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+    },
+  ),
 ];
 
 Future<void> _openBookmarkNote(WidgetTester tester) async {

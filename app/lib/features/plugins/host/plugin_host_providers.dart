@@ -86,6 +86,9 @@ PluginHost buildAppPluginHost({
     ),
     secureStore: secureStore ?? FlutterSecureKeyValueStore(),
     signInPresenter: presenter,
+    // The scheme `app/android/app/build.gradle.kts` registers for the same
+    // flavour (test/features/plugins/sign_in/sign_in_source_test.dart).
+    signInFlavour: golpoFlavour.signIn,
     appVersion: appVersion,
     library: library,
     storageRoot: storageRoot,

@@ -245,6 +245,7 @@ void main() {
           presenter: _SheetPresenter(),
           manifests: (id) => id == _pluginId ? _manifest : null,
           trust: (_) => TrustLevel.firstParty,
+          flavour: SignInFlavour.open,
         ).hostMembers,
       );
 
@@ -253,6 +254,7 @@ void main() {
       logSink: _logs,
       observerFor: (_) => _observer,
       beforeLoad: _secure.preloadSecrets,
+      signInFlavour: SignInFlavour.open,
     );
     await _scheduler.register(
       PluginBundle.fromManifest(_manifest, bundlePath: bundleFile.path),
@@ -473,7 +475,7 @@ void main() {
           url.queryParameters['redirect_uri'],
           const SignInCallbackAddress(
             _pluginId,
-            flavour: SignInFlavour.current,
+            flavour: SignInFlavour.open,
           ).url,
         );
         expect(sheet.mode, SignInMode.systemSession);

@@ -242,6 +242,7 @@ void main() {
               catalog: const _NoBundledPlugins(),
               secureStore: InMemorySecureKeyValueStore(),
               signInPresenter: _NoSheets(),
+              signInFlavour: SignInFlavour.open,
               appVersion: '9.9.9',
             );
           }),

@@ -22,6 +22,6 @@ void main() {
         tester,
         'golpo-plugin',
       );
-    }, tags: ['wip']);
+    });
   });
 }

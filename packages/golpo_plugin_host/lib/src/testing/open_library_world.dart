@@ -85,6 +85,7 @@ final class OpenLibraryWorld {
       bundledPlugins: bundledPlugins,
       secureStore: device.secureStore,
       signInPresenter: NoSignInPresenter(),
+      signInFlavour: SignInFlavour.open,
       appVersion: '1.0.0',
       productBuild: false,
       httpClientFor: (allowlist) => SecureHttpClient(

@@ -135,6 +135,7 @@ Future<PluginRuntime> _load(
     hostApi: hostApi,
     hostDispatcher: dispatcher,
     observer: observer,
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(rt.dispose);
   await rt.load();

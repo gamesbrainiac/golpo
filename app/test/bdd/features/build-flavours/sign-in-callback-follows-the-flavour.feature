@@ -4,7 +4,6 @@ Feature: Sign-in callback follows the flavour
   The app gives the plugin host the callback scheme of its own flavour, and the
   Android build of that flavour registers the same scheme and no other.
 
-  @wip
   Scenario: Sign-in callback follows the flavour
     Given the store flavour is running
     And a plugin with sign-in is installed

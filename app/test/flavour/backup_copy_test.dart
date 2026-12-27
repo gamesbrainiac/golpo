@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/settings/backup/backup_section.dart';
 import 'package:golpo/features/settings/backup/backup_text.dart';
 import 'package:golpo/flavour/flavour.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
 import 'package:material_ui/material_ui.dart';
 
 import '../support/backup_harness.dart';
@@ -50,7 +49,7 @@ Future<void> _pump(
   );
 }
 
-const bool _storeBuild = golpoStoreSafe || golpoFlavourDefine == 'store';
+const bool _storeBuild = golpoFlavourDefine == 'store';
 
 void main() {
   const expected = {

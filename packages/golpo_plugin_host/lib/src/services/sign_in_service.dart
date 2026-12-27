@@ -123,7 +123,7 @@ final class SignInService {
     required this.presenter,
     required this.manifests,
     required this.trust,
-    this.flavour = SignInFlavour.current,
+    required this.flavour,
     this.secrets,
     this.cookieStore,
   });

@@ -28,24 +28,20 @@ library;
 import '../policy.dart';
 
 /// The app flavours (add-open-distribution design D1), as far as sign-in is
-/// concerned: each registers only its own callback scheme.
+/// concerned: each registers only its own callback scheme. This package does
+/// not know which one the app is: the app says it to `PluginHost`
+/// (open-store-plugins design D1).
 enum SignInFlavour {
-  /// The App Store / Play flavour (`GOLPO_STORE_SAFE=true`).
+  /// The App Store / Play flavour.
   store('golpo-plugin'),
 
-  /// The open flavour (the default of a build without the define).
+  /// The open flavour.
   open('golpo-open-plugin');
 
   const SignInFlavour(this.scheme);
 
   /// The callback URL scheme of this flavour.
   final String scheme;
-
-  /// This build's flavour. Store-safe mode is on exactly in the store
-  /// flavour (docs/store-safe-mode.md: the flavour constants assert that
-  /// `GOLPO_FLAVOUR` and `GOLPO_STORE_SAFE` agree), so the scheme follows
-  /// [golpoStoreSafe] and no other place reads the environment.
-  static const SignInFlavour current = golpoStoreSafe ? store : open;
 }
 
 /// The authority of every callback address.

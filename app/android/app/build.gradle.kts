@@ -24,7 +24,7 @@ val dartDefines: Map<String, String> = run {
     out
 }
 val golpoCallbackScheme: String =
-    if (dartDefines["GOLPO_STORE_SAFE"] == "true") "golpo-plugin" else "golpo-open-plugin"
+    if (dartDefines["GOLPO_FLAVOUR"] == "store") "golpo-plugin" else "golpo-open-plugin"
 
 // Development CA for DEBUG builds only (add-reference-plugins design D9
 // point 1; task 4.19). The CA is generated per machine by
@@ -128,14 +128,14 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         // Plugin sign-in callback scheme (PLG-408): the store flavour's when
-        // the build passes GOLPO_STORE_SAFE=true, else the open flavour's,
-        // exactly like SignInFlavour.current in Dart.
+        // the build passes GOLPO_FLAVOUR=store, else the open flavour's,
+        // exactly like golpoFlavour.signIn in Dart (app/lib/flavour/flavour.dart).
         manifestPlaceholders["golpoCallbackScheme"] = golpoCallbackScheme
     }
 
     // Build flavours (add-open-distribution design D2, task 1.4). Every build names one:
     // `make build-android-store` / `make build-android-open` pass `--flavor` together with the
-    // agreeing GOLPO_FLAVOUR and GOLPO_STORE_SAFE defines (tools/lib/flavour.sh); an unflavoured
+    // matching GOLPO_FLAVOUR define (tools/lib/flavour.sh); an unflavoured
     // `flutter build apk` now fails ("You must specify a --flavor option"). The store flavour keeps
     // the base id and the "Golpo" label of every earlier build; the open flavour installs beside it
     // as me.nafiulis.golpo.open ("Golpo Open"), with its own data. The build-type source sets
