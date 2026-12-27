@@ -114,7 +114,10 @@ test('cycles are reported, self-dependency included', () => {
 
 test('a task of every prefix gets its id; cross-change forms resolve', () => {
   const prefixes = loadPrefixes();
-  assert.deepEqual(Object.keys(prefixes), ['FND', 'LIB', 'PLY', 'PLG', 'SRD', 'REF', 'TXT', 'OPN', 'DBR', 'OSP', 'ANY']);
+  // That every change has one is checked with the repository's real files below.
+  assert.ok(Object.keys(prefixes).length > 0);
+  for (const prefix of Object.keys(prefixes)) assert.match(prefix, /^[A-Z]{3}$/);
+  assert.equal(new Set(Object.values(prefixes)).size, Object.keys(prefixes).length);
   const all = [];
   for (const [prefix, change] of Object.entries(prefixes)) {
     const deps = prefix === 'FND' ? 'none' : 'bootstrap-foundation/1.1';
