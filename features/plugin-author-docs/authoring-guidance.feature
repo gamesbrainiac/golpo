@@ -24,13 +24,11 @@ Feature: Security, publishing and troubleshooting guidance
     When the checklist is read
     Then each item names the command or observable check that proves it
 
-  @wip @OSP-502
   Scenario: Publishing from a GitHub repository
     Given the publishing guide
     When a reader looks up how to distribute a plugin from their own repository
     Then the guide shows attaching the signed `.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that both editions of the app install it
 
-  @wip @OSP-502
   Scenario: Publishing as two plain files
     Given the publishing guide
     When a reader looks up how to distribute a plugin from a repository without building a package archive

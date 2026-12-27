@@ -36,7 +36,7 @@ The SDK is the npm package [`@golpoaudio/plugin-sdk`](https://www.npmjs.com/pack
 
 ## More ways to read this
 
-These pages are at `https://nafiulis.me/golpo/`, and the SDK package holds a copy: `golpo-plugin docs` prints where it is. If an AI agent writes your plugin, `golpo-plugin init` adds the `golpo-plugin` skill to your project, a short path through these pages. Every page targets host API 1.2.
+These pages are at `https://nafiulis.me/golpo/`, and the SDK package holds a copy: `golpo-plugin docs` prints where it is. If an AI agent writes your plugin, `golpo-plugin init` adds the `golpo-plugin` skill to your project, a short path through these pages. Every page targets host API 1.3.
 
 The guides show complete example plugins. Their projects, with tests and fixtures, are in `docs/plugins/examples/` in the repository.
 

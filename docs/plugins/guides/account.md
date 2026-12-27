@@ -7,7 +7,7 @@ targets: "1.3"
 
 This guide shows you how to write a [plugin](glossary.md#plugin) with the `account` [capability](glossary.md#capability). The [manifest](glossary.md#manifest) declares the capability. The capability needs four [entry points](glossary.md#entry-point): `signIn`, `signOut`, `getAccount` and `acquire`.
 
-The guide targets [host API](glossary.md#host-api) 1.2. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
+The guide targets [host API](glossary.md#host-api) 1.3. It builds one small plugin, included from `examples/account/`, and explains each part. If you have not made a plugin yet, do [getting-started.md](getting-started.md) first. Read [security.md](security.md) too, because an account plugin holds the user's tokens and spends their [credits](glossary.md#credit).
 
 The tables below cover the fields you must get right. For every field and limit, see [entry-points.md](../reference/entry-points.md), [errors.md](../reference/errors.md), [host-api.md](../reference/host-api.md) and [limits.md](../reference/limits.md).
 
@@ -79,7 +79,9 @@ Send `host.auth.callbackUrl` to the store as the OAuth redirect address, exactly
 | Store | `golpo-plugin://callback/<plugin id>` |
 | Open | `golpo-open-plugin://callback/<plugin id>` |
 
-For the example plugin the store edition gives `golpo-plugin://callback/org.example.account`. Register that address with the store as the redirect address. A store that takes one address needs the address of the open edition, the only edition that can install your plugin. A store that takes several can hold both.
+Listeners can install your plugin in both editions, so register both addresses with the store as redirect addresses. For the example plugin these are `golpo-plugin://callback/org.example.account` and `golpo-open-plugin://callback/org.example.account`. With only one of them registered, sign-in fails in the other edition.
+
+Some stores take only one redirect address for each client. Then register a second client for the other edition, and pick the client id by the start of `host.auth.callbackUrl`. If you can register only one client, tell your listeners which edition can sign in.
 
 Do not build the address yourself. Read it at run time. The sheet completes only when the page goes to exactly this address, with an optional query or fragment. Another plugin's address, or the other edition's address, does not complete it.
 
@@ -332,13 +334,14 @@ A `host.fetch` call with `responseType: 'json'` rejects with `network` reason `i
 
 The conformance suite judges only the calls that `conformance.json` and the fixtures reach. The example has its own tests in `test/account.test.ts`. They use `bundlePlugin` and `MockHost` from the SDK. `MockHost` gives you a mock clock, a fake secure storage that you can seed and read, and an `openSignIn` option that plays the sheet. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Copy the pattern for your own plugin: add `vitest` to your project and run `npx vitest run`.
 
-A test cannot show the real sheet, the warning or the confirmation. Those belong to the host. Install the plugin in the open edition of the app to see them.
+A test cannot show the real sheet, the warning or the confirmation. Those belong to the host. Install the plugin in the app to see them. Sign in once in each edition, because each uses its own callback address.
 
 ## Common mistakes
 
 - **Checking no `state`.** Another app can be offered the redirect on Android. Compare `state` before you use the code, and never retry on a mismatch.
 - **Making secrets with `Math.random`.** The sandbox seeds it from the clock. Use `host.crypto.randomBytes`.
 - **Building the redirect address by hand.** The address differs by edition. Send `host.auth.callbackUrl` as given.
+- **Registering one callback address.** Sign-in then works in one edition only. Register both.
 - **Leaving a sign-in host out of `permissions.network`.** The manifest is refused. Every `permissions.signIn` host must be matched by a network entry.
 - **A `url` on a subdomain.** The host of the `url` must be exactly one entry of `permissions.signIn`.
 - **Keeping tokens outside secure storage.** A token in `host.storage`, a setting or a log can leak. Use `host.secureStorage`.

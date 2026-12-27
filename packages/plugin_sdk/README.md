@@ -24,8 +24,8 @@ reading it needs no network: `golpo-plugin docs` prints the path of the entry pa
 ## Compatibility
 
 This SDK targets host API 1.3. The app runs a plugin whose `apiVersion` has the same major number and a minor number that is not
-higher than the app's. The version of this package is a separate number. A plugin you write is always *unverified* and can be
-installed only in the open edition of the app, not in the store edition. The publishing guide, `guides/publishing.md` in the
+higher than the app's. The version of this package is a separate number. A plugin you write is always *unverified*.
+Both editions of the app, the store edition and Golpo Open, can install it, after a warning. The publishing guide, `guides/publishing.md` in the
 documentation, has the full statement.
 
 ## Build a search plugin
@@ -267,7 +267,7 @@ app's installer.
 ### The unpacked form (`pack --unpacked`, `verify <directory>`)
 
 Besides the single-file `.golpo`, a plugin can be published as plain files that a GitHub repository or a
-web folder serves, and the open edition of the app installs from there. `pack --unpacked --out <dir>` writes
+web folder serves, and both editions of the app install from there. `pack --unpacked --out <dir>` writes
 that directory:
 
 ```sh

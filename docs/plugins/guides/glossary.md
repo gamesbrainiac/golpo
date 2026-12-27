@@ -27,7 +27,7 @@ An object that a plugin returns to tell the host where a file is and how to get 
 
 ### Host API
 
-The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.2. A plugin declares the version it uses in `apiVersion`.
+The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.3. A plugin declares the version it uses in `apiVersion`.
 
 **Host object.** The object named `host` that a plugin uses to reach the network, storage, settings, the log and the sign-in sheet. Each member needs a grant from the manifest. A member that is not granted does not exist.
 
@@ -53,7 +53,7 @@ The key and the initialisation values that decrypt a downloaded file. A content 
 
 ## Other terms
 
-**Edition.** One of the two builds of the app. The store edition installs no plugin beyond the ones that come with it. The open edition also installs plugins from a link or a file.
+**Edition.** One of the two builds of the app. Both install any plugin from a link, a repository address or a file, with the same consent screen and warnings. The store edition starts without plugins and offers LibriVox and Open Library in Settings. The open edition, Golpo Open, has these two installed. Each edition has its own [callback address](account.md#the-callback-address).
 
 **Bundle.** The JavaScript file that holds the plugin code. The manifest names it in `bundle.file`, and `bundle.sha256` holds its hash. `golpo-plugin build` writes it.
 
