@@ -139,7 +139,18 @@ function releaseCheck(world, edit) {
   mkdirSync(art);
   writeFileSync(join(assets, 'golpo-open-1.4.0.ipa'), IPA_BYTES);
   writeFileSync(join(assets, 'SHA256SUMS'), `${createHash('sha256').update(IPA_BYTES).digest('hex')}  golpo-open-1.4.0.ipa\n`);
-  for (const f of ['icon.png', 'one.png']) writeFileSync(join(art, f), 'png');
+  // the first bytes of a PNG (signature, header chunk with the size): all the release check reads
+  const png = (width, height) => {
+    const b = Buffer.alloc(33);
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b);
+    b.writeUInt32BE(13, 8);
+    b.write('IHDR', 12, 'latin1');
+    b.writeUInt32BE(width, 16);
+    b.writeUInt32BE(height, 20);
+    return b;
+  };
+  writeFileSync(join(art, 'icon.png'), png(512, 512));
+  writeFileSync(join(art, 'one.png'), png(1290, 2796));
   const file = join(world.scratch, 'source.json');
   writeFileSync(file, JSON.stringify(source));
   world.createFixtureRepo();

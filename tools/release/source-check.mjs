@@ -13,7 +13,8 @@
 //     size      that entry's size equals the IPA's size in bytes
 //     checksum  the IPA's SHA-256 is listed, with the same value, in SHA256SUMS of the assets folder
 //     art       every file the source references (icon, screenshots) is in the --art folder (default
-//               tools/release/altstore; matched by the last segment of the URL); nothing is made up
+//               tools/release/altstore; matched by the last segment of the URL), is a PNG and has the size its role
+//               asks for (ART_RULES below); nothing is made up
 //   Only the entry of --version is compared with the assets: earlier entries are kept as they are and their
 //   IPAs are not in the folder (the schema still covers them).
 //   Then, only with --notes-url (the word `official` means NOTES_URL below): the format notes of AltStore are fetched (timeout, generic client name, nothing
@@ -125,22 +126,44 @@ function checkEntry({ entry, at, name, assetsDir, ok, fail }) {
   else ok.push(`checksum: ${ipa} is listed in ${SUMS_NAME} with ${actual}`);
 }
 
+/** The width and height of a PNG from its signature and header chunk, or null when the bytes are not a PNG. */
+export function pngSize(bytes) {
+  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  if (bytes.length < 24 || !bytes.subarray(0, 8).equals(signature) || bytes.subarray(12, 16).toString('latin1') !== 'IHDR') return null;
+  return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+}
+
+/** What each referenced picture must be: a PNG, and for the icon and the screenshots a size AltStore shows well. */
+export const ART_RULES = Object.freeze({
+  icon: { text: 'a square PNG of 256 to 1024 px', ok: ({ width, height }) => width === height && width >= 256 && width <= 1024 },
+  screenshot: { text: 'a portrait PNG of 600 to 2000 px wide and 1.5 to 2.5 times as high as wide', ok: ({ width, height }) => width >= 600 && width <= 2000 && height >= 1.5 * width && height <= 2.5 * width },
+  header: { text: 'a PNG', ok: () => true },
+});
+
 function checkArt({ source, artDir, ok, fail }) {
   const app = source?.apps?.[0];
-  const refs = [['$.iconURL', source?.iconURL], ['$.headerURL', source?.headerURL], ['$.apps[0].iconURL', app?.iconURL]];
-  (Array.isArray(app?.screenshotURLs) ? app.screenshotURLs : []).forEach((u, i) => refs.push([`$.apps[0].screenshotURLs[${i}]`, u]));
-  let missing = 0;
+  const refs = [['$.iconURL', source?.iconURL, 'icon'], ['$.headerURL', source?.headerURL, 'header'], ['$.apps[0].iconURL', app?.iconURL, 'icon']];
+  (Array.isArray(app?.screenshotURLs) ? app.screenshotURLs : []).forEach((u, i) => refs.push([`$.apps[0].screenshotURLs[${i}]`, u, 'screenshot']));
+  let bad = 0;
   let present = 0;
-  for (const [path, url] of refs) {
+  for (const [path, url, role] of refs) {
     if (url === undefined) continue;
     const file = lastSegment(url);
-    if (file && isFile(join(artDir, file))) present += 1;
-    else {
-      missing += 1;
+    if (!file || !isFile(join(artDir, file))) {
+      bad += 1;
       fail.push(`${path}: expected the file ${show(file)} in ${artDir}, found none (the artwork is not there; it is not made up)`);
+      continue;
     }
+    const size = pngSize(readFileSync(join(artDir, file)));
+    if (!size) {
+      bad += 1;
+      fail.push(`${path}: expected ${show(file)} to be a PNG picture, found a file that is not a PNG (${join(artDir, file)})`);
+    } else if (!ART_RULES[role].ok(size)) {
+      bad += 1;
+      fail.push(`${path}: expected ${show(file)} to be ${ART_RULES[role].text}, found ${size.width}x${size.height} px`);
+    } else present += 1;
   }
-  if (!missing && present) ok.push(`art: ${present} referenced file(s) are in ${artDir}`);
+  if (!bad && present) ok.push(`art: ${present} referenced file(s) in ${artDir} are present, PNG and of the right size`);
 }
 
 // ------------------------------------------------------------------------------------------ format notes

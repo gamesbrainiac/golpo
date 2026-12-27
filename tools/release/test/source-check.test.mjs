@@ -14,6 +14,16 @@ import { checkNotes, checkSource, CLIENT_NAME, main, normalizeNotes } from '../s
 
 const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'source-check.mjs');
 const IPA = Buffer.from('fixture ipa bytes, 27 bytes');
+/** The first bytes of a PNG: signature and header chunk with the size; enough for the check. */
+export function png([width, height]) {
+  const b = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b);
+  b.writeUInt32BE(13, 8);
+  b.write('IHDR', 12, 'latin1');
+  b.writeUInt32BE(width, 16);
+  b.writeUInt32BE(height, 20);
+  return b;
+}
 const sha = (b) => createHash('sha256').update(b).digest('hex');
 
 /** A release folder, an art folder and a source that is consistent with them; `fault` edits a piece before it is used. */
@@ -26,7 +36,7 @@ function fixture({ version = '1.4.0', source: editSource, sums, ipa = IPA, art =
   writeFileSync(join(assets, `golpo-open-${version}.ipa`), ipa);
   writeFileSync(join(assets, `golpo-open-${version}-universal.apk`), 'apk');
   writeFileSync(join(assets, 'SHA256SUMS'), sums ?? `${listIpa ? `${sha(ipa)}  golpo-open-${version}.ipa\n` : ''}${sha('apk')}  golpo-open-${version}-universal.apk\n`);
-  for (const f of art) writeFileSync(join(artDir, f), 'png');
+  for (const f of art) writeFileSync(join(artDir, f), png(f.startsWith('icon') ? [512, 512] : [1290, 2796]));
   let source = addVersion({
     name: 'Example Source',
     identifier: 'example.source',
@@ -106,6 +116,21 @@ describe('checkSource', () => {
     assert.equal(existsSync(join(f.artDir, 'icon.png')), false);
     const none = checkSource({ source: f.source, assetsDir: f.assets, version: '1.4.0', artDir: join(f.dir, 'no-such-folder') });
     assert.equal(none.fail.length, 2);
+  });
+  it('fails an icon or screenshot that is not a PNG, naming the file', () => {
+    const f = fixture();
+    writeFileSync(join(f.artDir, 'shot-1.png'), 'this is text, not a picture');
+    const r = run(f);
+    assert.equal(r.fail.length, 1);
+    hasFail(r, /\$\.apps\[0\]\.screenshotURLs\[0\]: expected "shot-1\.png" to be a PNG picture, found a file that is not a PNG/);
+  });
+  it('fails an icon or screenshot of the wrong size, naming expected and found', () => {
+    const f = fixture();
+    writeFileSync(join(f.artDir, 'icon.png'), png([512, 256]));
+    writeFileSync(join(f.artDir, 'shot-1.png'), png([1290, 1290]));
+    const r = run(f);
+    hasFail(r, /\$\.iconURL|\$\.apps\[0\]\.iconURL: expected "icon\.png" to be a square PNG of 256 to 1024 px, found 512x256 px/);
+    hasFail(r, /screenshotURLs\[0\]: expected "shot-1\.png" to be a portrait PNG of 600 to 2000 px wide .*, found 1290x1290 px/);
   });
   it('fails a version that is not a version name', () => {
     assert.ok(checkSource({ source: fixture().source, assetsDir: '.', version: 'v1.4.0' }).fail[0].includes('without a "v"'));

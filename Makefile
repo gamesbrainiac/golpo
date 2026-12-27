@@ -290,7 +290,9 @@ release-ios-open: ## UNSIGNED IPA of the open edition (for AltStore or SideStore
 # TAG=v1.4.0 [SOURCE=<source.json>] [ASSETS=<release assets dir>] [ART=<icon and screenshots dir>]
 SOURCE ?= build/release/altstore/source.json
 ASSETS ?= build/release/assets
-.PHONY: release-check-source
+.PHONY: release-check-source altstore-art
+altstore-art: ## Regenerate the placeholder screenshots of the AltStore source (needs Chrome or Chromium); the icon comes from make brand-icons
+	node tools/release/altstore-art.mjs
 release-check-source: ## Check the AltStore source against the pinned schema and the release assets (size, URL, IPA hash), warn on changed format notes: TAG=v1.4.0 [SOURCE=] [ASSETS=] [ART=]
 	@test -n "$(TAG)" || { echo "release-check-source: give TAG=v<version> (for example TAG=v1.4.0)" >&2; exit 2; }
 	@node tools/release/source-check.mjs --source "$(SOURCE)" --assets "$(ASSETS)" --version "$(patsubst v%,%,$(TAG))" $(if $(ART),--art "$(ART)") --notes-url official
