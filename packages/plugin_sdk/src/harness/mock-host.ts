@@ -40,6 +40,7 @@ import { FakeCrypto, type RandomBytesSource } from './mock-crypto.js';
 import type { Fixture } from './fixtures.js';
 import { FetchFailure, type LiveTransport, MockFetch, type RecordOptions } from './mock-fetch.js';
 import { MockLog, type MockLogEntry } from './mock-log.js';
+import { MockRequestLog } from './request-log.js';
 import { FakeSecureStorage, FakeSettings, FakeStorage, type SettingDeclaration } from './mock-stores.js';
 
 /** What a manifest must declare for a member to be granted (host_api.dart HostGrant). */
@@ -224,6 +225,11 @@ export class MockHost {
   /** `host.crypto` (every plugin). */
   readonly crypto: FakeCrypto;
   readonly log: MockLog;
+  /**
+   * The requests the plugin made, as the app's request log has them (one entry per `host.fetch`, redirect hop and
+   * refused request; secrets removed; no durations): `host.requestLog.entries`. Empty without `permissions.network`.
+   */
+  readonly requestLog: MockRequestLog;
   /** Every host call, in order. */
   readonly calls: HostCallRecord[] = [];
   /** Every option label of the manifest's `enum` settings: the words a `preparing.provider` may be (API 1.2). */
@@ -265,11 +271,13 @@ export class MockHost {
       ...(options.secrets === undefined ? {} : { secrets: options.secrets }),
       ...(options.onLog === undefined ? {} : { onEntry: options.onLog }),
     });
+    this.requestLog = new MockRequestLog({ clock: this.clock, redact: (text) => this.log.redactText(text) });
     this.fetch = this.members.includes('fetch')
       ? new MockFetch({
           allowlist: DomainAllowlist.parse(facts.network, anyHostAllowed(facts.apiVersion)),
           pluginId: this.pluginId,
           limits,
+          requestLog: this.requestLog,
           ...(options.appVersion === undefined ? {} : { appVersion: options.appVersion }),
           ...(options.fixturesDir === undefined ? {} : { fixturesDir: options.fixturesDir }),
           ...(options.fixtures === undefined ? {} : { fixtures: options.fixtures }),

@@ -13,7 +13,7 @@ import { getLimits } from '../policy/limits.js';
 import { DomainAllowlist } from '../manifest/allowlist.js';
 import type { Capability, PluginManifest } from '../manifest/parse.js';
 import { type ConformanceConfig, parseConformanceConfig } from './config.js';
-import { type CallRecord, CAPABILITY_ENTRY_POINTS, type Context, Findings, makeCaller } from './core.js';
+import { type CallRecord, CAPABILITY_ENTRY_POINTS, capabilityOf, type Context, Findings, makeCaller } from './core.js';
 import type { AccountProbe } from './capabilities.js';
 import { finishAccount, probeAccount, runMetadata, runProgress, runSearch, runSource, runTexts, signInSheet } from './capabilities.js';
 import type { CheckResult, ConformanceReport } from './types.js';
@@ -180,6 +180,16 @@ export async function runConformance(plugin: PluginUnderTest, options: Conforman
     for (const cap of declared) checks.push(...(byCapability.get(cap) ?? []));
     checks.push(live === undefined ? fixturesCheck(host) : liveCheck(host));
     checks.push(hostMembersCheck(host, bundleText, records));
+    // A failed check shows the requests of its calls, so an author sees what the plugin asked for and why it failed.
+    for (let i = 0; i < checks.length; i++) {
+      const c = checks[i] as CheckResult;
+      if (c.status !== 'fail') continue;
+      const requests =
+        c.capability === undefined
+          ? host.requestLog.entries
+          : records.filter((r) => capabilityOf(r.entry) === c.capability).flatMap((r) => r.requests);
+      if (requests.length > 0) checks[i] = { ...c, requests };
+    }
   } finally {
     await engine?.dispose();
   }

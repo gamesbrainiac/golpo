@@ -1,4 +1,5 @@
 // Shapes shared by the conformance suite: a check's result and the report of a run.
+import type { MockRequestEntry } from '../harness/request-log.js';
 import type { Capability } from '../manifest/parse.js';
 
 /**
@@ -19,6 +20,12 @@ export interface CheckResult {
   readonly details: readonly string[];
   /** Things the app tolerates but logs or drops (a field dropped, a reason the app discards). */
   readonly warnings: readonly string[];
+  /**
+   * Only on a failed check: the requests the plugin made in it, in order (request log entries of the mock host).
+   * A capability's check holds those of the calls of that capability's entry points; a check of the whole bundle
+   * holds every request of the run.
+   */
+  readonly requests?: readonly MockRequestEntry[];
 }
 
 export interface ConformanceReport {
