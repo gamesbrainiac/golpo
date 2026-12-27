@@ -1396,7 +1396,7 @@ void main() {
       });
 
       test('the scheduler runs the new version after the update', () async {
-        final scheduler = PluginScheduler();
+        final scheduler = PluginScheduler(signInFlavour: SignInFlavour.open);
         addTearDown(scheduler.dispose);
         final layout = InstallLayout(root);
         final old = await installFirst(await _pkg(_pub, bundle: _bundle('v1')));
@@ -1415,7 +1415,7 @@ void main() {
 
       test('a disabled (unregistered) plugin is not registered by the '
           'update', () async {
-        final scheduler = PluginScheduler();
+        final scheduler = PluginScheduler(signInFlavour: SignInFlavour.open);
         addTearDown(scheduler.dispose);
         await installFirst(await _pkg(_pub));
         final outcome = await updateFromLink(

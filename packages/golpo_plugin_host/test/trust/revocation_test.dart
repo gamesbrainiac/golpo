@@ -244,7 +244,9 @@ void main() {
       limits: _endless,
       hostDispatcher: dispatcher,
       observer: observer,
+      signInFlavour: SignInFlavour.open,
     ),
+    signInFlavour: SignInFlavour.open,
   );
 
   /// A launch: the documented startup sequence over the same database and

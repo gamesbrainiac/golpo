@@ -1,10 +1,8 @@
 // Tests for the build flavour constants (add-open-distribution task 1.2).
 //
-// Run with no defines (what every build passes until task 1.3), and as the
-// task's verify line:
-//   flutter test test/flavour/flavour_test.dart \
-//     --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false
-// or with --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true.
+// Run with no defines (an unflavoured build is open), and with each edition's:
+//   flutter test test/flavour/flavour_test.dart --dart-define=GOLPO_FLAVOUR=open
+// or with --dart-define=GOLPO_FLAVOUR=store.
 // A disagreeing combination does not compile, so the run fails to load.
 @Timeout(Duration(seconds: 30))
 library;
@@ -13,58 +11,39 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/flavour/flavour.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show SignInFlavour;
 
 void main() {
   group('the agreement rule', () {
-    String? problem(String flavour, {required bool safe, String repo = ''}) =>
-        flavourDefinesProblem(
-          flavour: flavour,
-          storeSafe: safe,
-          releasesRepo: repo,
-        );
+    String? problem(String flavour, {String repo = ''}) =>
+        flavourDefinesProblem(flavour: flavour, releasesRepo: repo);
 
-    test('store with safe mode on and open with it off agree', () {
-      expect(problem('store', safe: true), isNull);
-      expect(problem('open', safe: false), isNull);
-      expect(problem('open', safe: false, repo: 'owner/name'), isNull);
+    test('store without and open with or without a releases repository '
+        'agree', () {
+      expect(problem('store'), isNull);
+      expect(problem('open'), isNull);
+      expect(problem('open', repo: 'owner/name'), isNull);
     });
 
-    test('an absent flavour is open: valid only with safe mode off', () {
-      expect(problem('', safe: false), isNull);
-      expect(problem('', safe: true), contains('GOLPO_STORE_SAFE=false'));
+    test('an absent flavour is open', () {
+      expect(problem(''), isNull);
+      expect(problem('', repo: 'owner/name'), isNull);
     });
 
-    test('store with safe mode off names the inconsistency', () {
+    test('a releases repository in a store build is refused by name', () {
       expect(
-        problem('store', safe: false),
-        allOf(contains('GOLPO_FLAVOUR=store'), contains('GOLPO_STORE_SAFE')),
-      );
-    });
-
-    test('open with safe mode on names the inconsistency', () {
-      expect(
-        problem('open', safe: true),
-        allOf(contains('GOLPO_FLAVOUR=open'), contains('GOLPO_STORE_SAFE')),
-      );
-    });
-
-    test('a releases repository in a store build is refused', () {
-      expect(
-        problem('store', safe: true, repo: 'owner/name'),
-        contains('GOLPO_RELEASES_REPO'),
+        problem('store', repo: 'owner/name'),
+        allOf(contains('GOLPO_FLAVOUR=store'), contains('GOLPO_RELEASES_REPO')),
       );
     });
 
     test('an unknown flavour is refused with the valid names', () {
       for (final name in ['Store', 'OPEN', 'dev', ' store', 'store ']) {
-        for (final safe in [true, false]) {
-          expect(
-            problem(name, safe: safe),
-            contains('valid flavours: store, open'),
-            reason: '"$name" safe=$safe',
-          );
-        }
+        expect(
+          problem(name),
+          contains('valid flavours: store, open'),
+          reason: '"$name"',
+        );
       }
     });
   });
@@ -76,7 +55,6 @@ void main() {
       expect(
         flavourDefinesProblem(
           flavour: golpoFlavourDefine,
-          storeSafe: golpoStoreSafe,
           releasesRepo: golpoReleasesRepoDefine,
         ),
         isNull,
@@ -84,14 +62,18 @@ void main() {
       expect(checkFlavourDefines, returnsNormally);
     });
 
-    test('the flavour and the plugin host policy agree on store-safe', () {
-      expect(golpoFlavour.storeSafe, golpoStoreSafe);
-      expect(golpoFlavour == Flavour.store, golpoStoreSafe);
+    test('is the one its define names, with the sign-in of that one', () {
       expect(
         golpoFlavour,
         golpoFlavourDefine == 'store' ? Flavour.store : Flavour.open,
       );
       expect(golpoFlavourNamed, golpoFlavourDefine.isNotEmpty);
+      expect(
+        golpoFlavour.signIn,
+        golpoFlavourDefine == 'store'
+            ? SignInFlavour.store
+            : SignInFlavour.open,
+      );
     });
 
     test('the releases repository is open only', () {
@@ -127,12 +109,6 @@ void main() {
             .hasMatch(f.readAsStringSync()))
           rel(f),
     ];
-
-    test('GOLPO_STORE_SAFE is read only by the plugin host policy', () {
-      expect(readersOf('GOLPO_STORE_SAFE'), [
-        'packages/golpo_plugin_host/lib/src/policy.dart',
-      ]);
-    });
 
     test('GOLPO_FLAVOUR and GOLPO_RELEASES_REPO are read only here', () {
       expect(readersOf('GOLPO_FLAVOUR'), ['app/lib/flavour/flavour.dart']);
@@ -189,32 +165,20 @@ void main() {
           'test/flavour/flavour_probe.dart',
         ]);
 
-    test('store/off, open/on, absent/on, unknown names and a store releases '
-        'repository fail; the agreeing sets compile', () async {
+    test('unknown names and a store releases repository fail; the agreeing '
+        'sets compile', () async {
       final tmp = Directory.systemTemp.createTempSync('golpo_flavour_');
       addTearDown(() => tmp.deleteSync(recursive: true));
       const failing = [
-        ['GOLPO_FLAVOUR=store', 'GOLPO_STORE_SAFE=false'],
-        ['GOLPO_FLAVOUR=store'],
-        ['GOLPO_FLAVOUR=open', 'GOLPO_STORE_SAFE=true'],
-        ['GOLPO_STORE_SAFE=true'],
-        ['GOLPO_FLAVOUR=Store', 'GOLPO_STORE_SAFE=true'],
-        ['GOLPO_FLAVOUR=beta', 'GOLPO_STORE_SAFE=false'],
-        [
-          'GOLPO_FLAVOUR=store',
-          'GOLPO_STORE_SAFE=true',
-          'GOLPO_RELEASES_REPO=owner/name',
-        ],
+        ['GOLPO_FLAVOUR=Store'],
+        ['GOLPO_FLAVOUR=beta'],
+        ['GOLPO_FLAVOUR=store', 'GOLPO_RELEASES_REPO=owner/name'],
       ];
       const passing = [
         <String>[],
-        ['GOLPO_FLAVOUR=open', 'GOLPO_STORE_SAFE=false'],
-        ['GOLPO_FLAVOUR=store', 'GOLPO_STORE_SAFE=true'],
-        [
-          'GOLPO_FLAVOUR=open',
-          'GOLPO_STORE_SAFE=false',
-          'GOLPO_RELEASES_REPO=owner/name',
-        ],
+        ['GOLPO_FLAVOUR=open'],
+        ['GOLPO_FLAVOUR=store'],
+        ['GOLPO_FLAVOUR=open', 'GOLPO_RELEASES_REPO=owner/name'],
       ];
       final all = [...failing, ...passing];
       final results = await Future.wait([
@@ -228,7 +192,7 @@ void main() {
           expect(r.exitCode, isNot(0), reason: '${all[i]} compiled');
           expect(
             output,
-            contains('GOLPO_STORE_SAFE / GOLPO_RELEASES_REPO disagree'),
+            contains('GOLPO_FLAVOUR / GOLPO_RELEASES_REPO disagree'),
             reason: '${all[i]}: $output',
           );
         } else {

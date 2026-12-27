@@ -289,7 +289,7 @@ test('the build: a pretend flutter gets the test copy\'s id, name and defines, a
   assert.equal(label, 'Golpo test');
   assert.equal(
     args,
-    'build ios --simulator --debug --flavor open --target integration_test/e2e/main.dart --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_E2E=true',
+    'build ios --simulator --debug --flavor open --target integration_test/e2e/main.dart --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_E2E=true',
   );
   assert.ok(existsSync(join(tree, 'build/e2e-ios/Runner.app')));
   assert.ok(!existsSync(join(tree, 'app/build/ios/iphonesimulator/Runner.app')));

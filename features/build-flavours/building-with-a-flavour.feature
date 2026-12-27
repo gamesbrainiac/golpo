@@ -6,7 +6,7 @@ Feature: Building with a flavour
   @wip @OPN-114
   Scenario: Build with a flavour
     When a developer runs the build for the "open" flavour
-    Then the app is produced with store-safe mode off and the open identity
+    Then the app is produced as the open edition with the open identity
 
   Scenario: Build without a flavour
     When a build is started without naming a flavour

@@ -1054,6 +1054,7 @@ async function getDetails(id) { return id; }
           networkDomains: networkDomains,
         ),
         hostDispatcher: dispatcher,
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(rt.dispose);
       await rt.load();

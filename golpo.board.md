@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-503: { model: sonnet, role: builder }
   ref-214: { model: opus, role: builder }
   osp-501: { model: opus, role: builder }
   osp-701: { model: opus, role: builder }
@@ -19772,7 +19773,7 @@ agent: osp-401
 depends: OSP-303,OSP-401
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:45:36Z
+updated: 2026-12-27T11:27:39Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
@@ -19780,15 +19781,15 @@ Log:
 - 2026-12-27T09:52:31Z osp-401: edition read from GOLPO_FLAVOUR alone; PluginHost requires signInFlavour; store APK manifest holds golpo-plugin, not golpo-open-plugin
 - 2026-12-27T09:52:31Z osp-401: done
 - 2026-12-27T10:45:36Z osp-401: the first full check FAILED: 239 plugin host tests ran an account plugin without the sign-in flavour; being fixed and the full check repeated
+- 2026-12-27T11:27:39Z osp-401: second full check PASSED (five PASS lines) after signInFlavour became a required argument of the runtime and the scheduler (23dd0109)
 
 ### OSP-403 Remove `GOLPO_STORE_SAFE`: the constant and `resolveStoreSafe` in `policy.dart`, the define in `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, ... [sonnet; tasks.md 4.3]
-status: doing
+status: done
 agent: osp-401
-lease: 2026-12-27T11:37:57Z
 depends: OSP-304,OSP-305,OSP-402
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:52:57Z
+updated: 2026-12-27T11:27:39Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
@@ -19799,6 +19800,10 @@ Log:
 - 2026-12-27T10:45:36Z osp-401: heartbeat
 - 2026-12-27T10:45:39Z osp-401: heartbeat
 - 2026-12-27T10:52:57Z osp-401: heartbeat
+- 2026-12-27T11:04:59Z osp-401: heartbeat
+- 2026-12-27T11:23:40Z osp-401: heartbeat
+- 2026-12-27T11:27:39Z osp-401: GOLPO_STORE_SAFE removed; second full make check passed, first failed (fixed in 23dd0109); make guard-flavours passed on both release APKs, run before that fix
+- 2026-12-27T11:27:39Z osp-401: done
 
 ### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
 status: done
@@ -19831,14 +19836,19 @@ Log:
 - 2026-12-27T09:42:41Z osp-501: done
 
 ### OSP-503 Listener and developer documents: the edition table and texts in `README.md`, `docs/flavours.md` (what differs, the guard, first start, update, backup), `docs/device-tests.md` and the comment in `tools/e2e-android/build.sh`, ... [sonnet; tasks.md 5.3]
-status: backlog
+status: done
+agent: osp-503
 depends: OSP-403
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:12Z
+updated: 2026-12-27T11:34:27Z
 
 Log:
 - 2026-12-27T00:32:12Z lead: added by lead
+- 2026-12-27T11:33:00Z osp-503: claimed
+- 2026-12-27T11:33:19Z osp-503: claimed
+- 2026-12-27T11:34:26Z osp-503: docs corrected
+- 2026-12-27T11:34:27Z osp-503: done
 
 ### OSP-504 Review position: rewrite sections 8 to 10 of `packages/golpo_plugin_host/doc/trust-and-policy.md` and `doc/host-api-v1.md` from design D9, with draft review notes that name plugin installs plainly, replace D10, D11, W8 and the ... [opus; tasks.md 5.4]
 status: done
@@ -19858,14 +19868,18 @@ Log:
 - 2026-12-27T10:23:39Z osp-501: done
 
 ### OSP-505 Bring the older texts in line: compare each requirement of this change with its older copy in `add-plugin-runtime`, `add-open-distribution` (also design D1 and D9 and the proposal), `add-reference-plugins` and ... [sonnet; tasks.md 5.5]
-status: backlog
+status: doing
+agent: osp-503
+lease: 2026-12-27T12:28:43Z
 depends: OSP-403,OSP-502,OSP-504
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:12Z
+updated: 2026-12-27T11:43:43Z
 
 Log:
 - 2026-12-27T00:32:12Z lead: added by lead
+- 2026-12-27T11:39:41Z osp-503: claimed
+- 2026-12-27T11:43:43Z osp-503: heartbeat
 
 ### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
 status: done
@@ -20217,11 +20231,11 @@ Log:
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
 status: doing
 agent: ref-214
-lease: 2026-12-27T11:33:33Z
+lease: 2026-12-27T12:28:44Z
 depends: REF-213
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T10:48:33Z
+updated: 2026-12-27T11:43:44Z
 
 Log:
 - 2026-12-27T09:19:04Z lead: added by lead
@@ -20229,6 +20243,14 @@ Log:
 - 2026-12-27T10:45:38Z ref-214: heartbeat
 - 2026-12-27T10:45:39Z ref-214: heartbeat
 - 2026-12-27T10:48:33Z ref-214: claimed
+- 2026-12-27T11:04:36Z ref-214: heartbeat
+- 2026-12-27T11:04:57Z ref-214: heartbeat
+- 2026-12-27T11:04:59Z ref-214: heartbeat
+- 2026-12-27T11:21:10Z ref-214: heartbeat
+- 2026-12-27T11:23:40Z ref-214: heartbeat
+- 2026-12-27T11:23:41Z ref-214: heartbeat
+- 2026-12-27T11:43:41Z ref-214: heartbeat
+- 2026-12-27T11:43:44Z ref-214: heartbeat
 
 ### TXT-332 Link a text: hide the text search field while no plugin offers texts
 status: done
@@ -20250,14 +20272,18 @@ Log:
 - 2026-12-27T10:06:40Z txt-332: done
 
 ### OSP-506 Say on both editions' About page that plugins can be installed from links
-status: backlog
+status: doing
+agent: osp-503
+lease: 2026-12-27T12:28:44Z
 depends: OSP-403
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:25:58Z
+updated: 2026-12-27T11:43:44Z
 
 Log:
 - 2026-12-27T10:25:58Z lead: added by lead
+- 2026-12-27T11:34:31Z osp-503: claimed
+- 2026-12-27T11:43:44Z osp-503: heartbeat
 
 ### REF-215 Allow the release changelog in the build check
 status: backlog
@@ -20268,4 +20294,14 @@ updated: 2026-12-27T10:42:06Z
 
 Log:
 - 2026-12-27T10:42:06Z lead: added by lead
+
+### PLY-607 Playback journey test waits for the player instead of a fixed 0.1 s
+status: backlog
+depends: PLY-601
+group: add-playback
+priority: medium
+updated: 2026-12-27T11:49:25Z
+
+Log:
+- 2026-12-27T11:49:25Z lead: added by lead
 

@@ -126,6 +126,7 @@ final class _SecretWorld {
       logSink: logs,
       secrets: registry,
       beforeLoad: secrets.preloadSecrets,
+      signInFlavour: SignInFlavour.open,
     );
     try {
       await scheduler.register(
@@ -171,6 +172,7 @@ final class _SecretWorld {
       logSink: logs,
       secrets: registry,
       beforeLoad: secrets.preloadSecrets,
+      signInFlavour: SignInFlavour.open,
     );
     final table = GatewayPluginTable()
       ..put(

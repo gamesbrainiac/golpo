@@ -10,7 +10,6 @@ built** so you can tell the two apart.
 | | `store` | `open` |
 |---|---|---|
 | Meant for | App Store and Play Store rules | installing plugins by link, repository, manifest link and file |
-| Store-safe mode (`GOLPO_STORE_SAFE`) | on (`true`) | off (`false`) |
 | Android application id | `me.nafiulis.golpo` | `me.nafiulis.golpo.open` |
 | Android launcher label | `Golpo` | `Golpo Open` |
 | About says | `Store edition` | `Open edition` |
@@ -44,13 +43,13 @@ it, so a build cannot name a flavour without the agreeing defines.
 
 | Flavour | Defines passed |
 |---|---|
-| `store` | `--dart-define=GOLPO_FLAVOUR=store` `--dart-define=GOLPO_STORE_SAFE=true` |
-| `open` | `--dart-define=GOLPO_FLAVOUR=open` `--dart-define=GOLPO_STORE_SAFE=false` `--dart-define=GOLPO_RELEASES_REPO=<RELEASES_REPO from tools/versions.env>` |
+| `store` | `--dart-define=GOLPO_FLAVOUR=store` |
+| `open` | `--dart-define=GOLPO_FLAVOUR=open` `--dart-define=GOLPO_RELEASES_REPO=<RELEASES_REPO from tools/versions.env>` |
 
-`app/lib/flavour/flavour.dart` reads them into compile-time constants and checks that they agree: `store` needs
-`GOLPO_STORE_SAFE=true` and no `GOLPO_RELEASES_REPO`; `open` needs `GOLPO_STORE_SAFE=false`; any other flavour name is
-refused. A build whose defines disagree **does not compile** (constant evaluation divides by zero in every build mode),
-and `main` repeats the check at run time with a readable message.
+`app/lib/flavour/flavour.dart` reads them into compile-time constants and checks that they agree: `store` takes no
+`GOLPO_RELEASES_REPO`, and any other flavour name is refused. A build whose defines disagree **does not
+compile** (constant evaluation divides by zero in every build mode), and `main` repeats the check at run time with a
+readable message.
 
 One legacy case remains in the Dart code: an absent `GOLPO_FLAVOUR` is treated as `open`. No make target produces it;
 only a hand-typed `flutter build` without defines does, and on Android that also fails because `--flavor` is required.
@@ -180,9 +179,8 @@ Live Activity of each reaches only its own app, and that AltStore accepts the op
 
 Built today:
 
-- Store-safe mode: on in `store`, off in `open`. In `store`, the plugin install paths by link, repository, manifest
-  link and file are not offered and their sources are not constructed (`app/lib/features/plugins/add/install_sources.dart`,
-  `packages/golpo_plugin_host/lib/src/policy.dart`). The `open` edition has them.
+- The sign-in callback address of plugins: `golpo-plugin://callback/<plugin id>` in `store`,
+  `golpo-open-plugin://callback/<plugin id>` in `open`. Both editions install any plugin, by the same rules.
 - Application id and launcher label on Android, bundle id and home screen name on iOS (table above).
 - Settings, About names the edition ("Store edition" or "Open edition"), shows the version and build number, and in the
   open edition adds "Plugins can be installed from links."

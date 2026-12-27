@@ -592,6 +592,7 @@ void _endToEnd() {
         hostDispatcher: router,
         logSink: _logs,
         beforeLoad: secure.preloadSecrets,
+        signInFlavour: SignInFlavour.open,
       );
       await _scheduler.register(
         PluginBundle.fromManifest(manifest, bundlePath: bundleFile.path),

@@ -220,7 +220,6 @@ void main() {
         const SignInCallbackAddress(_id, flavour: SignInFlavour.store).url,
         'golpo-plugin://callback/org.example.store',
       );
-      expect(SignInFlavour.current, SignInFlavour.open, reason: 'no define');
       for (final id in ['a.b', 'org.ex-ample.x-y', 'a0.b1-c2.d3']) {
         final url = SignInCallbackAddress(id, flavour: SignInFlavour.open).url;
         final uri = Uri.parse(url);

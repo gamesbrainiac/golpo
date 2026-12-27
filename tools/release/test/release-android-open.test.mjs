@@ -32,7 +32,7 @@ describe('a good run', () => {
     assert.deepEqual(platforms, ['android-arm,android-arm64,android-x64', 'android-arm64', 'android-arm', 'android-x64']);
     for (const l of log) {
       assert.match(l, /^build apk --release --flavor open /);
-      assert.match(l, /--dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=example\/releases/);
+      assert.match(l, /--dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_RELEASES_REPO=example\/releases/);
       assert.match(l, /--build-name 0\.0\.1-rc\.1 --build-number 101$/);
       assert.ok(!l.includes('--split-per-abi'));
     }

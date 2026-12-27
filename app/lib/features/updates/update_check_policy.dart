@@ -4,14 +4,12 @@
 library;
 
 import 'package:golpo/flavour/flavour.dart' show golpoFlavourDefine;
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
 
 /// Whether this build contains the update check at all: only an open build
 /// does. A compile-time constant, false in every store build
-/// (`GOLPO_STORE_SAFE=true`, `GOLPO_FLAVOUR=store`), so every branch it
-/// guards is dead code there and the tree shaker can drop the checker.
-const bool updateChecksCompiledIn =
-    !golpoStoreSafe && golpoFlavourDefine != 'store';
+/// (`GOLPO_FLAVOUR=store`), so every branch it guards is dead code there and
+/// the tree shaker can drop the checker.
+const bool updateChecksCompiledIn = golpoFlavourDefine != 'store';
 
 /// The one host the check talks to: the GitHub REST API (design D8).
 const String releasesApiHost = 'api.github.com';

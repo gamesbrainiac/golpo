@@ -271,10 +271,12 @@ final class _Harness {
           observer: observer,
           clock: clock,
           abandonedKillDelay: abandonedKillDelay,
+          signInFlavour: SignInFlavour.open,
         );
         runtimes.putIfAbsent(bundle.pluginId, () => []).add(rt);
         return rt;
       },
+      signInFlavour: SignInFlavour.open,
     );
     addTearDown(scheduler.dispose);
   }

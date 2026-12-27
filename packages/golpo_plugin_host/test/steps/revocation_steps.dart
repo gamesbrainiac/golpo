@@ -75,6 +75,7 @@ final class _Device {
       catalog: _NoBundledPlugins(),
       secureStore: world.secureStore,
       signInPresenter: NoSignInPresenter(),
+      signInFlavour: SignInFlavour.open,
       appVersion: '1.0.0',
       productBuild: false,
       onProblem: (message, [error, stack]) => world.problems.add(message),

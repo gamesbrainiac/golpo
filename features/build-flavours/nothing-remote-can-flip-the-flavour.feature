@@ -1,7 +1,7 @@
 @build-flavours @domain
 Feature: Nothing remote can flip the flavour
-  No setting, remote configuration or plugin can change the flavour or the
-  store-safe flag at run time.
+  The flavour is one compile-time constant. No setting, remote configuration or
+  plugin can change it at run time.
 
   @wip @OPN-114
   Scenario: Nothing remote can flip the flavour

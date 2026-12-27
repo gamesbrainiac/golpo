@@ -139,7 +139,10 @@ final class _Process {
   }) : secrets = InMemorySecretRegistry() {
     suspensionStore = LibrarySuspensionStore(world.db);
     accountCache = LibraryPluginAccountCache(world.db);
-    scheduler = PluginScheduler(store: suspensionStore);
+    scheduler = PluginScheduler(
+      store: suspensionStore,
+      signInFlavour: SignInFlavour.open,
+    );
     table = GatewayPluginTable();
     gateway = PluginGateway(scheduler: scheduler, plugins: table);
     secure = PluginSecureStorageService(

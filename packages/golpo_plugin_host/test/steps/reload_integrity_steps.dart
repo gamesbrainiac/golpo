@@ -55,7 +55,10 @@ void registerReloadIntegritySteps(StepRegistry registry) {
       file.writeAsBytesSync(bytes);
     })
     ..define('the plugin is next loaded', (ctx, args) async {
-      final runtime = PluginRuntime(_installed(ctx));
+      final runtime = PluginRuntime(
+        _installed(ctx),
+        signInFlavour: SignInFlavour.open,
+      );
       try {
         await runtime.load();
         ctx['loadError'] = null;

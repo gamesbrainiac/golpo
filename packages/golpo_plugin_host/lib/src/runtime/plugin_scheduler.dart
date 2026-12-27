@@ -73,6 +73,7 @@ import '../logging/redaction.dart';
 import '../logging/secret_registry.dart';
 import '../policy.dart';
 import '../services/plugin_errors.dart';
+import '../services/sign_in_callback.dart';
 import 'host_bridge.dart';
 import 'plugin_runtime.dart';
 import 'runtime_errors.dart';
@@ -210,7 +211,8 @@ typedef PluginRuntimeFactory = PluginRuntime Function(
 /// See the library documentation.
 final class PluginScheduler {
   /// Runtimes are created by [runtimeFactory] (default: a [PluginRuntime]
-  /// with the default limits, [hostDispatcher], [logSink] and [clock]).
+  /// with the default limits, [hostDispatcher], [logSink], [clock] and
+  /// [signInFlavour], the app's flavour; a custom one passes it itself).
   /// [observerFor] gives each plugin's extra call observer (the log, tests);
   /// it sees every event the scheduler sees. [clock] measures queue waits
   /// and the fault window; [wallClock] stamps suspensions. [onSuspended] is
@@ -227,6 +229,7 @@ final class PluginScheduler {
     SuspensionStore? store,
     WatchdogClock? clock,
     DateTime Function()? wallClock,
+    required SignInFlavour signInFlavour,
     PluginRuntimeFactory? runtimeFactory,
     this.onSuspended,
     this.beforeLoad,
@@ -242,6 +245,7 @@ final class PluginScheduler {
           logSink: logSink,
           observer: observer,
           clock: this.clock,
+          signInFlavour: signInFlavour,
           secrets: secrets,
         );
   }

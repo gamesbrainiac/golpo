@@ -378,6 +378,7 @@ final class SecretLeakLab {
       // As `PluginHost` does: every stored secret is registered before the
       // plugin's code runs.
       beforeLoad: secrets.preloadSecrets,
+      signInFlavour: SignInFlavour.open,
     );
     gateway = PluginGateway(
       scheduler: scheduler,

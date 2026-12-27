@@ -1746,7 +1746,7 @@ what you saw. A fail goes on the board as a task.
 
     ```sh no-check
     cd app && fvm flutter run -d <iPhone> --flavor open \
-      --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false \
+      --dart-define=GOLPO_FLAVOUR=open \
       --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases \
       --dart-define=GOLPO_NATIVE_TRANSFER=1
     ```

@@ -1,26 +1,25 @@
 /// The build flavour (add-open-distribution design D1, task 1.2).
 ///
-/// Golpo builds two flavours from one codebase: `store` (App Store and Play
-/// rules, store-safe mode on) and `open` (store-safe mode off). The flavour
-/// is fixed when the app is compiled: everything here is a compile-time
-/// constant read from build defines, so no setting, plugin, server answer or
-/// deep link can change it at run time.
+/// Golpo builds two flavours from one codebase: `store` (App Store and Play)
+/// and `open` (open distribution). They differ in how the app is distributed
+/// and updated, in their identity, in their sign-in callback address and in
+/// whether the bundled plugins are installed or offered at the first start;
+/// both install any plugin (open-store-plugins design D1). The flavour is
+/// fixed when the app is compiled: everything here is a compile-time constant
+/// read from build defines, so no setting, plugin, server answer or deep link
+/// can change it at run time.
 ///
-/// The defines:
-/// - `GOLPO_FLAVOUR`: `store` or `open`, read here only.
-/// - `GOLPO_STORE_SAFE`: read once, in `golpo_plugin_host`'s `policy.dart`
-///   ([golpoStoreSafe]); this file uses that same constant, so the app and
-///   the plugin host policy cannot disagree about it.
+/// The defines, read here only:
+/// - `GOLPO_FLAVOUR`: `store` or `open`. The plugin host knows no flavour; the
+///   app passes it what it needs ([Flavour.signIn]).
 /// - `GOLPO_RELEASES_REPO`: the public releases repository (`owner/name`),
-///   open flavour only; read here only.
+///   open flavour only.
 ///
-/// The rule ([flavourDefinesProblem]): `store` needs `GOLPO_STORE_SAFE=true`
-/// and no `GOLPO_RELEASES_REPO`; `open` needs `GOLPO_STORE_SAFE=false`; any
-/// other name is refused. Until the flavoured build targets exist (task 1.3)
-/// no build passes `GOLPO_FLAVOUR`: an absent (or empty) `GOLPO_FLAVOUR` is
-/// treated as `open` under the same rule, which is what every unflavoured
-/// build is today. Refusing an unflavoured build is the build targets' job
-/// (task 1.3), which can ask [golpoFlavourNamed].
+/// The rule ([flavourDefinesProblem]): `store` takes no `GOLPO_RELEASES_REPO`,
+/// and any name but `store` and `open` is refused. An absent (or empty)
+/// `GOLPO_FLAVOUR` is treated as `open` under the same rule: that is what
+/// plain `flutter test` and an unflavoured `flutter run` compile. Refusing an
+/// unflavoured build is the build targets' job (tools/lib/flavour.sh).
 ///
 /// A build whose defines break the rule does not compile:
 /// [golpoFlavourDefinesCheck] then divides by zero during constant
@@ -29,20 +28,22 @@
 /// at run time with a readable message.
 library;
 
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show SignInFlavour;
 
 /// The two build flavours.
 enum Flavour {
-  /// App Store and Play: store-safe mode on.
-  store(storeSafe: true),
+  /// App Store and Play.
+  store(signIn: SignInFlavour.store),
 
-  /// Open distribution (GitHub Releases, AltStore): store-safe mode off.
-  open(storeSafe: false);
+  /// Open distribution (GitHub Releases, AltStore).
+  open(signIn: SignInFlavour.open);
 
-  const Flavour({required this.storeSafe});
+  const Flavour({required this.signIn});
 
-  /// The store-safe setting this flavour requires.
-  final bool storeSafe;
+  /// Whose sign-in callback scheme this flavour uses. The Android build
+  /// registers the same scheme (`golpoCallbackScheme` in
+  /// `app/android/app/build.gradle.kts`); iOS registers none.
+  final SignInFlavour signIn;
 }
 
 /// The raw `GOLPO_FLAVOUR` define; empty when the build passed none.
@@ -53,23 +54,22 @@ const String golpoReleasesRepoDefine = String.fromEnvironment(
   'GOLPO_RELEASES_REPO',
 );
 
-/// Whether the build named its flavour. False only for the unflavoured
-/// builds that exist until task 1.3; such a build is [Flavour.open].
+/// Whether the build named its flavour. A build that did not is
+/// [Flavour.open].
 const bool golpoFlavourNamed = golpoFlavourDefine != '';
 
 /// Whether the defines follow the rule of this library's comment. Keep it
 /// equal to `flavourDefinesProblem(...) == null` (the tests check both).
 const bool golpoFlavourDefinesAgree = golpoFlavourDefine == 'store'
-    ? golpoStoreSafe && golpoReleasesRepoDefine == ''
-    : (golpoFlavourDefine == 'open' || golpoFlavourDefine == '') &&
-          !golpoStoreSafe;
+    ? golpoReleasesRepoDefine == ''
+    : golpoFlavourDefine == 'open' || golpoFlavourDefine == '';
 
 /// Fails compilation when [golpoFlavourDefinesAgree] is false: constant
 /// evaluation of `1 ~/ 0` is a compile error in every build mode. Its
 /// message points at the line below.
 const int golpoFlavourDefinesCheck = golpoFlavourDefinesAgree
     ? 0
-    : 1 ~/ 0; // GOLPO_FLAVOUR / GOLPO_STORE_SAFE / GOLPO_RELEASES_REPO disagree
+    : 1 ~/ 0; // GOLPO_FLAVOUR / GOLPO_RELEASES_REPO disagree
 
 /// This build's flavour.
 const Flavour golpoFlavour = golpoFlavourDefine == 'store'
@@ -87,34 +87,21 @@ const String? golpoReleasesRepo =
 /// The valid flavour names, for messages.
 const String validFlavourNames = 'store, open';
 
-/// Why the defines [flavour], [storeSafe] and [releasesRepo] disagree, or
-/// null when they follow the rule. The same rule as
+/// Why the defines [flavour] and [releasesRepo] disagree, or null when they follow the rule. The same rule as
 /// [golpoFlavourDefinesAgree], as a function so every combination can be
 /// tested and named in a message.
 String? flavourDefinesProblem({
   required String flavour,
-  required bool storeSafe,
   required String releasesRepo,
 }) {
   switch (flavour) {
     case 'store':
-      if (!storeSafe) {
-        return 'GOLPO_FLAVOUR=store needs GOLPO_STORE_SAFE=true, '
-            'but the build has GOLPO_STORE_SAFE=false';
-      }
       if (releasesRepo.isNotEmpty) {
         return 'GOLPO_FLAVOUR=store must not define GOLPO_RELEASES_REPO, '
             'which is for the open flavour only';
       }
       return null;
     case 'open' || '':
-      if (storeSafe) {
-        final name = flavour.isEmpty
-            ? 'a build without GOLPO_FLAVOUR (treated as open)'
-            : 'GOLPO_FLAVOUR=open';
-        return '$name needs GOLPO_STORE_SAFE=false, '
-            'but the build has GOLPO_STORE_SAFE=true';
-      }
       return null;
     default:
       return 'unknown GOLPO_FLAVOUR "$flavour"; '
@@ -128,7 +115,6 @@ String? flavourDefinesProblem({
 void checkFlavourDefines() {
   final problem = flavourDefinesProblem(
     flavour: golpoFlavourDefine,
-    storeSafe: golpoStoreSafe,
     releasesRepo: golpoReleasesRepoDefine,
   );
   if (problem != null || golpoFlavourDefinesCheck != 0) {

@@ -30,7 +30,7 @@ describe('a good run', () => {
     const builds = calls(f).filter((l) => l.startsWith('build ios'));
     assert.equal(builds.length, 1);
     assert.match(builds[0], /^build ios --release --flavor open --no-codesign /);
-    assert.match(builds[0], /--dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=example\/releases/);
+    assert.match(builds[0], /--dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_RELEASES_REPO=example\/releases/);
     assert.match(builds[0], /--build-name 0\.0\.1-rc\.1 --build-number 101$/);
   });
   it('strips the debug map of both executables and takes nothing else away', () => {

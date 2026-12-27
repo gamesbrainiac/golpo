@@ -10,7 +10,7 @@
 // that must never contact the channel (the open build's update check will
 // legitimately do so). It runs with:
 //   flutter test test/flavour/no_releases_requests_test.dart \
-//     --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true
+//     --dart-define=GOLPO_FLAVOUR=store
 // `make test` (tools/test.sh) runs it that way. Without the store defines
 // the journeys are skipped; the controls (the recorder can see and reject a
 // request to the forbidden hosts at each seam) run in every flavour.
@@ -24,14 +24,14 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/flavour/flavour.dart' show Flavour, golpoFlavour;
 import 'package:golpo_core/golpo_core.dart' show DomainAllowlist;
 import 'package:golpo_plugin_host/golpo_plugin_host.dart'
     show
         SecureHttpException,
         SecureHttpFailure,
         SecureHttpRequest,
-        SecureHttpClient,
-        golpoStoreSafe;
+        SecureHttpClient;
 
 import '../bdd/features/app-shell/about_test.dart' as j0;
 import '../bdd/features/app-shell/accessibility_test.dart' as j1;
@@ -627,7 +627,7 @@ void main() {
       });
 
       test('the store defines are on', () {
-        expect(golpoStoreSafe, isTrue);
+        expect(golpoFlavour, Flavour.store);
       });
 
       test('no recorded request went to the releases repository', () {
@@ -646,6 +646,8 @@ void main() {
         );
       });
     },
-    skip: golpoStoreSafe ? false : 'needs --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true',
+    skip: golpoFlavour == Flavour.store
+        ? false
+        : 'needs --dart-define=GOLPO_FLAVOUR=store',
   );
 }

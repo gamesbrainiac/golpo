@@ -107,7 +107,7 @@ void main() {
   setUpAll(() {
     _dir = Directory.systemTemp.createTempSync('golpo-account-test');
     _table = GatewayPluginTable();
-    _scheduler = PluginScheduler();
+    _scheduler = PluginScheduler(signInFlavour: SignInFlavour.open);
     _gateway = PluginGateway(
       scheduler: _scheduler,
       plugins: _table,

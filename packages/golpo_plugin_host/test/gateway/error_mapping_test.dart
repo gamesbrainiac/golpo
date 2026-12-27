@@ -101,7 +101,10 @@ void main() {
   setUpAll(() {
     _dir = Directory.systemTemp.createTempSync('golpo-error-mapping-test');
     _table = GatewayPluginTable();
-    _scheduler = PluginScheduler(observerFor: _Observer.new);
+    _scheduler = PluginScheduler(
+      observerFor: _Observer.new,
+      signInFlavour: SignInFlavour.open,
+    );
     _gateway = PluginGateway(
       scheduler: _scheduler,
       plugins: _table,

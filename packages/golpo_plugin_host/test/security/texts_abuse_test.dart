@@ -300,7 +300,9 @@ final class _Lab {
         logSink: sink,
         observer: observer,
         clock: clock,
+        signInFlavour: SignInFlavour.open,
       ),
+      signInFlavour: SignInFlavour.open,
     );
     gateway = PluginGateway(
       scheduler: scheduler,

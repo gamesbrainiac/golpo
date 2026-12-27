@@ -228,7 +228,10 @@ void main() {
     _dir = Directory.systemTemp.createTempSync('golpo-sync-test');
     _sink = _Sink();
     _table = GatewayPluginTable();
-    _scheduler = PluginScheduler(logSink: _sink);
+    _scheduler = PluginScheduler(
+      logSink: _sink,
+      signInFlavour: SignInFlavour.open,
+    );
     _gateway = PluginGateway(
       scheduler: _scheduler,
       plugins: _table,

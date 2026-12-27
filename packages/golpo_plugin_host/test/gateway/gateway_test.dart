@@ -217,7 +217,11 @@ void main() {
     _sink = _Sink();
     _secrets = InMemorySecretRegistry();
     _table = GatewayPluginTable();
-    _scheduler = PluginScheduler(observerFor: _Observer.new, logSink: _sink);
+    _scheduler = PluginScheduler(
+      observerFor: _Observer.new,
+      logSink: _sink,
+      signInFlavour: SignInFlavour.open,
+    );
     _gateway = PluginGateway(
       scheduler: _scheduler,
       plugins: _table,
