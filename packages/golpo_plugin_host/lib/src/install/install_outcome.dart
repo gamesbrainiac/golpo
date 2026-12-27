@@ -403,6 +403,10 @@ enum InstallFailure {
   /// The ids reserved for first-party plugins could not be read, so a package
   /// that is not first-party cannot be checked against them (fail closed).
   reservedIdsUnreadable,
+
+  /// Secrets an earlier installation left under the plugin's id could not be
+  /// deleted (a locked keychain), so the new plugin could have read them.
+  leftoverSecrets,
 }
 
 /// The install failed; nothing was kept.

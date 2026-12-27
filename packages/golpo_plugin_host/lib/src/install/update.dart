@@ -275,6 +275,7 @@ final class PluginUpdater {
     PackageRevocationCheck? isPackageRevoked,
     PluginRevocationCheck? isPluginRevoked,
     ReservedPluginIds? reservedIds,
+    LeftoverSecretsWipe? wipeLeftoverSecrets,
     InstallStageObserver? onInstallStage,
     List<PluginUpdateHook> hooks = const [],
     this.onStage,
@@ -292,6 +293,7 @@ final class PluginUpdater {
       isPackageRevoked: isPackageRevoked,
       isPluginRevoked: isPluginRevoked,
       reservedIds: reservedIds,
+      wipeLeftoverSecrets: wipeLeftoverSecrets,
       onUpdate: handle,
       onStage: onInstallStage,
     );

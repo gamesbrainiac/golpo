@@ -76,6 +76,10 @@
 ///    removal of it, or [RemovalPending];
 /// 2. id and version re-checked as path segments; no other entry of
 ///    `plugins/` equal to the id ignoring case, or [InstallPathCollision];
+///    then [PluginInstaller.wipeLeftoverSecrets] deletes what the platform
+///    keychain still holds under the id (iOS keeps it when the app is
+///    deleted), or [InstallFailure.leftoverSecrets]. Only here, where the id
+///    is known not to be installed: an update never wipes;
 /// 3. `plugins/<id>/` removed if present (residue) and created fresh (0700);
 /// 4. every staged file fsynced (`RandomAccessFile.flush`), then the staged
 ///    directory renamed to `plugins/<id>/<version>/` (one atomic rename on
@@ -149,6 +153,11 @@ typedef PluginRevocationCheck = bool Function(
 /// bundled index (`BundledPluginCatalog.reservedIds`). May throw when the
 /// index cannot be read.
 typedef ReservedPluginIds = Future<Set<String>> Function();
+
+/// Deletes every secure-storage entry left under the id of [manifest], which
+/// is about to be installed afresh (open-store-plugins design D6). Throws
+/// when an entry could not be deleted; the install then fails.
+typedef LeftoverSecretsWipe = Future<void> Function(PluginManifest manifest);
 
 /// Observes each stage before it runs (audit logging and tests). The
 /// install waits for the returned future; an exception aborts the install
@@ -252,6 +261,7 @@ final class PluginInstaller {
     this.isPackageRevoked,
     this.isPluginRevoked,
     this.reservedIds,
+    this.wipeLeftoverSecrets,
     this.onUpdate,
     this.onStage,
   }) : storeSafe = resolveStoreSafe(storeSafe),
@@ -292,6 +302,10 @@ final class PluginInstaller {
 
   /// The ids only a first-party package may use; null: none.
   final ReservedPluginIds? reservedIds;
+
+  /// Run before a fresh install writes anything, never before an update;
+  /// null: nothing is wiped (an installer without secure storage).
+  final LeftoverSecretsWipe? wipeLeftoverSecrets;
 
   /// The update path for an installed id (task 5.6); null: the install
   /// returns [AlreadyInstalled].
@@ -613,6 +627,12 @@ final class PluginInstaller {
       if (name != id && name.toLowerCase() == lowerId) {
         return InstallPathCollision(name);
       }
+    }
+
+    try {
+      await wipeLeftoverSecrets?.call(manifest);
+    } on Object {
+      return InstallFailed(InstallFailure.leftoverSecrets, stage);
     }
 
     final pluginDir = layout.pluginDir(id);

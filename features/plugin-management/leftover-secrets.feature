@@ -4,7 +4,6 @@ Feature: A fresh install inherits no stored secrets
   installed afresh never reads what an earlier installation stored under its
   id.
 
-  @wip @OSP-105
   Scenario: Leftover key from an earlier installation
     Given the platform keychain still holds a key of "org.example.store" from a deleted installation of the app
     When the user installs a plugin with the id "org.example.store"

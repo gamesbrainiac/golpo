@@ -12,12 +12,24 @@ import 'package:plugin_fixtures/generator.dart' show firstPartyLabel;
 import 'package:test/test.dart';
 
 import '../support/host_world.dart';
+import '../support/install_residue.dart';
 import '../support/package_signer.dart';
 import '../support/zip_builder.dart';
 
 const _storing = '''
 async function search(q, page) {
   await host.storage.set('seen', q.text);
+  return { items: [] };
+}
+async function getDetails(id) { return null; }
+''';
+
+/// Records what the plugin's own code can read of its secrets.
+const _reading = '''
+async function search(q, page) {
+  const token = await host.secureStorage.get('token');
+  const key = await host.settings.secret('apiKey');
+  await host.storage.set('seen', [token, key]);
   return { items: [] };
 }
 async function getDetails(id) { return null; }
@@ -185,6 +197,126 @@ void main() {
         appVersion: '1.0.0',
       );
       expect(bare.bundledPlugins, BundledPluginMode.seed);
+    });
+  });
+
+  group('secrets left by an earlier installation of the app', () {
+    const id = 'org.example.store';
+    const leftover = 'TEST-ONLY-leftover';
+
+    Future<InstallOutcome> install({String version = '1.0.0'}) async =>
+        world.ready.install(
+          PackageBytesSource(
+            buildZip(
+              await signedPackageEntries(
+                null,
+                overrides: {
+                  'id': id,
+                  'version': version,
+                  'apiVersion': '1.1',
+                  'capabilities': ['search'],
+                  'permissions': {
+                    'network': ['example.org'],
+                    'secureStorage': true,
+                  },
+                  'settings': [
+                    {
+                      'key': 'apiKey',
+                      'label': 'API key',
+                      'type': 'secret',
+                      'default': '',
+                    },
+                  ],
+                },
+                bundle: utf8.encode('$_reading// $version\n'),
+              ),
+            ),
+            name: 'store.golpo',
+          ),
+          consent: (_) async => ConsentDecision.accept,
+        );
+
+    /// What the plugin's own code reads: its token and its secret setting.
+    Future<List<Object?>> readByPlugin() async {
+      final result = await world.ready.gateway.search(
+        id,
+        const PluginSearchQuery(text: 'x'),
+      );
+      expect(
+        result,
+        isA<GatewaySuccess<PluginSearchPage>>(),
+        reason: '$result',
+      );
+      final row = await world.db
+          .customSelect(
+            "SELECT value FROM plugin_kv WHERE plugin_id = '$id' "
+            "AND key = 'seen'",
+          )
+          .getSingle();
+      return jsonDecode(row.read<String>('value')) as List<Object?>;
+    }
+
+    void seedLeftovers() => world.secureStore
+      ..seed(securePluginItemKey(id, 'token'), leftover)
+      ..seed(secretSettingItemKey(id, 'apiKey'), leftover)
+      ..seed(secretSettingItemKey(id, 'oldKey'), leftover)
+      // Another plugin's, whose id starts with this one's.
+      ..seed(securePluginItemKey('$id.other', 'token'), 'kept');
+
+    test('a fresh install cannot read them', () async {
+      await world.launch();
+      seedLeftovers();
+      expect(await install(), isA<Installed>());
+      expect(await readByPlugin(), [null, null]);
+      expect(world.secureStore.items.values, isNot(contains(leftover)));
+      expect(
+        world.secureStore.items[securePluginItemKey('$id.other', 'token')],
+        'kept',
+      );
+    });
+
+    test('nor when the keychain cannot list its items', () async {
+      await world.launch();
+      seedLeftovers();
+      world.secureStore
+        ..canList = false
+        ..seed(
+          securePluginIndexKey(id),
+          jsonEncode({
+            'v': 1,
+            'keys': ['token'],
+          }),
+        );
+      expect(await install(), isA<Installed>());
+      expect(await readByPlugin(), [null, null]);
+    });
+
+    test('an update keeps what the plugin stored', () async {
+      await world.launch();
+      expect(await install(), isA<Installed>());
+      await world.ready.secretSettings.write(id, 'apiKey', 'TEST-ONLY-mine');
+      world.secureStore.seed(securePluginItemKey(id, 'token'), 'TEST-ONLY-t');
+      expect(await install(version: '1.1.0'), isA<Updated>());
+      expect(await readByPlugin(), ['TEST-ONLY-t', 'TEST-ONLY-mine']);
+    });
+
+    test('an install fails and stores nothing while they cannot be '
+        'deleted', () async {
+      await world.launch();
+      seedLeftovers();
+      final before = await InstallState.capture(world.root, world.db);
+      world.secureStore.failure = SecureStoreFailure.locked;
+      final outcome = await install();
+      expect(
+        (outcome as InstallFailed).failure,
+        InstallFailure.leftoverSecrets,
+      );
+      world.secureStore.failure = null;
+      await expectNoResidue(world.root, world.db, before);
+      expect(world.ready.state.stateOf(id), isNull);
+
+      expect(await install(), isA<Installed>());
+      expect(await readByPlugin(), [null, null]);
     });
   });
 

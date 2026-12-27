@@ -670,6 +670,17 @@ final class PluginHost implements EnrichmentPlugins {
       isPackageRevoked: revocation.isPackageRevoked,
       isPluginRevoked: revocation.isPluginRevoked,
       reservedIds: catalog.reservedIds,
+      wipeLeftoverSecrets: (manifest) async {
+        await secureStorage.deleteForPlugin(manifest.id);
+        await secretSettings.deleteAll(
+          manifest.id,
+          // A keychain that cannot list its items relies on these.
+          knownKeys: [
+            for (final f in manifest.settings)
+              if (f.type == SettingType.secret) f.key,
+          ],
+        );
+      },
       hooks: [
         PluginUpdateHook('state', (event) async {
           await state.refresh(event.pluginId);
