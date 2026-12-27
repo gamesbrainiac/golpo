@@ -7,6 +7,7 @@ import '../background_engine_test.dart' as background_engine;
 import '../companion_text_journey_test.dart' as companion_text;
 import '../estimate_test.dart' as estimate;
 import '../incoming_files_test.dart' as incoming_files;
+import '../ios_keyboard_test.dart' as ios_keyboard;
 import '../ios_link_test.dart' as ios_link;
 import '../ios_linked_playback_test.dart' as ios_linked_playback;
 import '../playback_journey_test.dart' as playback;
@@ -37,6 +38,7 @@ const journeys = <String, Journey>{
   'incoming-files': Journey(incoming_files.main),
   'ios-link': Journey(ios_link.main),
   'ios-linked-playback': Journey(ios_linked_playback.main),
+  'ios-keyboard': Journey(ios_keyboard.main),
   'sign-in-web-view': Journey(sign_in_web_view.main),
   'plugin-sandbox': Journey(plugin_sandbox.main),
   'plugin-journey': Journey(plugin_journey.main),

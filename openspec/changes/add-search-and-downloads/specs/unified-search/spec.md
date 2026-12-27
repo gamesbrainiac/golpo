@@ -320,3 +320,26 @@ The Search tab SHALL expose the field with the label "Search books", announce re
 #### Scenario: Keyboard does not hide results
 - **WHEN** the on-screen keyboard is visible on a 320 pt wide device at 200% text
 - **THEN** the field and the first result remain visible and scrollable
+
+### Requirement: Leaving the keyboard on iPhone and iPad
+On iPhone and iPad the Search tab SHALL close the on-screen keyboard and show the navigation bar again when the user touches anything outside the field, drags the results, or activates a "Done" control of at least 44 pt beside the field. The query, the results and their position SHALL stay, the touch SHALL still act on the control it lands on, and "Clear search" SHALL keep the focus in the field. On Android, where back closes the keyboard, a touch outside SHALL NOT.
+
+#### Scenario: A touch outside the field brings the navigation bar back
+- **WHEN** the user of an iPhone taps the search field, then the empty area below it, then Library
+- **THEN** the keyboard closes and the navigation bar shows after the second tap, and the Library screen shows after the third
+
+#### Scenario: Dragging the results closes the keyboard
+- **WHEN** the user of an iPhone drags the results while the keyboard is visible
+- **THEN** the keyboard closes, the navigation bar shows, and the query and the results stay
+
+#### Scenario: The touch that closes the keyboard still opens the result
+- **WHEN** the user of an iPhone taps a result while the keyboard is visible
+- **THEN** the keyboard closes and that result opens at the first tap
+
+#### Scenario: Done closes the keyboard
+- **WHEN** a screen reader user of an iPhone activates "Done, close the keyboard" beside the field
+- **THEN** the keyboard closes, the navigation bar shows, and the query and the results stay
+
+#### Scenario: Android keeps its own way
+- **WHEN** the user of an Android phone taps the empty area while the keyboard is visible
+- **THEN** the keyboard stays, and no "Done" control is shown
