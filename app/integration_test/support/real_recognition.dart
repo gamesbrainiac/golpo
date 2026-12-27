@@ -66,7 +66,8 @@ Future<String> tryRealRecognition(
           '${watch.elapsed.inSeconds} s with ${answer.name}, support for '
           '"$language" is now ${support.name}';
     }
-    loaded = ' (language data loaded for this run in '
+    loaded =
+        ' (language data loaded for this run in '
         '${watch.elapsed.inSeconds} s)';
   }
   if (support != SpeechSupport.ready) {
