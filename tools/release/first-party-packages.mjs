@@ -3,12 +3,14 @@
 //
 //   node first-party-packages.mjs app-key --root REPO
 //     prints "test-only" while the app holds a TEST ONLY key (its private half is public), otherwise "real"
+//   node first-party-packages.mjs never-released --root REPO
+//     prints the ids of the plugins that no finished version has (the fixed rule, NEVER_RELEASED_FILE), on one line
 //   node first-party-packages.mjs compare --root REPO --fresh DIR --signed DIR [--part]
 //     exit 0 when every package of the folder `signed` passes the SDK's own check, is signed with a key the app holds, and
 //     holds exactly what `fresh` (the same plugins just built from the sources, without a signature) holds. With --part
-//     `fresh` is only some of the plugins and the others are not looked at.
+//     `fresh` is only some of the plugins and the others are not looked at. A plugin of the fixed rule is refused in any case.
 //
-// tools/bundle-plugins.sh starts both; sign-first-party.mjs uses the functions.
+// tools/bundle-plugins.sh starts all three; sign-first-party.mjs uses the functions.
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -18,6 +20,8 @@ export const APP_KEYS_FILE = 'packages/golpo_plugin_host/assets/trust/first_part
 /** The TEST ONLY keys, private halves included: public on purpose. */
 export const TEST_KEYS_FILE = 'packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json';
 export const TEST_KEY_LABEL = 'golpo TEST ONLY first-party key';
+/** The one list of plugins that no finished version has; the app is built from the same file. */
+export const NEVER_RELEASED_FILE = 'packages/golpo_plugin_host/lib/src/install/never_released.dart';
 const SDK = 'packages/plugin_sdk';
 const SDK_HINT = `run npm --prefix ${SDK} run build`;
 
@@ -49,6 +53,22 @@ export function appKeyIds(root) {
     throw new PackagesError(`${APP_KEYS_FILE} is missing or does not hold a public key in the form the app reads`);
   }
   return keys;
+}
+
+/** The ids of the plugins that no finished version has (NEVER_RELEASED_FILE). An unreadable list is an error, never "none". */
+export function neverReleased(root) {
+  let source = '';
+  try {
+    source = readFileSync(join(root, NEVER_RELEASED_FILE), 'utf8');
+  } catch {
+    // reported below
+  }
+  const list = /^const neverReleasedPluginIds = <String>\{([^}]*)\};$/m.exec(source)?.[1];
+  const items = (list ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (items.length === 0 || !items.every((s) => /^'[a-z0-9.-]+'$/.test(s))) {
+    throw new PackagesError(`${NEVER_RELEASED_FILE} is missing or does not hold the list of plugins that are never released`);
+  }
+  return items.map((s) => s.slice(1, -1));
 }
 
 /** The text of APP_KEYS_FILE for one key. */
@@ -89,6 +109,10 @@ export function signedProblems({ sdk, root, freshDir, signedDir, part = false, e
   if (!signed) return [`${signedDir} holds no list of signed plugins (index.json)`];
   const keys = appKeyIds(root);
   const problems = [];
+  // the fixed rule, whatever was built, signed or listed
+  for (const id of neverReleased(root)) {
+    if (existsSync(join(signedDir, `${id}.golpo`)) || [...fresh, ...signed].some((e) => e.id === id)) problems.push(`${id} is never part of a finished version of Golpo (${NEVER_RELEASED_FILE})`);
+  }
   if (!part) {
     const expected = fresh.map((e) => e.id);
     for (const { id } of signed) if (!expected.includes(id)) problems.push(`${id} is in the signed list but may not be released`);
@@ -122,6 +146,10 @@ async function main(argv) {
       process.stdout.write(`${appHoldsTestKey(opts.root) ? 'test-only' : 'real'}\n`);
       return 0;
     }
+    if (command === 'never-released' && opts.root) {
+      process.stdout.write(`${neverReleased(opts.root).join(' ')}\n`);
+      return 0;
+    }
     if (command === 'compare' && opts.root && opts.fresh && opts.signed) {
       const problems = signedProblems({ sdk: await loadSdk(opts.root), root: opts.root, freshDir: opts.fresh, signedDir: opts.signed, part: opts.part });
       for (const p of problems) process.stderr.write(`first-party-packages: ${p}\n`);
@@ -132,7 +160,7 @@ async function main(argv) {
     process.stderr.write(`first-party-packages: ${e.message}\n`);
     return 1;
   }
-  process.stderr.write('usage: first-party-packages.mjs app-key --root REPO | compare --root REPO --fresh DIR --signed DIR [--part]\n');
+  process.stderr.write('usage: first-party-packages.mjs app-key --root REPO | never-released --root REPO | compare --root REPO --fresh DIR --signed DIR [--part]\n');
   return 2;
 }
 

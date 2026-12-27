@@ -7,7 +7,7 @@ key in `packages/golpo_plugin_host/assets/trust/first_party_keys.json`. Today th
 (`ed25519:7x9BFvdpmnyzXl-z2mS35NvLYY2j8mvVdLGpidwtB7w`), whose private half is public in
 `packages/golpo_plugin_host/test/fixtures/packages/keys/keys.json`: anyone can sign with it. So a release build refuses it
 (`PlaceholderFirstPartyKeyError`, `testOnlyKeyIds` in `packages/golpo_plugin_host/lib/src/trust/first_party_keys.dart`), and
-with it LibriVox, Open Library and Project Gutenberg. Debug and test builds accept it, so development goes on.
+with it LibriVox and Open Library. Debug and test builds accept it, so development goes on.
 
 The real key is made and used **by the owner alone, on the owner's Mac**. No hosted service holds it or signs with it, and no
 agent makes, reads or uses it (`openspec/config.yaml`).
@@ -97,12 +97,12 @@ sign-first-party: PRACTICE RUN, nothing in the project was changed. Signed with 
 
    Do this step again every year, with both files, when you check the other keys.
 
-Now sign the plugins (next section). Then commit everything together, and tell the lead that the key is in the app. No test
-has to change: `make check` stays green with your key.
+Now sign the plugins (next section). Then commit everything together, and tell the lead that the key is in the app. Some
+tests still expect Project Gutenberg among the committed plugins; the lead changes them in the same commit (end of this page).
 
 ## Sign the plugins
 
-Do this once after the key is in the app, and again **whenever one of the three plugins has changed**. `make check` fails
+Do this once after the key is in the app, and again **whenever one of the two plugins, LibriVox or Open Library, has changed**. `make check` fails
 until it is done, because the app would otherwise ship an older plugin than the sources say.
 
 1. Sign. It builds the plugins first and asks for the password after that.
@@ -116,7 +116,6 @@ until it is done, because the app would otherwise ship an older plugin than the 
    sign-first-party: PASS: signed with ed25519:…, the key in the app
      signed: org.golpo.librivox …
      signed: org.golpo.openlibrary …
-     signed: org.golpo.gutenberg …
    sign-first-party: the files are in …/build/first-party
    sign-first-party: next: make bundle-plugins RELEASE=1
    ```
@@ -133,10 +132,9 @@ until it is done, because the app would otherwise ship an older plugin than the 
 3. Commit what changed. (`git status` shows it: the files in `app/assets/plugins`, and the first time also the two files in
    `packages/golpo_plugin_host/assets/trust`.) `build/first-party` is not part of the project and is never committed.
 
-**Project Gutenberg** has two rules of its own. When your sign-off in `plugins/org.golpo.gutenberg/POLICY.md` is missing or
-older than 180 days, the plugin is left out: the command signs the other two and says `left out: org.golpo.gutenberg`. And as
-long as the contact address in the plugin is a placeholder, it is signed, but a finished app does not offer it; the command
-says so in a `note:` line.
+**Project Gutenberg** is never signed: no finished version of Golpo has it (your decision of 2026-12-27). The first time, step 2
+therefore also removes `org.golpo.gutenberg.golpo` from `app/assets/plugins`. From then on development builds do not have the
+plugin built in either, because they hold the same files.
 
 The mock store plugin is for development only and is never signed.
 
@@ -154,6 +152,7 @@ Nothing in the project is changed by a command that refuses.
 | `the app still holds the TEST ONLY key` | Do step 3 and 4 first. |
 | `this is the TEST ONLY key` | That key only practises: add `DRY_RUN=1`, or name your own key. |
 | `this is not the key in the app` | You named another key, perhaps `golpo-release.key`. Never change the app's file to make it match. |
+| `is never part of a finished version` | The file of Project Gutenberg is among the plugins. Do `make bundle-plugins RELEASE=1`; if it says the same, delete `build/first-party` and sign again. |
 | `the passphrase is wrong` | A typing mistake: do the command again. |
 | `first_party_keys.json is missing or does not hold a public key` | Step 3 stopped half way and left the file empty. Do step 3 again. |
 | `the plugin SDK is not built`, `older than its sources` or `… is missing; run 'npm …` | Do the command that the message names. |
@@ -181,7 +180,11 @@ When this key is lost or may have leaked, it can be replaced, unlike the Android
 
 ## For the lead: what changes with the key
 
-Nothing in the tests. `make check` is the same with the TEST ONLY key and with the owner's:
+Only the tests that expect Project Gutenberg in `app/assets/plugins`. `make bundle-plugins RELEASE=1` removes it, and a trial
+on 2026-12-27 without it failed in `packages/golpo_plugin_host/test/` (`install/bundled_seeding_test.dart`,
+`host/plugin_host_test.dart`, `bdd/domain_features_test.dart`) and in `app/test/` (`platform/plugin_bundled/`,
+`features/plugins/host/`, `flavour/first_start_test.dart`, `flavour/backup_migration_test.dart`). The trial did not run
+everything. Nothing depends on which key the app holds:
 
 - a test that signs a first-party package itself, or that needs a release build to refuse the TEST ONLY key, brings an app
   with that key: `packages/golpo_plugin_host/test/support/test_only_app.dart` and `app/test/support/test_only_app_bundle.dart`;

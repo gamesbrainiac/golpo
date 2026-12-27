@@ -73,7 +73,7 @@ Find a text and Change SHALL open the "Link a text" screen. It SHALL offer "Choo
 #### Scenario: No texts plugin enabled
 - **GIVEN** no enabled plugin has the `texts` capability
 - **WHEN** the screen opens
-- **THEN** it explains that no text source is enabled, links to Settings, Plugins, and still offers "Choose a file"
+- **THEN** it explains that no text source is enabled, that a file from the device can be chosen and that a plugin can offer texts, links to Settings, Plugins, and still offers "Choose a file"
 
 ### Requirement: Choosing a file from the device
 "Add a file" and "Choose a file" SHALL open the system file picker for EPUB, MOBI and TXT. A chosen file SHALL be copied into app storage and validated before it is linked. The copy SHALL be cancellable, and the original file SHALL never be modified or moved.

@@ -29,7 +29,7 @@ Golpo does not support ebooks with DRM. The app rejects an EPUB or MOBI that is 
 
 ### The example is a demonstration
 
-The Project Gutenberg plugin shows how a texts plugin is built. It is not a finished service. Read this before you copy it:
+The Project Gutenberg plugin shows how a texts plugin is built. It is not a finished service, and only development builds of Golpo contain it: no released version does. Read this before you copy it:
 
 - Its catalogue is a frozen, cut-down copy of the Project Gutenberg catalogue file. It was downloaded once, on 2026-12-16, and is part of the plugin. It is never refreshed.
 - `searchTexts` searches that copy inside the [sandbox](glossary.md#sandbox) and sends no request. So a title added to Project Gutenberg after that day is not found.

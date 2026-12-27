@@ -235,16 +235,15 @@ check-docs: ## Short gate for a change to README.md and docs/**/*.md only; refus
 check: ## Run every local gate (format, analyze, test, bdd, trace)
 	tools/check.sh
 
-# --- TXT-412: Project Gutenberg release gate (start) ---
-# tools/bundle-plugins.sh (REF-209) applies the release gate per plugin: only the Gutenberg
-# plugin's inclusion needs the owner's sign-off in plugins/org.golpo.gutenberg/POLICY.md
-# (tools/guardrails/gutenberg-policy-signoff.sh, unchanged). LibriVox bundles without it.
+# --- REF-209: the plugins inside the app (start) ---
+# RELEASE=1 makes what a finished version has: never Project Gutenberg, which only development bundles hold (OSP-604,
+# the fixed rule in packages/golpo_plugin_host/lib/src/install/never_released.dart).
 # Usage: make bundle-plugins [RELEASE=1] [PLUGINS="org.golpo.librivox org.golpo.openlibrary"]
 # Once the app holds the owner's key, RELEASE=1 takes the plugins that `make sign-first-party` signed.
 .PHONY: bundle-plugins
-bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (the Gutenberg plugin only with the owner's policy sign-off)
+bundle-plugins: ## Pack the first-party plugins into app/assets/plugins (RELEASE=1: without Project Gutenberg)
 	RELEASE=$(RELEASE) tools/bundle-plugins.sh $(PLUGINS)
-# --- TXT-412: Project Gutenberg release gate (end) ---
+# --- REF-209: the plugins inside the app (end) ---
 
 # --- REF-211: signing Golpo's own plugins with the owner's key (start) ---
 # docs/first-party-key.md. KEY and DRY_RUN are untrusted text: `value` keeps make from expanding them, and they reach the

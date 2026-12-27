@@ -69,7 +69,6 @@ export const GENERATOR = join(PLUGIN_DIR, 'scripts/build-catalogue.mjs');
 export const SAMPLE_CATALOGUE = join(PLUGIN_DIR, 'test/fixtures/catalogue-sample.csv');
 export const INDEX_BUDGET_BYTES = 2000000;
 export const CONTACT_FILE = join(PLUGIN_DIR, 'src/contact.ts');
-export const CONTACT_GUARD = join(root, 'tools/guardrails/gutenberg-contact.sh');
 export const BUNDLED_INDEX = join(root, 'app/assets/plugins/index.json');
 
 /**

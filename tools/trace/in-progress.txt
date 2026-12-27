@@ -47,3 +47,4 @@ open-store-plugins:unified-search
 open-store-plugins:library-organization
 open-store-plugins:plugin-librivox
 open-store-plugins:plugin-open-library
+open-store-plugins:plugin-gutenberg

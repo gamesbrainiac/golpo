@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the first-party Project Gutenberg plugin, a demonstration of how a `texts` plugin is built: it searches a frozen copy of Gutenberg's public-domain catalogue that ships inside the plugin, downloaded once and never refreshed, and returns free download descriptors in EPUB, Kindle (MOBI) and plain-text formats, with no account. It is bundled and enabled by default in development builds and kept out of release builds while its User-Agent contact is a placeholder.
+Defines the first-party Project Gutenberg plugin, a demonstration of how a `texts` plugin is built: it searches a frozen copy of Gutenberg's public-domain catalogue that ships inside the plugin, downloaded once and never refreshed, and returns free download descriptors in EPUB, Kindle (MOBI) and plain-text formats, with no account. It is bundled and enabled by default in development builds and is in no finished version of Golpo (owner decision of 2026-12-27).
 
 ## ADDED Requirements
 
@@ -18,24 +18,28 @@ The plugin SHALL have id `org.golpo.gutenberg`, declare the `texts` capability o
 - **THEN** the host offers it only for text search and text download, never for audiobook search, sign-in or credits
 
 ### Requirement: Bundled in development builds and enabled by default
-The plugin SHALL be bundled in every debug and profile build, seeded on first launch and enabled by default, and SHALL be restorable through "Restore built-in plugins" without network access. While the plugin's User-Agent contact is the placeholder, the bundling step SHALL mark its entry in the bundled index as a placeholder, so that a release build never lists it. A real contact SHALL be accepted only together with a fresh owner review of the access policy that names the same contact; otherwise the bundling step SHALL refuse the plugin.
+The plugin SHALL be bundled in every debug and profile build as an example, seeded on first launch and enabled by default, and SHALL be restorable there through "Restore built-in plugins" without network access. No finished version of Golpo, of either edition, SHALL hold, list, offer or install the plugin from its bundle, by a fixed rule and whatever its contact, its access policy review or the signing key says: a release bundle SHALL leave it out, the owner's key SHALL never sign it, the check of the committed bundle SHALL refuse it once the app holds the owner's key, and a release build SHALL ignore it even if its package were there. Its id SHALL stay reserved for Golpo's own key. The plugin's User-Agent contact SHALL never be an email address.
 
 #### Scenario: Fresh install has Gutenberg
 - **WHEN** a development build of the app is launched for the first time
 - **THEN** Project Gutenberg appears in Settings, Plugins as enabled, first-party, with the "Texts" capability chip
 
 #### Scenario: User removes then restores
-- **WHEN** the user removes the plugin and taps "Restore built-in plugins" while offline
+- **WHEN** the user of a development build removes the plugin and taps "Restore built-in plugins" while offline
 - **THEN** it is reinstalled from the app bundle and enabled
 
-#### Scenario: Placeholder contact keeps Gutenberg out of release builds
-- **GIVEN** the plugin's contact is the placeholder
-- **WHEN** the bundling step packs the first-party plugins
-- **THEN** the bundled index marks Project Gutenberg as a placeholder entry, a release build does not list it and a development build still seeds it
+#### Scenario: Finished versions never hold Gutenberg
+- **GIVEN** the contact is Golpo's public GitHub page, the access policy review is signed and the signing key counts as a production key
+- **WHEN** the bundling step packs the plugins of a finished version
+- **THEN** the bundle holds no Project Gutenberg package and its index does not list it
 
-#### Scenario: Real contact needs a fresh review
-- **GIVEN** the plugin's contact is changed to a real address
-- **WHEN** the access policy sign-off does not name that same contact
+#### Scenario: Finished build ignores a Gutenberg package
+- **GIVEN** a finished build whose bundle holds a signed Project Gutenberg package
+- **WHEN** it is launched for the first time
+- **THEN** Project Gutenberg is neither installed nor offered
+
+#### Scenario: Email address as contact is refused
+- **WHEN** the contact is an email address
 - **THEN** the bundling step refuses the plugin and bundles nothing
 
 ### Requirement: Frozen catalogue

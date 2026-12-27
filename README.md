@@ -17,7 +17,7 @@ Golpo is an audiobook player for Android 8+ and iOS 16.1+, built with Flutter. I
 | Plugin | What it provides |
 |---|---|
 | `org.golpo.librivox` | Public-domain audiobooks from LibriVox. Optionally downloads through TorBox or Premiumize with your own account key. |
-| `org.golpo.gutenberg` | Texts from Project Gutenberg, used as companion texts. |
+| `org.golpo.gutenberg` | An example of a plugin that offers companion texts, with a frozen copy of Project Gutenberg's catalogue. Development builds have it; finished versions of Golpo never do. |
 | `org.golpo.openlibrary` | Book details and covers from Open Library. |
 | `org.golpo.mockstore` | A reference plugin for a paid store (sign-in, credits, protected downloads). It talks only to the mock store in `tools/mock-store` and exists to prove the plugin API. |
 
@@ -113,7 +113,7 @@ No cable? Copy `app-open-debug.apk` to the phone any way you like, open it there
 
 - This is a debug build. It is slower than a release build and bigger, and it is meant for trying and developing, not for daily use.
 - You can import audiobooks from your phone, play them, and use everything listed under "What it does" above.
-- The three built-in plugins (LibriVox, Project Gutenberg and Open Library) are installed and work. In a debug build they are signed with a key marked TEST ONLY, and release builds refuse them until the project's own key signs them.
+- Three built-in plugins (LibriVox, Open Library and, as an example, Project Gutenberg) are installed and work. In a debug build they are signed with a key marked TEST ONLY, and release builds refuse them until the project's own key signs them. Release builds never have Project Gutenberg: for a companion text you choose a file of your own there.
 - Downloads through Premiumize or TorBox need your own account and API key. Enter it in the app under Plugins, LibriVox, "TorBox API key" or "Premiumize API key". Without a key, LibriVox downloads from archive.org.
 
 ### Open and store editions

@@ -29,7 +29,7 @@ The Search tab SHALL present one search field that, for each submitted query, qu
 Enabled plugins with the `texts` capability SHALL be queried like other sources, by default, and shown in their own section after the audiobook sections, each result carrying a "Free text" badge and its formats. Choosing a text result opens the audiobook chooser defined in `add-companion-texts`.
 
 #### Scenario: Gutenberg is queried by default
-- **WHEN** the user searches "dracula" on a fresh install
+- **WHEN** the user searches "dracula" on a fresh install of a development build, which has the Project Gutenberg plugin
 - **THEN** Project Gutenberg receives the query and its section shows results with "Free text" badges below the audiobook sections
 
 #### Scenario: Text source can be excluded

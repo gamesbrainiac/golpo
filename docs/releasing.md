@@ -535,7 +535,7 @@ the releases page. Old releases are not signed again with the new key; the files
 
 ## The plugins inside the app: a third key
 
-LibriVox, Open Library and Project Gutenberg are part of the app, and a release build offers them only when they are signed with
+LibriVox and Open Library are part of the app (Project Gutenberg never is), and a release build offers them only when they are signed with
 the owner's plugin key. That is another key than the two above, `golpo-first-party.key`, kept in the same folder and on the same
 stick with the same password. [The key that signs Golpo's own plugins](first-party-key.md) says how to make it, once. Before a
 release, when one of these plugins has changed:

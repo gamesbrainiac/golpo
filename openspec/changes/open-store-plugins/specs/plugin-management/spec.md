@@ -144,7 +144,7 @@ The app SHALL start the plugin host only after its first frame and after the lib
 ## ADDED Requirements
 
 ### Requirement: Plugins offered in Settings
-The store edition SHALL offer the first-party plugins that this build ships (LibriVox, Open Library and Project Gutenberg) under Settings, Plugins, in the heading "Plugins from Golpo". Each entry SHALL show the plugin's name, one sentence saying what it does, and either "Installed" or an Install button.
+The store edition SHALL offer the first-party plugins that this build ships (LibriVox and Open Library; a development build also ships Project Gutenberg) under Settings, Plugins, in the heading "Plugins from Golpo". Each entry SHALL show the plugin's name, one sentence saying what it does, and either "Installed" or an Install button.
 
 #### Scenario: Offered plugins are listed with what they do
 - **WHEN** the user of the store edition opens Settings, Plugins, Add plugin with nothing installed
