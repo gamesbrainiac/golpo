@@ -14,6 +14,7 @@ import {
 } from '../contracts/index.js';
 import { type HarnessEngine, PluginFault, type PluginThrown } from '../harness/engine.js';
 import type { HostCallRecord, MockHost } from '../harness/mock-host.js';
+import type { MockRequestEntry } from '../harness/request-log.js';
 import type { PreparingDetail } from '../harness/preparing.js';
 import type { Capability } from '../manifest/parse.js';
 import { getLimits } from '../policy/limits.js';
@@ -84,6 +85,8 @@ export interface CallRecord {
   readonly outcome: Outcome;
   /** The host calls the plugin made during this call, in order. */
   readonly hostCalls: readonly HostCallRecord[];
+  /** The requests the plugin made during this call (request log entries), in order. */
+  readonly requests: readonly MockRequestEntry[];
   /** The error the scenario expects (`errors` in the config), when the call is meant to fail. */
   readonly expect?: ExpectedError;
 }
@@ -184,9 +187,10 @@ async function callOnce(
   const base = { label, entry, args, ...(expect === undefined ? {} : { expect }) };
   if (!present.has(entry)) {
     const outcome: Outcome = { kind: 'fault', faultKind: 'missing-entry-point', reason: 'missing-entry-point', detail: `${entry} is not exported` };
-    return { ...base, outcome, hostCalls: [] };
+    return { ...base, outcome, hostCalls: [], requests: [] };
   }
   const before = host.calls.length;
+  const beforeRequests = host.requestLog.lastSeq;
   let outcome: Outcome;
   try {
     outcome = { kind: 'ok', value: await engine.call(entry, args) };
@@ -194,7 +198,7 @@ async function callOnce(
     if (!(e instanceof PluginFault)) throw e;
     outcome = withPreparing(classify(e), entry, e.thrown, host);
   }
-  return { ...base, outcome, hostCalls: host.calls.slice(before) };
+  return { ...base, outcome, hostCalls: host.calls.slice(before), requests: host.requestLog.after(beforeRequests) };
 }
 
 // ---- results ------------------------------------------------------------------------------------------

@@ -37,3 +37,15 @@ export { vettedTransport } from './vetted-transport.js';
 export type { Resolver } from './vetted-transport.js';
 export { LIVE_CONFIG_FORMAT, LiveConfigError, liveSignInCallback, liveTransport, parseLiveConfig } from './live-transport.js';
 export type { LiveOptions, LiveTarget } from './live-transport.js';
+export {
+  MockRequestLog,
+  NO_FIXTURE_CAUSE,
+  REQUEST_CAUSES,
+  REQUEST_ENTRY_FIELDS,
+  REQUEST_ENTRY_VERSION,
+  REQUEST_PURPOSES,
+  REQUEST_STAGES,
+  requestLine,
+  requestMessage,
+} from './request-log.js';
+export type { MockRequestEntry, NearestFixture, RequestFacts, RequestPurpose, RequestStage } from './request-log.js';

@@ -57,7 +57,8 @@
 // through an allowlisted name. A caller-supplied `transport` replaces it (tests
 // use a loopback server that way).
 import { Buffer } from 'node:buffer';
-import { DomainAllowlist } from '../manifest/allowlist.js';
+import { ANY_HOST, DomainAllowlist } from '../manifest/allowlist.js';
+import { normalizeHostName } from '../manifest/host-name.js';
 import { getLimits, type Limits } from '../policy/limits.js';
 import { HostCallRejection } from './engine.js';
 import { checkFirstUrl, checkRedirectTarget, matchPath, parsePairs, parseUrlShape, type RequestUrl } from './fetch-url.js';
@@ -71,7 +72,9 @@ import {
   loadFixtureDir,
   writeFixtureFile,
 } from './fixtures.js';
+import { MockClock } from './clock.js';
 import { isSecretHeader, isSecretName, REDACTED, Redactor, redactQuery } from './redact.js';
+import { MockRequestLog, NO_FIXTURE_CAUSE, REQUEST_CAUSES, type NearestFixture, type RequestFacts, type RequestStage } from './request-log.js';
 import { vettedTransport } from './vetted-transport.js';
 
 /** The host members this module answers (`HarnessEngineOptions.hostMembers`). */
@@ -235,6 +238,8 @@ export interface MockFetchOptions {
   /** Secrets to keep out of diagnostics (and of recordings). */
   readonly secrets?: readonly string[];
   readonly limits?: Limits;
+  /** Where the entries of the request log go (a MockHost passes its own, which also knows the secrets the host learned). Default: a log of this fetch alone. */
+  readonly requestLog?: MockRequestLog;
   /** The largest JSON result (default `maxPluginValueBytes`, 2 MiB); null: only the fetch cap. */
   readonly resultLimitBytes?: number | null;
 }
@@ -288,10 +293,13 @@ export class MockFetch {
   readonly requests: { method: string; url: string; headers: Record<string, string>; body: string | undefined }[] = [];
   /** Requests no fixture answers. */
   readonly unmatched: UnmatchedRequest[] = [];
+  /** One entry per request, redirect hop and refused request, in the app's words (request-log.ts). */
+  readonly requestLog: MockRequestLog;
 
   constructor(options: MockFetchOptions) {
     this.limits = options.limits ?? getLimits();
     this.allowlist = options.allowlist instanceof DomainAllowlist ? options.allowlist : DomainAllowlist.parse(options.allowlist, true);
+    this.requestLog = options.requestLog ?? new MockRequestLog({ clock: new MockClock() });
     this.pluginId = options.pluginId ?? 'org.example.plugin';
     this.appVersion = options.appVersion ?? '0.0.0';
     this.fixturesDir = options.fixturesDir;
@@ -338,12 +346,79 @@ export class MockFetch {
 
   /** `host.fetch(...args)`: resolves to `{ status, headers, url, body }` or throws FetchFailure. */
   async fetch(args: readonly unknown[]): Promise<Record<string, unknown>> {
-    const call = this.parse(args);
-    const headers = this.checkClient(call);
+    let call: ParsedCall;
+    let headers: Record<string, string>;
+    try {
+      call = this.parse(args);
+      headers = this.checkClient(call);
+    } catch (e) {
+      if (e instanceof FetchFailure) this.noteNotSent(args, e);
+      throw e;
+    }
     const first = checkFirstUrl(call.url, this.allowlist, this.limits.fetch.fetchMaxUrlLength);
-    if (typeof first === 'string') throw network(first);
+    if (typeof first === 'string') {
+      this.noteRefused({ method: call.method, url: call.url }, headers);
+      throw network(first);
+    }
     const source = this.live !== undefined ? this.liveOnly : this.record === undefined ? this.replay : this.liveAndRecord;
     return this.follow(call, headers, first, source);
+  }
+
+  /** The request log entry of a call whose arguments were refused before any address was looked at. */
+  private noteNotSent(args: readonly unknown[], failure: FetchFailure): void {
+    const options = args[1];
+    const method = typeof options === 'object' && options !== null && typeof (options as { method?: unknown }).method === 'string' ? ((options as { method: string }).method) : 'GET';
+    const url = typeof args[0] === 'string' ? args[0] : '';
+    this.requestLog.add({ method, url, stage: 'refused', cause: failure.reason, detail: failure.message }, this.redactor());
+  }
+
+  /** The request log entry of an address the app's rules refuse: the rule that did is the cause. */
+  private noteRefused(request: { method: string; url: string }, headers: Readonly<Record<string, string>>, hop?: number): void {
+    const { cause, detail } = explainRefusedAddress(request.url, this.allowlist, this.limits.fetch.fetchMaxUrlLength);
+    const redactor = this.redactor();
+    for (const [name, value] of Object.entries(headers)) if (isSecretHeader(name)) redactor.noteHeader(name, value);
+    this.requestLog.add({ method: request.method, url: request.url, ...(hop === undefined ? {} : { hop }), stage: 'refused', cause, detail }, redactor);
+  }
+
+  /** The request log entry of a hop that ended without an answer. */
+  private noteFailedHop(facts: RequestFacts, hop: HopRequest, error: unknown): void {
+    if (!(error instanceof FetchFailure)) return;
+    const redactor = this.diagnosticRedactor(hop);
+    if (error.reason === 'no-fixture') {
+      const nearest = this.nearestFixture(hop);
+      this.requestLog.add(
+        { ...facts, stage: 'refused', cause: NO_FIXTURE_CAUSE, detail: this.noFixtureDetail(nearest), ...(nearest === undefined ? {} : { nearestFixture: nearest }) },
+        redactor,
+      );
+      return;
+    }
+    this.requestLog.add({ ...facts, stage: stageOf(error.reason), cause: error.reason, detail: error.message }, redactor);
+  }
+
+  private noFixtureDetail(nearest: NearestFixture | undefined): string {
+    if (nearest !== undefined) {
+      return `No fixture answers this request. The nearest is ${nearest.request}; it differs: ${nearest.differences.join('; ')}`;
+    }
+    return this.fixtures.length === 0
+      ? 'No fixture answers this request, and there are no fixtures'
+      : `No fixture answers this request: none of the ${this.fixtures.length} fixtures has this host and path`;
+  }
+
+  /** The fixture with this host and path that differs least, and how; undefined when none has them (then nothing is close). */
+  private nearestFixture(hop: HopRequest): NearestFixture | undefined {
+    let best: { f: Fixture; reasons: string[] } | undefined;
+    for (const f of this.fixtures) {
+      const reasons = mismatches(f, hop);
+      if (reasons.length === 0) continue;
+      if (f.target.host !== hop.url.host || !textMatches(matchPath(f.target), matchPath(hop.url))) continue;
+      if (best === undefined || reasons.length < best.reasons.length) best = { f, reasons };
+    }
+    if (best === undefined) return undefined;
+    return {
+      request: `${best.f.request.method} ${new Redactor(this.secrets).scrub(best.f.request.url).replaceAll('%5BREDACTED%5D', REDACTED)}`,
+      source: best.f.source,
+      differences: best.reasons,
+    };
   }
 
   // ---- argument rules: plugin_fetch_service.dart `_parse` --------------------------------------
@@ -449,17 +524,58 @@ export class MockFetch {
     let url = first;
     let redirects = 0;
     for (;;) {
-      const hop = await source({ method, url, headers: { ...headers }, body });
+      const request: HopRequest = { method, url, headers: { ...headers }, body };
+      const facts: RequestFacts = { method, url: url.display, ...(redirects > 0 ? { hop: redirects } : {}), sent: body?.length ?? 0 };
+      let hop: HopResponse;
+      try {
+        hop = await source(request);
+      } catch (e) {
+        this.noteFailedHop(facts, request, e);
+        throw e;
+      }
+      const redactor = this.diagnosticRedactor(request);
+      const contentType = hop.headers['content-type']?.join(', ');
+      const answered: RequestFacts = { ...facts, status: hop.status, received: hop.body.length, ...(contentType === undefined ? {} : { contentType }) };
+      const note = (failure?: { stage: RequestStage; cause: string; detail: string }): void => {
+        this.requestLog.add({ ...answered, ...failure }, redactor);
+      };
+      const deliver = (): Record<string, unknown> => {
+        try {
+          const result = this.result(call, method, url, hop);
+          note();
+          return result;
+        } catch (e) {
+          if (e instanceof FetchFailure) note({ stage: stageOf(e.reason), cause: e.reason, detail: e.message });
+          throw e;
+        }
+      };
       // The response head limit of every hop (secure_http_client.dart `_send`, fetchMaxResponseHeaderBytes).
       let headBytes = 0;
       for (const [name, values] of Object.entries(hop.headers)) for (const v of values) headBytes += name.length + v.length;
-      if (headBytes > f.fetchMaxResponseHeaderBytes) throw network('response-too-large');
+      if (headBytes > f.fetchMaxResponseHeaderBytes) {
+        note({ stage: 'size', cause: 'response-too-large', detail: 'The answer\'s head is larger than allowed' });
+        throw network('response-too-large');
+      }
       const locations = hop.headers['location'];
-      if (!REDIRECT_STATUSES.has(hop.status) || locations === undefined) return this.result(call, method, url, hop);
-      if (redirects === f.fetchMaxRedirects) throw network('too-many-redirects');
-      if (locations.length !== 1) throw network('protocol-error');
+      if (!REDIRECT_STATUSES.has(hop.status) || locations === undefined) return deliver();
+      if (redirects === f.fetchMaxRedirects) {
+        note();
+        this.requestLog.add(
+          { method, url: locations[0] ?? '', hop: redirects + 1, stage: 'refused', cause: 'too-many-redirects', detail: `Golpo follows at most ${f.fetchMaxRedirects} redirects` },
+          redactor,
+        );
+        throw network('too-many-redirects');
+      }
+      if (locations.length !== 1) {
+        note({ stage: 'reading', cause: 'protocol-error', detail: 'The server sent more than one Location' });
+        throw network('protocol-error');
+      }
       const next = checkRedirectTarget(url, locations[0] as string, this.allowlist, f.fetchMaxUrlLength);
-      if (typeof next === 'string') throw network(next);
+      if (typeof next === 'string') {
+        note();
+        this.noteRefused({ method, url: absoluteLocation(url, locations[0] as string) }, request.headers, redirects + 1);
+        throw network(next);
+      }
       const crossOrigin = next.host !== url.host;
       if ((hop.status === 303 && method !== 'GET' && method !== 'HEAD') || ((hop.status === 301 || hop.status === 302) && method === 'POST')) {
         method = 'GET';
@@ -467,8 +583,9 @@ export class MockFetch {
         headers = Object.fromEntries(Object.entries(headers).filter(([name]) => !BODY_HEADERS.has(name)));
       } else if (crossOrigin && body !== undefined && body.length > 0) {
         // Following it would hand the body to another host: the plugin gets the 3xx answer instead.
-        return this.result(call, method, url, hop);
+        return deliver();
       }
+      note();
       redirects++;
       if (crossOrigin) headers = Object.fromEntries(Object.entries(headers).filter(([name]) => CROSS_ORIGIN_HEADERS.has(name)));
       url = next;
@@ -635,6 +752,63 @@ export class MockFetch {
     const file = writeFixtureFile(this.fixturesDir as string, name, list);
     record.onEvent?.({ file, request: `${fixture.request.method} ${fixture.request.url}`, status: response.status });
   }
+}
+
+// ---- request log -------------------------------------------------------------------------------
+
+/** Where a request that failed with this `reason` ended (the app's stages, request_log.dart `_explain`). */
+function stageOf(reason: string): RequestStage {
+  switch (reason) {
+    case 'insecure-scheme':
+    case 'domain-not-allowed':
+    case 'invalid-request':
+    case 'too-many-redirects':
+      return 'refused';
+    case 'address-not-allowed':
+    case 'dns-failed':
+      return 'lookup';
+    case 'connect-failed':
+    case 'offline':
+      return 'connect';
+    case 'tls-failed':
+      return 'tls';
+    case 'timeout':
+      return 'waiting';
+    case 'response-too-large':
+      return 'size';
+    default:
+      return 'reading';
+  }
+}
+
+/** A redirect `Location` as an address, resolved against the address that answered when it is relative. */
+function absoluteLocation(current: RequestUrl, location: string): string {
+  if (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(location)) return location;
+  try {
+    return new URL(location, current.display).href;
+  } catch {
+    return location;
+  }
+}
+
+/** Which rule refuses `address`, and in a sentence (the app's `explainRefusedAddress`, in its order and words). */
+export function explainRefusedAddress(address: string, allowlist: DomainAllowlist, maxLength: number): { cause: string; detail: string } {
+  const bad = (detail: string): { cause: string; detail: string } => ({ cause: REQUEST_CAUSES.badAddress, detail });
+  if (address.length > maxLength) return bad(`The address is longer than ${maxLength} characters`);
+  let uri: URL | undefined;
+  try {
+    uri = new URL(address);
+  } catch {
+    uri = undefined;
+  }
+  if (uri === undefined || /[\\\s\x00-\x1F\x7F]/.test(address)) return bad('The address cannot be read');
+  if (uri.protocol !== 'https:') return { cause: 'insecure-scheme', detail: 'Only https addresses are allowed' };
+  if (uri.username !== '' || uri.password !== '') return bad('The address must not hold a user name or password');
+  if (uri.port !== '' && uri.port !== '443') return { cause: REQUEST_CAUSES.portNotAllowed, detail: 'Only port 443 is allowed' };
+  const host = normalizeHostName(uri.hostname);
+  if (host === undefined) return bad('The address does not hold the name of a website');
+  if (allowlist.patterns.includes(ANY_HOST)) return bad(`${host} is not the name of a public website`);
+  return { cause: REQUEST_CAUSES.hostNotInManifest, detail: `${host} is missing from permissions.network` };
 }
 
 // ---- matching --------------------------------------------------------------------------------
