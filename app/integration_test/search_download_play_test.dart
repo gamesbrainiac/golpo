@@ -1,69 +1,67 @@
 // Device journey: find a book through a plugin, download it, play it
-// (bootstrap-foundation task 7.21).
+// (bootstrap-foundation task 7.21; add-search-and-downloads task 4.2,
+// features/search-to-listen/device_journey.feature).
 //
-// Through the app's own screens: type in Search, tap the LibriVox result, tap
-// Download, wait until the library has the book, tap it and listen.
+// Through the app's own screens, twice:
+//  1. a free book of the app's own LibriVox plugin: type in Search, tap the
+//     result, tap Download, wait until the library has the book, tap it and
+//     listen to the end;
+//  2. a book that costs a credit, of a store that needs an account: search,
+//     read its details, sign in, look at the confirmation and say no, say yes,
+//     play the first file from the Downloads tab while the second one is
+//     still on its way, and go on listening when the finished book has moved
+//     to the library.
 //
 // Real on the device: the whole app in real time on the real display, the
-// bundled LibriVox plugin in the native sandbox, its search, details and
+// plugins in the native sandbox, their search, details, account, acquire and
 // download calls, the download manager with the Dart transfer engine and the
 // production connection policy (HTTPS on 443, allowlist, address and
-// certificate checks), the part file, the check and the hand-over to the
-// library, the library database, and SOUND: the downloaded MP3 is decoded and
-// played by the real just_audio player, at volume zero whatever the app asks.
+// certificate checks), the part files, the check and the hand-over to the
+// library, the library database, and SOUND: the downloaded MP3s are decoded
+// and played by the real just_audio player, at volume zero whatever the app
+// asks.
 //
 // Not real:
-//  - the internet: the catalogue answers and the book (a made-up three second
-//    MP3) come from an HTTPS server inside this process; the name lookup and
-//    the socket are the test's (support/plugin_world.dart). Nothing is ever
-//    asked of librivox.org or archive.org;
+//  - the internet: the catalogue, the store and the files (made-up silent
+//    MP3s) are answered by an HTTPS server inside this process; the name
+//    lookup and the socket are the test's (support/plugin_world.dart).
+//    Nothing is ever asked of librivox.org or archive.org;
+//  - the store's sign-in page: a stand-in signs in at once
+//    (`sign-in-web-view` is the journey about that sheet);
 //  - the BACKGROUND engine: it accepts only port 443 behind the system's own
 //    name lookup, which no server on the device can offer, so the bytes go
 //    through the Dart engine; `background_engine_test.dart` covers what can be;
 //  - audio focus and the media notification are left out on purpose, so a run
 //    never pauses what the listener plays in another app;
-//  - connectivity is fixed to Wi-Fi.
+//  - connectivity is fixed to Wi-Fi; secrets are kept in memory.
+//
+// Each step of the second part prints one line, "JOURNEY <step>: <what was
+// seen>"; the feature file's steps read them, and the first one missing is the
+// step that failed.
 //
 // On the host it runs through `app/test/e2e/` with the fake audio backend.
-@Timeout(Duration(seconds: 120))
+@Timeout(Duration(seconds: 150))
 library;
 
-import 'dart:async';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/app.dart';
 import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
-import 'package:golpo/features/downloads/downloads_composition.dart';
-import 'package:golpo/features/downloads/transfer_engine_selection.dart';
-import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/downloads/downloads_row_keys.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
-import 'package:golpo/features/player/player_providers.dart';
-import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
+import 'package:golpo/features/player/mini_player.dart';
+import 'package:golpo/features/plugins/confirm/spend_confirmation_sheet.dart';
 import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_screen.dart';
-import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
-import 'package:golpo/features/settings/theme_mode_controller.dart';
-import 'package:golpo/features/updates/update_providers.dart'
-    show updateReleasesRepoProvider;
-import 'package:golpo/platform/audio/audio_player_port.dart';
-import 'package:golpo/platform/audio/just_audio_backend.dart';
-import 'package:golpo/platform/storage_root.dart';
-import 'package:golpo_core/downloads_io.dart';
 import 'package:golpo_core/golpo_core.dart';
-import 'package:golpo_core/playback/testing.dart';
 import 'package:golpo_plugin_host/testing.dart';
-import 'package:material_ui/material_ui.dart' show MaterialApp;
+import 'package:material_ui/material_ui.dart' show FilledButton;
 
-import '../test/support/external_link_launcher_override.dart';
-import '../test/support/fake_connectivity_source.dart';
-import '../test/support/shell_harness.dart';
 import 'e2e/environment.dart';
-import 'support/muted_player.dart';
+import 'support/credit_store_world.dart';
+import 'support/download_journey.dart';
 import 'support/plugin_world.dart';
 
 const _librivox = 'org.golpo.librivox';
@@ -134,140 +132,64 @@ void _serveBook(HttpsHarness https, List<int> audio) {
   });
 }
 
+void _saw(String what) => debugPrint('JOURNEY $what');
+
+Future<void> _shown(WidgetTester tester, String what, Finder finder) =>
+    until(tester, what, () => finder.evaluate().isNotEmpty);
+
+/// Types [title] in the Search tab and answers the row of [item].
+Future<Finder> _search(
+  WidgetTester tester,
+  String title,
+  String plugin,
+  String item,
+) async {
+  await tapTab(tester, 'Search');
+  await _shown(tester, 'the Search tab', find.byKey(searchFieldKey));
+  await tester.enterText(find.byKey(searchFieldKey), title);
+  final result = find.byKey(searchResultKey(plugin, item));
+  await _shown(tester, 'the search result "$title"', result);
+  FocusManager.instance.primaryFocus?.unfocus();
+  return result;
+}
+
+/// The row of [title] in the Library tab.
+Finder _libraryRow(String title) =>
+    find.descendant(of: find.byType(BookRow), matching: find.text(title));
+
 void main() {
   testWidgets('search, download and play a book', (tester) async {
-    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
-    // The mock client of the host's test binding would answer instead.
-    HttpOverrides.global = null;
-    // The production transfer policy verifies with the default certificate
-    // authorities; this process (never the app) also trusts the throwaway one.
-    trustTestCaInThisProcess();
-    final root = Directory.systemTemp.createTempSync('golpo-search-');
-    addTearDown(() => root.deleteSync(recursive: true));
-    final https = (await tester.runAsync(HttpsHarness.start))!;
-    addTearDown(https.close);
+    final app = await DownloadJourney.start(
+      tester,
+      fileLength: const Duration(seconds: 3),
+    );
     _serveBook(
-      https,
+      app.https,
       File('../packages/golpo_core/test/fixtures/audio/chapters.mp3')
           .readAsBytesSync(),
     );
-
-    // Sound: the real player on the device, the fake one with its clock on the
-    // host, where there is no player.
-    final hostClock = FakeClock();
-    final AudioBackend backend = onTestCopy
-        ? JustAudioBackend(
-            createPlayer: () =>
-                MutedPlayer(JustAudioPlayerPort(android: Platform.isAndroid)),
-            configureSession: () async {},
-          )
-        : FakeAudioBackend(
-            hostClock,
-            defaultDuration: const Duration(seconds: 3),
-          );
-    final store = themeStore();
-    late final LibraryDatabase database;
-
-    await tester.pumpWidget(
-      ProviderScope(
-        retry: (_, _) => null,
-        overrides: [
-          themeModeStoreProvider.overrideWithValue(store),
-          appInfoProvider.overrideWithValue(testAppInfo),
-          quietConnectivityOverride(),
-          quietExternalLinkLauncherOverride(),
-          updateReleasesRepoProvider.overrideWithValue(null),
-          storageRootProvider.overrideWith(
-            (ref) async => AppStorageRoot(root.path),
-          ),
-          // Opened as the app opens it, but closed by the test after the scope
-          // is gone: nothing may still be writing then.
-          libraryDatabaseProvider.overrideWith((ref) async {
-            await ref.watch(firstFrameProvider.future);
-            return database = await ref.read(libraryDatabaseOpenerProvider)(
-              AppStorageRoot(root.path),
-            );
-          }),
-          pluginHostBuilderProvider.overrideWith(
-            (ref) =>
-                (database, directory) => journeyPluginHost(
-                  database: database,
-                  root: directory,
-                  https: https,
-                  library: DriftLibraryRepository(
-                    database,
-                    features: ref.read(libraryFeatureRegistryProvider),
-                  ),
-                  storageRoot: AppStorageRoot(root.path),
-                ),
-          ),
-          // The journey chooses the Dart engine on purpose (the native engine
-          // is on by default on Android, task 3.45, and takes only port 443
-          // behind the system's own name lookup).
-          nativeTransferEngineBuilderProvider.overrideWithValue(null),
-          downloadsOptionsProvider.overrideWithValue(
-            DownloadsOptions(
-              transferPolicy: SecureTransferPolicy(
-                resolver: https.resolver,
-                connector: https.connector,
-              ),
-            ),
-          ),
-          audioBackendProvider.overrideWith((ref) {
-            ref.onDispose(() => unawaited(backend.dispose()));
-            return backend;
-          }),
-          audioSessionPortProvider.overrideWithValue(null),
-          mediaSessionConnectorProvider.overrideWithValue((_) async => null),
-          notificationPermissionAskProvider.overrideWithValue(() async {}),
-        ],
-        child: const PluginHostStarter(
-          child: DownloadsStarter(child: GolpoApp()),
-        ),
-      ),
-    );
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(MaterialApp)),
-    );
-    await until(
-      tester,
-      'the plugins start',
-      () => container.read(pluginHostProvider).hasValue,
-    );
+    await app.launch();
 
     // ---- search
-    await tapTab(tester, 'Search');
-    await until(
-      tester,
-      'the Search tab',
-      () => find.byKey(searchFieldKey).evaluate().isNotEmpty,
-    );
-    await tester.enterText(find.byKey(searchFieldKey), _title);
-    final result = find.byKey(searchResultKey(_librivox, '99901'));
-    await until(tester, 'the result', () => result.evaluate().isNotEmpty);
-    FocusManager.instance.primaryFocus?.unfocus();
+    final result = await _search(tester, _title, _librivox, '99901');
     await tester.pumpAndSettle();
     await picture('search');
 
     // ---- download
-    await tester.ensureVisible(result);
-    await tester.tap(result);
-    final download = find.byKey(pluginBookPrimaryKey);
-    await until(tester, 'the book page', () => download.evaluate().isNotEmpty);
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(download);
-    await tester.tap(download);
-    final repository = (await tester.runAsync(
-      () => container.read(libraryRepositoryProvider.future),
-    ))!;
+    await tapWhenStill(tester, 'the result', result);
+    await tapWhenStill(
+      tester,
+      'Download on the book page',
+      find.byKey(pluginBookPrimaryKey),
+    );
     var books = const <LibraryBook>[];
     await until(tester, 'the library has the book', () async {
-      books = (await tester.runAsync(() => allLibraryBooks(repository)))!;
+      books = await app.books();
       return books.isNotEmpty;
     });
     expect(books.single.title, _title);
     expect(
-      https.requestsTo('archive.org').where((r) => r.path.endsWith('.mp3')),
+      app.https.requestsTo('archive.org').where((r) => r.path.endsWith('.mp3')),
       hasLength(1),
       reason: 'the file was fetched once, from the server in this process',
     );
@@ -275,38 +197,224 @@ void main() {
 
     // ---- play
     await tapTab(tester, 'Library');
-    final row = find.descendant(
-      of: find.byType(BookRow),
-      matching: find.text(_title),
+    await tapWhenStill(tester, 'the library row', _libraryRow(_title));
+    await _shown(tester, 'the player', find.byKey(playerPlayPauseKey));
+    await app.listenUntil(
+      'one second of the book is played',
+      () => app.playback.position >= const Duration(seconds: 1),
     );
-    await until(tester, 'the library row', () => row.evaluate().isNotEmpty);
-    await tester.pumpAndSettle();
-    await tester.tap(row);
+    await picture('playing');
+    expect(app.playback.error, isNull);
+    await app.listenUntil(
+      'the book ends',
+      () => app.playback.status == PlaybackStatus.completed,
+    );
+    await app.close();
+  });
+
+  testWidgets('use a credit, listen while it downloads, keep one book', (
+    tester,
+  ) async {
+    // The first file outlasts every step that listens to it.
+    const minute = Duration(minutes: 1);
+    const lengths = [minute, minute, minute];
+    final app = await DownloadJourney.start(tester, fileLength: minute);
+    final (plugins, world) = (await tester.runAsync(
+      () async => (
+        await creditStorePlugins(),
+        await CreditStoreWorld.mount(app.https, lengths: lengths),
+      ),
+    ))!;
+    final store = world.store;
+    // The second file stops half way until the journey lets it go on.
+    final second = world.file(1);
+    second.holdAfter = second.bytes.length ~/ 2;
+    // Whatever fails below, no response stays open.
+    addTearDown(world.files.releaseAll);
+    final signIn = SignsInAtOnce();
+    await app.launch(own: plugins, signIn: signIn);
+
+    /// The book page's button when it says [label] and can be tapped.
+    Finder primary(String label) => find.descendant(
+      of: find.byKey(pluginBookPrimaryKey),
+      matching: find.byWidgetPredicate(
+        (w) =>
+            w is FilledButton &&
+            w.onPressed != null &&
+            w.child is Text &&
+            (w.child! as Text).data == label,
+        description: 'the button "$label"',
+      ),
+    );
+    void nothingSpent(String when) {
+      expect(store.acquireRequests, isEmpty, reason: 'acquire called $when');
+      expect(store.credits, 3, reason: 'credits spent $when');
+    }
+
+    // ---- search: the price is on the result
+    final result = await _search(
+      tester,
+      creditTitle,
+      creditStoreId,
+      creditItemId,
+    );
+    expect(
+      find.descendant(of: result, matching: find.text('1 credit')),
+      findsOneWidget,
+    );
+    _saw('found: "$creditTitle" for 1 credit');
+
+    // ---- the details, and the account it needs
+    await tapWhenStill(tester, 'the result', result);
+    await _shown(tester, 'the button "Sign in"', primary('Sign in'));
+    expect(find.text('$creditTitle, read aloud.'), findsOneWidget);
+    expect(find.text('Narrated by Alan Smith'), findsOneWidget);
+    expect(signIn.shown, 0, reason: 'nobody asked to sign in yet');
+    await tapWhenStill(tester, 'the button "Sign in"', primary('Sign in'));
+    await _shown(tester, 'the button "Use 1 credit"', primary('Use 1 credit'));
+    expect(
+      tester.widget<Text>(find.byKey(pluginBookBalanceKey)).data,
+      '3 credits',
+    );
+    expect(signIn.shown, 1);
+    await picture('details');
+    _saw('details: "Use 1 credit" after signing in, 3 credits left');
+
+    // ---- the confirmation: no, then yes
+    const question = 'Use 1 credit for $creditTitle from $creditStoreName?';
+    const balance = 'Your balance: 3 credits. After this: 2 credits.';
+    final sheet = find.byKey(spendSheetKey);
+    Future<void> openSheet() async {
+      await tapWhenStill(
+        tester,
+        'the button "Use 1 credit"',
+        primary('Use 1 credit'),
+      );
+      await _shown(tester, 'the confirmation', sheet);
+      for (final line in [question, balance]) {
+        expect(
+          find.descendant(of: sheet, matching: find.text(line)),
+          findsOneWidget,
+          reason: 'the confirmation says "$line"',
+        );
+      }
+    }
+
+    await openSheet();
+    await tapWhenStill(tester, 'Cancel', find.byKey(spendCancelKey));
     await until(
       tester,
-      'the player',
-      () => find.byKey(playerPlayPauseKey).evaluate().isNotEmpty,
+      'the confirmation is gone after Cancel',
+      () =>
+          sheet.evaluate().isEmpty &&
+          primary('Use 1 credit').evaluate().isNotEmpty,
     );
-    PlaybackState state() =>
-        container.read(playbackEngineProvider).requireValue.state;
-    await until(tester, 'one second of the book is played', () {
-      if (!onTestCopy) hostClock.advance(const Duration(milliseconds: 100));
-      return state().position >= const Duration(seconds: 1);
-    });
-    await picture('playing');
-    expect(state().error, isNull);
-    await until(tester, 'the book ends', () {
-      if (!onTestCopy) hostClock.advance(const Duration(milliseconds: 100));
-      return state().status == PlaybackStatus.completed;
-    });
+    nothingSpent('after Cancel');
+    expect(await app.downloads(), isEmpty, reason: 'Cancel queues nothing');
+    _saw('cancelled: no acquire call, 3 credits left');
 
-    // ---- close: the player saves, the pipeline and the host shut down
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(seconds: 1)),
+    await openSheet();
+    await until(
+      tester,
+      'Confirm can be tapped',
+      () =>
+          tester.widget<FilledButton>(find.byKey(spendConfirmKey)).onPressed !=
+          null,
     );
-    await tester.pump(const Duration(seconds: 1));
-    hostClock.cancelAllTimers();
-    await tester.runAsync(database.close);
+    await picture('confirmation');
+    nothingSpent('while the confirmation was open');
+    await tapWhenStill(tester, 'Confirm', find.byKey(spendConfirmKey));
+    await until(
+      tester,
+      'the title is in the download queue',
+      () async => (await app.downloads()).isNotEmpty,
+    );
+    expect(store.acquireRequests, hasLength(1), reason: 'one acquire call');
+    expect(store.credits, 2, reason: 'one credit spent');
+    _saw('confirmed: one acquire call, 2 credits left');
+
+    // ---- listen while the second file is on its way
+    await tapTab(tester, 'Downloads');
+    final entry = (await app.downloads()).single;
+    final row = find.byKey(downloadRowKey(entry.id));
+    Finder inRow(String text) =>
+        find.descendant(of: row, matching: find.text(text));
+    final play = find.byKey(downloadControlKey(entry.id, 'play'));
+    await _shown(tester, 'Play on the download, its first file complete', play);
+    expect(await app.books(), isEmpty, reason: 'nothing is handed over yet');
+    await tapWhenStill(tester, 'Play on the download', play);
+    await _shown(tester, 'the mini player', find.byKey(miniPlayerKey));
+
+    /// Listens until [more] further audio was heard.
+    Future<void> listen(String what, Duration more) async {
+      final from = app.playback.position;
+      await app.listenUntil(
+        what,
+        () =>
+            app.playback.status == PlaybackStatus.playing &&
+            app.playback.position >= from + more,
+      );
+    }
+
+    await listen(
+      'two seconds are heard while the download is unfinished',
+      const Duration(seconds: 2),
+    );
+    expect(app.playback.fileIndex, 0);
+    expect(app.playback.downloading, isTrue, reason: 'a download is played');
+    expect(inRow('Downloading'), findsOneWidget);
+    expect(await app.books(), isEmpty, reason: 'no book before the hand-over');
+    expect(
+      (await app.downloads()).single.state,
+      DownloadEntryState.active,
+      reason: 'the second file is still held back',
+    );
+    await picture('listening');
+    _saw('listening: the first file plays, no book in the library yet');
+
+    // ---- the rest arrives: the book moves to the library, the sound goes on
+    final before = app.playback.position;
+    second.release();
+    await app.listenUntil(
+      'the download is "Added to library"',
+      () => inRow('Added to library').evaluate().isNotEmpty,
+    );
+    await app.listenUntil(
+      'the player plays the library copy',
+      () => !app.playback.downloading,
+    );
+    expect(app.playback.error, isNull);
+    expect(
+      app.playback.position,
+      greaterThanOrEqualTo(before),
+      reason: 'the listener loses no place',
+    );
+    await listen(
+      'two more seconds are heard from the library copy',
+      const Duration(seconds: 2),
+    );
+    await picture('finished');
+    _saw('finished: playback went on from the library copy');
+
+    // ---- one book, one file each, one credit
+    final book = (await app.books()).single;
+    expect(book.title, creditTitle);
+    expect(book.sourceId, creditStoreId);
+    expect(app.playback.bookId, book.id);
+    expect(app.playback.timeline!.fileCount, lengths.length);
+    expect((await app.downloads()).single.state, DownloadEntryState.finished);
+    expect(
+      [for (final r in world.files.requests) r.path],
+      [for (var i = 0; i < lengths.length; i++) CreditStoreWorld.fileName(i)],
+      reason: 'every file was fetched once, in order',
+    );
+    expect(store.acquireRequests, hasLength(1));
+    expect(store.charges, hasLength(1));
+    expect(store.credits, 2);
+    await tapTab(tester, 'Library');
+    await _shown(tester, 'the library row', _libraryRow(creditTitle));
+    expect(_libraryRow(creditTitle), findsOneWidget);
+    _saw('library: "$creditTitle" once, one acquire call, 2 credits left');
+    await app.close();
   });
 }
