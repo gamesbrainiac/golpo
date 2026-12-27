@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  srd-420: { model: sonnet, role: builder }
   ref-211: { model: sonnet, role: builder }
   txt-330: { model: opus, role: builder }
   osp-301: { model: sonnet, role: builder }
@@ -19959,4 +19960,26 @@ Log:
 - 2026-12-27T05:05:54Z txt-330: claimed
 - 2026-12-27T05:30:00Z txt-330: study in docs/chapter-length-study.md (941e45bc): for a one-tap suggestion (gap check, 86% found, 0 of 336 wrong), against silent moves; check-docs and trace pass
 - 2026-12-27T05:30:01Z txt-330: done
+
+### SRD-420 iPhone: a way out of the keyboard in Search and every other text field
+status: doing
+agent: srd-420
+lease: 2026-12-27T06:16:39Z
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-27T05:31:39Z
+
+Log:
+- 2026-12-27T05:31:39Z lead: added by lead
+- 2026-12-27T05:31:39Z srd-420: claimed
+
+### TXT-331 Suggest a correction when chapter lengths show a shift
+status: backlog
+depends: TXT-330
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T05:31:39Z
+
+Log:
+- 2026-12-27T05:31:39Z lead: added by lead
 
