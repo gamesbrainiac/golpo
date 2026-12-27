@@ -33,11 +33,11 @@ The flavour SHALL be one compile-time constant, `GOLPO_FLAVOUR`. It decides how 
 - **THEN** the address uses the scheme `golpo-plugin`, which is the only plugin scheme the store build registers with the system
 
 ### Requirement: About states the flavour
-Settings, About SHALL state the flavour in words ("Store edition" or "Open edition"), the version and build number, and for the open edition a one-line description. The text SHALL be reachable by screen readers and reflow at 200% text size.
+Settings, About SHALL state the flavour in words ("Store edition" or "Open edition"), the version and build number, and, in both editions, the line "Plugins can be installed from links." The text SHALL be reachable by screen readers and reflow at 200% text size.
 
 #### Scenario: About in the store edition
 - **WHEN** the user opens About in the store build
-- **THEN** it shows "Store edition", the version and build number, and no mention of open distribution channels
+- **THEN** it shows "Store edition", the version and build number and that plugins can be installed from links, and no mention of open distribution channels
 
 #### Scenario: About in the open edition
 - **WHEN** the user opens About in the open build

@@ -23,32 +23,30 @@ void main() {
     );
 
     expect(find.text(editionName(golpoFlavour)), findsOneWidget);
-    expect(
-      find.text(openEditionLine),
-      golpoFlavour == Flavour.open ? findsOneWidget : findsNothing,
-    );
+    expect(find.text(pluginInstallLine), findsOneWidget);
   });
 
   group('store edition', () {
-    testWidgets('states Store edition, version and build, no open channel', (
-      tester,
-    ) async {
-      await pumpAbout(tester, flavour: Flavour.store);
+    testWidgets(
+      'states Store edition, version, build and the links line, no open channel',
+      (tester) async {
+        await pumpAbout(tester, flavour: Flavour.store);
 
-      expect(find.text('Store edition'), findsOneWidget);
-      expect(find.text('1.2.3 (45)'), findsOneWidget);
-      expect(find.text(openEditionLine), findsNothing);
-      expect(find.byKey(const ValueKey('about-open-line')), findsNothing);
-      expect(
-        aboutTexts(tester).where(
-          (t) => RegExp(
-            'open edition|links|releases|altstore|github',
-            caseSensitive: false,
-          ).hasMatch(t),
-        ),
-        isEmpty,
-      );
-    });
+        expect(find.text('Store edition'), findsOneWidget);
+        expect(find.text('1.2.3 (45)'), findsOneWidget);
+        expect(find.text(pluginInstallLine), findsOneWidget);
+        expect(find.byKey(const ValueKey('about-open-line')), findsOneWidget);
+        expect(
+          aboutTexts(tester).where(
+            (t) => RegExp(
+              'open edition|releases|altstore|github',
+              caseSensitive: false,
+            ).hasMatch(t),
+          ),
+          isEmpty,
+        );
+      },
+    );
 
     testWidgets('is announced to a screen reader', (tester) async {
       final semantics = tester.ensureSemantics();
@@ -56,7 +54,10 @@ void main() {
 
       expect(find.bySemanticsLabel('Store edition'), findsOneWidget);
       expect(find.bySemanticsLabel('Version 1.2.3, build 45'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('links')), findsNothing);
+      expect(
+        find.bySemanticsLabel('Plugins can be installed from links.'),
+        findsOneWidget,
+      );
       semantics.dispose();
     });
   });

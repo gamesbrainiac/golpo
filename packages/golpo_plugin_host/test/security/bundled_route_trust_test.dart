@@ -5,16 +5,14 @@
 /// data wipe", "Bundled first-party plugins").
 ///
 /// Everything runs through one real [PluginHost] (the app's composition)
-/// whose only install route is the app build's bundled catalog: the start
-/// sequence seeds and updates it, "Restore built-in plugins" reinstalls it.
+/// that uses only the app build's bundled catalog here: the start sequence
+/// seeds and updates it, "Restore built-in plugins" reinstalls it.
 /// An app release is a restart with another catalog, another shipped
 /// revocation list or other first-party keys. No file, link or repository
-/// source is used, so this file runs unchanged with the store flavour's
-/// defines and is compared by `make flavour-parity`.
+/// source is used; those routes have their own tests in both editions.
 ///
 /// `trust_pipeline_test.dart` attacks the same joints through file and link
-/// installs (open flavour only); this file is its bundled-route version for
-/// what a store build has. Every key is a TEST ONLY key.
+/// installs; this file is its bundled-route version. Every key is a TEST ONLY key.
 @Timeout(Duration(seconds: 30))
 library;
 

@@ -105,7 +105,7 @@ These are accepted, so they are not failures:
     - Expect: a confirmation "Remove <name>?" that says "Downloads in progress keep using this key until they finish or are cancelled." After you confirm, the row says "Not set".
     - Result: ______________________
 
-16. **Remove the plugin.** Enter a key again and note that it says "Set". Remove the LibriVox plugin (its screen, "Remove plugin"). Then in the plugin list tap "Restore built-in plugins" and open LibriVox.
+16. **Remove the plugin.** Enter a key again and note that it says "Set". Remove the LibriVox plugin (its screen, "Remove plugin"). Then bring LibriVox back: in the open edition tap "Restore built-in plugins" in the plugin list; in the store edition install it again from "Plugins from Golpo" and accept its consent screen. Open LibriVox.
     - Expect: both key rows say "Not set". The keys are gone from the device.
     - Result: ______________________
 

@@ -167,7 +167,7 @@ describe('an open build with something missing', () => {
     const texts = openTexts('ios');
     const r = open(folder(appFiles('open', { extra: { 'Frameworks/App.framework/App': macho({ arm64: texts, x86_64: texts.slice(1) }) } })));
     assert.equal(r.code, 1, r.text);
-    assert.match(r.text, /MISSING .*\(x86_64\): \[about-open-line\]/);
+    assert.match(r.text, /MISSING .*\(x86_64\): \[about-open-name\]/);
     assert.match(r.text, /\(1 finding\)/);
   });
 });
@@ -270,14 +270,14 @@ describe('the marker list', () => {
     assert.deepEqual(new Set(list.inBoth.map((m) => m.id)), new Set([
       'link-install-ui', 'link-field-ui', 'link-install-code', 'package-download-code', 'repository-install-ui', 'repository-install-code',
       'manifest-link-code', 'manifest-link-fetch', 'file-install-ui', 'file-install-code', 'manifest-file-ui', 'manifest-file-code',
-      'unverified-warning', 'unverified-risk-tick', 'link-update-checks',
+      'unverified-warning', 'unverified-risk-tick', 'about-open-line', 'link-update-checks',
     ]));
     assert.deepEqual(list.inNoBuild.map((m) => m.id), ['qr-install-ui']);
   });
   it('has only distribution texts as open-only: About, the updater, the installer lookup and both addresses', () => {
     for (const m of list.markers) assert.match(m.id, /^(about|update|installer|backup)-/);
     const ids = new Set([...list.markers, ...list.addresses].map((m) => m.id));
-    for (const id of ['about-open-line', 'about-direct-install', 'about-releases-page', 'about-altstore', 'update-checker-code', 'update-banner-code', 'installer-lookup-native', 'releases-repository', 'altstore-source']) assert.ok(ids.has(id), id);
+    for (const id of ['about-open-name', 'about-direct-install', 'about-releases-page', 'about-altstore', 'update-checker-code', 'update-banner-code', 'installer-lookup-native', 'releases-repository', 'altstore-source']) assert.ok(ids.has(id), id);
   });
   it('no open-only text is part of a text both editions must hold', () => {
     for (const a of [...list.markers, ...list.addresses]) for (const b of list.inBoth) assert.ok(!b.text.toLowerCase().includes(a.text.toLowerCase()), `${a.id} is inside ${b.id}`);

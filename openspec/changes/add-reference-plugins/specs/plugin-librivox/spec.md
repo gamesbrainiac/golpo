@@ -22,10 +22,10 @@ The plugin SHALL have id `org.golpo.librivox`, declare capabilities `search` and
 - **THEN** the host offers no sign-in, credits or purchase options for it
 
 ### Requirement: Bundled and enabled by default
-The LibriVox plugin SHALL be included in every app build, seeded on first launch and enabled by default, and SHALL be restorable through "Restore built-in plugins" without network access.
+The LibriVox plugin SHALL be included in every app build, and SHALL be installable or restorable without network access. The open edition SHALL seed it on first launch, enabled; the store edition SHALL offer it in Settings and install it only when the user chooses it.
 
 #### Scenario: Fresh install has LibriVox
-- **WHEN** the app is launched for the first time
+- **WHEN** the open edition is launched for the first time
 - **THEN** LibriVox appears in Settings, Plugins as enabled and first-party
 
 #### Scenario: User disables then restores

@@ -7,11 +7,11 @@ Defines the two build flavours of Golpo, `store` and `open`, built from one code
 ## ADDED Requirements
 
 ### Requirement: Two flavours from one codebase
-The project SHALL build exactly two flavours from one codebase and one set of sources: `store` (App Store and Play Store rules, store-safe mode on) and `open` (store-safe mode off). Every build command SHALL name the flavour explicitly, and a build without a flavour MUST fail.
+The project SHALL build exactly two flavours from one codebase and one set of sources: `store` (distributed by the App Store and Google Play) and `open` (distributed directly). Every build command SHALL name the flavour explicitly, and a build without a flavour MUST fail.
 
 #### Scenario: Build with a flavour
 - **WHEN** a developer runs the build for the `open` flavour
-- **THEN** the app is produced with store-safe mode off and the open identity
+- **THEN** the app is produced as the open edition with the open identity
 
 #### Scenario: Build without a flavour
 - **WHEN** a build is started without naming a flavour
@@ -22,10 +22,10 @@ The project SHALL build exactly two flavours from one codebase and one set of so
 - **THEN** it fails with a message listing the two valid flavours
 
 ### Requirement: Flavour is fixed at build time
-The flavour and the store-safe flag SHALL be compile-time constants that agree with each other: `store` implies safe mode on and `open` implies it off. No setting, remote configuration or plugin SHALL be able to change either at run time.
+The flavour SHALL be one compile-time constant, `GOLPO_FLAVOUR`. It decides how the app is distributed and updated, its identity, its sign-in callback address and whether the bundled plugins are installed at first launch or only offered. It SHALL NOT decide which plugins can be installed. No setting, remote configuration or plugin SHALL be able to change it at run time.
 
 #### Scenario: Flag and flavour agree
-- **WHEN** a build sets the store flavour with store-safe mode off
+- **WHEN** a build sets the store flavour together with a releases repository
 - **THEN** the build fails with an error naming the inconsistency
 
 #### Scenario: Nothing remote can flip the flavour
@@ -55,11 +55,11 @@ The open flavour SHALL use an icon variant with a visible badge, and both icons 
 - **THEN** the build check fails and names the missing size
 
 ### Requirement: About states the flavour
-Settings, About SHALL state the flavour in words ("Store edition" or "Open edition"), the version and build number, and for the open edition a one-line description of what it adds. The text SHALL be reachable by screen readers and reflow at 200% text size.
+Settings, About SHALL state the flavour in words ("Store edition" or "Open edition"), the version and build number, and, in both editions, the line "Plugins can be installed from links." The text SHALL be reachable by screen readers and reflow at 200% text size.
 
 #### Scenario: About in the store edition
 - **WHEN** the user opens About in the store build
-- **THEN** it shows "Store edition", the version and build number, and no mention of open distribution channels
+- **THEN** it shows "Store edition", the version and build number and that plugins can be installed from links, and no mention of open distribution channels
 
 #### Scenario: About in the open edition
 - **WHEN** the user opens About in the open build
@@ -85,7 +85,7 @@ In the open edition, About SHALL show where the app was installed from, when the
 - **THEN** About omits the installer line and still shows the update path
 
 ### Requirement: Safety behaviour is identical in both flavours
-The flavours SHALL NOT differ in the plugin sandbox and its limits, the capability-gated host API, consent for the plugins both can install (the bundled ones), or the host-owned confirmation before any credit spend. The store flavour SHALL lack the file, link, QR, repository and manifest-link install routes, so the unverified warning they lead to exists, mandatory, only in the open flavour. Parity SHALL be tested by running the safety tests with each flavour's defines through routes both share.
+The flavours SHALL NOT differ in the plugin sandbox and its limits, the capability-gated host API, the install sources, the trust levels, the consent screen, the unverified warning with its risk tick, the update rules, revocation, or the host-owned confirmation before any credit spend. The one difference in installing SHALL be that the open flavour installs the bundled first-party plugins at first launch without a consent screen, and the store flavour installs each only after one. Parity SHALL be tested by running the safety tests with each flavour's defines.
 
 #### Scenario: Unverified warning in the open edition
 - **WHEN** an unsigned plugin is installed in the open build
@@ -137,7 +137,7 @@ Before a push to main, the build check (`make build-check`) SHALL build both fla
 - **THEN** the build check fails and names the open flavour
 
 ### Requirement: Guard test separates the flavours
-A guard test SHALL inspect built artefacts and prove that store builds contain no open-only install code (link, repository, QR, file and manifest-link plugin installs, the unverified install path and the in-app updater) and that open builds contain it. The test SHALL run in the build check before a push and in the release run.
+A guard test SHALL inspect built artefacts and prove that store builds contain none of the open-only code and text (the in-app updater, the installer lookup, the releases page and AltStore text), that open builds contain all of it, and that BOTH contain the plugin install routes together with the unverified warning and its risk tick. The test SHALL run in the build check before a push and in the release run.
 
 #### Scenario: Store build is clean
 - **WHEN** the guard test scans the store artefact

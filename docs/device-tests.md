@@ -172,7 +172,7 @@ It takes one to two minutes. `plugin-journey.log` has one line starting with `JO
 that failed; a line `gave up waiting:` names what did not come, and `plugin-journey-failure.png` shows the screen. After the
 removal it looks for the plugin's id in every table of the library, in the app's files and in the secure storage.
 
-The test copy is the open edition, because the store edition cannot install a plugin from a file.
+The test copy is the open edition, because its plugins are installed at the first start and the journey needs them there. Both editions can install a plugin from a file.
 
 ### Reading `plugin-isolation`
 
