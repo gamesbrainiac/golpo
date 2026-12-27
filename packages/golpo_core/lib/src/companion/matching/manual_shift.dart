@@ -88,6 +88,16 @@ class ManualShift {
   final Map<int, AlignedPair> _base = {};
   final Map<int, bool> _named = {};
 
+  /// Whether a title of either list is a range ("Chapters 1-3").
+  bool get hasRangeTitle => [
+    _audio,
+    _text,
+  ].any((l) => l.any((t) => t.title.ordinals.any((o) => o.rangeEnd != null)));
+
+  /// Whether text chapter [index] is no chapter of the story: front or back
+  /// matter or a part heading.
+  bool isTextAside(int index) => _textAside[index];
+
   /// The alignment with [fixed]: audio index to text index, or to null for
   /// "No match". Out-of-range entries are ignored.
   ChapterAlignment align(Map<int, int?> fixed) {

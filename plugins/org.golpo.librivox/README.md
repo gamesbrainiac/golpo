@@ -5,7 +5,7 @@ the `search` and `source` capabilities and has no account. Version 0.2.0 (API 1.
 route through a debrid provider (TorBox or Premiumize). Without a key, nothing changes: downloads come from
 archive.org as before.
 
-## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7, download links on any public server 0.2.8)
+## Download route and keys (version 0.2.0, archive check 0.2.1, failure detail lines 0.2.2, unfinished recordings 0.2.3, preparing detail 0.2.4, no progress figure before the files are fetched 0.2.5, search by part of a title and "Almost ready" 0.2.6, "Almost ready" after any earlier figure 0.2.7, download links on any public server 0.2.8, a fetch that stops part way 0.2.9)
 
 Three settings, shown on the plugin's detail screen:
 
@@ -52,6 +52,20 @@ How a provider download works (`src/download.ts`, `src/debrid/route.ts`):
   stalled one: it logs a line, forgets the record and fails with "<provider> could not fetch this recording" (the app shows
   its normal failure and a new tap starts over), so a dead transfer is not hidden behind "Almost ready". A transfer that
   showed a sign is never called stalled by the 10 minute rule.
+- **A fetch that stops part way (0.2.9).** TorBox can fetch most of a book and then find nobody who shares the rest: its
+  state is then `stalled (no seeds)` (tablet, 2026-12-27: 5% to 93% in 6.5 minutes, then no change). That is not a place in
+  a queue. The plugin sends the stage `queued` together with the figure, and the row reads "Sent to TorBox. Stopped at
+  93%: nobody is sharing the rest of the files right now." After 5 minutes with the same percent the row also says that the
+  listener can keep waiting, cancel, or change where LibriVox downloads from, and shows "Plugin settings". Nothing is
+  switched by itself. When the listener changes "Download from" to "LibriVox (archive.org)", the next check (about 30
+  seconds later) downloads the book from archive.org in the same row. The plugin does not give a stopped transfer up,
+  because it goes on when somebody shares the rest; the app's 30 minutes end the wait with "This is taking longer than
+  usual". An app older than this version shows "Preparing: 93%". `stalled` at 0% stays "Waiting in its queue" and is
+  dropped after 10 minutes, as before.
+  **Premiumize has no such state.** Its public API names `queued`, `running`, `finished`, `seeding` and `error` and says
+  nothing about missing peers. A transfer without sources stays `running`, so its last figure stays on the row. "From 0
+  peer" in its message is no sign of it: the recorded healthy transfers say that at full speed. The sentence after 5
+  minutes without a change covers this case.
 - **No fallback to archive.org.** A provider route never returns an archive.org file link. A missing or rejected key,
   a full plan, a failed transfer or an offline provider is an error the user sees; the user switches the route to
   "LibriVox (archive.org)" to download directly.

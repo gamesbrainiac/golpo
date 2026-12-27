@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_card.dart';
+import 'package:golpo/features/companion_text/shift/shift_suggestion.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -51,6 +52,7 @@ Future<void> _pump(
       overrides: [
         companionTextCardPortProvider.overrideWithValue(port),
         companionTextReadProvider.overrideWithValue(null),
+        shiftSuggestionProvider.overrideWith((ref, bookId) => null),
         chapterMatchSummaryProvider.overrideWith((ref, bookId) {
           if (answer.error) {
             return Stream<ChapterMatchSummary?>.error(

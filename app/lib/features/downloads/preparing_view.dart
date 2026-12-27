@@ -1,7 +1,9 @@
 /// What a preparing download shows, on the Downloads row and on the plugin
 /// book screen (add-librivox-debrid task 7.4, design D15): one detail line
 /// of fixed host text, a progress bar (determinate when the provider's
-/// progress is known, else indeterminate), and the time waited.
+/// progress is known, else indeterminate), and the time waited; and, once
+/// the percent has stood still for a while, one more sentence that points to
+/// the plugin's settings (task 7.9).
 ///
 /// The provider label and the plugin name only fill slots of the fixed
 /// sentences of [PreparingStrings]; they are drawn as plain [Text] and never
@@ -48,6 +50,25 @@ final preparingWaitedProvider = StreamProvider.autoDispose
       return controller.stream;
     });
 
+/// Whether the preparing download has stood still long enough to point to the
+/// plugin's settings ([preparingStandsStill]), read again as time passes.
+/// Never while offline: nothing can change then. Call it in a build only.
+bool watchPreparingStandstill(
+  WidgetRef ref, {
+  required Clock clock,
+  required PreparingDetail? detail,
+  required DateTime? figureSince,
+}) {
+  if (figureSince == null) return false;
+  if (ref.watch(preparingOfflineProvider).value ?? false) return false;
+  ref.watch(preparingWaitedProvider((clock: clock, since: figureSince)));
+  return preparingStandsStill(
+    detail,
+    figureSince: figureSince,
+    now: clock.now(),
+  );
+}
+
 /// The key of the progress bar of the preparing entry with [id].
 ValueKey<String> preparingProgressKey(String id) =>
     ValueKey('preparing-progress:$id');
@@ -60,18 +81,25 @@ ValueKey<String> preparingDetailKey(String id) =>
 ValueKey<String> preparingWaitedKey(String id) =>
     ValueKey('preparing-waited:$id');
 
-/// The spoken sentence of a preparing download: the detail line and the time
-/// waited (the percent is in the detail line).
+/// The key of the sentence about the settings of the entry with [id].
+ValueKey<String> preparingStandstillKey(String id) =>
+    ValueKey('preparing-standstill:$id');
+
+/// The spoken sentence of a preparing download: the detail line, the time
+/// waited (the percent is in the detail line) and, when it [standsStill],
+/// the sentence about the settings.
 String preparingSpoken({
   required String pluginName,
   required PreparingDetail? detail,
   required Duration waited,
   required bool offline,
+  bool standsStill = false,
 }) =>
     '${PreparingStrings.detailLine(pluginName: pluginName, detail: detail, isOffline: offline)} '
-    '${PreparingStrings.waited(waited)}.';
+    '${PreparingStrings.waited(waited)}.'
+    '${standsStill ? ' ${PreparingStrings.standstill(pluginName)}' : ''}';
 
-/// The three lines under a preparing download's status line.
+/// The lines under a preparing download's status line.
 class PreparingLines extends StatelessWidget {
   const PreparingLines({
     required this.id,
@@ -79,6 +107,7 @@ class PreparingLines extends StatelessWidget {
     required this.detail,
     required this.waited,
     required this.offline,
+    this.standsStill = false,
     super.key,
   });
 
@@ -90,6 +119,10 @@ class PreparingLines extends StatelessWidget {
   final PreparingDetail? detail;
   final Duration waited;
   final bool offline;
+
+  /// Whether to add the sentence about the plugin's settings (the caller
+  /// shows the "Plugin settings" button with it).
+  final bool standsStill;
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +164,15 @@ class PreparingLines extends StatelessWidget {
           key: preparingWaitedKey(id),
           style: small,
         ),
+        if (standsStill)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              PreparingStrings.standstill(pluginName),
+              key: preparingStandstillKey(id),
+              style: small,
+            ),
+          ),
       ],
     );
   }
@@ -168,6 +210,12 @@ class PreparingBlock extends ConsumerWidget {
       detail: outcome.preparing,
       waited: waited.isNegative ? Duration.zero : waited,
       offline: ref.watch(preparingOfflineProvider).value ?? false,
+      standsStill: watchPreparingStandstill(
+        ref,
+        clock: clock,
+        detail: outcome.preparing,
+        figureSince: outcome.figureSince,
+      ),
     );
   }
 }

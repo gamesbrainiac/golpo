@@ -55,6 +55,13 @@ Feature: Not ready yet
     When the host calls getDownload for a 12-section recording
     Then the preparing detail is provider "Premiumize" and stage "queued", with no progress
 
+  Scenario: TorBox transfer stalled part way keeps its figure
+    Given the LibriVox plugin is loaded on the harness
+    And the download route is "torbox" and TorBox reports download_state "stalled (no seeds)" at progress 0.936
+    When the host calls getDownload for a 12-section recording
+    Then getDownload rejects with "rate-limited" and retryAfterSeconds 30
+    And the preparing detail is provider "TorBox", progress 0.936 and stage "queued"
+
   Scenario: Preparing detail carries nothing else
     Given the LibriVox plugin is loaded on the harness
     When every fixture flow that rejects with a preparing detail runs

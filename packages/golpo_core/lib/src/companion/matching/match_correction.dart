@@ -23,6 +23,9 @@ enum MatchEditProblem {
 
   /// The matches changed after the edit, so it can no longer be undone.
   undoExpired,
+
+  /// The matches changed after the correction was suggested.
+  suggestionExpired,
 }
 
 /// A refused manual edit.

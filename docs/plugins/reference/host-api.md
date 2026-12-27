@@ -413,7 +413,7 @@ Since API 1.2. What a still-preparing `getDownload` answer may say about the pre
 
 - `readonly provider?: string | undefined`: Where the files are being prepared. Kept only when, after trimming, it is at most 40 characters (`maxPreparingProviderChars`) of one line with no control, bidi or zero-width character, contains no secret, and equals, character for character, the `label` of an option of one of this plugin's own `enum` settings.
 - `readonly progress?: number | undefined`: The provider's own fraction done, from 0 to 1. Any other value (NaN, negative, above 1) means unknown.
-- `readonly stage?: 'queued' | 'fetching' | 'finalising' | undefined`: How far the provider is: accepted and waiting, fetching the files, or copying them to its storage.
+- `readonly stage?: 'queued' | 'fetching' | 'finalising' | undefined`: How far the provider is: accepted and waiting, fetching the files, or copying them to its storage. `queued` with a `progress` above 0 means that the provider has a part of the files and has stopped because nobody shares the rest at the moment: the app says so ("Stopped at 93%"). Send no `progress` with `queued` for any other wait.
 
 Limits named above, from `policy/limits.json`:
 

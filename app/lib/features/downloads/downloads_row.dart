@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:golpo/features/downloads/download_control.dart';
 import 'package:golpo/features/downloads/downloads_fix_actions.dart';
 import 'package:golpo/features/downloads/downloads_models.dart';
@@ -12,6 +13,7 @@ import 'package:golpo/features/downloads/downloads_text.dart';
 import 'package:golpo/features/downloads/preparing_view.dart';
 import 'package:golpo/features/library/widgets/book_cover.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -70,6 +72,14 @@ class DownloadRowTile extends ConsumerWidget {
                   .value ??
               item.waited
         : item.waited;
+    final standsStill =
+        entry.state == DownloadEntryState.preparing &&
+        watchPreparingStandstill(
+          ref,
+          clock: ref.watch(downloadsClockProvider),
+          detail: item.preparingDetail,
+          figureSince: item.preparingFigureSince,
+        );
     final sourceName = DownloadsText.clip(item.sourceName ?? entry.pluginId);
     // A text names its format and size (or that the size is unknown).
     final source = item.isText
@@ -80,6 +90,7 @@ class DownloadRowTile extends ConsumerWidget {
       title: title,
       offline: offline,
       waited: waited,
+      standsStill: standsStill,
     );
     return Padding(
       key: downloadRowKey(entry.id),
@@ -139,6 +150,7 @@ class DownloadRowTile extends ConsumerWidget {
                       title: title,
                       controller: controller,
                       onRowGone: onRowGone,
+                      standsStill: standsStill,
                     ),
                   ),
                 ],
@@ -158,6 +170,7 @@ class _Info {
     required this.title,
     required this.waited,
     this.offline = false,
+    this.standsStill = false,
   });
 
   final DownloadListRow row;
@@ -165,6 +178,9 @@ class _Info {
 
   /// The device has no network (a preparing download says so).
   final bool offline;
+
+  /// A preparing download has stood still for a while (task 7.9).
+  final bool standsStill;
 
   /// How long a preparing download has waited, now.
   final Duration waited;
@@ -217,6 +233,7 @@ class _Info {
         detail: item.preparingDetail,
         waited: waited,
         offline: offline,
+        standsStill: standsStill,
       );
     }
     if (state == DownloadEntryState.needsAttention) {
@@ -267,6 +284,7 @@ class _Info {
           detail: item.preparingDetail,
           waited: waited,
           offline: offline,
+          standsStill: standsStill,
         ),
       if (state == DownloadEntryState.needsAttention)
         Text(DownloadsText.attention(item), style: small),
@@ -331,10 +349,15 @@ class _Controls extends ConsumerWidget {
     required this.title,
     required this.controller,
     this.onRowGone,
+    this.standsStill = false,
   });
 
   final DownloadListRow row;
   final String title;
+
+  /// A preparing download has stood still for a while: "Plugin settings"
+  /// joins Cancel.
+  final bool standsStill;
   final DownloadsController controller;
   final ValueChanged<String>? onRowGone;
 
@@ -429,6 +452,13 @@ class _Controls extends ConsumerWidget {
           DownloadsText.cancel,
           () => gone(() => controller.cancel(id)),
         ),
+        if (standsStill)
+          control(
+            AttentionFix.pluginSettings.keyName,
+            PluginSettingsFixStrings.pluginSettings,
+            () async =>
+                unawaited(context.push(pluginDetailLocation(entry.pluginId))),
+          ),
       ],
       DownloadEntryState.needsAttention => const <Widget>[],
       DownloadEntryState.finished => [

@@ -2,7 +2,7 @@
 
 An owner-run check of the LibriVox download routes through TorBox and Premiumize. It needs the tablet, and it needs your own provider accounts. The lead helps over adb. Nothing here is automatic: you do each step and write what you saw.
 
-The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.8. Section I (steps 22 to 28) checks the preparing state of LibriVox 0.2.5 and app builds that have it.
+The checks come from design D14 of the change `add-librivox-debrid`. The plugin is LibriVox version 0.2.9. Section I (steps 22 to 29) checks the preparing state of LibriVox 0.2.5 and app builds that have it.
 
 ## Before you start
 
@@ -132,12 +132,12 @@ The app must never write your key into a log or a backup. You check this on the 
     - Expect: an offline message while it is off, and no crash. When you are back online and download again, the provider's dashboard (TorBox or Premiumize) shows **one** item for the book, not two.
     - Result: ______________________
 
-### H. The update to 0.2.8 and a download from any server
+### H. The update to 0.2.9 and a download from any server
 
 21. **Update an installed 0.2.7.** Use a tablet that has LibriVox 0.2.7 with "Download from" set to TorBox and the key "Set". Install the new app over the old one and open it. Open Plugins.
-    - Expect: no sheet opens by itself. The LibriVox row says "Update available". Its screen has a card "Updates" with "Version 0.2.8 is available" and an Update button.
-    - Tap Update. Expect the title "Update LibriVox to 0.2.8?", then "New access" and "New: can contact any website" with an explanation that names the keys. Tap Cancel first: nothing changes, and the update is still offered. Then tap Update again and approve.
-    - Expect: "Updated LibriVox to 0.2.8". "Download from" still says TorBox, and the key row still says "Set".
+    - Expect: no sheet opens by itself. The LibriVox row says "Update available". Its screen has a card "Updates" with "Version 0.2.9 is available" and an Update button.
+    - Tap Update. Expect the title "Update LibriVox to 0.2.9?", then "New access" and "New: can contact any website" with an explanation that names the keys. Tap Cancel first: nothing changes, and the update is still offered. Then tap Update again and approve.
+    - Expect: "Updated LibriVox to 0.2.9". "Download from" still says TorBox, and the key row still says "Set".
     - Result: ______________________
 
 21a. **A small download through each provider.** Use a short LibriVox recording (the whole item under 200 MB) with TorBox, then another one with Premiumize.
@@ -147,7 +147,7 @@ The app must never write your key into a log or a backup. You check this on the 
 
 ### I. The preparing state in Downloads (LibriVox 0.2.6, host API 1.2)
 
-**None of steps 22 to 28 has been run on a device.** They are written from the design and the tests, and the result lines are empty. Each step that sends an uncached book creates **one transfer in your TorBox or Premiumize account. The app never deletes it.** Remove those transfers in the provider's dashboard when you finish. Use "Beacon Second Reader" or another book that is not cached. These steps need your real key, so keep it on the tablet.
+**None of steps 22 to 29 has been run on a device.** They are written from the design and the tests, and the result lines are empty. Each step that sends an uncached book creates **one transfer in your TorBox or Premiumize account. The app never deletes it.** Remove those transfers in the provider's dashboard when you finish. Use "Beacon Second Reader" or another book that is not cached. These steps need your real key, so keep it on the tablet.
 
 22. **Sent to the provider, with progress.** Set "Download from" to TorBox. Tap Download on an uncached book. Open the Downloads tab. Then repeat with Premiumize and another uncached book.
     - Expect: within about a minute a row in Downloads says "Preparing download" with a line "Sent to TorBox. Preparing: <n>%" (or "Sent to Premiumize. ..."). Before the provider reports a fraction the line says "Waiting in its queue." or "Waiting for it to prepare the files.", and near the end "Almost ready.". There is a progress bar and "Waiting less than a minute", later "Waiting <m> min". The percent never reads 100 while it prepares.
@@ -176,6 +176,12 @@ The app must never write your key into a log or a backup. You check this on the 
 
 28. **No notification.** With notifications allowed, start a preparing download and a normal download, or only the preparing one. Pull down the notification shade while it prepares.
     - Expect: no notification names or counts the preparing book, and none appears when it starts preparing. The notification for a normal download counts only normal downloads. When the book finally downloads, it behaves as any download.
+    - Result: ______________________
+
+29. **A fetch that stops part way.** This needs a book that nobody shares completely, so you may not meet it. On 2026-12-27 a 41 MB book stopped at 93% on TorBox. If a row stops at a percent, leave it for 5 minutes.
+    - Expect: with TorBox the line says "Sent to TorBox. Stopped at <n>%: nobody is sharing the rest of the files right now." The percent and the bar stay. It never says "Waiting in its queue." after a percent was shown. With Premiumize the line stays "Sent to Premiumize. Preparing: <n>%".
+    - Expect: after 5 minutes without a change the row and the book screen add "Nothing has changed for a while. You can keep waiting, cancel, or change where LibriVox downloads from in its settings." and a "Plugin settings" button beside Cancel. Nothing switches by itself.
+    - Tap "Plugin settings" and set "Download from" to "LibriVox (archive.org)". Expect: within about a minute the same row downloads the book. Set "Download from" back when you finish.
     - Result: ______________________
 
 ## When you finish
