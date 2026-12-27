@@ -1,6 +1,6 @@
 {
   "name": "@golpoaudio/plugin-sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Types, harness and CLI (golpo-plugin) for writing Golpo plugins",
   "license": "MIT",
   "homepage": "https://nafiulis.me/golpo/",
@@ -46,6 +46,7 @@
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "README.md",
+    "CHANGELOG.md",
     "policy/",
     "schema/",
     "templates/",
