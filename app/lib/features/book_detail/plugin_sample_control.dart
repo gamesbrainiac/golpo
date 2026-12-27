@@ -51,6 +51,7 @@ class PluginSampleControl extends ConsumerWidget {
     required this.title,
     required this.url,
     required this.allowlist,
+    required this.loader,
     super.key,
   });
 
@@ -60,6 +61,9 @@ class PluginSampleControl extends ConsumerWidget {
 
   /// The plugin's own allowlist (null: unknown, so no sample).
   final Future<DomainAllowlist?> allowlist;
+
+  /// Used instead of streaming when the plugin may contact any website.
+  final SampleLoader loader;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -76,6 +80,7 @@ class PluginSampleControl extends ConsumerWidget {
               title: title,
               url: sample,
               gate: book,
+              loader: snapshot.data!.allowsAnyHost ? loader : null,
             )
           : const SizedBox.shrink(),
     );
@@ -87,12 +92,14 @@ class _SampleBody extends ConsumerStatefulWidget {
     required this.title,
     required this.url,
     required this.gate,
+    required this.loader,
     super.key,
   });
 
   final String title;
   final Uri url;
   final SampleBookGate gate;
+  final SampleLoader? loader;
 
   @override
   ConsumerState<_SampleBody> createState() => _SampleBodyState();
@@ -146,7 +153,7 @@ class _SampleBodyState extends ConsumerState<_SampleBody>
   void _tap(SampleState s) {
     switch (s.phase) {
       case SamplePhase.idle || SamplePhase.failed:
-        unawaited(_preview.play(widget.url));
+        unawaited(_preview.play(widget.url, loader: widget.loader));
       case SamplePhase.playing:
         unawaited(_preview.pause());
       case SamplePhase.paused:

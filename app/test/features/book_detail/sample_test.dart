@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/book_detail/plugin_book_detail_screen.dart';
@@ -13,8 +16,10 @@ Future<void> _open(
   WidgetTester tester, {
   String url = _url,
   bool broken = false,
+  bool any = false,
 }) => openBookDetailWithSample(
   tester,
+  domains: any ? const ['*'] : const ['samples.example.org'],
   title: 'Dracula',
   source: 'Mock Store',
   sample: url,
@@ -109,6 +114,84 @@ void main() {
     await _open(tester, url: 'https://elsewhere.example/dracula.mp3');
     expect(find.byKey(pluginSampleControlKey), findsNothing);
     expect(bookScenario.samples, isEmpty);
+  });
+
+  group('a plugin that may contact any website', () {
+    late Directory dir;
+    late File file;
+    setUp(() {
+      dir = Directory.systemTemp.createTempSync('golpo-sample-test-');
+      file = File('${dir.path}/sample.mp3')..writeAsStringSync('sound');
+    });
+    tearDown(() {
+      if (dir.existsSync()) dir.deleteSync(recursive: true);
+    });
+
+    Future<void> open(WidgetTester tester) async {
+      await _open(tester, any: true);
+      bookScenario.sampleDownload = () async => file;
+    }
+
+    testWidgets('its sample is downloaded by the host, never streamed', (
+      tester,
+    ) async {
+      await open(tester);
+      await tester.tap(_play);
+      await tester.pumpAndSettle();
+      expect(bookScenario.sampleDownloads.single.$2, Uri.parse(_url));
+      final sample = bookScenario.samples.single;
+      final load = sample.calls.firstWhere((c) => c.name == 'load');
+      expect('$load', contains(file.path));
+      expect('$load', isNot(contains('https:')));
+      // Stopping deletes the file.
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(pluginSampleStopKey));
+        for (var i = 0; i < 100 && dir.existsSync(); i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pumpAndSettle();
+      expect(dir.existsSync(), isFalse);
+      expect(find.text('Play sample'), findsOneWidget);
+    });
+
+    testWidgets('a refused download says the sample is unavailable', (
+      tester,
+    ) async {
+      await open(tester);
+      bookScenario.sampleDownload = () async => null;
+      await tester.tap(_play);
+      await tester.pumpAndSettle();
+      expect(find.text('Sample unavailable'), findsOneWidget);
+      expect(bookScenario.samples, isEmpty);
+    });
+
+    testWidgets('Stop ends a download that is still running', (tester) async {
+      await open(tester);
+      final answer = Completer<File?>();
+      bookScenario.sampleDownload = () => answer.future;
+      await tester.tap(_play);
+      await tester.pump();
+      expect(find.text('Loading sample'), findsOneWidget);
+      await tester.tap(find.byKey(pluginSampleStopKey));
+      await tester.pumpAndSettle();
+      expect(bookScenario.sampleDownloadsEnded, 1);
+      answer.complete(null);
+      await tester.pumpAndSettle();
+      expect(find.text('Play sample'), findsOneWidget);
+      expect(bookScenario.samples, isEmpty);
+    });
+  });
+
+  testWidgets('a plugin with a named list streams its sample', (tester) async {
+    await _open(tester);
+    await tester.tap(_play);
+    await tester.pumpAndSettle();
+    expect(bookScenario.sampleDownloads, isEmpty);
+    final load = bookScenario.samples.single.calls.firstWhere(
+      (c) => c.name == 'load',
+    );
+    expect('$load', contains(_url));
   });
 
   testWidgets('no sample address shows no control', (tester) async {
