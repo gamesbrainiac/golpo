@@ -16460,23 +16460,26 @@ Log:
 - 2026-12-26T03:21:55Z opn-310: done
 
 ### OPN-311 Write `docs/installing-open.md` iOS section: adding the source, install, trust, refresh, app limits, removed extension, unavailable features, CarPlay, SideStore note
-status: doing
+status: done
 agent: opn-311
-lease: 2026-12-27T01:48:56Z
 depends: OPN-308, OPN-310
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-27T01:03:56Z
+updated: 2026-12-27T01:06:57Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.11. Model tier: haiku.
 
 Acceptance:
-- [ ] `make docs-check` passes for the guide
-- [ ] `make check` passes
+- [x] `make docs-check` passes for the guide
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T01:03:56Z opn-311: claimed
+- 2026-12-27T01:06:56Z opn-311: iPhone section of docs/installing-open.md written (c8e5db74); docs-check, guide tests, check-docs pass
+- 2026-12-27T01:06:56Z opn-311: checked acceptance item 1
+- 2026-12-27T01:06:56Z opn-311: checked acceptance item 2
+- 2026-12-27T01:06:57Z opn-311: done
 
 ### OPN-312 Remove the `@wip 3.12` tags from the @open-distribution-ios scenarios the earlier tasks made pass and finish the remaining step definitions
 status: backlog
