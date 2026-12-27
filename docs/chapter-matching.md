@@ -6,11 +6,12 @@ audio. This page describes how it works and where it stops working. The requirem
 `openspec/changes/add-companion-texts/specs/chapter-matching/spec.md`; the behaviour is checked
 by the scenarios in `features/chapter-matching/`.
 
-Matching only ever works on **chapter titles and chapter order**. It does not listen to the audio,
-read the text, or place a position inside a chapter. After matching, chapter lengths may suggest one
+Matching only ever works on **chapter titles and chapter order**. It does not use the sound of the
+audio, read the text, or place a position inside a chapter. After matching, chapter lengths may suggest one
 correction, which the user accepts or not ("A shift the lengths show"). The estimated position inside a matched chapter
 is a second, separate step built on top of the matches: see "The estimate in plain words" and
-"Position estimate" below.
+"Position estimate" below. A third, optional step can correct that estimate by listening to a few
+seconds of the audio on the iPhone: see "Finding the place by listening".
 
 All of the matching code is pure Dart in `packages/golpo_core/lib/src/companion/matching/`. The
 alignment is a function of two lists of strings: no clock, no randomness, no locale, no network and
@@ -468,7 +469,7 @@ when it is linked, and never parsed when the Text tab opens.
 ## The estimate in plain words
 
 Once an audio chapter is matched to a text chapter, the Text tab can show roughly where the narrator
-is. There is no speech recognition and no alignment of sentences to sound. The only inputs are:
+is. There is no alignment of sentences to sound and no speech model in the app. The only inputs are:
 
 - the matched text chapter, indexed once into **counted words** (words in body text; front and back
   matter and images count for nothing; `ChapterWordIndex`, see "Word index");
@@ -499,7 +500,8 @@ constant only between two neighbouring anchors. The rule and its integer arithme
   inside a long chapter. The marker is "about here", not a highlight of the spoken word. The error is
   bounded between anchors, and a correction point resets it locally.
 - **Spoken intros and outros.** A LibriVox disclaimer or "This is chapter 3, read by ..." shifts every
-  later word. One correction point after the intro removes most of it.
+  later word. One correction point after the intro removes most of it. On an iPhone with listening
+  turned on, a pause after the intro can place that point by itself.
 - **Front matter and credits.** Front and back matter named in English (title page, contents,
   licence, Project Gutenberg boilerplate) is not counted, so a text's licence does not stretch the
   first chapter. A matter chapter is never given a position. Matter the classifier does not know
@@ -551,6 +553,138 @@ used again unchanged, provided the text converts to the same word counts (a diff
 version discards them). Corrections are discarded when the text is unlinked with Delete file,
 replaced or taken by another audiobook, when the audiobook is deleted, or when that audio chapter's
 match changes.
+
+## Finding the place by listening
+
+The estimate above is a guess from proportions. On an iPhone, Golpo can check the guess against the
+audio itself: it takes a few seconds of the book, has the phone turn them into words, and looks for
+those words in the text. When it is sure, the place becomes a correction point and the estimate bends
+through it. This is optional and off by default. The decision is in
+`openspec/changes/locate-by-listening/` (owner decision of 2026-12-27); the requirements are in its
+`specs/locate-by-listening/spec.md` and the behaviour is checked by the scenarios in
+`features/locate-by-listening/`.
+
+### The limits, first
+
+- **iPhone only for now.** There is no switch and no code on Android. It stays that way until the
+  owner decides a question about Android's microphone permission (design D6).
+- **Off by default.** The switch "Find the place by listening" is in Settings. It is off after an
+  installation, after an update and after a restored backup, because the permission and the language
+  data belong to the phone and not to the backup.
+- **Only audio that is on the device.** If the seconds before the position are not downloaded, or the
+  file is missing, nothing is recognised.
+- **Some MP3 files are left out.** The player's clock must say exactly where in a file it is. In an
+  MP3 file with a variable bit rate it does not: the error grows with the length of the file (about
+  1.5 seconds at 7 minutes, 11 seconds at an hour on the test Mac). So such a file is used only up to
+  7 minutes. A longer one is not used at all, and neither is one without a usable header (there the
+  error was 188 seconds in a file of 1000). M4B and M4A files,
+  WAV files and MP3 files with a constant bit rate are used at any length.
+- **Not sure means nothing changes.** Golpo moves nothing on a weak guess. Words that stand in two places
+  of the text, music, silence and an announcement that is not in the text all end as "not sure".
+- **Found places are in no backup.** They can be found again, like the automatic chapter matches, which
+  are not in a backup either. Unlinking the text, replacing it, a new converter version, a changed match
+  of the chapter, "Clear corrections" and deleting the audiobook remove them. Unlinking removes them also
+  with "Keep file".
+- **The listener's own points always win.** An automatic point never changes, moves or deletes one that
+  the listener made with "I'm hearing this". Where the two contradict each other, the listener's stays,
+  whichever came first, and the automatic one is dropped.
+
+### What it needs
+
+- The switch on, in Settings.
+- An iPhone with iOS 16.1 or later whose system can recognise speech on the phone itself, in the
+  language of the text. Where the text does not say its language, the language of the app is used. A
+  device or language that the system cannot do is shown at the switch, with the reason.
+- A permission on iOS 16.1 to 18: one system question, asked once after the listener turns the switch
+  on. iOS 26 and later show no permission question.
+- Language data. If the system has none for the language, Golpo asks first and says that the system
+  downloads it from Apple; nothing is loaded before the listener agrees. Other apps share that data.
+- A linked text that can be searched, and a chapter with an estimate: a matched chapter that is long
+  enough, or a one-file book with "Estimate position over the whole book (rough)" turned on.
+- The audio file of the seconds before the position, complete on the device, in a file that the player
+  can time exactly (see the limits).
+
+### How it works
+
+1. **Window.** Golpo takes the 15 seconds that end at the current position, measured in the
+   book's own time (the playback speed plays no part). The window is cut at the start of the file and at the start of
+   the audio chapter, because the end of the chapter before belongs to another text chapter. It reads the file the
+   same way the player does, with the same access, and mixes it to one channel. The window is in memory only.
+   Automatically it needs at least 8 seconds; on request, 3.
+2. **Recognition.** The system turns the window into words on the phone. iOS 26 and later use
+   `SpeechTranscriber`, or `DictationTranscriber` on phones where the first is not available. iOS 16.1 to 18 use
+   `SFSpeechRecognizer`, and only when the system says it can recognise on the device, always with the
+   request set to stay there. There is no model in the app and no server. The microphone is never used.
+   The Swift code is in `app/ios/Runner/Listening/`.
+3. **Search.** `packages/golpo_core/lib/src/companion/listening/` looks for the words in the text:
+   numbers as digits and as words count alike. It looks around the estimate first, then in the matched chapter, its neighbours and
+   the whole text; the farther away, the more words must agree. It answers "sure", with the chapter, the word and the last word that
+   agreed, or "not sure". The thresholds were set with synthetic voices and are to be checked with a real
+   narrator.
+4. **A place.** A sure answer inside the matched chapter becomes an automatic correction point. It ties
+   the time of the last agreeing word to that word (the last words of a window are often cut off, so
+   the end of the window is not used). The points are in their own table, `text_heard_points`, apart from the listener's.
+   The estimate (`ChapterEstimateSource`) uses both kinds. Nothing about the recognised words is kept: they
+   are not stored, logged, shown or exported.
+
+### When it listens
+
+Only with the switch on, the app in the foreground, the Text tab showing, and one recognition at a time:
+
+- when playback has been **paused for one second** (a double tap costs nothing);
+- when the **Text tab is opened**, also while the book plays; playing on does not stop that one;
+- on **Find my place**.
+
+It never listens all the time, in the background or with the screen off. Leaving the app, switching it
+off, seeking, opening another book or playing on (after a pause started it) cancels a running recognition and changes
+nothing. A recognition that takes more than 10 seconds is cancelled.
+
+### When it does nothing, and why
+
+By itself, and not for "Find my place":
+
+| Situation | Why |
+| --- | --- |
+| A correction point of either kind within 60 seconds of audio of the position | The place is already known there |
+| The sleep timer fades the sound or has paused the book | The listener is asleep |
+| Low power mode, or the phone reports that it is hot | Saving power comes first |
+| Within 15 seconds of audio of a recognition that was cancelled or found nothing | The next window would be mostly the same seconds |
+| Within 60 seconds of a place that the listener took back with Undo | The listener said no |
+| The chapter has no estimate | There is nothing to correct |
+| A file whose clock is not exact | The window would be other audio than what was heard. Asked once per file while the app runs; other files of the book are not affected |
+
+In every case, with the switch on, "Find my place" still runs and answers with one of: found, not sure,
+or not available with the reason.
+
+### Another chapter
+
+If the words are found surely in another text chapter than the matched one, Golpo changes no match and
+stores no point. It only suggests: one line names that chapter, with "Match this chapter" and "Not now".
+"Match this chapter" is an ordinary correction by the listener, with Undo. A suggestion is made only when the words
+agree clearly, stand nowhere else in the text, and were not heard within 30 seconds of the ends of the audio
+chapter, where its start or end may be a little off. "Not now" is remembered while the player stays open.
+
+### What the Text tab shows
+
+*(Written from the spec while the screen is being built. To be compared with the finished screen.)*
+
+- With the switch on, the Text tab offers **Find my place**. With the switch off it is not shown.
+- An automatic recognition shows nothing, unless it changed the place.
+- **Find my place** shows "Listening...", then "Place found". The text goes to the place, following is
+  turned on, the result is announced once to a screen reader, and **Undo** is offered. Undo puts the
+  points back as they were.
+- If the result is not sure, the tab says that the place was not found and that trying again a little
+  later can help. Nothing moves.
+- If it cannot run, the tab says why: the device or the language is not supported, the audio of this
+  part is not on the device, or the permission or the language data is missing.
+- If the listener has scrolled away (free reading), a found place does not move the page. The text goes
+  to it when following is turned on again.
+
+### Privacy
+
+The audio never leaves the device, and the window is deleted from memory after use. The privacy
+declarations for both stores and the checks that guard them are in
+[platform-config.md](platform-config.md) ("Privacy declarations").
 
 ## Position estimate
 
@@ -644,6 +778,9 @@ a counted word of the matched text chapter.
   book has no linked text. Task 3.19 turns them into anchors `(ms, word - 1)`
   between `(0, 0)` and `(duration, totalWords)`, dropping any that coincide with
   those ends.
+- **Automatic points** found by listening are not stored here: they have their own table and are
+  described in "Finding the place by listening". They never change these, and "Clear corrections"
+  removes both kinds and counts both.
 - **Discarded** when: that audio chapter's match changes (manual edit, "No match",
   a chapter that moved with a correction or lost its text to another, reset, or
   a re-match where its titles or text changed; Undo on the review screen brings

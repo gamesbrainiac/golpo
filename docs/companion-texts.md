@@ -318,7 +318,8 @@ audio chapter, keeps the play or pause state and follows; a text chapter with no
 matching audio chapter".
 
 Inside a matched chapter the reader scrolls to an **estimated position** by proportion of words
-(no speech model): a small triangle **margin marker** in the gutter, the toggle labelled "Estimated
+(no speech model in the app; the optional help of the phone's own speech recognition is described
+below): a small triangle **margin marker** in the gutter, the toggle labelled "Estimated
 position, On or Off" and an auto-scroll that only moves when the place leaves the comfortable zone
 of the screen, at most every 2 seconds. Tapping a paragraph opens its action sheet: **I'm hearing
 this** adds a correction point, **Listen from about here** seeks the audio to that paragraph, and
@@ -326,6 +327,35 @@ this** adds a correction point, **Listen from about here** seeks the audio to th
 confirm "Clear corrections?") remove the user's corrections. Links and text selection in the
 paragraph still work. The numbers (zone, interval, ease-out, reduced motion) and the correction
 rules are in [chapter-matching.md](chapter-matching.md).
+
+### Finding the place by listening
+
+On an iPhone the estimate can be corrected by listening. This is off by default; the listener turns it on
+with "Find the place by listening" in Settings. When playback pauses with the Text tab showing, when the
+Text tab is opened, and on **Find my place**, Golpo takes the 15 seconds of the book before the position
+from the book's own file, has the phone's own speech recognition turn them into words, and searches the
+text for them. A sure hit becomes an automatic correction point; an unsure one changes nothing. A sure hit
+in another text chapter is only suggested, never applied.
+
+What a contributor and a listener should know:
+
+- **Only on the device.** The audio comes from the audiobook's file, never from the microphone, and goes to
+  nothing but the system's recognition on the phone. No model is shipped; nothing is stored or logged
+  of the audio or the words. See [platform-config.md](platform-config.md) for the store declarations.
+- **iPhone only for now.** Android has no switch and no code for this.
+- **Only audio that is on the device.** A part of the book that is not downloaded is not listened to.
+- **Some MP3 files do not qualify.** MP3 files with a variable bit rate are used only up to 7 minutes,
+  because the player's clock is not exact in them. M4B, M4A, WAV and constant-rate MP3 files qualify at any length.
+- **Not sure means nothing changes.**
+- **Found places are in no backup,** and unlinking the text removes them, also with "Keep file". The
+  listener's own points ("I'm hearing this") always win over them.
+- It does nothing when a correction point is already within a minute of audio, in low power mode, on a hot
+  phone, after the sleep timer, or in a chapter without an estimate, except on "Find my place".
+
+How it works, what it needs and when it does nothing, with the reasons, is in
+[chapter-matching.md](chapter-matching.md) ("Finding the place by listening"). The code is in
+`packages/golpo_core/lib/src/companion/listening/` (search, policy, service, the port to the device),
+`app/ios/Runner/Listening/` (the iPhone side) and `app/lib/features/settings/listening_*.dart` (the switch).
 
 ### Links in book text
 
@@ -403,7 +433,7 @@ truncated archive.
   checklist (tasks 5.3 to 5.5). The journey itself is `companion-text` of `make e2e-android`
   ([device-tests.md](device-tests.md)); the host runs it in `make check`.
 - Not planned: fixed-layout EPUB, MathML, audio and video overlays, scripting, a web view, search
-  inside a book, annotations, a dictionary, sentence-level alignment or a speech model, text bytes in
+  inside a book, annotations, a dictionary, sentence-level alignment or a speech model of our own (the optional use of the phone's own recognition is built, see "Finding the place by listening"), text bytes in
   a backup, and any DRM handling.
 - The Project Gutenberg plugin (`plugins/org.golpo.gutenberg/`) is a demonstration with a frozen
   catalogue. Development builds have it; no finished version does (owner decision of 2026-12-27), so there a

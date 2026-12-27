@@ -9,7 +9,7 @@ built "The smallest useful design" below: see "A shift the lengths show" there.
 Many audiobooks just count on while the text has a chapter 5.5 or an interlude, so every later match is
 one off. Today the user corrects one chapter and the later ones move with it. Can Golpo find the shift by
 itself, by comparing how long each audio chapter lasts with how many words each text chapter has? Speech
-recognition was ruled out beforehand.
+recognition was ruled out beforehand (on the day of this study; the owner decided on 2026-12-27 to allow the optional help of the phone's own recognition, see [chapter-matching.md](chapter-matching.md), "Finding the place by listening").
 
 ## Recommendation
 
