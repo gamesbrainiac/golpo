@@ -364,7 +364,8 @@ final _shipped = [
   ).entries)
     BundledPluginPackage(
       id: e.id,
-      version: e.version,
+      // Not the shipped version: a plugin release would change the pictures.
+      version: '1.0.0',
       name: e.name,
       description: e.description,
       open: () => const Stream<List<int>>.empty(),
