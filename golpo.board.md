@@ -16666,12 +16666,12 @@ Log:
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
 status: doing
 agent: opn-405
-lease: 2026-12-27T04:03:40Z
+lease: 2026-12-27T04:42:49Z
 depends: OPN-402, OPN-111, FND-306
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T03:18:40Z
+updated: 2026-12-27T03:57:49Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.5. Model tier: sonnet.
 
@@ -16686,6 +16686,9 @@ Log:
 - 2026-12-27T02:46:07Z opn-405: heartbeat
 - 2026-12-27T03:04:23Z opn-405: heartbeat
 - 2026-12-27T03:18:40Z opn-405: heartbeat
+- 2026-12-27T03:37:45Z opn-405: heartbeat
+- 2026-12-27T03:40:26Z opn-405: heartbeat
+- 2026-12-27T03:57:49Z opn-405: heartbeat
 
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: backlog
@@ -17207,11 +17210,11 @@ Log:
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: doing
 agent: lib-231
-lease: 2026-12-27T04:03:32Z
+lease: 2026-12-27T05:00:04Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-27T03:18:32Z
+updated: 2026-12-27T04:16:16Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
@@ -17229,6 +17232,12 @@ Log:
 - 2026-12-27T03:04:21Z lib-231: heartbeat
 - 2026-12-27T03:16:23Z lib-231: heartbeat
 - 2026-12-27T03:18:32Z lib-231: heartbeat
+- 2026-12-27T03:37:43Z lib-231: heartbeat
+- 2026-12-27T03:40:18Z lib-231: heartbeat
+- 2026-12-27T03:41:27Z lib-231: heartbeat
+- 2026-12-27T03:57:44Z lib-231: heartbeat
+- 2026-12-27T04:15:04Z lib-231: heartbeat
+- 2026-12-27T04:16:16Z lib-231: Built on worktree-agent-a8beeff7f3d4a0cd9 (798356bb, merge 41343b5a). Gate: format, analyze, test, trace PASS; bdd FAIL on one plugin-sandbox CPU timing test that passes alone. Waiting for the lead: make e2e-ios ONLY=ios-link,ios-linked-playback
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
@@ -19401,10 +19410,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T04:14:37Z
+lease: 2026-12-27T04:54:45Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T03:29:37Z
+updated: 2026-12-27T04:09:45Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19427,6 +19436,13 @@ Log:
 - 2026-12-27T03:19:13Z net-102: heartbeat
 - 2026-12-27T03:19:34Z net-102: heartbeat
 - 2026-12-27T03:29:37Z net-102: heartbeat
+- 2026-12-27T03:37:44Z net-102: heartbeat
+- 2026-12-27T03:39:38Z net-102: heartbeat
+- 2026-12-27T03:40:22Z net-102: heartbeat
+- 2026-12-27T03:49:40Z net-102: heartbeat
+- 2026-12-27T03:57:47Z net-102: heartbeat
+- 2026-12-27T03:59:42Z net-102: heartbeat
+- 2026-12-27T04:09:45Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19553,27 +19569,33 @@ Log:
 - 2026-12-27T03:32:38Z osp-201: done
 
 ### OSP-204 Search with an empty field and the empty Library offer "Add a plugin" when no plugin is there, and stay as they are while the plugin host starts or has failed (`app/lib/features/search/`, ... [sonnet; tasks.md 2.4]
-status: doing
+status: done
 agent: osp-201
-lease: 2026-12-27T04:17:39Z
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T03:32:39Z
+updated: 2026-12-27T03:45:16Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
 - 2026-12-27T03:32:39Z osp-201: claimed
+- 2026-12-27T03:43:25Z osp-201: heartbeat
+- 2026-12-27T03:45:15Z osp-201: Search and Library hints, tests and goldens done
+- 2026-12-27T03:45:16Z osp-201: done
 
 ### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
-status: backlog
+status: doing
+agent: osp-201
+lease: 2026-12-27T04:50:57Z
 depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:08Z
+updated: 2026-12-27T04:05:57Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
+- 2026-12-27T03:45:17Z osp-201: claimed
+- 2026-12-27T04:05:57Z osp-201: heartbeat
 
 ### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
 status: backlog
@@ -19842,28 +19864,36 @@ Log:
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
 status: doing
 agent: plg-221
-lease: 2026-12-27T04:03:45Z
+lease: 2026-12-27T04:54:45Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T03:18:45Z
+updated: 2026-12-27T04:09:45Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
 - 2026-12-27T03:03:51Z plg-221: claimed
 - 2026-12-27T03:04:24Z plg-221: heartbeat
 - 2026-12-27T03:18:45Z plg-221: heartbeat
+- 2026-12-27T03:37:46Z plg-221: heartbeat
+- 2026-12-27T03:40:30Z plg-221: heartbeat
+- 2026-12-27T03:57:52Z plg-221: heartbeat
+- 2026-12-27T04:09:45Z plg-221: heartbeat
 
 ### TXT-328 A corrected chapter match moves the later chapters too, with Undo
 status: doing
 agent: txt-328
-lease: 2026-12-27T04:13:06Z
+lease: 2026-12-27T04:42:57Z
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T03:28:06Z
+updated: 2026-12-27T03:57:57Z
 
 Log:
 - 2026-12-27T03:28:05Z lead: added by lead
 - 2026-12-27T03:28:06Z txt-328: claimed
+- 2026-12-27T03:37:48Z txt-328: heartbeat
+- 2026-12-27T03:40:35Z txt-328: heartbeat
+- 2026-12-27T03:54:02Z txt-328: heartbeat
+- 2026-12-27T03:57:57Z txt-328: heartbeat
 
 ### TXT-330 Study: do audio lengths and word counts reveal shifted chapter numbers?
 status: backlog
