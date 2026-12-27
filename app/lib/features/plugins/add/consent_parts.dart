@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A section heading, announced as a heading.
@@ -70,6 +71,11 @@ const consentKeysStorageLine =
     "Stored in this device's keychain. Sent only by the plugin, to the hosts "
     'listed above.';
 
+/// The same for a plugin that may contact any website: there is no list.
+const consentKeysAnyWebsiteLine =
+    "Stored in this device's keychain. Sent only by the plugin, which can "
+    'contact any website.';
+
 /// Key of the keys section (heading, labels and storage line).
 const consentKeysKey = ValueKey('consent-keys');
 
@@ -77,10 +83,13 @@ const consentKeysKey = ValueKey('consent-keys');
 /// heading, one plain-text line per label, and the storage line. Builds
 /// nothing when the plugin declares no secret setting, so no section appears.
 class ConsentKeys extends StatelessWidget {
-  const ConsentKeys(this.labels, {super.key});
+  const ConsentKeys(this.labels, {super.key, required this.anyWebsite});
 
   /// The labels of the secret settings, in manifest order.
   final List<String> labels;
+
+  /// Whether the plugin may contact any website (`*`).
+  final bool anyWebsite;
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +106,7 @@ class ConsentKeys extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: GolpoSpacing.sm),
             child: Text(
-              consentKeysStorageLine,
+              anyWebsite ? consentKeysAnyWebsiteLine : consentKeysStorageLine,
               style: theme.textTheme.bodyMedium?.copyWith(color: palette.muted),
             ),
           ),
@@ -109,9 +118,12 @@ class ConsentKeys extends StatelessWidget {
 
 /// A bordered warning, a single semantics node.
 class ConsentWarning extends StatelessWidget {
-  const ConsentWarning(this.text, {super.key});
+  const ConsentWarning(this.text, {super.key, this.detail});
 
   final String text;
+
+  /// What [text] means, below it in the ordinary text style.
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
@@ -135,12 +147,19 @@ class ConsentWarning extends StatelessWidget {
                 ),
                 const SizedBox(width: GolpoSpacing.md),
                 Expanded(
-                  child: Text(
-                    text,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: palette.danger,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        text,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: palette.danger,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (detail case final detail?)
+                        Text(detail, style: theme.textTheme.bodyMedium),
+                    ],
                   ),
                 ),
               ],
@@ -151,6 +170,14 @@ class ConsentWarning extends StatelessWidget {
     );
   }
 }
+
+/// Key of the any-website warning on both consent sheets.
+const consentAnyWebsiteKey = ValueKey('consent-any-website');
+
+/// Whether the plugin of [request] may hold keys the user enters: it has
+/// secret settings or secure storage.
+bool consentHoldsKeys(ConsentRequest request) =>
+    request.secretSettingLabels.isNotEmpty || request.usesSecureStorage;
 
 /// The behaviour of a host-owned decision sheet: the accept button stays
 /// disabled for [guardArmDelay] after the sheet appears, and the sheet

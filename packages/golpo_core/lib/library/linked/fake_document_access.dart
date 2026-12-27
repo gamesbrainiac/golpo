@@ -35,6 +35,7 @@ class FakeDocumentAccess implements DocumentAccess, GrantLimitSource {
     String? parentTree,
     String? relativePath,
     bool seekable = true,
+    bool downloaded = true,
     int flags = 0,
     Uint8List? bytes,
   }) {
@@ -46,6 +47,7 @@ class FakeDocumentAccess implements DocumentAccess, GrantLimitSource {
       parentTree: parentTree,
       relativePath: relativePath ?? displayName,
       seekable: seekable,
+      downloaded: downloaded,
       flags: flags,
       bytes: bytes,
       isTree: mimeType == 'vnd.android.document/directory',
@@ -210,6 +212,9 @@ class FakeDocumentAccess implements DocumentAccess, GrantLimitSource {
       throw DocumentException(DocumentErrorKind.revoked, uri);
     }
     if (doc == null) throw DocumentException(DocumentErrorKind.notFound, uri);
+    if (!doc.downloaded) {
+      throw DocumentException(DocumentErrorKind.notDownloaded, uri);
+    }
     if (!doc.seekable) {
       throw DocumentException(DocumentErrorKind.notSeekable, uri);
     }
@@ -289,6 +294,7 @@ final class _Doc {
     required this.parentTree,
     required this.relativePath,
     required this.seekable,
+    this.downloaded = true,
     required this.flags,
     this.bytes,
     this.isTree = false,
@@ -301,6 +307,7 @@ final class _Doc {
   final String? parentTree;
   final String relativePath;
   final bool seekable;
+  final bool downloaded;
   final int flags;
   final Uint8List? bytes;
   final bool isTree;

@@ -37,3 +37,8 @@ bootstrap-foundation:quality-gates
 bootstrap-foundation:dev-environment
 bootstrap-foundation:agent-workflow
 add-search-and-downloads:search-to-listen
+allow-any-host:plugin-package
+allow-any-host:plugin-host-api
+allow-any-host:plugin-management
+allow-any-host:downloads
+allow-any-host:plugin-sdk

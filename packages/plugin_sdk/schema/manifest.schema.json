@@ -67,7 +67,7 @@
           "type": "array",
           "maxItems": 64,
           "items": { "type": "string" },
-          "description": "The host names the plugin may reach. Each entry is an exact host or a single-level wildcard such as `*.example.org`. An empty list means no network access. The schema does not check the entry grammar."
+          "description": "The host names the plugin may reach. Each entry is an exact host or a single-level wildcard such as `*.example.org`. Since API 1.3 the entry `*` means any public website. An empty list means no network access. The schema does not check the entry grammar."
         },
         "signIn": {
           "type": ["array", "null"],

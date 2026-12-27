@@ -3,6 +3,7 @@
 // unchanged, who is announced first, and how the sheet is chosen.
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/plugins/add/consent_parts.dart';
 import 'package:golpo/features/plugins/add/consent_sheet.dart';
 import 'package:golpo/features/plugins/progress_sync_visibility.dart';
 import 'package:golpo/features/plugins/update/permission_diff_sheet.dart';
@@ -28,6 +29,7 @@ PluginManifest _manifest({
   List<String> network = const ['api.mockstore.test'],
   List<String> signIn = const [],
   bool secureStorage = false,
+  String apiVersion = '1.0',
 }) {
   final parsed = PluginManifest.fromJson({
     'id': 'org.example.store',
@@ -35,7 +37,7 @@ PluginManifest _manifest({
     'version': version,
     'author': {'name': 'Example Author'},
     'description': 'Finds audiobooks.',
-    'apiVersion': '1.0',
+    'apiVersion': apiVersion,
     'capabilities': capabilities,
     'permissions': {
       'network': network,
@@ -134,6 +136,72 @@ bool _enabled(WidgetTester tester, Key key) =>
     tester.widget<ButtonStyleButton>(find.byKey(key)).onPressed != null;
 
 void main() {
+  group('any website', () {
+    PluginManifest manifest(
+      String version,
+      List<String> network, {
+      bool storage = false,
+    }) => _manifest(
+      version: version,
+      network: network,
+      secureStorage: storage,
+      apiVersion: '1.3',
+    );
+    Finder warning(String text) => find.descendant(
+      of: find.byKey(consentAnyWebsiteKey),
+      matching: find.text(text),
+    );
+
+    for (final storage in [false, true]) {
+      testWidgets('added: warned about first, keys named: $storage', (
+        tester,
+      ) async {
+        final decisions = await _pump(
+          tester,
+          _update(
+            before: manifest('1.0.0', ['api.mockstore.test'], storage: storage),
+            after: manifest('1.1.0', [
+              'api.mockstore.test',
+              '*',
+              'new.example.com',
+            ], storage: storage),
+          ),
+        );
+        expect(warning('New: can contact any website'), findsOneWidget);
+        expect(
+          warning(
+            storage
+                ? "This plugin isn't limited to a list of websites. It can "
+                      'send what you type into it, including keys you enter, '
+                      'to any site.'
+                : "This plugin isn't limited to a list of websites. It can "
+                      'send what you type into it to any site.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('New: can contact new.example.com'), findsOneWidget);
+        expect(find.textContaining('*'), findsNothing);
+        await tester.tap(find.byKey(diffUpdateKey));
+        await tester.pumpAndSettle();
+        expect(decisions, [ConsentDecision.accept]);
+      });
+    }
+
+    testWidgets('removed and unchanged use the same words', (tester) async {
+      await _pump(
+        tester,
+        _update(
+          before: manifest('1.0.0', ['*']),
+          after: manifest('1.1.0', ['api.mockstore.test']),
+        ),
+      );
+      expect(find.text('Removed: can contact any website'), findsOneWidget);
+      expect(find.byKey(consentAnyWebsiteKey), findsNothing);
+      await tester.tap(find.byKey(diffCancelKey));
+      await tester.pumpAndSettle();
+    });
+  });
+
   group('progress sync on an update', () {
     const line =
         'New: Progress sync: save your listening progress with its service';

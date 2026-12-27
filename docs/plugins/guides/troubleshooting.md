@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Troubleshooting
@@ -145,7 +145,7 @@ Fix: set `retryAfterSeconds` to the number of seconds the store asks you to wait
 
 Cause: the plugin could not reach its service. Reasons such as `domain-not-allowed`, `insecure-scheme`, `dns-failed`, `tls-failed` and `timeout` come from the host. This is not a fault.
 
-Fix: check that the host of the URL is in `permissions.network` in the manifest. Check that the URL uses HTTPS and that the service is up. The reference lists every reason.
+Fix: check that the host of the URL is in `permissions.network` in the manifest. Check that the URL uses HTTPS and that the service is up. The reference lists every reason. When the service picks hosts that you cannot list, see [Contact any website](security.md#contact-any-website).
 
 ### `plugin-fault`
 
@@ -195,7 +195,7 @@ Fix: use one of `search`, `source`, `account`, `metadata`, `progress-sync` or `t
 
 Cause: a network entry is not allowed. `validate` names the entry and a problem, such as `ip-literal`, `public-suffix` or `single-label`. The reference lists every problem.
 
-Fix: declare a host name such as `books.example.org`, or a wildcard such as `*.example.org` that is not a public suffix. Do not use an IP address, a URL, a port or a path.
+Fix: declare a host name such as `books.example.org`, or a wildcard such as `*.example.org` that is not a public suffix. Do not use an IP address, a URL, a port or a path. The problem `any-host-needs-newer-api` means that `"*"` needs `apiVersion` `1.3` or later.
 
 ### `manifest.inconsistent-permissions`
 
@@ -319,7 +319,7 @@ The key file can be read or written by other users. `sign` prints the `chmod 600
 
 ### Why does the conformance suite ask for a fixture?
 
-The suite never uses the network. Each `host.fetch` request must have a fixture in the `fixtures/` folder. A request with no fixture rejects the call with `plugin-fault` and the reason `no-fixture`.
+The suite never uses the network, also when the plugin declares `"*"`. Each `host.fetch` request must have a fixture in the `fixtures/` folder. A request with no fixture rejects the call with `plugin-fault` and the reason `no-fixture`.
 
 ### Does a reason that my plugin sets always reach the app?
 

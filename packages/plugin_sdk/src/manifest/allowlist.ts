@@ -3,6 +3,7 @@
 // for the grammar): entries are bare host names, exact or a single-level
 // wildcard `*.host`, normalised with `normalizeHostName`, never an IP
 // literal, a local or special-use name, a single label or a public suffix.
+// Since API 1.3 `*` alone means any public website.
 //
 // `validateAllowlist` is the manifest rule (`permissions.network`, and with
 // `wildcards: false` the shared grammar of `permissions.signIn`); `parse`,
@@ -12,6 +13,7 @@ import { getLimits } from '../policy/limits.js';
 import { clip, makeError, type PackageError } from './errors.js';
 import { looksLikeIpLiteral, normalizeHostName } from './host-name.js';
 import { isPublicSuffix } from './public-suffix.js';
+import type { ApiVersion } from './versions.js';
 
 /**
  * Top-level labels that never name a public Internet host (RFC 6761, 6762,
@@ -34,6 +36,23 @@ export const SPECIAL_USE_NAMES: ReadonlySet<string> = new Set([
   'onion',
 ]);
 
+/** The entry of `permissions.network` that means any public website (API 1.3). */
+export const ANY_HOST = '*';
+
+/** Whether a plugin declaring this API version may use `ANY_HOST`. */
+export function anyHostSupported(v: ApiVersion): boolean {
+  return v.major > 1n || (v.major === 1n && v.minor >= 3n);
+}
+
+/**
+ * Whether the already normalised host has the shape of a public name: at least two labels and no special-use top
+ * level (an IP literal has no normal form). `ANY_HOST` checks this itself, as no named entry does it for it.
+ */
+export function isPublicLookingHost(normalizedHost: string): boolean {
+  const labels = normalizedHost.split('.');
+  return labels.length >= 2 && !SPECIAL_USE_NAMES.has(labels[labels.length - 1] as string);
+}
+
 /** Why a network permission entry was rejected (the app's `DomainPatternProblem`, in kebab case). */
 export const PATTERN_PROBLEMS = {
   empty: 'is empty',
@@ -43,7 +62,8 @@ export const PATTERN_PROBLEMS = {
   'single-label': 'is a single-label name, not a public host',
   'public-suffix': 'is a public suffix shared by many owners; declare a host under it',
   'wildcard-on-public-suffix': 'is a wildcard on a public suffix, which would cover hosts of many owners',
-  'bad-wildcard': 'may use * only as a whole leading label, as in *.example.org',
+  'bad-wildcard': 'may use * only as a whole leading label, as in *.example.org, or alone for any public website',
+  'any-host-needs-newer-api': '(any public website) needs apiVersion 1.3 or later',
   'invalid-host-name': 'is not a valid host name',
   duplicate: 'is declared more than once',
 } as const;
@@ -70,10 +90,13 @@ export class DomainPattern {
     /** The normalised host: the whole pattern for an exact entry, the part after `*.` for a wildcard. */
     readonly host: string,
     readonly isWildcard: boolean,
+    /** The entry `*`: any public website; `host` is then empty. */
+    readonly isAnyHost: boolean = false,
   ) {}
 
-  /** Parses an entry, throwing DomainPatternError when it is not acceptable. */
-  static parse(text: string): DomainPattern {
+  /** Parses an entry, throwing DomainPatternError when it is not acceptable. `*` alone needs `allowAnyHost`. */
+  static parse(text: string, allowAnyHost = false): DomainPattern {
+    if (allowAnyHost && text === ANY_HOST) return new DomainPattern('', false, true);
     const fail = (problem: PatternProblem): never => {
       throw new DomainPatternError(text, problem);
     };
@@ -93,8 +116,12 @@ export class DomainPattern {
     return new DomainPattern(host, isWildcard);
   }
 
-  /** Whether the already normalised host is covered; a wildcard covers exactly one more label. */
+  /**
+   * Whether the already normalised host is covered; a wildcard covers exactly one more label, `*` every public
+   * looking name except those under `.test`.
+   */
   matches(normalizedHost: string): boolean {
+    if (this.isAnyHost) return isPublicLookingHost(normalizedHost) && !normalizedHost.endsWith('.test');
     if (!this.isWildcard) return normalizedHost === this.host;
     const suffix = `.${this.host}`;
     if (!normalizedHost.endsWith(suffix)) return false;
@@ -103,19 +130,20 @@ export class DomainPattern {
   }
 
   equals(other: DomainPattern): boolean {
-    return other.host === this.host && other.isWildcard === this.isWildcard;
+    return other.toString() === this.toString();
   }
 
   /** The normalised pattern as it is recorded and shown. */
   toString(): string {
+    if (this.isAnyHost) return ANY_HOST;
     return this.isWildcard ? `*.${this.host}` : this.host;
   }
 }
 
 /** Tries to parse an entry; undefined when it is not acceptable. */
-export function tryParsePattern(text: string): DomainPattern | undefined {
+export function tryParsePattern(text: string, allowAnyHost = false): DomainPattern | undefined {
   try {
-    return DomainPattern.parse(text);
+    return DomainPattern.parse(text, allowAnyHost);
   } catch (e) {
     if (e instanceof DomainPatternError) return undefined;
     throw e;
@@ -130,12 +158,14 @@ export function maxNetworkPatterns(): number {
 /**
  * Every problem with the entries as `manifest.invalid-permission` errors,
  * named by field path `field[i]` and the entry as written. A list longer than
- * `max` is one more error on `field` itself (problem `too-many`).
+ * `max` is one more error on `field` itself (problem `too-many`). `*` is
+ * accepted when `apiVersion` allows it.
  */
 export function validateAllowlist(
   patterns: readonly string[],
   field = 'permissions.network',
   max: number = maxNetworkPatterns(),
+  apiVersion?: ApiVersion,
 ): PackageError[] {
   const errors: PackageError[] = [];
   if (patterns.length > max) {
@@ -147,16 +177,17 @@ export function validateAllowlist(
       }),
     );
   }
+  const allowAnyHost = apiVersion !== undefined && anyHostSupported(apiVersion);
   const seen: DomainPattern[] = [];
   patterns.forEach((text, i) => {
     let problem: PatternProblem | undefined;
     try {
-      const parsed = DomainPattern.parse(text);
+      const parsed = DomainPattern.parse(text, allowAnyHost);
       if (seen.some((p) => p.equals(parsed))) problem = 'duplicate';
       else seen.push(parsed);
     } catch (e) {
       if (!(e instanceof DomainPatternError)) throw e;
-      problem = e.problem;
+      problem = apiVersion !== undefined && text === ANY_HOST ? 'any-host-needs-newer-api' : e.problem;
     }
     if (problem !== undefined) {
       errors.push(
@@ -241,12 +272,12 @@ export function checkedUrlHost(url: string): string | undefined {
 export class DomainAllowlist {
   private constructor(private readonly entries: readonly DomainPattern[]) {}
 
-  /** Builds the allowlist from manifest entries; throws for the first bad entry or for too many. */
-  static parse(patterns: readonly string[], max: number = maxNetworkPatterns()): DomainAllowlist {
+  /** Builds the allowlist from manifest entries; throws for the first bad entry or for too many. `*` needs `allowAnyHost`. */
+  static parse(patterns: readonly string[], allowAnyHost = false, max: number = maxNetworkPatterns()): DomainAllowlist {
     if (patterns.length > max) throw new RangeError(`at most ${max} network permissions are allowed`);
     const parsed: DomainPattern[] = [];
     for (const text of patterns) {
-      const p = DomainPattern.parse(text);
+      const p = DomainPattern.parse(text, allowAnyHost);
       if (parsed.some((q) => q.equals(p))) throw new DomainPatternError(text, 'duplicate');
       parsed.push(p);
     }

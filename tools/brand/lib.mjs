@@ -325,6 +325,7 @@ export const IOS_CONTENTS_JSON =
     2,
   ) + '\n';
 
+export const ALTSTORE_ICON = 'tools/release/altstore/icon.png';
 export const LEGACY_DENSITIES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
 
 /** Every generated file: { path (from the repo root), kind: 'text' | 'png', text | svg + size }. */
@@ -351,5 +352,7 @@ export function outputs() {
     files.push({ path: `${ios}/Icon-App-1024x1024@1x.png`, kind: 'png', size: 1024, svg: composeSvg({ edition, ground: 'square', size: 1024 }), alpha: false });
     files.push({ path: `${ios}/Contents.json`, kind: 'text', text: IOS_CONTENTS_JSON });
   }
+  // The icon of the AltStore source (OPN-306): the open edition's iOS picture, square and opaque like the app's own, at 512 px.
+  files.push({ path: ALTSTORE_ICON, kind: 'png', size: 512, svg: composeSvg({ edition: 'open', ground: 'square', size: 512 }), alpha: false });
   return files;
 }

@@ -541,56 +541,75 @@ void main() {
     ) as Map<String, Object?>;
 
     test('the patterns are in the normal form the platform requires', () {
-      for (final key in const ['hostPatterns', 'urlPatterns']) {
+      for (final key in const [
+        'hostPatterns',
+        'urlPatterns',
+        'anyHostPatterns',
+      ]) {
         final patterns = (vectors[key]! as List).cast<String>();
-        expect(DomainAllowlist.parse(patterns).patterns, patterns);
+        expect(
+          DomainAllowlist.parse(patterns, allowAnyHost: true).patterns,
+          patterns,
+        );
       }
     });
 
-    test('host matching', () {
-      final list = DomainAllowlist.parse(
-        (vectors['hostPatterns']! as List).cast<String>(),
-      );
-      for (final v
-          in (vectors['hosts']! as List).cast<Map<String, Object?>>()) {
-        final host = v['host']! as String;
-        expect(normalizeHostName(host), v['normalized'], reason: host);
-        expect(list.allowsHost(host), v['allowed'], reason: host);
-      }
-    });
+    for (final (patterns, hosts) in const [
+      ('hostPatterns', 'hosts'),
+      ('anyHostPatterns', 'anyHosts'),
+    ]) {
+      test('host matching of $hosts', () {
+        final list = DomainAllowlist.parse(
+          (vectors[patterns]! as List).cast<String>(),
+          allowAnyHost: true,
+        );
+        for (final v
+            in (vectors[hosts]! as List).cast<Map<String, Object?>>()) {
+          final host = v['host']! as String;
+          expect(normalizeHostName(host), v['normalized'], reason: host);
+          expect(list.allowsHost(host), v['allowed'], reason: host);
+        }
+      });
+    }
 
-    test('URL checks', () {
-      final list = DomainAllowlist.parse(
-        (vectors['urlPatterns']! as List).cast<String>(),
-      );
-      for (final v in (vectors['urls']! as List).cast<Map<String, Object?>>()) {
-        final url = v['url']! as String;
-        bool allowed;
-        try {
-          final uri = Uri.parse(url);
-          allowed =
-              SecureTransferPolicy.urlRefusal(
-                TransferRequest(
-                  entryId: 'e',
-                  ordinal: 0,
-                  url: uri,
-                  partFile: '/x',
-                  expectedBytes: 1,
-                  allowlist: list,
-                ),
-                uri,
-              ) ==
-              null;
-        } on FormatException {
-          allowed = false;
+    for (final (patterns, urls) in const [
+      ('urlPatterns', 'urls'),
+      ('anyHostPatterns', 'anyUrls'),
+    ]) {
+      test('URL checks of $urls', () {
+        final list = DomainAllowlist.parse(
+          (vectors[patterns]! as List).cast<String>(),
+          allowAnyHost: true,
+        );
+        for (final v in (vectors[urls]! as List).cast<Map<String, Object?>>()) {
+          final url = v['url']! as String;
+          bool allowed;
+          try {
+            final uri = Uri.parse(url);
+            allowed =
+                SecureTransferPolicy.urlRefusal(
+                  TransferRequest(
+                    entryId: 'e',
+                    ordinal: 0,
+                    url: uri,
+                    partFile: '/x',
+                    expectedBytes: 1,
+                    allowlist: list,
+                  ),
+                  uri,
+                ) ==
+                null;
+          } on FormatException {
+            allowed = false;
+          }
+          expect(allowed, v['allowed'], reason: url);
+          // A native answer may only be stricter.
+          if (v['native'] case final bool native) {
+            expect(native && !allowed, isFalse, reason: url);
+          }
         }
-        expect(allowed, v['allowed'], reason: url);
-        // A native answer may only be stricter.
-        if (v['native'] case final bool native) {
-          expect(native && !allowed, isFalse, reason: url);
-        }
-      }
-    });
+      });
+    }
 
     test('address ranges', () {
       for (final v

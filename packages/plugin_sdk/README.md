@@ -23,7 +23,7 @@ reading it needs no network: `golpo-plugin docs` prints the path of the entry pa
 
 ## Compatibility
 
-This SDK targets host API 1.2. The app runs a plugin whose `apiVersion` has the same major number and a minor number that is not
+This SDK targets host API 1.3. The app runs a plugin whose `apiVersion` has the same major number and a minor number that is not
 higher than the app's. The version of this package is a separate number. A plugin you write is always *unverified* and can be
 installed only in the open edition of the app, not in the store edition. The publishing guide, `guides/publishing.md` in the
 documentation, has the full statement.
@@ -309,7 +309,7 @@ golpo-plugin verify dist/unpacked
 
 ## Types for plugin authors (`types/`)
 
-`types/host.d.ts` describes host API 1.2: `host.apiVersion`, `fetch` (options, answer, the `User-Agent` rule), `storage`, `secureStorage`,
+`types/host.d.ts` describes host API 1.3: `host.apiVersion`, `fetch` (options, answer, the `User-Agent` rule), `storage`, `secureStorage`,
 `auth` (`openSignIn`, `callbackUrl`), `settings`, `crypto`, `log` and `PluginError` (closed unions of codes and
 reasons, `retryAfterSeconds`). `types/contracts.d.ts` has the shapes a plugin returns (search page, item,
 details with `sampleUrl` and `sizeBytes`, account summary, acquire result, download descriptor with
@@ -360,6 +360,7 @@ The first argument repeats the parts of the manifest that decide the types (`api
   declared is a compile error whose message names the capability (`RequiresCapability<"account">`).
 - `apiVersion` picks the members of that API minor. A plugin that declares 1.0 gets a compile error naming the minor when it
   uses a later addition. API 1.1 added `host.settings.secret`. API 1.2 added the `preparing` option of a `rate-limited` error.
+  API 1.3 added the entry `"*"` of `permissions.network` (any public website) and no member.
 - A global cannot depend on a function call, so the project states the grants once in a `.d.ts`
   (`interface GolpoHostGrants { apiVersion: '1.0'; network: true; secureStorage: true; account: true }`) and
   `definePlugin` checks the statement against the declaration, naming what to add when they differ. It also checks
@@ -424,7 +425,7 @@ does. Faults use the app's reasons (`cpu-limit`, `memory-limit`, `output-limit`,
 `MockFetch` is the harness's `host.fetch`: plug `mock.onHostCall` and
 `MOCK_FETCH_MEMBERS` into `HarnessEngine.load`. It never touches the network by default. A request is
 first checked with the app's rules (arguments, header and method rules, https, the allowlist, port 443,
-redirect re-checks and limits, with the app's error codes and reasons), then answered from the `*.json`
+redirect re-checks and limits, with the app's error codes and reasons), also when the allowlist has `"*"`; then it is answered from the `*.json`
 files of the fixture directory (`{ "format": 1, "fixtures": [ { "request": { "method", "url", "headers"?,
 "body"? }, "response": { "status", "headers"?, "body"? } | "failure": { "reason" } } ] }`; bodies are text,
 `{ "base64" }`, `{ "json" }` or, in requests, `{ "form" }`). A fixture matches on method, host, path, the

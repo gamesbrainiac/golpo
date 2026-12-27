@@ -81,6 +81,7 @@ Design decision 16 of `add-library`: audio and covers are not carried by the pla
 | `plugins/` | installed plugin bundles (the install rows are in the database, which would disagree with a restore that lacked the files) | `file` | Application Support | no (small) |
 | `media/` | default artwork, redrawn when missing | `file` | Application Support | no (tiny) |
 | `GolpoTransfer/journal.json` (iOS), `golpo-transfer-requests/` (Android) | download engine state | `no_backup` on Android | Application Support | no (small; Android never backs it up) |
+| `LinkedBookmarks/` (iOS) | the bookmarks of linked files, useful on this device only (see "Linked files on iOS" below) | | Application Support | yes (`BookmarkStore.swift` flags it at every write) |
 | `golpo-share/` | share-sheet temp files | `cache` | `tmp` | never backed up by the platform |
 | watched folder | the user's own files | iOS: `Documents`; Android: a folder the user picked | | not touched (the user's files) |
 
@@ -91,6 +92,24 @@ Design decision 16 of `add-library`: audio and covers are not carried by the pla
 Asserted by `app/test/platform/backup_exclusion_test.dart` (both XML files, every section, the names against the Dart constants, and the iOS channel with a fake). Not observable without a device: that `bmgr` really leaves the paths out and that `isExcludedFromBackup` is set on the real directories (owner checks: `adb shell bmgr backupnow me.nafiulis.golpo` and `adb shell dumpsys backup` for Android; for iOS, check the Settings > iCloud > Manage Storage backup size, or read the resource value in a debug build).
 
 iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens. The installer does this (`PluginInstaller.wipeLeftoverSecrets`, wired in `PluginHost`): it deletes the secure storage and the secret settings under the id before a fresh install writes anything, never before an update, and the install fails when they cannot be deleted.
+
+## Linked files on iOS (LIB-230)
+
+Design L11 of `add-library`. **Switched off** (`iosLinkingEnabled` in `app/lib/platform/documents/ios_linking.dart`): until linked books can be played, checked, found again and deleted there (LIB-231), an iPhone copies picked files as before.
+
+| Part | Where | What it does |
+|---|---|---|
+| Picker | `app/ios/Runner/Documents/DocumentPicker.swift`, channel `me.nafiulis.golpo/document_picker` | `UIDocumentPickerViewController` with `asCopy: false`. The `file_picker` package always copies picked files on iOS, so it is not used for this |
+| Access | `LinkedDocuments.swift`, `DocumentsChannel.swift`, channel `me.nafiulis.golpo/documents` | The calls Android answers (`persistedGrants`, `stat`, `listTree`, `open`, ...). Access to a file is begun for one call, or from `open` to `close`, and always ended |
+| Bookmarks | `BookmarkStore.swift`, `Library/Application Support/LinkedBookmarks/<id>.plist` | One entry per picked file or folder. The library stores only the address: `bookmark:<id>`, or `bookmark:<id>/<path>` for a file in a folder |
+
+- **No Info.plist key, entitlement or permission** is needed: the user gives access by choosing the file.
+- **The bookmark data stays in Swift**: it is in no channel answer, library row, Golpo backup, device backup, log or error text. Error texts are fixed sentences without a name or path. The random id is in Golpo's backup, as Android's document address is; on another device it leads nowhere and the book says "File missing".
+- **Not a database table**, as the design first had it: the store plays the part of the grant list that Android keeps itself, so releasing unused entries (delete, replace, the start-up sweep) works unchanged and there is no schema version for it.
+- **Renamed or moved files are found again**, because a bookmark follows its file; a bookmark that went stale is written anew. A deleted file, also one in "Recently Deleted", is missing.
+- **A file that is only in iCloud** (`notDownloaded`) is not linked and not downloaded behind the user's back: the summary says to download it in the Files app. A linked file whose download was removed later still counts as present; opening it fails with `notDownloaded`.
+
+Checked by `make test-ios-rules` (the Swift rules on the Mac), `app/test/platform/ios_bookmarks_test.dart` and the simulator journey `ios-link` ([device-tests.md](device-tests.md)). Only an iPhone shows the picker itself, files of other apps and iCloud Drive, and access after a restart of the phone.
 
 ## Plugin sign-in (PLG-408)
 

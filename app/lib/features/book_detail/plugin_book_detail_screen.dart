@@ -565,6 +565,8 @@ class _SessionViewState extends ConsumerState<_SessionView> {
           title: full?.item.title ?? widget.request.title,
           url: full?.sampleUrl,
           allowlist: _allowlist,
+          loader: (url, cancelled) => widget.session.services.ports
+              .downloadSample(widget.request.pluginId, url, cancelled),
         ),
         if (!action.isButton) _Message(action.label),
       ]);

@@ -114,6 +114,32 @@ void main() {
       await expectUntouched();
     });
 
+    test('any-website access follows it, but not to a local name, another '
+        'port or a private address', () async {
+      await start(allowlist: const ['*']);
+      world().https.resolver.answers['www.example.org'] = () => [
+        InternetAddress('10.1.2.3'),
+      ];
+      for (final bad in [
+        'https://www.example.org/c.png',
+        'https://nas.local/c.png',
+        'https://example.net:8443/c.png',
+        'https://93.184.215.14/c.png',
+        'http://example.net/c.png',
+      ]) {
+        world().https.redirect('https://$coverHost/bad', bad);
+        expect(await fill(Uri.parse('https://$coverHost/bad')), isFalse);
+      }
+      await expectUntouched();
+      world().https
+        ..redirect('https://$coverHost/r', 'https://example.net/c.png')
+        ..on('https://example.net/c.png', (r) {
+          r.response.add(pngOf(10, 10));
+          return r.response.close();
+        });
+      expect(await fill(Uri.parse('https://$coverHost/r')), isTrue);
+    });
+
     test('a redirect to http is not followed', () async {
       await start();
       world().https.redirect('https://$coverHost/r', 'http://$coverHost/c.png');

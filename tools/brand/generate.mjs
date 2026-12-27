@@ -41,7 +41,7 @@ export function findChrome() {
   return undefined;
 }
 
-function shoot(chrome, html, width, height, tmp, name) {
+export function shoot(chrome, html, width, height, tmp, name) {
   const page = join(tmp, `${name}.html`);
   const shot = join(tmp, `${name}.png`);
   writeFileSync(page, html);
