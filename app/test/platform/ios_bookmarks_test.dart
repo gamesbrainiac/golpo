@@ -255,9 +255,13 @@ void main() {
       final picker = sources['DocumentPicker.swift']!;
       expect(picker, contains('asCopy: false'));
       expect(picker, isNot(contains('asCopy: true')));
-      for (final source in sources.values) {
-        expect(source, isNot(contains('copyItem')));
-        expect(source, isNot(contains('moveItem')));
+      for (final MapEntry(:key, :value) in sources.entries) {
+        expect(value, isNot(contains('.copyItem')));
+        expect(value, isNot(contains('.moveItem')));
+        // Only the store deletes, and only its own entries.
+        if (key != 'BookmarkStore.swift') {
+          expect(value, isNot(contains('.removeItem')), reason: key);
+        }
       }
     });
 
