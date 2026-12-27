@@ -6,7 +6,7 @@ lease: 45m
 columns:
   - { id: backlog, kind: backlog }
   - { id: ready, kind: ready }
-  - { id: doing, kind: active, wip: 8 }
+  - { id: doing, kind: active, wip: 12 }
   - { id: review, kind: review }
   - { id: done, kind: done }
   - { id: cancelled, kind: cancelled }
@@ -20423,10 +20423,10 @@ Log:
 ### LOC-201 Find recognised words in the companion text (pure Dart)
 status: doing
 agent: loc-201
-lease: 2026-12-27T15:12:47Z
+lease: 2026-12-27T15:17:06Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:27:47Z
+updated: 2026-12-27T14:32:06Z
 
 Log:
 - 2026-12-27T14:00:32Z lead: added by lead
@@ -20438,6 +20438,7 @@ Log:
 - 2026-12-27T14:23:44Z loc-201: heartbeat
 - 2026-12-27T14:23:50Z loc-201: heartbeat
 - 2026-12-27T14:27:47Z loc-201: heartbeat
+- 2026-12-27T14:32:06Z loc-201: heartbeat
 
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
@@ -20690,12 +20691,15 @@ Log:
 - 2026-12-27T14:27:52Z lead: added by lead
 
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
-status: backlog
+status: doing
+agent: loc-301
+lease: 2026-12-27T15:17:08Z
 depends: PLY-607
 group: add-playback
 priority: high
-updated: 2026-12-27T14:32:03Z
+updated: 2026-12-27T14:32:08Z
 
 Log:
 - 2026-12-27T14:32:03Z lead: added by lead
+- 2026-12-27T14:32:08Z loc-301: claimed
 
