@@ -49,6 +49,7 @@ void main() {
         bundlePath: '${sample.path}/${bundleInfo['file']}',
         sha256: sha256 ?? bundleInfo['sha256']! as String,
       ),
+      signInFlavour: SignInFlavour.open,
     );
     addTearDown(rt.dispose);
     return rt;

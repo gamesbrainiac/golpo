@@ -288,6 +288,7 @@ Future<_Lab> _lab(ScenarioContext ctx) async {
     logSink: lab.logs,
     observerFor: (_) => lab.calls,
     beforeLoad: secure.preloadSecrets,
+    signInFlavour: SignInFlavour.open,
   );
   await lab.scheduler.register(
     PluginBundle.fromManifest(manifest, bundlePath: bundleFile.path),

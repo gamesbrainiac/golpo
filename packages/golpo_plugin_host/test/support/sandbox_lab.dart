@@ -243,10 +243,12 @@ final class SandboxLab {
           observer: observer,
           clock: clock,
           secrets: secrets,
+          signInFlavour: SignInFlavour.open,
         );
         runtimes[bundle.pluginId] = rt;
         return rt;
       },
+      signInFlavour: SignInFlavour.open,
     );
   }
 

@@ -153,6 +153,10 @@ final class PluginRuntime {
   /// [secrets] is the registry whose values of this plugin are hidden in
   /// every error and fault text (see the library comment); without it only
   /// the pattern rules apply.
+  ///
+  /// [signInFlavour] is the app's flavour, which an account plugin's
+  /// `host.auth.callbackUrl` names. It has no default, so that no caller
+  /// gives a plugin another flavour's address by leaving it out.
   PluginRuntime(
     this.bundle, {
     this.limits = defaultSandboxLimits,
@@ -166,7 +170,7 @@ final class PluginRuntime {
     this.loadDeadline = pluginLoadDeadline,
     this.cancelGrace = pluginCancelGrace,
     this.abandonedKillDelay = pluginAbandonedWorkerKillDelay,
-    this.signInFlavour = SignInFlavour.current,
+    required this.signInFlavour,
     this.secrets,
   }) : _redactor = SecretRedactor(secrets ?? InMemorySecretRegistry()),
        entryPoints = requiredEntryPoints(bundle.capabilities),

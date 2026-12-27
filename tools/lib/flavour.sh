@@ -31,7 +31,6 @@ flavour_defines() {
     store)
       FLAVOUR_DEFINES=(
         "--dart-define=GOLPO_FLAVOUR=store"
-        "--dart-define=GOLPO_STORE_SAFE=true"
       )
       ;;
     open)
@@ -41,7 +40,6 @@ flavour_defines() {
       fi
       FLAVOUR_DEFINES=(
         "--dart-define=GOLPO_FLAVOUR=open"
-        "--dart-define=GOLPO_STORE_SAFE=false"
         "--dart-define=GOLPO_RELEASES_REPO=$RELEASES_REPO"
       )
       ;;

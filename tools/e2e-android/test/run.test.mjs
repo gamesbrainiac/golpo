@@ -295,7 +295,7 @@ test('no other build script, workflow or make target can build it', () => {
 test('the test copy is the open edition without a releases repository, on both platforms', () => {
   for (const script of ['tools/e2e-android/build.sh', 'tools/e2e-ios/build.sh']) {
     const text = readFileSync(join(repoRoot, script), 'utf8').replace(/^#.*$/gm, '');
-    assert.match(text, /--dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false/, script);
+    assert.match(text, /--dart-define=GOLPO_FLAVOUR=open/, script);
     assert.doesNotMatch(text, /GOLPO_RELEASES_REPO|flavour_defines/, script);
   }
 });

@@ -405,6 +405,7 @@ void registerStoreEditionSteps(StepRegistry registry) {
         catalog: FolderBundledCatalog.app(),
         secureStore: lab.keychain,
         signInPresenter: NoSignInPresenter(),
+        signInFlavour: SignInFlavour.open,
         appVersion: '1.0.0',
         productBuild: false,
       );

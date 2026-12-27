@@ -148,7 +148,11 @@ final class AbuseRig {
 
   void _wire() {
     keys = ContentKeyStore(store: vault, secrets: secrets);
-    scheduler = PluginScheduler(logSink: sink, secrets: secrets);
+    scheduler = PluginScheduler(
+      logSink: sink,
+      secrets: secrets,
+      signInFlavour: SignInFlavour.open,
+    );
     gateway = PluginGateway(
       scheduler: scheduler,
       plugins: table,

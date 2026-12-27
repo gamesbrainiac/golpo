@@ -407,6 +407,7 @@ final class _World {
       hostDispatcher: _Dispatcher(this, id),
       logSink: logs,
       callDeadline: callDeadline,
+      signInFlavour: SignInFlavour.open,
     );
     await runtime.load();
     final p = _Plugin(id, runtime, cookies.jarFor(id));

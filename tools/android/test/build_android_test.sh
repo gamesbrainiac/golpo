@@ -45,7 +45,7 @@ run() { # <expected-exit> <substring> -- env...   (builds $FLAVOUR)
 }
 
 run 0 "APK: $TMP/out/app-debug.apk" -- ANDROID_HOME="$TMP/sdk" GOLPO_APK="$TMP/out/app-debug.apk" FAKE_MAKE_APK=valid
-grep -qx ".*/app :: build apk --debug --flavor store --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true" "$FAKE_LOG" || bad "store: flutter not called as 'build apk --debug --flavor store' with the store defines in app/: $(cat "$FAKE_LOG")"
+grep -qx ".*/app :: build apk --debug --flavor store --dart-define=GOLPO_FLAVOUR=store" "$FAKE_LOG" || bad "store: flutter not called as 'build apk --debug --flavor store' with the store defines in app/: $(cat "$FAKE_LOG")"
 [[ "$RUN_OUT" == *"flavour: store"* ]] || bad "no flavour line"
 [[ "$RUN_OUT" == *"size: "* ]] || bad "no size line"
 run 1 "debug APK not found" -- ANDROID_HOME="$TMP/sdk" GOLPO_APK="$TMP/out/app-debug.apk" FAKE_MAKE_APK=none
@@ -53,7 +53,7 @@ run 1 "not a valid APK" -- ANDROID_HOME="$TMP/sdk" GOLPO_APK="$TMP/out/app-debug
 run 1 "Android SDK not found" -- ANDROID_HOME="$TMP/nope" ANDROID_SDK_ROOT= HOME="$TMP/nohome" FAKE_MAKE_APK=valid
 FLAVOUR=open
 run 0 "APK: $TMP/out/app-debug.apk" -- ANDROID_HOME="$TMP/sdk" GOLPO_APK="$TMP/out/app-debug.apk" FAKE_MAKE_APK=valid
-grep -qx ".*/app :: build apk --debug --flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases" "$FAKE_LOG" || bad "open: wrong flutter command: $(cat "$FAKE_LOG")"
+grep -qx ".*/app :: build apk --debug --flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases" "$FAKE_LOG" || bad "open: wrong flutter command: $(cat "$FAKE_LOG")"
 # no flavour, an unknown flavour: exit 2 before any build, both flavours listed
 FLAVOUR=
 run 2 "valid flavours: store, open" -- ANDROID_HOME="$TMP/sdk" FAKE_MAKE_APK=valid

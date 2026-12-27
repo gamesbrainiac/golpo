@@ -96,7 +96,6 @@ fi
 # as the open edition.
 if (cd "$REPO_ROOT/app" &&
   watched "app store update check" flutter_cmd test --reporter json --dart-define=GOLPO_FLAVOUR=store \
-    --dart-define=GOLPO_STORE_SAFE=true \
     test/features/updates/update_checker_store_build_test.dart); then
   echo "app store edition update check (GOLPO_FLAVOUR=store): PASS"
 else
@@ -109,7 +108,7 @@ fi
 # and Pages addresses, release-asset hosts). Without the defines the journeys are skipped there.
 if (cd "$REPO_ROOT/app" &&
   watched "app store requests" flutter_cmd test --reporter json --dart-define=GOLPO_FLAVOUR=store \
-    --dart-define=GOLPO_STORE_SAFE=true test/flavour/no_releases_requests_test.dart); then
+    test/flavour/no_releases_requests_test.dart); then
   echo "app store edition requests (GOLPO_FLAVOUR=store): PASS"
 else
   echo "app store edition requests (GOLPO_FLAVOUR=store): FAIL"
@@ -119,12 +118,15 @@ fi
 # Store edition (open-store-plugins task 2.5): it starts without plugins and an update keeps what an
 # older store installation has; a restored backup installs none. It installs any plugin (task 3.3): the
 # entry points, a package file on an iPhone's settings, and an unsigned file through the real host, which
-# needs the warning and the risk tick. The app suite below runs these files as the open edition.
+# needs the warning and the risk tick. A plugin's sign-in returns to the address the Android build of this
+# edition registers (task 4.2). The app suite below runs these files as the open edition.
 if (cd "$REPO_ROOT/app" &&
   watched "app store first start" flutter_cmd test --reporter json --dart-define=GOLPO_FLAVOUR=store \
-    --dart-define=GOLPO_STORE_SAFE=true test/flavour/first_start_test.dart \
+    test/flavour/first_start_test.dart \
     test/flavour/backup_migration_test.dart test/features/plugins/install_sources_test.dart \
     test/features/plugins/iphone_package_file_test.dart test/features/plugins/consent_sheet_test.dart \
+    test/flavour/flavour_test.dart test/features/plugins/sign_in/sign_in_source_test.dart \
+    test/features/plugins/sign_in/sign_in_flavour_test.dart \
     test/bdd/features/plugin-management/add-plugin_test.dart); then
   echo "app store edition first start and plugin installs (GOLPO_FLAVOUR=store): PASS"
 else

@@ -100,6 +100,7 @@ PluginHost journeyPluginHost({
   catalog: own ?? catalog ?? AssetBundledPluginCatalog(productBuild: false),
   secureStore: secureStore ?? journeySecureStore(),
   signInPresenter: signIn ?? NoSignInPresenter(),
+  signInFlavour: SignInFlavour.open,
   appVersion: '1.0.0',
   productBuild: false,
   httpClientFor: (allowlist) => SecureHttpClient(

@@ -169,7 +169,9 @@ void main() {
       limits: _endless,
       hostDispatcher: dispatcher,
       observer: observer,
+      signInFlavour: SignInFlavour.open,
     ),
+    signInFlavour: SignInFlavour.open,
   );
 
   PluginStateService newService(

@@ -224,6 +224,7 @@ final class _Lab {
       // Like `PluginSecureStorageService.preloadSecrets`: the stored value
       // is registered before the plugin's code runs.
       beforeLoad: (id) async => secrets.add(id, _pre),
+      signInFlavour: SignInFlavour.open,
     );
     _changes = scheduler.suspensionChanges.listen(suspensions.add);
     gateway = PluginGateway(
@@ -571,6 +572,7 @@ void main() {
           secureStorage: true,
         ),
         hostDispatcher: lab.dispatcher,
+        signInFlavour: SignInFlavour.open,
       );
       addTearDown(runtime.dispose);
       final r = await runtime

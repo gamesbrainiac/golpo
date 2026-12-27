@@ -108,6 +108,7 @@ Future<PluginRuntime> _runtime({PluginLogSink? logSink}) async {
     hostDispatcher: HostServiceRouter()
       ..addAll(PluginCryptoService().hostMembers),
     logSink: logSink,
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(runtime.dispose);
   await runtime.load();

@@ -2,7 +2,6 @@
 // (add-library task 1.13).
 
 import 'package:golpo/flavour/flavour.dart';
-import 'package:golpo_plugin_host/golpo_plugin_host.dart' show golpoStoreSafe;
 
 /// The section heading.
 const backupHeading = 'Backup';
@@ -12,11 +11,10 @@ const backupExplanation =
     'A backup holds your library, your place in each book, your bookmarks and '
     'your settings. It does not hold audio files.';
 
-/// Whether this build is a store build, at compile time (the plugin host's
-/// one reader of `GOLPO_STORE_SAFE`, plus the flavour define). True in every
-/// store build, so the open edition's sentence below is dead code there and
+/// Whether this build is a store build, at compile time. True in every store
+/// build, so the open edition's sentence below is dead code there and
 /// the tree shaker drops it from the store binary.
-const bool _storeBuild = golpoStoreSafe || golpoFlavourDefine == 'store';
+const bool _storeBuild = golpoFlavourDefine == 'store';
 
 /// The store edition's sentence (add-open-distribution task 1.20): how to
 /// move a library to another installation. It names no edition, channel,

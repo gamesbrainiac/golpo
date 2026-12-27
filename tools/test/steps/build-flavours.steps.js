@@ -21,7 +21,6 @@ const stub = (text, pattern) => Given(new RegExp(pattern), () => {
 stub("the build check inspects the application or bundle id of each", "^the build check inspects the application or bundle id of each$");
 stub("it reports a separate result for the open Android build and test run", "^it reports a separate result for the open Android build and test run$");
 stub("it reports a separate result for the store Android build and test run", "^it reports a separate result for the store Android build and test run$");
-stub("a build sets the \"store\" flavour with store-safe mode \"off\"", "^a build sets the \"([^\"]*)\" flavour with store-safe mode \"([^\"]*)\"$");
 stub("a built open package and a built store package", "^a built open package and a built store package$");
 stub("a change that breaks only the open flavour", "^a change that breaks only the open flavour$");
 stub("a clean checkout", "^a clean checkout$");
@@ -36,8 +35,7 @@ stub("it names the open flavour", "^it names the open flavour$");
 stub("neither replaced the other", "^neither replaced the other$");
 stub("neither requests access to the storage or secure storage of the other", "^neither requests access to the storage or secure storage of the other$");
 stub("a change to be pushed", "^a change to be pushed$");
-stub("the app is produced with store-safe mode off and the open identity", "^the app is produced with store-safe mode off and the open identity$");
-stub("the build fails with an error naming the inconsistency", "^the build fails with an error naming the inconsistency$");
+stub("the app is produced as the open edition with the open identity", "^the app is produced as the open edition with the open identity$");
 stub("the check fails and names the missing size \"xxhdpi\"", "^the check fails and names the missing size \"([^\"]*)\"$");
 stub("the commands of docs/flavours.md are executed", "^the commands of docs\\/flavours\\.md are executed$");
 stub("the icon check runs", "^the icon check runs$");
@@ -86,6 +84,27 @@ Then(/^the build fails with a message listing the flavours "([^"]*)" and "([^"]*
   }
 });
 
+// Real steps (task OSP-402, open-store-plugins 4.2): the defines are checked while the app compiles, so the step compiles
+// app/lib/flavour/flavour.dart (through its probe) with the defines of the build. app/test/flavour/flavour_test.dart does
+// it for every combination.
+When(/^a build sets the "([^"]*)" flavour together with a releases repository$/, { timeout: 120_000 }, function (flavour) {
+  const dir = mkdtempSync(join(tmpdir(), 'golpo-flavour-'));
+  try {
+    const r = spawnSync('bash', ['-c',
+      'source tools/lib/toolchain.sh && cd app && dart_cmd compile kernel "-DGOLPO_FLAVOUR=$1" -DGOLPO_RELEASES_REPO=owner/name '
+      + '-o "$2/probe.dill" test/flavour/flavour_probe.dart', 'bash', flavour, dir],
+    { cwd: repo, encoding: 'utf8', timeout: 110_000, env: { ...process.env, REPO_ROOT: repo } });
+    this.compiled = { code: r.status, out: (r.stdout ?? '') + (r.stderr ?? '') };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+Then('the build fails with an error naming the inconsistency', function () {
+  assert.notEqual(this.compiled.code, 0, `the build compiled: ${this.compiled.out}`);
+  assert.match(this.compiled.out, /GOLPO_FLAVOUR \/ GOLPO_RELEASES_REPO disagree/);
+});
+
 // Real steps (task OPN-116, add-open-distribution 1.16): app/test/flavour/no_releases_requests_test.dart
 // runs the widget journeys under the store defines with every outbound request recorded, and writes them
 // to app/build/outbound-requests-store.json. `make test` has just run it (tools/test.sh); a file that is
@@ -100,7 +119,7 @@ Given('the store build runs its full journey tests', { timeout: 20 * 60_000 }, f
   if (fresh) return;
   const r = spawnSync('bash', ['-c',
     'source tools/lib/toolchain.sh && cd app && flutter_cmd test --dart-define=GOLPO_FLAVOUR=store '
-    + '--dart-define=GOLPO_STORE_SAFE=true test/flavour/no_releases_requests_test.dart'],
+    + 'test/flavour/no_releases_requests_test.dart'],
   { cwd: repo, encoding: 'utf8', timeout: 19 * 60_000, env: { ...process.env, REPO_ROOT: repo } });
   assert.equal(r.status, 0, `the store journeys failed (${r.status}): ${(r.stdout ?? '').slice(-2000)}${r.stderr ?? ''}`);
 });

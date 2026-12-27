@@ -396,7 +396,7 @@ void _registerBundled(StepRegistry registry) {
       final secrets = InMemorySecretRegistry();
       final logs = PluginLogStore(rig.db, secrets: secrets);
       addTearDown(logs.dispose);
-      final scheduler = PluginScheduler();
+      final scheduler = PluginScheduler(signInFlavour: SignInFlavour.open);
       addTearDown(scheduler.dispose);
       final remover = PluginRemover(
         db: rig.db,

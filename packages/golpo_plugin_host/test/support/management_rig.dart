@@ -212,7 +212,9 @@ final class ManagementRig {
         limits: _endless,
         hostDispatcher: dispatcher,
         observer: observer,
+        signInFlavour: SignInFlavour.open,
       ),
+      signInFlavour: SignInFlavour.open,
     );
     state = PluginStateService(
       store: InstalledPluginStore(db),

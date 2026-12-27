@@ -62,7 +62,10 @@ void main() {
     sink = _Sink();
     table = GatewayPluginTable();
     now = DateTime.utc(2026, 12, 24, 12);
-    scheduler = PluginScheduler(logSink: sink);
+    scheduler = PluginScheduler(
+      logSink: sink,
+      signInFlavour: SignInFlavour.open,
+    );
     gateway = PluginGateway(
       scheduler: scheduler,
       plugins: table,

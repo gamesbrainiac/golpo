@@ -485,6 +485,7 @@ final class _Lab {
     );
     dispatcher = _Dispatcher(HostServiceRouter()..addAll(service.hostMembers));
     scheduler = PluginScheduler(
+      signInFlavour: SignInFlavour.open,
       clock: clock,
       logSink: sink,
       observerFor: (id) => observers.putIfAbsent(id, _Observer.new),

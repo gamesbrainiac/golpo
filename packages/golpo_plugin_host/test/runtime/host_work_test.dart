@@ -127,6 +127,7 @@ Future<PluginRuntime> _runtime(
     hostDispatcher: dispatcher,
     logSink: sink,
     clock: clock,
+    signInFlavour: SignInFlavour.open,
   );
   addTearDown(rt.dispose);
   await rt.load();

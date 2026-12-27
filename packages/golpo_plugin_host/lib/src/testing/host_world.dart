@@ -176,6 +176,12 @@ final class HostWorld {
   /// Whether the app build seeds or offers its bundled plugins.
   BundledPluginMode bundledPlugins = BundledPluginMode.seed;
 
+  /// The flavour of the app build, as far as sign-in is concerned.
+  SignInFlavour signInFlavour = SignInFlavour.open;
+
+  /// What answers a sign-in; default: nothing is shown.
+  SignInPresenter signInPresenter = NoSignInPresenter();
+
   /// The bundled plugins of the app build; default: the shipped ones.
   BundledPluginCatalog catalog = FolderBundledCatalog.app();
 
@@ -205,7 +211,8 @@ final class HostWorld {
     bundledPlugins: bundledPlugins,
     httpClientFor: httpClientFor,
     secureStore: secureStore,
-    signInPresenter: NoSignInPresenter(),
+    signInPresenter: signInPresenter,
+    signInFlavour: signInFlavour,
     appVersion: '1.0.0',
     productBuild: productBuild,
     onProblem: (message, [error, stack]) => problems.add(message),

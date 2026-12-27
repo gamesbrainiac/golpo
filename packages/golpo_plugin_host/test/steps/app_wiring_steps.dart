@@ -75,8 +75,10 @@ final class _Restartable {
   PluginScheduler scheduler;
   DateTime? suspendedSince;
 
-  static PluginScheduler _newScheduler(LibraryDatabase db) =>
-      PluginScheduler(store: LibrarySuspensionStore(db));
+  static PluginScheduler _newScheduler(LibraryDatabase db) => PluginScheduler(
+    store: LibrarySuspensionStore(db),
+    signInFlavour: SignInFlavour.open,
+  );
 
   /// The app is quit and started again: a new scheduler, the plugin
   /// registered again, nothing kept in memory.

@@ -55,7 +55,7 @@ run() { # <expected-exit> <substring> -- env...   (builds $FLAVOUR)
 OK=(GOLPO_IOS_APP="$TMP/out/Runner.app" FAKE_MAKE_APP=yes GOLPO_IOS_SCHEMES_DIR="$TMP/schemes")
 
 run 0 "app: $TMP/out/Runner.app" -- "${OK[@]}"
-grep -qx ".*/app :: build ios --simulator --debug --no-codesign --flavor store --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true" "$FAKE_LOG" || bad "flutter not called as the unsigned store simulator build in app/ with --flavor store: $(cat "$FAKE_LOG")"
+grep -qx ".*/app :: build ios --simulator --debug --no-codesign --flavor store --dart-define=GOLPO_FLAVOUR=store" "$FAKE_LOG" || bad "flutter not called as the unsigned store simulator build in app/ with --flavor store: $(cat "$FAKE_LOG")"
 for want in "flavour: store" "bundle id: me.nafiulis.golpo" "display name: Golpo" "extension bundle id: me.nafiulis.golpo.LiveActivity" "minimum iOS: $MIN" "size: " "iOS simulator, arm64"; do
   [[ "$RUN_OUT" == *"$want"* ]] || bad "no '$want' line: $RUN_OUT"
 done
@@ -92,7 +92,7 @@ run 2 'unknown build flavour "beta"' -- "${OK[@]}"
 # the open flavour: --flavor open, its defines, its own ids and names
 FLAVOUR=open
 run 0 "app: $TMP/out/Runner.app" -- "${OK[@]}"
-grep -qx ".*/app :: build ios --simulator --debug --no-codesign --flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases" "$FAKE_LOG" || bad "open: wrong flutter command: $(cat "$FAKE_LOG")"
+grep -qx ".*/app :: build ios --simulator --debug --no-codesign --flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_RELEASES_REPO=gamesbrainiac/golpo-releases" "$FAKE_LOG" || bad "open: wrong flutter command: $(cat "$FAKE_LOG")"
 for want in "flavour: open" "bundle id: me.nafiulis.golpo.open" "display name: Golpo Open" "extension bundle id: me.nafiulis.golpo.open.LiveActivity"; do
   [[ "$RUN_OUT" == *"$want"* ]] || bad "no '$want' line: $RUN_OUT"
 done

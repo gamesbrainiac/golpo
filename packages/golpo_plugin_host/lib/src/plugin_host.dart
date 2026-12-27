@@ -182,7 +182,9 @@ final class PluginHost implements EnrichmentPlugins {
   /// replace it).
   /// [bundledUpdateConsent] is what the update path asks for a newer bundled
   /// version that needs approval (default: decline, so it is held for the
-  /// Plugins screens). [bundledPlugins] says whether a start installs the
+  /// Plugins screens). [signInFlavour] is the app's flavour: it picks the
+  /// callback scheme of every sign-in, which must be the one the app's
+  /// platform build registers. [bundledPlugins] says whether a start installs the
   /// bundled plugins (the default) or only offers them.
   PluginHost({
     required LibraryDatabase database,
@@ -194,7 +196,7 @@ final class PluginHost implements EnrichmentPlugins {
     required SignInPresenter signInPresenter,
     required this._appVersion,
     this._connectivity = const AlwaysOnline(),
-    SignInFlavour signInFlavour = SignInFlavour.current,
+    required SignInFlavour signInFlavour,
     this._productBuild = isProductBuild,
     PluginHttpClientFactory? httpClientFor,
     ConsentHook? bundledUpdateConsent,
@@ -597,6 +599,7 @@ final class PluginHost implements EnrichmentPlugins {
       hostDispatcher: dispatcher,
       logSink: logs,
       secrets: secrets,
+      signInFlavour: _flavour,
       store: suspensions,
       // Log redaction knows the plugin's stored secrets before its code
       // runs (secure storage and secret settings; both never throw).

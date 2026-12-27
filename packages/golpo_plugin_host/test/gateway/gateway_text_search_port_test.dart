@@ -40,7 +40,10 @@ void main() {
   setUpAll(() async {
     dir = Directory.systemTemp.createTempSync('golpo-text-port-test');
     final table = GatewayPluginTable();
-    scheduler = PluginScheduler(logSink: _Sink());
+    scheduler = PluginScheduler(
+      logSink: _Sink(),
+      signInFlavour: SignInFlavour.open,
+    );
     final gateway = PluginGateway(scheduler: scheduler, plugins: table);
     port = GatewayTextSearchPort(gateway);
     final file = File('${dir.path}/$id.js')..writeAsStringSync(_source);

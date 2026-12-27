@@ -7,6 +7,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/flavour/flavour.dart';
+
+import '../../../support/android_callback_scheme.dart';
 
 Map<String, String> _sources(String root) => {
   for (final f in Directory(root).listSync(recursive: true).whereType<File>())
@@ -63,26 +66,30 @@ void main() {
       'web view intercept the callback themselves', () {
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
     expect(plist, isNot(contains('CFBundleURLSchemes')));
-    expect(plist, isNot(contains('golpo-plugin')));
+    for (final flavour in Flavour.values) {
+      expect(plist, isNot(contains(flavour.signIn.scheme)));
+    }
   });
 
   test('Android registers only the flavour\'s callback scheme, host '
       '"callback", on the sign-in callback activity', () {
-    final manifest = File('android/app/src/main/AndroidManifest.xml')
-        .readAsStringSync();
-    final schemes = RegExp(r'android:scheme="([^"]+)"')
-        .allMatches(manifest)
-        .map((m) => m[1])
-        .toList();
-    expect(schemes, [r'${golpoCallbackScheme}']);
-    expect(manifest, contains('android:host="callback"'));
-    final gradle = File('android/app/build.gradle.kts').readAsStringSync();
+    expect(registeredCallbackSchemes(), [r'${golpoCallbackScheme}']);
     expect(
-      gradle,
-      contains(
-        'if (dartDefines["GOLPO_STORE_SAFE"] == "true") "golpo-plugin" '
-        'else "golpo-open-plugin"',
-      ),
+      File('android/app/src/main/AndroidManifest.xml').readAsStringSync(),
+      contains('android:host="callback"'),
+    );
+    // The scheme the app gives the plugin host and the one Gradle registers
+    // follow the same define to the same value, for each edition and for a
+    // build without defines (which is open in both).
+    expect(Flavour.store.signIn.scheme, 'golpo-plugin');
+    expect(Flavour.open.signIn.scheme, 'golpo-open-plugin');
+    expect(gradleCallbackScheme('store'), Flavour.store.signIn.scheme);
+    expect(gradleCallbackScheme('open'), Flavour.open.signIn.scheme);
+    expect(gradleCallbackScheme(''), Flavour.open.signIn.scheme);
+    // This build, whichever edition the test run compiles.
+    expect(
+      gradleCallbackScheme(golpoFlavourDefine),
+      golpoFlavour.signIn.scheme,
     );
   });
 }

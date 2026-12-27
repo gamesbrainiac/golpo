@@ -496,6 +496,7 @@ void main() {
         logSink: logs,
         secrets: w.registry,
         beforeLoad: w.store.preloadSecrets,
+        signInFlavour: SignInFlavour.open,
       );
     });
 

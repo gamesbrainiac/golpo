@@ -38,10 +38,10 @@ Every check names its scenario as ``Scenario: `name` `` (the name is exactly as 
      - APK route, store build:
        ```
        cd app && fvm flutter build apk --debug --flavor store \
-         --dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true
+         --dart-define=GOLPO_FLAVOUR=store
        adb install -r build/app/outputs/flutter-apk/app-store-debug.apk
        ```
-       Open build: the same with `--flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_RELEASES_REPO=<RELEASES_REPO from tools/versions.env>`, and the file `app-open-debug.apk`.
+       Open build: the same with `--flavor open --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_RELEASES_REPO=<RELEASES_REPO from tools/versions.env>`, and the file `app-open-debug.apk`.
      - Do not use `make build-android-dev` for this: it is the open build wired to the local mock store, not to real hosts.
    - Steps: install, open the app once, start any download from the LibriVox plugin.
    - Expect: `adb logcat -s GolpoTransfer` shows `<entryId>/<n>: worker started (attempt 1), <count> file(s) stored` and `<entryId>/<n>: foreground service started`, each ONCE for the whole title; every later file logs `<entryId>/<n>: next file, foreground service held`. Soon after the start `<entryId>: files 1 to 20 handed over` and so on up to the last file. A build made with `GOLPO_NATIVE_TRANSFER=0` shows neither, and no notification appears.

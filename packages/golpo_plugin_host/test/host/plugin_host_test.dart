@@ -122,6 +122,7 @@ void main() {
         catalog: FolderBundledCatalog.app(),
         secureStore: world.secureStore,
         signInPresenter: NoSignInPresenter(),
+        signInFlavour: SignInFlavour.open,
         appVersion: '1.0.0',
         productBuild: false,
         onProblem: (m, [e, s]) => world.problems.add(m),
@@ -195,6 +196,7 @@ void main() {
         catalog: FolderBundledCatalog.app(),
         secureStore: world.secureStore,
         signInPresenter: NoSignInPresenter(),
+        signInFlavour: SignInFlavour.open,
         appVersion: '1.0.0',
       );
       expect(bare.bundledPlugins, BundledPluginMode.seed);
@@ -332,6 +334,7 @@ void main() {
         catalog: FolderBundledCatalog.app(),
         secureStore: world.secureStore,
         signInPresenter: NoSignInPresenter(),
+        signInFlavour: SignInFlavour.open,
         appVersion: '1.0.0',
         productBuild: false,
         onProblem: (m, [e, s]) => world.problems.add(m),

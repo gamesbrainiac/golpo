@@ -92,7 +92,11 @@ void main() {
       secrets: secrets,
       flushDelay: const Duration(days: 1),
     );
-    scheduler = PluginScheduler(logSink: logs, secrets: secrets);
+    scheduler = PluginScheduler(
+      logSink: logs,
+      secrets: secrets,
+      signInFlavour: SignInFlavour.open,
+    );
     table = GatewayPluginTable();
     gateway = PluginGateway(
       scheduler: scheduler,
