@@ -12,5 +12,5 @@ Future<void> theReaderShowsChapterAndTheIndicatorIsShownAsOff(
   expect(f.controller.location!.chapterIndex, param1.toInt() - 1);
   expect(f.title(tester), 'Title ${param1.toInt() - 1}');
   expect(followIndicatorText(tester), startsWith(param2));
-  expect(followIndicatorText(tester), endsWith('Off'));
+  expect(followIndicatorText(tester), endsWith(', off'));
 }

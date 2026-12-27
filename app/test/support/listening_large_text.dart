@@ -4,7 +4,10 @@
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
+import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
 import 'package:golpo/theme/golpo_theme.dart';
@@ -28,6 +31,14 @@ final class LargeTextCheck {
 
   Size get _size => Size(width, 568);
 
+  /// The top row, what passes over the text and what waits under it.
+  static final _inTab = find.byWidgetPredicate(
+    (w) =>
+        w is ReaderTopRow ||
+        w.key == passingMessageKey ||
+        w.key == listeningBarKey,
+  );
+
   /// Shows every state of the Text tab.
   Future<void> showTextTab(WidgetTester tester) async {
     Future<ListeningTabRig> open([
@@ -45,37 +56,37 @@ final class LargeTextCheck {
     }
 
     var tab = await open();
-    await _check(tester, 'ready', listeningBarKey);
+    await _check(tester, 'ready', _inTab);
     tab.recogniser.answer = null;
     await tab.tap(tester, findMyPlaceKey);
-    await _check(tester, 'listening', listeningBarKey);
+    await _check(tester, 'listening', _inTab);
     tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
     await tab.settle(tester);
-    await _check(tester, 'found', listeningBarKey);
+    await _check(tester, 'found', _inTab);
 
     tab = await open();
     tab.narrator = (_, _) => null;
     await tab.tap(tester, findMyPlaceKey);
-    await _check(tester, 'not sure', listeningBarKey);
+    await _check(tester, 'not sure', _inTab);
 
     tab = await open();
     tab.recogniser.unreliableFiles.add('/books/0.mp3');
     await tab.tap(tester, findMyPlaceKey);
-    await _check(tester, 'unsuitable file', listeningBarKey);
+    await _check(tester, 'unsuitable file', _inTab);
 
     for (final support in SpeechSupport.values) {
       if (support == SpeechSupport.ready) continue;
       tab = await open(support);
       await tab.tap(tester, findMyPlaceKey);
-      await _check(tester, support.name, listeningBarKey);
+      await _check(tester, support.name, _inTab);
     }
 
     tab = await open();
     tab.narrator = (_, _) => (6, estimatedBlock);
     await tab.tap(tester, findMyPlaceKey);
-    await _check(tester, 'another chapter', listeningBarKey);
+    await _check(tester, 'another chapter', _inTab);
     await tab.tap(tester, matchThisChapterKey);
-    await _check(tester, 'matched', listeningBarKey);
+    await _check(tester, 'matched', _inTab);
   }
 
   /// Shows every state of the switch.
@@ -119,18 +130,19 @@ final class LargeTextCheck {
       );
       await tester.pump();
       await tester.pump();
-      await _check(tester, name, null);
+      await _check(tester, name, find.byType(ListeningSection));
     }
   }
 
-  Future<void> _check(WidgetTester tester, String state, Key? part) async {
+  Future<void> _check(WidgetTester tester, String state, Finder root) async {
     shown.add(state);
-    final root = part == null
-        ? find.byType(ListeningSection)
-        : find.byKey(part);
     final error = tester.takeException();
     if (error != null) problems.add('$state: $error');
-    final texts = find.descendant(of: root, matching: find.byType(RichText));
+    // Icons are glyphs of a font: only words can be cut off.
+    final texts = find.descendant(
+      of: find.descendant(of: root, matching: find.byType(Text)),
+      matching: find.byType(RichText),
+    );
     if (texts.evaluate().isEmpty) problems.add('$state: shows nothing');
     for (final element in texts.evaluate().toList()) {
       final box = element.renderObject! as RenderParagraph;
@@ -147,7 +159,8 @@ final class LargeTextCheck {
     final buttons = find.descendant(
       of: root,
       matching: find.byWidgetPredicate(
-        (w) => w is TextButton || w.key == listeningSwitchKey,
+        (w) =>
+            w is TextButton || w is IconButton || w.key == listeningSwitchKey,
       ),
     );
     if (buttons.evaluate().isEmpty) problems.add('$state: no action');

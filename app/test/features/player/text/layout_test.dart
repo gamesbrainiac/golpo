@@ -17,6 +17,7 @@ import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_scrubber.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/cover_text_switch.dart';
 import 'package:golpo/features/player/text/reader/reader_column.dart';
 import 'package:golpo/features/player/text/reader/reader_limits.dart';

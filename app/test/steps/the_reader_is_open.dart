@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 
 import '../support/follow_harness.dart';
 

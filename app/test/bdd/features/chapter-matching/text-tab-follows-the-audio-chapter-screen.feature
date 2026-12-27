@@ -10,4 +10,4 @@ Feature: Text tab follows the audio chapter
 
   Scenario: Indicator visible
     When the reader is following
-    Then it shows "Following the audio chapter" or "Estimated position" as a text label, not colour alone
+    Then its icon says so by shape and accent colour, and its spoken name is "Following the audio chapter" or "Estimated position"

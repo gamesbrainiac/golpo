@@ -13,9 +13,11 @@ import 'package:golpo/features/player/text/auto_scroll/text_auto_scroll.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/paragraph_actions_providers.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
 import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
@@ -46,29 +48,17 @@ import 'package:material_ui/material_ui.dart';
 // drag recogniser: dismissal binds to the header only, and the text must own
 // every vertical drag inside the slot.
 
-/// Key of the chapter title in the chrome.
-const readerChapterTitleKey = ValueKey('reader-chapter-title');
-
-/// Key of the Contents button.
-const readerContentsButtonKey = ValueKey('reader-contents-button');
-
-/// Key of the Appearance button.
-const readerAppearanceButtonKey = ValueKey('reader-appearance-button');
-
 /// Key of the state shown when no text is linked.
 const readerNoTextKey = ValueKey('reader-no-text');
-
-/// The smallest touch target of the chrome buttons.
-const double _minTarget = 48;
 
 /// The most of the slot's height the chrome (title, indicator, notes and
 /// the action) may take before it scrolls.
 const double _chromeShare = 0.55;
 
-/// The same while "Find my place" is offered under the text, and the most
+/// The same while there is something to answer under the text, and the most
 /// that part may take before it scrolls: the text always keeps the rest.
-const double _chromeShareWithListening = 0.4;
-const double _listeningShare = 0.35;
+const double _chromeShareWithQuestion = 0.4;
+const double _questionShare = 0.35;
 
 /// The reader of the text linked to [bookId].
 class ReaderScreenBody extends ConsumerWidget {
@@ -221,6 +211,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   WordIndex? _wordIndex;
   ListeningTextSearch? _listeningSearch;
 
+  /// False once the text has turned out to have nothing to search.
+  bool _searchable = true;
+
   // Auto-scroll and the margin marker (task 3.21).
   late final TextAutoScroll _autoScroll;
   ProviderSubscription<AutoScrollPlayback?>? _playbackSub;
@@ -228,6 +221,12 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   /// Keeps the correction counts the clear actions name current.
   ProviderSubscription<AsyncValue<Map<int, int>>>? _countsSub;
   bool _reducedMotion = false;
+
+  /// What is shown over the text for a few seconds.
+  final PassingMessage _message = PassingMessage();
+
+  /// The audio chapter without a text whose note was shown.
+  int? _notedChapter;
 
   /// Bumped to open the text again (after the missing file was fixed).
   int _attempt = 0;
@@ -275,7 +274,9 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
   @override
   void didUpdateWidget(_LinkedReader old) {
     super.didUpdateWidget(old);
-    if (old.textShown != widget.textShown) _syncShown();
+    if (old.textShown == widget.textShown) return;
+    if (!widget.textShown) _message.hide();
+    _syncShown();
   }
 
   void _rebuild() {
@@ -301,6 +302,7 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
     _countsSub?.close();
     _autoScroll.dispose();
     _announce?.cancel();
+    _message.dispose();
     // The reader reported its last place when it was deactivated.
     _safely(() => _session?.close());
     _controller.dispose();
@@ -342,7 +344,10 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
 
   /// The word index the estimate is computed from, when the text has one.
   Future<void> _loadIndex(ReaderTextSource source) async {
-    if (source is! WordIndexSource) return;
+    if (source is! WordIndexSource) {
+      setState(() => _searchable = false);
+      return;
+    }
     try {
       final index = await (source as WordIndexSource).wordIndex();
       if (mounted && identical(_source, source)) {
@@ -352,10 +357,12 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
           _listeningSearch = index != null && source is ListeningSearchSource
               ? (source as ListeningSearchSource).listeningSearch(index)
               : null;
+          _searchable = _listeningSearch != null;
         });
       }
     } on Object catch (e) {
       logCompanionTextProblem('The word index is not available', e);
+      if (mounted) setState(() => _searchable = false);
     }
   }
 
@@ -559,6 +566,28 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       // The state arrives as a stream event, queued before this microtask.
       scheduleMicrotask(() => _tapping = false);
     }
+  }
+
+  /// The note about an audio chapter without a text is shown once, when that
+  /// chapter is reached; the red button keeps saying it.
+  void _syncNote(String? note) {
+    if (note == null) {
+      _notedChapter = null;
+      _message.hide(kFollowNoMatchNote);
+      return;
+    }
+    final chapter = _followState.audioChapter;
+    if (!widget.textShown || chapter == null || chapter == _notedChapter) {
+      return;
+    }
+    _notedChapter = chapter;
+    _say(note);
+  }
+
+  /// Shows [text] over the text for a few seconds and says it once.
+  void _say(String text) {
+    _message.show(context, text);
+    announceToScreenReader(context, text);
   }
 
   /// The "Go to the estimated position" action of the indicator (screen
@@ -1037,209 +1066,144 @@ class _LinkedReaderState extends ConsumerState<_LinkedReader>
       matches: ref.watch(followMatchesProvider(widget.bookId)).value,
     );
     // Neither the playing audio chapter nor the text chapter in view has a
-    // match: the disabled indicator's label is the one notice; the note and
-    // "No matching audio chapter" would only repeat it (task 2.31).
+    // match: the red position button is the one notice (task 2.31).
     final bothUnmatched = note != null && offer is ListenFromUnmatched;
-    final listeningText = ref.watch(listeningEnabledProvider)
-        ? _listeningText()
-        : null;
-    return LayoutBuilder(
-      builder: (context, box) => Column(
-        children: [
-          // At large text sizes in a small slot the chrome may take at most
-          // this share of the height and scrolls inside it, so the text is
-          // never squeezed to nothing and nothing overflows.
-          ConstrainedBox(
-            constraints: BoxConstraints(
-              maxHeight: box.hasBoundedHeight
-                  ? box.maxHeight *
-                        (listeningText == null
-                            ? _chromeShare
-                            : _chromeShareWithListening)
-                  : double.infinity,
-            ),
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  // The chrome sits over the reading column, not at the far
-                  // edges of a wide pane (task 2.17).
-                  ReaderColumnFrame(
-                    appearance: appearance,
-                    child: _Chrome(
-                      title: _shownTitle,
-                      indicator: matchesKnown ? _followState.indicator : null,
-                      onIndicator: _onIndicator,
-                      onGoToEstimate: _goToEstimate,
-                      onContents: _source == null ? null : _openContents,
-                      onAppearance: () =>
-                          unawaited(showReaderAppearanceSheet(context)),
-                    ),
-                  ),
-                  if (note != null && !bothUnmatched) FollowNote(text: note),
-                  switch (offer) {
-                    ListenFromAction(:final audioChapter) => ReaderColumnFrame(
-                      appearance: appearance,
-                      child: Padding(
-                        padding: const EdgeInsetsDirectional.only(
-                          start: GolpoSpacing.screenPadding,
-                          end: GolpoSpacing.sm,
-                        ),
-                        child: ListenFromChapterButton(
-                          key: listenFromChapterKey,
-                          chapterLabel: _chapterLabel(_chapter),
-                          onTap: () => unawaited(_listenFrom(audioChapter)),
-                        ),
-                      ),
-                    ),
-                    ListenFromUnmatched() when bothUnmatched =>
-                      const SizedBox.shrink(),
-                    ListenFromUnmatched() => const FollowNote(
-                      text: noMatchingAudioNote,
-                      noteKey: noAudioNoteKey,
-                    ),
-                    ListenFromNothing() => const SizedBox.shrink(),
-                  },
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            child: ReaderHost(
-              key: ValueKey('host-${widget.link.textId}-$_attempt'),
-              open: _open,
-              appearance: appearance,
-              launcher: ref.watch(externalLinkLauncherProvider),
-              controller: _controller,
-              initialLocation: _restore,
-              onLocationChanged: _onLocation,
-              onChapterChanged: _onChapter,
-              onUserScroll: _onUserScroll,
-              onUserNavigated: _onUserNavigated,
-              paragraphOffer: _offerFor,
-              onHearingThis: (place) => unawaited(_hearingThis(place)),
-              onListenFromHere: (place) => unawaited(_listenFromHere(place)),
-              onClearCorrections: (choice, place) =>
-                  unawaited(_clearCorrections(choice, place)),
-              missingFileAction: fixLabel,
-              onFixMissingFile: () => unawaited(_fixMissing()),
-              onUnlink: () =>
-                  unawaited(unlinkFromReader(context, ref, widget.bookId)),
-              external: _externalFor(card),
-            ),
-          ),
-          // Under the text, so that a message never pushes the lines the
-          // listener is reading.
-          if (listeningText != null)
+    if (note != null || _notedChapter != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncNote(note);
+      });
+    }
+    final listeningOn = ref.watch(listeningEnabledProvider);
+    return ListeningScope(
+      bookId: widget.bookId,
+      enabled: listeningOn,
+      text: listeningOn ? _listeningText() : null,
+      textSearchable: _searchable,
+      textShown: widget.textShown,
+      chapterLabel: _chapterLabel,
+      message: _message,
+      onAsked: () => _movedSinceAsked = false,
+      onFound: _placeFound,
+      builder: (context, ear, under) => LayoutBuilder(
+        builder: (context, box) => Column(
+          children: [
+            // At large text sizes in a small slot the chrome may take at most
+            // this share of the height and scrolls inside it, so the text is
+            // never squeezed to nothing and nothing overflows.
             ConstrainedBox(
               constraints: BoxConstraints(
                 maxHeight: box.hasBoundedHeight
-                    ? box.maxHeight * _listeningShare
+                    ? box.maxHeight *
+                          (under == null
+                              ? _chromeShare
+                              : _chromeShareWithQuestion)
                     : double.infinity,
               ),
               child: SingleChildScrollView(
-                child: ReaderColumnFrame(
-                  appearance: appearance,
-                  child: ListeningBar(
-                    bookId: widget.bookId,
-                    text: listeningText,
-                    textShown: widget.textShown,
-                    chapterLabel: _chapterLabel,
-                    onAsked: () => _movedSinceAsked = false,
-                    onFound: _placeFound,
-                  ),
+                child: Column(
+                  children: [
+                    // The chrome sits over the reading column, not at the far
+                    // edges of a wide pane (task 2.17).
+                    ReaderColumnFrame(
+                      appearance: appearance,
+                      child: ReaderTopRow(
+                        title: _shownTitle,
+                        onFullTitle: () => _message.show(context, _shownTitle),
+                        ear: ear,
+                        position: matchesKnown
+                            ? FollowIndicatorButton(
+                                key: followIndicatorKey,
+                                indicator: _followState.indicator,
+                                onTap: _onIndicator,
+                                onGoToEstimate: _goToEstimate,
+                                onExplain: () => _say(kFollowNoMatchNote),
+                              )
+                            : null,
+                        onContents: _source == null ? null : _openContents,
+                        onAppearance: () =>
+                            unawaited(showReaderAppearanceSheet(context)),
+                      ),
+                    ),
+                    switch (offer) {
+                      ListenFromAction(:final audioChapter) =>
+                        ReaderColumnFrame(
+                          appearance: appearance,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                              start: GolpoSpacing.screenPadding,
+                              end: GolpoSpacing.sm,
+                            ),
+                            child: ListenFromChapterButton(
+                              key: listenFromChapterKey,
+                              chapterLabel: _chapterLabel(_chapter),
+                              onTap: () => unawaited(_listenFrom(audioChapter)),
+                            ),
+                          ),
+                        ),
+                      ListenFromUnmatched() when bothUnmatched =>
+                        const SizedBox.shrink(),
+                      ListenFromUnmatched() => const FollowNote(
+                        text: noMatchingAudioNote,
+                        noteKey: noAudioNoteKey,
+                      ),
+                      ListenFromNothing() => const SizedBox.shrink(),
+                    },
+                  ],
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The row above the text: the chapter title and the two buttons.
-class _Chrome extends StatelessWidget {
-  const _Chrome({
-    required this.title,
-    required this.indicator,
-    required this.onIndicator,
-    required this.onGoToEstimate,
-    required this.onContents,
-    required this.onAppearance,
-  });
-
-  final String title;
-  final FollowIndicator? indicator;
-  final VoidCallback onIndicator;
-  final VoidCallback onGoToEstimate;
-  final VoidCallback? onContents;
-  final VoidCallback onAppearance;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shown = indicator;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(
-        start: GolpoSpacing.screenPadding,
-        end: GolpoSpacing.xs,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _titleRow(theme),
-          if (shown != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: GolpoSpacing.sm),
-              child: FollowIndicatorButton(
-                key: followIndicatorKey,
-                indicator: shown,
-                onTap: shown.enabled ? onIndicator : null,
-                onGoToEstimate: shown.enabled ? onGoToEstimate : null,
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ReaderHost(
+                    key: ValueKey('host-${widget.link.textId}-$_attempt'),
+                    open: _open,
+                    appearance: appearance,
+                    launcher: ref.watch(externalLinkLauncherProvider),
+                    controller: _controller,
+                    initialLocation: _restore,
+                    onLocationChanged: _onLocation,
+                    onChapterChanged: _onChapter,
+                    onUserScroll: _onUserScroll,
+                    onUserNavigated: _onUserNavigated,
+                    paragraphOffer: _offerFor,
+                    onHearingThis: (place) => unawaited(_hearingThis(place)),
+                    onListenFromHere: (place) =>
+                        unawaited(_listenFromHere(place)),
+                    onClearCorrections: (choice, place) =>
+                        unawaited(_clearCorrections(choice, place)),
+                    missingFileAction: fixLabel,
+                    onFixMissingFile: () => unawaited(_fixMissing()),
+                    onUnlink: () => unawaited(
+                      unlinkFromReader(context, ref, widget.bookId),
+                    ),
+                    external: _externalFor(card),
+                  ),
+                  // Over the text, so that it never moves a line.
+                  ReaderColumnFrame(
+                    appearance: appearance,
+                    child: PassingMessageView(message: _message),
+                  ),
+                ],
               ),
             ),
-        ],
-      ),
-    );
-  }
-
-  Widget _titleRow(ThemeData theme) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: _minTarget),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                key: readerChapterTitleKey,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.titleMedium,
+            if (under != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: box.hasBoundedHeight
+                      ? box.maxHeight * _questionShare
+                      : double.infinity,
+                ),
+                child: SingleChildScrollView(
+                  child: ReaderColumnFrame(
+                    appearance: appearance,
+                    child: under,
+                  ),
+                ),
               ),
-            ),
-          ),
-          IconButton(
-            key: readerContentsButtonKey,
-            tooltip: readerContentsLabel,
-            constraints: const BoxConstraints(
-              minWidth: _minTarget,
-              minHeight: _minTarget,
-            ),
-            onPressed: onContents,
-            icon: const Icon(Icons.format_list_bulleted),
-          ),
-          IconButton(
-            key: readerAppearanceButtonKey,
-            tooltip: readerAppearanceLabel,
-            constraints: const BoxConstraints(
-              minWidth: _minTarget,
-              minHeight: _minTarget,
-            ),
-            onPressed: onAppearance,
-            icon: const Icon(Icons.text_fields),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

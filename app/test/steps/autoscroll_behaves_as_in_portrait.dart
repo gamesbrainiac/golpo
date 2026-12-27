@@ -14,6 +14,6 @@ Future<void> autoscrollBehavesAsInPortrait(WidgetTester tester) async {
   expect(y, isNotNull, reason: 'the marker is in view');
   expect(y, inInclusiveRange(0.0, 1.0));
   expect(f.markerBlock(tester), f.global(1, f.estimatedBlock));
-  expect(f.indicatorText(tester), 'Estimated position  On');
+  expect(f.indicatorText(tester), 'Estimated position, on');
   expect(f.controller.location, isNot(f.marked));
 }

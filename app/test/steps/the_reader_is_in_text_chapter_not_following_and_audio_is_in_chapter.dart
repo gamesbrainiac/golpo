@@ -14,5 +14,5 @@ Future<void> theReaderIsInTextChapterNotFollowingAndAudioIsInChapter(
     audio: param2.toInt() - 1,
   );
   await f.readChapter(tester, param1.toInt() - 1);
-  expect(followIndicatorText(tester), endsWith('Off'));
+  expect(followIndicatorText(tester), endsWith(', off'));
 }

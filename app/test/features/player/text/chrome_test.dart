@@ -12,9 +12,11 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_text.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/reader/external_link_sheet.dart';
 import 'package:golpo/features/player/text/reader/reader_host.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
@@ -440,11 +442,23 @@ void main() {
         expect(size.width, greaterThanOrEqualTo(44));
         expect(size.height, greaterThanOrEqualTo(44));
       }
+      // The buttons have a line of their own; the rest of the title comes on
+      // a tap.
+      final title = find.byKey(readerChapterTitleKey);
       expect(
-        tester.getRect(find.byKey(readerChapterTitleKey)).right,
-        lessThanOrEqualTo(
-          tester.getRect(find.byKey(readerContentsButtonKey)).left,
+        tester.getRect(title).top,
+        greaterThanOrEqualTo(
+          tester.getRect(find.byKey(readerContentsButtonKey)).bottom,
         ),
+      );
+      await tester.tap(title);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byKey(passingMessageKey),
+          matching: find.text(tester.widget<Text>(title).data!),
+        ),
+        findsOneWidget,
       );
       await rig.openContents(tester);
       expect(tester.takeException(), isNull);

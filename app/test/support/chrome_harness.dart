@@ -10,6 +10,7 @@ import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_chrome_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';

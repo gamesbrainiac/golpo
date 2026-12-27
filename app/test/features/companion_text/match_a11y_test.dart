@@ -23,8 +23,9 @@ import 'package:golpo/features/companion_text/review/chapter_picker_sheet.dart';
 import 'package:golpo/features/companion_text/review/review_strings.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
 import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/chrome/reader_contents_sheet.dart';
-import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
+import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart'
     show contrastRatio;
 import 'package:material_ui/material_ui.dart';
@@ -541,17 +542,14 @@ void main() {
         tester
             .widget<Text>(
               find.descendant(
-                of: find.byKey(followNoteKey),
+                of: find.byKey(passingMessageKey),
                 matching: find.byType(Text),
               ),
             )
             .data,
         'No matching text for this chapter',
       );
-      expect(
-        _data(tester, find.byKey(followNoteKey)).label,
-        'No matching text for this chapter',
-      );
+      expect(f.rig.said, contains('No matching text for this chapter'));
       handle.dispose();
     });
 

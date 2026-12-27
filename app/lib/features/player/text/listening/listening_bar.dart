@@ -10,6 +10,9 @@ import 'package:golpo/features/companion_text/review/match_undo_bar.dart';
 import 'package:golpo/features/companion_text/review/review_port.dart';
 import 'package:golpo/features/companion_text/review/review_strings.dart';
 import 'package:golpo/features/player/player_announcer.dart';
+import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
+import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/settings/listening_text.dart'
@@ -22,15 +25,16 @@ import 'package:golpo/features/settings/listening_text.dart'
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
-// "Find my place" under the text (locate-by-listening tasks 6.2 and 6.3). It
-// feeds the listening service with the text and the tab, shows the service's
-// state, and tells the reader when a place that was asked for is there. It
-// opens no dialog, never scrolls and never takes the focus.
+// "Find my place" in the Text tab (locate-by-listening tasks 6.2 to 6.4). It
+// feeds the listening service with the text and the tab, and hands out two
+// parts: the ear for the top row, which shows the state, and what needs an
+// answer or can be taken back, for the place under the text. Everything else
+// it says goes by itself. It opens no dialog, never scrolls and never takes
+// the focus.
 
 /// Keys of the parts, for tests.
 const listeningBarKey = ValueKey('listening-bar');
-const findMyPlaceKey = ValueKey('find-my-place');
-const listeningMessageKey = ValueKey('listening-message');
+const listeningQuestionKey = ValueKey('listening-question');
 const placeUndoKey = ValueKey('listening-undo');
 const languageDataYesKey = ValueKey('listening-language-yes');
 const languageDataNoKey = ValueKey('listening-language-no');
@@ -41,22 +45,32 @@ const suggestionNotNowKey = ValueKey('listening-not-now');
 const double _minTarget = 48;
 
 /// See the library comment.
-class ListeningBar extends ConsumerStatefulWidget {
-  /// The bar of [bookId]'s reader.
-  const ListeningBar({
+class ListeningScope extends ConsumerStatefulWidget {
+  /// The listening of [bookId]'s reader.
+  const ListeningScope({
     required this.bookId,
+    required this.enabled,
     required this.text,
+    required this.textSearchable,
     required this.textShown,
     required this.chapterLabel,
+    required this.message,
     required this.onAsked,
     required this.onFound,
-    super.key = listeningBarKey,
+    required this.builder,
+    super.key,
   });
 
   final String bookId;
 
-  /// What can be searched.
-  final ListeningText text;
+  /// The switch in Settings.
+  final bool enabled;
+
+  /// What can be searched; null while it is not known.
+  final ListeningText? text;
+
+  /// False when the text has turned out to have nothing to search.
+  final bool textSearchable;
 
   /// Whether the Text tab is showing.
   final bool textShown;
@@ -64,18 +78,26 @@ class ListeningBar extends ConsumerStatefulWidget {
   /// "Chapter 7, The Arrival" for text chapter 6.
   final String Function(int chapter) chapterLabel;
 
+  /// Where the reasons are shown.
+  final PassingMessage message;
+
   /// "Find my place" was chosen.
   final VoidCallback onAsked;
 
   /// It found the place.
   final VoidCallback onFound;
 
+  /// Builds the Text tab around [ear], null while listening is switched off,
+  /// and [under], null while there is nothing to answer or to take back.
+  final Widget Function(BuildContext context, Widget? ear, Widget? under)
+  builder;
+
   @override
-  ConsumerState<ListeningBar> createState() => _ListeningBarState();
+  ConsumerState<ListeningScope> createState() => _ListeningScopeState();
 }
 
-class _ListeningBarState extends ConsumerState<ListeningBar> {
-  final FocusNode _find = FocusNode(debugLabel: 'Find my place');
+class _ListeningScopeState extends ConsumerState<ListeningScope> {
+  final FocusNode _find = FocusNode(debugLabel: findMyPlaceLabel);
   final FocusNode _bar = FocusNode(
     debugLabel: 'Listening',
     canRequestFocus: false,
@@ -83,22 +105,29 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
   );
 
   late final ProviderSubscription<AsyncValue<ListeningService?>> _services;
+  ProviderSubscription<PlaybackState?>? _playback;
+  PlaybackPlace _place = PlaybackPlace();
   ListeningService? _service;
   StreamSubscription<ListeningState>? _states;
   ListeningState _state = const ListeningState();
   bool _asking = false;
 
+  /// What the ear shows while it neither listens nor is unavailable. It holds
+  /// longer than the service's answer: until Undo, a seek or another chapter.
+  EarState _ear = EarState.none;
+
+  /// Why there is no place, for [EarState.notFound].
+  String? _reason;
+
   /// The system asks for its permission or loads the language data.
   bool _preparing = false;
 
-  /// "Not now" to the language data: the question is not put again until the
-  /// listener chooses "Find my place" again.
-  bool _declined = false;
+  /// What the listener has to answer first: language data or permission.
+  ListeningProblem? _question;
 
   // "Match this chapter" and its Undo.
   bool _busy = false;
   MatchEdit? _edit;
-  String? _problem;
 
   @override
   void initState() {
@@ -111,20 +140,18 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
   }
 
   @override
-  void didUpdateWidget(ListeningBar old) {
+  void didUpdateWidget(ListeningScope old) {
     super.didUpdateWidget(old);
     if (old.textShown != widget.textShown) {
       _service?.textShown = widget.textShown;
-      if (!widget.textShown) {
-        _edit = null;
-        _problem = null;
-      }
+      if (!widget.textShown) _edit = null;
     }
     final (a, b) = (old.text, widget.text);
-    if (a.textId != b.textId ||
-        a.language != b.language ||
-        a.matches != b.matches ||
-        !identical(a.index, b.index)) {
+    if (a?.textId != b?.textId) _forget();
+    if (a?.textId != b?.textId ||
+        a?.language != b?.language ||
+        a?.matches != b?.matches ||
+        !identical(a?.index, b?.index)) {
       _service?.textChanged(b);
     }
   }
@@ -132,6 +159,7 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
   @override
   void dispose() {
     unawaited(_states?.cancel());
+    _playback?.close();
     _services.close();
     _find.dispose();
     _bar.dispose();
@@ -142,52 +170,129 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
     final next = value.isLoading ? null : value.value;
     if (identical(next, _service)) return;
     unawaited(_states?.cancel());
+    _playback?.close();
     _states = null;
+    _playback = null;
     _service = next;
     _state = next?.state ?? const ListeningState();
+    _edit = null;
+    _forget();
     if (next == null) return;
     _states = next.states.listen(_changed);
+    _place = PlaybackPlace();
+    _playback = ref.listenManual(
+      listeningPlaybackProvider,
+      (_, state) => _played(state),
+      fireImmediately: true,
+    );
     next
       ..textChanged(widget.text)
       ..textShown = widget.textShown;
   }
 
+  void _forget() {
+    _ear = EarState.none;
+    _reason = null;
+    _question = null;
+  }
+
+  void _played(PlaybackState? state) {
+    final moved = _place.movedTo(state, ref.read(playbackClockProvider).now());
+    // Undo of a match belongs to the chapter it was offered in.
+    final undoOver = _edit != null && _edit!.audio != state?.chapterIndex;
+    if (!undoOver && (!moved || _ear == EarState.none)) return;
+    setState(() {
+      if (undoOver) _edit = null;
+      if (moved) {
+        _ear = EarState.none;
+        _reason = null;
+      }
+    });
+  }
+
   void _changed(ListeningState next) {
     if (!mounted) return;
     final before = _state.status;
+    final status = next.status;
     setState(() {
       _state = next;
-      if (next.status is! ListeningIdle || next.suggestion != null) {
-        _edit = null;
-        _problem = null;
-      }
+      if (status is! ListeningIdle || next.suggestion != null) _edit = null;
+      if (!identical(status, before)) _take(status);
     });
+    if (identical(status, before)) return;
+    if (status is ListeningNow) {
+      widget.message.hide();
+      if (widget.textShown) announceToScreenReader(context, listeningNowLabel);
+    }
     // By itself only a changed place is worth a word; what was asked for is
     // said by [_ask].
-    final status = next.status;
-    if (status is ListeningPlaceFound &&
-        !status.requested &&
-        status.canUndo &&
-        !identical(status, before)) {
+    if (status is ListeningPlaceFound && !status.requested && status.canUndo) {
       announceToScreenReader(context, placeFoundLabel);
     }
+  }
+
+  /// What [status] leaves behind when the service has forgotten it.
+  void _take(ListeningStatus status) {
+    switch (status) {
+      case ListeningIdle():
+        break;
+      case ListeningNow():
+        _question = null;
+      case ListeningPlaceFound():
+        _ear = EarState.found;
+        _reason = null;
+        _question = null;
+      case ListeningNotSure():
+        _notFound(placeNotSureLabel);
+      case ListeningNotAvailable(
+        problem: final problem &&
+            (ListeningProblem.needsDownload ||
+                ListeningProblem.needsPermission),
+      ):
+        // Nothing was looked for yet: the ear waits for the answer.
+        _question = problem;
+      case ListeningNotAvailable(:final problem):
+        _notFound(listeningProblemText(problem));
+    }
+  }
+
+  void _notFound(String reason) {
+    _ear = EarState.notFound;
+    _reason = reason;
+    _question = null;
   }
 
   Future<void> _ask() async {
     final service = _service;
     if (service == null || _asking || _preparing) return;
     _asking = true;
-    if (_declined) setState(() => _declined = false);
+    final offered = _state.suggestion;
     final announce = announcerFor(context);
     widget.onAsked();
     try {
       await service.findMyPlace();
       if (!mounted || !identical(service, _service)) return;
       final now = service.state;
+      if (!identical(now, _state)) _changed(now);
+      setState(() => _take(now.status));
       if (now.status case ListeningPlaceFound(requested: true)) {
         widget.onFound();
       }
-      final said = _messageOf(now) ?? _lineOf(now.suggestion);
+      final suggestion = now.suggestion;
+      final String? said;
+      switch (now.status) {
+        case ListeningPlaceFound():
+          said = placeFoundLabel;
+        case ListeningNotSure() || ListeningNotAvailable():
+          said = _questionText ?? _reason;
+          if (_question == null) _showReason();
+        case _ when suggestion != null && !identical(suggestion, offered):
+          // Heard, but not in the chapter that belongs to the audio.
+          setState(() => _notFound(placeNotSureLabel));
+          said = soundsLike(widget.chapterLabel(suggestion.textChapter));
+        case _:
+          said = null;
+      }
       if (said != null && widget.textShown) announce(said);
     } on Object catch (e) {
       logCompanionTextProblem('Find my place failed', e);
@@ -196,13 +301,31 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
     }
   }
 
+  void _showReason() {
+    final reason = _reason;
+    if (reason != null && widget.textShown) {
+      widget.message.show(context, reason);
+    }
+  }
+
+  /// Shows [text] for a while and says it.
+  void _say(String text) {
+    if (!widget.textShown) return;
+    widget.message.show(context, text);
+    announceToScreenReader(context, text);
+  }
+
   /// The listener agreed that the system loads the data of the text's
   /// language, or asks for its permission; then the place is looked for.
   Future<void> _prepare() async {
     final service = _service;
     if (service == null || _asking || _preparing) return;
     _keepFocus();
-    setState(() => _preparing = true);
+    setState(() {
+      _preparing = true;
+      _question = null;
+    });
+    _say(listeningLoading);
     try {
       await service.prepareLanguage();
     } on Object catch (e) {
@@ -210,14 +333,22 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
     }
     if (!mounted) return;
     setState(() => _preparing = false);
+    widget.message.hide(listeningLoading);
     // Ready or not, this answers: with the place, or with what is missing.
     if (widget.textShown && identical(service, _service)) await _ask();
   }
 
-  void _decline() {
+  /// "Not now": the question is not put again until the listener chooses
+  /// "Find my place" again.
+  void _decline(ListeningProblem question) {
     _keepFocus();
-    setState(() => _declined = true);
-    announceToScreenReader(context, languageDataNotLoaded);
+    setState(() => _notFound(listeningProblemText(question)));
+    announceToScreenReader(
+      context,
+      question == ListeningProblem.needsDownload
+          ? languageDataNotLoaded
+          : notAllowedNow,
+    );
   }
 
   /// Keyboard focus does not get lost with the button that was just used.
@@ -231,7 +362,12 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
     final announce = announcerFor(context);
     _keepFocus();
     try {
-      if (await service.undo()) announce(placeUndone);
+      final undone = await service.undo();
+      if (!mounted) return;
+      if (undone) {
+        setState(() => _ear = EarState.none);
+        announce(placeUndone);
+      }
     } on Object catch (e) {
       logCompanionTextProblem('The place was not taken back', e);
     }
@@ -253,11 +389,16 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
           offered.audioChapter,
           offered.textChapter,
         );
+    // Stores the place that was heard for the new match.
     await service?.suggestionMatched(offered);
     if (!mounted) return;
     ref.invalidate(chapterMatchSummaryProvider(widget.bookId));
     _keepFocus();
-    setState(() => _edit = edit);
+    setState(() {
+      _edit = edit;
+      _ear = EarState.found;
+      _reason = null;
+    });
     announce('${MatchUndoBar.sentences(edit).join('. ')}.');
   }, failed: ChapterReviewText.saveFailed);
 
@@ -269,7 +410,10 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
     if (!mounted) return;
     ref.invalidate(chapterMatchSummaryProvider(widget.bookId));
     _keepFocus();
-    setState(() => _edit = null);
+    setState(() {
+      _edit = null;
+      _ear = EarState.none;
+    });
     announce(
       ChapterReviewText.undone(ChapterMatchSummary.fromSnapshot(snapshot).line),
     );
@@ -280,161 +424,148 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
     required String failed,
   }) async {
     if (_busy) return;
-    setState(() {
-      _busy = true;
-      _problem = null;
-    });
+    setState(() => _busy = true);
     try {
       await edit();
     } on Object catch (e) {
       logCompanionTextProblem('A chapter match was not changed', e);
       if (!mounted) return;
       final expired = e is MatchEditException && _edit != null;
-      final problem = expired ? ChapterReviewText.undoExpired : failed;
-      setState(() {
-        _problem = problem;
-        if (expired) _edit = null;
-      });
-      announceToScreenReader(context, problem);
+      if (expired) setState(() => _edit = null);
+      _say(expired ? ChapterReviewText.undoExpired : failed);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  String? _messageOf(ListeningState state) => switch (state.status) {
-    _ when _preparing => listeningLoading,
-    ListeningIdle() => switch (state.blocked) {
-      final blocked? => listeningProblemText(blocked),
-      null => null,
-    },
-    ListeningNow() => listeningNowLabel,
-    ListeningPlaceFound() => placeFoundLabel,
-    ListeningNotSure() => placeNotSureLabel,
-    ListeningNotAvailable(problem: ListeningProblem.needsDownload)
-        when !_declined =>
-      listeningDownloadQuestion(
-        SearchStrings.languageName(widget.text.language),
-      ),
-    ListeningNotAvailable(:final problem) => listeningProblemText(problem),
+  /// What has to be answered first, or null.
+  String? get _questionText => switch (_question) {
+    ListeningProblem.needsDownload => listeningDownloadQuestion(
+      SearchStrings.languageName(widget.text?.language ?? ''),
+    ),
+    final question? => listeningProblemText(question),
+    null => null,
   };
 
-  String? _lineOf(ChapterSuggestion? offered) => offered == null
-      ? null
-      : soundsLike(widget.chapterLabel(offered.textChapter));
+  /// Why it cannot listen here at all, or null.
+  String? get _unavailable {
+    if (!widget.textSearchable) return textNotSearchable;
+    if (_state.blocked case final blocked?) {
+      return listeningProblemText(blocked);
+    }
+    return _service == null || widget.text == null
+        ? listeningProblemText(ListeningProblem.notReady)
+        : null;
+  }
 
-  /// The buttons that belong to the message.
-  List<Widget> _answers() {
-    if (_preparing) return const [];
-    return switch (_state.status) {
-      ListeningPlaceFound(canUndo: true) => [
-        _button(
-          key: placeUndoKey,
-          label: placeUndoLabel,
-          spoken: placeUndoSpoken,
-          onPressed: () => unawaited(_undo()),
-        ),
-      ],
-      ListeningNotAvailable(problem: ListeningProblem.needsDownload)
-          when !_declined =>
-        [
-          _button(
-            key: languageDataYesKey,
-            label: listeningDownloadYes,
-            onPressed: () => unawaited(_prepare()),
-          ),
-          _button(
-            key: languageDataNoKey,
-            label: listeningDownloadNo,
-            onPressed: _decline,
-          ),
-        ],
-      ListeningNotAvailable(problem: ListeningProblem.needsPermission) => [
-        _button(
-          key: languageDataYesKey,
-          label: listeningAllow,
-          onPressed: () => unawaited(_prepare()),
-        ),
-      ],
-      _ => const [],
+  Widget _earButton() {
+    final unavailable = _unavailable;
+    final (state, value, reason) = switch (_ear) {
+      _ when _preparing => (EarState.working, listeningLoading, null),
+      _ when _state.status is ListeningNow => (
+        EarState.working,
+        listeningNowLabel,
+        null,
+      ),
+      _ when unavailable != null => (
+        EarState.unavailable,
+        unavailable,
+        unavailable,
+      ),
+      EarState.found => (EarState.found, placeFoundLabel, null),
+      EarState.notFound => (EarState.notFound, placeNotFoundLabel, _reason),
+      _ => (EarState.none, placeNoneLabel, null),
     };
+    return ListeningEar(
+      state: state,
+      value: value,
+      focusNode: _find,
+      onListen: unavailable == null ? () => unawaited(_ask()) : null,
+      onExplain: reason == null ? null : () => _say(reason),
+    );
   }
 
   @override
-  Widget build(BuildContext context) {
-    // Undo of a match belongs to the chapter it was offered in.
-    ref.listen(listeningPlaybackProvider.select((p) => p?.chapterIndex), (
-      _,
-      chapter,
-    ) {
-      if (_edit != null && _edit!.audio != chapter) {
-        setState(() => _edit = null);
-      }
-    });
-    if (_service == null) return const SizedBox.shrink();
-    final theme = Theme.of(context);
-    final message = _messageOf(_state);
+  Widget build(BuildContext context) => widget.builder(
+    context,
+    widget.enabled ? _earButton() : null,
+    widget.enabled && _service != null ? _under() : null,
+  );
+
+  Widget? _under() {
     final suggestion = _state.suggestion;
     final edit = _edit;
+    final question = _question;
+    final parts = [
+      if (question != null) _questionPart(question),
+      if (_state.status case ListeningPlaceFound(canUndo: true))
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: _button(
+            key: placeUndoKey,
+            label: placeUndoLabel,
+            spoken: placeUndoSpoken,
+            onPressed: () => unawaited(_undo()),
+          ),
+        ),
+      if (suggestion != null) _suggestion(suggestion),
+      if (edit != null)
+        MatchUndoBar(
+          edit: edit,
+          busy: _busy,
+          onUndo: () => unawaited(_undoMatch(edit)),
+          padding: const EdgeInsets.all(GolpoSpacing.sm),
+        ),
+    ];
+    if (parts.isEmpty) return null;
     return Focus(
+      key: listeningBarKey,
       focusNode: _bar,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: GolpoSpacing.sm),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Divider(height: 1),
-            Wrap(
-              spacing: GolpoSpacing.sm,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _button(
-                  key: findMyPlaceKey,
-                  label: findMyPlaceLabel,
-                  icon: Icons.hearing,
-                  focusNode: _find,
-                  value: _preparing || _state.status is ListeningNow
-                      ? message
-                      : null,
-                  onPressed: _state.blocked == null
-                      ? () => unawaited(_ask())
-                      : null,
-                ),
-                if (message != null)
-                  Semantics(
-                    container: true,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: GolpoSpacing.sm,
-                        vertical: GolpoSpacing.xs,
-                      ),
-                      child: Text(
-                        message,
-                        key: listeningMessageKey,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ),
-                ..._answers(),
-              ],
-            ),
-            if (suggestion != null) _suggestion(suggestion),
-            if (edit != null)
-              MatchUndoBar(
-                edit: edit,
-                busy: _busy,
-                onUndo: () => unawaited(_undoMatch(edit)),
-                padding: const EdgeInsets.all(GolpoSpacing.sm),
-              ),
-            if (_problem case final problem?)
-              Padding(
-                padding: const EdgeInsets.all(GolpoSpacing.sm),
-                child: Text(problem, style: theme.textTheme.bodyMedium),
-              ),
-          ],
+          children: [const Divider(height: 1), ...parts],
         ),
       ),
     );
   }
+
+  Widget _questionPart(ListeningProblem question) => Column(
+    key: listeningQuestionKey,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(
+        container: true,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            GolpoSpacing.sm,
+            GolpoSpacing.sm,
+            GolpoSpacing.sm,
+            0,
+          ),
+          child: Text(_questionText!),
+        ),
+      ),
+      Wrap(
+        spacing: GolpoSpacing.sm,
+        children: [
+          _button(
+            key: languageDataYesKey,
+            label: question == ListeningProblem.needsDownload
+                ? listeningDownloadYes
+                : listeningAllow,
+            onPressed: () => unawaited(_prepare()),
+          ),
+          _button(
+            key: languageDataNoKey,
+            label: listeningDownloadNo,
+            onPressed: () => _decline(question),
+          ),
+        ],
+      ),
+    ],
+  );
 
   Widget _suggestion(ChapterSuggestion offered) {
     final label = widget.chapterLabel(offered.textChapter);
@@ -475,34 +606,20 @@ class _ListeningBarState extends ConsumerState<ListeningBar> {
     required String label,
     required VoidCallback? onPressed,
     String? spoken,
-    String? value,
-    IconData? icon,
-    FocusNode? focusNode,
   }) => Semantics(
     container: true,
     button: true,
     enabled: onPressed != null,
     label: spoken ?? label,
-    value: value,
     excludeSemantics: true,
     onTap: onPressed,
     child: TextButton(
       key: key,
-      focusNode: focusNode,
       onPressed: onPressed,
       style: const ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size(_minTarget, _minTarget)),
       ),
-      child: icon == null
-          ? Text(label)
-          : Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 20),
-                const SizedBox(width: GolpoSpacing.sm),
-                Flexible(child: Text(label)),
-              ],
-            ),
+      child: Text(label),
     ),
   );
 }

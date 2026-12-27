@@ -9,9 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/review/review_port.dart';
 import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
+import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_providers.dart';
+import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -190,8 +193,11 @@ final class ListeningTabRig {
   );
   SleepTimerState sleep = SleepTimerState.idle;
 
-  /// Every message the bar showed, in order.
+  /// Every message the Text tab showed, in order.
   final List<String> seen = [];
+
+  /// Every state the ear showed, in order.
+  final List<EarState> ears = [];
 
   /// The text chapter and the block the narrator is in at [ms] of an audio
   /// chapter; null for sound that is not in the text.
@@ -298,12 +304,39 @@ final class ListeningTabRig {
   void _look(WidgetTester tester) {
     final now = message(tester);
     if (now != null && (seen.isEmpty || seen.last != now)) seen.add(now);
+    if (find.byKey(findMyPlaceKey).evaluate().isEmpty) return;
+    final state = ear(tester).state;
+    if (ears.isEmpty || ears.last != state) ears.add(state);
   }
 
-  /// The message of the bar, or null.
+  /// What the Text tab says now, for a while or until it is answered; null
+  /// for nothing.
   String? message(WidgetTester tester) {
-    final found = find.byKey(listeningMessageKey);
-    return found.evaluate().isEmpty ? null : tester.widget<Text>(found).data;
+    for (final key in [passingMessageKey, listeningQuestionKey]) {
+      final texts = find.descendant(
+        of: find.byKey(key),
+        matching: find.byType(Text),
+      );
+      if (texts.evaluate().isNotEmpty) {
+        return tester.widget<Text>(texts.first).data;
+      }
+    }
+    return null;
+  }
+
+  /// The ear in the top row.
+  ListeningEar ear(WidgetTester tester) =>
+      tester.widget<ListeningEar>(find.byKey(findMyPlaceKey));
+
+  /// Lets a message go that goes by itself.
+  Future<void> letMessageGo(WidgetTester tester) =>
+      let(tester, passingMessageTime + const Duration(seconds: 1));
+
+  /// Presses the ear long.
+  Future<void> pressEar(WidgetTester tester) async {
+    await tester.longPress(find.byKey(findMyPlaceKey));
+    await tester.pump();
+    _look(tester);
   }
 
   /// Pauses where the audio is, and waits for the answer.
@@ -321,10 +354,16 @@ final class ListeningTabRig {
     await settle(tester);
   }
 
-  /// [tap] for the button that shows [label], with the keyboard focus on it
+  /// [tap] for the button named [label], with the keyboard focus on it
   /// where it can have it.
   Future<void> tapText(WidgetTester tester, String label) async {
-    final text = find.text(label);
+    // The ear has its name as spoken name only.
+    final text = label == findMyPlaceLabel
+        ? find.descendant(
+            of: find.byKey(findMyPlaceKey),
+            matching: find.byType(EarIcon),
+          )
+        : find.text(label);
     await tester.ensureVisible(text);
     Focus.of(tester.element(text)).requestFocus();
     await tester.pump();

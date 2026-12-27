@@ -7,7 +7,7 @@ Future<void> theReaderScrollsToTheEstimatedParagraphAndAutoscrollResumes(
   WidgetTester tester,
 ) async {
   final f = followScenario;
-  expect(f.indicatorText(tester), 'Estimated position  On');
+  expect(f.indicatorText(tester), 'Estimated position, on');
   expect(f.markerBlock(tester), f.global(1, f.estimatedBlock));
   expect(f.markerFraction(tester), closeTo(0.3, 0.15));
   final scrolls = f.scrollsSoFar;

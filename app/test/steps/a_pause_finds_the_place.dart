@@ -6,5 +6,5 @@ import '../support/listening_tab_harness.dart';
 /// Usage: a pause finds the place
 Future<void> aPauseFindsThePlace(WidgetTester tester) async {
   await listeningTab.pause(tester);
-  expect(find.text(placeFoundLabel), findsOneWidget);
+  expect(listeningTab.ear(tester).value, placeFoundLabel);
 }

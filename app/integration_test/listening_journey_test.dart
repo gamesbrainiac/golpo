@@ -65,8 +65,10 @@ import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
 import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
+import 'package:golpo/features/player/text/chrome/passing_message.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
+import 'package:golpo/features/player/text/listening/listening_ear.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
@@ -279,13 +281,26 @@ final class _Journey {
     return (chapter, story[chapter].blockAt(audio.positionInChapter));
   }
 
+  /// The message that goes by itself, or null.
   String? get message {
-    final found = find.byKey(listeningMessageKey).evaluate();
+    final found = find
+        .descendant(
+          of: find.byKey(passingMessageKey),
+          matching: find.byType(Text),
+        )
+        .evaluate();
     return found.isEmpty ? null : (found.single.widget as Text).data;
   }
 
+  /// What the ear in the top row shows, or null without one.
+  EarState? get ear {
+    final found = find.byKey(findMyPlaceKey).evaluate();
+    return found.isEmpty ? null : (found.single.widget as ListeningEar).state;
+  }
+
   String get here =>
-      'marker at $marker, message ${message == null ? 'none' : '"$message"'}, '
+      'marker at $marker, ear ${ear?.name ?? 'none'}, '
+      'message ${message == null ? 'none' : '"$message"'}, '
       '${recogniser.requests.length} recognitions';
 
   /// What stands behind the screen, for a journey that gave up: the marker is
@@ -570,7 +585,7 @@ final class _Journey {
     await pause();
     await wait(_quiet);
     expect(find.byKey(listeningBarKey), findsNothing);
-    expect(find.text(findMyPlaceLabel), findsNothing);
+    expect(ear, isNull);
     expect(message, isNull);
     expect(await heardPoints(0), isEmpty);
     expect(untouched.asked, isEmpty);
@@ -603,9 +618,7 @@ final class _Journey {
     await tap('Read', companionReadKey);
     await see(
       asShipped ? 'the Text tab' : 'the Text tab with "Find my place"',
-      () =>
-          marker != null &&
-          (asShipped || find.byKey(findMyPlaceKey).evaluate().isNotEmpty),
+      () => marker != null && (asShipped || ear == EarState.none),
     );
     // Resuming would play a few seconds again and blur every place below.
     await drive(
@@ -647,7 +660,8 @@ final class _Journey {
       reason: 'the silence at the start leads the estimate astray',
     );
     await pause();
-    await see('"$placeFoundLabel"', () => message == placeFoundLabel);
+    await see('"$placeFoundLabel"', () => ear == EarState.found);
+    expect(message, isNull, reason: 'the ear says it');
     expect(recogniser.requests, hasLength(asked + 1));
     expectAskedForHere();
     await see('the text goes to the place', () => marker == narrator);
@@ -667,7 +681,7 @@ final class _Journey {
     await tap('Undo', placeUndoKey);
     await see(
       'the text goes back',
-      () => message == null && marker != null && marker != narrator,
+      () => ear == EarState.none && marker != null && marker != narrator,
     );
     expect(await heardPoints(0), isEmpty);
     await play();
@@ -685,7 +699,8 @@ final class _Journey {
   Future<void> findMyPlace() async {
     final asked = recogniser.requests.length;
     await tap('"$findMyPlaceLabel"', findMyPlaceKey);
-    await see('"$placeFoundLabel"', () => message == placeFoundLabel);
+    await see('"$placeFoundLabel"', () => ear == EarState.found);
+    expect(message, isNull, reason: 'the ear says it');
     expect(recogniser.requests, hasLength(asked + 1));
     expectAskedForHere();
     await see('the text goes to the place', () => marker == narrator);
@@ -722,6 +737,7 @@ final class _Journey {
     await tap('"$findMyPlaceLabel"', findMyPlaceKey);
     final stays = listeningProblemText(ListeningProblem.ownPointStays);
     await see('"$stays"', () => message == stays);
+    expect(ear, EarState.notFound);
     expect(recogniser.requests, hasLength(asked + 1));
     expectAskedForHere();
     expect(await heardPoints(1), isEmpty);

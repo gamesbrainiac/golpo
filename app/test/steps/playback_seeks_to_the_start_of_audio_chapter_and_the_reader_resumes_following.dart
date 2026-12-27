@@ -9,6 +9,6 @@ Future<void> playbackSeeksToTheStartOfAudioChapterAndTheReaderResumesFollowing(
 ) async {
   final f = followScenario;
   expect(f.engine.chapterSeeks, [param1.toInt() - 1]);
-  expect(followIndicatorText(tester), 'Following the audio chapter');
+  expect(followIndicatorText(tester), 'Following the audio chapter, on');
   expect(f.title(tester), 'Title ${param1.toInt() - 1}');
 }

@@ -9,7 +9,7 @@ import './../../../steps/the_text_tab_is_following_and_chapter_ends.dart';
 import './../../../steps/playback_enters_chapter.dart';
 import './../../../steps/the_reader_shows_the_start_of_text_chapter_the_estimated_paragraph_after_a_seek_into_the_middle_of_a_chapter_and_announces_the_change_politely.dart';
 import './../../../steps/the_reader_is_following.dart';
-import './../../../steps/it_shows_or_as_a_text_label_not_colour_alone.dart';
+import './../../../steps/its_icon_says_so_by_shape_and_accent_colour_and_its_spoken_name_is_or.dart';
 
 void main() {
   group('''Text tab follows the audio chapter''', () {
@@ -23,7 +23,7 @@ void main() {
     });
     testWidgets('''Indicator visible''', (tester) async {
       await theReaderIsFollowing(tester);
-      await itShowsOrAsATextLabelNotColourAlone(
+      await itsIconSaysSoByShapeAndAccentColourAndItsSpokenNameIsOr(
         tester,
         'Following the audio chapter',
         'Estimated position',
