@@ -40,6 +40,16 @@ final _tokenUrl = Uri.parse(
   'https://nexus-1.weur.tb-cdn.st/dl/f1.mp3?token=$_key&file_id=3',
 );
 
+/// The repository root, whether the runner starts there or in the package.
+Directory _repoRoot() {
+  var dir = Directory.current.absolute;
+  while (!Directory('${dir.path}/plugins/org.golpo.librivox').existsSync()) {
+    if (dir.parent.path == dir.path) throw StateError('no repository root');
+    dir = dir.parent;
+  }
+  return dir;
+}
+
 void main() {
   final plugin = DomainAllowlist.parse(_plugin);
 
@@ -501,7 +511,7 @@ void main() {
   group('a TorBox link on an unlisted host, with the list LibriVox ships', () {
     final shipped = PluginManifest.fromJson(
       jsonDecode(
-        File('../../plugins/org.golpo.librivox/manifest.json')
+        File('${_repoRoot().path}/plugins/org.golpo.librivox/manifest.json')
             .readAsStringSync(),
       ) as Map<String, Object?>,
     );
