@@ -33,7 +33,8 @@ The `open` edition installs its plugins at its first start. The `store` edition 
 offers them under Settings, Plugins and Settings, Plugins, Add plugin; each is installed only after the listener accepts
 its consent screen. An update of either edition keeps the installed plugins, their settings and their keys.
 `editionBundledPlugins` in `app/lib/features/plugins/host/plugin_host_providers.dart` is the one place that decides it.
-Device checks on a store build therefore start with installing the plugin they need.
+Device checks on a store build therefore start with installing the plugin they need. The steps for an Android tablet and an iPhone are in
+[store-edition-device-checklist.md](store-edition-device-checklist.md).
 
 ## Build defines
 
