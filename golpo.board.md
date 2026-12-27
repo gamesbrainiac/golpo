@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  opn-403: { model: sonnet, role: builder }
   osp-101: { model: sonnet, role: builder }
   lib-230: { model: sonnet, role: builder }
   net-101: { model: sonnet, role: builder }
@@ -16546,17 +16547,24 @@ Log:
 - 2026-12-26T00:18:11Z opn-402: done
 
 ### OPN-403 Implement the Conventional Commit changelog and release-notes generator over squash-merge history with grouping, breaking-change detection (a breaking change needs a minor bump while the major version is 0, a major bump otherwise) and failure on non-conforming commits including merge commits
-status: backlog
+status: doing
+agent: opn-403
+lease: 2026-12-27T01:26:20Z
 depends: OPN-401, FND-504
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-27T00:41:21Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.3. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- changelog` passes for grouped, breaking, 0.x, maintenance-only and non-conforming histories
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T00:41:20Z opn-403: claimed
+- 2026-12-27T00:41:21Z opn-403: Title is stale: tasks.md 4.3 is right (owner decision of 2026-12-27: drafted by a command, plain language by the lead, owner corrects).
 
 ### OPN-404 Implement the provenance generator and the checksum and provenance signing step with the owner-held ed25519 key and a published public key
 status: done
