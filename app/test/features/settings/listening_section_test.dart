@@ -188,25 +188,99 @@ void main() {
     expect(listeningSwitchIsOn(tester), isTrue);
   });
 
-  for (final (support, text) in [
-    (SpeechSupport.deviceUnsupported, listeningDeviceUnsupported),
-    (
-      SpeechSupport.languageUnsupported,
-      listeningLanguageUnsupported('English'),
-    ),
-  ]) {
-    testWidgets('${support.name}: cannot be turned on, says why', (
+  testWidgets('deviceUnsupported: cannot be turned on, says why', (
+    tester,
+  ) async {
+    testRecogniser.supportNow = SpeechSupport.deviceUnsupported;
+    await openListeningSettings(tester);
+    expect(listeningStatusText(tester), listeningDeviceUnsupported);
+    await tapListeningSwitch(tester);
+    expect(listeningSwitchIsOn(tester), isFalse);
+    expect(testRecogniser.prepared, isEmpty);
+    expect(appContainer(tester).read(listeningEnabledProvider), isFalse);
+  });
+
+  group('languages', () {
+    testWidgets(
+      'a device language without recognition does not stop an English text',
+      (tester) async {
+        // The device runs in a language it cannot recognise (here en-US stands
+        // for it); the linked text is English and ready.
+        supportByLanguage['en-US'] = SpeechSupport.languageUnsupported;
+        testRecogniser.supportNow = SpeechSupport.ready;
+        await linkTextInLanguage('en-GB');
+        await openListeningSettings(tester);
+        await tapListeningSwitch(tester);
+        expect(listeningSwitchIsOn(tester), isTrue);
+        expect(find.byKey(listeningStatusKey), findsNothing);
+        expect(testRecogniser.prepared, isEmpty);
+      },
+    );
+
+    testWidgets('no linked text: the device language is asked about', (
       tester,
     ) async {
-      testRecogniser.supportNow = support;
+      supportByLanguage['en-US'] = SpeechSupport.needsDownload;
       await openListeningSettings(tester);
-      expect(listeningStatusText(tester), text);
       await tapListeningSwitch(tester);
-      expect(listeningSwitchIsOn(tester), isFalse);
-      expect(testRecogniser.prepared, isEmpty);
-      expect(appContainer(tester).read(listeningEnabledProvider), isFalse);
+      expect(listeningStatusText(tester), listeningDownloadQuestion('English'));
+      await tester.tap(find.byKey(listeningDownloadYesKey));
+      await tester.pumpAndSettle();
+      expect(testRecogniser.prepared, ['en-US']);
+      expect(testRecogniser.lastLanguagesInUse, {'en-US'});
     });
-  }
+
+    testWidgets('no linked text, language unknown to the device: a note, on', (
+      tester,
+    ) async {
+      testRecogniser.supportNow = SpeechSupport.languageUnsupported;
+      await openListeningSettings(tester);
+      expect(
+        listeningStatusText(tester),
+        listeningLanguageUnsupported('English'),
+      );
+      expect(listeningSwitchIsOn(tester), isFalse);
+      await tapListeningSwitch(tester);
+      expect(listeningSwitchIsOn(tester), isTrue);
+      expect(appContainer(tester).read(listeningEnabledProvider), isTrue);
+      expect(
+        listeningStatusText(tester),
+        listeningLanguageUnsupported('English'),
+      );
+      expect(testRecogniser.prepared, isEmpty);
+    });
+
+    testWidgets('two texts, one ready and one missing: on, no question', (
+      tester,
+    ) async {
+      supportByLanguage['nl'] = SpeechSupport.needsDownload;
+      supportByLanguage['en'] = SpeechSupport.ready;
+      await linkTextInLanguage('nl');
+      await linkTextInLanguage('en');
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      expect(listeningSwitchIsOn(tester), isTrue);
+      expect(find.byKey(listeningDownloadYesKey), findsNothing);
+      expect(testRecogniser.prepared, isEmpty);
+    });
+
+    testWidgets('two texts, both need something: asks about the missing one', (
+      tester,
+    ) async {
+      supportByLanguage['fr'] = SpeechSupport.languageUnsupported;
+      supportByLanguage['nl'] = SpeechSupport.needsDownload;
+      await linkTextInLanguage('fr');
+      await linkTextInLanguage('nl');
+      await openListeningSettings(tester);
+      await tapListeningSwitch(tester);
+      expect(listeningStatusText(tester), listeningDownloadQuestion('Dutch'));
+      await tester.tap(find.byKey(listeningDownloadYesKey));
+      await tester.pumpAndSettle();
+      expect(testRecogniser.prepared, ['nl']);
+      expect(testRecogniser.lastLanguagesInUse, {'fr', 'nl'});
+      expect(listeningSwitchIsOn(tester), isTrue);
+    });
+  });
 
   testWidgets('a permission lost later shows, and the switch stays on', (
     tester,
