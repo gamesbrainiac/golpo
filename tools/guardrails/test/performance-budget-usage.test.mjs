@@ -22,7 +22,7 @@ const HELPERS = new Set([
   'tools/guardrails/test/performance-budget-usage.test.mjs',
 ]);
 
-const SKIP_DIRS = new Set(['node_modules', '.git', '.dart_tool', 'build', 'dist', 'fixtures', '.claude']);
+const SKIP_DIRS = new Set(['.fvm', 'node_modules', '.git', '.dart_tool', 'build', 'dist', 'fixtures', '.claude']);
 
 function walk(dir, out) {
   for (const name of readdirSync(dir)) {
