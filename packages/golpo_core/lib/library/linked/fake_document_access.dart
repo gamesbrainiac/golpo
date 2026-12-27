@@ -156,6 +156,7 @@ class FakeDocumentAccess implements DocumentAccess, GrantLimitSource {
       lastModifiedMs: doc.lastModifiedMs,
       flags: doc.flags,
       mimeType: doc.mimeType,
+      downloaded: doc.downloaded,
     );
   }
 

@@ -173,7 +173,8 @@ class BookRow extends StatelessWidget {
     final source = _present(sourceLabel);
     final subtitle = [?author, ?source].join(' · ');
     final state = availability?.status ?? AvailabilityStatus.available;
-    final status = _statusText(progress, state);
+    final needsDownload = availability?.needsDownload ?? false;
+    final status = _statusText(progress, state, needsDownload);
 
     return Semantics(
       container: true,
@@ -182,7 +183,7 @@ class BookRow extends StatelessWidget {
         title,
         ?author,
         ?source,
-        _statusSpoken(progress, state, availability?.accessRemoved ?? false),
+        _statusSpoken(progress, state, availability),
         if (selected != null) selected! ? 'selected' : 'not selected',
       ].join(', '),
       selected: selected,
@@ -289,8 +290,15 @@ String? _present(String? value) {
   return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
 }
 
-String _statusText(BookProgress progress, AvailabilityStatus state) {
+String _statusText(
+  BookProgress progress,
+  AvailabilityStatus state,
+  bool needsDownload,
+) {
   switch (state) {
+    case AvailabilityStatus.missing || AvailabilityStatus.partial
+        when needsDownload:
+      return 'Not downloaded';
     case AvailabilityStatus.missing:
       return 'File missing';
     case AvailabilityStatus.partial:
@@ -309,11 +317,16 @@ String _progressText(BookProgress progress) => switch (progress) {
 String _statusSpoken(
   BookProgress progress,
   AvailabilityStatus state,
-  bool accessRemoved,
+  BookAvailability? availability,
 ) {
+  final needsDownload = availability?.needsDownload ?? false;
   switch (state) {
+    case AvailabilityStatus.missing when needsDownload:
+      return 'not downloaded to this device, cannot be played';
+    case AvailabilityStatus.partial when needsDownload:
+      return '${_progressSpoken(progress)}, some files not downloaded';
     case AvailabilityStatus.missing:
-      return accessRemoved
+      return availability?.accessRemoved ?? false
           ? 'file missing, access to it was removed, cannot be played'
           : 'file missing, cannot be played';
     case AvailabilityStatus.partial:

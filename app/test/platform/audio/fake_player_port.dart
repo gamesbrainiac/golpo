@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:golpo/platform/audio/audio_player_port.dart';
-import 'package:golpo_core/playback/testing.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart' show FakeClock;
 import 'package:just_audio/just_audio.dart';
 
-/// A scripted just_audio player on a [FakeClock], behaving like just_audio
+/// A scripted just_audio player on a [Clock] (a [FakeClock] in unit tests),
+/// behaving like just_audio
 /// 0.10 where [JustAudioBackend] depends on it:
 ///
 /// - events are delivered asynchronously (like rxdart subjects), and the
@@ -22,9 +24,10 @@ final class FakePlayerPort implements AudioPlayerPort {
     this.defaultDuration = const Duration(seconds: 30),
     Set<String>? broken,
     this.supportsBoost = true,
+    this.canOpen,
   }) : broken = broken ?? {};
 
-  final FakeClock clock;
+  final Clock clock;
 
   /// Decoded length per path; others last [defaultDuration].
   final Map<String, Duration> durations;
@@ -33,6 +36,10 @@ final class FakePlayerPort implements AudioPlayerPort {
   /// Paths that fail when entered (missing or undecodable: the backend
   /// tells them apart by asking whether the file exists).
   final Set<String> broken;
+
+  /// Whether the file at a path can be opened at this moment; every file
+  /// but the [broken] ones when null.
+  final bool Function(String path)? canOpen;
 
   @override
   final bool supportsBoost;
@@ -116,7 +123,8 @@ final class FakePlayerPort implements AudioPlayerPort {
   }
 
   void _enter(int index, Duration at, {ProcessingState? state}) {
-    if (broken.contains(_paths[index])) {
+    if (broken.contains(_paths[index]) ||
+        !(canOpen?.call(_paths[index]) ?? true)) {
       _event = PlaybackEvent(
         processingState: ProcessingState.idle,
         updateTime: clock.now(),

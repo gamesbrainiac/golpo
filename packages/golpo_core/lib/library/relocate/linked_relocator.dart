@@ -138,8 +138,8 @@ final class LinkedRelocator {
     return RelocateReport(bookFound: true, items: items);
   }
 
-  /// The linked parts whose document cannot be reached now (access removed
-  /// or document gone). Copied parts of a mixed book are not handled here.
+  /// The linked parts whose document cannot be read now (access removed,
+  /// document gone, or its content only in a cloud service). Copied parts of a mixed book are not handled here.
   Future<List<BookFile>> _missingLinked(
     BookDetails details,
     DocumentAccess documents,
@@ -164,7 +164,7 @@ final class LinkedRelocator {
     return [
       for (final f in linked)
         if (!held.contains(f.link!.grantUri) ||
-            !(stats[f.link!.documentUri]?.isOk ?? false))
+            !(stats[f.link!.documentUri]?.isReadable ?? false))
           f,
     ];
   }
@@ -251,6 +251,12 @@ final class LinkedRelocator {
         '"$name" cannot be read.',
       );
     }
+    if (!stat.downloaded) {
+      return RelocateRejected(
+        RejectionReason.notDownloaded,
+        '"$name" is not downloaded to this device.',
+      );
+    }
     final format = AudioFormat.fromExtension(name);
     if (format == null) {
       return RelocateRejected(
@@ -331,7 +337,8 @@ final class LinkedRelocator {
         continue;
       }
       final RelocateOutcome outcome;
-      final size = entry.sizeBytes ?? 0;
+      // Null when only the cloud service knows it: nothing to compare then.
+      final size = entry.sizeBytes ?? part.sizeBytes;
       if (token.isCancelled) {
         outcome = const RelocateCancelled();
       } else if (!confirmed.contains(entry.uri) &&

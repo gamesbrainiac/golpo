@@ -156,15 +156,38 @@ void main() {
     );
   });
 
-  test('linking on iOS is switched off until linked books play there '
-      '(LIB-231), so files are copied and no folder is offered', () {
+  test('linking on iOS is switched on; without the linking picker files are '
+      'still copied and no folder is offered', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    expect(container.read(iosLinkingEnabledProvider), isFalse);
+    expect(container.read(iosLinkingEnabledProvider), isTrue);
     expect(
       PluginFilePickerGateway(platform: PickerPlatform.ios).canPickFolder,
       isFalse,
     );
+  });
+
+  test('"Find the file" of a copied book gets copies, not links', () {
+    final linking = gateway(FakeDocumentAccess());
+    final container = ProviderContainer(
+      overrides: [filePickerGatewayProvider.overrideWithValue(linking)],
+    );
+    addTearDown(container.dispose);
+    final copying = container.read(copyingFilePickerGatewayProvider);
+    expect(copying, isA<PluginFilePickerGateway>());
+    expect(copying.canPickFolder, isFalse);
+    expect((copying as PluginFilePickerGateway).iosPicker, isNull);
+    expect(copying.documentAccess, isNull);
+  });
+
+  test('stat says when a file is only in iCloud', () async {
+    answer = (_) => [
+      {'uri': _a, 'displayName': 'a.mp3', 'size': 5, 'downloaded': false},
+      {'uri': _b, 'displayName': 'b.mp3', 'size': 5},
+    ];
+    final stats = await MethodChannelDocumentAccess().stat([_a, _b]);
+    expect([for (final s in stats) s.isOk], [true, true]);
+    expect([for (final s in stats) s.isReadable], [false, true]);
   });
 
   testWidgets('the choice speaks of Files and iCloud Drive on an iPhone only, '

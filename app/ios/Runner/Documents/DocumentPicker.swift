@@ -13,7 +13,8 @@ import UniformTypeIdentifiers
 ///   made, so the app can show progress at once.
 ///
 /// Debug builds only: `linkForTest(path, folder)` answers as if the user had chosen `path`. No test
-/// can tap the system's picker, so the simulator journey "ios-link" enters here, directly below it.
+/// can tap the system's picker, so the simulator journeys "ios-link" and "ios-linked-playback" enter
+/// here, directly below it. `heldForTest()` says how many files and player lists hold access now.
 final class DocumentPicker: NSObject, UIDocumentPickerDelegate {
   static let name = "me.nafiulis.golpo/document_picker"
 
@@ -51,6 +52,11 @@ final class DocumentPicker: NSObject, UIDocumentPickerDelegate {
           return
         }
         link([URL(fileURLWithPath: path)], folder: args?["folder"] as? Bool ?? false, result)
+      case "heldForTest":
+        queue.async { [documents] in
+          let held = documents.heldCount
+          DispatchQueue.main.async { result(held) }
+        }
     #endif
     default: result(FlutterMethodNotImplemented)
     }

@@ -11,6 +11,9 @@ String playbackErrorText(PlaybackError error) {
     PlaybackErrorKind.unknownBook => 'This book is no longer in the library.',
     PlaybackErrorKind.noFiles => 'This book has no audio files.',
     PlaybackErrorKind.missingFiles => 'A file of this book is missing$file.',
+    PlaybackErrorKind.notDownloaded =>
+      'A file of this book is not downloaded$file. Download it in the '
+          'Files app.',
     PlaybackErrorKind.fileMissing => 'A file of this book is missing$file.',
     PlaybackErrorKind.decode => 'A file of this book cannot be played$file.',
     PlaybackErrorKind.interrupted => 'Playback was interrupted.',

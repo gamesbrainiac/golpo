@@ -89,8 +89,8 @@ and the exit statuses are those of `make e2e-android`; `DEVICE` and `MODE` do no
   killed run left. It leaves the simulator of a run that is still going alone.
 - **A journey that cannot run there is printed as `SKIP` with the reason**, and the last line counts them:
   `background-engine` (Android's download engine) and `plugin-isolation` (its sound probe is Android code, and the frames
-  of a simulator say nothing about an iPhone). The reasons are in `tools/e2e-android/journeys.mjs`. `ios-link` is the
-  other way round: it runs here and `make e2e-android` skips it.
+  of a simulator say nothing about an iPhone). The reasons are in `tools/e2e-android/journeys.mjs`. `ios-link` and
+  `ios-linked-playback` are the other way round: they run here and `make e2e-android` skips them.
 
 A simulator is not an iPhone: its processor, memory, sound and secure storage are the Mac's. It shows that the journeys
 work with the iOS side of the app, not how fast or how long they run on a phone.
@@ -106,6 +106,7 @@ work with the iOS side of the app, not how fast or how long they run on a phone.
 | `text-reader-perf` | a 5 MB book and a 100,000 word chapter within loosened budgets | text conversion, files, layout and paint work on this processor | the display; it is a debug build, so the numbers show a stall, not a slow frame |
 | `incoming-files` | the channel for shared files answers | the Android side of the channel | the share itself |
 | `ios-link` (iOS only) | a file and a folder are added without a copy, found again after a restart, a rename and a move, and reported missing when deleted | bookmarks, the Swift side, import, tag reading, files, database, screens | the system's file picker (the journey starts right below it) |
+| `ios-linked-playback` (iOS only) | a linked file and a linked folder play, also across a change of file and after a rename and a move; a deleted file is reported missing and found again with position, bookmark and chapters; a deleted book leaves the file alone; access is given back each time | the same as `ios-link`, and **sound**: the files are opened and played where they are, at volume zero | the system's file picker, audio focus and media notification, the screen lock, iCloud Drive |
 | `sign-in-web-view` | a plugin's sign-in page: callback, cookie, wipe | the system web view and its cookie store | the site: a page served inside the test copy |
 | `plugin-sandbox` | the bundled plugins are installed, one answers a call | signatures, installer, native sandbox, secure storage (Android Keystore), HTTPS checks | the internet: a made-up answer |
 | `plugin-journey` | install a plugin from a file, accept what it asks for, sign in, switch it off and on, find a book of its store, install its next version after approving the new access, remove it | the app's screens, package and signature checks, native sandbox, secure storage, which removal has to empty | the store (made-up answers inside the test copy), the system's file picker, the store's sign-in page |
@@ -137,8 +138,17 @@ journey stopped, and `companion-text-stuck.png` shows it.
 `build/e2e-ios/ios-link.log` has one line starting with `LINK` for each step that was reached: `file`, `folder`, `copied`,
 `restart`, `moved`, `deleted`. The first one missing is the step that failed. `LINK copied: no` means that Golpo's storage
 holds no audio file and that the linked file is the only one with its content in all of the app's folders; it is followed
-by both counts. The option itself is switched off in the app (`iosLinkingEnabled` in
-`app/lib/platform/documents/ios_linking.dart`) until linked books can be played on iOS.
+by both counts.
+
+### Reading `ios-linked-playback`
+
+`build/e2e-ios/ios-linked-playback.log` has one line starting with `LINKED` for each step that was reached: `played`,
+`next file`, `moved`, `missing`, `found`, `folder found`, `deleted`, `ended`. The first one missing is the step that failed.
+Between them, indented lines say what the player did while the journey waited for a book to start. "Access" is counted by
+the Swift side itself (`heldForTest`, debug builds only).
+
+A simulator lets an app read files of the Mac without asking, so it shows that access is begun and given back, not that
+iOS refuses a file without it. That needs an iPhone, as do iCloud Drive and playing on with the screen locked.
 
 ### Reading `plugin-journey`
 

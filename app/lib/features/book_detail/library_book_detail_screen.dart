@@ -237,6 +237,8 @@ class _LoadedState extends ConsumerState<_Loaded> {
         ? null
         : availability.accessRemoved
         ? LibraryBookText.accessRemoved
+        : availability.needsDownload
+        ? LibraryBookText.notDownloaded
         : availability.status == AvailabilityStatus.missing
         ? LibraryBookText.fileMissing
         : LibraryBookText.partlyMissing;
