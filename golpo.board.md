@@ -20480,11 +20480,11 @@ Log:
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:50:51Z
+lease: 2026-12-27T16:05:12Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T15:05:51Z
+updated: 2026-12-27T15:20:12Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20505,6 +20505,10 @@ Log:
 - 2026-12-27T15:04:01Z loc-301: heartbeat
 - 2026-12-27T15:04:06Z loc-301: heartbeat
 - 2026-12-27T15:05:51Z loc-301: heartbeat
+- 2026-12-27T15:14:45Z loc-301: heartbeat
+- 2026-12-27T15:14:54Z loc-301: heartbeat
+- 2026-12-27T15:16:08Z loc-301: heartbeat
+- 2026-12-27T15:20:12Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
@@ -20712,11 +20716,11 @@ Log:
 ### SRD-406 Bind a credit confirmation to the plugin version and the signed-in account
 status: doing
 agent: srd-404
-lease: 2026-12-27T15:49:07Z
+lease: 2026-12-27T16:06:32Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T15:04:07Z
+updated: 2026-12-27T15:21:32Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
@@ -20724,6 +20728,8 @@ Log:
 - 2026-12-27T14:32:15Z srd-404: heartbeat
 - 2026-12-27T14:43:47Z srd-404: heartbeat
 - 2026-12-27T15:04:07Z srd-404: heartbeat
+- 2026-12-27T15:18:51Z srd-404: heartbeat
+- 2026-12-27T15:21:32Z srd-404: heartbeat
 
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
 status: backlog
@@ -20736,13 +20742,11 @@ Log:
 - 2026-12-27T14:27:52Z lead: added by lead
 
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
-status: doing
-agent: loc-301
-lease: 2026-12-27T15:50:51Z
+status: ready
 depends: PLY-607
 group: add-playback
 priority: high
-updated: 2026-12-27T15:05:51Z
+updated: 2026-12-27T15:14:54Z
 
 Log:
 - 2026-12-27T14:32:03Z lead: added by lead
@@ -20752,4 +20756,6 @@ Log:
 - 2026-12-27T14:57:51Z loc-301: heartbeat
 - 2026-12-27T15:04:07Z loc-301: heartbeat
 - 2026-12-27T15:05:51Z loc-301: heartbeat
+- 2026-12-27T15:14:54Z loc-301: Reverted before the gate; not done. Precise timing makes the clock right but delays the first sound after resuming (Mac, today -> with the option): MP3 10 h variable with header 0.1-0.3 s -> 7.1-8.7 s; MP3 10 h constant 0.1 -> 7.9 s, clock right without it; MP3 2.3 h with header 0.1 -> 2.3 s; MP3 2.3 h variable without header, ready after 0.3 -> 2.8 s; MP3 30 min 0.1 -> 0.5 s; 60 min 0.1 -> 0.2 s; 10 min 0.1 -> 0.25 s; M4B 0.1 -> 0.1 s; later seeks no extra. Next: a size limit, measured on an iPhone first. Commit 07f1fc5d and its revert 2bac3c33 on the loc-301 branch.
+- 2026-12-27T15:14:54Z loc-301: released
 
