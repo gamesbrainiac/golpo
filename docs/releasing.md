@@ -629,6 +629,29 @@ says the owner reads it again and approves it again). The hash is the only seal,
 the text changed after the owner approved it, not who changed it. Practice runs (`DRY_RUN=1`, tests) use their own
 throwaway notes in a temporary folder and never the real file.
 
+## Bump and verify (tasks 4.5 and 4.16): `make release-bump` and `make release-prepare`
+
+A release is built on the owner's Mac; nothing is built or published by GitHub. Two commands come first, and neither
+commits, tags or publishes anything.
+
+`make release-bump VERSION=1.4.0 [NOTES=<approved notes file>]` sets `version: 1.4.0+1040099` in `app/pubspec.yaml` (the
+code is computed from the version by the rules of `version.mjs`) and puts the owner-approved notes under a `## 1.4.0`
+heading at the top of `CHANGELOG.md` (the file is made when it is missing). The notes default to
+`build/release/notes-draft.md`. It stops, and changes nothing, when the notes are a draft or were changed after the
+owner approved them, when the version is not `<major>.<minor>.<patch>` or `-rc.<n>` (no leading `v`), or when the
+changelog has a heading for the version already. Read the diff, commit it, then tag.
+
+`make release-prepare TAG=v1.4.0` runs its steps in order and stops at the first that fails, with one sentence that
+names it and ends in "Nothing was built." Today there is one step, `verify`, which checks in this order: the tag shape;
+that the tag exists, is the checked-out commit and is on the default branch (`origin/main`); that `app/pubspec.yaml` and
+`CHANGELOG.md` agree with the tag; that no release of the code repository carries an APK (read from the public GitHub
+API; `CODE_REPO=<owner/name>` names the repository when `origin` does not); the docker guard; that no deferred
+(`@wip`) scenario belongs to a released capability; then `make check`, `make flavour-parity`, `make coverage` and
+`make audit`. The test steps run on the developer machine whatever the owner chooses. With no network the APK check says
+it could not check and the run stops. `DRY_RUN=1` runs the same steps on a branch with no tag: no tag is needed, the
+default branch is not asked, and a "could not check" of the APK check is reported and passed; an APK that is seen still
+stops it. The build, plan and publish steps are added after `verify`.
+
 ## The unsigned IPA for iPhone (task 3.2)
 
 ```sh no-check

@@ -76,6 +76,7 @@ final class MethodChannelDocumentAccess
       lastModifiedMs: (m['lastModified'] as num?)?.toInt(),
       flags: (m['flags'] as num?)?.toInt() ?? 0,
       mimeType: m['mimeType'] as String?,
+      downloaded: (m['downloaded'] as bool?) ?? true,
     );
   }
 

@@ -12,6 +12,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/host/plugin_host_providers.dart';
 import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
@@ -42,6 +43,9 @@ final class JourneyPlugins implements BundledPluginCatalog {
 
   @override
   Future<List<BundledPluginPackage>> packages() async => _packages;
+
+  @override
+  Future<Set<String>> reservedIds() async => {for (final p in _packages) p.id};
 }
 
 /// The app's plugin host as `buildAppPluginHost` builds it (keys, revocation
@@ -118,4 +122,27 @@ Future<void> tapTab(WidgetTester tester, String name) async {
     () => tab.hitTestable().evaluate().isNotEmpty,
   );
   await tester.tap(tab);
+}
+
+/// Taps [finder] once it is there, takes taps and stands still: a page or
+/// sheet that is still sliding in would lose the tap. Fails naming [what].
+Future<void> tapWhenStill(
+  WidgetTester tester,
+  String what,
+  Finder finder,
+) async {
+  await until(tester, what, () => finder.evaluate().isNotEmpty);
+  await tester.ensureVisible(finder);
+  Rect? before;
+  await until(tester, '$what can be tapped', () {
+    if (finder.hitTestable().evaluate().isEmpty) {
+      before = null;
+      return false;
+    }
+    final now = tester.getRect(finder);
+    final still = now == before;
+    before = now;
+    return still;
+  });
+  await tester.tap(finder);
 }

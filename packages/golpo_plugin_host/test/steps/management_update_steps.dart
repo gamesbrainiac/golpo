@@ -74,7 +74,7 @@ String _appFile(String relative) {
 }
 
 /// The label the plugin list shows on a first-party plugin.
-String _firstPartyLabel() {
+String firstPartyBadgeLabel() {
   final match = RegExp(r"const trustBadgeFirstParty = '([^']+)'")
       .firstMatch(_appFile('lib/features/plugins/list/plugin_list_text.dart'));
   if (match == null) throw StateError('The first-party badge label is gone');
@@ -99,6 +99,9 @@ final class _Catalog implements BundledPluginCatalog {
 
   @override
   Future<List<BundledPluginPackage>> packages() async => [..._packages];
+
+  @override
+  Future<Set<String>> reservedIds() async => {for (final p in _packages) p.id};
 }
 
 /// Registers the steps.
@@ -309,7 +312,7 @@ void _registerTrust(StepRegistry registry) {
       expect(delivery.outcome, isA<Installed>());
       final record = (await _same(ctx).installer.installed.byId(_id))!;
       expect(record.trust, TrustLevel.firstParty);
-      expect(_firstPartyLabel(), args[0]);
+      expect(firstPartyBadgeLabel(), args[0]);
     })
     ..define('the trust level is unverified with the warning', (
       ctx,
@@ -423,7 +426,7 @@ void _registerBundled(StepRegistry registry) {
         expect(p.trust, TrustLevel.firstParty, reason: p.pluginId);
         expect(p.sourceKind, InstallSourceKind.bundled, reason: p.pluginId);
       }
-      expect(_firstPartyLabel(), args[0]);
+      expect(firstPartyBadgeLabel(), args[0]);
     })
     ..define('the user removes that bundled plugin', (ctx, args) async {
       final rig = _same(ctx);

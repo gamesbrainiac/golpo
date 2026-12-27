@@ -9,10 +9,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/device_fixtures.dart';
 import '../../support/shell_harness.dart';
 
-BundledPluginPackage _package(String id, String version) =>
+BundledPluginPackage _package(String id, String version, {String? name}) =>
     BundledPluginPackage(
       id: id,
       version: version,
+      name: name,
       open: () => const Stream<List<int>>.empty(),
     );
 
@@ -90,7 +91,7 @@ PluginInstallInfo _info(String id, String name, String version) =>
 void _catalog(AddHost h) {
   h
     ..packages = [
-      _package('golpo.librivox', '1.0.0'),
+      _package('golpo.librivox', '1.0.0', name: 'LibriVox'),
       _package('golpo.gutenberg', '1.1.0'),
       _package('golpo.extra', '1.0.0'),
     ]
@@ -127,6 +128,9 @@ void main() {
         expect(status('golpo.librivox'), 'Removed');
         expect(status('golpo.extra'), 'Not installed');
         expect(find.text('Project Gutenberg'), findsOneWidget);
+        // Not installed: shown by its name, not by its id.
+        expect(find.text('LibriVox'), findsOneWidget);
+        expect(find.text('golpo.librivox'), findsNothing);
         expect(find.text('Version 1.0.0'), findsWidgets);
       });
 

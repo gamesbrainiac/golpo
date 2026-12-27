@@ -250,6 +250,8 @@ const Map<String, Map<String, Object>> policyTable = {
     'removeSignOutGrace': removeSignOutGrace,
     'maxBundledIndexBytes': maxBundledIndexBytes,
     'maxBundledPlugins': maxBundledPlugins,
+    'maxBundledNameChars': maxBundledNameChars,
+    'maxBundledDescriptionChars': maxBundledDescriptionChars,
     'maxFirstPartyKeysBytes': maxFirstPartyKeysBytes,
     'maxFirstPartyKeys': maxFirstPartyKeys,
     'maxRotationStatementBytes': maxRotationStatementBytes,

@@ -102,6 +102,7 @@ final class LinkUpdateRig {
       root: scratch,
       storeSafe: false,
       clock: clock.call,
+      reservedIds: () => reservedIds(),
     );
     checker = _checker();
   }
@@ -148,6 +149,9 @@ final class LinkUpdateRig {
   final TestSigningKey firstParty;
   final TrustStore trustStore;
   late final PluginUpdater updater;
+
+  /// The ids only the first-party key may publish; default: none.
+  ReservedPluginIds reservedIds = () async => const {};
   late LinkUpdateChecker checker;
 
   /// The global "Check for updates" switch the checker reads.

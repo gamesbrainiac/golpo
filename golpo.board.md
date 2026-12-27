@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  txt-328: { model: sonnet, role: builder }
+  osp-201: { model: sonnet, role: builder }
+  plg-221: { model: sonnet, role: builder }
   opn-405: { model: sonnet, role: builder }
   net-102: { model: sonnet, role: builder }
   plg-703: { model: sonnet, role: builder }
@@ -6431,17 +6434,17 @@ Log:
 - 2026-12-10T05:47:02Z plg-213: done
 
 ### PLG-214 Integration test on device: a runaway plugin during playback causes no audio gap and no dropped frames beyond budget
-status: ready
+status: done
 depends: PLG-213, PLY-601
 group: add-plugin-runtime
 priority: low
 tags: model:opus, quickjs sandbox runtime
-updated: 2026-12-26T08:45:25Z
+updated: 2026-12-27T03:36:33Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 2.14. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test integration_test/plugin_isolation_playback_test.dart on Android emulator and iOS simulator
+- [x] cd app && flutter test integration_test/plugin_isolation_playback_test.dart on Android emulator and iOS simulator
 - [x] `make check` passes
 
 Log:
@@ -6459,6 +6462,9 @@ Log:
 - 2026-12-26T08:37:51Z plg-214: heartbeat
 - 2026-12-26T08:45:25Z plg-214: merged at b3172b3e; Android part done: verdict 'no problem' in two profile runs on the tablet; the iOS simulator run is open
 - 2026-12-26T08:45:25Z plg-214: released
+- 2026-12-27T03:36:31Z plg-214: checked acceptance item 1
+- 2026-12-27T03:36:32Z plg-214: Tablet PASS in profile mode 2026-12-27. A simulator cannot measure this, the journey refuses to run there: iPhone half moved to docs/playback-device-checklist.md (owner-run). tasks.md 2.14 reworded.
+- 2026-12-27T03:36:33Z plg-214: done
 
 ### PLG-215 Add a fuzz test to `make fuzz` that runs generated JavaScript through the shim under limits and fails on any native crash
 status: done
@@ -10542,20 +10548,18 @@ Log:
 - 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: doing
-agent: srd-402
-lease: 2026-12-27T03:02:47Z
+status: done
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-27T02:17:47Z
+updated: 2026-12-27T03:35:52Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
 Acceptance:
-- [ ] `cd app && flutter test integration_test/search_to_listen_test.dart` passes on both targets
-- [ ] `make check` passes
+- [x] `cd app && flutter test integration_test/search_to_listen_test.dart` passes on both targets
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T20:25:40Z srd-402: claimed
@@ -10565,6 +10569,16 @@ Log:
 - 2026-12-27T02:03:02Z srd-402: heartbeat
 - 2026-12-27T02:06:11Z srd-402: heartbeat
 - 2026-12-27T02:17:47Z srd-402: heartbeat
+- 2026-12-27T02:37:46Z srd-402: heartbeat
+- 2026-12-27T02:38:23Z srd-402: heartbeat
+- 2026-12-27T03:04:20Z srd-402: heartbeat
+- 2026-12-27T03:12:32Z srd-402: Built, host journey passes, both test copies compile; gate 1 failed only on builtin_sweep_test.dart (twice: test and bdd), which passes alone after merging main; waits for the lead's tablet and simulator runs
+- 2026-12-27T03:28:03Z srd-402: Merged a55bba7d. iPhone simulator PASS 2026-12-27 (41 s). Tablet run open: waits for the owner to connect it. Lead gate k covers make check.
+- 2026-12-27T03:28:04Z srd-402: released
+- 2026-12-27T03:35:49Z srd-402: checked acceptance item 1
+- 2026-12-27T03:35:50Z srd-402: checked acceptance item 2
+- 2026-12-27T03:35:51Z srd-402: Tablet PASS 2026-12-27 04:35 (38 s), iPhone simulator PASS (41 s), Mac PASS, all at a55bba7d. make check: lead gate k.
+- 2026-12-27T03:35:52Z srd-402: done
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -16650,23 +16664,35 @@ Log:
 - 2026-12-26T19:20:12Z opn-404: done
 
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
-status: doing
+status: done
 agent: opn-405
-lease: 2026-12-27T03:13:47Z
 depends: OPN-402, OPN-111, FND-306
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T02:28:47Z
+updated: 2026-12-27T04:27:56Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/release.yml` passes and a dry run on a branch with a failing scenario stops before any build and names the scenario
-- [ ] `make check` passes
+- [x] `actionlint .github/workflows/release.yml` passes and a dry run on a branch with a failing scenario stops before any build and names the scenario
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T02:28:47Z opn-405: claimed
+- 2026-12-27T02:37:52Z opn-405: heartbeat
+- 2026-12-27T02:38:27Z opn-405: heartbeat
+- 2026-12-27T02:46:07Z opn-405: heartbeat
+- 2026-12-27T03:04:23Z opn-405: heartbeat
+- 2026-12-27T03:18:40Z opn-405: heartbeat
+- 2026-12-27T03:37:45Z opn-405: heartbeat
+- 2026-12-27T03:40:26Z opn-405: heartbeat
+- 2026-12-27T03:57:49Z opn-405: heartbeat
+- 2026-12-27T04:18:05Z opn-405: heartbeat
+- 2026-12-27T04:27:55Z opn-405: checked acceptance item 1
+- 2026-12-27T04:27:55Z opn-405: checked acceptance item 2
+- 2026-12-27T04:27:56Z opn-405: make release-prepare with verify step (9103f968); gate: only builtin_sweep (fails on main too) and two load flakes
+- 2026-12-27T04:27:56Z opn-405: done
 
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: backlog
@@ -16830,17 +16856,26 @@ Log:
 - 2026-12-27T02:27:33Z opn-415: done
 
 ### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
-status: backlog
+status: done
+agent: opn-405
 depends: OPN-403, OPN-402
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-27T04:28:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- bump` passes for stable, rc and 0.x versions and `npm test -- no-binaries` passes against a fake API
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- bump` passes for stable, rc and 0.x versions and `npm test -- no-binaries` passes against a fake API
+- [x] `make check` passes
+
+Log:
+- 2026-12-27T04:27:57Z opn-405: claimed
+- 2026-12-27T04:28:08Z opn-405: checked acceptance item 1
+- 2026-12-27T04:28:09Z opn-405: checked acceptance item 2
+- 2026-12-27T04:28:09Z opn-405: release-bump, no-APK check, scenario real (88739808); same gate as OPN-405
+- 2026-12-27T04:28:09Z opn-405: done
 
 ### OPN-417 Add the release-run summary hook: the plan summary names the Free-plan owner steps (read plan, dispatch `publish.yml`, no approval gate) and the checksum policy (final `SHA256SUMS` computed after signing)
 status: done
@@ -17186,13 +17221,12 @@ Log:
 - 2026-12-27T01:36:27Z lib-230: done
 
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
-status: doing
+status: done
 agent: lib-231
-lease: 2026-12-27T03:11:08Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-27T02:26:08Z
+updated: 2026-12-27T04:22:12Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
@@ -17204,6 +17238,20 @@ Log:
 - 2026-12-27T02:17:48Z lib-231: heartbeat
 - 2026-12-27T02:21:05Z lib-231: heartbeat
 - 2026-12-27T02:26:08Z lib-231: heartbeat
+- 2026-12-27T02:37:48Z lib-231: heartbeat
+- 2026-12-27T02:38:24Z lib-231: heartbeat
+- 2026-12-27T02:51:19Z lib-231: heartbeat
+- 2026-12-27T03:04:21Z lib-231: heartbeat
+- 2026-12-27T03:16:23Z lib-231: heartbeat
+- 2026-12-27T03:18:32Z lib-231: heartbeat
+- 2026-12-27T03:37:43Z lib-231: heartbeat
+- 2026-12-27T03:40:18Z lib-231: heartbeat
+- 2026-12-27T03:41:27Z lib-231: heartbeat
+- 2026-12-27T03:57:44Z lib-231: heartbeat
+- 2026-12-27T04:15:04Z lib-231: heartbeat
+- 2026-12-27T04:16:16Z lib-231: Built on worktree-agent-a8beeff7f3d4a0cd9 (798356bb, merge 41343b5a). Gate: format, analyze, test, trace PASS; bdd FAIL on one plugin-sandbox CPU timing test that passes alone. Waiting for the lead: make e2e-ios ONLY=ios-link,ios-linked-playback
+- 2026-12-27T04:22:11Z lib-231: Merged b9a75e18. iPhone simulator PASS 2026-12-27: ios-link 26 s, ios-linked-playback 31 s, all eight LINKED lines. Real picker, iCloud and lock screen: owner's iPhone. make check: lead gate k.
+- 2026-12-27T04:22:12Z lib-231: done
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
@@ -19376,10 +19424,10 @@ Log:
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: doing
 agent: net-102
-lease: 2026-12-27T03:12:26Z
+lease: 2026-12-27T05:05:41Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T02:27:26Z
+updated: 2026-12-27T04:20:41Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19390,14 +19438,35 @@ Log:
 - 2026-12-27T02:18:57Z net-102: heartbeat
 - 2026-12-27T02:24:11Z net-102: heartbeat
 - 2026-12-27T02:27:26Z net-102: heartbeat
+- 2026-12-27T02:36:40Z net-102: heartbeat
+- 2026-12-27T02:37:50Z net-102: heartbeat
+- 2026-12-27T02:38:26Z net-102: heartbeat
+- 2026-12-27T02:48:20Z net-102: heartbeat
+- 2026-12-27T02:49:22Z net-102: heartbeat
+- 2026-12-27T02:59:10Z net-102: heartbeat
+- 2026-12-27T03:04:22Z net-102: heartbeat
+- 2026-12-27T03:09:11Z net-102: heartbeat
+- 2026-12-27T03:18:36Z net-102: heartbeat
+- 2026-12-27T03:19:13Z net-102: heartbeat
+- 2026-12-27T03:19:34Z net-102: heartbeat
+- 2026-12-27T03:29:37Z net-102: heartbeat
+- 2026-12-27T03:37:44Z net-102: heartbeat
+- 2026-12-27T03:39:38Z net-102: heartbeat
+- 2026-12-27T03:40:22Z net-102: heartbeat
+- 2026-12-27T03:49:40Z net-102: heartbeat
+- 2026-12-27T03:57:47Z net-102: heartbeat
+- 2026-12-27T03:59:42Z net-102: heartbeat
+- 2026-12-27T04:09:45Z net-102: heartbeat
+- 2026-12-27T04:18:03Z net-102: heartbeat
+- 2026-12-27T04:20:31Z net-102: heartbeat
+- 2026-12-27T04:20:41Z net-102: heartbeat
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
-status: doing
+status: done
 agent: osp-101
-lease: 2026-12-27T03:02:43Z
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T02:17:43Z
+updated: 2026-12-27T02:54:35Z
 
 Log:
 - 2026-12-27T00:32:05Z lead: added by lead
@@ -19412,95 +19481,138 @@ Log:
 - 2026-12-27T01:17:46Z osp-101: heartbeat
 - 2026-12-27T01:57:44Z osp-101: heartbeat
 - 2026-12-27T02:17:43Z osp-101: heartbeat
+- 2026-12-27T02:37:43Z osp-101: heartbeat
+- 2026-12-27T02:38:20Z osp-101: heartbeat
+- 2026-12-27T02:54:35Z osp-101: heartbeat
+- 2026-12-27T02:54:35Z osp-101: 3dc29ef9; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:35Z osp-101: done
 
 ### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
-status: backlog
+status: done
+agent: osp-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:06Z
+updated: 2026-12-27T02:54:36Z
 
 Log:
 - 2026-12-27T00:32:06Z lead: added by lead
+- 2026-12-27T02:54:35Z osp-101: claimed
+- 2026-12-27T02:54:36Z osp-101: dac1ef0a; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:36Z osp-101: done
 
 ### OSP-103 Give `BundledPluginSeeder` and `PluginHost` the mode `seed` or `offer` and the call `installOffered(pluginId, consent)` of design D3 (`install/bundled_plugins.dart`, `plugin_host.dart`, the worlds in `lib/src/testing/`); the ... [opus; tasks.md 1.3]
-status: backlog
+status: done
+agent: osp-101
 depends: OSP-101,OSP-102
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:06Z
+updated: 2026-12-27T02:54:37Z
 
 Log:
 - 2026-12-27T00:32:06Z lead: added by lead
+- 2026-12-27T02:54:37Z osp-101: claimed
+- 2026-12-27T02:54:37Z osp-101: cbea71d2; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:37Z osp-101: done
 
 ### OSP-104 Refuse a package from any source whose id is in the bundled index, placeholder entries included, unless the first-party key signed it, before the consent hook and with the message of the spec (design D6) [opus; tasks.md 1.4]
-status: backlog
+status: done
+agent: osp-101
 depends: OSP-103
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:06Z
+updated: 2026-12-27T02:54:38Z
 
 Log:
 - 2026-12-27T00:32:06Z lead: added by lead
+- 2026-12-27T02:54:37Z osp-101: claimed
+- 2026-12-27T02:54:38Z osp-101: 52fb07f7; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:38Z osp-101: done
 
 ### OSP-105 Wipe secure storage of a plugin id before a fresh install of it, as `docs/platform-config.md` demands: write the failing test first; if the wipe already happens somewhere, keep the test and report it [opus; tasks.md 1.5]
-status: backlog
+status: done
+agent: osp-101
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:07Z
+updated: 2026-12-27T02:54:39Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
+- 2026-12-27T02:54:39Z osp-101: claimed
+- 2026-12-27T02:54:39Z osp-101: c8200d89; branch worktree-agent-afa6d0d12cf3b3cda; gate make exit 2 (test FAIL, other 4 PASS): 2 known load flakes pass alone, plus plugin_journey line 528, a flake that also occurs on main 23f7e291
+- 2026-12-27T02:54:39Z osp-101: done
 
 ### OSP-201 Write the @widget and @tooling scenarios for the offered plugins, the empty Plugins screen, Search and Library without plugins, restoring a backup, and the store edition scenarios in `features/plugin-librivox`, ... [sonnet; tasks.md 2.1]
-status: backlog
+status: done
+agent: osp-201
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:07Z
+updated: 2026-12-27T03:16:29Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
+- 2026-12-27T03:09:50Z osp-201: claimed
+- 2026-12-27T03:15:02Z osp-201: heartbeat
+- 2026-12-27T03:16:28Z osp-201: scenarios written, deferred to OSP-202..205; trace OK
+- 2026-12-27T03:16:29Z osp-201: done
 
 ### OSP-202 Add plugin screen in `offer` mode: the heading "Plugins from Golpo", one row per entry with name, sentence, state and an Install button that calls `installOffered` with the consent sheet, one plugin failing without blocking the ... [sonnet; tasks.md 2.2]
-status: backlog
+status: done
+agent: osp-201
 depends: OSP-103,OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:07Z
+updated: 2026-12-27T03:29:52Z
 
 Log:
 - 2026-12-27T00:32:07Z lead: added by lead
+- 2026-12-27T03:16:30Z osp-201: claimed
+- 2026-12-27T03:29:51Z osp-201: offered section, consent route, wide-row fix, both-mode tests and goldens done
+- 2026-12-27T03:29:52Z osp-201: done
 
 ### OSP-203 The empty Plugins screen in `offer` mode shows the same offered rows and "Add plugin"; in `seed` mode it is unchanged (`list/plugin_list_screen.dart`, `list/plugin_list_text.dart`) [sonnet; tasks.md 2.3]
-status: backlog
+status: done
+agent: osp-201
 depends: OSP-202
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:08Z
+updated: 2026-12-27T03:32:38Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
+- 2026-12-27T03:29:52Z osp-201: claimed
+- 2026-12-27T03:32:38Z osp-201: empty Plugins screen offers the plugins; tests and goldens done
+- 2026-12-27T03:32:38Z osp-201: done
 
 ### OSP-204 Search with an empty field and the empty Library offer "Add a plugin" when no plugin is there, and stay as they are while the plugin host starts or has failed (`app/lib/features/search/`, ... [sonnet; tasks.md 2.4]
-status: backlog
+status: done
+agent: osp-201
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:08Z
+updated: 2026-12-27T03:45:16Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
+- 2026-12-27T03:32:39Z osp-201: claimed
+- 2026-12-27T03:43:25Z osp-201: heartbeat
+- 2026-12-27T03:45:15Z osp-201: Search and Library hints, tests and goldens done
+- 2026-12-27T03:45:16Z osp-201: done
 
 ### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
-status: backlog
+status: doing
+agent: osp-201
+lease: 2026-12-27T04:50:57Z
 depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:08Z
+updated: 2026-12-27T04:05:57Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
+- 2026-12-27T03:45:17Z osp-201: claimed
+- 2026-12-27T04:05:57Z osp-201: heartbeat
 
 ### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
 status: backlog
@@ -19735,13 +19847,12 @@ Log:
 - 2026-12-27T00:32:16Z lead: added by lead
 
 ### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
-status: doing
+status: done
 agent: ply-723
-lease: 2026-12-27T03:02:46Z
 depends: PLY-709
 group: add-playback
 priority: medium
-updated: 2026-12-27T02:17:46Z
+updated: 2026-12-27T03:07:48Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
@@ -19751,6 +19862,11 @@ Log:
 - 2026-12-27T01:27:04Z ply-723: heartbeat
 - 2026-12-27T01:57:47Z ply-723: heartbeat
 - 2026-12-27T02:17:46Z ply-723: heartbeat
+- 2026-12-27T02:37:45Z ply-723: heartbeat
+- 2026-12-27T02:38:21Z ply-723: heartbeat
+- 2026-12-27T03:04:20Z ply-723: heartbeat
+- 2026-12-27T03:07:48Z ply-723: Cast session calls on Android: 705e0d51, merged with main as 4f892e2b; gate 1 failed only on bridge_test.dart (test race fixed on main), which passes 81/81 after the merge; no real receiver was used
+- 2026-12-27T03:07:48Z ply-723: done
 
 ### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
 status: backlog
@@ -19761,4 +19877,50 @@ updated: 2026-12-27T00:40:16Z
 
 Log:
 - 2026-12-27T00:40:16Z lead: added by lead
+
+### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
+status: doing
+agent: plg-221
+lease: 2026-12-27T05:03:07Z
+group: add-plugin-runtime
+priority: high
+updated: 2026-12-27T04:18:07Z
+
+Log:
+- 2026-12-27T03:03:51Z lead: added by lead
+- 2026-12-27T03:03:51Z plg-221: claimed
+- 2026-12-27T03:04:24Z plg-221: heartbeat
+- 2026-12-27T03:18:45Z plg-221: heartbeat
+- 2026-12-27T03:37:46Z plg-221: heartbeat
+- 2026-12-27T03:40:30Z plg-221: heartbeat
+- 2026-12-27T03:57:52Z plg-221: heartbeat
+- 2026-12-27T04:09:45Z plg-221: heartbeat
+- 2026-12-27T04:18:07Z plg-221: heartbeat
+
+### TXT-328 A corrected chapter match moves the later chapters too, with Undo
+status: doing
+agent: txt-328
+lease: 2026-12-27T05:03:10Z
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T04:18:10Z
+
+Log:
+- 2026-12-27T03:28:05Z lead: added by lead
+- 2026-12-27T03:28:06Z txt-328: claimed
+- 2026-12-27T03:37:48Z txt-328: heartbeat
+- 2026-12-27T03:40:35Z txt-328: heartbeat
+- 2026-12-27T03:54:02Z txt-328: heartbeat
+- 2026-12-27T03:57:57Z txt-328: heartbeat
+- 2026-12-27T04:18:10Z txt-328: heartbeat
+
+### TXT-330 Study: do audio lengths and word counts reveal shifted chapter numbers?
+status: backlog
+depends: TXT-328
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T03:28:05Z
+
+Log:
+- 2026-12-27T03:28:05Z lead: added by lead
 

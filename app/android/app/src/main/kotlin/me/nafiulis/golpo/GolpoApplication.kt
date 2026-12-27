@@ -29,7 +29,7 @@ import me.nafiulis.golpo.engine_hook.EngineHookPlugin
  * sign-in, notices, the system volume ([SystemVolumeChannel]), free space ([FreeSpaceChannel]) and the output
  * switcher ([OutputSwitcherChannel], which starts settings screens as a new
  * task and reports `failed` when the system switcher needs a foreground app)
- * and Cast discovery ([CastChannel], `unavailable` without Play services),
+ * and Cast ([CastChannel], `unavailable` without Play services),
  * and the background download engine ([DownloadsChannel], SRD-316).
  * The notification permission and the Nearby devices permission need an
  * activity to prompt through (PLY-606): on every engine they first answer
@@ -92,6 +92,7 @@ class GolpoApplication : Application(), EngineHookPlugin.Registrar {
     }
 
     override fun unregisterEngineChannels(messenger: BinaryMessenger) {
+        CastChannel.unregister(messenger)
         DownloadsChannel.unregister(messenger, this)
     }
 

@@ -691,6 +691,10 @@ String mediaSessionErrorMessage(PlaybackError? error) {
   return switch (error?.kind) {
     PlaybackErrorKind.fileMissing || PlaybackErrorKind.missingFiles =>
       file == null ? 'A file of this book is missing' : '$file is missing',
+    PlaybackErrorKind.notDownloaded =>
+      file == null
+          ? 'A file of this book is not downloaded'
+          : '$file is not downloaded',
     PlaybackErrorKind.decode =>
       file == null
           ? 'A file of this book cannot be played'

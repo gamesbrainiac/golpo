@@ -268,13 +268,19 @@ final class FakeCastClient implements CastClient {
     _setConnection(RemoteConnection.connected);
   }
 
+  /// The content type of the last [load].
+  String? loadedContentType;
+
   /// Loads [url] at [position].
   @override
-  Future<void> load(Uri url, Duration position) => _call(
-    'load',
-    'load:$url@${position.inMilliseconds}',
-    (r) => r.load(url, position),
-  );
+  Future<void> load(Uri url, Duration position, {String? contentType}) {
+    loadedContentType = contentType;
+    return _call(
+      'load',
+      'load:$url@${position.inMilliseconds}',
+      (r) => r.load(url, position),
+    );
+  }
 
   /// Plays.
   @override

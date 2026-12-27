@@ -63,6 +63,14 @@ void main() {
     elapse: (d) async => clock.advance(d),
   );
 
+  test('a file is loaded with the content type of its format', () async {
+    final backend = make();
+    await backend.load(const [BackendSource('/books/a/1.m4b')]);
+    expect(client.loadedContentType, 'audio/mp4');
+    await backend.load(const [BackendSource('/books/a/noextension')]);
+    expect(client.loadedContentType, isNull);
+  });
+
   group('reports', () {
     late RemoteAudioBackend backend;
     late int moves;

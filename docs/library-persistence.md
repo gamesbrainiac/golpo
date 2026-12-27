@@ -374,8 +374,8 @@ Restored books keep the ids they had.
 **Reconnecting audio** copies nothing. A copied part is present when its file exists under `Books/<id>/`; a
 linked part when its grant is still held, its document is readable and its size matches (and the partial
 hash gives the backup's content hash when it can be checked). A part that is not present is restored as
-"File missing" with progress kept; a linked part whose grant or document is gone keeps its reference so "Find
-the file" can link it again; a readable but changed one loses the reference. In replace mode a library book
+"File missing" with progress kept; a linked part whose grant or document is gone, or whose content is
+only in iCloud, keeps its reference so "Find the file" can link it again; a readable but changed one loses the reference. In replace mode a library book
 with the same content hash lends its verified links. After a reinstall every grant is gone, so linked books
 come back missing.
 

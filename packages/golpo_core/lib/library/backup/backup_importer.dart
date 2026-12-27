@@ -967,7 +967,9 @@ final class _LinkChecker {
         paths.add(null);
         final stat = _stats[link.documentUri];
         final held = _held?.contains(link.grantUri) ?? false;
-        if (!held || stat == null || !stat.isOk) {
+        // A file that is only in a cloud service cannot be compared: it keeps
+        // its reference, as a missing one does.
+        if (!held || stat == null || !stat.isReadable) {
           states.add(_PartState.absent);
         } else if (stat.sizeBytes != p.sizeBytes) {
           states.add(_PartState.changed);

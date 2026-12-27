@@ -172,6 +172,7 @@ void main() {
     PackageRevocationCheck? isPackageRevoked,
     UpdateHandler? onUpdate,
     InstallStageObserver? onStage,
+    LeftoverSecretsWipe? wipeLeftoverSecrets,
   }) => PluginInstaller(
     db: on ?? db,
     trustStore: trustStore(on: on, isRevoked: isRevoked),
@@ -183,6 +184,7 @@ void main() {
     isPackageRevoked: isPackageRevoked,
     onUpdate: onUpdate,
     onStage: onStage,
+    wipeLeftoverSecrets: wipeLeftoverSecrets,
   );
 
   Future<InstallOutcome> installBytes(
@@ -767,6 +769,109 @@ void main() {
         (outcome as PublisherRefused).decision,
         isA<UnsignedReplacingSigned>(),
       );
+    });
+  });
+
+  // open-store-plugins design D6; docs/platform-config.md: iOS keeps keychain
+  // items when the app is deleted.
+  group('secrets left under the id', () {
+    late InMemorySecureKeyValueStore keychain;
+    late PluginSecureStorageService secure;
+    late int wipes;
+
+    setUp(() {
+      keychain = InMemorySecureKeyValueStore();
+      secure = PluginSecureStorageService(
+        store: keychain,
+        secrets: InMemorySecretRegistry(),
+      );
+      wipes = 0;
+    });
+
+    Future<void> wipe(PluginManifest manifest) {
+      wipes++;
+      return secure.deleteForPlugin(manifest.id);
+    }
+
+    test('are gone before a fresh install writes anything', () async {
+      keychain.seed(securePluginItemKey(_id, 'token'), 'TEST-ONLY-leftover');
+      final outcome = await installBytes(
+        await _package(_pub),
+        using: installer(
+          wipeLeftoverSecrets: wipe,
+          onStage: (stage) async {
+            if (stage.index >= InstallStage.targetPrepared.index) {
+              expect(keychain.items, isEmpty, reason: stage.name);
+            }
+          },
+        ),
+      );
+      expect(outcome, isA<Installed>());
+      expect(wipes, 1);
+      expect(await secure.get(_id, 'token'), isNull);
+    });
+
+    test('are kept by an update', () async {
+      final updater = PluginUpdater(
+        db: db,
+        trustStore: trustStore(),
+        root: root,
+        storeSafe: false,
+        clock: () => now,
+        wipeLeftoverSecrets: wipe,
+      );
+      expect(
+        await installBytes(
+          await _package(_pub, overrides: {'version': '1.0.0'}),
+          using: updater.installer,
+        ),
+        isA<Installed>(),
+      );
+      await secure.set(_id, 'token', 'TEST-ONLY-mine');
+      expect(
+        await installBytes(
+          await _package(_pub, overrides: {'version': '1.1.0'}),
+          using: updater.installer,
+        ),
+        isA<Updated>(),
+      );
+      expect(wipes, 1, reason: 'only the fresh install');
+      expect(await secure.get(_id, 'token'), 'TEST-ONLY-mine');
+    });
+
+    test('are not touched by an install the user declines', () async {
+      keychain.seed(securePluginItemKey(_id, 'token'), 'TEST-ONLY-leftover');
+      final outcome = await installBytes(
+        await _package(_pub),
+        using: installer(wipeLeftoverSecrets: wipe),
+        consent: (_) async => ConsentDecision.decline,
+      );
+      expect(outcome, isA<InstallCancelled>());
+      expect(wipes, 0);
+    });
+
+    test('fail the install, which stores nothing, when they cannot be '
+        'deleted', () async {
+      keychain.seed(securePluginItemKey(_id, 'token'), 'TEST-ONLY-leftover');
+      final before = await InstallState.capture(root, db);
+      keychain.failNext(
+        SecureStoreOperation.delete,
+        SecureStoreFailure.unavailable,
+      );
+      final failing = installer(wipeLeftoverSecrets: wipe);
+      final outcome = await installBytes(await _package(_pub), using: failing);
+      expect(
+        (outcome as InstallFailed).failure,
+        InstallFailure.leftoverSecrets,
+      );
+      await expectNoResidue(root, db, before);
+
+      // The keychain works again: the next try installs.
+      expect(
+        await installBytes(await _package(_pub), using: failing),
+        isA<Installed>(),
+      );
+      expect(await secure.get(_id, 'token'), isNull);
     });
   });
 
