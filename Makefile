@@ -388,13 +388,17 @@ container-%:
 # --- OPN-405, OPN-416: release-prepare (verify) and release-bump (start) ---
 # docs/releasing.md. The values reach the scripts through the environment, never through a shell string: a tag or a
 # version is untrusted text. Nothing here publishes anything; a release is built on the owner's Mac.
-.PHONY: release-prepare
+.PHONY: release-prepare release-bump
 release-prepare: export GOLPO_TAG = $(TAG)
 release-prepare: export GOLPO_DRY_RUN = $(DRY_RUN)
 release-prepare: export GOLPO_CODE_REPO = $(CODE_REPO)
 release-prepare: ## Verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), build nothing: TAG=v1.4.0 [DRY_RUN=1] [CODE_REPO=owner/name]
 	@node tools/release/prepare.mjs
 
+release-bump: export GOLPO_BUMP_VERSION = $(VERSION)
+release-bump: export GOLPO_BUMP_NOTES = $(NOTES)
+release-bump: ## Set the version in app/pubspec.yaml and put the owner-approved notes at the top of CHANGELOG.md, no commit: VERSION=1.4.0 [NOTES=<approved notes file>]
+	@node tools/release/bump.mjs
 # --- OPN-405, OPN-416: release-prepare (verify) and release-bump (end) ---
 
 # --- OPN-403: the change list of a release, drafted by a command, approved by the owner (start) ---
