@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // A pretend `xcrun simctl` whose simulators are the file `devices.json` in FAKE_STATE. Records every call, one JSON
 // array a line. FAKE (JSON): { xcode: 'none'|'licence', runtimes, createFails, createSilent, bootHangs, bootFails,
-// installFails, stubborn, results: { <journey>: pass|fail|crash|hang } }
+// installFails, stubborn, results: { <journey>: pass|fail|crash|hang }, reports: { <journey>: [line] } }
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -55,6 +55,7 @@ else if (verb === 'launch') {
   const folder = join(data, 'Documents/e2e');
   const journey = readFileSync(join(folder, 'journey'), 'utf8');
   if (!existsSync(join(folder, 'fixtures.json'))) end('no fixtures\n', 9);
+  writeFileSync(at('fixtures'), Object.keys(JSON.parse(readFileSync(join(folder, 'fixtures.json'), 'utf8'))).join('\n'));
   const wanted = fake.results?.[journey] ?? 'pass';
   if (wanted === 'hang') writeFileSync(at('hanging'), '');
   if (wanted === 'pass' || wanted === 'fail') {
@@ -62,7 +63,7 @@ else if (verb === 'launch') {
     writeFileSync(join(folder, `${journey}-end.png`), 'PNG');
     writeFileSync(
       join(folder, `${journey}.json`),
-      JSON.stringify({ passed: wanted === 'pass', summary: wanted === 'pass' ? 'All tests passed!' : 'Some tests failed.', pictures: [`${journey}-end.png`, '../../x.png'] }),
+      JSON.stringify({ passed: wanted === 'pass', summary: wanted === 'pass' ? 'All tests passed!' : 'Some tests failed.', pictures: [`${journey}-end.png`, '../../x.png'], report: fake.reports?.[journey] }),
     );
   }
   // The command under test is alive; this process is not once it has answered.

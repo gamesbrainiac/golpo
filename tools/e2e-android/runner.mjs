@@ -102,7 +102,7 @@ const sleep = (ms, signal) =>
     signal.addEventListener('abort', stop, { once: true });
   });
 
-/** Runs one journey; answers { passed, why }. Its log, pictures and system log go to the folder `out`. */
+/** Runs one journey; answers { passed, why, report }: `report` are lines the journey wants shown. Its log, pictures and system log go to the folder `out`. */
 async function runJourney(target, { name, minutes }, out) {
   const started = Date.now();
   const limit = Number(env.E2E_LIMIT_MS ?? minutes * 60_000);
@@ -140,7 +140,8 @@ async function runJourney(target, { name, minutes }, out) {
   if (pid) writeFileSync(join(out, `${name}.device.log`), await target.log(pid));
   await target.stop();
   const passed = result?.passed === true;
-  return { passed, why: passed ? '' : why || String(result?.summary ?? 'failed') };
+  const report = Array.isArray(result?.report) ? result.report.filter((line) => typeof line === 'string') : [];
+  return { passed, why: passed ? '' : why || String(result?.summary ?? 'failed'), report };
 }
 
 /** Runs the journeys one after the other with one result line each; answers how many failed. */
@@ -159,6 +160,7 @@ export async function runJourneys(target, { run: journeys, skipped }, platform, 
     const seconds = Math.round((Date.now() - started) / 1000);
     if (!outcome.passed) failed++;
     say(outcome.passed ? `PASS ${journey.name} (${seconds} s)` : `FAIL ${journey.name} (${seconds} s): ${target.redact(outcome.why).replace(/\s*\n\s*/g, ' ')}`);
+    for (const line of outcome.report ?? []) say(`  ${journey.name}: ${target.redact(line).replace(/\s*\n\s*/g, ' ')}`);
   }
   return failed;
 }

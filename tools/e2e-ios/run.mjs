@@ -11,12 +11,13 @@
 // the reason.
 //
 // The part it shares with `make e2e-android` is tools/e2e-android/runner.mjs. For the tests: E2E_BUILD (a program in
-// place of build.sh), E2E_APP, E2E_OUT, E2E_HOST, E2E_POLL_MS, E2E_LIMIT_MS.
+// place of build.sh), E2E_SAY (speech.mjs), E2E_APP, E2E_OUT, E2E_HOST, E2E_POLL_MS, E2E_LIMIT_MS.
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot, writeFixtures } from '../e2e-android/fixtures.mjs';
 import { chooseJourneys, command, conclude, E2eError, refuseOnCi, run, runJourneys, say } from '../e2e-android/runner.mjs';
 import { requireTestApp, Simulator, TEST_ID } from './simctl.mjs';
+import { makeSpeech } from './speech.mjs';
 
 const env = process.env;
 const OUT = env.E2E_OUT ?? join(repoRoot, 'build/e2e-ios');
@@ -36,7 +37,8 @@ async function main(signal) {
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(OUT, { recursive: true });
-  const fixtures = writeFixtures(join(OUT, 'fixtures.json'));
+  const speech = chosen.run.some((j) => j.name === 'listening') ? await makeSpeech(join(OUT, 'speech'), signal) : {};
+  const fixtures = writeFixtures(join(OUT, 'fixtures.json'), speech);
   say('building the test copy (debug, iOS simulator)');
   const built = await run(env.E2E_BUILD ?? join(repoRoot, 'tools/e2e-ios/build.sh'), [], { signal, inherit: true, env: { ...env, E2E_APP: APP } });
   if (built.status !== 0 || !existsSync(APP)) throw new E2eError('the test copy could not be built (see above)');

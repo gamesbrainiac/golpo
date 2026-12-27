@@ -28,6 +28,12 @@ program(
   '#!/bin/sh\necho "pretend build"\n[ "${FAKE_BUILD_STATUS:-0}" = 0 ] || exit 3\nmkdir -p "$E2E_APP"\nprintf %s "$FAKE_APP_ID" > "$E2E_APP/Info.plist"\n',
 );
 
+// A pretend `say`: writes the file named after -o.
+program(
+  join(root, 'say'),
+  '#!/bin/sh\n[ -z "$FAKE_SAY_FAILS" ] || { echo "Voice not found" >&2; exit 1; }\nwhile [ $# -gt 0 ]; do [ "$1" = -o ] && printf RIFF > "$2"; shift; done\n',
+);
+
 const RUNTIME = 'com.apple.CoreSimulator.SimRuntime.iOS-27-2';
 const phone = (name) => ({ name, productFamily: 'iPhone', identifier: `com.apple.CoreSimulator.SimDeviceType.${name.replaceAll(' ', '-')}` });
 const RUNTIMES = [
@@ -59,6 +65,7 @@ async function e2e({ appId = TEST_ID, fake = {}, env = {}, args = [], others = [
       PATH: `${bin}:${base.PATH}`,
       E2E_HOST: 'darwin',
       E2E_BUILD: join(root, 'build.sh'),
+      E2E_SAY: join(root, 'say'),
       E2E_OUT: out,
       E2E_POLL_MS: '5',
       ONLY: 'playback,estimate',
@@ -88,7 +95,8 @@ async function e2e({ appId = TEST_ID, fake = {}, env = {}, args = [], others = [
     assert.ok(!call.some((a) => ['booted', 'all', 'unavailable', 'erase'].includes(a)), call.join(' '));
   }
   const left = devices.filter((d) => !OWNERS.some((o) => o.udid === d.udid));
-  return { status, output, left, verbs: calls.map((c) => c[1]), calls, files: existsSync(out) ? readdirSync(out).sort() : [] };
+  const fixtures = existsSync(join(state, 'fixtures')) ? readFileSync(join(state, 'fixtures'), 'utf8').split('\n') : [];
+  return { status, output, left, fixtures, verbs: calls.map((c) => c[1]), calls, files: existsSync(out) ? readdirSync(out).sort() : [] };
 }
 
 test('a good run: one PASS line per journey, logs and pictures, its simulator made, started and deleted', async () => {
@@ -145,6 +153,23 @@ test('a failed build makes no simulator', async () => {
   assert.equal(r.status, 1);
   assert.match(r.output, /could not be built/);
   assert.ok(!r.verbs.includes('create'));
+});
+
+test('listening: the Mac reads the story for this run only, and the journey says under its result what ran', async () => {
+  const line = 'real recognition: NOT RUN, support for "en" is deviceUnsupported';
+  const r = await e2e({ env: { ONLY: 'listening' }, fake: { reports: { listening: [line, 7] } } });
+  assert.equal(r.status, 0, r.output);
+  assert.match(r.output, new RegExp(`^PASS listening \\(\\d+ s\\)\n  listening: ${line}\n`, 'm'));
+  const fixtures = 'packages/golpo_core/test/fixtures/listening';
+  for (const f of ['journey.txt', 'speech-1.wav', 'speech-2.wav']) assert.ok(r.fixtures.includes(`${fixtures}/${f}`), f);
+  assert.ok(!existsSync(join(repoRoot, fixtures, 'speech-1.wav')));
+
+  assert.ok(!(await e2e()).fixtures.some((f) => f.endsWith('speech-1.wav')), 'no other journey needs a voice');
+
+  const mute = await e2e({ env: { ONLY: 'listening', FAKE_SAY_FAILS: '1' } });
+  assert.equal(mute.status, 1);
+  assert.match(mute.output, /the Mac's voice "Samantha" could not read .*: Voice not found/);
+  assert.ok(!mute.verbs.includes('create'));
 });
 
 test('a failing journey: a FAIL line, the others still run, the simulator is deleted', async () => {

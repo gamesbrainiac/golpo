@@ -1,0 +1,612 @@
+// Device journey: find the place by listening (locate-by-listening tasks 8.1
+// and 8.2, design D11).
+//
+// Journey "listening" of `make e2e-ios` (docs/device-tests.md):
+//
+//   make e2e-ios ONLY=listening
+//
+// Part 1, the listener's way through the app's own screens: the switch in
+// Settings, Read, and then
+//
+//   1. a pause listens; playing on ends it and nothing has changed,
+//   2. a pause finds the place, and the text goes there,
+//   3. Undo takes it back, and nothing listens again by itself,
+//   4. "Find my place" finds it again,
+//   5. a paragraph the listener marked stays: a pause near it does not listen,
+//      and "Find my place" says that the mark stays.
+//
+// Real: the whole app in real time, the audio files and SOUND (played by the
+// real player at volume zero), the library database, the linked text with its
+// conversion and chapter matching, the search, the points and the reader. Not
+// real: speech recognition. A fake at the port answers with the words the
+// narrator says in the asked seconds of the asked file, so a wrong file or a
+// wrong clock gives a wrong place. The cutting of the window is native code
+// behind that port and is real in part 2 only. The audiobook is put into the
+// library without the importer.
+//
+// Part 2, on an iPhone only: what the REAL recogniser says it can do, and one
+// recognition if it is ready (support/real_recognition.dart). It asks for no
+// permission and loads no language data. The line `real recognition: ...`,
+// which the command prints under its result, says whether one ran.
+//
+// The lines starting with LISTENING say what was seen at each step: places and
+// counts, never a recognised word.
+//
+// The host runs part 1 through `app/test/e2e/` with the fake audio backend.
+@Timeout(Duration(seconds: 180))
+library;
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:golpo/app.dart';
+import 'package:golpo/features/companion_text/card_providers.dart';
+import 'package:golpo/features/companion_text/card_state.dart';
+import 'package:golpo/features/companion_text/companion_text_card.dart';
+import 'package:golpo/features/companion_text/companion_text_composition.dart';
+import 'package:golpo/features/library/delete_book.dart'
+    show libraryFileSystemProvider;
+import 'package:golpo/features/library/library_providers.dart';
+import 'package:golpo/features/library/widgets/book_row.dart';
+import 'package:golpo/features/library/widgets/row_actions.dart';
+import 'package:golpo/features/player/full_screen_player.dart';
+import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/text/listening/listening_bar.dart';
+import 'package:golpo/features/player/text/listening/listening_text.dart';
+import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
+import 'package:golpo/features/player/text/reader/reader_marker.dart';
+import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
+import 'package:golpo/features/settings/listening_controller.dart';
+import 'package:golpo/features/settings/listening_section.dart';
+import 'package:golpo/features/settings/theme_mode_controller.dart';
+import 'package:golpo/platform/audio/audio_player_port.dart';
+import 'package:golpo/platform/audio/just_audio_backend.dart';
+import 'package:golpo/platform/listening/channel_speech_window_recogniser.dart';
+import 'package:golpo/platform/listening/speech_window_recogniser_provider.dart';
+import 'package:golpo/platform/storage_root.dart';
+import 'package:golpo/platform/text_picker/fake_text_file_picker.dart';
+import 'package:golpo/platform/text_picker/text_file_picker.dart';
+import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_db_io.dart';
+import 'package:golpo_core/library_import_io.dart';
+import 'package:golpo_core/playback/testing.dart';
+import 'package:material_ui/material_ui.dart' show MaterialApp;
+
+import '../test/support/external_link_launcher_override.dart';
+import '../test/support/fake_connectivity_source.dart';
+import '../test/support/library_harness.dart';
+import '../test/support/shell_harness.dart';
+import 'e2e/environment.dart';
+import 'support/muted_player.dart';
+import 'support/narrated_book.dart';
+import 'support/plugin_world.dart' show tapTab, tapWhenStill, until;
+import 'support/real_recognition.dart';
+
+const _bookId = 'listening-journey';
+const _bookTitle = 'The Island Clock';
+
+/// Longer than the second a pause has to last, and than everything that would
+/// follow it.
+const _quiet = Duration(seconds: 3);
+
+void _saw(String what) => debugPrint('LISTENING $what');
+
+/// Real speech recognition is asked on an iPhone only: Golpo has none for
+/// Android (design D6), and the host has no phone.
+bool get _hasRealRecogniser => onTestCopy && Platform.isIOS;
+
+void main() {
+  testWidgets('a pause and "Find my place" find the place', (tester) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final root = Directory.systemTemp.createTempSync('golpo-listening-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final journey = _Journey(tester, root, narratedStory());
+    await journey.open();
+    await journey.linkText();
+    await journey.turnOn();
+    await journey.read();
+    await journey.playOnEndsIt();
+    await journey.pauseFindsThePlace();
+    await journey.undo();
+    await journey.findMyPlace();
+    await journey.ownMarkStays();
+    await journey.close();
+  });
+
+  test('the real recogniser, where there is one', () async {
+    if (!_hasRealRecogniser) {
+      report('$realRecognitionNotRun, it was not asked: this is no iPhone');
+      return;
+    }
+    // The adapter answers "device unsupported" also where nobody is on the
+    // other side; so first that somebody is.
+    expect(
+      await const MethodChannel(listeningChannelName)
+          .invokeMethod<Object?>('load'),
+      isA<Map<Object?, Object?>>(),
+      reason: 'the iPhone side answers',
+    );
+    final folder = Directory.systemTemp.createTempSync('golpo-listening-real-');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final story = narratedStory();
+    expect(
+      story.every((c) => c.isSpoken),
+      isTrue,
+      reason: 'make e2e-ios puts a voice into the files of the journey',
+    );
+    report(
+      await tryRealRecognition(
+        ChannelSpeechWindowRecogniser(),
+        story: story,
+        audio: story.first.writeAudio(folder),
+      ),
+    );
+  });
+}
+
+final class _Journey {
+  _Journey(this.tester, this.root, this.story);
+
+  final WidgetTester tester;
+  final Directory root;
+  final List<NarratedChapter> story;
+
+  final recogniser = FakeSpeechWindowRecogniser();
+  late final LibraryDatabase database;
+
+  ProviderContainer get container =>
+      ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+  PlaybackEngine get engine =>
+      container.read(playbackEngineProvider).requireValue;
+  PlaybackState get audio => engine.state;
+
+  Future<T> real<T>(Future<T> Function() body) async =>
+      (await tester.runAsync(body)) as T;
+
+  /// Waits for [done]; a journey that gives up says where it stood.
+  Future<void> see(String what, FutureOr<bool> Function() done) async {
+    try {
+      await until(tester, what, done, limit: const Duration(seconds: 30));
+    } on TestFailure {
+      _saw('gave up waiting: $what; $here');
+      rethrow;
+    }
+  }
+
+  /// Runs [action] while the app goes on.
+  Future<T> drive<T>(String what, Future<T> Function() action) async {
+    T? value;
+    Object? error;
+    var done = false;
+    unawaited(
+      action().then<void>(
+        (v) {
+          value = v;
+          done = true;
+        },
+        onError: (Object e) {
+          error = e;
+          done = true;
+        },
+      ),
+    );
+    await see(what, () => done);
+    if (error != null) fail('$what: $error');
+    return value as T;
+  }
+
+  /// Lets the app go on for [time].
+  Future<void> wait(Duration time) async {
+    final watch = Stopwatch()..start();
+    await until(tester, 'time passes', () => watch.elapsed >= time);
+  }
+
+  // ------------------------------------------------------- what is on screen
+
+  /// The paragraph the marker "Audio is about here" is beside.
+  Finder get _besideMarker => find.descendant(
+    of: find.ancestor(
+      of: find.byKey(readerMarkerKey),
+      matching: find.byWidgetPredicate(
+        (w) => switch (w.key) {
+          ValueKey<String>(:final value) => value.startsWith('reader-block-'),
+          _ => false,
+        },
+      ),
+    ),
+    matching: find.byType(RichText),
+  );
+
+  /// The same as chapter and block of the story, or null.
+  (int, int)? get marker {
+    final lines = _besideMarker.evaluate();
+    if (lines.isEmpty) return null;
+    final text = (lines.first.widget as RichText).text.toPlainText();
+    for (final chapter in story) {
+      final block = chapter.blocks.indexWhere(text.startsWith);
+      if (block >= 0) return (chapter.index, block);
+    }
+    return null;
+  }
+
+  /// Where the narrator is.
+  (int, int) get narrator {
+    final chapter = audio.chapterIndex!;
+    return (chapter, story[chapter].blockAt(audio.positionInChapter));
+  }
+
+  String? get message {
+    final found = find.byKey(listeningMessageKey).evaluate();
+    return found.isEmpty ? null : (found.single.widget as Text).data;
+  }
+
+  String get here =>
+      'marker at $marker, message ${message == null ? 'none' : '"$message"'}, '
+      '${recogniser.requests.length} recognitions';
+
+  Future<List<TextCorrectionPoint>> heardPoints(int chapter) =>
+      real(() => HeardPointStore(database).pointsFor(_bookId, chapter));
+  Future<List<TextCorrectionPoint>> ownPoints(int chapter) =>
+      real(() => CorrectionPointStore(database).pointsFor(_bookId, chapter));
+
+  // ----------------------------------------------------------------- actions
+
+  Future<void> tap(String what, Key key) =>
+      tapWhenStill(tester, what, find.byKey(key));
+
+  /// Goes to paragraph [block] of [chapter]; the narrator is then inside it.
+  Future<void> goTo(int chapter, int block) async {
+    final inside = story[chapter].inside(block);
+    final before = story
+        .take(chapter)
+        .fold(Duration.zero, (sum, c) => sum + c.length);
+    await drive('the audio moves', () => engine.seek(before + inside));
+    await see(
+      'the audio is in paragraph $block',
+      () =>
+          audio.chapterIndex == chapter &&
+          (audio.positionInChapter - inside).abs() <
+              const Duration(milliseconds: 500),
+    );
+  }
+
+  /// Plays [time] of audio.
+  Future<void> play([Duration time = const Duration(milliseconds: 500)]) async {
+    final from = audio.position;
+    await tap('the play button', playerPlayPauseKey);
+    await see(
+      'the audio plays',
+      () => audio.isPlaying && audio.position >= from + time,
+    );
+    expect(audio.error, isNull);
+  }
+
+  Future<void> pause() async {
+    await tap('the pause button', playerPlayPauseKey);
+    await see(
+      'the audio is paused',
+      () => audio.status == PlaybackStatus.paused,
+    );
+  }
+
+  SpeechWindowResult hear(SpeechWindowRequest request) => SpeechWindowWords(
+    story
+        .firstWhere((c) => request.location.endsWith('/${c.fileName}'))
+        .heard(request.start, request.end),
+  );
+
+  /// The last recognition was for the 15 seconds before the pause, in the file
+  /// that plays.
+  void expectAskedForHere() {
+    final request = recogniser.requests.last;
+    expect(request.location, endsWith(story[audio.chapterIndex!].fileName));
+    expect(request.duration, SpeechWindowRequest.usualLength);
+    expect(
+      (request.end - audio.positionInChapter).inMilliseconds.abs(),
+      lessThan(500),
+    );
+  }
+
+  // ------------------------------------------------------------------- steps
+
+  Future<void> open() async {
+    recogniser.answer = hear;
+    final folder = Directory(
+      '${root.path}/${ImportLayout.bookDirectory(_bookId).value}',
+    )..createSync(recursive: true);
+    final files = [for (final c in story) c.writeAudio(folder)];
+    final text = File('${root.path}/story.txt')
+      ..writeAsBytesSync(storyFile.readAsBytesSync());
+
+    database = await real(() async {
+      final registry = ProviderContainer();
+      final features = registry.read(libraryFeatureRegistryProvider);
+      registry.dispose();
+      final db = openLibraryDatabase(
+        '${root.path}/${AppStorageRoot.databaseFileName}',
+        features: features,
+        executor: NativeDatabase.new,
+      );
+      var start = Duration.zero;
+      await DriftLibraryRepository(db, features: features).createBook(
+        NewBook(
+          id: _bookId,
+          title: _bookTitle,
+          files: [
+            for (final c in story)
+              NewBookFile(
+                relativePath: c.fileName,
+                durationMs: c.length.inMilliseconds,
+              ),
+          ],
+          chapters: [
+            for (final c in story)
+              NewBookChapter(
+                title: c.title,
+                startMs: start.inMilliseconds,
+                endMs: (start += c.length).inMilliseconds,
+              ),
+          ],
+        ),
+      );
+      return db;
+    });
+
+    // Sound: the real player on the device, the fake one in real time on the
+    // host, where there is no player.
+    final AudioBackend backend = onTestCopy
+        ? JustAudioBackend(
+            createPlayer: () =>
+                MutedPlayer(JustAudioPlayerPort(android: Platform.isAndroid)),
+            configureSession: () async {},
+          )
+        : FakeAudioBackend(
+            const SystemClock(),
+            durations: {
+              for (final (i, f) in files.indexed) f.path: story[i].length,
+            },
+          );
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          themeModeStoreProvider.overrideWithValue(themeStore()),
+          appInfoProvider.overrideWithValue(testAppInfo),
+          quietConnectivityOverride(),
+          quietExternalLinkLauncherOverride(),
+          ...libraryOverrides(
+            database: libraryDatabaseProvider.overrideWith(
+              (ref) async => database,
+            ),
+            storagePath: root.path,
+          ).where(
+            (o) =>
+                o.origin != libraryFileSystemProvider &&
+                o.origin != audioBackendProvider &&
+                o.origin != playbackClockProvider,
+          ),
+          libraryFileSystemProvider.overrideWithValue(
+            const IoImportFileSystem(),
+          ),
+          audioBackendProvider.overrideWith((ref) {
+            ref.onDispose(() => unawaited(backend.dispose()));
+            return backend;
+          }),
+          audioSessionPortProvider.overrideWithValue(null),
+          mediaSessionConnectorProvider.overrideWithValue((_) async => null),
+          notificationPermissionAskProvider.overrideWithValue(() async {}),
+          textFilePickerProvider.overrideWithValue(
+            FakeTextFilePicker(
+              PickedTextFile(
+                name: 'story.txt',
+                sizeBytes: text.lengthSync(),
+                path: text.path,
+              ),
+            ),
+          ),
+          companionTextOptionsProvider.overrideWithValue(
+            CompanionTextOptions(freeSpaceBytes: () async => null),
+          ),
+          // The host is no iPhone, but shows its switch.
+          if (!onTestCopy) listeningSwitchShownProvider.overrideWithValue(true),
+          speechWindowRecogniserProvider.overrideWithValue(recogniser),
+        ],
+        child: const GolpoApp(),
+      ),
+    );
+    await see(
+      'the audiobook in the library',
+      () => find.text(_bookTitle).evaluate().isNotEmpty,
+    );
+  }
+
+  Future<void> linkText() async {
+    final card = container.read(companionTextCardPortProvider);
+    final linked = card.watch(_bookId).firstWhere((s) => s is CardLinked);
+    expect(
+      await drive('the text is added', () => card.addFile(_bookId)),
+      CardActionResult.done,
+    );
+    await drive('the text is linked', () => linked);
+    final kind = story.first.isSpoken ? 'a voice' : 'silence';
+    _saw('book: ${story.length} chapters of $kind, text linked');
+  }
+
+  Future<void> turnOn() async {
+    bool on() => container.read(listeningEnabledProvider);
+    await tapTab(tester, 'Settings');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(listeningSwitchKey),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(on(), isFalse, reason: 'off until the listener wants it');
+    await tap('the switch', listeningSwitchKey);
+    await see('the switch is on', on);
+    expect(find.byKey(listeningStatusKey), findsNothing);
+    expect(recogniser.prepared, isEmpty, reason: 'nothing had to be loaded');
+    await picture('switch');
+    _saw('switch: on, no question asked');
+  }
+
+  Future<void> read() async {
+    await tapTab(tester, 'Library');
+    final row = find.ancestor(
+      of: find.text(_bookTitle),
+      matching: find.byType(BookRow),
+    );
+    await see('the library row', () => row.evaluate().isNotEmpty);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Actions for $_bookTitle'));
+    await tester.pumpAndSettle();
+    await tap('the details', rowDetailsKey);
+    final matched = find.textContaining('audio chapters matched');
+    await see('the matches', () => matched.evaluate().isNotEmpty);
+    expect(
+      tester.widget<Text>(matched).data,
+      '${story.length} of ${story.length} audio chapters matched',
+    );
+    await tap('Read', companionReadKey);
+    await see(
+      'the Text tab with "Find my place"',
+      () => find.byKey(findMyPlaceKey).evaluate().isNotEmpty && marker != null,
+    );
+    // Resuming would play a few seconds again and blur every place below.
+    await drive(
+      'the smart rewind is off',
+      () => engine.setSmartRewind(
+        SmartRewindPolicy.standard().withEnabled(false),
+      ),
+    );
+    await wait(_quiet);
+    expect(recogniser.requests, isEmpty, reason: 'nothing was played yet');
+    _saw('reading: $here');
+  }
+
+  /// 1. Playing on ends what a pause started.
+  Future<void> playOnEndsIt() async {
+    recogniser.answer = null; // Takes as long as it likes.
+    await goTo(0, 2);
+    await play();
+    await pause();
+    await see('a recognition runs', () => recogniser.isRunning);
+    expect(message, isNull, reason: 'by itself it says nothing');
+    await play();
+    await see('it is cancelled', () => recogniser.cancelled == 1);
+    recogniser.answer = hear;
+    await pause();
+    expect(await heardPoints(0), isEmpty);
+    _saw('cancelled: by playing on; $here');
+  }
+
+  /// 2. A pause finds the place.
+  Future<void> pauseFindsThePlace() async {
+    await goTo(0, 4);
+    await play();
+    final asked = recogniser.requests.length;
+    final estimate = marker;
+    expect(
+      estimate,
+      isNot(narrator),
+      reason: 'the silence at the start leads the estimate astray',
+    );
+    await pause();
+    await see('"$placeFoundLabel"', () => message == placeFoundLabel);
+    expect(recogniser.requests, hasLength(asked + 1));
+    expectAskedForHere();
+    await see('the text goes to the place', () => marker == narrator);
+    final point = (await heardPoints(0)).single;
+    expect(point.textBlock, narrator.$2);
+    expect(find.byKey(placeUndoKey), findsOneWidget);
+    await picture('found');
+    _saw(
+      'found: from paragraph ${estimate?.$2} to ${narrator.$2} at word '
+      '${point.wordOffset}, ${point.audioMs} ms; $here',
+    );
+  }
+
+  /// 3. Undo.
+  Future<void> undo() async {
+    final asked = recogniser.requests.length;
+    await tap('Undo', placeUndoKey);
+    await see(
+      'the text goes back',
+      () => message == null && marker != null && marker != narrator,
+    );
+    expect(await heardPoints(0), isEmpty);
+    await play();
+    await pause();
+    await wait(_quiet);
+    expect(
+      recogniser.requests,
+      hasLength(asked),
+      reason: 'a place that was refused is not looked for by itself',
+    );
+    _saw('undone: $here');
+  }
+
+  /// 4. "Find my place".
+  Future<void> findMyPlace() async {
+    final asked = recogniser.requests.length;
+    await tap('"$findMyPlaceLabel"', findMyPlaceKey);
+    await see('"$placeFoundLabel"', () => message == placeFoundLabel);
+    expect(recogniser.requests, hasLength(asked + 1));
+    expectAskedForHere();
+    await see('the text goes to the place', () => marker == narrator);
+    expect(await heardPoints(0), hasLength(1));
+    await picture('asked');
+    _saw('asked: $here');
+  }
+
+  /// 5. What the listener marked wins.
+  Future<void> ownMarkStays() async {
+    await goTo(1, 3);
+    await see(
+      'the text follows into chapter 2',
+      () => marker != null && marker!.$1 == 1 && marker != narrator,
+    );
+    final asked = recogniser.requests.length;
+    // "I'm hearing this" on a paragraph the narrator has not reached.
+    final marked = marker!;
+    expect(marked.$2, greaterThan(narrator.$2));
+    await tapWhenStill(tester, 'the paragraph', _besideMarker.first);
+    await tap("I'm hearing this", readerHearingThisKey);
+    await see('the mark', () async => (await ownPoints(1)).length == 1);
+    final own = (await ownPoints(1)).single;
+    expect(own.textBlock, marked.$2);
+
+    await play(const Duration(seconds: 2));
+    await pause();
+    await wait(_quiet);
+    expect(
+      recogniser.requests,
+      hasLength(asked),
+      reason: 'a pause near a mark does not listen',
+    );
+    await tap('"$findMyPlaceLabel"', findMyPlaceKey);
+    final stays = listeningProblemText(ListeningProblem.ownPointStays);
+    await see('"$stays"', () => message == stays);
+    expect(recogniser.requests, hasLength(asked + 1));
+    expectAskedForHere();
+    expect(await heardPoints(1), isEmpty);
+    expect(await ownPoints(1), [own]);
+    await picture('own-mark');
+    _saw('own mark: $here');
+  }
+
+  Future<void> close() async {
+    expect(audio.error, isNull);
+    final texts = container.read(companionTextCompositionProvider).value;
+    if (texts != null) await drive('the texts are closed', texts.dispose);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await wait(const Duration(seconds: 1));
+    await real(database.close);
+  }
+}

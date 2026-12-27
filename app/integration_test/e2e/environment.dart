@@ -5,6 +5,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 /// True only in the device-test copy (`--dart-define=GOLPO_E2E=true`).
 const bool onTestCopy = bool.fromEnvironment('GOLPO_E2E');
 
@@ -19,3 +21,15 @@ Future<void> Function(String name)? takePicture;
 
 /// [takePicture] when there is one.
 Future<void> picture(String name) async => takePicture?.call(name);
+
+/// Takes the lines of [report], set by the device runner; nothing on the host
+/// outside of it.
+void Function(String line)? takeReport;
+
+/// Prints [line], which the test command also shows under the journey's
+/// result: for what a PASS alone does not tell, such as a part that could not
+/// run here. One line, nothing private.
+void report(String line) {
+  debugPrint(line);
+  takeReport?.call(line);
+}

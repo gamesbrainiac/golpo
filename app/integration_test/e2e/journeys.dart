@@ -10,6 +10,7 @@ import '../incoming_files_test.dart' as incoming_files;
 import '../ios_keyboard_test.dart' as ios_keyboard;
 import '../ios_link_test.dart' as ios_link;
 import '../ios_linked_playback_test.dart' as ios_linked_playback;
+import '../listening_journey_test.dart' as listening;
 import '../playback_journey_test.dart' as playback;
 import '../plugin_isolation_playback_test.dart' as plugin_isolation;
 import '../plugin_journey_test.dart' as plugin_journey;
@@ -45,5 +46,6 @@ const journeys = <String, Journey>{
   'search-download-play': Journey(search_download_play.main),
   'background-engine': Journey(background_engine.main),
   'companion-text': Journey(companion_text.main),
+  'listening': Journey(listening.main),
   'plugin-isolation': Journey(plugin_isolation.main),
 };
