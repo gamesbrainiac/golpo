@@ -145,11 +145,11 @@ The documentation SHALL cover the package layout, building, key generation and c
 
 #### Scenario: Publishing from a GitHub repository
 - **WHEN** a reader looks up how to distribute a plugin from their own repository
-- **THEN** the guide shows attaching the signed `.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that store builds only contain the bundled plugins
+- **THEN** the guide shows attaching the signed `.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that both editions of the app install it
 
 #### Scenario: Publishing as two plain files
 - **WHEN** a reader looks up how to distribute a plugin from a repository without building a package archive
-- **THEN** the guide shows committing or attaching `manifest.json` and the bundle file, with `bundle.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that store builds do not offer this install path
+- **THEN** the guide shows committing or attaching `manifest.json` and the bundle file, with `bundle.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that both editions of the app offer this install path
 
 ### Requirement: Debugging, troubleshooting and FAQ
 The documentation SHALL include a debugging guide (reading plugin logs in the app and the harness, inspecting fixtures), a troubleshooting table of common validation failures keyed by error code with the fix for each, and an FAQ.

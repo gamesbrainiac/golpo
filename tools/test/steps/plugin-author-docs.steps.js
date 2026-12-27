@@ -578,23 +578,29 @@ Then(/^each item names the command or observable check that proves it$/, functio
   for (const item of items) assert.match(item, /`[^`]+`/, `a checklist item names no command or check: ${item.trim()}`);
 });
 
+/** `found` says what `re` asks for, and no sentence of it still keeps one edition from installing plugins. */
+function assertBothEditions(found, re, message) {
+  assert.match(found, re, message);
+  assert.doesNotMatch(found, /\bonly the open edition\b|\bonly in the open edition\b|\bstore (builds?|edition)\b[^.]*\b(only|cannot|do not|does not|don't|never)\b[^.]*\b(install|bundled)/i, 'the guide still says that the store edition cannot install a plugin');
+}
+
 When(/^a reader looks up how to distribute a plugin from their own repository$/, function () {
   ad(this).found = publishing(this);
 });
 
-Then(/^the guide shows attaching the signed `\.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that store builds only contain the bundled plugins$/, function () {
+Then(/^the guide shows attaching the signed `\.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that both editions of the app install it$/, function () {
   const { found } = ad(this);
   assert.match(found, /attach[^.]*`?\.golpo`?[^.]*release|release[^.]*attach[^.]*`?\.golpo`?/i, 'the guide does not show attaching the .golpo package to a release');
   assert.match(found, /paste[^.]*(github\.com\/[^\s)]+|address|link)|github\.com\/[^\s)]+[^.]*paste/i, 'the guide does not say what address listeners paste');
   assert.match(found, /later releases?[^.]*update|update[^.]*later releases?/i, 'the guide does not say listeners get later releases as updates');
-  assert.match(found, /store builds?[^.]*\b(only|just)\b[^.]*bundled/i, 'the guide does not say store builds only contain the bundled plugins');
+  assertBothEditions(found, /\bboth editions\b[^.]*\binstall/i, 'the guide does not say that both editions install it');
 });
 
 When(/^a reader looks up how to distribute a plugin from a repository without building a package archive$/, function () {
   ad(this).found = publishing(this);
 });
 
-Then(/^the guide shows committing or attaching `manifest\.json` and the bundle file, with `bundle\.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that store builds do not offer this install path$/, function () {
+Then(/^the guide shows committing or attaching `manifest\.json` and the bundle file, with `bundle\.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that both editions of the app offer this install path$/, function () {
   // Only the section on two plain files counts: other parts of the guide say the same things about `.golpo` packages.
   const { page } = ad(this);
   const section = sections(page).find((x) => /two plain files/i.test(x.title));
@@ -608,7 +614,7 @@ Then(/^the guide shows committing or attaching `manifest\.json` and the bundle f
   assert.match(found, /listeners paste[^.]*(address|link)[^.]*`manifest\.json`/i, 'the section does not say listeners paste the address of manifest.json');
   assert.match(found, /repository address/i, 'the section does not say how a repository address applies');
   assert.match(found, /(no|missing|without a|not) signature[^.]*unverified|unverified[^.]*(no|missing|without a|not) signature|unsigned[^.]*unverified/i, 'the section does not say a missing signature makes the plugin unverified');
-  assert.match(found, /store builds?[^.]*\b(do not|don't|never)\b[^.]*(offer|allow|install)/i, 'the section does not say store builds do not offer this install path');
+  assertBothEditions(found, /\bboth editions\b[^.]*\b(offer|install)/i, 'the section does not say that both editions offer this install path');
 });
 
 // ---------------------------------------------------------------- troubleshooting
