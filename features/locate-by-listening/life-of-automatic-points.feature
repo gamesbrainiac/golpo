@@ -2,7 +2,6 @@
 Feature: Life of automatic points
   They can be found again, so they go sooner than the listener's own.
 
-  @wip @LOC-502
   Scenario: Automatic points survive a restart
     Given a place was found by listening
     When Golpo is closed and opened again

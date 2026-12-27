@@ -111,8 +111,44 @@ List<(int, int)> _shapeOf(List<TextCorrectionPoint> points) => [
   for (final p in points) (p.audioMs ~/ _minute, p.wordOffset),
 ];
 
+/// The estimate of audio chapter 2 of book `x`, whose text chapter has the
+/// 100 paragraphs, as the Text tab asks for it.
+Future<ChapterEstimate> _estimate(LibraryDatabase db) =>
+    ChapterEstimateSource(db).estimate(
+      bookId: 'x',
+      audioChapter: 2,
+      index: WordIndex(converterVersion: 1, chapters: [_paragraphs]),
+      origin: AudioChapterOrigin.metadata,
+      durationMs: _chapterMs,
+      textChapter: 0,
+    );
+
 void _definePointSteps(StepRegistry registry) {
   registry
+    ..define('a place was found by listening', (ctx, args) async {
+      final d = CompanionBackupDevice();
+      addTearDown(d.close);
+      await d.book('x');
+      await d.link('x');
+      // The plain proportion says paragraph 30 at 12:00.
+      expect((await _estimate(d.db)).at(12 * _minute)!.block, 29);
+      final out = await _hear(d.db, 'x', 2, 12, 70);
+      expect(out.status, HeardPointStatus.stored);
+      expect((await _estimate(d.db)).at(12 * _minute)!.block, 69);
+      ctx.state['listening.device'] = d;
+    })
+    ..define('Golpo is closed and opened again', (ctx, args) {
+      final d = ctx.state['listening.device']! as CompanionBackupDevice;
+      final db = d.reopenDatabase();
+      addTearDown(db.close);
+      ctx.state['listening.reopened'] = db;
+    })
+    ..define('the estimate still uses it', (ctx, args) async {
+      final db = ctx.state['listening.reopened']! as LibraryDatabase;
+      final estimate = await _estimate(db);
+      expect(estimate.kind, EstimateKind.corrected);
+      expect(estimate.at(12 * _minute)!.block, 69);
+    })
     ..define('the listener marked 10:00 as paragraph 30', (ctx, args) async {
       final w = await _pointWorld(ctx);
       await _mark(w.world.db, w.book, 2, 10, 30);
@@ -263,7 +299,4 @@ const _deferred = <String>[
   'the result is not sure and the estimate does not change',
   'the window holds only music, silence or words that are not in the text',
   'the estimate does not change',
-  'a place was found by listening',
-  'Golpo is closed and opened again',
-  'the estimate still uses it',
 ];
