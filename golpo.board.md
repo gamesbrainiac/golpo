@@ -19995,15 +19995,19 @@ Log:
 ### OSP-803 Write the device checks for the store edition into a new `docs/store-edition-device-checklist.md`: first start, the offered plugins, an unsigned plugin from a file and from a link, sign-in returning to the app, reporting a ... [haiku; tasks.md 8.3]
 status: doing
 agent: osp-803
-lease: 2026-12-27T13:24:01Z
+lease: 2026-12-27T13:36:36Z
 depends: OSP-503,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T12:39:01Z
+updated: 2026-12-27T12:51:36Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
 - 2026-12-27T12:39:01Z osp-803: claimed
+- 2026-12-27T12:39:57Z osp-803: claimed
+- 2026-12-27T12:43:40Z osp-803: heartbeat
+- 2026-12-27T12:43:41Z osp-803: heartbeat
+- 2026-12-27T12:51:36Z osp-803: heartbeat
 
 ### OSP-804 Owner-run: the checklist of 8.3 on the Android tablet, and on an iPhone once a signed store build exists [haiku; tasks.md 8.4]
 status: backlog
@@ -20237,13 +20241,12 @@ Log:
 - 2026-12-27T10:41:31Z ref-213: done
 
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
-status: doing
+status: done
 agent: ref-214
-lease: 2026-12-27T13:09:21Z
 depends: REF-213
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T12:24:21Z
+updated: 2026-12-27T12:56:00Z
 
 Log:
 - 2026-12-27T09:19:04Z lead: added by lead
@@ -20265,6 +20268,10 @@ Log:
 - 2026-12-27T12:23:40Z ref-214: heartbeat
 - 2026-12-27T12:23:42Z ref-214: heartbeat
 - 2026-12-27T12:24:21Z ref-214: heartbeat
+- 2026-12-27T12:43:39Z ref-214: heartbeat
+- 2026-12-27T12:43:41Z ref-214: heartbeat
+- 2026-12-27T12:56:00Z ref-214: bfbfa196 on worktree-agent-a1801b391f0245a98: release builds take app/release_plugins (signed or empty), development and profile builds app/assets/plugins; artefact check on package file names. Proven in a scratch clone with a throwaway key (both deleted): store and open APK, app bundle (store) and both iPhone release apps hold exactly LibriVox and Open Library. make check exit 0, five PASS lines.
+- 2026-12-27T12:56:00Z ref-214: done
 
 ### TXT-332 Link a text: hide the text search field while no plugin offers texts
 status: done
@@ -20303,22 +20310,30 @@ Log:
 - 2026-12-27T12:38:06Z osp-503: done
 
 ### REF-215 Allow the release changelog in the build check
-status: backlog
+status: done
+agent: ref-214
 depends: REF-213
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T10:42:06Z
+updated: 2026-12-27T12:56:01Z
 
 Log:
 - 2026-12-27T10:42:06Z lead: added by lead
+- 2026-12-27T12:56:01Z ref-214: claimed
+- 2026-12-27T12:56:01Z ref-214: 0f014703: CHANGELOG.md at the root is a classified path that needs no build; build-check tests pass with the fixture case, and make build-check passed in a scratch copy with a generated CHANGELOG.md. Same green make check as REF-214.
+- 2026-12-27T12:56:01Z ref-214: done
 
 ### PLY-607 Playback journey test waits for the player instead of a fixed 0.1 s
-status: backlog
+status: doing
+agent: osp-803
+lease: 2026-12-27T13:36:36Z
 depends: PLY-601
 group: add-playback
 priority: medium
-updated: 2026-12-27T11:49:25Z
+updated: 2026-12-27T12:51:36Z
 
 Log:
 - 2026-12-27T11:49:25Z lead: added by lead
+- 2026-12-27T12:45:29Z osp-803: claimed
+- 2026-12-27T12:51:36Z osp-803: heartbeat
 
