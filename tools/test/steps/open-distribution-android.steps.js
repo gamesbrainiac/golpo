@@ -30,10 +30,10 @@ stub('OPN-409', "a release is published", "^a release is published$");
 stub('OPN-409', "its APK assets can be downloaded without signing in to GitHub", "^its APK assets can be downloaded without signing in to GitHub$");
 stub('OPN-409', "tag `v1.5.0-rc.1` is released", "^tag `v1\\.5\\.0-rc\\.1` is released$");
 stub('OPN-409', "the GitHub Release is marked as a pre-release and the in-app update check ignores it", "^the GitHub Release is marked as a pre-release and the in-app update check ignores it$");
-// Not true yet: the notes are drafted from the commits since the last release (OPN-403).
-stub('OPN-403', "its notes list the user-visible changes since the previous release and the fingerprint", "^its notes list the user-visible changes since the previous release and the fingerprint$");
-stub('OPN-403', "only chores changed since the previous release", "^only chores changed since the previous release$");
-stub('OPN-403', "the notes say \"Maintenance release\" and still list the fingerprint", "^the notes say \"Maintenance release\" and still list the fingerprint$");
+// Not true yet: the notes are drafted from the commits since the last release (OPN-407).
+stub('OPN-407', "its notes list the user-visible changes since the previous release and the fingerprint", "^its notes list the user-visible changes since the previous release and the fingerprint$");
+stub('OPN-407', "only chores changed since the previous release", "^only chores changed since the previous release$");
+stub('OPN-407', "the notes say \"Maintenance release\" and still list the fingerprint", "^the notes say \"Maintenance release\" and still list the fingerprint$");
 // Not true yet: the check that no release of the code repository carries an APK (OPN-416), the releases repository and its scan (OPN-502).
 stub('OPN-416', "the release run completes", "^the release run completes$");
 stub('OPN-416', "no APK is attached to any release of the private code repository", "^no APK is attached to any release of the private code repository$");
