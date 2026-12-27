@@ -15,7 +15,9 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing.dart';
 import 'package:test/test.dart';
 
+import '../support/cast_session_world.dart';
 import 'audio_output_cast_steps.dart';
+import 'audio_output_error_steps.dart';
 import 'audio_output_serving_steps.dart';
 import 'playback_media_session_steps.dart';
 import 'playback_world.dart';
@@ -25,6 +27,7 @@ import 'registry.dart';
 void registerAudioOutputSteps(StepRegistry registry) {
   registerAudioOutputCastSteps(registry);
   registerAudioOutputServingSteps(registry);
+  registerAudioOutputErrorSteps(registry);
   // Supported outputs: AirPlay on Android (PLY-702).
   registry.define('the app runs on Android', (ctx, args) async {
     // A platform that reports an AirPlay device must still not list it.
@@ -223,9 +226,14 @@ void registerAudioOutputSteps(StepRegistry registry) {
       await (ctx['coordinator']! as OutputCoordinator).start();
     })
     ..when('the user picks it', (ctx, args) async {
-      ctx['outcome'] = await (ctx['coordinator']! as OutputCoordinator).select(
-        '${OutputCoordinator.localPrefix}buds',
-      );
+      // A Cast scenario names the row it picks; the Android one picks the
+      // Bluetooth buds.
+      final row = ctx['pickRow'] as String?;
+      ctx['outcome'] = row != null
+          ? await CastWorld.of(ctx).coordinator.select(row)
+          : await (ctx['coordinator']! as OutputCoordinator).select(
+              '${OutputCoordinator.localPrefix}buds',
+            );
     })
     ..then('the system output switcher opens', (ctx, args) async {
       expect(ctx['outcome'], OutputSwitchOutcome.systemSwitcherOpened);
@@ -295,12 +303,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
     'the speaker plays and Golpo shows it as the current output',
     'iOS and a book plays on an AirPlay speaker',
     'playback continues',
-    'a local book plays on "Kitchen"',
-    'the phone leaves the Wi-Fi network',
-    'playback pauses with the message "Phone is no longer on the same network" and resumes on rejoining',
-    'a file format the receiver cannot play',
-    'the user picks that receiver',
-    'it is not started, the book stays on the phone and the message names the format',
     'playback paused 2 hours on "Kitchen" at 10:00',
     'playback restarts at 9:30',
     'volume boost is on and "Kitchen" is current',
@@ -308,14 +310,6 @@ void registerAudioOutputSteps(StepRegistry registry) {
     'no boost is applied, the setting stays on and the picker notes "Boost unavailable on this output"',
     'volume boost is on and an AirPlay speaker is current',
     'boost is applied',
-    'the user picks a speaker that has just gone offline',
-    'the connection is attempted',
-    '"Kitchen is not available" is shown and playback stays on the current output',
-    'a Cast session cannot be established',
-    'the attempt times out after 15 seconds',
-    'an error with Retry is shown and playback continues where it was',
-    '"Kitchen" is playing for another app',
-    'a message says it is in use and the user can take over or cancel',
   ]) {
     registry.define(text, (ctx, args) {
       throw UnimplementedError(text);

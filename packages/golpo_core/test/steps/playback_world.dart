@@ -111,6 +111,7 @@ final class PlaybackWorld {
     List<PlayableChapter> chapters = const [],
     List<String> ids = const [bookId],
     Set<int>? available,
+    String extension = 'mp3',
   }) {
     final durations = <String, Duration>{};
     for (final id in ids) {
@@ -118,7 +119,7 @@ final class PlaybackWorld {
         for (var i = 0; i < stored.length; i++)
           PlayableFile(
             index: i,
-            location: '/books/$id/${i + 1}.mp3',
+            location: '/books/$id/${i + 1}.$extension',
             duration: stored[i],
           ),
       ];

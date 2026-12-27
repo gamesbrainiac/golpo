@@ -10,9 +10,19 @@ import 'cast_media.dart';
 import 'cast_session_limits.dart';
 import 'remote_transport.dart';
 
-/// Where a receiver fetches the files of the book from. The local file server
-/// provides the real one (task 7.11); tests use `FakeRemoteMediaAddresses`.
+/// Where a receiver fetches the files of the book from. `ServedMediaAddresses`
+/// (the local file server, task 7.11) provides the real one; tests use
+/// `FakeRemoteMediaAddresses`.
 abstract interface class RemoteMediaAddresses {
+  /// Whether the phone can offer files to a receiver now (it is on a network
+  /// the receiver can reach).
+  bool get onNetwork;
+
+  /// [onNetwork] after each change: false when the phone leaves the network
+  /// (every address handed out stops working), true when it is back (new
+  /// addresses are needed). A broadcast stream.
+  Stream<bool> get networkChanges;
+
   /// The address [receiver] can fetch the file at [index] of [sources] from.
   /// Asked for each time a file is opened. Throws when the file cannot be
   /// offered (a format the receiver cannot play, no Wi-Fi).
@@ -62,6 +72,7 @@ final class RemoteAudioBackend
     required this.clock,
   }) {
     _statusReports = transport.status.listen(_onStatus);
+    _network = addresses.networkChanges.listen(_onNetwork);
   }
 
   /// The way to the receiver.
@@ -77,6 +88,7 @@ final class RemoteAudioBackend
   final Clock clock;
 
   late final StreamSubscription<RemoteStatus> _statusReports;
+  late final StreamSubscription<bool> _network;
   final _statuses = StreamController<BackendStatus>.broadcast(sync: true);
   final _positions = StreamController<Duration>.broadcast(sync: true);
   final _indexes = StreamController<int>.broadcast(sync: true);
@@ -110,6 +122,16 @@ final class RemoteAudioBackend
   double _volume = 1;
 
   bool _offline = false;
+
+  /// The phone is off the network the receiver fetches from: the receiver is
+  /// paused, its address is dead and a new one is made when the phone is back
+  /// (spec "Phone leaves Wi-Fi").
+  bool _networkLost = false;
+
+  /// Whether the book plays again when the phone is back on the network. A
+  /// pause pressed meanwhile cancels it; a play pressed meanwhile asks for
+  /// it.
+  bool _resumeOnNetwork = false;
 
   /// What the listener changed while [_offline].
   bool _offlineIntent = false;
@@ -153,6 +175,10 @@ final class RemoteAudioBackend
   /// No boost on a receiver.
   @override
   double get maxVolume => 1;
+
+  /// Whether the phone is off the network the receiver fetches from, so the
+  /// book is paused until it is back.
+  bool get networkLost => _networkLost;
 
   /// The rate the receiver reports.
   double get reportedRate => _rate;
@@ -313,6 +339,17 @@ final class RemoteAudioBackend
     _url = null;
     _duration = null;
     _anchorTo(at);
+    if (_networkLost) {
+      // Nothing can be fetched; the file opens when the phone is back.
+      _resumeOnNetwork = _resumeOnNetwork || _wantPlay;
+      _wantPlay = false;
+      _setStatus(
+        _resumeOnNetwork
+            ? const BackendStatus(BackendPhase.buffering, playing: true)
+            : const BackendStatus(BackendPhase.ready),
+      );
+      return;
+    }
     if (_offline) {
       _setStatus(BackendStatus(BackendPhase.buffering, playing: _wantPlay));
       return;
@@ -417,6 +454,14 @@ final class RemoteAudioBackend
   @override
   Future<void> play() async {
     _checkLoaded();
+    if (_networkLost) {
+      // It plays when the phone is back; until then the receiver stays
+      // silent and the book shows the wish, like while it is out of reach.
+      _resumeOnNetwork = true;
+      _wantPlay = true;
+      _setStatus(const BackendStatus(BackendPhase.buffering, playing: true));
+      return;
+    }
     _wantPlay = true;
     await _intent(() async {
       final phase = _status.phase;
@@ -437,8 +482,13 @@ final class RemoteAudioBackend
   }
 
   @override
-  Future<void> pause() async {
+  Future<void> pause() {
     _checkLive();
+    _resumeOnNetwork = false;
+    return _pause();
+  }
+
+  Future<void> _pause() async {
     _wantPlay = false;
     await _intent(() async {
       if (_wantPlay || _sources.isEmpty || !_status.playing) return;
@@ -597,6 +647,7 @@ final class RemoteAudioBackend
       fail();
     }
     await _statusReports.cancel();
+    await _network.cancel();
     await _statuses.close();
     await _positions.close();
     await _indexes.close();
@@ -728,6 +779,44 @@ final class RemoteAudioBackend
         if (_disposed) return;
         _indexes.add(_index);
         _positions.add(position);
+      }),
+    );
+  }
+
+  // Network.
+
+  void _onNetwork(bool onNetwork) {
+    if (_disposed) return;
+    if (!onNetwork) {
+      if (_networkLost) return;
+      _networkLost = true;
+      _resumeOnNetwork = _wantPlay;
+      // The address is dead: later reports are about nothing we can use, and
+      // the file is opened again when the phone is back.
+      _url = null;
+      // The receiver is paused now, not when it has run out of what it
+      // buffered. This is no pause of the listener's, so it can be undone.
+      unawaited(_pause());
+      _reports.add(null);
+      return;
+    }
+    if (!_networkLost) return;
+    _networkLost = false;
+    final resume = _resumeOnNetwork;
+    _resumeOnNetwork = false;
+    _reports.add(null);
+    unawaited(
+      _command(() async {
+        final phase = _status.phase;
+        if (_sources.isEmpty ||
+            phase == BackendPhase.completed ||
+            phase == BackendPhase.failed) {
+          return;
+        }
+        _wantPlay = resume;
+        // While the receiver cannot be reached too, `connectionRestored`
+        // opens the file (there is no address).
+        await _open(_index, _anchor);
       }),
     );
   }

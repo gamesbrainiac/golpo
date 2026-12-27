@@ -232,7 +232,7 @@ The system SHALL return playback to the phone, paused at the same position, when
 - **THEN** Golpo shows the phone as the output, paused at the last position
 
 ### Requirement: Serving local files to Cast
-The system SHALL serve local files, including decrypted downloads, to a Cast receiver only over the local network from the phone, with range requests, a per-session unguessable URL, and no exposure beyond the session. It SHALL refuse requests from other hosts and stop serving when the session ends.
+The system SHALL serve local files, including decrypted downloads, to a Cast receiver only over the local network from the phone, with range requests, a per-session unguessable URL, and no exposure beyond the session. It SHALL serve only the file the receiver plays (one file at a time, each under its own unguessable address, the earlier one stopping at once when the next opens), serve nothing before a book is cast, refuse requests from other hosts and stop serving, closing its port, when the session ends. When the phone leaves the network the receiver is paused at the last position, and when it is back the book plays again under a new address unless the listener paused it meanwhile.
 
 #### Scenario: Unguessable URL
 - **GIVEN** a local book is cast
@@ -243,6 +243,11 @@ The system SHALL serve local files, including decrypted downloads, to a Cast rec
 - **GIVEN** a book was cast and the session ended
 - **WHEN** the old URL is requested
 - **THEN** the request is refused and no listener remains
+
+#### Scenario: Only the file being played
+- **GIVEN** a book of two files is cast and its first file plays on "Kitchen"
+- **WHEN** the book moves on to the second file
+- **THEN** only the second file can be fetched and the address of the first no longer works
 
 #### Scenario: Phone leaves Wi-Fi
 - **GIVEN** a local book plays on "Kitchen"
@@ -324,7 +329,7 @@ The system SHALL NOT ask for nearby devices permission (Android) until the user 
 - **THEN** a line explains it can be allowed in the system settings and its button opens them
 
 ### Requirement: Output errors
-The system SHALL report output failures in plain words with a way forward: device unavailable, connection failed and receiver busy, without losing the position.
+The system SHALL report output failures in plain words with a way forward: device unavailable, connection failed and receiver busy, without losing the position. A choice that does not start (also a format the receiver cannot play and a phone that is not on the network) SHALL leave the phone exactly as it was: playing stays playing, paused stays paused, at the same position, and nothing sounds from the receiver. A session that is lost or ends SHALL leave the book paused on the phone and SHALL NOT start sound from the phone speaker by itself. In every case "This phone" stays in the picker as the way back. Retry tries the same speaker again, Take over takes a speaker that plays for another app, Cancel dismisses the message. These errors are for Cast; AirPlay and Bluetooth failures are the system's, and the picker keeps the output as it was.
 
 #### Scenario: Device unavailable
 - **GIVEN** the user picks a speaker that has just gone offline
@@ -340,6 +345,21 @@ The system SHALL report output failures in plain words with a way forward: devic
 - **GIVEN** "Kitchen" is playing for another app
 - **WHEN** the user picks it
 - **THEN** a message says it is in use and the user can take over or cancel
+
+#### Scenario: Retry
+- **GIVEN** a Cast session could not be established
+- **WHEN** the user chooses Retry and the speaker answers
+- **THEN** the book moves to "Kitchen" at the position it had reached
+
+#### Scenario: Take over
+- **GIVEN** "Kitchen" is playing for another app and the user was told so
+- **WHEN** the user chooses Take over
+- **THEN** the book plays on "Kitchen" from the same position
+
+#### Scenario: Paused stays paused
+- **GIVEN** a book is paused at 20:00 and "Kitchen" cannot be connected
+- **WHEN** the user picks it
+- **THEN** the phone stays paused at 20:00 and nothing sounds anywhere
 
 ### Requirement: Picker accessibility
 The picker SHALL label each row with name, kind and state, SHALL give every control a touch target of at least 44 by 44 points, SHALL work at 200 percent text size, and SHALL announce output changes to a screen reader.
