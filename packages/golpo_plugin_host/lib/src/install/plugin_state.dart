@@ -53,6 +53,17 @@
 /// no data: storage, secure storage, cookies, settings, the account cache
 /// and the key pin are other services' rows and are not touched.
 ///
+/// **Following the row.** The scheduler's bundle (path, hash, host members)
+/// and every host service that reads a manifest here (the fetch allowlist,
+/// settings, sign-in) come from the installed row, so they are replaced
+/// whenever the row's manifest changed, whatever the bundle's hash says: an
+/// update may change permissions only. An unchanged manifest replaces nothing.
+/// During the replacement a running call finishes on the old version with the
+/// old manifest ([PluginStateService.manifestOf]), while the gateway already
+/// checks new calls against the new one ([PluginStateService.plugin]); the
+/// change is published at the moment between the two versions
+/// ([PluginScheduler.replace], `onSwitched`), before any new code runs.
+///
 /// **Needs update** is derived on every [PluginStateService.reconcile]
 /// (startup) and [PluginStateService.refresh] (after an install or update)
 /// by [checkApiCompatibility] against the host's [HostApiSupport]: a newer
@@ -296,8 +307,10 @@ class _Entry {
   /// Damaged or needs-update (and, with revocation, locked).
   final PluginState? blocking;
 
-  /// Bundle hash the scheduler was registered with, null when it is not.
-  String? registeredSha;
+  /// The manifest the scheduler was registered with, null when it is not.
+  /// Canonical text: it holds the version (so the bundle's path), the bundle
+  /// hash, the permissions and all else a [PluginBundle] is made from.
+  String? registeredManifest;
 
   PluginState get state =>
       blocking ??
@@ -328,6 +341,10 @@ final class PluginStateService implements GatewayPluginDirectory {
 
   final _entries = <String, _Entry>{};
   final _disabling = <String>{};
+
+  /// Plugins whose new version waits for the old one's running call: what new
+  /// calls are checked against.
+  final _replacing = <String, _Entry>{};
   final _changes = StreamController<PluginStateChange>.broadcast();
   Future<void> _tail = Future.value();
 
@@ -372,7 +389,7 @@ final class PluginStateService implements GatewayPluginDirectory {
   /// The gateway's view, read before every call.
   @override
   GatewayPlugin? plugin(String pluginId) {
-    final e = _entries[pluginId];
+    final e = _replacing[pluginId] ?? _entries[pluginId];
     if (e == null) return null;
     final row = e.row;
     final state = e.state;
@@ -592,30 +609,50 @@ final class PluginStateService implements GatewayPluginDirectory {
     await _install(id, fresh);
   }
 
-  /// Makes the scheduler match [next], then publishes it as the state.
+  /// Makes the scheduler match [next] and publishes it as the state.
   Future<void> _install(String id, _Entry next) async {
     final previous = _entries[id];
     final row = next.row;
     final registered = scheduler.pluginIds.contains(id);
     if (next.state is PluginEnabled && row != null) {
-      final sha = row.bundleSha256;
+      final manifest = row.canonicalManifest;
+      next.registeredManifest = manifest;
       if (!registered) {
         await scheduler.register(row.toBundle(layout));
-      } else if (previous?.registeredSha != sha) {
-        await scheduler.replace(row.toBundle(layout));
+      } else if (previous?.registeredManifest != manifest) {
+        _replacing[id] = next;
+        try {
+          await scheduler.replace(
+            row.toBundle(layout),
+            onSwitched: () => _show(id, next),
+          );
+        } finally {
+          _replacing.remove(id);
+        }
       }
-      next.registeredSha = sha;
     } else if (registered) {
       // Visible to the gateway before the teardown starts (a revoked plugin
       // takes no new call while its running one is stopped).
       _entries[id] = next;
       await scheduler.remove(id);
+      _publishChange(id, previous, next);
+      return;
     }
+    if (!identical(_entries[id], next)) _show(id, next);
+  }
+
+  /// Makes [next] the entry of [id] and publishes what changed.
+  void _show(String id, _Entry next) {
+    final previous = _entries[id];
     _entries[id] = next;
+    _publishChange(id, previous, next);
+  }
+
+  void _publishChange(String id, _Entry? previous, _Entry next) {
     if (previous == null ||
         previous.state != next.state ||
         previous.userEnabled != next.userEnabled ||
-        previous.row?.version != next.row?.version) {
+        previous.row?.canonicalManifest != next.row?.canonicalManifest) {
       _publish(id);
     }
   }

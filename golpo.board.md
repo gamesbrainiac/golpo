@@ -711,6 +711,10 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-601: { model: sonnet, role: builder }
+  ref-739: { model: sonnet, role: builder }
+  txt-331: { model: opus, role: builder }
+  dbr-709: { model: sonnet, role: builder }
   srd-420: { model: sonnet, role: builder }
   ref-211: { model: sonnet, role: builder }
   txt-330: { model: opus, role: builder }
@@ -11363,27 +11367,32 @@ Log:
 - 2026-12-15T22:10:48Z ref-210: lead: make check on main exit 0 (779 scenarios, 480 passed); no @wip left in features/plugin-librivox, no code change needed
 - 2026-12-15T22:10:48Z ref-210: done
 
-### REF-211 Add `.github/workflows/sign-first-party.yml` (`workflow_dispatch` only, started by the owner, never on push or pull request) and `make sign-first-party` that sign the first-party packages with the owner's first-party key secret and attach them to the release
-status: doing
+### REF-211 Add `make sign-first-party`: the owner signs the first-party packages on their own Mac with an encrypted key file (no hosted workflow, owner decision)
+status: done
 agent: ref-211
-lease: 2026-12-27T06:17:01Z
 depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-27T05:32:01Z
+updated: 2026-12-27T06:17:39Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/sign-first-party.yml` passes and `make sign-first-party KEY=tools/plugin-fixtures/keys/test-first-party.key DRY_RUN=1` produces packages that `npx golpo-plugin verify` accepts against the test key
-- [ ] `make check` passes
+- [x] `make sign-first-party DRY_RUN=1` with the TEST ONLY key signs all bundled plugins, and `first_party_signing_test.dart` and `sign-first-party.test.mjs` pass
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T05:05:08Z ref-211: claimed
 - 2026-12-27T05:20:42Z ref-211: heartbeat
 - 2026-12-27T05:25:20Z ref-211: heartbeat
 - 2026-12-27T05:32:01Z ref-211: heartbeat
+- 2026-12-27T05:50:32Z ref-211: heartbeat
+- 2026-12-27T06:03:58Z ref-211: heartbeat
+- 2026-12-27T06:15:18Z ref-211: Lead: merged; gate ref-211-gate-1.log read by the lead, exit 0, all five stages PASS. The old acceptance (GitHub workflow) is replaced by the owner's decision of a local command, see task 2.11.
+- 2026-12-27T06:17:38Z ref-211: checked acceptance item 1
+- 2026-12-27T06:17:38Z ref-211: checked acceptance item 2
+- 2026-12-27T06:17:39Z ref-211: done
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
@@ -19435,12 +19444,11 @@ Log:
 - 2026-12-27T02:04:31Z net-101: done
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
-status: doing
+status: done
 agent: net-102
-lease: 2026-12-27T06:17:04Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T05:32:04Z
+updated: 2026-12-27T05:49:56Z
 
 Log:
 - 2026-12-26T23:45:25Z lead: added by lead
@@ -19480,6 +19488,8 @@ Log:
 - 2026-12-27T04:57:47Z net-102: heartbeat
 - 2026-12-27T05:03:52Z net-102: Work finished at 05c63ec5 on worktree-agent-a3e1e37c2d45a3221 (main merged, OSP-101 conflicts resolved). Gate 1 failed on a test path (fixed) plus two load failures that pass alone; no second gate, the lead gate covers it. done is left to the lead.
 - 2026-12-27T05:32:04Z net-102: heartbeat
+- 2026-12-27T05:49:23Z net-102: Live on the tablet 2026-12-27: TorBox (nexus-226.nord.tb-cdn.st, 14 s, plays) and Premiumize (1-cdn2-ovh-fra.energycdn.com, prepared in about 60 s); neither key in logcat, screens, database or files. Both servers were on the old list: an unlisted server is proven by the automated tests only.
+- 2026-12-27T05:49:56Z net-102: done
 
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: done
@@ -19621,13 +19631,12 @@ Log:
 - 2026-12-27T03:45:16Z osp-201: done
 
 ### OSP-205 The app passes `offer` in the store edition and `seed` in the open edition (`host/plugin_host_providers.dart`), so the store edition starts without plugins; prove update, removal and reinstall, and restoring a backup (design D5) [opus; tasks.md 2.5]
-status: doing
+status: done
 agent: osp-201
-lease: 2026-12-27T06:26:07Z
 depends: OSP-104,OSP-105,OSP-202,OSP-203,OSP-204
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T05:41:07Z
+updated: 2026-12-27T05:45:23Z
 
 Log:
 - 2026-12-27T00:32:08Z lead: added by lead
@@ -19639,6 +19648,8 @@ Log:
 - 2026-12-27T05:32:04Z osp-201: heartbeat
 - 2026-12-27T05:36:02Z osp-201: heartbeat
 - 2026-12-27T05:41:07Z osp-201: heartbeat
+- 2026-12-27T05:45:23Z osp-201: store edition offers, open edition seeds; update, removal, reinstall and restore proven under both editions; main merged at 213da8b1; own full gate was cut off, the OSP-301..303 gate covers it
+- 2026-12-27T05:45:23Z osp-201: done
 
 ### OSP-301 Change the scenarios for the open routes: `add-plugin`, `manifest_link` and `safe-mode` of `features/plugin-management`, `unpacked` and `signature` of `features/plugin-package`, `safety-parity` and `guard-test` of ... [sonnet; tasks.md 3.1]
 status: done
@@ -19656,24 +19667,33 @@ Log:
 - 2026-12-27T04:43:07Z osp-301: done
 
 ### OSP-302 Remove the store restrictions from the plugin host, as one commit that can be reverted (design D1, D2): `install/store_policy.dart`, `isTrustAllowed`, every `storeSafe` parameter and every `if (golpoStoreSafe)` in ... [opus; tasks.md 3.2]
-status: backlog
+status: done
+agent: osp-301
 depends: OSP-205,OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:09Z
+updated: 2026-12-27T05:45:38Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
+- 2026-12-27T05:45:37Z osp-301: claimed
+- 2026-12-27T05:45:38Z osp-301: done
 
 ### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
-status: backlog
+status: doing
+agent: osp-301
+lease: 2026-12-27T06:49:04Z
 depends: OSP-302
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:09Z
+updated: 2026-12-27T06:04:04Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
+- 2026-12-27T05:45:38Z osp-301: claimed
+- 2026-12-27T05:47:05Z osp-301: heartbeat
+- 2026-12-27T05:50:41Z osp-301: heartbeat
+- 2026-12-27T06:04:04Z osp-301: heartbeat
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: backlog
@@ -19778,14 +19798,17 @@ Log:
 - 2026-12-27T00:32:12Z lead: added by lead
 
 ### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
-status: backlog
+status: doing
+agent: osp-601
+lease: 2026-12-27T07:02:56Z
 depends: OSP-201
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:13Z
+updated: 2026-12-27T06:17:56Z
 
 Log:
 - 2026-12-27T00:32:13Z lead: added by lead
+- 2026-12-27T06:17:56Z osp-601: claimed
 
 ### OSP-602 Bring `plugins/org.golpo.gutenberg/POLICY.md` sections 1 to 8 up to date for the owner's review with the contact `https://github.com/gamesbrainiac/golpo`, without touching the "Owner sign-off" lines; ... [opus; tasks.md 6.2]
 status: backlog
@@ -19910,12 +19933,11 @@ Log:
 - 2026-12-27T00:40:16Z lead: added by lead
 
 ### PLG-221 Reload a plugin after a manifest-only update; find the plugin journey's intermittent failure
-status: doing
+status: done
 agent: plg-221
-lease: 2026-12-27T06:16:58Z
 group: add-plugin-runtime
 priority: high
-updated: 2026-12-27T05:31:58Z
+updated: 2026-12-27T06:08:02Z
 
 Log:
 - 2026-12-27T03:03:51Z lead: added by lead
@@ -19931,6 +19953,10 @@ Log:
 - 2026-12-27T04:57:50Z plg-221: heartbeat
 - 2026-12-27T05:22:35Z plg-221: heartbeat
 - 2026-12-27T05:31:58Z plg-221: heartbeat
+- 2026-12-27T05:50:27Z plg-221: heartbeat
+- 2026-12-27T06:03:55Z plg-221: heartbeat
+- 2026-12-27T06:08:02Z plg-221: Manifest-only updates take effect at once; plugin journey waits for its own search (10 of 10 under load); engine child processes built once; gate 2 green, five PASS
+- 2026-12-27T06:08:02Z plg-221: done
 
 ### TXT-328 A corrected chapter match moves the later chapters too, with Undo
 status: done
@@ -19970,33 +19996,75 @@ Log:
 ### SRD-420 iPhone: a way out of the keyboard in Search and every other text field
 status: doing
 agent: srd-420
-lease: 2026-12-27T06:23:23Z
+lease: 2026-12-27T06:49:00Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-27T05:38:23Z
+updated: 2026-12-27T06:04:00Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
 - 2026-12-27T05:31:39Z srd-420: claimed
 - 2026-12-27T05:32:02Z srd-420: heartbeat
 - 2026-12-27T05:38:23Z srd-420: heartbeat
+- 2026-12-27T05:49:02Z srd-420: heartbeat
+- 2026-12-27T05:50:36Z srd-420: heartbeat
+- 2026-12-27T06:04:00Z srd-420: heartbeat
 
 ### TXT-331 Suggest a correction when chapter lengths show a shift
-status: backlog
+status: doing
+agent: txt-331
+lease: 2026-12-27T07:01:14Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T05:31:39Z
+updated: 2026-12-27T06:16:14Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
+- 2026-12-27T05:49:58Z txt-331: claimed
+- 2026-12-27T05:50:40Z txt-331: heartbeat
+- 2026-12-27T05:52:30Z txt-331: claimed
+- 2026-12-27T06:04:03Z txt-331: heartbeat
+- 2026-12-27T06:10:08Z txt-331: heartbeat
+- 2026-12-27T06:16:14Z txt-331: heartbeat
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
-status: backlog
+status: doing
+agent: dbr-709
+lease: 2026-12-27T06:54:59Z
 group: add-librivox-debrid
 priority: high
-updated: 2026-12-27T05:43:47Z
+updated: 2026-12-27T06:09:59Z
 
 Log:
 - 2026-12-27T05:43:47Z lead: added by lead
+- 2026-12-27T05:49:57Z dbr-709: claimed
+- 2026-12-27T05:50:38Z dbr-709: heartbeat
+- 2026-12-27T05:54:04Z dbr-709: heartbeat
+- 2026-12-27T06:03:05Z dbr-709: heartbeat
+- 2026-12-27T06:04:01Z dbr-709: heartbeat
+- 2026-12-27T06:09:59Z dbr-709: heartbeat
+
+### REF-739 Prepare SDK 0.2.0 (API 1.3, any website) for npm; the owner publishes
+status: doing
+agent: ref-739
+lease: 2026-12-27T06:59:54Z
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T06:14:54Z
+
+Log:
+- 2026-12-27T06:07:24Z lead: added by lead
+- 2026-12-27T06:08:47Z ref-739: claimed
+- 2026-12-27T06:14:54Z ref-739: claimed
+
+### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
+status: backlog
+depends: REF-211
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T06:15:19Z
+
+Log:
+- 2026-12-27T06:15:19Z lead: added by lead
 

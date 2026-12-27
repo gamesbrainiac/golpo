@@ -74,15 +74,18 @@ First-party packages are signed only by the owner, on their own machine (owner
 decisions of 2026-12-26; design D9; add-reference-plugins design D5). No hosted
 service signs, and none stores the key.
 
-How it is meant to work:
+How it works (`docs/first-party-key.md` has every command):
 
-1. The owner runs `make sign-first-party KEY=<file>` with the key file.
-2. The target builds, packs and signs the first-party plugins. It never prints,
-   copies or stores the key, and it commits nothing.
-3. The signed packages go into the release the owner publishes.
+1. The owner runs `make sign-first-party KEY=<file>` with the encrypted key
+   file and types its passphrase.
+2. The target builds, packs and signs the first-party plugins, checks them
+   against the public key in the app and puts them into `build/first-party/`.
+   It never prints, copies or stores the key, and it commits nothing.
+3. `make bundle-plugins RELEASE=1` checks them again and takes them into
+   `app/assets/plugins/`, which the owner commits.
 
-**Not done yet.** Neither the target nor the key exists (add-reference-plugins
-task 2.11 adds the target; an agent tests it only with the TEST ONLY key).
+**Not done yet.** The commands exist, the key does not. An agent runs them only
+with the TEST ONLY key and `DRY_RUN=1`, or with throwaway keys in a test.
 
 Residual risk, stated plainly: whoever controls the owner's machine while the
 key file is readable could copy it. Keep the file encrypted or on a medium that
@@ -106,16 +109,13 @@ the first-party plugin key.
 3. Put the public key id (`ed25519:` followed by the unpadded base64url of the
    32-byte public key) into `assets/trust/first_party_keys.json`, in place of
    the placeholder.
-4. Run `make sign-first-party` (section 4) so that the bundled plugins in `app/assets/plugins/`
+4. Run `make sign-first-party` and `make bundle-plugins RELEASE=1` (section 4) so that the bundled plugins in `app/assets/plugins/`
    are re-signed with the production key (the entries then lose the
    `"placeholder": true` flag).
 5. Re-sign `assets/trust/revoked.json` with the production key (section 6). A
    list that does not verify under the shipped keys is refused at launch.
-6. Update the tests that fail on purpose once the key changes:
-   `test/trust/trust_store_test.dart` ("is still the TEST ONLY development
-   placeholder"), `app/test/platform/plugin_trust/first_party_keys_loader_test.dart`,
-   `test/trust/revocation_list_test.dart` and
-   `app/test/platform/plugin_trust/revocation_list_loader_test.dart`.
+6. Have the tests updated that rely on the TEST ONLY key being in the app
+   (list at the end of `docs/first-party-key.md`).
 7. Close `docs/first-party-key.md`, which is the open to-do for this.
 
 ## 6. Revocation-list releases
@@ -131,17 +131,16 @@ fetch in v1: a new list reaches users only with an app release.
   one. The app refuses a lower sequence, and a reused sequence with other
   content, and keeps its last verified list.
 - The list is signed with a first-party key listed in `first_party_keys.json`.
-  Signing command for the offline machine (the content may change; the sequence
-  must go up):
+  Signing command for the owner, after editing `list` in the file itself (the
+  content may change; the sequence must go up):
 
   ```
-  fvm dart run tools/plugin-fixtures/bin/sign_revocation_list.dart \
-    --list <file holding the list> --seed-file <offline seed file> \
-    --out packages/golpo_plugin_host/assets/trust/revoked.json
+  tools/release/sign-first-party.sh revocations --key <encrypted key file>
   ```
 
-  The development-only form uses `--test-first-party-key` and may be run by
-  agents; the `--seed-file` form is the owner's.
+  The development list is signed with
+  `tools/plugin-fixtures/bin/sign_revocation_list.dart --test-first-party-key`,
+  which agents may run.
 - The host applies the list at launch, before any plugin runs, and keeps applied
   revocations so they hold offline.
 - A list that fails verification is refused. Devices with an earlier verified
