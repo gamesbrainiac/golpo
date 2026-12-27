@@ -50,4 +50,19 @@ void main() {
       isNot(contains('NSMicrophoneUsageDescription')),
     );
   });
+
+  test('the old way stays on the device and asks only in prepare', () {
+    final legacy = sources['LegacySpeechEngine.swift']!;
+    expect(legacy, contains('request.requiresOnDeviceRecognition = true'));
+    final all = sources.values.join();
+    expect('RecognitionRequest()'.allMatches(all), hasLength(1));
+    expect(all, isNot(contains('SFSpeechURLRecognitionRequest')));
+    expect('requestAuthorization'.allMatches(all), hasLength(1));
+    expect('.askPermission()'.allMatches(all), hasLength(1));
+    // Without its text the system ends the app at the question.
+    expect(
+      File('ios/Runner/Info.plist').readAsStringSync(),
+      contains('<key>NSSpeechRecognitionUsageDescription</key>'),
+    );
+  });
 }

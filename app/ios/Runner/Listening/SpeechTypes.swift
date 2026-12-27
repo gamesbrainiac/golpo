@@ -41,8 +41,8 @@ protocol SpeechEngine {
 struct SpeechEngines {
   let inOrder: [SpeechEngine]
 
-  /// iOS 26 and later: the new transcriber, then the one for older iPhones. Nothing else
-  /// is tried.
+  /// iOS 26 and later: the new transcriber, then the one for older iPhones. Before: the old
+  /// recogniser. Nothing else is tried.
   static func ofThisSystem() -> SpeechEngines {
     if #available(iOS 26.0, macOS 26.0, *) {
       return SpeechEngines(inOrder: [
@@ -50,7 +50,7 @@ struct SpeechEngines {
         AnalyzerEngine(system: DictationTranscriberSystem()),
       ])
     }
-    return SpeechEngines(inOrder: [])
+    return SpeechEngines(inOrder: [LegacySpeechEngine(system: AppleLegacySpeech())])
   }
 
   /// The engine for `language` and what it can do now. Without one the answer says whether another

@@ -1,6 +1,6 @@
 import AVFoundation
 
-// Finding the place by listening (locate-by-listening 3.2) without a device: `run.sh` next
+// Finding the place by listening (locate-by-listening 3.2 and 3.3) without a device: `run.sh` next
 // to this file. The cut is checked with files whose content tells the time; the choice of an engine,
 // the language data and the order of requests with stand-ins for the system. No recognition runs
 // here, so nothing depends on what this Mac has installed. Exit status 0 when every check passes.
@@ -19,6 +19,7 @@ await checkCut()
 await checkLanguages()
 await checkEngines()
 await checkRequests()
+await checkLegacy()
 
 if failures.isEmpty {
   print("listening: \(checks) checks passed")
