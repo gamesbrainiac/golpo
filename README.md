@@ -35,8 +35,8 @@ The app builds in two editions from the same code. They install side by side and
 
 | Edition | Application id | Plugins |
 |---|---|---|
-| Store | `me.nafiulis.golpo` | The built-in plugins only |
-| Open | `me.nafiulis.golpo.open` | Built-in plugins, plus plugins installed from a file or link |
+| Store | `me.nafiulis.golpo` | Starts without plugins and offers LibriVox and Open Library; any other plugin installs from a file, a link or a GitHub address |
+| Open | `me.nafiulis.golpo.open` | LibriVox and Open Library are installed at the first start; any other plugin installs the same way |
 
 ## Building
 
@@ -120,14 +120,16 @@ No cable? Copy `app-open-debug.apk` to the phone any way you like, open it there
 
 For building, you only need to know this:
 
-- **Open** (`make build-android-open`) can add plugins you choose: Settings, Plugins, Add plugin, then pick a package file or paste a link. This is the one to build.
-- **Store** (`make build-android-store`) runs the built-in plugins only, as the app stores require.
+- **Open** (`make build-android-open`) has LibriVox and Open Library installed at the first start.
+- **Store** (`make build-android-store`) starts without plugins and offers those two under Settings, Plugins; you install each after its consent screen.
+
+Both editions add any other plugin the same way: Settings, Plugins, Add plugin, then pick a package file, paste a link or give a GitHub address. An unsigned plugin shows "Unverified plugin" and needs the "I understand the risk" tick first.
 
 They have different application ids, so both can be installed on one phone with separate data. More in [`docs/flavours.md`](docs/flavours.md).
 
 ### Adding a plugin
 
-Build the open edition, then follow [Getting started](docs/plugins/guides/getting-started.md) to write, build and sign a plugin and install it from a file or link. Step 10 of that guide covers the app side.
+Build either edition, then follow [Getting started](docs/plugins/guides/getting-started.md) to write, build and sign a plugin and install it from a file or link. Step 10 of that guide covers the app side.
 
 ### Running the checks
 

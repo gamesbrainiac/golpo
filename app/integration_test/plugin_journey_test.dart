@@ -21,9 +21,9 @@
 //  - the store's sign-in page: a stand-in answers with the callback
 //    (`sign-in-web-view` is the journey about that sheet).
 //
-// Installing from a file is compiled into the open edition only, which the
-// test copy therefore is (tools/e2e-android/build.sh, tools/e2e-ios/build.sh)
-// and which every unflavoured `flutter test` is.
+// Both editions install from a file. The test copy is the open edition, which
+// has its plugins at the first start (tools/e2e-android/build.sh,
+// tools/e2e-ios/build.sh), as does every unflavoured `flutter test`.
 //
 // Each step prints one line, "JOURNEY <step>: <what was seen>"; the feature
 // file's steps read them, and the first one missing is the step that failed.

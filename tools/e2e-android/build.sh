@@ -2,8 +2,7 @@
 # Builds the device-test copy of the app (`me.nafiulis.golpo.e2e`, "Golpo test") for `make e2e-android` and prints
 # its path. Not an edition: tools/lib/flavour.sh does not know it, and Gradle has the variant only while
 # GOLPO_E2E=true is passed, never in release builds (app/android/app/build.gradle.kts). MODE is debug (default) or profile. It has the open
-# edition's code, because the journey `plugin-journey` installs a plugin from a file and the store edition is compiled
-# without that. It names no GOLPO_RELEASES_REPO, so there is no update check and no request to the releases repository.
+# edition's code, because the journeys expect its plugins at the first start (the store edition starts without plugins). It names no GOLPO_RELEASES_REPO, so there is no update check and no request to the releases repository.
 # Nothing is installed. The iOS counterpart is tools/e2e-ios/build.sh.
 set -euo pipefail
 
