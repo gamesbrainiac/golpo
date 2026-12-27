@@ -384,3 +384,16 @@ container-smoke: ## Run the opt-in "Containerised check on a clean host" scenari
 container-%:
 	sh tools/container/run.sh make $*
 # --- dev container targets (FND-304, podman only) END ---
+
+# --- OPN-403: the change list of a release, drafted by a command, approved by the owner (start) ---
+# docs/releasing.md "The change list of a release". Nothing here publishes anything; only the owner approves.
+.PHONY: release-notes-draft release-notes-check release-notes-approve
+release-notes-draft: ## Draft the change list since the last stable release tag into build/release/notes-draft.md (NOT APPROVED): [OUT=<file>] [FORCE=1]
+	node tools/release/release-notes.mjs draft $(if $(OUT),--out "$(OUT)") $(if $(FORCE),--force)
+release-notes-check: ## Check that a notes file is approved and unchanged since: FILE=<notes file>
+	@test -n "$(FILE)" || { echo "release-notes-check: give FILE=<notes file>" >&2; exit 2; }
+	node tools/release/release-notes.mjs check "$(FILE)"
+release-notes-approve: ## OWNER ONLY, at a terminal: read a notes file and approve it: FILE=<notes file>
+	@test -n "$(FILE)" || { echo "release-notes-approve: give FILE=<notes file>" >&2; exit 2; }
+	node tools/release/release-notes.mjs approve "$(FILE)"
+# --- OPN-403: the change list of a release, drafted by a command, approved by the owner (end) ---
