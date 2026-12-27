@@ -83,8 +83,9 @@ void main() {
       for (final file in _dartFiles(p.join(root, dir))) {
         final rel = p.relative(file.path, from: root);
         if (rel == 'app/lib/flavour/flavour.dart' ||
-            _independentReaders.contains(rel))
+            _independentReaders.contains(rel)) {
           continue;
+        }
         if (_reader.hasMatch(file.readAsStringSync())) readers.add(rel);
       }
     }
@@ -113,10 +114,12 @@ void main() {
           final rel = p.relative(f.path, from: root);
           if (rel.contains('/build/') ||
               rel.contains('.gradle/') ||
-              rel.contains('Pods/'))
+              rel.contains('Pods/')) {
             continue;
-          if (rel == 'app/lib/flavour/flavour.dart' || allowed.contains(rel))
+          }
+          if (rel == 'app/lib/flavour/flavour.dart' || allowed.contains(rel)) {
             continue;
+          }
           final text = (() {
             try {
               return f.readAsStringSync();

@@ -73,7 +73,7 @@ final class FlavourReading {
 }
 
 /// What the build's define says every rule must be.
-FlavourReading expectedByDefine() => FlavourReading(
+FlavourReading expectedByDefine() => const FlavourReading(
   flavour: compiledAsStore ? Flavour.store : Flavour.open,
   signInScheme: compiledAsStore ? 'golpo-plugin' : 'golpo-open-plugin',
   bundledPlugins: compiledAsStore
