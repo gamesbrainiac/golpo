@@ -10,7 +10,7 @@ Feature: Version numbering shared with the store flavour
     When a tag would produce a version code not greater than the highest ever released, withdrawn versions included
     Then the release fails before building
 
-  @wip @OPN-214
+  @wip @OPN-409
   Scenario: Pre-release tag
     When tag `v1.5.0-rc.1` is released
     Then the GitHub Release is marked as a pre-release and the in-app update check ignores it

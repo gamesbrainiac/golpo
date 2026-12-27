@@ -30,7 +30,9 @@
 ///    `reconcile()` (only now is any plugin registered with the scheduler).
 ///    A failure here is [PluginHostUnavailable] with [startFailedReason].
 /// 4. Bundled seeding (W5): `seedOnFirstLaunch()` on every start, then a
-///    state refresh of every plugin it installed or updated. A failure or a
+///    state refresh of every plugin it installed or updated. With
+///    [BundledPluginMode.offer] it only updates installed bundled plugins
+///    and installs none; [PluginHost.installOffered] does, one at a time. A failure or a
 ///    problem is reported to the `onProblem` sink (the app log) and does not
 ///    fail the start.
 ///
@@ -180,7 +182,8 @@ final class PluginHost implements EnrichmentPlugins {
   /// to the system resolver and pinned connector (tests replace it).
   /// [bundledUpdateConsent] is what the update path asks for a newer bundled
   /// version that needs approval (default: decline, so it is held for the
-  /// Plugins screens).
+  /// Plugins screens). [bundledPlugins] says whether a start installs the
+  /// bundled plugins (the default) or only offers them.
   PluginHost({
     required LibraryDatabase database,
     required this._root,
@@ -196,6 +199,7 @@ final class PluginHost implements EnrichmentPlugins {
     this._productBuild = isProductBuild,
     PluginHttpClientFactory? httpClientFor,
     ConsentHook? bundledUpdateConsent,
+    this.bundledPlugins = BundledPluginMode.seed,
     this._library,
     this._storageRoot,
     this._onProblem,
@@ -226,6 +230,9 @@ final class PluginHost implements EnrichmentPlugins {
 
   /// The bundled packages of this build.
   final BundledPluginCatalog catalog;
+
+  /// Whether a start installs the bundled plugins or only offers them.
+  final BundledPluginMode bundledPlugins;
 
   Future<PluginHostHandle>? _start;
   _Parts? _parts;
@@ -408,6 +415,23 @@ final class PluginHost implements EnrichmentPlugins {
     final report = await p.seeder.restoreBuiltIns();
     await _refreshSeeded(p, report);
     return report;
+  }
+
+  /// Installs the bundled plugin [pluginId] after [consent] accepted it, and
+  /// re-evaluates its state (see [BundledPluginSeeder.installOffered]).
+  Future<BundledSeedResult> installOffered(
+    String pluginId, {
+    required ConsentHook consent,
+    InstallCancellation? cancellation,
+  }) async {
+    final p = _p;
+    final result = await p.seeder.installOffered(
+      pluginId,
+      consent: consent,
+      cancellation: cancellation,
+    );
+    await _refreshSeeded(p, BundledSeedReport([result]));
+    return result;
   }
 
   // -------------------------------------------------------------------------
@@ -661,6 +685,18 @@ final class PluginHost implements EnrichmentPlugins {
       storeSafe: _storeSafe,
       isPackageRevoked: revocation.isPackageRevoked,
       isPluginRevoked: revocation.isPluginRevoked,
+      reservedIds: catalog.reservedIds,
+      wipeLeftoverSecrets: (manifest) async {
+        await secureStorage.deleteForPlugin(manifest.id);
+        await secretSettings.deleteAll(
+          manifest.id,
+          // A keychain that cannot list its items relies on these.
+          knownKeys: [
+            for (final f in manifest.settings)
+              if (f.type == SettingType.secret) f.key,
+          ],
+        );
+      },
       hooks: [
         PluginUpdateHook('state', (event) async {
           await state.refresh(event.pluginId);
@@ -708,11 +744,13 @@ final class PluginHost implements EnrichmentPlugins {
             installer: updater.installer,
             catalog: catalog,
             store: seeds,
+            mode: bundledPlugins,
           )
         : BundledPluginSeeder(
             installer: updater.installer,
             catalog: catalog,
             store: seeds,
+            mode: bundledPlugins,
             updateConsent: updateConsent,
           );
     final enforcer = RevocationEnforcer(

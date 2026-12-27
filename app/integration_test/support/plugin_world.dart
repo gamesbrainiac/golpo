@@ -43,6 +43,9 @@ final class JourneyPlugins implements BundledPluginCatalog {
 
   @override
   Future<List<BundledPluginPackage>> packages() async => _packages;
+
+  @override
+  Future<Set<String>> reservedIds() async => {for (final p in _packages) p.id};
 }
 
 /// The app's plugin host as `buildAppPluginHost` builds it (keys, revocation

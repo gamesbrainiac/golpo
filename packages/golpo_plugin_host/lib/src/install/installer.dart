@@ -49,6 +49,14 @@
 ///    never over signed) before this point and the update rules (downgrade,
 ///    permission diff, consent) after it, and never the fresh-install
 ///    commit below, which refuses an id that has a row.
+///
+///    **Reserved ids** (open-store-plugins design D6). Before the package is
+///    handed to the update path or shown at consent, an id in
+///    [PluginInstaller.reservedIds] (every plugin of the app's bundled index)
+///    is refused unless the first-party key signed the package
+///    ([ReservedPluginId]), whatever the source and whether or not the plugin
+///    is installed. Ids that cannot be read refuse every package that is not
+///    first-party ([InstallFailure.reservedIdsUnreadable]).
 /// 4. **Consent.** The [ConsentHook] gets an immutable [ConsentRequest].
 ///    Only [ConsentDecision.accept] continues; a decline, an exception, no
 ///    answer within the timeout, or cancellation is [InstallCancelled].
@@ -68,6 +76,10 @@
 ///    removal of it, or [RemovalPending];
 /// 2. id and version re-checked as path segments; no other entry of
 ///    `plugins/` equal to the id ignoring case, or [InstallPathCollision];
+///    then [PluginInstaller.wipeLeftoverSecrets] deletes what the platform
+///    keychain still holds under the id (iOS keeps it when the app is
+///    deleted), or [InstallFailure.leftoverSecrets]. Only here, where the id
+///    is known not to be installed: an update never wipes;
 /// 3. `plugins/<id>/` removed if present (residue) and created fresh (0700);
 /// 4. every staged file fsynced (`RandomAccessFile.flush`), then the staged
 ///    directory renamed to `plugins/<id>/<version>/` (one atomic rename on
@@ -136,6 +148,16 @@ typedef PluginRevocationCheck = bool Function(
   String pluginId,
   SemanticVersion version,
 );
+
+/// The plugin ids only the first-party key may publish: every id of the app's
+/// bundled index (`BundledPluginCatalog.reservedIds`). May throw when the
+/// index cannot be read.
+typedef ReservedPluginIds = Future<Set<String>> Function();
+
+/// Deletes every secure-storage entry left under the id of [manifest], which
+/// is about to be installed afresh (open-store-plugins design D6). Throws
+/// when an entry could not be deleted; the install then fails.
+typedef LeftoverSecretsWipe = Future<void> Function(PluginManifest manifest);
 
 /// Observes each stage before it runs (audit logging and tests). The
 /// install waits for the returned future; an exception aborts the install
@@ -238,6 +260,8 @@ final class PluginInstaller {
     this.consentTimeout = installConsentTimeout,
     this.isPackageRevoked,
     this.isPluginRevoked,
+    this.reservedIds,
+    this.wipeLeftoverSecrets,
     this.onUpdate,
     this.onStage,
   }) : storeSafe = resolveStoreSafe(storeSafe),
@@ -275,6 +299,13 @@ final class PluginInstaller {
 
   /// Revoked plugin ids and versions (task 5.11); null: none.
   final PluginRevocationCheck? isPluginRevoked;
+
+  /// The ids only a first-party package may use; null: none.
+  final ReservedPluginIds? reservedIds;
+
+  /// Run before a fresh install writes anything, never before an update;
+  /// null: nothing is wiped (an installer without secure storage).
+  final LeftoverSecretsWipe? wipeLeftoverSecrets;
 
   /// The update path for an installed id (task 5.6); null: the install
   /// returns [AlreadyInstalled].
@@ -406,6 +437,17 @@ final class PluginInstaller {
         return InstallFailed(InstallFailure.corruptRecord, stage);
       } on InstalledPluginCorruptionException {
         return InstallFailed(InstallFailure.corruptRecord, stage);
+      }
+      if (trust != TrustLevel.firstParty && reservedIds != null) {
+        final Set<String> reserved;
+        try {
+          reserved = await reservedIds!();
+        } on Object {
+          return InstallFailed(InstallFailure.reservedIdsUnreadable, stage);
+        }
+        if (reserved.contains(manifest.id)) {
+          return ReservedPluginId(manifest.id);
+        }
       }
       // A pending removal still owns the id's leftovers: neither a fresh
       // install (it would inherit them) nor an update (task 5.30).
@@ -585,6 +627,12 @@ final class PluginInstaller {
       if (name != id && name.toLowerCase() == lowerId) {
         return InstallPathCollision(name);
       }
+    }
+
+    try {
+      await wipeLeftoverSecrets?.call(manifest);
+    } on Object {
+      return InstallFailed(InstallFailure.leftoverSecrets, stage);
     }
 
     final pluginDir = layout.pluginDir(id);

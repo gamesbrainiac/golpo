@@ -270,4 +270,7 @@ final class _NoBundledPlugins implements BundledPluginCatalog {
 
   @override
   Future<List<BundledPluginPackage>> packages() async => const [];
+
+  @override
+  Future<Set<String>> reservedIds() async => const {};
 }
