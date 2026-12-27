@@ -129,6 +129,9 @@ The question about language data comes at most once for a language that the syst
 
 Apple writes that the permission process "only applies to speech recognition using SFSpeechRecognizer", and the trial agrees; the owner's iPhone has to confirm it (task 8.4). `NSSpeechRecognitionUsageDescription`, needed because "your app will crash" without it on the old way: "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone." No microphone key on iPhone.
 
+### D9a. Less text in the Text tab (owner, 2026-12-27)
+After the first use on an iPhone the owner asked for less text: ear and position move to the top row as icon buttons, colour says the state (grey: no place found yet, accent: found, red: not found), a message does not stay, Undo stays where it is. Shape and spoken name repeat the state, because colour alone is not enough for everyone. The position button follows the same rule; red there means that this audio chapter has no matching text. In the same use one book ended in "That did not work", which three different causes share; the cause was only in the system log. Hence the requirement "A failure of listening can be explained".
+
 ### D10. Privacy declarations
 - iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.
 - App Store Connect: no "Audio Data". Apple: "Data that is processed only on device is not 'collected'".
