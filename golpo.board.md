@@ -5386,20 +5386,19 @@ Log:
 - 2026-12-18T18:49:29Z ply-708: done
 
 ### PLY-709 Implement the Cast session and controls: `RemoteAudioBackend`, transfer on start and end, play, pause, seek, speed with the reported-rate fallback, remote volume, reconnect after a network drop and status-driven position saving
-status: doing
+status: done
 agent: ply-709
-lease: 2026-12-27T01:07:13Z
 depends: PLY-707, PLY-708, PLY-109, PLY-402, PLY-502, PLY-719, PLY-717
 group: add-playback
 priority: low
 tags: model:opus, audio output
-updated: 2026-12-27T00:22:13Z
+updated: 2026-12-27T00:39:49Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.9. Model tier: opus.
 
 Acceptance:
-- [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (remote control, volume, reconnect and end-session scenarios green with a fake Cast client)
-- [ ] `make check` passes
+- [x] `cd packages/golpo_core && dart test --tags audio-output` passes (remote control, volume, reconnect and end-session scenarios green with a fake Cast client)
+- [x] `make check` passes
 
 Log:
 - 2026-12-26T22:51:34Z ply-709: claimed
@@ -5409,6 +5408,11 @@ Log:
 - 2026-12-26T23:37:44Z ply-709: heartbeat
 - 2026-12-26T23:57:46Z ply-709: heartbeat
 - 2026-12-27T00:22:13Z ply-709: heartbeat
+- 2026-12-27T00:37:43Z ply-709: heartbeat
+- 2026-12-27T00:39:48Z ply-709: checked acceptance item 1
+- 2026-12-27T00:39:48Z ply-709: checked acceptance item 2
+- 2026-12-27T00:39:48Z ply-709: Cast session in golpo_core; 14 scenarios green against a simulated receiver; gate green
+- 2026-12-27T00:39:49Z ply-709: done
 
 ### PLY-710 Implement the local file server for Cast with range support, per-session token, receiver-only clients, a `DecryptingSource` interface with a fake for decrypted-download streaming, format check and shutdown on session end
 status: done
@@ -16325,12 +16329,12 @@ Log:
 ### OPN-306 Add placeholder source assets (icon, generated placeholder screenshots, tint colour, description text, privacy and entitlement descriptions) under `tools/release/altstore/`, to be replaced by owner artwork
 status: doing
 agent: opn-306
-lease: 2026-12-27T01:07:10Z
+lease: 2026-12-27T01:22:42Z
 depends: OPN-304, OPN-106
 group: add-open-distribution
 priority: low
 tags: model:haiku, open distribution for ios
-updated: 2026-12-27T00:22:10Z
+updated: 2026-12-27T00:37:42Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.6. Model tier: haiku.
 
@@ -16350,6 +16354,7 @@ Log:
 - 2026-12-26T23:57:44Z opn-306: heartbeat
 - 2026-12-26T23:59:41Z opn-306: heartbeat
 - 2026-12-27T00:22:10Z opn-306: heartbeat
+- 2026-12-27T00:37:42Z opn-306: heartbeat
 
 ### OPN-307 Implement the Live Activity availability check and fallback to in-app progress only (no progress surface outside the app, finished and needs-attention notifications unchanged) when the extension is absent
 status: done
@@ -16382,12 +16387,12 @@ Log:
 ### OPN-308 Audit the iOS entitlements and capabilities of the open build from `Runner.entitlements` and the extension entitlements, disable or explain features needing ungrantable ones, and generate the entitlement list for the source
 status: doing
 agent: opn-308
-lease: 2026-12-27T01:07:14Z
+lease: 2026-12-27T01:22:44Z
 depends: OPN-302, OPN-304
 group: add-open-distribution
 priority: low
 tags: model:sonnet, open distribution for ios
-updated: 2026-12-27T00:22:14Z
+updated: 2026-12-27T00:37:44Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 3.8. Model tier: sonnet.
 
@@ -16402,6 +16407,7 @@ Log:
 - 2026-12-26T23:37:44Z opn-308: heartbeat
 - 2026-12-26T23:57:47Z opn-308: heartbeat
 - 2026-12-27T00:22:14Z opn-308: heartbeat
+- 2026-12-27T00:37:44Z opn-308: heartbeat
 
 ### OPN-309 Add the background audio, lock-screen controls and background download checklist for the open build to `docs/playback-device-checklist.md`
 status: done
@@ -17079,11 +17085,11 @@ Log:
 ### LIB-230 iOS: link picked files and folders with security-scoped bookmarks behind DocumentAccess (open-mode picker, bookmark rows, stale refresh); after Android, not on M1 (design L11)
 status: doing
 agent: lib-230
-lease: 2026-12-27T01:10:57Z
+lease: 2026-12-27T01:22:46Z
 depends: LIB-221,LIB-224,LIB-225
 group: add-library
 priority: low
-updated: 2026-12-27T00:25:57Z
+updated: 2026-12-27T00:37:46Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
@@ -17091,6 +17097,7 @@ Log:
 - 2026-12-27T00:06:18Z lib-230: claimed
 - 2026-12-27T00:22:18Z lib-230: heartbeat
 - 2026-12-27T00:25:57Z lib-230: heartbeat
+- 2026-12-27T00:37:46Z lib-230: heartbeat
 
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
 status: backlog
@@ -19242,10 +19249,10 @@ Log:
 ### NET-101 Plugins may declare access to any public website ("*" in permissions.network, plugin API 1.3): app, plugin host, download engines, consent and update screens, SDK and plugin docs
 status: doing
 agent: net-101
-lease: 2026-12-27T01:13:06Z
+lease: 2026-12-27T01:22:45Z
 group: allow-any-host
 priority: high
-updated: 2026-12-27T00:28:06Z
+updated: 2026-12-27T00:37:45Z
 
 Log:
 - 2026-12-26T23:45:24Z lead: added by lead
@@ -19258,6 +19265,7 @@ Log:
 - 2026-12-27T00:22:43Z net-101: heartbeat
 - 2026-12-27T00:27:48Z net-101: heartbeat
 - 2026-12-27T00:28:06Z net-101: heartbeat
+- 2026-12-27T00:37:45Z net-101: heartbeat
 
 ### NET-102 LibriVox plugin: stop refusing download links on TorBox and Premiumize hosts that are not listed (waits for the owner's choice)
 status: backlog
@@ -19272,14 +19280,16 @@ Log:
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: doing
 agent: osp-101
-lease: 2026-12-27T01:17:16Z
+lease: 2026-12-27T01:22:47Z
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:16Z
+updated: 2026-12-27T00:37:47Z
 
 Log:
 - 2026-12-27T00:32:05Z lead: added by lead
 - 2026-12-27T00:32:16Z osp-101: claimed
+- 2026-12-27T00:34:02Z osp-101: heartbeat
+- 2026-12-27T00:37:47Z osp-101: heartbeat
 
 ### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
 status: backlog
