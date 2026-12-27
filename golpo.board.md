@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-501: { model: sonnet, role: builder }
+  osp-701: { model: sonnet, role: builder }
+  osp-401: { model: sonnet, role: builder }
   txt-332: { model: sonnet, role: builder }
   ref-213: { model: sonnet, role: builder }
   osp-604: { model: sonnet, role: builder }
@@ -19748,14 +19751,17 @@ Log:
 - 2026-12-27T09:37:04Z osp-304: done
 
 ### OSP-401 Change the `flavour-and-flag-agree`, `building-with-a-flavour` and `nothing-remote-can-flip-the-flavour` features to the one constant and add "Sign-in callback follows the flavour", tagged `@wip` [haiku; tasks.md 4.1]
-status: backlog
+status: doing
+agent: osp-401
+lease: 2026-12-27T10:23:16Z
 depends: OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:10Z
+updated: 2026-12-27T09:38:16Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
+- 2026-12-27T09:38:16Z osp-401: claimed
 
 ### OSP-402 Read the edition from `GOLPO_FLAVOUR` alone, in one commit: `app/lib/flavour/flavour.dart`, `update_check_policy.dart`, `install_source_text.dart`, `backup_text.dart`, `app/android/app/build.gradle.kts` (`golpoCallbackScheme`) ... [opus; tasks.md 4.2]
 status: backlog
@@ -19778,14 +19784,17 @@ Log:
 - 2026-12-27T00:32:11Z lead: added by lead
 
 ### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
-status: backlog
+status: doing
+agent: osp-501
+lease: 2026-12-27T10:23:17Z
 depends: OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:11Z
+updated: 2026-12-27T09:38:17Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
+- 2026-12-27T09:38:17Z osp-501: claimed
 
 ### OSP-502 Plugin author documents: `publishing.md`, `getting-started.md`, `troubleshooting.md`, `glossary.md` and `account.md` under `docs/plugins/guides/`, the generated `errors.md` and `limits.md` through their sources ... [sonnet; tasks.md 5.2]
 status: backlog
@@ -19882,14 +19891,17 @@ Log:
 - 2026-12-27T09:18:19Z osp-604: done
 
 ### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
-status: backlog
+status: doing
+agent: osp-701
+lease: 2026-12-27T10:23:17Z
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:14Z
+updated: 2026-12-27T09:38:17Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
+- 2026-12-27T09:38:17Z osp-701: claimed
 
 ### OSP-702 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text ... [opus; tasks.md 7.2]
 status: backlog
