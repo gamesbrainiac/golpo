@@ -1,6 +1,6 @@
 ---
 name: golpo-plugin
-description: Use when creating, changing, testing, signing, packaging or debugging a Golpo plugin (a project with a manifest.json for the Golpo audiobook app, built with the golpo-plugin command of @golpoaudio/plugin-sdk). Covers scaffolding, the manifest and its permissions, entry points, the sandbox, secrets and credit spending, tests with the harness, conformance, signing with a test key and installing in the open edition.
+description: Use when creating, changing, testing, signing, packaging or debugging a Golpo plugin (a project with a manifest.json for the Golpo audiobook app, built with the golpo-plugin command of @golpoaudio/plugin-sdk). Covers scaffolding, the manifest and its permissions, entry points, the sandbox, secrets and credit spending, tests with the harness, conformance, signing with a test key and installing in the app.
 ---
 
 # Writing a Golpo plugin
@@ -110,9 +110,9 @@ golpo-plugin verify *.golpo
 
 `verify` exits 0 when the app would accept the package and it is signed. A signed package from your own key is still **unverified**: only a key in the app's own first-party list gives the first-party level, and a plugin you publish never gets it. Unverified means the user sees a warning at install ("I understand the risk" must be ticked) and at every sign-in, and the plugin has the same sandbox and limits as any other. No manifest field or setting hides the warning. Signing still matters: the app pins the key of the first version, and later updates must use the same key. After any change: build, then sign and pack again. Guide: `guides/publishing.md`.
 
-## 10. Install in the open edition
+## 10. Install in the app
 
-This step needs a device or emulator and the app, so it is not run by a test. Golpo has two editions. The store edition installs only the plugins bundled in it and cannot install yours. The open edition can: in the app, open Settings, then Plugins, then Add plugin, then use "Choose a package file" or "Install from link" (HTTPS address of a `.golpo` package or a `manifest.json`, or a repository whose latest release has a package). QR code install does not work yet: the app has no scanner. The app checks the hash, signature and manifest again and shows the consent screen with every permission. There is no public release of the app yet: in the Golpo repository, `make install-android-open` builds and installs the open edition on Android. `make build-android-dev` is DEVELOPMENT ONLY: a build that also reaches the repository's mock store, for the mock store plugin only. Never give it to a listener.
+This step needs a device or emulator and the app, so it is not run by a test. Golpo has two editions, the store edition and Golpo Open, and both install your plugin in the same way: in the app, open Settings, then Plugins, then Add plugin, then use "Choose a package file" or "Install from link" (HTTPS address of a `.golpo` package or a `manifest.json`, or a repository whose latest release has a package). QR code install does not work yet: the app has no scanner. The app checks the hash, signature and manifest again and shows the consent screen with every permission. There is no public release of the app yet: in the Golpo repository, `make install-android-open` builds and installs Golpo Open on Android, and `make install-android-store` the store edition. A plugin with `account` must have both callback addresses registered with its store, one per edition (`guides/account.md`). `make build-android-dev` is DEVELOPMENT ONLY: a build that also reaches the repository's mock store, for the mock store plugin only. Never give it to a listener.
 
 ## 11. Common failures
 

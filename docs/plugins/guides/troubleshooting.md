@@ -298,6 +298,14 @@ Fix: run `golpo-plugin build`, then check that the manifest names the file the b
 
 Only a key in the app's trust store makes a plugin `first-party`, and you cannot add a key there. Your plugin is `unverified` either way. Sign it anyway, because the app pins the key. Then only you can update the plugin.
 
+### Which edition of the app installs my plugin?
+
+Both. The store edition and Golpo Open install a plugin from a file, a link or a repository address, with the same checks and warnings. See [publishing](publishing.md#which-edition-your-listeners-need).
+
+### Why does sign-in work in one edition only?
+
+Each edition has its own callback address, and the store probably knows only one of them. Register both. See [the callback address](account.md#the-callback-address).
+
 ### Does `pack` warn about an unsigned plugin?
 
 Yes. `pack` writes an unsigned package and prints a warning. Give `--allow-unsigned` when an unsigned package is what you want. The warning goes away.

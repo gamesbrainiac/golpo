@@ -121,9 +121,7 @@ Both codes are in the [error reference](../reference/errors.md).
 
 Every plugin that Golpo did not sign is `unverified`, whether you sign it or not. It means that Golpo cannot confirm who made the plugin. It says nothing about the quality of your code. You cannot get the first-party [trust level](glossary.md#trust-level) for your plugin.
 
-An unverified plugin can be installed only in the open edition of the app. The store edition contains only its bundled plugins. It has no install from a link, a file or a QR code.
-
-In the open edition the user sees these things:
+Listeners can install an unverified plugin in both editions of the app. Both show the same things:
 
 - The badge "Unverified" wherever the app names your plugin.
 - A warning at install: "Unverified plugin — Golpo cannot confirm who made this". The user must tick "I understand the risk" before Install works.
@@ -185,11 +183,11 @@ Ask for fewer permissions than you think you need. Every added permission is a p
 
 You choose where the package lives. In every case the app checks the package itself: the hash, the signature and the manifest rules. Trust never comes from the address.
 
-Only the open edition of the app installs plugins. Settings, then Plugins, then Add plugin offers "Install from link" and "Choose a package file". The link can be a package, a `manifest.json` or a repository address. Test the flows below in the open edition.
+Both editions of the app install plugins, in the same way. Settings, then Plugins, then Add plugin offers "Install from link" and "Choose a package file". The link can be a package, a `manifest.json` or a repository address. Test the flows below in either edition.
 
 **QR codes do not work yet.** The app has no scanner, so it shows no control for one. Give your listeners a link.
 
-**There is no public release of the app yet.** To install a plugin today, someone must build the open edition from the [Golpo repository](https://github.com/gamesbrainiac/golpo). [Getting started](getting-started.md#10-install-it-in-the-app) shows how. The open edition builds for Android only.
+**There is no public release of the app yet.** To install a plugin today, someone must build the app from the [Golpo repository](https://github.com/gamesbrainiac/golpo). [Getting started](getting-started.md#10-install-it-in-the-app) shows how on Android.
 
 ### From a GitHub repository
 
@@ -209,15 +207,19 @@ You can host the `.golpo` file at any HTTPS address. Listeners paste that addres
 
 A plugin that a user opened from a file has no update source. Updates must be installed by hand.
 
-### Store builds
+### Which edition your listeners need
 
-Store builds of Golpo contain only the bundled plugins. They install no plugin from a link, a repository, a QR code or a file, and they make no request to look for plugins. Your plugin reaches listeners only in the open edition of the app. Tell your listeners which edition to use.
+Either one. Both editions install your plugin from a repository address, a link or a file. The consent screen, the warning for an unverified plugin and the update checks are the same.
+
+The editions differ in the plugins they start with. The store edition starts without plugins and offers LibriVox and Open Library in Settings. Golpo Open has these two installed from the start. Golpo lists no plugins by other authors, so listeners need your address in both.
+
+A plugin with the `account` [capability](glossary.md#capability) has one thing more to do. Each edition has its own callback address, and the store must know both. See [the callback address](account.md#the-callback-address).
 
 ## Publishing as two plain files
 
 You can skip the `.golpo` archive. Publish `manifest.json` and the bundle as two plain files in the same web directory, or attach both to one release. The app fetches the bundle from beside the manifest.
 
-The open edition installs this form from a link to `manifest.json`. It can also install it from a file. The user picks `manifest.json` with "Choose a package file", and the app then asks for the bundle file. It takes only those two files, so this route fails for a signed plugin and for a plugin with an icon. Give those listeners a link or a `.golpo` package.
+Both editions of the app install this form from a link to `manifest.json`. They can also install it from a file. The user picks `manifest.json` with "Choose a package file", and the app then asks for the bundle file. It takes only those two files, so this route fails for a signed plugin and for a plugin with an icon. Give those listeners a link or a `.golpo` package.
 
 `pack --unpacked` writes the two files for you. Run `build` first. The command needs an output folder that does not exist or is empty, and its parent folder must exist. It fills in `bundle.sha256` when the manifest has none, checks the files as the app would, and writes nothing when a check fails. The folder `unpacked` receives the files:
 
@@ -272,8 +274,6 @@ signed by key id: ed25519:{{key}}
 ```
 
 Publish `signature` beside the manifest too. A signature that does not verify fails the install. Your own key still gives the unverified [trust level](glossary.md#trust-level), as for a package.
-
-Store builds of Golpo do not offer this install path. They install only the bundled plugins, so listeners need the open edition of the app.
 
 ## Review checklist
 

@@ -80,7 +80,7 @@ Alternative: seed the plugins disabled. Rejected: the owner said "does not come 
 
 ### D4. First start and Settings
 
-The permission screen before installing one of the three: **yes, always, in the store edition**. Reasons: the owner said the same rules apply; it is the only place that says which web sites a plugin contacts; one install path is easier to trust and test than two; and Apple's 4.7.3 asks for consent before data or permissions are shared with offered software. The cost is one tap. It has the "Golpo" badge, and no unverified warning and no risk tick, as today for a first-party package.
+The permission screen before installing one of the three: **yes, always, in the store edition**. Reasons: the owner said the same rules apply; it is the only place that says, before the install, which web sites a plugin contacts, or that it can contact any; one install path is easier to trust and test than two; and Apple's 4.7.3 asks for consent before data or permissions are shared with offered software. The cost is one tap. It has the "Golpo" badge, and no unverified warning and no risk tick, as today for a first-party package.
 
 What each screen says in a store edition with no plugin:
 
@@ -132,7 +132,7 @@ It keeps its built-in plugins, "Restore built-in plugins", its About line and it
 
 ### D9. The store review position
 
-Read on 2026-12-26 as plain page reads. The owner has decided and was told of the risk; this section is for preparing the submission, not for reopening the decision.
+Read on 2026-12-26 as plain page reads, and again on 2026-12-27: every quotation and page date below is unchanged. The owner has decided and was told of the risk; this section is for preparing the submission, not for reopening the decision.
 
 **Apple, App Review Guidelines** (https://developer.apple.com/app-store/review/guidelines/, "Last Updated: October 16, 2026"):
 
@@ -164,7 +164,7 @@ Read on 2026-12-26 as plain page reads. The owner has decided and was told of th
 
 **Likely not a problem.** Google Play: the plugins are JavaScript in an interpreter with no direct Android access, which the policy exempts by name. The second quote still makes Golpo answerable for what a plugin does.
 
-**What may reduce the risk.** The offered plugins are in the binary and reviewed with it. Consent names every web site and permission. Nothing in the app lists, advertises or links to plugins by others. The About text and the review notes say plainly that plugins can be added and how, with a test plugin for the reviewer. Golpo can disable a harmful plugin with its signed revocation list, in an app update. The report button (D15) answers part of 4.7.1. The store edition keeps no update check and names no other channel.
+**What may reduce the risk.** The offered plugins are in the binary and reviewed with it. Consent names every permission, and every web site unless the plugin asks for `"*"`; then it says "Can contact any website" and there is no list. The offered LibriVox plugin is such a plugin (since API 1.3), so this argument is weaker than it was. Nothing in the app lists, advertises or links to plugins by others. The review notes say plainly that plugins can be added and how, with a test plugin for the reviewer (draft: `trust-and-policy.md`, section 12). The About line "Plugins can be installed from links." is still built by the open edition only. Golpo can disable a harmful plugin with its signed revocation list, in an app update. The report button (D15) answers part of 4.7.1. The store edition keeps no update check and names no other channel.
 
 **Unknown.** How a reviewer weighs 2.5.2 against 4.7 for an app like this; whether the host API counts as "native platform APIs" (4.7.2); whether pasted links count as "offered"; which age rating Apple's questions lead to. No precedent was looked for, and none is claimed. Both texts change, so task 8.2 reads them again just before a submission.
 

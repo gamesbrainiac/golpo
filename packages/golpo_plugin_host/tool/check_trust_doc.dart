@@ -20,29 +20,42 @@ const _docTrustPrefix = 'assets/trust/';
 
 /// The D11 policy points: a stable id and a quotation from design D11.
 const policyPoints = <String, String>{
+  'apple-guideline-2-5-2':
+      'download, install, or execute code which introduces or changes features '
+      'or functionality of the app',
+  'apple-guideline-4-7': 'certain software that is not embedded in the binary',
   'apple-interpreted-code':
-      'permits downloaded interpreted code only if it does not change the '
-      "app's primary purpose, does not create a store or storefront for "
-      'other code, and does not bypass OS signing or sandboxing',
-  'apple-guideline-2-5-2': 'forbids downloading code that changes features',
-  'apple-guideline-4-7':
-      'sets conditions for plug-in style software not embedded in the binary',
+      'Interpreted code may be downloaded to an Application',
+  'apple-4-7-conditions':
+      'a method for filtering objectionable material, a mechanism to report '
+      'content and timely responses to concerns',
+  'apple-guideline-5-2-3': 'without explicit authorization from those sources',
+  'apple-guideline-3-1-1': 'such as license keys',
+  'apple-guideline-2-5-19': 'hidden, dormant, or undocumented features',
+  'play-device-network-abuse':
+      'This restriction does not apply to code that runs in a virtual machine '
+      'or an interpreter where either provides indirect access to Android APIs',
+  'play-interpreted-languages':
+      'must not allow potential violations of Google Play policies',
+  'play-no-self-update':
+      "using any method other than Google Play's update mechanism",
   'advertised-purpose':
       'plugins only implement the advertised purpose (finding and downloading '
       'audiobooks and their free companion ebooks) through a fixed host API '
       'that adds no new device capabilities',
-  'safe-mode-bundled-only':
-      'in safe mode the only plugins are the bundled first-party ones, '
-      'reviewed as part of the binary, with no in-app sideloading and no '
-      'plugin directory',
+  'any-source-installs':
+      "Both editions install any plugin at the listener's own risk, after the "
+      'unverified warning and the risk tick',
+  'offered-plugins-in-binary':
+      'The two offered plugins are inside the app package and are reviewed '
+      'with it',
+  'no-plugin-directory':
+      'Nothing in the app lists, advertises or links to plugins by others',
+  'any-website':
+      'says "Can contact any website" for a plugin that asks for `"*"`, as '
+      "Golpo's own LibriVox plugin does",
   'no-money-purchases':
       'Money purchases are not supported at all (credits only)',
-  'play-device-network-abuse':
-      'forbids downloading executable code from outside Play but explicitly '
-      'allows code running in a virtual machine or interpreter with only '
-      'indirect access to Android APIs',
-  'play-safe-mode':
-      'Play builds still use safe mode to keep review predictable',
   'recheck-before-submission':
       'Rules are re-checked against the current guideline text before each '
       'store submission',

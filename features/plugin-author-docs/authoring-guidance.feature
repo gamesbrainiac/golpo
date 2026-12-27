@@ -27,12 +27,12 @@ Feature: Security, publishing and troubleshooting guidance
   Scenario: Publishing from a GitHub repository
     Given the publishing guide
     When a reader looks up how to distribute a plugin from their own repository
-    Then the guide shows attaching the signed `.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that store builds only contain the bundled plugins
+    Then the guide shows attaching the signed `.golpo` package to a release, what address listeners paste, how listeners receive later releases as updates, and that both editions of the app install it
 
   Scenario: Publishing as two plain files
     Given the publishing guide
     When a reader looks up how to distribute a plugin from a repository without building a package archive
-    Then the guide shows committing or attaching `manifest.json` and the bundle file, with `bundle.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that store builds do not offer this install path
+    Then the guide shows committing or attaching `manifest.json` and the bundle file, with `bundle.sha256` filled in, to the same directory or release, what link or repository address listeners paste, that a missing signature makes the plugin unverified, and that both editions of the app offer this install path
 
   Scenario: Validation failure lookup
     Given the troubleshooting page

@@ -51,10 +51,13 @@ void main() {
   });
 
   test('fails when a D11 policy point is missing', () {
-    final doc = realDoc().replaceAll('D11 point `play-safe-mode`', 'a point');
+    final doc = realDoc().replaceAll(
+      'D11 point `any-source-installs`',
+      'a point',
+    );
     final r = _run(['--doc', writeDoc(doc)]);
     expect(r.exitCode, 1);
-    expect(r.stderr, contains('`play-safe-mode`'));
+    expect(r.stderr, contains('`any-source-installs`'));
   });
 
   test('fails when a trust file is not named', () {

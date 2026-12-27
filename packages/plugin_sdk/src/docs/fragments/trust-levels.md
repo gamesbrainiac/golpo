@@ -9,4 +9,4 @@ What this means for your plugin:
 - The warnings belong to the host. No argument, setting or manifest field suppresses them, and your code cannot detect them. If the user cancels, `openSignIn` rejects with `auth-required` reason `cancelled`, as when the user closes the sheet.
 - The sandbox, the limits and the permission rules are the same for both levels. A first-party plugin gets no extra permission.
 - An unverified plugin that is signed has its key pinned. A later update must be signed by the pinned key or by a valid rotation of it. An unsigned package never replaces a signed plugin.
-- The store edition of the app has only the plugins bundled with it. An unverified plugin can be installed only in the open edition.
+- Both editions of the app install an unverified plugin, with the same warnings and the same consent screen.
