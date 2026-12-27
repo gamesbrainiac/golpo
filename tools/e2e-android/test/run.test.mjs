@@ -306,9 +306,13 @@ test('the script and the app name the same journeys in the same order, and the s
   assert.ok(read('environment.dart').includes(`testCopyId = '${TEST_ID}'`));
 });
 
+test('listening runs on both platforms: on Android it shows that there is no switch', () => {
+  assert.equal(JOURNEYS.find((j) => j.name === 'listening').skip, undefined);
+});
+
 test('the fixtures hold the files the journeys read, and nothing private', () => {
   const names = Object.keys(collectFixtures());
-  for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub', 'packages/golpo_plugin_host/test/fixtures/conformance/plugin.js', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
+  for (const f of ['packages/golpo_core/test/fixtures/audio/chapters.m4b', 'packages/golpo_core/test/fixtures/audio/chapters.mp3', 'packages/golpo_core/test/fixtures/companion/dracula-shortened.epub', 'packages/golpo_core/test/fixtures/listening/journey.txt', 'packages/golpo_plugin_host/test/fixtures/conformance/plugin.js', 'app/assets/fonts/Inter.ttf']) assert.ok(names.includes(f), f);
   assert.ok(names.every((n) => /^(app\/(assets\/fonts|android\/app\/src\/main\/res\/xml)|packages\/[a-z_]+\/test\/fixtures)\//.test(n)));
 });
 

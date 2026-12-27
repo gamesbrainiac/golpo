@@ -4,6 +4,11 @@
 // Journey "listening" of `make e2e-ios` (docs/device-tests.md):
 //
 //   make e2e-ios ONLY=listening
+//   make e2e-android ONLY=listening
+//
+// First, everywhere but on an iPhone: the app as it is there. Golpo has no
+// speech recognition for Android (design D6), so Settings shows no switch, the
+// Text tab has no "Find my place", and a pause asks nobody for anything.
 //
 // Part 1, the listener's way through the app's own screens: the switch in
 // Settings, Read, and then
@@ -22,7 +27,8 @@
 // narrator says in the asked seconds of the asked file, so a wrong file or a
 // wrong clock gives a wrong place. The cutting of the window is native code
 // behind that port and is real in part 2 only. The audiobook is put into the
-// library without the importer.
+// library without the importer. On Android the files hold silence, because the
+// voice comes from the Mac's part of `make e2e-ios`; the words are the fake's.
 //
 // Part 2, on an iPhone only: what the REAL recogniser says it can do, and one
 // recognition if it is ready (support/real_recognition.dart). It asks for no
@@ -52,6 +58,7 @@ import 'package:golpo/features/companion_text/companion_text_card.dart';
 import 'package:golpo/features/companion_text/companion_text_composition.dart';
 import 'package:golpo/features/library/delete_book.dart'
     show libraryFileSystemProvider;
+import 'package:golpo/features/library/import/watched_folder_hook.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
@@ -66,6 +73,8 @@ import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
+import 'package:golpo/features/settings/listening_text.dart'
+    show listeningTitle;
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/platform/audio/audio_player_port.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
@@ -104,6 +113,21 @@ void _saw(String what) => debugPrint('LISTENING $what');
 bool get _hasRealRecogniser => onTestCopy && Platform.isIOS;
 
 void main() {
+  testWidgets('Android: no switch, and nothing starts by itself', (
+    tester,
+  ) async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    final root = Directory.systemTemp.createTempSync('golpo-no-listening-');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final journey = _Journey(tester, root, narratedStory(), asShipped: true);
+    await journey.open();
+    await journey.linkText();
+    await journey.noSwitch();
+    await journey.read();
+    await journey.pauseIsLeftAlone();
+    await journey.close();
+  }, skip: Platform.isIOS);
+
   testWidgets('a pause and "Find my place" find the place', (tester) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final root = Directory.systemTemp.createTempSync('golpo-listening-');
@@ -160,13 +184,18 @@ void main() {
 }
 
 final class _Journey {
-  _Journey(this.tester, this.root, this.story);
+  _Journey(this.tester, this.root, this.story, {this.asShipped = false});
 
   final WidgetTester tester;
   final Directory root;
   final List<NarratedChapter> story;
 
+  /// The app as Android has it: without the switch that the other part shows
+  /// there. Whatever would be asked of speech recognition is noted.
+  final bool asShipped;
+
   final recogniser = FakeSpeechWindowRecogniser();
+  final untouched = _Untouched();
   late final LibraryDatabase database;
 
   ProviderContainer get container =>
@@ -449,9 +478,19 @@ final class _Journey {
           companionTextOptionsProvider.overrideWithValue(
             CompanionTextOptions(freeSpaceBytes: () async => null),
           ),
-          // The host is no iPhone, but shows its switch.
-          if (!onTestCopy) listeningSwitchShownProvider.overrideWithValue(true),
-          speechWindowRecogniserProvider.overrideWithValue(recogniser),
+          if (asShipped) ...[
+            // The host stands in for a tablet.
+            if (!Platform.isAndroid)
+              watchedFolderPlatformProvider.overrideWithValue(
+                WatchedFolderPlatform.android,
+              ),
+            speechWindowRecogniserProvider.overrideWithValue(untouched),
+          ] else ...[
+            // Only an iPhone shows the switch by itself.
+            if (!Platform.isIOS)
+              listeningSwitchShownProvider.overrideWithValue(true),
+            speechWindowRecogniserProvider.overrideWithValue(recogniser),
+          ],
         ],
         child: const GolpoApp(),
       ),
@@ -481,7 +520,7 @@ final class _Journey {
     await tester.scrollUntilVisible(
       find.byKey(listeningSwitchKey),
       200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: _settingsPage,
     );
     expect(on(), isFalse, reason: 'off until the listener wants it');
     await tap('the switch', listeningSwitchKey);
@@ -490,6 +529,58 @@ final class _Journey {
     expect(recogniser.prepared, isEmpty, reason: 'nothing had to be loaded');
     await picture('switch');
     _saw('switch: on, no question asked');
+  }
+
+  /// The page itself: on a wide display the tabs at the side scroll too.
+  Finder get _settingsPage {
+    double area(Element e) => e.size!.width * e.size!.height;
+    final page = find
+        .byType(Scrollable)
+        .hitTestable()
+        .evaluate()
+        .reduce((a, b) => area(b) > area(a) ? b : a);
+    return find.byElementPredicate((e) => identical(e, page));
+  }
+
+  /// Settings from its top to its end: the switch is nowhere.
+  Future<void> noSwitch() async {
+    await tapTab(tester, 'Settings');
+    await tester.pumpAndSettle();
+    final page = _settingsPage;
+    ScrollPosition at() => tester.state<ScrollableState>(page).position;
+    var screens = 0;
+    while (true) {
+      screens++;
+      expect(find.byKey(listeningSwitchKey), findsNothing);
+      expect(find.text(listeningTitle), findsNothing);
+      if (at().extentAfter <= 0) break;
+      await tester.drag(page, Offset(0, -at().viewportDimension / 2));
+      await tester.pumpAndSettle();
+      expect(screens, lessThan(100), reason: 'Settings has an end');
+    }
+    expect(container.read(listeningEnabledProvider), isFalse);
+    await picture('no-switch');
+    _saw('no switch: Settings seen to its end, $screens screens');
+  }
+
+  /// A pause where an iPhone would listen changes nothing and asks nobody.
+  Future<void> pauseIsLeftAlone() async {
+    await goTo(0, 4);
+    await play();
+    await pause();
+    await wait(_quiet);
+    expect(find.byKey(listeningBarKey), findsNothing);
+    expect(find.text(findMyPlaceLabel), findsNothing);
+    expect(message, isNull);
+    expect(await heardPoints(0), isEmpty);
+    expect(untouched.asked, isEmpty);
+    expect(marker, isNot(narrator), reason: 'the estimate is as it was');
+    // Nobody is on the other side of the real adapter either.
+    expect(
+      await real(() => ChannelSpeechWindowRecogniser().support('en')),
+      SpeechSupport.deviceUnsupported,
+    );
+    _saw('left alone: a pause asked for nothing; $here');
   }
 
   Future<void> read() async {
@@ -511,8 +602,10 @@ final class _Journey {
     );
     await tap('Read', companionReadKey);
     await see(
-      'the Text tab with "Find my place"',
-      () => find.byKey(findMyPlaceKey).evaluate().isNotEmpty && marker != null,
+      asShipped ? 'the Text tab' : 'the Text tab with "Find my place"',
+      () =>
+          marker != null &&
+          (asShipped || find.byKey(findMyPlaceKey).evaluate().isNotEmpty),
     );
     // Resuming would play a few seconds again and blur every place below.
     await drive(
@@ -644,5 +737,16 @@ final class _Journey {
     await tester.pumpWidget(const SizedBox.shrink());
     await wait(const Duration(seconds: 1));
     await real(database.close);
+  }
+}
+
+/// Speech recognition nobody may ask anything.
+final class _Untouched implements SpeechWindowRecogniser {
+  final asked = <String>[];
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    asked.add('${invocation.memberName}');
+    throw UnsupportedError('${invocation.memberName}');
   }
 }

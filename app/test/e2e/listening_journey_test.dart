@@ -17,11 +17,14 @@ import '../../integration_test/support/real_recognition.dart';
 import 'journey_on_host.dart';
 
 void main() {
-  test('a pause and "Find my place" find the place', () async {
+  test('Android starts nothing by itself; a pause and "Find my place" find '
+      'the place', () async {
     final result = await journeyOnHost('listening');
     final log = '${result['log']}';
     expect(result['passed'], isTrue, reason: log);
     for (final step in [
+      'no switch',
+      'left alone',
       'switch',
       'reading',
       'cancelled',
@@ -38,7 +41,13 @@ void main() {
     expect(
       result['pictures'],
       unorderedEquals([
-        for (final name in ['switch', 'found', 'asked', 'own-mark'])
+        for (final name in [
+          'no-switch',
+          'switch',
+          'found',
+          'asked',
+          'own-mark',
+        ])
           'listening-$name.png',
       ]),
     );
