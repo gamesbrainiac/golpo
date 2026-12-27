@@ -299,9 +299,9 @@ void main() {
       await _openPicker(tester, 5);
       await _choose(tester, find.byKey(chapterPickerEntryKey(5)));
       expect(rig.said, [
-        'Audio chapter 5 matched to Chapter 6. Audio chapter 6 now has no '
-            'match, because its text chapter went to the chapter you changed. '
-            '7 of 8 audio chapters matched',
+        'Audio chapter 5 matched to Chapter 6. 2 later chapters moved too. '
+            '1 other chapter now has no match. 7 of 8 audio chapters matched. '
+            'To take it back, use Undo at the bottom of the screen',
       ]);
     });
 
@@ -310,7 +310,8 @@ void main() {
       await _openPicker(tester, 2);
       await _choose(tester, find.byKey(chapterPickerNoMatchKey));
       expect(rig.said, [
-        'Audio chapter 2 set to no match. 7 of 8 audio chapters matched',
+        'Audio chapter 2 set to no match. 7 of 8 audio chapters matched. '
+            'To take it back, use Undo at the bottom of the screen',
       ]);
     });
 
