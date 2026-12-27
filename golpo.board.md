@@ -19683,11 +19683,11 @@ Log:
 ### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
 status: doing
 agent: osp-301
-lease: 2026-12-27T08:08:45Z
+lease: 2026-12-27T08:28:42Z
 depends: OSP-302
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T07:23:45Z
+updated: 2026-12-27T07:43:42Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
@@ -19700,6 +19700,7 @@ Log:
 - 2026-12-27T06:46:04Z osp-301: heartbeat
 - 2026-12-27T07:03:44Z osp-301: heartbeat
 - 2026-12-27T07:23:45Z osp-301: heartbeat
+- 2026-12-27T07:43:42Z osp-301: heartbeat
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: backlog
@@ -20077,7 +20078,7 @@ status: done
 agent: ref-739
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T07:33:16Z
+updated: 2026-12-27T07:46:09Z
 
 Log:
 - 2026-12-27T06:07:24Z lead: added by lead
@@ -20090,15 +20091,16 @@ Log:
 - 2026-12-27T07:23:41Z ref-739: heartbeat
 - 2026-12-27T07:33:16Z ref-739: SDK 0.2.0 prepared: version, template, examples, CHANGELOG, fresh-folder checks; nothing published
 - 2026-12-27T07:33:16Z ref-739: done
+- 2026-12-27T07:46:09Z ref-739: full make check failed once on the tutorial scenario (getting-started.md showed 0.1.0); fixed with a version test; the tooling suite, SDK tests, lint, check:docs, pack check and trace pass on the merged tree; no second full gate
 
 ### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
 status: doing
 agent: ref-212
-lease: 2026-12-27T08:21:25Z
+lease: 2026-12-27T08:28:41Z
 depends: REF-211
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T07:36:25Z
+updated: 2026-12-27T07:43:41Z
 
 Log:
 - 2026-12-27T06:15:19Z lead: added by lead
@@ -20108,4 +20110,5 @@ Log:
 - 2026-12-27T07:03:43Z ref-212: heartbeat
 - 2026-12-27T07:23:43Z ref-212: heartbeat
 - 2026-12-27T07:36:25Z ref-212: heartbeat
+- 2026-12-27T07:43:41Z ref-212: heartbeat
 
