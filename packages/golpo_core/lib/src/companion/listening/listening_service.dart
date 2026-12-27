@@ -37,6 +37,7 @@ import '../position/word_index.dart';
 import 'heard_window.dart';
 import 'listening_policy.dart';
 import 'listening_result.dart';
+import 'listening_setting.dart';
 import 'listening_state.dart';
 import 'listening_window.dart';
 import 'speech_window_recogniser.dart';
@@ -82,21 +83,22 @@ final class ListeningService {
   ListeningService({
     required this.bookId,
     required this._recogniser,
-    required LibraryDatabase database,
+    required this._database,
     required this._sleepTimer,
     this._clock = const SystemClock(),
     this._onProblem,
     Set<String>? unsuitableFiles,
-  }) : _heard = HeardPointStore(database),
-       _own = CorrectionPointStore(database),
-       _estimates = ChapterEstimateSource(database),
-       _wholeBook = WholeBookEstimateStore(database),
+  }) : _heard = HeardPointStore(_database),
+       _own = CorrectionPointStore(_database),
+       _estimates = ChapterEstimateSource(_database),
+       _wholeBook = WholeBookEstimateStore(_database),
        _unsuitableFiles = unsuitableFiles ?? {};
 
   /// The book of the player.
   final String bookId;
 
   final SpeechWindowRecogniser _recogniser;
+  final LibraryDatabase _database;
   final SleepTimerState Function() _sleepTimer;
   final Clock _clock;
   final void Function(String problem)? _onProblem;
@@ -300,6 +302,23 @@ final class ListeningService {
     _pauseTimer?.cancel();
     _pauseTimer = null;
     return _begin(ListeningTrigger.request);
+  }
+
+  /// Lets the system ask for its permission and load the language data of the
+  /// text, whose language need not be the one the switch in Settings asked
+  /// about. Call it only after the listener agreed. False when the text still
+  /// cannot be listened to; "Find my place" then says why.
+  Future<bool> prepareLanguage() async {
+    final text = _text;
+    if (_disposed || !_enabled || text == null) return false;
+    final linked = await linkedTextLanguages(_database);
+    if (_disposed || !_enabled) return false;
+    final support = await _recogniser.prepare(
+      text.language,
+      languagesInUse: {text.language, ...linked},
+    );
+    _noteBlocked(support);
+    return support == SpeechSupport.ready;
   }
 
   /// Takes the place of [ListeningPlaceFound] back: the points are as they

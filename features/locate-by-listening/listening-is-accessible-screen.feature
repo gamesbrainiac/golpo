@@ -2,7 +2,6 @@
 Feature: Listening is accessible
   Every state by screen reader, by keyboard and in large text.
 
-  @wip @LOC-602
   Scenario: Screen reader hears the result
     Given a screen reader is on
     When the listener chooses "Find my place"

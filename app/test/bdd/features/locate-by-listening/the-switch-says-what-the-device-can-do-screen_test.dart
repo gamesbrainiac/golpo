@@ -46,6 +46,6 @@ void main() {
         tester,
         'Find my place',
       );
-    }, tags: ['wip']);
+    });
   });
 }

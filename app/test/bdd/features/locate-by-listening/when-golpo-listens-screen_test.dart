@@ -21,18 +21,18 @@ void main() {
       await theSwitchIsOnAndTheTextTabIsShowing(tester);
       await theListenerPausesAndStaysPausedForOneSecond(tester);
       await oneRecognitionRunsForTheCurrentPosition(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Pause under the cover''', (tester) async {
       await theSwitchIsOnAndCoverIsShowing(tester);
       await theListenerPauses(tester);
       await noRecognitionRuns(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Text tab is opened''', (tester) async {
       await theSwitchIsOn(tester);
       await theListenerChangesFromCoverToText(tester);
       await oneRecognitionRunsForTheCurrentPositionAndPlaybackGoesOnAsBefore(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

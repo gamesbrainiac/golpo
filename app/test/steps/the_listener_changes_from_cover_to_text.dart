@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/listening_tab_harness.dart';
+
 /// Usage: the listener changes from Cover to Text
 Future<void> theListenerChangesFromCoverToText(WidgetTester tester) async {
-  throw UnimplementedError(
-    'Step not implemented: the listener changes from Cover to Text',
-  );
+  final tab = listeningTab;
+  tab.follow.shownNotifier.value = true;
+  await tab.settle(tester);
 }

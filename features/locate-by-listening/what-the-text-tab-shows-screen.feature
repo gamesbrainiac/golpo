@@ -2,22 +2,18 @@
 Feature: What the Text tab shows
   Quiet on a pause, a clear answer on a tap.
 
-  @wip @LOC-602
   Scenario: Listening and found
     When the listener chooses "Find my place" and the place is found
     Then the Text tab says "Listening..." and then "Place found", the text goes to the place and Undo is offered
 
-  @wip @LOC-602
   Scenario: Not sure
     When the listener chooses "Find my place" and the result is not sure
     Then the Text tab says that the place was not found and that trying again a little later can help, and nothing has moved
 
-  @wip @LOC-602
   Scenario: Quiet when nothing was found on pause
     When a pause starts a recognition that finds nothing
     Then no message is shown and nothing has moved
 
-  @wip @LOC-602
   Scenario: Undo
     Given a place was found by listening
     When the listener chooses Undo

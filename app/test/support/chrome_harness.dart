@@ -14,6 +14,7 @@ import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/player/text/reader_appearance_providers.dart';
+import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/platform/external_links/external_link_providers.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -109,6 +110,7 @@ final class ChromeRig {
     this.textScale = 1,
     this.textScaler,
     this.overrides = const [],
+    this.listening = false,
     this.textShown,
     this.frame,
     this.appearance,
@@ -125,6 +127,10 @@ final class ChromeRig {
   /// The follow providers' overrides of a follow mode test; when given, they
   /// replace the default ones (no matches known, nothing playing).
   final List<dynamic> overrides;
+
+  /// Whether [overrides] turn "Find the place by listening" on; it is off
+  /// otherwise, as after installation.
+  final bool listening;
 
   /// Whether the Text tab shows; the reader is told through it.
   final ValueNotifier<bool>? textShown;
@@ -197,6 +203,7 @@ final class ChromeRig {
                 },
           ),
           readerPositionsProvider.overrideWith((ref) async => positions),
+          if (!listening) listeningEnabledProvider.overrideWithValue(false),
           if (overrides.isEmpty) ...[
             followMatchesProvider.overrideWith(
               (ref, id) => const Stream<FollowMatches>.empty(),

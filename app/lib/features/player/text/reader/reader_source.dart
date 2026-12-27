@@ -1,4 +1,5 @@
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/library_import_io.dart' show isolateListeningSearch;
 
 // What the reader needs from an opened text, and the adapter over the real
 // opener (add-companion-texts task 2.13). The reader depends on the small
@@ -26,6 +27,14 @@ abstract interface class ReaderTextSource {
 abstract interface class WordIndexSource {
   /// The index, built when missing; null when it cannot be had. Never throws.
   Future<WordIndex?> wordIndex();
+}
+
+/// A text that can be searched for words the device heard (locate-by-listening
+/// task 6.2). A separate interface, like [WordIndexSource]: a source without it
+/// has no "Find my place".
+abstract interface class ListeningSearchSource {
+  /// The search over this text, whose words [index] counts.
+  ListeningTextSearch listeningSearch(WordIndex index);
 }
 
 /// What opening a text ended with, as the reader shows it.
@@ -63,7 +72,7 @@ typedef ReaderOpen = Future<ReaderOpenOutcome> Function(
 
 /// [ReaderTextSource] over an [OpenedCompanionText].
 final class OpenedCompanionReaderSource
-    implements ReaderTextSource, WordIndexSource {
+    implements ReaderTextSource, WordIndexSource, ListeningSearchSource {
   const OpenedCompanionReaderSource(this._text);
 
   final OpenedCompanionText _text;
@@ -79,6 +88,14 @@ final class OpenedCompanionReaderSource
 
   @override
   Future<WordIndex?> wordIndex() => _text.wordIndex();
+
+  @override
+  ListeningTextSearch listeningSearch(WordIndex index) =>
+      isolateListeningSearch(
+        store: _text.cache,
+        manifest: _text.manifest,
+        index: index,
+      );
 }
 
 /// The [ReaderOpen] of [textId] on the real [opener]: maps every outcome of

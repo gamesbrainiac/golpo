@@ -46,7 +46,8 @@ class _Playback extends Notifier<AutoScrollPlayback?> {
 
 /// A text in memory that also gives its word index (what the estimate is
 /// computed from).
-final class IndexedReaderSource implements ReaderTextSource, WordIndexSource {
+final class IndexedReaderSource
+    implements ReaderTextSource, WordIndexSource, ListeningSearchSource {
   IndexedReaderSource(this.inner);
 
   final FakeReaderSource inner;
@@ -69,6 +70,16 @@ final class IndexedReaderSource implements ReaderTextSource, WordIndexSource {
 
   @override
   String? imageFile(String path) => inner.imageFile(path);
+
+  /// The search of the app, but on this isolate.
+  @override
+  ListeningTextSearch listeningSearch(WordIndex index) =>
+      (heard, estimate, cancelled) => findByListening(
+        heard: heard,
+        index: index,
+        readChapter: (c) => chapters[c],
+        estimate: estimate,
+      );
 
   @override
   Future<WordIndex?> wordIndex() async {
@@ -168,10 +179,15 @@ final class FollowRig {
     this.origin = AudioChapterOrigin.metadata,
     int blocks = 40,
     Stream<ReaderAppearance>? appearance,
+    List<TextChapter>? texts,
+    this.onPlayback,
+    List<dynamic>? listening,
   }) : initialAudio = audio,
        matchList = matches ?? List<int?>.generate(chapters, (i) => i),
        shownNotifier = ValueNotifier(shown),
-       source = FakeReaderSource(titledChapters(chapters, blocks: blocks)) {
+       source = FakeReaderSource(
+         texts ?? titledChapters(chapters, blocks: blocks),
+       ) {
     engine = FakeListenFromPort(chapters: matchList.length, bookId: engineBook);
     paragraphPort = FakeParagraphPort(
       bookId: engineBook,
@@ -186,7 +202,9 @@ final class FollowRig {
       textScale: textScale,
       textShown: shownNotifier,
       appearance: appearance,
+      listening: listening != null,
       overrides: [
+        ...?listening,
         listenFromPortProvider.overrideWithValue(engine),
         paragraphActionsPortProvider.overrideWithValue(paragraphPort),
         if (db != null) ...[
@@ -224,6 +242,9 @@ final class FollowRig {
   /// scripted playback of task 3.21): the estimate, the marker and
   /// auto-scroll exist only then.
   final bool estimates;
+
+  /// Called when the scripted playback changed.
+  final void Function()? onPlayback;
 
   /// The length of every audio chapter, in milliseconds.
   final int durationMs;
@@ -292,6 +313,7 @@ final class FollowRig {
 
   void _push() {
     if (!estimates) return;
+    onPlayback?.call();
     final chapter = container.read(_audioProvider);
     container
         .read(_playbackProvider.notifier)
