@@ -711,6 +711,8 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  loc-803: { model: sonnet, role: builder }
+  loc-601: { model: sonnet, role: builder }
   loc-501: { model: sonnet, role: builder }
   loc-301: { model: sonnet, role: builder }
   loc-102: { model: sonnet, role: builder }
@@ -20465,11 +20467,11 @@ Log:
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
 agent: loc-301
-lease: 2026-12-27T15:18:48Z
+lease: 2026-12-27T15:26:25Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:33:48Z
+updated: 2026-12-27T14:41:25Z
 
 Log:
 - 2026-12-27T14:16:50Z lead: added by lead
@@ -20479,6 +20481,7 @@ Log:
 - 2026-12-27T14:23:51Z loc-301: heartbeat
 - 2026-12-27T14:32:56Z loc-301: heartbeat
 - 2026-12-27T14:33:48Z loc-301: heartbeat
+- 2026-12-27T14:41:25Z loc-301: heartbeat
 
 ### LOC-302 Cut the window and recognise it on iOS 26 and later in app/ios/Runner/Listening/
 status: backlog
