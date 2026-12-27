@@ -96,7 +96,9 @@ context: |
   - Containers: podman only (never docker) for the dev container and the mock store on a
     developer machine. Podman is not used in CI (owner decision 2026-12-23). iOS builds run on a
     macOS executor outside containers.
-  - CI: CircleCI (owner decisions of 2026-12-23, below). Not GitHub Actions.
+  - CI: a small set of checks on GitHub Actions (static checks, SDK, mock store, docs); CircleCI is
+    gone since 2026-12-25. NO BitTorrent-based or debrid test on any hosted CI: the full check and all
+    device tests run on the owner's Mac.
 
   Decisions from the pre-implementation review (2026-12-09), binding:
   - No plugin registry in v1. Trust levels in v1 are first-party and unverified only;

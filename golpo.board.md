@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  osp-803: { model: sonnet, role: builder }
   osp-503: { model: sonnet, role: builder }
   ref-214: { model: opus, role: builder }
   osp-501: { model: opus, role: builder }
@@ -19992,14 +19993,17 @@ Log:
 - 2026-12-27T00:32:15Z lead: added by lead
 
 ### OSP-803 Write the device checks for the store edition into a new `docs/store-edition-device-checklist.md`: first start, the offered plugins, an unsigned plugin from a file and from a link, sign-in returning to the app, reporting a ... [haiku; tasks.md 8.3]
-status: backlog
+status: doing
+agent: osp-803
+lease: 2026-12-27T13:24:01Z
 depends: OSP-503,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:15Z
+updated: 2026-12-27T12:39:01Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
+- 2026-12-27T12:39:01Z osp-803: claimed
 
 ### OSP-804 Owner-run: the checklist of 8.3 on the Android tablet, and on an iPhone once a signed store build exists [haiku; tasks.md 8.4]
 status: backlog
