@@ -22,6 +22,7 @@ import 'dart:typed_data';
 
 import 'package:golpo_plugin_host/src/native/quickjs_bindings.dart';
 
+import '../native/builtin_sweep_cases.dart';
 import 'package_mutators.dart' show Rng;
 
 // ---------------------------------------------------------------- expectations
@@ -96,6 +97,7 @@ enum Kind {
   promise,
   host,
   open,
+  builtin,
   damagedToken,
   damagedByte,
 }
@@ -706,6 +708,7 @@ Plan generate(Rng r, {required int memoryBytes, required int stackBytes}) {
         7, // promise
         9, // host
         22, // open
+        12, // builtin
         5, // damaged token
         3, // damaged byte
       ])];
@@ -732,6 +735,8 @@ Plan generate(Rng r, {required int memoryBytes, required int stackBytes}) {
       return _host(r);
     case Kind.open:
       return _open(r, memoryBytes);
+    case Kind.builtin:
+      return _builtin(r);
     case Kind.damagedToken:
     case Kind.damagedByte:
       final base = switch (r.n(3)) {
@@ -1067,6 +1072,53 @@ Expect _cpuExpect(int form) {
   return pure.contains(form)
       ? const ExpectFault(GOLPO_QJS_E_CPU_BUDGET)
       : const ExpectOpen();
+}
+
+final _size = RegExp(r'\b\d{5,}(?=n?\b)');
+
+/// [js] with every size in it multiplied by [factor]. Lengths of 2^32 - 1 and
+/// more are not sizes of something allocated and stay.
+String _scaled(String js, double factor) => js.replaceAllMapped(_size, (m) {
+  final n = int.parse(m[0]!);
+  return n >= 0xffffffff ? m[0]! : '${max(1, (n * factor).round())}';
+});
+
+/// One or two calls of heavy engine built-ins (the cases of the built-in
+/// sweep, at random sizes) under a budget so small that it runs out inside
+/// their loops, often inside something that swallows exceptions.
+Plan _builtin(Rng r) {
+  final full = r.chance(0.1);
+  final body = StringBuffer('var G = {};');
+  final labels = <String>[];
+  for (var i = r.pick([1, 1, 2]); i > 0; i--) {
+    final c = r.pick(sweepCases);
+    labels.add(c.name);
+    final factor = full ? 1.0 : pow(10, -1 - 2 * r.r.nextDouble()).toDouble();
+    final call = 'G.r = (${_scaled(c.body, factor)});';
+    body
+      ..write('(function () { ${_scaled(c.setup, factor)}\n')
+      ..write(
+        r.pick([
+          call,
+          call,
+          'try { $call } catch (e) { G.e = e; } finally { G.f = 1; }',
+          'new Promise(function () { $call });',
+          '(async function () { $call })();',
+          'Promise.resolve({ get then() { $call } });',
+          '[3, 1, 2].sort(function (a, b) { $call return a - b; });',
+        ]),
+      )
+      ..write('\n})();');
+  }
+  final p = Plan(
+    Kind.builtin,
+    '$prelude${entryPoints('$body return 1;')}',
+    const ExpectOpen(),
+    label: labels.join(' + '),
+  )..sloppyOk = true;
+  p.cpuMs = full ? r.pick([50, 200]) : r.pick([1, 2, 4, 8, 15, 30, 60]);
+  if (full || r.chance(0.3)) p.heapMiB = 64;
+  return p;
 }
 
 Plan _memory(Rng r, int memoryBytes) {

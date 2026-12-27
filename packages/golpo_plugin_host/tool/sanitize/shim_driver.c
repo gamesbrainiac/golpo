@@ -892,6 +892,104 @@ static void test_stack_overflow(void) {
               GOLPO_QJS_E_EXCEPTION, 16 << 20, 1000000);
 }
 
+/* Local engine patch 0003: a limit that is reached inside the loop of a
+ * builtin unwinds cleanly. Every program runs under budgets from 100 us up
+ * and in heaps from 1.5 MiB up, so that the fault lands in many places. The
+ * leak check of tool/sanitize.sh (GOLPO_QJS_CHECK_LEAKS) runs in each
+ * golpo_qjs_sandbox_free. */
+static void test_builtin_polls(void) {
+  static const char *setup =
+      "var S = 'x'.repeat(60000) + '\\u4e00', N = 'x'.repeat(60000);"
+      "var A = []; A.length = 4294967295; A[7] = 1;"
+      "var D = []; for (let i = 0; i < 9000; i++) D.push('k' + (i * 7919 % 9000));"
+      "var T = new Float64Array(30000).map((_, i) => (i * 7919) % 30011);"
+      "var B = (1n << 30000n) - 1n, C = (1n << 15000n) - 3n;"
+      "var O = {}; for (const k of D) O[k] = [k];"
+      "var J = JSON.stringify(O); var M = new Set(D), Q = 1;"
+      "for (let i = 0; i < 300; i++) Q = [Q]; function heavy() {} 0;";
+  static const char *bodies[] = {
+      "A.reverse()", "A.sort()", "A.join('')", "A.indexOf('q')", "[...A]",
+      "[A, A].flat()", "A.splice(1, 1)", "A.toSorted()", "A.concat([1])",
+      "Array.prototype.fill.call({length: 2 ** 53 - 1}, 0)",
+      "Array.from({length: 1e9})", "D.sort()", "D.toSorted()", "D.join(S)",
+      "D.sort((a, b) => a < b ? -1 : 1)", "D.includes(N)", "T.sort()",
+      "T.toSorted((a, b) => b - a)", "T.join('')", "new Uint8Array(T)",
+      "S.toUpperCase()", "S.normalize('NFKD')", "S.split('')",
+      "S.replaceAll('x', 'yz')", "S.replace(/x/g, (m) => m + m)",
+      "S.padEnd(3e6, N)", "encodeURIComponent(S)", "escape(S)",
+      "JSON.stringify(S)", "(S + S + N).charCodeAt(9)", "N.localeCompare(N + 1)",
+      "/^(x*)\\1q/.test(N)", "/(x+x+)+y/.test(N)", "S.match(/x/g)",
+      "new RegExp('(?<=' + 'a|'.repeat(3000) + 'b)c')",
+      "new RegExp('[' + '\\u4e00-\\u4e10z'.repeat(3000) + ']', 'i')",
+      "B * B", "(B * B) / C", "B % C", "C ** 40n", "B.toString()",
+      "BigInt('9'.repeat(30000))", "BigInt.asUintN(20000, -B)",
+      "JSON.parse(J)", "JSON.stringify(O)", "JSON.stringify([Q, Q, Q], null, 10)",
+      "JSON.parse('[' + '1,'.repeat(30000) + '1]')", "Object.entries(O)",
+      "({...O})", "Object.freeze(O)",
+      "new Map(Object.entries(O))", "M.union(new Set(T))",
+      "M.isSubsetOf(new Set(D))", "Object.groupBy(D, (k) => k[1])",
+      "(0, eval)('1;'.repeat(20000))", "(0, eval)('var a' + D.join(',a'))",
+      "new Function('return [' + D.map((k) => `'${k}'`) + ']')",
+      "(0, eval)('/*' + N + '*/ `' + N + '`')",
+      "Date.parse(N)", "parseFloat('1'.repeat(60000))",
+      "String.raw({raw: D}, ...D.slice(0, 50))",
+      "Reflect.ownKeys(new Proxy(O, {}))", "heavy.bind(...D.slice(0, 3000))",
+      "for (const k in S) Q = k", "Object.fromEntries(new Map())",
+  };
+  static const char *wrappers[] = {
+      "%s; 0", "try { %s } catch (e) {} host.log.info('after'); 0",
+      "new Promise(() => { %s }); host.log.info('after'); 0",
+      "(async () => { await null; %s })(); 0",
+      "var g = async () => { %s; await null; return g(); }; g(); 0",
+  };
+  char src[1024];
+  size_t count = 0;
+  for (size_t i = 0; i < sizeof(bodies) / sizeof(bodies[0]); i++) {
+    trace(bodies[i]);
+    for (int step = 0; step < 14; step++) {
+      /* Even steps: a small budget; odd steps: a small heap. */
+      uint64_t budget = step % 2 == 0 ? (uint64_t)100 << (step / 2) : 200000;
+      size_t heap = step % 2 == 0 ? 32 << 20 : (size_t)(5 + step) << 19;
+      const char *w = wrappers[(i + (size_t)step) %
+                               (sizeof(wrappers) / sizeof(wrappers[0]))];
+      golpo_qjs_sandbox *sb = new_sandbox(heap, 256 << 10, NULL, 60000000);
+      if (sb == NULL) continue;
+      golpo_qjs_result r;
+      CHECK(golpo_qjs_host_define(sb, "log.info", 8, GOLPO_QJS_HOST_NOTIFY) ==
+                GOLPO_QJS_OK,
+            "define log");
+      CHECK(golpo_qjs_host_install(sb, "1.0", 3, &r) == GOLPO_QJS_OK,
+            "install");
+      golpo_qjs_result_free(&r);
+      int32_t code = eval(sb, setup, &r);
+      CHECK(code == GOLPO_QJS_OK || code == GOLPO_QJS_E_MEMORY, "setup: %d (%s)",
+            code, r.error_message ? r.error_message : "");
+      golpo_qjs_result_free(&r);
+      if (code == GOLPO_QJS_OK) {
+        golpo_qjs_set_cpu_budget(sb, budget);
+        snprintf(src, sizeof src, w, bodies[i]);
+        code = eval(sb, src, &r);
+        golpo_qjs_result_free(&r);
+        if (code == GOLPO_QJS_OK) {
+          int32_t executed = 0;
+          code = golpo_qjs_run_pending_jobs(sb, 200, &executed, &r);
+          golpo_qjs_result_free(&r);
+        }
+        CHECK(code == GOLPO_QJS_OK || code == GOLPO_QJS_E_EXCEPTION ||
+                  code == GOLPO_QJS_E_CPU_BUDGET || code == GOLPO_QJS_E_MEMORY ||
+                  code == GOLPO_QJS_E_STACK,
+              "%s: code %d", src, code);
+        if (code >= GOLPO_QJS_E_CPU_BUDGET) {
+          count++;
+          CHECK(golpo_qjs_sandbox_fault(sb) == code, "%s: fault", src);
+        }
+      }
+      CHECK(golpo_qjs_sandbox_free(sb) == GOLPO_QJS_OK, "free");
+    }
+  }
+  CHECK(count > 200, "only %zu faults inside builtins", count);
+}
+
 int main(void) {
   test_lifecycle();
   test_limits();
@@ -902,6 +1000,7 @@ int main(void) {
   test_host_bridge();
   test_plugin_error();
   test_stack_overflow();
+  test_builtin_polls();
   if (failures != 0) {
     fprintf(stderr, "%d check(s) failed\n", failures);
     return 1;
