@@ -82,6 +82,12 @@ Future<String> tryRealRecognition(
           'than ${_loadLimit.inMinutes} minutes, support for "$language" is '
           'now ${support.name}';
     }
+    if (support == SpeechSupport.languageUnsupported) {
+      // Every step ended without an error.
+      return '$realRecognitionNotRun, the language data for "$language" was '
+          'loaded in ${watch.elapsed.inSeconds} s, but there is no usable '
+          'model here (support is now ${support.name})';
+    }
     if (support != SpeechSupport.ready) {
       return '$realRecognitionNotRun, loading the language data failed after '
           '${watch.elapsed.inSeconds} s with ${answer.name}, support for '

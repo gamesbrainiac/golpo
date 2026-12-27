@@ -56,6 +56,35 @@ void main() {
     expect(find.byKey(listeningMessageKey), findsNothing);
   });
 
+  testWidgets('a place found, or taken back, right after a scroll is shown', (
+    tester,
+  ) async {
+    final tab = await openListeningTab(tester);
+    final follow = tab.follow;
+    // The audio goes on out of view and is paused there: the text scrolls.
+    const steps = 6;
+    tab.recogniser.answer = null;
+    follow
+      ..seekTo(listeningPositionMs + steps * 16000)
+      ..setPlaying(false);
+    // The answer comes when the sampling has stopped and the next scroll has
+    // to wait, because the last one was less than 2 seconds ago.
+    await tab.let(tester, const Duration(milliseconds: 2000));
+    expect(follow.markerBlock(tester), global(1, estimatedBlock + steps));
+    tab.recogniser.complete(tab.hear(tab.recogniser.requests.single));
+    await tab.settle(tester);
+    expect(tab.message(tester), placeFoundLabel);
+    expect(tab.markerAt, global(1, narratedBlock + steps));
+    expect(follow.markerBlock(tester), tab.markerAt, reason: 'in view');
+
+    // Taken back at once, while the text has only just moved.
+    await tester.tap(find.byKey(placeUndoKey));
+    await tab.settle(tester);
+    await tab.settle(tester);
+    expect(tab.markerAt, global(1, estimatedBlock + steps));
+    expect(follow.markerBlock(tester), tab.markerAt, reason: 'in view');
+  });
+
   testWidgets('"Find my place" turns following on and lands there once', (
     tester,
   ) async {

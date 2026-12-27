@@ -22,7 +22,8 @@ import 'package:golpo_core/golpo_core.dart';
 // foreground, and only while something can change: playback is playing, the
 // position moved since the last sample, or the policy still waits for its
 // 2 second interval or for a scroll to end. A paused player with a still
-// position stops the timer; the next position change starts it again. There
+// position stops the timer; the next position change starts it again, and so
+// does a new estimate the policy could not act on at once. There
 // is no timer at all while the cover shows or the app is in the background.
 //
 // Which chapter. The estimate is built for the audio chapter the FOLLOW
@@ -462,6 +463,10 @@ class TextAutoScroll {
       reducedMotion: _reducedMotion(),
     );
     if (command != null) unawaited(_execute(command));
+    // A new estimate is sampled also when the timer has stopped (a place found
+    // or taken back while the audio stands still). What the policy still waits
+    // for is asked for again, or the text would never get there.
+    if (_policy.hasPending || _policy.commandInFlight) _ensureTimer();
   }
 
   Future<void> _execute(ScrollCommand command) async {

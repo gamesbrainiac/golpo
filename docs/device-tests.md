@@ -176,7 +176,8 @@ puts it right.
 
 `build/e2e-ios/listening.log` has one line starting with `LISTENING` for each step that was reached: `book`, `switch`,
 `reading`, `cancelled`, `found`, `undone`, `asked`, `own mark`. The first one missing is the step that failed; a line `gave up
-waiting:` names what did not come.
+waiting:` names what did not come, and what stood behind the screen: where the audio is, whether the text follows, and the
+place of the estimate. `marker at null` with an estimate means that the text did not go to it.
 
 **PASS does not mean that speech was recognised.** The line under the result says that, and nothing else does:
 
@@ -200,7 +201,9 @@ With `SPEECH_DATA=1` a line `speech systems:` comes first. It says for each of A
 whether it is available, the state of the language data (`status`), whether the language is `installed`, the audio `format` or
 `none`, how many languages are `reserved` and the `limit`, and how the last `reserve` and `download` ended (`nothing-to-load`
 means that the system had no installation to offer; both are missing when nothing was loaded in this run). A language that is
-installed without a format has no usable model; the app then does not call it ready.
+installed without a format has no usable model; the app then does not call it ready. The iPhone 17 simulator with iOS 27.2 is
+such a case (2026-12-27): `NOT RUN, the language data ... was loaded ..., but there is no usable model here`. Real recognition is
+then a check for an iPhone.
 
 `RAN` is followed by the number of words, the time and the place that was found. When the system
 says that it is ready and the recognition fails, hears nothing or finds a wrong place, the journey fails; `FAILED` then

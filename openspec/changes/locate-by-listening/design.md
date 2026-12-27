@@ -125,7 +125,7 @@ The switch is stored on the device (`companion.listening`) and left out of the b
 | Android 13 and later, if the owner agrees | Once: allow Golpo to record audio. Golpo explains first why. Perhaps one by the system for the language data |
 | Android 12 and older | None, no switch |
 
-The question about language data comes at most once for a language that the system says it has but cannot use (a simulator on 2026-12-27, see D1): when the download ends without an error and changes nothing, the switch goes on with the note that this device does not recognise the language, as for any language it does not know.
+The question about language data comes at most once for a language that the system says it has but cannot use (a simulator on 2026-12-27, see D1): when the download ends without an error and changes nothing, the switch goes on with the note that this device does not recognise the language, as for any language it does not know. In the iPhone 17 simulator with iOS 27.2 this is always so for English.
 
 Apple writes that the permission process "only applies to speech recognition using SFSpeechRecognizer", and the trial agrees; the owner's iPhone has to confirm it (task 8.4). `NSSpeechRecognitionUsageDescription`, needed because "your app will crash" without it on the old way: "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone." No microphone key on iPhone.
 
@@ -138,6 +138,8 @@ Apple writes that the permission process "only applies to speech recognition usi
 `SpeechTranscriber` does not work in the iPhone simulator: forum users report `isAvailable` `false` and no languages (none of them marked as Apple staff). Of `SFSpeechRecognizer` forum users report that it works there with limits. For `DictationTranscriber` we found nothing.
 
 So the journey `listening` has two parts. (1) The whole way with the real app, real file and real cutting, and a fake at the port that answers with the words for the requested time; it proves pause, place, own points, Undo and cancel. (2) The real `support` call, whose answer is printed; if it says `ready` without a permission or download, one real recognition follows, else the journey says "real recognition not available here" and does not count it as passed. The audio is made on the Mac at run time (`say` reading a public domain passage) and never committed. Real recognition with a real narrator is checked by the owner on the iPhone.
+
+What the simulator can do, seen on 2026-12-27 (iPhone 17, iOS 27.2): `SpeechTranscriber` is not available. `DictationTranscriber` reports English as installed, reservation and download end without an error, and there is still no audio format, so no usable model. Real recognition therefore does not run there, and it stays a check for the owner's iPhone (task 8.4).
 
 ## Sources read on 2026-12-27
 

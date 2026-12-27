@@ -57,10 +57,12 @@ import 'package:golpo/features/library/widgets/book_row.dart';
 import 'package:golpo/features/library/widgets/row_actions.dart';
 import 'package:golpo/features/player/full_screen_player.dart';
 import 'package:golpo/features/player/player_providers.dart';
+import 'package:golpo/features/player/text/auto_scroll/auto_scroll_providers.dart';
+import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/listening/listening_bar.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
-import 'package:golpo/features/player/text/reader/paragraph_actions.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
+import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo/features/settings/app_info.dart' show appInfoProvider;
 import 'package:golpo/features/settings/listening_controller.dart';
 import 'package:golpo/features/settings/listening_section.dart';
@@ -181,7 +183,7 @@ final class _Journey {
     try {
       await until(tester, what, done, limit: const Duration(seconds: 30));
     } on TestFailure {
-      _saw('gave up waiting: $what; $here');
+      _saw('gave up waiting: $what; $here; $behind');
       rethrow;
     }
   }
@@ -256,6 +258,33 @@ final class _Journey {
   String get here =>
       'marker at $marker, message ${message == null ? 'none' : '"$message"'}, '
       '${recogniser.requests.length} recognitions';
+
+  /// What stands behind the screen, for a journey that gave up: the marker is
+  /// drawn only while its paragraph is in view, so "none" can mean that there
+  /// is no estimate, or that the text did not go to it.
+  String get behind {
+    try {
+      final playback = container.read(autoScrollPlaybackProvider(_bookId));
+      final follow = container
+          .read(textFollowControllerProvider(_bookId))
+          .state;
+      final readers = find.byType(ReaderView).evaluate();
+      final at = readers.isEmpty
+          ? null
+          : (readers.first.widget as ReaderView)
+                .controller
+                ?.markerListenable
+                .value;
+      return 'audio ${audio.status.name} at ${audio.positionInChapter.inMilliseconds} ms '
+          'of ${audio.chapterDuration.inMilliseconds} ms of chapter '
+          '${audio.chapterIndex}, the text sees $playback, following '
+          '${follow.following ? 'on' : 'off'} in audio chapter '
+          '${follow.audioChapter}${follow.jumpPending ? ', a jump waits' : ''}, '
+          'estimate ${at == null ? 'none' : 'at (${at.chapter}, ${at.block})'}';
+    } on Object catch (e) {
+      return 'more is not known (${e.runtimeType})';
+    }
+  }
 
   Future<List<TextCorrectionPoint>> heardPoints(int chapter) =>
       real(() => HeardPointStore(database).pointsFor(_bookId, chapter));

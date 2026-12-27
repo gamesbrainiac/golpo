@@ -142,8 +142,14 @@ void main() {
           ..supportAfterPrepare = answer;
         final line = await ask(loadData: true);
         expect(line, startsWith('$realRecognitionNotRun, '));
-        expect(line, contains('loading the language data failed'));
-        expect(line, contains('with ${answer.name}'));
+        if (answer == SpeechSupport.languageUnsupported) {
+          expect(line, contains('was loaded in'));
+          expect(line, contains('no usable model'));
+          expect(line, isNot(contains('failed')));
+        } else {
+          expect(line, contains('loading the language data failed'));
+          expect(line, contains('with ${answer.name}'));
+        }
       }
       expect(recogniser.requests, isEmpty);
     });

@@ -279,7 +279,13 @@ final class ListeningTabRig {
 
   /// Lets the database, the search and the frames that follow finish.
   Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 25; i++) {
+    await let(tester, const Duration(milliseconds: 2500));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  /// Lets [time] pass, also for the database and the search.
+  Future<void> let(WidgetTester tester, Duration time) async {
+    for (var i = 0; i < time.inMilliseconds ~/ 100; i++) {
       follow.clock += const Duration(milliseconds: 100);
       await tester.pump(const Duration(milliseconds: 100));
       await tester.runAsync(
@@ -287,7 +293,6 @@ final class ListeningTabRig {
       );
       _look(tester);
     }
-    await tester.pump(const Duration(milliseconds: 100));
   }
 
   void _look(WidgetTester tester) {
