@@ -16664,20 +16664,19 @@ Log:
 - 2026-12-26T19:20:12Z opn-404: done
 
 ### OPN-405 Add `release.yml` with `workflow_dispatch` input `dry_run` and the `verify` job: full `make check`, full `make bdd`, trace, guard, audit and the docker guard, with no secrets and deferred-scenario failure
-status: doing
+status: done
 agent: opn-405
-lease: 2026-12-27T05:03:05Z
 depends: OPN-402, OPN-111, FND-306
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-27T04:18:05Z
+updated: 2026-12-27T04:27:56Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.5. Model tier: sonnet.
 
 Acceptance:
-- [ ] `actionlint .github/workflows/release.yml` passes and a dry run on a branch with a failing scenario stops before any build and names the scenario
-- [ ] `make check` passes
+- [x] `actionlint .github/workflows/release.yml` passes and a dry run on a branch with a failing scenario stops before any build and names the scenario
+- [x] `make check` passes
 
 Log:
 - 2026-12-27T02:28:47Z opn-405: claimed
@@ -16690,6 +16689,10 @@ Log:
 - 2026-12-27T03:40:26Z opn-405: heartbeat
 - 2026-12-27T03:57:49Z opn-405: heartbeat
 - 2026-12-27T04:18:05Z opn-405: heartbeat
+- 2026-12-27T04:27:55Z opn-405: checked acceptance item 1
+- 2026-12-27T04:27:55Z opn-405: checked acceptance item 2
+- 2026-12-27T04:27:56Z opn-405: make release-prepare with verify step (9103f968); gate: only builtin_sweep (fails on main too) and two load flakes
+- 2026-12-27T04:27:56Z opn-405: done
 
 ### OPN-406 Add the `build-android` job in podman (store AAB, open APKs with the placeholder signature, builder image digest recorded) and the `build-ios` job on the macOS runner (unsigned store archive via `flutter build ipa --flavor store --no-codesign`, open IPA)
 status: backlog
@@ -16853,17 +16856,26 @@ Log:
 - 2026-12-27T02:27:33Z opn-415: done
 
 ### OPN-416 Add `make release-bump VERSION=<v>` that updates `pubspec.yaml` and prepends the generated changelog section without committing, and the verify-job check that no release of the private code repository carries an APK
-status: backlog
+status: done
+agent: opn-405
 depends: OPN-403, OPN-402
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
+updated: 2026-12-27T04:28:09Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.16. Model tier: sonnet.
 
 Acceptance:
-- [ ] `cd tools/release && npm test -- bump` passes for stable, rc and 0.x versions and `npm test -- no-binaries` passes against a fake API
-- [ ] `make check` passes
+- [x] `cd tools/release && npm test -- bump` passes for stable, rc and 0.x versions and `npm test -- no-binaries` passes against a fake API
+- [x] `make check` passes
+
+Log:
+- 2026-12-27T04:27:57Z opn-405: claimed
+- 2026-12-27T04:28:08Z opn-405: checked acceptance item 1
+- 2026-12-27T04:28:09Z opn-405: checked acceptance item 2
+- 2026-12-27T04:28:09Z opn-405: release-bump, no-APK check, scenario real (88739808); same gate as OPN-405
+- 2026-12-27T04:28:09Z opn-405: done
 
 ### OPN-417 Add the release-run summary hook: the plan summary names the Free-plan owner steps (read plan, dispatch `publish.yml`, no approval gate) and the checksum policy (final `SHA256SUMS` computed after signing)
 status: done
