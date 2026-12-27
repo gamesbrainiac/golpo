@@ -602,10 +602,7 @@ void main() {
       rig.clock.advance(const Duration(milliseconds: 1));
       await done;
       expect(rig.recogniser.cancelled, 1);
-      expect(
-        rig.service.state.status,
-        _notAvailable(ListeningProblem.tooSlow),
-      );
+      expect(rig.service.state.status, _notAvailable(ListeningProblem.tooSlow));
       expect(rig.clock.pendingTimers, 0);
     });
 
