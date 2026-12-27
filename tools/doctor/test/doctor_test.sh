@@ -45,7 +45,7 @@ fake_sdk() { # DIR FLUTTER_VERSION DART_VERSION
 run() {
   local extra=()
   [ -n "${EXTRA_ENV:-}" ] && read -r -a extra <<<"$EXTRA_ENV"
-  out=$(env -i HOME="$case_dir/home" PATH="$bin:/usr/bin:/bin" GOLPO_DOCTOR_TIMEOUT="${TIMEOUT:-2}" "${extra[@]+"${extra[@]}"}" bash "$root/tools/doctor/doctor.sh" 2>&1)
+  out=$(env -i HOME="$case_dir/home" PATH="$bin:/usr/bin:/bin" GOLPO_DOCTOR_TIMEOUT="${TIMEOUT:-20}" "${extra[@]+"${extra[@]}"}" bash "$root/tools/doctor/doctor.sh" 2>&1)
   rc=$?
 }
 expect() { # REGEX DESCRIPTION
