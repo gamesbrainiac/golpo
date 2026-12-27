@@ -19280,16 +19280,17 @@ Log:
 ### OSP-101 Write the @domain scenarios of `plugin-management` for first launch of the store edition, removed and reinstalled offered plugins, update of a store installation, offered package not from Golpo, reserved ids and leftover secrets, ... [sonnet; tasks.md 1.1]
 status: doing
 agent: osp-101
-lease: 2026-12-27T01:22:47Z
+lease: 2026-12-27T01:25:43Z
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:37:47Z
+updated: 2026-12-27T00:40:43Z
 
 Log:
 - 2026-12-27T00:32:05Z lead: added by lead
 - 2026-12-27T00:32:16Z osp-101: claimed
 - 2026-12-27T00:34:02Z osp-101: heartbeat
 - 2026-12-27T00:37:47Z osp-101: heartbeat
+- 2026-12-27T00:40:43Z osp-101: heartbeat
 
 ### OSP-102 Add `name` and `description` to each entry of `app/assets/plugins/index.json`: `tools/bundle-plugins.sh` copies them from the plugin's manifest, `BundledPluginIndex` parses them with length limits kept in the policy file and ... [sonnet; tasks.md 1.2]
 status: backlog
@@ -19611,4 +19612,24 @@ updated: 2026-12-27T00:32:16Z
 
 Log:
 - 2026-12-27T00:32:16Z lead: added by lead
+
+### PLY-723 Implement the Cast session calls on Android in CastChannel.kt and ChannelCastClient [opus; tasks.md 7.23]
+status: backlog
+depends: PLY-709
+group: add-playback
+priority: medium
+updated: 2026-12-27T00:40:16Z
+
+Log:
+- 2026-12-27T00:40:16Z lead: added by lead
+
+### PLY-724 Connect casting in the app: output backend, session lifetime, volume keys, speed note, reconnecting, calls and headphones, session that outlived the app [opus; tasks.md 7.24]
+status: backlog
+depends: PLY-711,PLY-714,PLY-723
+group: add-playback
+priority: medium
+updated: 2026-12-27T00:40:16Z
+
+Log:
+- 2026-12-27T00:40:16Z lead: added by lead
 
