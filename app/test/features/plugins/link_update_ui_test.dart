@@ -30,8 +30,8 @@ const _unsignedWarning =
 /// Three plugins: `a` from a repository with an update, `b` from a file,
 /// `c` from a link and up to date.
 class _Host implements PluginHostPort, PluginUpdatePort {
-  _Host({this.fullConsent = false, this.storeSafe = false}) {
-    info = storeSafe
+  _Host({this.fullConsent = false, this.noUpdates = false}) {
+    info = noUpdates
         ? {}
         : {
             'a': PluginUpdateInfo(
@@ -52,8 +52,11 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   }
 
   final bool fullConsent;
+
+  /// The host knows of no update for any plugin (bundled ones).
+  final bool noUpdates;
   @override
-  final bool storeSafe;
+  BundledPluginMode get bundledPlugins => BundledPluginMode.seed;
   late Map<String, PluginUpdateInfo> info;
   final changes = StreamController<void>.broadcast();
   var scheduledChecks = 0;
@@ -319,14 +322,11 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('a store build shows no update label', (tester) async {
-      final host = await _open(
-        tester,
-        pluginsLocation,
-        host: _Host(storeSafe: true),
-      );
+    testWidgets('a plugin without an update source has no update label', (
+      tester,
+    ) async {
+      await _open(tester, pluginsLocation, host: _Host(noUpdates: true));
       expect(find.byKey(pluginUpdateAvailableKey('a')), findsNothing);
-      expect(host.storeSafe, isTrue);
     });
   });
 
@@ -392,11 +392,13 @@ void main() {
       expect(find.byKey(updateButtonKey), findsNothing);
     });
 
-    testWidgets('a store build shows no update controls', (tester) async {
+    testWidgets('a plugin without an update source has no update controls', (
+      tester,
+    ) async {
       await _open(
         tester,
         pluginDetailLocation('a'),
-        host: _Host(storeSafe: true),
+        host: _Host(noUpdates: true),
       );
       expect(find.byKey(updateSectionKey), findsNothing);
       expect(find.byKey(updatedByHandKey), findsNothing);

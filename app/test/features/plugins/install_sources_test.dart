@@ -7,7 +7,7 @@ import 'package:golpo/features/plugins/add/install_source_controls.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
 import 'package:golpo/features/plugins/add/offered_plugins.dart';
 import 'package:golpo/features/plugins/list/plugin_list_screen.dart';
-import 'package:golpo/features/plugins/providers/plugin_providers.dart';
+import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,7 +54,7 @@ class _UrlSource implements InstallSource {
 
 Future<_Recorder> _open(
   WidgetTester tester, {
-  bool storeSafe = false,
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed,
   bool withFetcher = true,
   PluginQrScanner? qr,
   PluginPackagePicker? picker,
@@ -64,10 +64,11 @@ Future<_Recorder> _open(
     tester,
     location: addPluginLocation,
     overrides: [
-      pluginHostPortProvider.overrideWithValue(AddHost(storeSafe: storeSafe)),
+      pluginHostPortProvider.overrideWithValue(
+        AddHost(bundledPlugins: bundledPlugins),
+      ),
       pluginInstallEntryProvider.overrideWith((ref) {
         return PluginInstallEntry(
-          storeSafe: ref.watch(pluginStoreSafeProvider),
           consent: (r) async => ConsentDecision.decline,
           urlSource: withFetcher ? _UrlSource.new : null,
           install: (source, consent) async {
@@ -96,45 +97,7 @@ Future<void> _enterAndInstall(WidgetTester tester, String url) async {
 }
 
 void main() {
-  const forcedSafe = golpoStoreSafe;
-
-  group('store flavour', () {
-    testWidgets('shows no link, QR or file option', (tester) async {
-      await _open(tester, storeSafe: true, qr: _FakeQr('https://x.test/a'));
-      expect(find.byKey(offeredPluginsKey), findsOneWidget);
-      expect(find.byKey(addPluginRestoreKey), findsNothing);
-      expect(find.byKey(addPluginLinkAreaKey), findsNothing);
-      expect(find.byKey(installUrlFieldKey), findsNothing);
-      expect(find.byKey(installQrButtonKey), findsNothing);
-      expect(find.byKey(installFileButtonKey), findsNothing);
-    });
-
-    test('a file shared in safe mode is declined without reading it', () async {
-      final seen = <InstallSource>[];
-      final entry = PluginInstallEntry(
-        storeSafe: true,
-        consent: (r) async => ConsentDecision.decline,
-        install: (s, c) async {
-          seen.add(s);
-          return null;
-        },
-      );
-      final file = File('/nonexistent/store.golpo');
-      final result = await entry.installFromFile(file);
-      expect(
-        result.message,
-        "Installing plugins from files isn't available in this version",
-      );
-      final link = await entry.installFromUrl('https://x.test/a.golpo');
-      expect(
-        link.message,
-        "Installing plugins from links isn't available in this version",
-      );
-      expect(seen, isEmpty);
-    });
-  });
-
-  group('sideload flavour', skip: forcedSafe, () {
+  group('the entry points', () {
     testWidgets('a package URL goes to the host install with consent', (
       tester,
     ) async {
@@ -165,6 +128,40 @@ void main() {
       rec.outcome = const ReservedPluginId('org.golpo.librivox');
       await _enterAndInstall(tester, 'https://plugins.example.org/a.golpo');
       expect(_result(tester), reservedPluginIdMessage);
+    });
+
+    testWidgets('an app that only offers its plugins has the same entry '
+        'points', (tester) async {
+      final file = File('picked/mock-store.golpo');
+      final rec = await _open(
+        tester,
+        bundledPlugins: BundledPluginMode.offer,
+        picker: _FakePicker(file),
+      );
+      expect(find.byKey(offeredPluginsKey), findsOneWidget);
+      expect(find.byKey(addPluginRestoreKey), findsNothing);
+      expect(find.byKey(addPluginLinkAreaKey), findsOneWidget);
+      await _enterAndInstall(tester, 'https://plugins.example.org/a.golpo');
+      await tester.ensureVisible(find.byKey(installFileButtonKey));
+      await tester.tap(find.byKey(installFileButtonKey));
+      await tester.pumpAndSettle();
+      expect(
+        [for (final s in rec.sources) s.kind],
+        [InstallSourceKind.url, InstallSourceKind.file],
+      );
+      expect(rec.consents, hasLength(2));
+    });
+
+    test('every source factory is there, whatever the edition', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      expect(container.read(pluginUrlSourceFactoryProvider), isNotNull);
+      expect(container.read(pluginRepositoryLookupProvider), isNotNull);
+      expect(container.read(pluginManifestSourceFactoryProvider), isNotNull);
+      expect(
+        container.read(pluginManifestFileSourceFactoryProvider),
+        isNotNull,
+      );
     });
 
     test('the default URL source downloads through the package fetcher', () {
@@ -241,7 +238,6 @@ void main() {
 
     test('an unstarted host says plugins could not start', () async {
       final entry = PluginInstallEntry(
-        storeSafe: false,
         consent: (r) async => ConsentDecision.decline,
         install: (s, c) async => null,
       );

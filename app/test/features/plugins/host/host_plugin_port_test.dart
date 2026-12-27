@@ -75,7 +75,7 @@ void main() {
     late HostPluginPort port;
 
     setUp(() async {
-      port = HostPluginPort((await _startedHost()).host, storeSafe: true);
+      port = HostPluginPort((await _startedHost()).host);
     });
 
     test('lists the installed plugins with their access fields', () async {
@@ -89,7 +89,7 @@ void main() {
       expect(librivox.trust, PluginTrust.firstParty);
       expect(librivox.networkDomains, isNotEmpty);
       expect(librivox.name, isNotEmpty);
-      expect(port.storeSafe, isTrue);
+      expect(port.bundledPlugins, BundledPluginMode.seed);
       final statuses = await port.statuses();
       expect(statuses.map((s) => s.pluginId), contains(_librivox));
     });
@@ -195,7 +195,6 @@ void main() {
       final host = (await _startedHost()).host;
       port = HostPluginPort(
         host,
-        storeSafe: false,
         checker: LinkUpdateChecker(
           updater: host.updater,
           db: _startedDb,
@@ -208,11 +207,6 @@ void main() {
 
     test('bundled plugins have no update controls', () async {
       expect(await port.updateInfo(), isEmpty);
-    });
-
-    test('a store build reports nothing', () async {
-      final store = HostPluginPort(port.host, storeSafe: true);
-      expect(await store.updateInfo(), isEmpty);
     });
 
     test('the switch is stored and announced', () async {
@@ -245,7 +239,10 @@ void main() {
   group('the deferred ports', () {
     test('wait for the host to start', () async {
       final start = Completer<PluginHostHandle>();
-      final port = DeferredPluginHostPort(start.future);
+      final port = DeferredPluginHostPort(
+        start.future,
+        bundledPlugins: BundledPluginMode.seed,
+      );
       var answered = false;
       unawaited(port.installedPlugins().then((_) => answered = true));
       await pumpEventQueue();
@@ -259,6 +256,7 @@ void main() {
         'streams', () async {
       final port = DeferredPluginHostPort(
         Future.value(const PluginHostUnavailable('No keys')),
+        bundledPlugins: BundledPluginMode.seed,
       );
       await expectLater(
         port.installedPlugins(),

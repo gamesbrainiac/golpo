@@ -65,18 +65,13 @@ Stream<T> reloadingStream<T>(
   return controller.stream;
 }
 
-/// Whether this is the App Store-safe build. Screens hide every install
-/// entry point except the built-in plugins when true; the installed list and
-/// the built-in entries are the same in both flavours.
-final pluginStoreSafeProvider = Provider<bool>(
-  (ref) => ref.watch(pluginHostPortProvider).storeSafe,
-);
-
 /// Whether the app offers its bundled plugins, to be installed one by one,
 /// instead of installing them at its first start (open-store-plugins design
 /// D3). It decides the words and buttons of the plugin screens only.
 final bundledPluginsOfferedProvider = Provider<bool>(
-  (ref) => ref.watch(pluginStoreSafeProvider),
+  (ref) =>
+      ref.watch(pluginHostPortProvider).bundledPlugins ==
+      BundledPluginMode.offer,
 );
 
 /// Every installed plugin, sorted by display name then id, updated when any
@@ -234,8 +229,7 @@ final pluginCreditAlertsProvider = Provider.autoDispose
     });
 
 /// The built-in plugins the app ships, with their install state, sorted by
-/// name then id. Listed in both flavours (they are the only plugins the
-/// store-safe build can install).
+/// name then id. Listed in both editions.
 final builtInPluginsProvider =
     StreamProvider.autoDispose<List<BuiltInPluginEntry>>((ref) {
       final host = ref.watch(pluginHostPortProvider);

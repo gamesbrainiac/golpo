@@ -28,7 +28,7 @@ import '../../support/shell_harness.dart';
 /// A scripted host behind the port, with just what the list reads and does.
 class ListHost implements PluginHostPort {
   @override
-  bool storeSafe = false;
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
 
   final changes = StreamController<void>.broadcast();
   List<PluginInstallInfo> infos = [];
@@ -852,10 +852,12 @@ void main() {
       expect(find.byKey(pluginListEmptyKey), findsNothing);
     });
 
-    testWidgets('the store-safe build shows the same list', (tester) async {
+    testWidgets('the edition that offers its plugins shows the same list', (
+      tester,
+    ) async {
       await _open(tester, (h) {
         h
-          ..storeSafe = true
+          ..bundledPlugins = BundledPluginMode.offer
           ..put('p', name: 'Mock Store');
       });
       expect(find.text('Mock Store'), findsOneWidget);

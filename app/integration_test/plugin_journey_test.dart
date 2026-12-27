@@ -224,12 +224,6 @@ void main() {
   testWidgets('a plugin is installed from a file, used, updated and removed', (
     tester,
   ) async {
-    expect(
-      golpoStoreSafe,
-      isFalse,
-      reason:
-          'the store edition cannot install from a file: build the open one',
-    );
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     // The mock client of the host's test binding would answer instead.
     HttpOverrides.global = null;

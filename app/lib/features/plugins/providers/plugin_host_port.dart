@@ -76,9 +76,10 @@ final class PluginInstallInfo {
 /// AND after one is acknowledged (the ledger's own `changes` stream only
 /// covers raised alerts).
 abstract interface class PluginHostPort {
-  /// Whether this is the App Store-safe build (only bundled plugins can be
-  /// installed). `golpoStoreSafe` in production.
-  bool get storeSafe;
+  /// What the app does with the plugins it ships: installed at the first start
+  /// (`seed`) or offered to be installed one by one (`offer`). It decides
+  /// words and buttons only, never which plugins can be installed.
+  BundledPluginMode get bundledPlugins;
 
   Stream<void> get pluginChanges;
   Future<List<PluginInstallInfo>> installedPlugins();
@@ -130,16 +131,14 @@ abstract interface class OfferedPluginPort {
 final pluginHostPortProvider = Provider<PluginHostPort>(
   (ref) => DeferredPluginHostPort(
     ref.watch(pluginHostProvider.future),
-    // Store builds get no checker (the constant condition lets the compiler
-    // drop it there).
-    checkerFor: golpoStoreSafe
-        ? null
-        : (host) async => LinkUpdateChecker(
-            updater: host.updater,
-            db: await ref.read(libraryDatabaseProvider.future),
-            fetcher: PackageFetcher(),
-            resolver: RepositoryResolver(),
-            network: const UnknownUpdateNetwork(),
-          ),
+    bundledPlugins: editionBundledPlugins,
+    // Updates of plugins, not of the app: the same in both editions.
+    checkerFor: (host) async => LinkUpdateChecker(
+      updater: host.updater,
+      db: await ref.read(libraryDatabaseProvider.future),
+      fetcher: PackageFetcher(),
+      resolver: RepositoryResolver(),
+      network: const UnknownUpdateNetwork(),
+    ),
   ),
 );

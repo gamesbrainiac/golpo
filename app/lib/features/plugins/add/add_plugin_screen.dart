@@ -52,7 +52,7 @@ String builtInDetail(BuiltInPluginEntry e) => e.installedVersion != null
 /// Lists the built-in plugins with their install state and offers "Restore
 /// built-in plugins"; where the app only offers its plugins
 /// ([bundledPluginsOfferedProvider]) it shows [OfferedPlugins] instead.
-/// Outside App Store-safe mode the link entry area is shown as well
+/// Below either, in both editions, comes the link entry area
 /// ([AddPluginLinkArea]); there is no registry in v1, so nothing else is
 /// offered.
 class AddPluginScreen extends ConsumerWidget {
@@ -144,17 +144,14 @@ class _LoadedState extends ConsumerState<_Loaded> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = theme.extension<GolpoPalette>() ?? GolpoPalette.dark;
-    final storeSafe = ref.watch(pluginStoreSafeProvider);
     return ListView(
       children: [
         if (ref.watch(bundledPluginsOfferedProvider))
           OfferedPlugins(entries: widget.builtIns)
         else
           ..._builtInParts(theme, palette),
-        if (!storeSafe) ...[
-          const SizedBox(height: GolpoSpacing.xxl),
-          const AddPluginLinkArea(children: [InstallSourceControls()]),
-        ],
+        const SizedBox(height: GolpoSpacing.xxl),
+        const AddPluginLinkArea(children: [InstallSourceControls()]),
         const SizedBox(height: GolpoSpacing.xxl),
       ],
     );
@@ -252,8 +249,7 @@ class _BuiltInRow extends StatelessWidget {
   }
 }
 
-/// The area for installing a plugin from a link, shown only outside App
-/// Store-safe mode.
+/// The area for installing a plugin from a link or a file.
 ///
 /// The URL, QR and file entry points (task 6.7, `InstallSourceControls`) are
 /// passed as [children] under the heading and the trust warning.

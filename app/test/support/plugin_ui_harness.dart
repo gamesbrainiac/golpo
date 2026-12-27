@@ -3,6 +3,7 @@
 // scenario's plugins, its consent request and the entry points of the Add
 // plugin screen, plus helpers that open each screen.
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/rendering.dart';
@@ -24,7 +25,6 @@ import 'package:golpo/features/plugins/list/plugin_row.dart';
 import 'package:golpo/features/plugins/providers/plugin_host_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_log_port.dart';
 import 'package:golpo/features/plugins/providers/plugin_models.dart';
-import 'package:golpo/features/plugins/providers/plugin_providers.dart';
 import 'package:golpo/features/plugins/providers/plugin_settings_port.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -100,6 +100,18 @@ class _FakeQr implements PluginQrScanner {
   Future<String?> scan() async => scenario.qrText;
 }
 
+class _FakePicker implements PluginPackagePicker {
+  _FakePicker(this.scenario);
+  final PluginScenario scenario;
+  @override
+  Future<File?> pick() async => switch (scenario.pickedFile) {
+    final name? => File('picked/$name'),
+    _ => null,
+  };
+  @override
+  Future<void> discard(File file) async {}
+}
+
 class _EmptyLogPort implements PluginLogPort {
   @override
   Stream<List<StoredPluginLog>> watchLog(String pluginId) =>
@@ -120,7 +132,10 @@ class PluginScenario {
   final plugins = <ScenarioPlugin>[];
   final consent = ScenarioConsent();
   final settingsStore = InMemoryPluginSettingsStore();
-  bool storeSafe = false;
+
+  /// What the app does with the plugins it ships (`offer` in the store
+  /// edition).
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
   bool offline = false;
 
   /// The plugin whose row or toggle a screen reader focused.
@@ -128,6 +143,9 @@ class PluginScenario {
 
   /// The acquisition records the detail screens list (any plugin's).
   final acquisitionHistory = <AcquisitionAttempt>[];
+
+  /// The name of the file the fake package picker hands out.
+  String? pickedFile;
 
   /// What the fake QR scanner reads.
   String? qrText;
@@ -151,7 +169,7 @@ class PluginScenario {
 
   /// Makes this the store edition with the three plugins of Golpo offered.
   void offerPlugins() {
-    storeSafe = true;
+    bundledPlugins = BundledPluginMode.offer;
     offered = offeredByGolpo;
   }
 
@@ -215,9 +233,9 @@ class PluginScenario {
       ],
     ),
     pluginQrScannerProvider.overrideWithValue(_FakeQr(this)),
+    pluginPackagePickerProvider.overrideWithValue(_FakePicker(this)),
     pluginInstallEntryProvider.overrideWith(
       (ref) => PluginInstallEntry(
-        storeSafe: ref.watch(pluginStoreSafeProvider),
         consent: ref.watch(pluginConsentHookProvider),
         urlSource: _ScenarioUrlSource.new,
         install: (source, consent) async {
@@ -296,7 +314,7 @@ class ScenarioHost implements PluginHostPort, OfferedPluginPort {
 
   final PluginScenario scenario;
   @override
-  bool get storeSafe => scenario.storeSafe;
+  BundledPluginMode get bundledPlugins => scenario.bundledPlugins;
 
   @override
   Stream<void> get pluginChanges => _changes.stream;

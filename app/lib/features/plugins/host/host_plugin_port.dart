@@ -57,16 +57,15 @@ final class HostPluginPort
         PluginSettingsPort,
         PluginLogPort,
         PluginUpdatePort {
-  /// [checker] is the link update checker (task 6.14); null in a store build
-  /// and in tests that do not exercise updates.
-  HostPluginPort(this.host, {bool? storeSafe, this.checker})
-    : storeSafe = storeSafe ?? golpoStoreSafe;
+  /// [checker] is the link update checker (task 6.14); null in tests that do
+  /// not exercise updates.
+  HostPluginPort(this.host, {this.checker});
 
   final PluginHost host;
   final LinkUpdateChecker? checker;
 
   @override
-  final bool storeSafe;
+  BundledPluginMode get bundledPlugins => host.bundledPlugins;
 
   final _alerts = StreamController<void>.broadcast();
 
@@ -195,7 +194,7 @@ final class HostPluginPort
 
   @override
   Future<Map<String, PluginUpdateInfo>> updateInfo() async {
-    if (storeSafe || checker == null) return const {};
+    if (checker == null) return const {};
     final all = await host.installed.all();
     return {
       for (final plugin in all)
@@ -457,10 +456,9 @@ final class DeferredPluginHostPort
   /// 6.14); without it no update is ever checked.
   DeferredPluginHostPort(
     Future<PluginHostHandle> handle, {
-    bool? storeSafe,
+    required this.bundledPlugins,
     Future<LinkUpdateChecker?> Function(PluginHost host)? checkerFor,
-  }) : _port = _ready(handle, checkerFor: checkerFor),
-       storeSafe = storeSafe ?? golpoStoreSafe {
+  }) : _port = _ready(handle, checkerFor: checkerFor) {
     // A failed start is reported to each reader; the future itself must not
     // end as an unhandled error when nobody reads it.
     unawaited(_port.then<void>((_) {}, onError: (Object _) {}));
@@ -469,7 +467,7 @@ final class DeferredPluginHostPort
   final Future<HostPluginPort> _port;
 
   @override
-  final bool storeSafe;
+  final BundledPluginMode bundledPlugins;
 
   Future<T> _use<T>(Future<T> Function(HostPluginPort port) body) async =>
       body(await _port);

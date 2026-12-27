@@ -233,8 +233,7 @@ Future<SecretWipeWorld> wipeWorldOf(WidgetTester tester, String name) async {
 }
 
 /// The app's port over the real host, as the Plugins screens use it.
-HostPluginPort wipePortOf(SecretWipeWorld world) =>
-    HostPluginPort(world.host, storeSafe: false);
+HostPluginPort wipePortOf(SecretWipeWorld world) => HostPluginPort(world.host);
 
 /// The scenario plugin's secret setting keys.
 List<String> declaredSecretKeys(String name) => [

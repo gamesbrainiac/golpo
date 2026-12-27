@@ -8,7 +8,6 @@
 // Regenerate the goldens from `app/` with:
 //   fvm flutter test --update-goldens test/features/plugins/manifest_file_install_test.dart
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/plugins/add/install_source_controls.dart';
 import 'package:golpo/features/plugins/add/install_sources.dart';
@@ -19,9 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../support/manifest_install_harness.dart';
 
 void main() {
-  const forcedSafe = golpoStoreSafe;
-
-  group('manifest file install', skip: forcedSafe, () {
+  group('manifest file install', () {
     testWidgets('a picked manifest.json asks for the bundle and installs', (
       tester,
     ) async {
@@ -179,30 +176,7 @@ void main() {
     });
   });
 
-  group('store builds', () {
-    test('a manifest file is refused and no source is built', () async {
-      final rig = ManifestRig();
-      final result = await manifestEntry(rig, storeSafe: true)
-          .installFromManifestFile(
-            missingFile('manifest.json'),
-            existingFile('plugin.js'),
-          );
-      expect(result.message, fileInstallUnavailableMessage);
-      expect(rig.filePairs, isEmpty);
-      expect(rig.installed, isEmpty);
-    });
-
-    test('there is no manifest file source when the build is store-safe', () {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      expect(
-        container.read(pluginManifestFileSourceFactoryProvider),
-        forcedSafe ? isNull : isNotNull,
-      );
-    });
-  });
-
-  group('accessibility', skip: forcedSafe, () {
+  group('accessibility', () {
     final states = <(String, String, bool)>[
       ('bundle missing', bundleMissingMessage, true),
       ('hash mismatch', damagedPackageMessage, false),
@@ -252,7 +226,7 @@ void main() {
     }
   });
 
-  group('goldens', skip: forcedSafe, () {
+  group('goldens', () {
     for (final (themeName, dark) in [('dark', true), ('light', false)]) {
       for (final (state, message) in [
         ('bundle_missing', bundleMissingMessage),

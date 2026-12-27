@@ -301,13 +301,6 @@ Tapping a plugin SHALL open a detail screen with an account card (when the plugi
 - **WHEN** a screen reader traverses the detail screen
 - **THEN** each section has a heading, each settings row announces its label and value, and Remove announces "Remove <plugin name>" as a button with a 44 pt target
 
-### Requirement: App Store-safe mode
-The app SHALL have a build-time and remotely-unchangeable App Store-safe mode flag (on in the store flavour). When on, only the bundled plugins can be installed or restored; URL, repository, manifest, QR and file installs and unverified plugins SHALL be unavailable and not shown.
-
-#### Scenario: Sideload entry points hidden
-- **WHEN** App Store-safe mode is on and the user opens "Add plugin"
-- **THEN** only the plugins from Golpo are offered, without "Restore built-in plugins" and with no link, QR or file option
-
 ### Requirement: Install from a manifest link or manifest file
 In both editions the user SHALL be able to paste an HTTPS link to a `manifest.json`, or open a `manifest.json` file shared to the app and then pick its bundle file. The host SHALL fetch the bundle from beside a linked manifest, validate the unpacked package as for an archive, and then show the normal consent screen. Downloads SHALL follow the secure-redirect rules.
 

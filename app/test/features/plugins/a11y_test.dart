@@ -161,7 +161,8 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   /// The store edition's host with nothing installed, offering the plugins
   /// the app ships.
   factory _Host.offering() =>
-      _Host(none: true, packages: _shipped)..storeSafe = true;
+      _Host(none: true, packages: _shipped)
+        ..bundledPlugins = BundledPluginMode.offer;
 
   final bool listFails;
 
@@ -184,7 +185,7 @@ class _Host implements PluginHostPort, PluginUpdatePort {
   ];
 
   @override
-  bool storeSafe = false;
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
   @override
   Stream<void> get pluginChanges => const Stream.empty();
   @override
@@ -632,7 +633,6 @@ RepositoryRelease _release(List<String> assets) => RepositoryRelease(
 );
 
 PluginInstallEntry _repoEntry(Object answer) => PluginInstallEntry(
-  storeSafe: false,
   consent: (r) async => ConsentDecision.decline,
   urlSource: (url) => throw StateError('not a package link: $url'),
   repository: _Lookup(answer),

@@ -33,4 +33,4 @@ Feature: Safety behaviour is identical in both flavours
     Given the safety scenarios run against the store flavour and the open flavour
     When the observable results are compared
     Then each safety scenario produces the same result in both flavours
-    And the store flavour has none of the open-only install routes
+    And installs from a file, a link, a repository and a manifest are among them

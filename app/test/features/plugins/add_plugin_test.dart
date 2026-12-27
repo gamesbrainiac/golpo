@@ -30,10 +30,10 @@ BundledPluginPackage _package(
 
 /// A scripted host with just what the Add plugin screen reads and does.
 class AddHost implements PluginHostPort, OfferedPluginPort {
-  AddHost({this.storeSafe = false});
+  AddHost({this.bundledPlugins = BundledPluginMode.seed});
 
   @override
-  final bool storeSafe;
+  final BundledPluginMode bundledPlugins;
 
   List<BundledPluginPackage> packages = [];
   Set<String> seeded = {};
@@ -147,10 +147,10 @@ void _catalog(AddHost h) {
 
 Future<AddHost> _open(
   WidgetTester tester, {
-  bool storeSafe = false,
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed,
   void Function(AddHost host)? setUp,
 }) async {
-  final host = AddHost(storeSafe: storeSafe);
+  final host = AddHost(bundledPlugins: bundledPlugins);
   (setUp ?? _catalog)(host);
   await pumpGolpoApp(
     tester,
@@ -269,7 +269,7 @@ void main() {
       void Function(AddHost host)? setUp,
     }) => _open(
       tester,
-      storeSafe: true,
+      bundledPlugins: BundledPluginMode.offer,
       setUp: (h) {
         _offer(h);
         setUp?.call(h);
@@ -277,8 +277,15 @@ void main() {
     );
 
     Future<void> tapInstall(WidgetTester tester, String id) async {
-      await tester.ensureVisible(find.byKey(offeredInstallKey(id)));
-      await tester.tap(find.byKey(offeredInstallKey(id)));
+      final button = find.byKey(offeredInstallKey(id));
+      // The list builds lazily: after a scroll down the first entries are gone.
+      if (button.evaluate().isEmpty) {
+        await tester.drag(find.byType(ListView).first, const Offset(0, 2000));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
       await tester.pumpAndSettle();
     }
 
@@ -304,7 +311,12 @@ void main() {
       expect(find.text('Removed'), findsNothing);
       expect(find.text('Built-in plugins'), findsNothing);
       expect(find.byKey(addPluginRestoreKey), findsNothing);
-      expect(find.byKey(addPluginLinkAreaKey), findsNothing);
+      // Below them, as in the open edition: a link or a file, with the warning.
+      expect(find.byKey(addPluginLinkAreaKey), findsOneWidget);
+      expect(
+        find.textContaining('Plugins from a link are not checked by Golpo.'),
+        findsOneWidget,
+      );
       expect(host.installs, isEmpty);
     });
 

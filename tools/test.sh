@@ -110,15 +110,18 @@ else
 fi
 
 # Store edition (open-store-plugins task 2.5): it starts without plugins and an update keeps what an
-# older store installation has; a restored backup installs none. The app suite below runs both files
-# as the open edition.
+# older store installation has; a restored backup installs none. It installs any plugin (task 3.3): the
+# entry points, a package file on an iPhone's settings, and an unsigned file through the real host, which
+# needs the warning and the risk tick. The app suite below runs these files as the open edition.
 if (cd "$REPO_ROOT/app" &&
   watched "app store first start" flutter_cmd test --reporter json --dart-define=GOLPO_FLAVOUR=store \
     --dart-define=GOLPO_STORE_SAFE=true test/flavour/first_start_test.dart \
-    test/flavour/backup_migration_test.dart); then
-  echo "app store edition first start (GOLPO_FLAVOUR=store): PASS"
+    test/flavour/backup_migration_test.dart test/features/plugins/install_sources_test.dart \
+    test/features/plugins/iphone_package_file_test.dart test/features/plugins/consent_sheet_test.dart \
+    test/bdd/features/plugin-management/add-plugin_test.dart); then
+  echo "app store edition first start and plugin installs (GOLPO_FLAVOUR=store): PASS"
 else
-  echo "app store edition first start (GOLPO_FLAVOUR=store): FAIL"
+  echo "app store edition first start and plugin installs (GOLPO_FLAVOUR=store): FAIL"
   status=1
 fi
 
