@@ -8,7 +8,7 @@
 
 ## 2. App
 
-- [ ] 2.1 Show, narrow, open, copy and export request entries on the activity log screen, with the switch and its warning (verify: `cd app && fvm flutter test test/features/plugins` passes at 320 points and 200 % text; model: opus; depends: 1.3)
+- [x] 2.1 Show, narrow, open, copy and export request entries on the activity log screen, with the switch and its warning (verify: `cd app && fvm flutter test test/features/plugins` passes at 320 points and 200 % text; model: opus; depends: 1.3)
 
 ## 3. SDK and documentation
 
