@@ -3,7 +3,7 @@
 /// A headless app for [PluginHost] tests and steps (task 8.4): one library
 /// database and one install root that survive "restarts", the real shipped
 /// first-party key and revocation list, and the real bundled plugins of
-/// `app/assets/plugins/` (signed with the TEST ONLY placeholder key).
+/// `app/assets/plugins/`, whichever key signed them.
 library;
 
 import 'dart:io';
@@ -146,6 +146,9 @@ final class HostWorld {
   /// for [productBuild].
   FirstPartyKeysLoader? keys;
 
+  /// The revocation list's bytes; default: the shipped list.
+  List<int> Function() revocationList = shippedRevocationBytes;
+
   PluginHost? host;
   PluginHostHandle? handle;
 
@@ -157,7 +160,7 @@ final class HostWorld {
         keys ??
         () async =>
             FirstPartyKeys.parse(shippedKeyBytes(), productBuild: productBuild),
-    revocationList: () async => shippedRevocationBytes(),
+    revocationList: () async => revocationList(),
     catalog: catalog,
     bundledPlugins: bundledPlugins,
     httpClientFor: httpClientFor,

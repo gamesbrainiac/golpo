@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { STEPS, VERIFY_CHECKS, failureLine, main, runPrepare } from '../prepare.mjs';
+import { appKeysText, testKeys } from '../first-party-packages.mjs';
+import { REAL_ROOT } from './android-open-fixture.mjs';
 import { createPrepareRepo, startFakeApi } from './prepare-fixture.mjs';
 
 const repos = [];
@@ -153,6 +155,45 @@ describe('release-prepare verify', () => {
     const result = await prepare(r, { steps });
     assert.deepEqual(order, ['verify', 'build']);
     assert.equal(result.step, 'build');
+  });
+
+  it('refuses every TEST ONLY plugin key in the app before anything slow, and says where the way out is', async () => {
+    const all = testKeys(REAL_ROOT).map((k) => k.keyId);
+    assert.ok(all.length >= 3);
+    for (const keyId of all) {
+      const r = repo({ pluginKeys: appKeysText(keyId) });
+      const fake = await api();
+      const result = await prepare(r, { fake });
+      assert.equal(result.ok, false);
+      assert.equal(result.step, 'verify');
+      assert.match(result.sentence, /^the app still holds the TEST ONLY plugin key .*docs\/first-party-key\.md says$/);
+      assert.match(result.text, /Nothing was built\./);
+      assert.deepEqual(r.ran(), []);
+      assert.deepEqual(fake.requests, []);
+    }
+    // the same key beside a real one is still a key that everybody can sign with
+    const both = repo({ pluginKeys: appKeysText(all[0]).replace('"]', '", "ed25519:11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo"]') });
+    assert.match((await prepare(both, { fake: await api() })).sentence, /TEST ONLY plugin key/);
+  });
+
+  it('a dry run says that the TEST ONLY plugin key would stop a release, and goes on', async () => {
+    const r = repo({ tagIt: false, pluginKeys: appKeysText(testKeys(REAL_ROOT)[0].keyId) });
+    const result = await prepare(r, { dryRun: true, fake: await api() });
+    assert.equal(result.ok, true, result.text);
+    assert.match(result.text, /skipped: the app still holds the TEST ONLY plugin key .*docs\/first-party-key\.md says; a real run stops here/);
+    assert.deepEqual(r.ran(), ALL);
+  });
+
+  it('refuses an app without a readable plugin key, in a dry run too', async () => {
+    for (const pluginKeys of [null, '', '{"format": "golpo-first-party-keys", "version": 1, "keys": []}\n']) {
+      for (const dryRun of [false, true]) {
+        const r = repo({ pluginKeys });
+        const result = await prepare(r, { dryRun, fake: await api() });
+        assert.equal(result.ok, false);
+        assert.match(result.sentence, /^the plugin key of the app cannot be read: .*first_party_keys\.json is missing or does not hold a public key/);
+        assert.deepEqual(r.ran(), []);
+      }
+    }
   });
 
   it('names every check once, cheap ones before the slow ones', () => {

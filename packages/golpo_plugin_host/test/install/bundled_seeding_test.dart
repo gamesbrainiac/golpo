@@ -2,7 +2,7 @@
 // add-reference-plugins): the real `app/assets/plugins/` index and packages,
 // written by tools/bundle-plugins.sh, go through the real installer under the
 // shipped first-party key, exactly as the app's asset catalog hands them over.
-// The key is the TEST ONLY placeholder (docs/first-party-key.md).
+// The same for the TEST ONLY key and for the owner's (docs/first-party-key.md).
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -11,6 +11,8 @@ import 'package:drift/native.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:test/test.dart';
+
+import '../support/test_only_app.dart' show signerOf;
 
 final class _Ctx implements MigrationContext {
   _Ctx(this.db);
@@ -110,14 +112,37 @@ void main() {
     'org.golpo.gutenberg',
   ];
 
-  test(
-    'the index lists the three first-party plugins and no fixture plugin',
-    () {
-      expect(index.entries.map((e) => e.id), ids);
-      // Signed with the public TEST ONLY key: a product build must not list it.
-      expect(index.entries.every((e) => e.placeholder), isTrue);
-    },
-  );
+  test('the index lists the three first-party plugins and no fixture '
+      'plugin', () {
+    expect(index.entries.map((e) => e.id), ids);
+  });
+
+  test('a product build is offered exactly the plugins that a finished app may '
+      'have', () async {
+    // Marked as placeholder, so left out of a product build: every package
+    // that a public TEST ONLY key signed, and Project Gutenberg while its
+    // contact address is one (tools/guardrails/gutenberg-contact.sh).
+    final guard =
+        '${assets.path}/../../../tools/guardrails/'
+        'gutenberg-contact.sh';
+    final contact = await Process.run('sh', [guard]);
+    expect(contact.exitCode, 0, reason: '${contact.stderr}');
+    final contactIsPlaceholder =
+        (contact.stdout as String).trim() == 'placeholder';
+
+    final packages = await _FolderCatalog(assets, index).packages();
+    for (final (i, entry) in index.entries.indexed) {
+      final signedInPublic = testOnlyKeyIds.contains(
+        await signerOf(packages[i]),
+      );
+      expect(
+        entry.placeholder,
+        signedInPublic ||
+            (entry.id == 'org.golpo.gutenberg' && contactIsPlaceholder),
+        reason: entry.id,
+      );
+    }
+  });
 
   test(
     'the index names and describes each plugin as its manifest does',

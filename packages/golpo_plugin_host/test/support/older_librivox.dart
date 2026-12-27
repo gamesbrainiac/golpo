@@ -1,6 +1,6 @@
 /// The LibriVox plugin as it was before any-website access (0.2.7, API 1.2):
 /// the shipped package with the older version, API and host list, signed with
-/// the TEST ONLY first-party key that signs the shipped one.
+/// the TEST ONLY first-party key, so for the app of `testOnlyWorld`.
 library;
 
 import 'dart:convert';
