@@ -15,9 +15,13 @@ import 'package:golpo_core/golpo_core.dart';
 import 'package:golpo_core/playback/testing/fake_clock.dart';
 import 'package:test/test.dart';
 
+import '../bdd/runner.dart' show findRepoRoot;
 import '../support/download_manager_rig.dart';
 import '../support/download_playback_rig.dart';
+import '../support/hostile_neighbours_world.dart';
 import '../support/search_fakes.dart';
+import '../support/spend_path_scan.dart';
+import '../support/spend_path_world.dart';
 import 'book_acquisition_steps.dart' show acquisitionDownloadSink;
 import 'registry.dart';
 
@@ -376,22 +380,41 @@ void registerSearchToListenSteps(StepRegistry registry) {
       'the entry shows the sign-in fix and goes on after sign-in, with no second spend and one library book for the title',
       (ctx, args) => _later('SRD-403', 'sign-in fix'),
     )
-    // Deferred to SRD-404: the spending security.
+    // The spending security (SRD-404).
     ..define(
       'every code path that can reach a plugin\'s acquire is exercised',
-      (ctx, args) => _later('SRD-404', 'every spend path'),
+      (ctx, args) async {
+        final walked = <String, (SpendWorld, int)>{};
+        for (final (:name, :confirmed, :walk) in spendPaths) {
+          final world = SpendWorld();
+          await walk(world);
+          walked[name] = (world, confirmed);
+        }
+        ctx['$_key.spends'] = walked;
+      },
     )
     ..define(
       'each of them needs a confirmation record and none calls acquire without one',
-      (ctx, args) => _later('SRD-404', 'confirmation record'),
+      (ctx, args) {
+        final walked = ctx['$_key.spends']! as Map<String, (SpendWorld, int)>;
+        for (final (world, confirmed) in walked.values) {
+          world.checkConfirmed(spent: confirmed);
+        }
+        // And no path exists that the walks do not know.
+        expect(spendPathViolations(shippedSources(findRepoRoot())), isEmpty);
+      },
     )
     ..define(
       'hostile plugin fixtures answer searches, details, acquisitions and descriptors',
-      (ctx, args) => _later('SRD-404', 'hostile fixtures'),
+      (ctx, args) async {
+        final world = ctx['$_key.hostile'] = HostileNeighboursWorld();
+        await world.attack();
+      },
     )
     ..define(
       'other sources keep their results and other downloads keep their state and files',
-      (ctx, args) => _later('SRD-404', 'isolation'),
+      (ctx, args) =>
+          (ctx['$_key.hostile']! as HostileNeighboursWorld).checkUnharmed(),
     );
 }
 
