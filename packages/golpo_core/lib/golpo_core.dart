@@ -143,6 +143,7 @@ export 'src/companion/epub/epub.dart';
 export 'src/companion/ingest/ingest.dart';
 export 'src/companion/link/link.dart';
 export 'src/companion/listening/fake_speech_window_recogniser.dart';
+export 'src/companion/listening/listening.dart';
 export 'src/companion/listening/speech_window_recogniser.dart';
 export 'src/companion/matching/matching.dart';
 export 'src/companion/mobi/mobi.dart';
