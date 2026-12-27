@@ -19868,18 +19868,22 @@ Log:
 - 2026-12-27T10:23:39Z osp-501: done
 
 ### OSP-505 Bring the older texts in line: compare each requirement of this change with its older copy in `add-plugin-runtime`, `add-open-distribution` (also design D1 and D9 and the proposal), `add-reference-plugins` and ... [sonnet; tasks.md 5.5]
-status: doing
+status: done
 agent: osp-503
-lease: 2026-12-27T12:28:43Z
 depends: OSP-403,OSP-502,OSP-504
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T11:43:43Z
+updated: 2026-12-27T12:38:07Z
 
 Log:
 - 2026-12-27T00:32:12Z lead: added by lead
 - 2026-12-27T11:39:41Z osp-503: claimed
 - 2026-12-27T11:43:43Z osp-503: heartbeat
+- 2026-12-27T12:00:09Z osp-503: heartbeat
+- 2026-12-27T12:03:40Z osp-503: heartbeat
+- 2026-12-27T12:23:41Z osp-503: heartbeat
+- 2026-12-27T12:38:07Z osp-503: done on osp-503 branch; make check green
+- 2026-12-27T12:38:07Z osp-503: done
 
 ### OSP-601 Write the scenarios "Signed contact lets release builds carry Gutenberg" and "Email address as contact is refused" in `features/plugin-gutenberg/bundled.feature`, tagged `@wip`, and make the step "the Gutenberg contact is the ... [sonnet; tasks.md 6.1]
 status: done
@@ -20231,11 +20235,11 @@ Log:
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
 status: doing
 agent: ref-214
-lease: 2026-12-27T12:28:44Z
+lease: 2026-12-27T13:09:21Z
 depends: REF-213
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T11:43:44Z
+updated: 2026-12-27T12:24:21Z
 
 Log:
 - 2026-12-27T09:19:04Z lead: added by lead
@@ -20251,6 +20255,12 @@ Log:
 - 2026-12-27T11:23:41Z ref-214: heartbeat
 - 2026-12-27T11:43:41Z ref-214: heartbeat
 - 2026-12-27T11:43:44Z ref-214: heartbeat
+- 2026-12-27T12:03:39Z ref-214: heartbeat
+- 2026-12-27T12:03:41Z ref-214: heartbeat
+- 2026-12-27T12:04:48Z ref-214: heartbeat
+- 2026-12-27T12:23:40Z ref-214: heartbeat
+- 2026-12-27T12:23:42Z ref-214: heartbeat
+- 2026-12-27T12:24:21Z ref-214: heartbeat
 
 ### TXT-332 Link a text: hide the text search field while no plugin offers texts
 status: done
@@ -20272,18 +20282,21 @@ Log:
 - 2026-12-27T10:06:40Z txt-332: done
 
 ### OSP-506 Say on both editions' About page that plugins can be installed from links
-status: doing
+status: done
 agent: osp-503
-lease: 2026-12-27T12:28:44Z
 depends: OSP-403
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T11:43:44Z
+updated: 2026-12-27T12:38:06Z
 
 Log:
 - 2026-12-27T10:25:58Z lead: added by lead
 - 2026-12-27T11:34:31Z osp-503: claimed
 - 2026-12-27T11:43:44Z osp-503: heartbeat
+- 2026-12-27T12:03:41Z osp-503: heartbeat
+- 2026-12-27T12:23:42Z osp-503: heartbeat
+- 2026-12-27T12:38:06Z osp-503: done on osp-503 branch; make check green
+- 2026-12-27T12:38:06Z osp-503: done
 
 ### REF-215 Allow the release changelog in the build check
 status: backlog
