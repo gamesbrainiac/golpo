@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  loc-503: { model: sonnet, role: builder }
   loc-803: { model: sonnet, role: builder }
   loc-601: { model: sonnet, role: builder }
   loc-501: { model: sonnet, role: builder }
@@ -20456,11 +20457,11 @@ Log:
 ### LOC-102 Write features/locate-by-listening/*.feature with every scenario of the spec, tagged @wip with the id of the i
 status: doing
 agent: loc-102
-lease: 2026-12-27T15:29:07Z
+lease: 2026-12-27T15:44:57Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:44:07Z
+updated: 2026-12-27T14:59:57Z
 
 Log:
 - 2026-12-27T14:16:49Z lead: added by lead
@@ -20470,6 +20471,7 @@ Log:
 - 2026-12-27T14:37:02Z loc-102: heartbeat
 - 2026-12-27T14:43:46Z loc-102: heartbeat
 - 2026-12-27T14:44:07Z loc-102: heartbeat
+- 2026-12-27T14:59:57Z loc-102: heartbeat
 
 ### LOC-301 Add the port SpeechWindowRecogniser with its results and reasons and a fake for tests to packages/golpo_core/l
 status: doing
@@ -20520,11 +20522,11 @@ Log:
 ### LOC-501 Store automatic points in text_heard_points with migration m0009_heard_points.dart and the rules of design D7
 status: doing
 agent: loc-501
-lease: 2026-12-27T15:29:07Z
+lease: 2026-12-27T15:44:56Z
 depends: LOC-101
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:44:07Z
+updated: 2026-12-27T14:59:56Z
 
 Log:
 - 2026-12-27T14:16:51Z lead: added by lead
@@ -20536,6 +20538,7 @@ Log:
 - 2026-12-27T14:43:43Z loc-501: heartbeat
 - 2026-12-27T14:43:47Z loc-501: heartbeat
 - 2026-12-27T14:44:07Z loc-501: heartbeat
+- 2026-12-27T14:59:56Z loc-501: heartbeat
 
 ### LOC-502 Use both kinds of points in ChapterEstimateSource and in the counts of "Clear corrections"
 status: backlog
