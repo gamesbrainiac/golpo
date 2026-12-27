@@ -8,7 +8,8 @@
 /// is disabled, the card's summary is refreshed and every change is announced
 /// once, politely. Later chapters move with a corrected one (task 3.28): a bar
 /// above the footer says how many and offers Undo. It has no time limit; it
-/// stays until the next change, a reset or leaving the screen. The screen only reads and edits stored matches: no timers,
+/// stays until the next change, a reset or leaving the screen. A correction the
+/// chapter lengths suggest stands under the summary (task 3.31). The screen only reads and edits stored matches: no timers,
 /// no polling; a change underneath (re-match) loads again and keeps the
 /// scroll position.
 library;
@@ -20,11 +21,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/review/chapter_picker_sheet.dart';
+import 'package:golpo/features/companion_text/review/match_undo_bar.dart';
 import 'package:golpo/features/companion_text/review/review_port.dart';
 import 'package:golpo/features/companion_text/review/review_strings.dart';
+import 'package:golpo/features/companion_text/shift/shift_suggestion.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
+
+export 'package:golpo/features/companion_text/review/match_undo_bar.dart'
+    show chapterMatchesUndoBarKey, chapterMatchesUndoKey;
 
 /// Keys for tests.
 const chapterMatchesListKey = ValueKey('chapter-matches-list');
@@ -36,8 +42,6 @@ const chapterMatchesErrorKey = ValueKey('chapter-matches-error');
 const chapterMatchesResetDialogKey = ValueKey('chapter-matches-reset-dialog');
 const chapterMatchesResetCancelKey = ValueKey('chapter-matches-reset-cancel');
 const chapterMatchesResetConfirmKey = ValueKey('chapter-matches-reset-confirm');
-const chapterMatchesUndoBarKey = ValueKey('chapter-matches-undo-bar');
-const chapterMatchesUndoKey = ValueKey('chapter-matches-undo');
 const chapterMatchesNoticeKey = ValueKey('chapter-matches-notice');
 
 /// Key of the row of audio chapter [index] (0-based).
@@ -66,6 +70,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
   final Set<int> _saving = {};
   bool _resetting = false;
   bool _undoing = false;
+  bool _dismissing = false;
 
   /// The last edit, while it can be undone.
   MatchEdit? _lastEdit;
@@ -174,11 +179,43 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
     await _edit(snapshot, audio, choice.text);
   }
 
-  Future<void> _edit(MatchSnapshot before, int audio, int? text) async {
+  /// The suggested correction, unless the shown matches are newer.
+  ShiftSuggestion? _suggestion(MatchSnapshot snapshot) {
+    final s = ref.watch(shiftSuggestionProvider(widget.bookId)).value;
+    return s != null && s.fits(snapshot.stored) ? s : null;
+  }
+
+  Future<void> _dismissShift() async {
+    if (_dismissing) return;
+    setState(() => _dismissing = true);
+    try {
+      await ref.read(shiftSuggestionPortProvider).dismiss(widget.bookId);
+      if (!mounted) return;
+      ref.invalidate(shiftSuggestionProvider(widget.bookId));
+      _say(ShiftText.dismissed);
+      _summaryFocus.requestFocus();
+    } on Object {
+      if (mounted) _showProblem(ShiftText.dismissFailed);
+    } finally {
+      if (mounted) setState(() => _dismissing = false);
+    }
+  }
+
+  /// Saves one correction: the user's own, or [suggested].
+  Future<void> _edit(
+    MatchSnapshot before,
+    int audio,
+    int? text, {
+    ShiftSuggestion? suggested,
+  }) async {
     if (!_saving.add(audio)) return;
     setState(() {});
     try {
-      final edit = text == null
+      final edit = suggested != null
+          ? await ref
+                .read(shiftSuggestionPortProvider)
+                .apply(widget.bookId, suggested)
+          : text == null
           ? await _port.setNoMatch(widget.bookId, audio)
           : await _port.setTextChapter(widget.bookId, audio, text);
       if (!mounted) return;
@@ -188,6 +225,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
         _lastEdit = edit;
       });
       _refreshCard();
+      if (suggested != null) _summaryFocus.requestFocus();
       final lost = edit.lost;
       final parts = [
         ChapterReviewText.changedTo(audio + 1, _textTitle(edit.snapshot, text)),
@@ -206,6 +244,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
         MatchEditProblem.textChapterTaken => ChapterReviewText.taken(
           _manualHolder(before, text),
         ),
+        MatchEditProblem.suggestionExpired => ShiftText.expired,
         _ => ChapterReviewText.saveFailed,
       };
       _showProblem(message);
@@ -339,6 +378,20 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
                   focus: _summaryFocus,
                 ),
               ),
+              if (_suggestion(snapshot) case final s?)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: ShiftSuggestionLine(
+                      suggestion: s,
+                      busy: _dismissing || _undoing || _saving.isNotEmpty,
+                      onApply: () => unawaited(
+                        _edit(snapshot, s.audio, s.text, suggested: s),
+                      ),
+                      onDismiss: () => unawaited(_dismissShift()),
+                    ),
+                  ),
+                ),
               SliverList.builder(
                 itemCount: snapshot.noChapters ? 0 : rows.length,
                 itemBuilder: (context, i) {
@@ -364,7 +417,7 @@ class _ChapterMatchesScreenState extends ConsumerState<ChapterMatchesScreen> {
           ),
         ),
         if (_lastEdit case final edit?)
-          _UndoBar(
+          MatchUndoBar(
             edit: edit,
             busy: _undoing || _saving.isNotEmpty,
             onUndo: () => unawaited(_undo()),
@@ -626,65 +679,6 @@ class _Marker extends StatelessWidget {
         const SizedBox(width: 4),
         Text(text, style: theme.textTheme.labelMedium?.copyWith(color: color)),
       ],
-    );
-  }
-}
-
-/// What the last change did, and Undo. Not a snack bar: it does not go away
-/// by itself.
-class _UndoBar extends StatelessWidget {
-  const _UndoBar({
-    required this.edit,
-    required this.busy,
-    required this.onUndo,
-  });
-
-  final MatchEdit edit;
-  final bool busy;
-  final VoidCallback onUndo;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final lost = edit.lost.length;
-    final sentences = [
-      ChapterReviewText.changed(edit.audio + 1),
-      if (edit.movedLater > 0) ChapterReviewText.movedLater(edit.movedLater),
-      if (lost > 0) ChapterReviewText.lostCount(lost),
-    ];
-    return Material(
-      key: chapterMatchesUndoBarKey,
-      color: scheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 12,
-          children: [
-            Semantics(
-              container: true,
-              child: Text(
-                '${sentences.join('. ')}.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurface,
-                ),
-              ),
-            ),
-            TextButton(
-              key: chapterMatchesUndoKey,
-              onPressed: busy ? null : onUndo,
-              style: const ButtonStyle(
-                minimumSize: WidgetStatePropertyAll(
-                  Size(_minTarget, _minTarget),
-                ),
-              ),
-              child: const Text(ChapterReviewText.undo),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

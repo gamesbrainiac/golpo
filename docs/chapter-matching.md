@@ -7,7 +7,8 @@ audio. This page describes how it works and where it stops working. The requirem
 by the scenarios in `features/chapter-matching/`.
 
 Matching only ever works on **chapter titles and chapter order**. It does not listen to the audio,
-read the text, or place a position inside a chapter. The estimated position inside a matched chapter
+read the text, or place a position inside a chapter. After matching, chapter lengths may suggest one
+correction, which the user accepts or not ("A shift the lengths show"). The estimated position inside a matched chapter
 is a second, separate step built on top of the matches: see "The estimate in plain words" and
 "Position estimate" below.
 
@@ -189,6 +190,51 @@ this rule: a book corrected before it keeps its rows as the user left them. Ther
 works out only the rows from it to the next manual row (`correctMatch`); a real re-match (changed
 chapters, a restored backup) applies the rule to the whole book.
 
+### A shift the lengths show
+
+`length_shift.dart` (task 3.31) notices the commonest case of the section above by itself, and asks.
+**Nothing ever moves without a tap.** It is the gap check of
+[chapter-length-study.md](chapter-length-study.md), which has the reasons and the numbers.
+
+- **Where it looks**: only where the titles leave a text chapter without audio before later matches
+  (text 1 to 5, 5.5, 6 to 8 against audio 1 to 9). When several are left out there, it takes the last one
+  that is not front or back matter or a part heading.
+- **What it asks**: do the lengths fit better if the audio counts on from that text chapter? The moved
+  matches are the ones `ManualShift` gives, so it measures what the user would get.
+- **How it measures**: 20 seconds are taken off each chapter for the spoken intro. The book's pace is the
+  median of words per second. A chapter's misfit is the logarithm of its distance from that pace, divided by
+  the book's usual spread and capped. The gain is the total misfit of today's matches minus that of the
+  moved ones. Only chapters that have a match today count.
+
+| Constant | Value |
+| --- | --- |
+| `kShiftIntroSeconds` | 20 |
+| `kShiftMinSpokenShare` | 0.3 of a chapter is kept when the intro is taken off |
+| `kShiftMinSpread`, `kShiftMaxSpread` | 0.10 (never taken as less) and 0.25 (above it: no suggestion) |
+| `kShiftMisfitCap` | 5 |
+| `kShiftMinGain` | 8 (the gain must be larger) |
+| `kShiftMinMatched` | 8 |
+
+- **Skipped**: fewer than 8 matched chapters, a title that is a range on either side, any manual row ("No
+  match" too), an audio chapter or file of unknown length, no stored word counts, an audiobook without
+  chapters, more than 1000 chapters.
+- **What the user sees**, on the card and on the review screen: "From audio chapter 6 on, the text seems to
+  be one chapter off." with **Move it by one chapter** and **Leave it**. It is not announced.
+- **Move it by one chapter** (`ChapterMatcher.applyShift`) is an ordinary correction of that chapter, with the
+  same Undo; after a tap on the card, Undo is on the card. It is refused when the matches have changed
+  since. After Undo the question is there again, because it has not been answered with "Leave it".
+- **Leave it** (`dismissShift`) is remembered for the text: see "Storage". It survives a restart, a reset and
+  a re-match. Another text that takes the link starts without it.
+- **When and at what cost** (`shiftSuggestion`): after the match summary is there, only for the card and the
+  review screen, never when a text is opened for reading. It reads the stored word counts and never
+  builds them. The comparison runs on another isolate; 500 chapters take about 3 to 9 ms on a Mac. The last
+  answer is kept, so asking again reads no word counts.
+- **Against the study**: the study took today's matches as "number to number" and moved every later chapter by
+  one. With titles that are only numbers, the app's own matcher gave the same matches, gain and verdict in all
+  4,816 cases made from the study's books with its scripts (nothing suggested in the 2,752 correct ones). With the
+  Gutenberg chapter names added on the text side it differs for a few books with unusual headings: there it
+  suggests somewhat less, and still nothing wrong.
+
 ## Re-matching and relinking
 
 `ChapterMatcher.ensure` (`chapter_matcher.dart`) is cheap when nothing changed. It reads both title
@@ -220,8 +266,8 @@ takes the link (task 1.26).
   index or null, origin `auto` or `manual`, confidence);
 - one `settings` row per book, key `companion.matches.<book id>` (JSON, version 1): the
   fingerprint, the text id, the flags (order only, no chapters, over limit), the audio indexes of
-  the uncertain pairs, and the chapter titles of both lists, so a later re-match can carry manual
-  rows over by title.
+  the uncertain pairs, whether the user refused the suggested correction (`shiftDismissed`), and the
+  chapter titles of both lists, so a later re-match can carry manual rows over by title.
 
 Each write replaces all rows of the book and the settings row in one transaction. The titles
 kept are capped by `maxStoredMatchChapters` (5000) per side and `maxMatchTitleChars` (512)
@@ -370,7 +416,8 @@ seconds (30 under the gate).
 - **Abridged audio, different editions.** Chapters missing from one side are skipped at the gap
   penalty, but a different order, merged or split chapters, or a renumbered edition produce
   "to check" rows or no match. An extra chapter on one side that the numbers hide needs one
-  correction ("A correction moves the later chapters"); it is not noticed by itself. A renumbered edition with equal names is flagged
+  correction ("A correction moves the later chapters"). It is noticed only when the titles leave a text
+  chapter out and enough chapters follow ("A shift the lengths show"). A renumbered edition with equal names is flagged
   (`kRenumberedScore`, below the threshold).
 - **Non-Latin titles.** Words of any script are compared as folded words and digits of other
   scripts are read, but chapter words, number words and matter names are English only. A book in
@@ -646,7 +693,8 @@ one correction after it. If it is far off in every chapter, the text probably di
   `app/test/steps/`.
 - Unit tests: `packages/golpo_core/test/companion/matching/` (`normalise_test.dart`,
   `matter_test.dart`, `align_test.dart`, `follow_test.dart`, `persist_test.dart`,
-  `audio_chapters_test.dart`, `manual_shift_test.dart`, `golden_test.dart`); correction points:
+  `audio_chapters_test.dart`, `manual_shift_test.dart`, `length_shift_test.dart` with numbers of three
+  real books, `golden_test.dart`); correction points:
   `packages/golpo_core/test/companion/position/corrections_test.dart`; fixtures in
   `packages/golpo_core/test/fixtures/chapter_matching/` (see its `README.md`).
 - Position estimate: `packages/golpo_core/test/companion/position/` and the widget tests under

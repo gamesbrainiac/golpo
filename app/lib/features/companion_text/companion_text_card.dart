@@ -16,10 +16,20 @@ import 'package:golpo/features/companion_text/card_providers.dart';
 import 'package:golpo/features/companion_text/card_state.dart';
 import 'package:golpo/features/companion_text/companion_text_confirmations.dart';
 import 'package:golpo/features/companion_text/review/chapter_matches_route.dart';
+import 'package:golpo/features/companion_text/review/match_undo_bar.dart';
+import 'package:golpo/features/companion_text/review/review_port.dart';
+import 'package:golpo/features/companion_text/review/review_strings.dart';
+import 'package:golpo/features/companion_text/shift/shift_suggestion.dart';
 import 'package:golpo/features/companion_text/text_download_card.dart';
 import 'package:golpo/features/player/player_announcer.dart';
 import 'package:golpo/platform/connectivity/connectivity_providers.dart';
-import 'package:golpo_core/golpo_core.dart' show UnlinkChoice;
+import 'package:golpo_core/golpo_core.dart'
+    show
+        MatchEdit,
+        MatchEditException,
+        MatchEditProblem,
+        ShiftSuggestion,
+        UnlinkChoice;
 import 'package:material_ui/material_ui.dart';
 
 export 'package:golpo/features/companion_text/companion_text_confirmations.dart'
@@ -68,11 +78,22 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
   /// "Find a text": where focus goes when the text has been unlinked.
   final _findFocus = FocusNode(debugLabel: 'companion-find');
 
+  /// "Review chapter matches": where focus goes when the suggested
+  /// correction has been answered.
+  final _reviewFocus = FocusNode(debugLabel: 'companion-review');
+
+  /// A suggested correction is being saved, refused or undone.
+  bool _shifting = false;
+
+  /// The suggested correction the user applied here, while it can be undone.
+  MatchEdit? _shifted;
+
   @override
   void dispose() {
     _unlinkFocus.dispose();
     _changeFocus.dispose();
     _findFocus.dispose();
+    _reviewFocus.dispose();
     super.dispose();
   }
 
@@ -151,6 +172,107 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
     return result;
   });
 
+  /// Runs one answer to the suggested correction.
+  Future<void> _shift(
+    Future<void> Function() action, {
+    required String failed,
+  }) async {
+    if (_shifting) return;
+    setState(() => _shifting = true);
+    try {
+      await action();
+      if (mounted) _reviewFocus.requestFocus();
+    } on MatchEditException catch (e) {
+      if (!mounted) return;
+      _say(switch (e.problem) {
+        MatchEditProblem.undoExpired => ChapterReviewText.undoExpired,
+        MatchEditProblem.suggestionExpired => ShiftText.expired,
+        _ => failed,
+      });
+      _shifted = null;
+      ref.invalidate(chapterMatchSummaryProvider(widget.bookId));
+    } on Object {
+      if (mounted) _say(failed);
+    } finally {
+      if (mounted) setState(() => _shifting = false);
+    }
+  }
+
+  Future<void> _applyShift(ShiftSuggestion suggestion) => _shift(() async {
+    final edit = await ref
+        .read(shiftSuggestionPortProvider)
+        .apply(widget.bookId, suggestion);
+    if (!mounted) return;
+    _shifted = edit;
+    ref.invalidate(chapterMatchSummaryProvider(widget.bookId));
+    announceToScreenReader(
+      context,
+      [
+        ...MatchUndoBar.sentences(edit),
+        ChapterMatchSummary.fromSnapshot(edit.snapshot).line,
+        ShiftText.undoWhere,
+      ].join('. '),
+    );
+  }, failed: ChapterReviewText.saveFailed);
+
+  Future<void> _undoShift(MatchEdit edit) => _shift(() async {
+    final snapshot = await ref
+        .read(chapterMatchReviewPortProvider)
+        .undo(widget.bookId, edit.undo);
+    if (!mounted) return;
+    _shifted = null;
+    ref.invalidate(chapterMatchSummaryProvider(widget.bookId));
+    announceToScreenReader(
+      context,
+      ChapterReviewText.undone(ChapterMatchSummary.fromSnapshot(snapshot).line),
+    );
+  }, failed: ChapterReviewText.undoFailed);
+
+  Future<void> _dismissShift() => _shift(() async {
+    await ref.read(shiftSuggestionPortProvider).dismiss(widget.bookId);
+    if (!mounted) return;
+    ref.invalidate(shiftSuggestionProvider(widget.bookId));
+    announceToScreenReader(context, ShiftText.dismissed);
+  }, failed: ShiftText.dismissFailed);
+
+  /// Takes Undo away once the matches are no longer the ones it can undo
+  /// (changed on the review screen, matched again, another text).
+  Future<void> _checkShifted() async {
+    final edit = _shifted;
+    if (edit == null) return;
+    try {
+      final now = await ref
+          .read(chapterMatchReviewPortProvider)
+          .load(widget.bookId);
+      final snapshot = now.snapshot;
+      if (snapshot != null && edit.undo.fits(snapshot.stored)) return;
+    } on Object {
+      return; // Undo itself says when it is too late.
+    }
+    if (mounted && identical(_shifted, edit)) setState(() => _shifted = null);
+  }
+
+  /// The suggested correction or, once applied here, what it did and Undo.
+  Widget? _shiftPart() {
+    if (_shifted case final edit?) {
+      return MatchUndoBar(
+        edit: edit,
+        busy: _shifting,
+        onUndo: () => unawaited(_undoShift(edit)),
+        padding: const EdgeInsets.all(8),
+      );
+    }
+    final suggestion = ref.watch(shiftSuggestionProvider(widget.bookId)).value;
+    return suggestion == null
+        ? null
+        : ShiftSuggestionLine(
+            suggestion: suggestion,
+            busy: _shifting,
+            onApply: () => unawaited(_applyShift(suggestion)),
+            onDismiss: () => unawaited(_dismissShift()),
+          );
+  }
+
   void _read() {
     final onRead = ref.read(companionTextReadProvider);
     if (onRead == null) {
@@ -224,6 +346,12 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       final now = next.value;
       if (now == null) return;
       unawaited(_announceChange(previous?.value, now));
+      if (now is CardUnlinked && _shifted != null) {
+        setState(() => _shifted = null);
+      }
+    });
+    ref.listen(chapterMatchSummaryProvider(widget.bookId), (_, next) {
+      if (!next.isLoading) unawaited(_checkShifted());
     });
     var state =
         ref.watch(companionCardStateProvider(widget.bookId)).value ??
@@ -314,6 +442,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
       ]),
     CardLinked(:final text) => _column([
       _Summary(text),
+      if (text.matchSummary != null) ?_shiftPart(),
       if (text.noChapters) _wholeBookSwitch(),
       _actions([
         _Action(
@@ -334,6 +463,7 @@ class _CompanionTextCardState extends ConsumerState<CompanionTextCard> {
                       '${text.matchToCheck} to check'
                 : CompanionCardText.reviewMatches,
             filled: text.matchNeedsReview,
+            focusNode: _reviewFocus,
             onPressed: () => unawaited(
               context.push<void>(chapterMatchesLocation(widget.bookId)),
             ),

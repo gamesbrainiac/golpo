@@ -1,11 +1,12 @@
 // What the Review chapter matches scenarios remember between steps (task
 // 3.9): the pumped card/screen over a fake port.
-import 'package:flutter/widgets.dart' show Scrollable;
+import 'package:flutter/widgets.dart' show Scrollable, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/review/chapter_matches_route.dart';
 import 'package:golpo/features/companion_text/review/chapter_matches_screen.dart';
 import 'package:golpo/features/companion_text/review/chapter_picker_sheet.dart';
 import 'package:golpo/features/companion_text/review/review_strings.dart';
+import 'package:golpo/features/companion_text/shift/shift_suggestion.dart';
 
 import 'fake_chapter_review_port.dart';
 import 'match_review_harness.dart';
@@ -20,8 +21,18 @@ Future<void> startReviewScenario(
   WidgetTester tester,
   FakeReviewPort port, {
   bool openScreen = false,
+  ShiftSuggestionPort? shift,
+  double textScale = 1,
+  Size size = const Size(390, 844),
 }) async {
-  _rig = await pumpReview(tester, port, openScreen: openScreen);
+  _rig = await pumpReview(
+    tester,
+    port,
+    openScreen: openScreen,
+    shift: shift,
+    textScale: textScale,
+    size: size,
+  );
   addTearDown(() => _rig = null);
 }
 

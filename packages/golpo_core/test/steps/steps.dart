@@ -12,6 +12,7 @@ import 'book_acquisition_steps.dart';
 import 'bookmarks_steps.dart';
 import 'build_flavours_steps.dart';
 import 'chapter_matching_estimate_steps.dart';
+import 'chapter_matching_length_steps.dart';
 import 'chapter_matching_shift_steps.dart';
 import 'chapter_matching_steps.dart';
 import 'companion_texts_steps.dart';
@@ -42,6 +43,7 @@ StepRegistry buildDomainRegistry() {
   registerBuildFlavoursSteps(registry);
   registerChapterMatchingSteps(registry);
   registerChapterMatchingEstimateSteps(registry);
+  registerChapterMatchingLengthSteps(registry);
   registerChapterMatchingShiftSteps(registry);
   registerPlaybackEngineSteps(registry);
   registerLibraryPersistenceSteps(registry);
