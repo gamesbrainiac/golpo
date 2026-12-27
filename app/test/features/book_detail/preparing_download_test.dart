@@ -196,6 +196,61 @@ void main() {
       expect(preparingWorld.queue.queue, isEmpty);
     });
 
+    testWidgets('stopped part way: after 5 minutes "Plugin settings" joins '
+        'Cancel (task 7.9)', (tester) async {
+      answerPreparing(
+        const PreparingDetail(
+          provider: 'TorBox',
+          progress: 0.936085,
+          stage: PreparingStage.queued,
+        ),
+      );
+      await _open(tester);
+      await tapBookButton(tester, 'Download');
+      const line =
+          'Sent to TorBox. Stopped at 93%: nobody is sharing the rest of the '
+          'files right now.';
+      expect(find.text(line), findsOneWidget);
+      expect(find.text('Plugin settings'), findsNothing);
+      final calls = preparingWorld.descriptors.calls;
+      await passTime(tester, const Duration(minutes: 5, seconds: 20));
+      expect(find.text(line), findsOneWidget);
+      expect(
+        find.textContaining('Nothing has changed for a while.'),
+        findsOneWidget,
+      );
+      expect(find.text('Plugin settings'), findsOneWidget);
+      expect(preparingWorld.descriptors.calls, calls + 10);
+      // The Downloads entry keeps the same moment.
+      expect(
+        PreparingMetadata.decodeFigureSince(
+          preparingWorld.queue.queue.single.metadataJson,
+        ),
+        isNotNull,
+      );
+      // It recovers: the percent moves again and the offer goes away.
+      answerPreparing(
+        const PreparingDetail(
+          provider: 'TorBox',
+          progress: 0.97,
+          stage: PreparingStage.fetching,
+        ),
+      );
+      await passTime(tester, const Duration(seconds: 31));
+      expect(find.text('Sent to TorBox. Preparing: 97%'), findsOneWidget);
+      expect(find.text(line), findsNothing);
+      expect(
+        find.textContaining('Nothing has changed for a while.'),
+        findsNothing,
+      );
+      expect(find.text('Plugin settings'), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Plugin settings'), findsNothing);
+      expect(find.text('Download'), findsOneWidget);
+    });
+
     testWidgets(
       'without a provider: the plugin\'s own sentence, an indeterminate bar',
       (tester) async {

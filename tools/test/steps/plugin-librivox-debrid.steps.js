@@ -819,6 +819,7 @@ const PREPARING_FLOWS = [
   ['torbox', 'downloading', 0.4, false],
   ['torbox', 'uploading (no peers)', 1, true],
   ['torbox', 'stalled (no seeds)', 0, false],
+  ['torbox', 'stalled (no seeds)', 0.936, false],
   ['premiumize', 'running', 0.4, 'from 0 peer'],
   ['premiumize', 'running', 0.9, 'File 2 of 3 uploaded'],
   ['premiumize', 'queued', 0, 'in queue'],

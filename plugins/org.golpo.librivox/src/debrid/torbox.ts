@@ -228,12 +228,16 @@ export const torboxFactory: ProviderFactory = (key: string): DebridProvider => {
       // Includes `download_finished: true` with `download_present: false` ("uploading": TorBox is still copying).
       const fraction = typeof progress === 'number' && Number.isFinite(progress) && progress >= 0 && progress <= 1 ? progress : undefined;
       const stage = stageOf(state, data['download_finished'] === true);
+      // Task 7.9: `stalled (no seeds)` after a part was fetched is not a place in a queue. At 0 it is: TorBox says it for
+      // the first minutes of a transfer that then starts.
+      const stopped = stage === 'queued' && state.startsWith('stalled') && fraction !== undefined && fraction > 0;
       return {
         state: 'running',
         providerState: state,
         ...(percent === undefined ? {} : { percent }),
         ...(stage === undefined ? {} : { stage }),
         ...(fraction === undefined ? {} : { progress: fraction }),
+        ...(stopped ? { stopped } : {}),
       };
     },
 

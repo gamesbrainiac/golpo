@@ -5,7 +5,8 @@
 /// `preparing` (or, after a failure or the 30 minute cap,
 /// `needsAttention`), with no files. Its `metadata_json` holds the last
 /// kept detail as `{"preparing":{"provider":...,"progress":...,"stage":...}}`
-/// (already validated by the plugin host; no URL, header or key), replaced
+/// (already validated by the plugin host; no URL, header or key) with the
+/// host's own `figureSince` (since when the percent is the same), replaced
 /// by the hand-off metadata when the files arrive. `enqueued_at` is the
 /// moment of the first preparing answer and anchors the cap.
 library;
@@ -32,23 +33,36 @@ abstract final class PreparingMetadata {
   /// `metadata_json` for [detail] (and the plugin's public [coverUrl], which
   /// the hand-off asks the host's checked cover fetcher for); null when
   /// nothing is kept.
-  static String? encode(PreparingDetail? detail, {Uri? coverUrl}) {
+  static String? encode(
+    PreparingDetail? detail, {
+    Uri? coverUrl,
+    DateTime? figureSince,
+  }) {
     final kept = detail == null || detail.isEmpty ? null : detail;
     if (kept == null && coverUrl == null) return null;
     return jsonEncode({
-      if (kept != null)
-        key: {
-          'provider': ?kept.provider,
-          'progress': ?kept.progress,
-          'stage': ?kept.stage?.wireName,
-        },
+      if (kept != null) key: _object(kept, figureSince),
       downloadCoverUrlKey: ?coverUrl?.toString(),
     });
   }
 
-  /// [existing] with only the preparing detail replaced by [detail] (the
-  /// other members, the cover address, stay); null when nothing is left.
-  static String? replaceDetail(String? existing, PreparingDetail? detail) {
+  static Map<String, Object?> _object(PreparingDetail d, DateTime? since) => {
+    'provider': ?d.provider,
+    'progress': ?d.progress,
+    'stage': ?d.stage?.wireName,
+    if (d.percent != null) _figureSinceKey: ?since?.toUtc().toIso8601String(),
+  };
+
+  static const _figureSinceKey = 'figureSince';
+
+  /// [existing] with only the preparing detail (and its [figureSince])
+  /// replaced by [detail] (the other members, the cover address, stay); null
+  /// when nothing is left.
+  static String? replaceDetail(
+    String? existing,
+    PreparingDetail? detail, {
+    DateTime? figureSince,
+  }) {
     Map<String, Object?> root = {};
     try {
       final decoded = existing == null ? null : jsonDecode(existing);
@@ -58,14 +72,22 @@ abstract final class PreparingMetadata {
     }
     root.remove(key);
     final kept = detail == null || detail.isEmpty ? null : detail;
-    if (kept != null) {
-      root[key] = {
-        'provider': ?kept.provider,
-        'progress': ?kept.progress,
-        'stage': ?kept.stage?.wireName,
-      };
-    }
+    if (kept != null) root[key] = _object(kept, figureSince);
     return root.isEmpty ? null : jsonEncode(root);
+  }
+
+  /// Since when the kept percent is the same ([preparingFigureSince]), or
+  /// null when the entry has none (no percent, or an older app wrote it).
+  static DateTime? decodeFigureSince(String? metadataJson) {
+    if (metadataJson == null) return null;
+    try {
+      final root = jsonDecode(metadataJson);
+      final raw = root is Map ? root[key] : null;
+      final text = raw is Map ? raw[_figureSinceKey] : null;
+      return text is String ? DateTime.tryParse(text) : null;
+    } on Object {
+      return null;
+    }
   }
 
   /// The cover address kept with the entry, or null.
@@ -123,6 +145,7 @@ final class PreparingEntry {
     required this.enqueuedAt,
     this.author,
     this.detail,
+    this.figureSince,
     this.stateReason,
     this.attentionFix,
     this.hasFiles = false,
@@ -142,6 +165,7 @@ final class PreparingEntry {
         state: entry.state,
         enqueuedAt: entry.enqueuedAt,
         detail: PreparingMetadata.decode(entry.metadataJson),
+        figureSince: PreparingMetadata.decodeFigureSince(entry.metadataJson),
         stateReason: entry.stateReason,
         attentionFix: entry.attentionFix,
       );
@@ -162,6 +186,9 @@ final class PreparingEntry {
 
   /// The last kept detail, or null.
   final PreparingDetail? detail;
+
+  /// Since when the percent of [detail] is the same, or null.
+  final DateTime? figureSince;
   final String? stateReason;
   final String? attentionFix;
 

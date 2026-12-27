@@ -145,6 +145,12 @@ final class DownloadItem {
       ? PreparingMetadata.decode(entry.metadataJson)
       : null;
 
+  /// Since when the percent of [preparingDetail] is the same, or null.
+  DateTime? get preparingFigureSince =>
+      entry.state == DownloadEntryState.preparing
+      ? PreparingMetadata.decodeFigureSince(entry.metadataJson)
+      : null;
+
   /// How long a preparing download has waited, at [sampledAt].
   Duration get waited {
     final d = sampledAt.difference(entry.enqueuedAt);

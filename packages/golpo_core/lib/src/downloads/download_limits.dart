@@ -58,6 +58,12 @@ abstract final class DownloadLimits {
   /// `retryAfterSeconds` is lowered to it).
   static const downloadPrepareMaxWait = Duration(seconds: 120);
 
+  /// How long the percent of a preparing download stands still before the
+  /// screens also point to the plugin's settings (add-librivox-debrid task
+  /// 7.9). Ten polls of 30 seconds: long enough that a slow provider is not
+  /// called stuck, far enough before [downloadPrepareCap] to be of use.
+  static const downloadPrepareStandstill = Duration(minutes: 5);
+
   /// Shortest time between two writes of a file's progress (`bytes_done`) to
   /// the database. The part file's length is the truth (design D9), so a
   /// crash loses at most this much advisory progress, never bytes.

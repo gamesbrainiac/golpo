@@ -15,12 +15,14 @@ import './../../../steps/the_preparing_entrys_progress_bar_is_at_percent.dart';
 import './../../../steps/the_preparing_entry_offers.dart';
 import './../../../steps/getdownload_of_answers_preparing_with_provider_and_no_progress_or_stage.dart';
 import './../../../steps/the_preparing_entrys_progress_bar_is_indeterminate.dart';
+import './../../../steps/getdownload_of_answers_preparing_with_provider_progress_and_stage.dart';
+import './../../../steps/the_preparing_entry_does_not_offer.dart';
+import './../../../steps/seconds_pass.dart';
+import './../../../steps/getdownload_of_has_been_called_times.dart';
 import './../../../steps/getdownload_of_answers_preparing_with_no_preparing_detail.dart';
 import './../../../steps/getdownload_of_answers_preparing_with_provider_and_progress_then_with_progress.dart';
-import './../../../steps/seconds_pass.dart';
 import './../../../steps/the_user_leaves_the_book_screen.dart';
 import './../../../steps/the_downloads_tab_lists_the_preparing_entry_of_the_title.dart';
-import './../../../steps/getdownload_of_has_been_called_times.dart';
 import './../../../steps/the_user_taps_on_the_preparing_entry.dart';
 import './../../../steps/the_downloads_tab_lists_no_entry_for_the_title.dart';
 import './../../../steps/no_further_getdownload_call_is_made.dart';
@@ -69,6 +71,51 @@ void main() {
         'Sent to TorBox. Waiting for it to prepare the files.',
       );
       await thePreparingEntrysProgressBarIsIndeterminate(tester);
+    });
+    testWidgets('''Fetch stopped part way at the provider''', (tester) async {
+      await theBookScreenIsOpen(tester, 'LibriVox');
+      await getdownloadOfAnswersPreparingWithProviderProgressAndStage(
+        tester,
+        'LibriVox',
+        'TorBox',
+        0.936,
+        'queued',
+      );
+      await theUserTapsOnTheBookScreen(tester, 'Download');
+      await theUserOpensTheDownloadsTab(tester);
+      await thePreparingEntryShows(
+        tester,
+        'Sent to TorBox. Stopped at 93%: nobody is sharing the rest of the files right now.',
+      );
+      await thePreparingEntrysProgressBarIsAtPercent(tester, 93);
+      await thePreparingEntryOffers(tester, 'Cancel');
+      await thePreparingEntryDoesNotOffer(tester, 'Plugin settings');
+    });
+    testWidgets('''Plugin settings offered after a standstill''', (
+      tester,
+    ) async {
+      await theBookScreenIsOpen(tester, 'LibriVox');
+      await getdownloadOfAnswersPreparingWithProviderProgressAndStage(
+        tester,
+        'LibriVox',
+        'TorBox',
+        0.936,
+        'queued',
+      );
+      await theUserTapsOnTheBookScreen(tester, 'Download');
+      await theUserOpensTheDownloadsTab(tester);
+      await secondsPass(tester, 300);
+      await thePreparingEntryShows(
+        tester,
+        'Sent to TorBox. Stopped at 93%: nobody is sharing the rest of the files right now.',
+      );
+      await thePreparingEntryShows(
+        tester,
+        'Nothing has changed for a while. You can keep waiting, cancel, or change where LibriVox downloads from in its settings.',
+      );
+      await thePreparingEntryOffers(tester, 'Cancel');
+      await thePreparingEntryOffers(tester, 'Plugin settings');
+      await getdownloadOfHasBeenCalledTimes(tester, 'LibriVox', 11);
     });
     testWidgets('''Preparing entry without a provider name''', (tester) async {
       await theBookScreenIsOpen(tester, 'LibriVox');

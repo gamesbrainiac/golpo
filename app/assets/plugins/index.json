@@ -4,7 +4,7 @@
   "plugins": [
     {
       "id": "org.golpo.librivox",
-      "version": "0.2.8",
+      "version": "0.2.9",
       "name": "LibriVox",
       "description": "Free public-domain audiobooks from the LibriVox catalogue: search, details and per-chapter downloads. No account.",
       "file": "org.golpo.librivox.golpo",

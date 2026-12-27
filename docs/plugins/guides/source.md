@@ -144,7 +144,9 @@ Every member is optional and advisory. The host keeps a member only when it pass
 | --- | --- | --- |
 | `provider` | After trimming it has at most 40 characters of one line, with no control, bidi or zero-width character. The secret redaction leaves it unchanged. It equals, character for character, the `label` of an option of one of your own `enum` settings. | The listener has already seen that label in Plugin settings. A plugin cannot show free text such as a phone number as host text. |
 | `progress` | It is a finite number from 0 to 1. | The app shows `floor(progress × 100)` percent, never above 99 while it is preparing. NaN, negative values and values above 1 mean unknown. The host does not clamp them. |
-| `stage` | It is `queued`, `fetching` or `finalising`. | The three words choose a fixed sentence when there is no progress, such as "Waiting in its queue." or "Almost ready." |
+| `stage` | It is `queued`, `fetching` or `finalising`. | The three words choose a fixed sentence when there is no progress, such as "Waiting in its queue." or "Almost ready." With `queued`, a `progress` above 0 has its own meaning, see below. |
+
+Send `queued` with a `progress` above 0 for one case only. The service has a part of the files, and it has stopped because nobody shares the rest at the moment. The app then shows "Sent to Example Service. Stopped at 93%: nobody is sharing the rest of the files right now." Send no `progress` with `queued` for any other wait. When the percent stays the same for 5 minutes, the app also shows a "Plugin settings" button beside Cancel. This holds at every stage. The user can then choose another source. The app keeps asking, and it never changes a setting by itself.
 
 The host honours the detail only on a `getDownload` answer of `rate-limited` that also has `retryAfterSeconds`. It ignores it on every other code and entry point, and drops it for a plugin that declares an API version before 1.2. The detail never reaches a notification or a log, and the app shows it only inside its own sentences, as plain text. The plugin's message is never shown. Never put a key or a link in it.
 

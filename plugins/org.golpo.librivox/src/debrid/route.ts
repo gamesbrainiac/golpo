@@ -33,8 +33,8 @@ interface Stored {
   id: string;
   at: number;
   /**
-   * Tasks 7.7 and 7.8: when (ms) the provider last showed a sign that the fetch is under way or over: a fetch figure above
-   * 0, or a message about copying the files. From then on an answer without a fetch figure means the fetch is over
+   * Tasks 7.7 to 7.9: when (ms) the provider last showed a sign that the fetch is under way, stopped part way or over: a
+   * figure above 0 that the row shows, or a message about copying the files. From then on an answer without a fetch figure means the fetch is over
    * ("Almost ready") for `FINALISING_LIMIT_MS`. Kept with the transfer id in the plugin's storage, so it survives a restart
    * of the app and goes with the record. Absent until a sign was seen. A record of the first 0.2.6 builds holds
    * `reached: true`: read as a sign seen now.
@@ -115,22 +115,27 @@ async function fetchTorrent(provider: DebridProvider, budget: Budget, identifier
   return { infoHash, base64: res.body };
 }
 
-/** True when the answer is a sign that the fetch is under way or over: a figure above 0 while fetching, or copying. */
+/**
+ * True when the answer is a sign that the fetch is under way or over: a figure above 0 while fetching, a fetch stopped
+ * part way, or copying. A stopped fetch counts (task 7.9) because it can go on when somebody shares the rest: the plugin
+ * does not give it up, the row says that it is stopped, and the app's own 30 minutes end the wait.
+ */
 function isSign(status: Extract<TransferStatus, { state: 'running' }>): boolean {
-  if (status.stage === 'finalising') return true;
+  if (status.stage === 'finalising' || status.stopped === true) return true;
   return status.stage === 'fetching' && status.progress !== undefined && status.progress > 0;
 }
 
 /**
  * The detail of a still-preparing answer (design D15): the route's own label, the stage, and the provider's fraction
- * only while the stage is `fetching` (task 7.6: no figure until it is about fetching the files). Once a sign was seen
+ * only while the stage is `fetching` (task 7.6: no figure until it is about fetching the files) or the fetch is stopped
+ * part way (task 7.9: `queued` with a figure, which the app words as "Stopped at 93%"). Once a sign was seen
  * (`seen`, tasks 7.7 and 7.8), an answer without a fetch figure says `finalising`, whatever the provider's state word
  * is, except the provider's own `queued`: the row then reads "Almost ready" and never "Waiting for it to prepare the
  * files". A figure, even 0, is shown as it is. Nothing else leaves this function.
  */
 function preparingDetail(provider: DebridProvider, status: Extract<TransferStatus, { state: 'running' }>, seen: boolean): PreparingDetail {
   const { progress } = status;
-  const shown = progress !== undefined && status.stage === 'fetching';
+  const shown = progress !== undefined && (status.stage === 'fetching' || status.stopped === true);
   const stage = seen && !shown && status.stage !== 'queued' ? 'finalising' : status.stage;
   return { provider: PROVIDER_LABEL[provider.id], ...(stage === undefined ? {} : { stage }), ...(shown ? { progress } : {}) };
 }

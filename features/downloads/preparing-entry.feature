@@ -22,6 +22,28 @@ Feature: A preparing download is a Downloads entry
     Then the preparing entry shows "Sent to TorBox. Waiting for it to prepare the files."
     And the preparing entry's progress bar is indeterminate
 
+  Scenario: Fetch stopped part way at the provider
+    Given the "LibriVox" book screen is open
+    And getDownload of "LibriVox" answers preparing with provider "TorBox", progress 0.936 and stage "queued"
+    When the user taps "Download" on the book screen
+    And the user opens the Downloads tab
+    Then the preparing entry shows "Sent to TorBox. Stopped at 93%: nobody is sharing the rest of the files right now."
+    And the preparing entry's progress bar is at 93 percent
+    And the preparing entry offers "Cancel"
+    And the preparing entry does not offer "Plugin settings"
+
+  Scenario: Plugin settings offered after a standstill
+    Given the "LibriVox" book screen is open
+    And getDownload of "LibriVox" answers preparing with provider "TorBox", progress 0.936 and stage "queued"
+    When the user taps "Download" on the book screen
+    And the user opens the Downloads tab
+    And 300 seconds pass
+    Then the preparing entry shows "Sent to TorBox. Stopped at 93%: nobody is sharing the rest of the files right now."
+    And the preparing entry shows "Nothing has changed for a while. You can keep waiting, cancel, or change where LibriVox downloads from in its settings."
+    And the preparing entry offers "Cancel"
+    And the preparing entry offers "Plugin settings"
+    And getDownload of "LibriVox" has been called 11 times
+
   Scenario: Preparing entry without a provider name
     Given the "LibriVox" book screen is open
     And getDownload of "LibriVox" answers preparing with no preparing detail

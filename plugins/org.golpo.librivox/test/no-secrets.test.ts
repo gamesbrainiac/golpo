@@ -194,6 +194,7 @@ const TORBOX: Flow[] = [
   { name: 'running', provider: 'torbox', stored: { id: '4201' }, uses: [u('torbox-status-running')], expect: { code: 'rate-limited', retry: 30, message: /40%/, storedAfter: '4201' } },
   { name: 'finished but still copying', provider: 'torbox', stored: { id: '4202' }, uses: [u('torbox-status-copying')], expect: { code: 'rate-limited', retry: 30, storedAfter: '4202' } },
   { name: 'stalled, accepted but nothing moving', provider: 'torbox', stored: { id: '4207' }, uses: [u('torbox-status-stalled')], expect: { code: 'rate-limited', retry: 30, storedAfter: '4207' } },
+  { name: 'stalled part way', provider: 'torbox', stored: { id: '4208' }, uses: [u('torbox-status-stalled-partial')], expect: { code: 'rate-limited', retry: 30, message: /94%/, storedAfter: '4208' } },
   { name: 'failed', provider: 'torbox', stored: { id: '4300' }, uses: [u('torbox-status-failed')], expect: { code: 'network', message: /TorBox could not fetch this recording/, storedAfter: null } },
   { name: 'stalled at 0% for 10 minutes', provider: 'torbox', stored: { id: '4201', ageMs: STALE }, uses: [u('torbox-status-running', torboxNoProgress, 'progress 0')], expect: { code: 'network', storedAfter: null } },
   {
