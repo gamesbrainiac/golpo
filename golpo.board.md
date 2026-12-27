@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ply-714: { model: sonnet, role: builder }
+  srd-404: { model: sonnet, role: builder }
+  osp-801: { model: sonnet, role: builder }
   osp-803: { model: sonnet, role: builder }
   osp-503: { model: sonnet, role: builder }
   ref-214: { model: opus, role: builder }
@@ -5510,17 +5513,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### PLY-714 Add output error states for device unavailable, connection failed with Retry and receiver busy with take-over
-status: backlog
+status: doing
+agent: ply-714
+lease: 2026-12-27T14:11:47Z
 depends: PLY-709, PLY-719
 group: add-playback
 priority: low
 tags: model:sonnet, audio output
+updated: 2026-12-27T13:26:47Z
 
 OpenSpec: `openspec/changes/add-playback/tasks.md` task 7.14. Model tier: sonnet.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags audio-output` passes (error scenarios green with a fake client)
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T13:26:47Z ply-714: claimed
 
 ### PLY-715 Add picker accessibility (row labels, 44 pt targets, 200 percent text, screen reader announcements on output change) and the landscape picker layout
 status: done
@@ -10613,17 +10622,23 @@ Acceptance:
 - [ ] `make check` passes
 
 ### SRD-404 Add a security regression test that no spend path calls `acquire` without a confirmation record and that hostile plugin fixtures cannot affect other sources or downloads
-status: backlog
+status: doing
+agent: srd-404
+lease: 2026-12-27T14:11:47Z
 depends: SRD-402
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
+updated: 2026-12-27T13:26:47Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.4. Model tier: opus.
 
 Acceptance:
 - [ ] `cd packages/golpo_core && dart test --tags security` passes and the tag list matches the spec scenarios
 - [ ] `make check` passes
+
+Log:
+- 2026-12-27T13:26:47Z srd-404: claimed
 
 ### SRD-405 Run the device checklist for background transfer, notifications and force-quit resume on one iOS and one Android device and record the results
 status: backlog
@@ -19973,14 +19988,17 @@ Log:
 - 2026-12-27T10:56:45Z osp-701: done
 
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
-status: backlog
+status: doing
+agent: osp-801
+lease: 2026-12-27T14:11:46Z
 depends: OSP-205,OSP-304,OSP-305,OSP-403,OSP-502,OSP-503,OSP-504,OSP-505,OSP-702
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:15Z
+updated: 2026-12-27T13:26:46Z
 
 Log:
 - 2026-12-27T00:32:15Z lead: added by lead
+- 2026-12-27T13:26:46Z osp-801: claimed
 
 ### OSP-802 Directly before the first store submission: read the Apple and Google texts of design D9 again, note each changed sentence with its date in `trust-and-policy.md`, finish the review notes with a test plugin for the reviewer and ... [opus; tasks.md 8.2]
 status: backlog
