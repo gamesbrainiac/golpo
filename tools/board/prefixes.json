@@ -9,5 +9,6 @@
   "OPN": "add-open-distribution",
   "DBR": "add-librivox-debrid",
   "OSP": "open-store-plugins",
-  "ANY": "allow-any-host"
+  "ANY": "allow-any-host",
+  "LOC": "locate-by-listening"
 }
