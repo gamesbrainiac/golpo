@@ -20647,14 +20647,18 @@ Log:
 - 2026-12-27T14:16:54Z lead: added by lead
 
 ### LOC-701 Privacy
-status: backlog
+status: done
+agent: osp-801
 depends: LOC-303
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:55Z
+updated: 2026-12-27T17:03:58Z
 
 Log:
 - 2026-12-27T14:16:55Z lead: added by lead
+- 2026-12-27T17:03:56Z osp-801: claimed
+- 2026-12-27T17:03:57Z osp-801: docs/platform-config.md D10 declarations (suggested answers, owner confirms) + app/test/platform/listening_privacy_test.dart with planted failures; gate PASS 5 lines, 2e5bd195
+- 2026-12-27T17:03:58Z osp-801: done
 
 ### LOC-702 Documents
 status: backlog
