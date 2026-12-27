@@ -1,16 +1,13 @@
 /// The plugin installer (task 5.4 of add-plugin-runtime; design D6, D9,
 /// D10, D14, D15; plugin-management spec, "Install from URL, QR code or
 /// file", "Pre-install consent summary", "Installing a plugin id that is
-/// already installed", "Unsupported API version handling", "App Store-safe
-/// mode"; threats T10, T11, T16).
+/// already installed", "Unsupported API version handling"; threats T10, T11,
+/// T16).
 ///
 /// [PluginInstaller.install] runs one package through explicit stages
 /// ([InstallStage]) and returns a typed [InstallOutcome]; an expected
 /// refusal is never an exception:
 ///
-/// 0. **Source gate.** In App Store-safe mode only bundled sources are
-///    accepted; any other source is refused before it is read
-///    ([SourceNotAllowed]), so nothing is staged.
 /// 1. **Stage.** A fresh `staging/install-<random>/` (mode 0700) is created
 ///    under the root lock and owned by this install. The source stream is
 ///    read by the archive reader, which refuses it as soon as more than
@@ -26,9 +23,9 @@
 ///    (`ArchiveReader`, `PackageVerifier`, unchanged), then API
 ///    compatibility against the host ([ApiIncompatibleRefused]), then the id
 ///    and version as directory names ([UnsafeInstallPath]), then policy: the
-///    trust level re-derived from the shipped first-party keys must be
-///    allowed ([TrustNotAllowed]), and neither the bundle nor the plugin id
-///    and version may be revoked ([PackageRevoked]).
+///    trust level is re-derived from the shipped first-party keys, and
+///    neither the bundle nor the plugin id and version may be revoked
+///    ([PackageRevoked]).
 /// 3. **Trust.** The trust store compares the signer with the id's pin;
 ///    refusals become [PublisherRefused]. While a removal of the id is
 ///    pending (its tombstone exists) the package is [RemovalPending], fresh
@@ -130,7 +127,6 @@ import 'package_integrity.dart';
 import 'package_verifier.dart';
 import 'publisher_keys.dart';
 import 'rotation_source.dart';
-import 'store_policy.dart';
 import 'unpacked_source.dart' show UnpackedStagingCancelled;
 import 'unpacked_validation.dart';
 
@@ -247,14 +243,11 @@ final class RecoveryReport {
 /// Installs plugin packages into an injected root directory and the library
 /// database (feature `plugin` at version 5 or later).
 final class PluginInstaller {
-  /// [root] must exist. [storeSafe] defaults to the compile-time
-  /// [golpoStoreSafe]; `true` forces safe mode in an open build (tests), and
-  /// `false` never relaxes a store build ([resolveStoreSafe]).
+  /// [root] must exist.
   PluginInstaller({
     required LibraryDatabase db,
     required this.trustStore,
     required Directory root,
-    bool? storeSafe,
     DateTime Function()? clock,
     this.hostApi = hostSupportedApi,
     this.consentTimeout = installConsentTimeout,
@@ -264,8 +257,7 @@ final class PluginInstaller {
     this.wipeLeftoverSecrets,
     this.onUpdate,
     this.onStage,
-  }) : storeSafe = resolveStoreSafe(storeSafe),
-       _db = db,
+  }) : _db = db,
        layout = InstallLayout(root),
        installed = InstalledPluginStore(db),
        _clock = clock ?? DateTime.now {
@@ -282,9 +274,6 @@ final class PluginInstaller {
 
   /// The install records.
   final InstalledPluginStore installed;
-
-  /// App Store-safe mode: only bundled, first-party packages.
-  final bool storeSafe;
 
   /// The plugin API the host supports.
   final HostApiSupport hostApi;
@@ -323,9 +312,6 @@ final class PluginInstaller {
     InstallCancellation? cancellation,
   }) async {
     final cancel = cancellation ?? InstallCancellation();
-    if (!isInstallSourceAllowed(source.kind, storeSafe: storeSafe)) {
-      return SourceNotAllowed(source.kind);
-    }
     var stage = InstallStage.staging;
     Directory? stagingRoot;
     try {
@@ -380,11 +366,10 @@ final class PluginInstaller {
       try {
         verified = source is StagingInstallSource
             // An unpacked staging only gets through its validator (the same
-            // verifier, plus its own safe-mode and API checks; design D15).
+            // verifier, plus its own API check; design D15).
             ? (await UnpackedPackageValidator(
                 keyring: trustStore.firstParty.keyring,
                 hostApi: hostApi,
-                storeSafe: storeSafe,
               ).validate(staged)).package
             : await PackageVerifier(keyring: trustStore.firstParty.keyring)
                   .verify(staged);
@@ -409,9 +394,6 @@ final class PluginInstaller {
         return refused;
       }
       final trust = classifyPackageTrust(verified.trust, trustStore.firstParty);
-      if (!isTrustAllowed(trust, storeSafe: storeSafe)) {
-        return TrustNotAllowed(trust);
-      }
       if ((isPackageRevoked?.call(verified.hashes.bundle) ?? false) ||
           (isPluginRevoked?.call(manifest.id, manifest.version) ?? false)) {
         return PackageRevoked(verified.hashes.bundle);

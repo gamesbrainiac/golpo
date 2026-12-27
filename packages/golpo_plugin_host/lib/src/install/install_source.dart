@@ -63,8 +63,7 @@ enum InstallSourceKind {
 
 /// A package to install.
 abstract interface class InstallSource {
-  /// What kind of source this is (gated in App Store-safe mode, stored as
-  /// the update source).
+  /// What kind of source this is (stored as the update source).
   InstallSourceKind get kind;
 
   /// The source's address as stored and shown: a file name, a URL or a

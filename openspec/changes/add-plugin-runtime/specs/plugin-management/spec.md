@@ -37,7 +37,7 @@ Installing a package whose `id` matches an installed plugin, from any source, SH
 - **THEN** the host shows it as an update of the installed plugin, with the permission changes if any
 
 ### Requirement: Install from URL, QR code or file
-Outside App Store-safe mode, the user SHALL be able to install a plugin by entering an HTTPS URL, scanning a QR code containing such a URL, or opening a package file shared to the app. The package SHALL pass all package validation before any consent screen is shown.
+In both editions the user SHALL be able to install a plugin by entering an HTTPS URL, scanning a QR code containing such a URL, or opening a package file shared to the app. The package SHALL pass all package validation before any consent screen is shown.
 
 #### Scenario: Install from scanned QR code
 - **WHEN** the user scans a QR code with an HTTPS package URL
@@ -71,7 +71,7 @@ When downloading a package from a URL the host SHALL follow up to 5 redirects, S
 - **THEN** the download is aborted and nothing is staged
 
 ### Requirement: Install from a repository address
-Outside App Store-safe mode, the user SHALL be able to enter a GitHub repository address (`https://github.com/<owner>/<repo>`). The host SHALL find the latest published release that is not a pre-release, select its `.golpo` asset, and continue as for a package URL. The repository address SHALL be remembered as the plugin's source.
+In both editions the user SHALL be able to enter a GitHub repository address (`https://github.com/<owner>/<repo>`). The host SHALL find the latest published release that is not a pre-release, select its `.golpo` asset, and continue as for a package URL. The repository address SHALL be remembered as the plugin's source.
 
 #### Scenario: Repository with one package
 - **WHEN** the user enters a repository address whose latest release has one `.golpo` asset
@@ -308,16 +308,8 @@ The app SHALL have a build-time and remotely-unchangeable App Store-safe mode fl
 - **WHEN** App Store-safe mode is on and the user opens "Add plugin"
 - **THEN** only the plugins from Golpo are offered, without "Restore built-in plugins" and with no link, QR or file option
 
-#### Scenario: Opening a package file in safe mode
-- **WHEN** App Store-safe mode is on and a plugin package file is shared to the app
-- **THEN** the host declines with "Installing plugins from files isn't available in this version" and installs nothing
-
-#### Scenario: No remote catalogue in safe mode
-- **WHEN** App Store-safe mode is on and the user opens "Add plugin" while online
-- **THEN** no request is made to any plugin directory or package host
-
 ### Requirement: Install from a manifest link or manifest file
-Outside App Store-safe mode, the user SHALL be able to paste an HTTPS link to a `manifest.json`, or open a `manifest.json` file shared to the app and then pick its bundle file. The host SHALL fetch the bundle from beside a linked manifest, validate the unpacked package as for an archive, and then show the normal consent screen. Downloads SHALL follow the secure-redirect rules.
+In both editions the user SHALL be able to paste an HTTPS link to a `manifest.json`, or open a `manifest.json` file shared to the app and then pick its bundle file. The host SHALL fetch the bundle from beside a linked manifest, validate the unpacked package as for an archive, and then show the normal consent screen. Downloads SHALL follow the secure-redirect rules.
 
 #### Scenario: Install from a manifest link
 - **WHEN** the user pastes an HTTPS link to a `manifest.json` and the bundle beside it matches its hash
@@ -355,7 +347,7 @@ When a GitHub repository's latest release has no `.golpo` asset but has a `manif
 - **THEN** the host shows the "plugin file not found" message and installs nothing
 
 ### Requirement: Manifest-link installs keep trust, consent and updates unchanged
-A plugin installed from the unpacked form SHALL have the same trust levels, consent screen, update source and update rules as one installed from a package. An unsigned unpacked plugin SHALL be unverified, with the mandatory unverified warning and risk tick, which cannot be switched off in any build flavour. The unpacked form SHALL NOT be available in App Store-safe mode.
+A plugin installed from the unpacked form SHALL have the same trust levels, consent screen, update source and update rules as one installed from a package. An unsigned unpacked plugin SHALL be unverified, with the mandatory unverified warning and risk tick, which cannot be switched off in any build flavour.
 
 #### Scenario: Unsigned manifest link shows the warning
 - **WHEN** the user installs from a manifest link with no signature
@@ -364,10 +356,6 @@ A plugin installed from the unpacked form SHALL have the same trust levels, cons
 #### Scenario: Update source is the manifest link
 - **WHEN** the consent screen is shown for a manifest link
 - **THEN** it states that Golpo will contact that address to look for updates, and later checks compare the manifest's version and apply the link update rules
-
-#### Scenario: Manifest link hidden in safe mode
-- **WHEN** App Store-safe mode is on
-- **THEN** no manifest link, manifest file or manifest-release entry point is shown and no request is made for one
 
 #### Scenario: Manifest link entry is accessible
 - **WHEN** a screen reader focuses the manifest error message after a failed install

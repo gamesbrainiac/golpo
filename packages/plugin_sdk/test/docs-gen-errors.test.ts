@@ -207,7 +207,7 @@ describe('the error code reference generator', () => {
 
   it('fails, naming the code, when a validation code is added without a meaning and fix', () => {
     const { docs, file } = repo();
-    edit(file('packages/plugin_sdk/src/manifest/errors.ts'), "  'package.unpacked-disabled':", "  'package.brand-new': 'A new problem.',\n  'package.unpacked-disabled':");
+    edit(file('packages/plugin_sdk/src/manifest/errors.ts'), "  'package.bundle-missing':", "  'package.brand-new': 'A new problem.',\n  'package.bundle-missing':");
     expect(() => generateErrorsPage(layoutFor(docs))).toThrow(/the validation code package\.brand-new has no entry in packages\/plugin_sdk\/src\/manifest\/error-help\.json/);
   }, SLOW);
 
@@ -283,7 +283,7 @@ describe('npm run docs:gen:errors', () => {
     const helpPath = file('packages/plugin_sdk/src/manifest/error-help.json');
     const help = JSON.parse(readFileSync(helpPath, 'utf8')) as Record<string, unknown>;
     writeFileSync(helpPath, JSON.stringify({ ...help, 'package.brand-new': { meaning: 'A new problem.', fix: 'Fix it.' } }));
-    edit(file('packages/plugin_sdk/src/manifest/errors.ts'), "  'package.unpacked-disabled':", "  'package.brand-new': 'A new problem.',\n  'package.unpacked-disabled':");
+    edit(file('packages/plugin_sdk/src/manifest/errors.ts'), "  'package.bundle-missing':", "  'package.brand-new': 'A new problem.',\n  'package.bundle-missing':");
     expect(run([`--docs=${docs}`, '--check'], docs).code).toBe(1);
     expect(run([`--docs=${docs}`], docs).code).toBe(0);
     expect(readFileSync(join(docs, PAGE), 'utf8')).toContain('| `package.brand-new` | A new problem. | Fix it. | A new problem. |');
@@ -376,7 +376,7 @@ describe('the troubleshooting coverage check', () => {
     const result = runCheck(docs);
     expect(result.code).toBe(0);
     expect(result.out).toContain(`${GUIDE}: not written yet`);
-    expect(result.out).toContain('23 validation codes and 5 run-time error codes');
+    expect(result.out).toContain('22 validation codes and 5 run-time error codes');
     expect(result.err).toBe('');
     const required = runCheck(docs, '--require');
     expect(required.code).toBe(1);
@@ -388,7 +388,7 @@ describe('the troubleshooting coverage check', () => {
     mkdirSync(join(docs, 'guides'), { recursive: true });
     writeFileSync(join(docs, GUIDE), guideWith(allCodes(docs)));
     const result = runCheck(docs);
-    expect(result).toEqual({ code: 0, out: `${GUIDE}: every one of the 23 validation codes and 5 run-time error codes has an entry, and no entry is stale\n`, err: '' });
+    expect(result).toEqual({ code: 0, out: `${GUIDE}: every one of the 22 validation codes and 5 run-time error codes has an entry, and no entry is stale\n`, err: '' });
   }, SLOW);
 
   it('fails naming each code that has no entry', () => {
@@ -457,7 +457,7 @@ describe('the troubleshooting coverage check', () => {
     const helpPath = file('packages/plugin_sdk/src/manifest/error-help.json');
     const help = JSON.parse(readFileSync(helpPath, 'utf8')) as Record<string, unknown>;
     writeFileSync(helpPath, JSON.stringify({ ...help, 'package.brand-new': { meaning: 'A new problem.', fix: 'Fix it.' } }));
-    edit(file('packages/plugin_sdk/src/manifest/errors.ts'), "  'package.unpacked-disabled':", "  'package.brand-new': 'A new problem.',\n  'package.unpacked-disabled':");
+    edit(file('packages/plugin_sdk/src/manifest/errors.ts'), "  'package.bundle-missing':", "  'package.brand-new': 'A new problem.',\n  'package.bundle-missing':");
     const result = runCheck(docs);
     expect(result.code).toBe(1);
     expect(result.err).toContain('no entry for the error code package.brand-new');

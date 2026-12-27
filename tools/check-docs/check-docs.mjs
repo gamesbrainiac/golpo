@@ -8,7 +8,7 @@
 //
 // It runs every check that reads those documents: relative links of all documents, traceability, the
 // podman-only guard, the device checklist checks, marked shell blocks, and, only when the matching
-// document changed, the store safe-mode test and the plugin documentation checks.
+// document changed, the plugin documentation checks.
 //
 // Usage: node tools/check-docs/check-docs.mjs [--base <ref>] [--plan]
 //   --base  what the change is compared with (default main); uncommitted files always count
@@ -67,9 +67,6 @@ export function plan(documents, base = 'main') {
       'tools/guardrails/test/downloads-device-checklist.test.mjs']],
     ['marked shell blocks', ['node', 'tools/docs-check/docs-check.mjs']],
   ];
-  if (documents.includes('docs/store-safe-mode.md')) {
-    steps.push(['store safe-mode test', ['fvm', 'dart', 'test', 'test/install/safe_mode_test.dart'], 'packages/golpo_plugin_host']);
-  }
   if (documents.some((d) => d.startsWith('docs/plugins/'))) {
     steps.push(['plugin docs checks', ['npm', 'run', 'check:docs'], 'packages/plugin_sdk', { GOLPO_DOCS_BASE: base }]);
     steps.push(['SDK tests', ['npm', 'test'], 'packages/plugin_sdk']);

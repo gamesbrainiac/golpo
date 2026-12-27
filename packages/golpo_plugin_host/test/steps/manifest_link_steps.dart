@@ -26,8 +26,7 @@
 /// has no signature" makes the server answer 404 for the `signature` beside
 /// the served manifest, and "the consent request carries the warning
 /// {string}" checks the recorded request is unverified, unsigned and shows
-/// [ConsentRequest.unverifiedWarning]. The safe-mode steps (PLG-527) are in
-/// `store_safe_steps.dart`.
+/// [ConsentRequest.unverifiedWarning].
 library;
 
 import 'dart:convert';
@@ -252,7 +251,6 @@ Future<void> _install(ScenarioContext ctx, InstallSource source) async {
       firstParty: FirstPartyKeys.of([firstParty.key], productBuild: false),
     ),
     root: scratch,
-    storeSafe: false,
     onStage: (stage) async => stages.add(stage),
   );
   final outcome = await installer.install(

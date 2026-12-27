@@ -2,7 +2,7 @@
 /// add-plugin-runtime; design D9 "Revocation (v1)", "Pinning and same-id
 /// installs", D10, D12 T10 and T12, D14; plugin-management spec,
 /// "Revocation", "Updates with permission re-consent", "Removal with data
-/// wipe", "App Store-safe mode").
+/// wipe").
 ///
 /// Everything runs through one real [PluginHost] (the app's composition:
 /// installer, update path, trust store, revocation service and enforcer,
@@ -17,8 +17,7 @@
 /// transitions and rotation parsing (`test/trust/trust_store_test.dart`),
 /// same-id installs from every source (`same_id_install_test.dart`),
 /// hijacked update sources (`link_update_security_test.dart`), the unpacked
-/// form (`unpacked_form_test.dart`), the store-build guards
-/// (`test/install/safe_mode_test.dart`) and the removal wipe of every table
+/// form (`unpacked_form_test.dart`) and the removal wipe of every table
 /// (`test/install/remove_test.dart`). This file attacks the joints between
 /// them through the entry points the app uses, and every refusal asserts
 /// that nothing changed on disk, in any `plugin_*` table or in the keychain.
@@ -130,10 +129,7 @@ final class _Device {
 
   /// The app (re)starts: the running host is disposed and a new one starts
   /// over the same data.
-  Future<PluginHostReady> launch({
-    bool storeSafe = false,
-    ConsentHook? bundledConsent,
-  }) async {
+  Future<PluginHostReady> launch({ConsentHook? bundledConsent}) async {
     await _host?.dispose();
     final h = _host = PluginHost(
       database: db,
@@ -144,7 +140,6 @@ final class _Device {
       secureStore: keychain,
       signInPresenter: NoSignInPresenter(),
       appVersion: '1.0.0',
-      storeSafe: storeSafe,
       productBuild: false,
       bundledUpdateConsent: bundledConsent,
       onProblem: (message, [error, stack]) => problems.add(message),
@@ -1253,148 +1248,6 @@ void main() {
       final pin = (await d.host.updater.trustStore.pinFor(_victim))!;
       expect(pin.key!.keyId, _other.keyId);
       expect(pin.revision, 1);
-    });
-  });
-
-  // ===========================================================================
-  group('App Store-safe mode', () {
-    const builtin = 'org.golpo.builtin';
-    late _Snapshot before;
-
-    setUp(() async {
-      final bytes = await _package(builtin, by: _fp);
-      d.catalog.add(
-        BundledPluginPackage(
-          id: builtin,
-          version: '1.0.0',
-          open: () => Stream.value(bytes),
-        ),
-      );
-      d.shipped = () async => _list(1);
-      await d.launch(storeSafe: true);
-      expectEnabled(builtin);
-      before = await _capture(d);
-    });
-
-    Future<void> expectDeclined(InstallSource source, String message) async {
-      final requests = d.server.requests.length;
-      final consent = _Consents();
-      final outcome = await d.host.install(source, consent: consent.call);
-      expect(outcome, isA<SourceNotAllowed>(), reason: '$outcome');
-      expect((outcome as SourceNotAllowed).userMessage, message);
-      expect(consent.requests, isEmpty);
-      expect(d.server.requests, hasLength(requests), reason: 'no request');
-      await _expectUnchanged(d, before);
-    }
-
-    test('a shared package file is declined even when Golpo signed it, even '
-        'as a newer version of the built-in plugin, even with rotation '
-        'statements', () async {
-      await expectDeclined(
-        PackageBytesSource(await _package('org.example.shared', by: _fp)),
-        fileInstallUnavailableMessage,
-      );
-      await expectDeclined(
-        PackageBytesSource(
-          await _package(builtin, version: '9.0.0', by: _fp),
-          name: 'builtin.golpo',
-        ),
-        fileInstallUnavailableMessage,
-      );
-      await expectDeclined(
-        WithRotationStatements(
-          PackageBytesSource(await _package(builtin, version: '9.0.0')),
-          [
-            await _rotation(
-              pluginId: builtin,
-              from: _fp,
-              to: _other,
-              signedBy: _fp,
-            ),
-          ],
-        ),
-        fileInstallUnavailableMessage,
-      );
-    });
-
-    test('a shared manifest file is declined', () async {
-      final entries = await _entries('org.example.shared', by: _fp);
-      await expectDeclined(
-        ManifestFileSource.bytes(
-          manifest: entries.firstWhere((e) => e.name == 'manifest.json').data,
-          bundle: entries.firstWhere((e) => e.name == 'plugin.js').data,
-          signature: entries.firstWhere((e) => e.name == 'signature').data,
-        ),
-        fileInstallUnavailableMessage,
-      );
-    });
-
-    test('a deep link to a package, a manifest or a repository release is '
-        'declined without a request', () async {
-      const package = 'https://$fakeAssetHost/deep/p.golpo';
-      const manifest = 'https://$fakeAssetHost/deep/manifest.json';
-      d.server.serve(package, await _package('org.example.deep', by: _fp));
-      for (final e in await _entries('org.example.deep', by: _fp)) {
-        d.server.serve('https://$fakeAssetHost/deep/${e.name}', e.data);
-      }
-      final fetcher = d.server.fetcher();
-      await expectDeclined(
-        UrlPackageSource(package, fetcher: fetcher),
-        linkInstallUnavailableMessage,
-      );
-      await expectDeclined(
-        ManifestLinkSource(manifest, fetcher: fetcher),
-        linkInstallUnavailableMessage,
-      );
-      final release = RepositoryRelease(
-        address: RepositoryAddress.tryParse('https://github.com/acme/deep')!,
-        tag: 'v1.0.0',
-        assets: const [ReleaseAsset(name: 'p.golpo', url: package)],
-      );
-      await expectDeclined(
-        release.source(release.assets.single, fetcher),
-        linkInstallUnavailableMessage,
-      );
-    });
-
-    test('a stored update source is never used', () async {
-      // The same data as an open build left it: a plugin installed from a
-      // package link, which a store build must neither update from its
-      // link nor let a bundled entry replace with unverified code.
-      await d.launch();
-      const link = 'https://$fakeAssetHost/stored/p.golpo';
-      d.server.serve(link, await _package(_victim, by: _pub));
-      final installed = await d.host.install(
-        UrlPackageSource(link, fetcher: d.server.fetcher()),
-        consent: _Consents().call,
-      );
-      expect(installed, isA<Installed>());
-      expect((installed as Installed).plugin.sourceKind, InstallSourceKind.url);
-      final newer = await _package(_victim, version: '2.0.0', by: _pub);
-      d.server.serve(link, newer);
-      d.catalog.add(
-        BundledPluginPackage(
-          id: _victim,
-          version: '2.0.0',
-          open: () => Stream.value(newer),
-        ),
-      );
-      final consent = _Consents();
-      await d.launch(storeSafe: true, bundledConsent: consent.call);
-      expect(d.handle!.seeding!.of(_victim)!.outcome, isA<TrustNotAllowed>());
-      final snapshot = await _capture(d);
-      final requests = d.server.requests.length;
-      final outcome = await d.host.updater.update(
-        _victim,
-        UrlPackageSource(link, fetcher: d.server.fetcher()),
-        consent: consent.call,
-        trigger: UpdateTrigger.updateCheck,
-      );
-      expect(outcome, isA<SourceNotAllowed>());
-      expect(consent.requests, isEmpty);
-      expect(d.server.requests, hasLength(requests));
-      await _expectUnchanged(d, snapshot);
-      expect((await d.host.installed.byId(_victim))!.version, '1.0.0');
     });
   });
 }

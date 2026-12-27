@@ -56,7 +56,7 @@ void logPluginHostProblem(String message, [Object? error, StackTrace? _]) {
 /// the shipped first-party keys, revocation list and bundled catalog from
 /// [bundle] (default: the root bundle), [secureStore] (default: the app's
 /// `flutter_secure_storage`), the sign-in [presenter], [appVersion] for the
-/// User-Agent, the compile-time `golpoStoreSafe` and the app log.
+/// User-Agent and the app log.
 ///
 /// [productBuild] defaults to whether this is a release build: a release
 /// build holding the TEST ONLY key starts as
@@ -89,7 +89,6 @@ PluginHost buildAppPluginHost({
     appVersion: appVersion,
     library: library,
     storageRoot: storageRoot,
-    storeSafe: golpoStoreSafe,
     bundledPlugins: bundledPlugins,
     productBuild: productBuild,
     onProblem: onProblem,

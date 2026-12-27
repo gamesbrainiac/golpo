@@ -472,18 +472,6 @@ void main() {
         );
       },
     );
-
-    test('App Store-safe mode refuses before anything else and removes the '
-        'staging', () async {
-      final outcome = await _run(
-        _item('hash-missing').files(_root),
-        validator: UnpackedPackageValidator(
-          keyring: _set.keyring,
-          storeSafe: true,
-        ),
-      );
-      expect(outcome.error.code, PackageErrorCode.packageUnpackedDisabled);
-    });
   });
 
   group('the bundle is never parsed', () {

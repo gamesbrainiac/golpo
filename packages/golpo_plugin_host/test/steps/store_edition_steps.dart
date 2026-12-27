@@ -364,7 +364,6 @@ void registerStoreEditionSteps(StepRegistry registry) {
         secureStore: lab.keychain,
         signInPresenter: NoSignInPresenter(),
         appVersion: '1.0.0',
-        storeSafe: false,
         productBuild: false,
       );
       expect(await host.start(), isA<PluginHostReady>());

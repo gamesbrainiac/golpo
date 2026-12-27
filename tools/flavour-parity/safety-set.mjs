@@ -92,11 +92,6 @@ const BUNDLED_TRUST = 'packages/golpo_plugin_host/test/security/bundled_route_tr
  */
 export const EXCLUDED = [
   {
-    what: 'packages/golpo_plugin_host/test/install/safe_mode_test.dart',
-    reason: 'the store-safe guard: asserts the install-route difference itself and names the flavour in ' +
-      'its test names; run in the store flavour as the "routes absent" check below, and by tools/test.sh',
-  },
-  {
     what: 'packages/golpo_plugin_host/test/install/{installer,update}_test.dart',
     reason: 'install and update consent, conflicts and recovery, all installed from a package file: ' +
       'the file route is absent in store (SourceNotAllowed). Open-only beyond the bundled versions: the ' +
@@ -235,10 +230,6 @@ export function safetyJobs(repo) {
       part: 'core-acquisition', tool: 'dart', dir: 'packages/golpo_core',
       args: ['--tags', 'book-acquisition', 'test/bdd/domain_features_test.dart'],
     },
-    {
-      part: 'store-routes-absent', tool: 'dart', dir: 'packages/golpo_plugin_host', onlyIn: 'store',
-      args: ['test/install/safe_mode_test.dart'],
-    },
   ];
 }
 
@@ -252,7 +243,4 @@ export const PART_DESCRIPTIONS = {
     `plugin-management features ${HOST_DOMAIN_MANAGEMENT_FEATURES.map((f) => `"${f}"`).join(', ')}`,
   'core-acquisition': 'golpo_core @domain book-acquisition scenarios (host-owned confirmation before spending, ' +
     'confirmation cannot be skipped, single-use token)',
-  'store-routes-absent': 'store flavour only, not compared: packages/golpo_plugin_host safe_mode_test.dart ' +
-    'with the real store defines (only the bundled route is allowed; link, repository, manifest-link, ' +
-    'file and unpacked routes are refused or compiled out)',
 };

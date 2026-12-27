@@ -154,7 +154,6 @@ final class _Process {
       db: world.db,
       trustStore: trust,
       root: world.root,
-      storeSafe: false,
     );
     accounts = PluginAccountService(
       gateway: gateway,

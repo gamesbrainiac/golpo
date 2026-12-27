@@ -210,7 +210,6 @@ void main() {
         firstParty: FirstPartyKeys.of([keyring.key], productBuild: false),
       ),
       root: tmp,
-      storeSafe: false,
     );
     consents = [];
     before = await InstallState.capture(tmp, db);

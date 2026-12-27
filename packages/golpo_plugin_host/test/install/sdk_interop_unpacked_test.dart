@@ -238,7 +238,6 @@ void main() {
         ).stage(testManifestUrl);
         final validated = await UnpackedPackageValidator(
           keyring: fixtures.keyring,
-          storeSafe: false,
         ).validate(staged);
         final trust = trustName(validated.package.trust);
         expect(validated.package.manifest.id, 'org.example.sdkpacked');

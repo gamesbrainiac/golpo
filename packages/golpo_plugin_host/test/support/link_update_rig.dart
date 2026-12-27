@@ -100,7 +100,6 @@ final class LinkUpdateRig {
       db: db,
       trustStore: trustStore,
       root: scratch,
-      storeSafe: false,
       clock: clock.call,
       reservedIds: () => reservedIds(),
     );

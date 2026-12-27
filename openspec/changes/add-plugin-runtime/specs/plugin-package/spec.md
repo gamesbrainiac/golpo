@@ -155,7 +155,7 @@ The package SHALL carry an ed25519 signature by the publisher key over the canon
 
 #### Scenario: Missing signature
 - **WHEN** the archive has no signature file
-- **THEN** the host treats the package as unsigned and it can only be installed as unverified, outside App Store-safe mode
+- **THEN** the host treats the package as unsigned and it can only be installed as unverified, after the unverified warning and the risk tick
 
 ### Requirement: Canonical manifest form
 The bytes covered by the signature SHALL be the manifest serialised in a canonical JSON form (UTF-8, sorted keys, no insignificant whitespace, no duplicate keys). The host MUST reject manifests with duplicate keys or that are not valid UTF-8.
@@ -202,7 +202,7 @@ Package validation (layout, manifest, hash, signature against keys already on de
 - **THEN** validation completes and reports the package as valid with its publisher
 
 ### Requirement: Unpacked package form
-Besides the archive, a plugin MAY be offered in an unpacked form: a `manifest.json` plus the bundle file it names, served from the same directory, with an optional icon (`icon.png` or `icon.svg`, at most 256 KB) and an optional detached `signature` file beside the manifest. The host SHALL normalise it into the same staging layout as an archive and apply the same validation. The unpacked form is accepted only outside App Store-safe mode.
+Besides the archive, a plugin MAY be offered in an unpacked form: a `manifest.json` plus the bundle file it names, served from the same directory, with an optional icon (`icon.png` or `icon.svg`, at most 256 KB) and an optional detached `signature` file beside the manifest. The host SHALL normalise it into the same staging layout as an archive and apply the same validation. Both editions accept the unpacked form.
 
 #### Scenario: Well-formed unpacked package is accepted for validation
 - **WHEN** the host obtains `manifest.json`, the bundle named in it, an icon and `signature` from one directory
@@ -222,10 +222,6 @@ When the host requests the `signature` of an unpacked package, only a not-found 
 #### Scenario: Signature server error
 - **WHEN** the `signature` request answers HTTP 503
 - **THEN** the install fails with `package.signature-unavailable` and the package is not shown as unverified
-
-#### Scenario: Unpacked form in App Store-safe mode
-- **WHEN** App Store-safe mode is on and an unpacked package is offered
-- **THEN** the host refuses it with "Installing plugins from links isn't available in this version" and stages nothing
 
 ### Requirement: Unpacked bundle reference
 In the unpacked form the manifest's bundle file name SHALL be a relative path of a single file name in the manifest's own directory. The host MUST reject absolute URLs, scheme-relative references, a different host, `..` or `/` segments and empty names, and MUST resolve the bundle only against the manifest's location.

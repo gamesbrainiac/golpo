@@ -31,6 +31,14 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 const String insecureLinkMessage =
     'Plugins can only be downloaded over a secure connection';
 
+/// Spec text for a file install in App Store-safe mode.
+const String fileInstallUnavailableMessage =
+    "Installing plugins from files isn't available in this version";
+
+/// Spec text for a link install in App Store-safe mode.
+const String linkInstallUnavailableMessage =
+    "Installing plugins from links isn't available in this version";
+
 /// Shown when no package fetcher is wired (a test without one).
 const String linkInstallNotReadyMessage =
     'Installing from a link is not ready in this version yet';
@@ -386,8 +394,7 @@ final class PluginInstallEntry {
     return _install(() => factory(manifest, bundle), manifest: true);
   }
 
-  bool _allowed(InstallSourceKind kind) =>
-      !golpoStoreSafe && isInstallSourceAllowed(kind, storeSafe: storeSafe);
+  bool _allowed(InstallSourceKind kind) => !golpoStoreSafe && !storeSafe;
 
   Future<PluginInstallResult> _install(
     InstallSource Function() source, {

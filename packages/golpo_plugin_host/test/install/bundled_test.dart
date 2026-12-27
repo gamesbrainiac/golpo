@@ -115,14 +115,12 @@ void main() {
   });
 
   PluginInstaller installer({
-    bool storeSafe = false,
     UpdateHandler? onUpdate,
     InstallStageObserver? onStage,
   }) => PluginInstaller(
     db: db,
     trustStore: TrustStore(db, firstParty: _firstParty, clock: () => now),
     root: root,
-    storeSafe: storeSafe,
     clock: () => now,
     onUpdate: onUpdate,
     onStage: onStage,
@@ -231,14 +229,6 @@ void main() {
       final report = await seeder().seedOnFirstLaunch();
       expect(report.of(_secondId)!.status, BundledSeedStatus.installed);
       expect(report.of(_firstId)!.status, BundledSeedStatus.current);
-    });
-
-    test('works in App Store-safe mode', () async {
-      await addFixtureCatalog();
-      final report = await seeder(using: installer(storeSafe: true))
-          .seedOnFirstLaunch();
-      expect(report.problems, isEmpty);
-      expect(await installedIds(), [_secondId, _firstId]);
     });
 
     test('an empty catalog is fine; an unreadable one is reported', () async {
@@ -367,7 +357,6 @@ void main() {
           db: db,
           trustStore: TrustStore(db, firstParty: _firstParty, clock: () => now),
           root: root,
-          storeSafe: false,
           clock: () => now,
         );
         final report = await offering(using: updater.installer)

@@ -240,7 +240,6 @@ Future<void> _installFrom(ScenarioContext ctx, InstallSource source) async {
       firstParty: FirstPartyKeys.of([firstParty.key], productBuild: false),
     ),
     root: scratch,
-    storeSafe: false,
     onStage: (stage) async => stages.add(stage),
   );
   final outcome = await installer.install(

@@ -86,7 +86,6 @@ final class OpenLibraryWorld {
       secureStore: device.secureStore,
       signInPresenter: NoSignInPresenter(),
       appVersion: '1.0.0',
-      storeSafe: false,
       productBuild: false,
       httpClientFor: (allowlist) => SecureHttpClient(
         allowlist: allowlist,

@@ -695,12 +695,10 @@ void main() {
       List<PluginUpdateHook> hooks = const [],
       UpdateStageObserver? onStage,
       Duration consentTimeout = const Duration(minutes: 1),
-      bool storeSafe = false,
     }) => PluginUpdater(
       db: on ?? db,
       trustStore: trustStore(on: on, keys: keys, isRevoked: isRevoked),
       root: at ?? root,
-      storeSafe: storeSafe,
       clock: () => now,
       consentTimeout: consentTimeout,
       hooks: hooks,
@@ -1261,16 +1259,6 @@ void main() {
             await expectNoResidue(root, db, before);
           },
         );
-
-        test('App Store-safe mode allows only bundled updates', () async {
-          final outcome = await updateFromLink(
-            await _pkg(_pub, version: '1.3.0'),
-            using: updater(storeSafe: true),
-            consent: _mustNotAsk,
-          );
-          expect(outcome, isA<SourceNotAllowed>());
-          await expectNoResidue(root, db, before);
-        });
       });
 
       group('unsigned installed plugin', () {

@@ -164,7 +164,6 @@ These codes come from the package check that the SDK and the Golpo app share. `g
 | `package.bundle-other-host` | The manifest points the bundle at a URL on another site. A plugin must ship its code inside the package. | Set the bundle `file` to the name of a file in the package, and build the plugin with `golpo-plugin build`. | The plugin points to code on another website, which Golpo does not allow. |
 | `package.bundle-path-invalid` | The manifest names the bundle file in a way that is not allowed: a folder path, a path that leaves the package, or an unsupported name. | Use a plain file name with no folder, such as `bundle.js`, for the bundle in the manifest. | The plugin names its code file in a way Golpo does not allow. |
 | `package.bundle-missing` | The bundle file that the manifest names is not in the package or the plugin folder. | Run `golpo-plugin build` so that the bundle exists, and check that the manifest names the file that the build wrote. | The plugin's code file could not be found. |
-| `package.unpacked-disabled` | The store edition of the app was asked to install an unpacked plugin. The store edition installs only the plugins that come with it. | Install the plugin in the open edition of the app. A packed `.golpo` file does not help in the store edition. | Installing plugins from links isn't available in this version. |
 
 ### Problems of a network entry
 

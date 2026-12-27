@@ -165,7 +165,6 @@ void main() {
   PluginInstaller installer({
     LibraryDatabase? on,
     Directory? at,
-    bool storeSafe = false,
     HostApiSupport hostApi = hostSupportedApi,
     Duration consentTimeout = const Duration(minutes: 1),
     KeyRevocationCheck? isRevoked,
@@ -177,7 +176,6 @@ void main() {
     db: on ?? db,
     trustStore: trustStore(on: on, isRevoked: isRevoked),
     root: at ?? root,
-    storeSafe: storeSafe,
     clock: () => now,
     hostApi: hostApi,
     consentTimeout: consentTimeout,
@@ -567,31 +565,11 @@ void main() {
       await expectNoTraceOf(root, db, _id);
     });
 
-    test('safe mode refuses a file before reading it', () async {
-      final source = _StreamSource(() => Stream.value([1, 2, 3]));
-      final outcome = await installer(storeSafe: true)
-          .install(source, consent: _mustNotAsk);
-      expect(outcome, isA<SourceNotAllowed>());
-      expect(
-        (outcome as InstallRefused).userMessage,
-        "Installing plugins from files isn't available in this version",
+    test('installs a first-party bundled package', () async {
+      final outcome = await installer().install(
+        _BundledSource(await _package(_fp)),
+        consent: _accept,
       );
-      expect(source.opened, 0);
-      expect(root.listSync(), isEmpty, reason: 'nothing is staged');
-    });
-
-    test('safe mode refuses an unverified bundled package', () async {
-      final before = await InstallState.capture(root, db);
-      final outcome = await installer(storeSafe: true)
-          .install(_BundledSource(await _package(_pub)), consent: _mustNotAsk);
-      expect(outcome, isA<TrustNotAllowed>());
-      expect((outcome as TrustNotAllowed).trust, TrustLevel.unverified);
-      await expectNoResidue(root, db, before);
-    });
-
-    test('safe mode installs a first-party bundled package', () async {
-      final outcome = await installer(storeSafe: true)
-          .install(_BundledSource(await _package(_fp)), consent: _accept);
       final plugin = (outcome as Installed).plugin;
       expect(plugin.trust, TrustLevel.firstParty);
       expect(plugin.sourceKind, InstallSourceKind.bundled);
@@ -816,7 +794,6 @@ void main() {
         db: db,
         trustStore: trustStore(),
         root: root,
-        storeSafe: false,
         clock: () => now,
         wipeLeftoverSecrets: wipe,
       );

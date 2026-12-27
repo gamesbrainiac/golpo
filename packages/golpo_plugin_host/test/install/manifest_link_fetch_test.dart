@@ -74,7 +74,6 @@ void main() {
         firstParty: FirstPartyKeys.of([fp.key], productBuild: false),
       ),
       root: tmp,
-      storeSafe: false,
       onStage: (stage) async => stages.add(stage),
     );
     before = await InstallState.capture(tmp, db);

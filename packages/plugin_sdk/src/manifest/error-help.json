@@ -86,9 +86,5 @@
   "package.bundle-missing": {
     "meaning": "The bundle file that the manifest names is not in the package or the plugin folder.",
     "fix": "Run `golpo-plugin build` so that the bundle exists, and check that the manifest names the file that the build wrote."
-  },
-  "package.unpacked-disabled": {
-    "meaning": "The store edition of the app was asked to install an unpacked plugin. The store edition installs only the plugins that come with it.",
-    "fix": "Install the plugin in the open edition of the app. A packed `.golpo` file does not help in the store edition."
   }
 }

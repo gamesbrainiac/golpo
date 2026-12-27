@@ -38,7 +38,6 @@ export const ERROR_CODES = {
   'package.bundle-other-host': 'The plugin points to code on another website, which Golpo does not allow.',
   'package.bundle-path-invalid': 'The plugin names its code file in a way Golpo does not allow.',
   'package.bundle-missing': "The plugin's code file could not be found.",
-  'package.unpacked-disabled': "Installing plugins from links isn't available in this version.",
 } as const;
 
 export type PackageErrorCode = keyof typeof ERROR_CODES;

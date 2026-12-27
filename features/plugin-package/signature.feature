@@ -20,7 +20,7 @@ Feature: Publisher signature and canonical manifest form
     And the archive has no signature file
     When the host reads the archive
     Then the package is treated as unsigned
-    And it can only be installed as unverified, outside App Store-safe mode
+    And it can only be installed as unverified, after the unverified warning and the risk tick
 
   Scenario: Reordered keys still verify
     Given a package signed by a publisher key the host knows

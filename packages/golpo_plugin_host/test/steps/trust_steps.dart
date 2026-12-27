@@ -11,7 +11,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 
 import '../support/zip_builder.dart';
 
-const _trustLevelKey = 'trustLevel';
+const _consentKey = 'trustConsent';
 
 /// The shipped first-party key file, read from disk (the suite runs with the
 /// package or the repository root as working directory).
@@ -51,7 +51,12 @@ void registerTrustSteps(StepRegistry registry) {
         if (verified.trust is! Unsigned) {
           throw StateError('Expected an unsigned package: ${verified.trust}');
         }
-        ctx[_trustLevelKey] = classifyPackageTrust(verified.trust, keys);
+        ctx[_consentKey] = ConsentRequest.of(
+          manifest: verified.manifest,
+          trust: classifyPackageTrust(verified.trust, keys),
+          signer: verified.trust.publisherKey,
+          source: PackageBytesSource(const []),
+        );
       } on PackageException catch (e) {
         throw StateError('The unsigned package was refused: ${e.errors}');
       } finally {
@@ -62,26 +67,24 @@ void registerTrustSteps(StepRegistry registry) {
       }
     })
     ..define(
-      'it can only be installed as unverified, outside App Store-safe mode',
+      'it can only be installed as unverified, after the unverified warning '
+      'and the risk tick',
       (ctx, args) => _expectOnlyUnverified(ctx),
     )
-    // The unpacked form (task 1.19) exists only outside App Store-safe mode,
-    // so the same check applies.
     ..define(
       'it can only be installed as unverified',
       (ctx, args) => _expectOnlyUnverified(ctx),
     );
 }
 
+/// The consent screen of the package: unverified, with the warning and the
+/// risk tick (what the app shows is tested in `app/`).
 void _expectOnlyUnverified(ScenarioContext ctx) {
-  final level = ctx[_trustLevelKey];
-  if (level != TrustLevel.unverified) {
-    throw StateError('Expected trust unverified, got $level');
+  final request = ctx[_consentKey];
+  if (request is! ConsentRequest || request.trust != TrustLevel.unverified) {
+    throw StateError('Expected an unverified consent request, got $request');
   }
-  if (isTrustAllowed(TrustLevel.unverified, storeSafe: true)) {
-    throw StateError('App Store-safe mode allows unverified packages');
-  }
-  if (!isTrustAllowed(TrustLevel.unverified, storeSafe: false)) {
-    throw StateError('Unverified packages are refused outside safe mode');
+  if (!request.requiresRiskAcknowledgement) {
+    throw StateError('The risk tick is not required');
   }
 }

@@ -105,8 +105,6 @@ final class ManifestFileSource implements StagingInstallSource {
     Directory stagingBase,
     InstallCancellation cancellation,
   ) async {
-    // Task 5.27: the unpacked form is hidden in a store build.
-    if (golpoStoreSafe) throw unpackedDisabledException();
     return UnpackedSource(
       stagingBase: stagingBase,
       fetcher: _PickedFiles(this),

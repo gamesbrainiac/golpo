@@ -6,10 +6,10 @@
 /// what only the platform can provide: the library database, the install
 /// root, the first-party keys loader, the shipped revocation list loader, the
 /// bundled-plugin catalog, the secure key-value store, the sign-in presenter,
-/// the connectivity probe, the app version, App Store-safe mode and the
-/// sign-in flavour. It is pure Dart (no Flutter), so the whole start sequence
-/// runs headless in tests. The stores that survive a restart are the
-/// database ones: suspensions (`LibrarySuspensionStore`), the account cache
+/// the connectivity probe, the app version and the sign-in flavour. It is pure
+/// Dart (no Flutter), so the whole start sequence runs headless in tests.
+/// The stores that survive a restart are the database ones: suspensions
+/// (`LibrarySuspensionStore`), the account cache
 /// (`LibraryPluginAccountCache`), settings (`LibraryPluginSettingsStore`),
 /// the credit ledger, cookies, storage, logs and the seeding marker.
 ///
@@ -177,9 +177,9 @@ final class PluginHostUnavailable extends PluginHostHandle {
 /// The plugin host. See the library documentation.
 final class PluginHost implements EnrichmentPlugins {
   /// [root] is the install root (`<application support>/plugins/`; created
-  /// when missing). [storeSafe] defaults to the compile-time App Store-safe
-  /// flag; [productBuild] to whether this is a release build; [httpClientFor]
-  /// to the system resolver and pinned connector (tests replace it).
+  /// when missing). [productBuild] defaults to whether this is a release
+  /// build; [httpClientFor] to the system resolver and pinned connector (tests
+  /// replace it).
   /// [bundledUpdateConsent] is what the update path asks for a newer bundled
   /// version that needs approval (default: decline, so it is held for the
   /// Plugins screens). [bundledPlugins] says whether a start installs the
@@ -194,7 +194,6 @@ final class PluginHost implements EnrichmentPlugins {
     required SignInPresenter signInPresenter,
     required this._appVersion,
     this._connectivity = const AlwaysOnline(),
-    this._storeSafe,
     SignInFlavour signInFlavour = SignInFlavour.current,
     this._productBuild = isProductBuild,
     PluginHttpClientFactory? httpClientFor,
@@ -219,7 +218,6 @@ final class PluginHost implements EnrichmentPlugins {
   final SignInPresenter _presenter;
   final String _appVersion;
   final ConnectivityProbe _connectivity;
-  final bool? _storeSafe;
   final SignInFlavour _flavour;
   final bool _productBuild;
   final PluginHttpClientFactory? _clientFor;
@@ -682,7 +680,6 @@ final class PluginHost implements EnrichmentPlugins {
       db: db,
       trustStore: trust,
       root: _root,
-      storeSafe: _storeSafe,
       isPackageRevoked: revocation.isPackageRevoked,
       isPluginRevoked: revocation.isPluginRevoked,
       reservedIds: catalog.reservedIds,

@@ -1,7 +1,7 @@
 /// Bundled first-party plugins: the catalog port, the install source, the
 /// seeding marker and the seeder (task 5.5 of add-plugin-runtime; design
 /// "Bundled plugins"; plugin-management spec, "Bundled first-party
-/// plugins", "Restore built-in plugins", "App Store-safe mode").
+/// plugins", "Restore built-in plugins").
 ///
 /// **Where the packages come from.** This package is pure Dart and never
 /// reads Flutter assets. The app supplies a [BundledPluginCatalog] (the app
@@ -16,8 +16,7 @@
 /// consent hook the seeder passes accepts only a package whose verified
 /// manifest has the listed id and version AND is classified first-party. A
 /// bundled package that is not first-party signed is refused, never
-/// auto-consented. In App Store-safe mode the installer already allows
-/// bundled sources, so seeding and restoring work there.
+/// auto-consented.
 ///
 /// **Seed or offer** (open-store-plugins design D3). What follows describes
 /// [BundledPluginMode.seed], the default. In [BundledPluginMode.offer] a
@@ -629,7 +628,7 @@ final class BundledPluginSeeder {
         // Another install of the id won the race.
         await store.markSeeded(package.id);
         return result(BundledSeedStatus.current, outcome);
-      case TrustNotAllowed() || ReservedPluginId():
+      case ReservedPluginId():
         return result(BundledSeedStatus.notFirstParty, outcome);
       case InstallCancelled() when declined != null:
         return result(declined!, outcome);

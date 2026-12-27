@@ -162,9 +162,9 @@ void main() {
       tester,
     ) async {
       final rec = await _open(tester);
-      rec.outcome = const SourceNotAllowed(InstallSourceKind.url);
+      rec.outcome = const ReservedPluginId('org.golpo.librivox');
       await _enterAndInstall(tester, 'https://plugins.example.org/a.golpo');
-      expect(_result(tester), linkInstallUnavailableMessage);
+      expect(_result(tester), reservedPluginIdMessage);
     });
 
     test('the default URL source downloads through the package fetcher', () {

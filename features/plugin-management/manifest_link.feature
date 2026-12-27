@@ -1,7 +1,7 @@
 @plugin-management @domain
 Feature: Install from a manifest link, a manifest file or a release's assets
-  Outside App Store-safe mode a plugin can be installed in its unpacked form:
-  a manifest.json with its bundle beside it (a link), a shared manifest.json
+  In both editions a plugin can be installed in its unpacked form: a
+  manifest.json with its bundle beside it (a link), a shared manifest.json
   with a picked bundle file, or the manifest and bundle assets of a
   repository release. The unpacked form keeps the trust levels, consent
   screen and update rules of a package. The local fake release server stands
@@ -69,9 +69,3 @@ Feature: Install from a manifest link, a manifest file or a release's assets
     When the user installs from the manifest link "https://cdn.example.org/acme/store-plugin/manifest.json"
     Then the consent request states that Golpo will contact "cdn.example.org" to look for updates
     And a later update check compares the manifest's version and applies the link update rules
-
-  Scenario: Manifest link hidden in safe mode
-    Given App Store-safe mode is on
-    When the add-plugin sources are resolved
-    Then no manifest link, manifest file or manifest-release entry point is offered
-    And no request is made to "cdn.example.org"
