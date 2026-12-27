@@ -11,6 +11,7 @@ import 'package:golpo/features/player/playback_restore.dart';
 import 'package:golpo/features/player/player_lifecycle.dart';
 import 'package:golpo/features/settings/theme_mode_controller.dart';
 import 'package:golpo/shell/app_router.dart';
+import 'package:golpo/shell/keyboard_dismissal.dart';
 import 'package:golpo/shell/root_navigator.dart';
 import 'package:golpo/theme/golpo_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,11 +59,13 @@ class _GolpoAppState extends ConsumerState<GolpoApp> {
       darkTheme: GolpoTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: _router,
-      builder: (context, child) => PlayerLifecycleHook(
-        child: PlaybackRestoreHook(
-          child: IncomingFilesHook(
-            child: WatchedFolderHook(
-              child: ImportAnnouncer(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => KeyboardDismissal(
+        child: PlayerLifecycleHook(
+          child: PlaybackRestoreHook(
+            child: IncomingFilesHook(
+              child: WatchedFolderHook(
+                child: ImportAnnouncer(child: child ?? const SizedBox.shrink()),
+              ),
             ),
           ),
         ),

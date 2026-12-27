@@ -9,6 +9,7 @@ export const JOURNEYS = [
   { name: 'incoming-files', minutes: 3 },
   { name: 'ios-link', minutes: 5, skip: { android: 'it links files through the bookmarks of iOS; Android links through its own document access' } },
   { name: 'ios-linked-playback', minutes: 5, skip: { android: 'it plays files linked through the bookmarks of iOS; Android plays through its own document access' } },
+  { name: 'ios-keyboard', minutes: 3, skip: { android: 'it is about the keyboard of an iPhone; on Android the back gesture closes the keyboard' } },
   { name: 'sign-in-web-view', minutes: 5 },
   { name: 'plugin-sandbox', minutes: 5 },
   { name: 'plugin-journey', minutes: 5 },

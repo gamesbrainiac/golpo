@@ -17,6 +17,7 @@ import 'package:golpo/features/search/search_results.dart';
 import 'package:golpo/features/search/search_sources_sheet.dart';
 import 'package:golpo/features/search/search_text.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/shell/keyboard_dismissal.dart';
 import 'package:golpo/shell/placeholder_screen.dart';
 import 'package:golpo/widgets/empty_state.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -31,6 +32,10 @@ const searchSourcesButtonKey = ValueKey('search-sources-button');
 
 /// Key of the clear control; shown only while the field has text.
 const searchClearKey = ValueKey('search-clear');
+
+/// Key of the control that closes the keyboard; iPhone and iPad only, shown
+/// only while the field is in use.
+const searchDoneKey = ValueKey('search-done');
 
 /// Key of the offline banner.
 const searchOfflineBannerKey = ValueKey('search-offline-banner');
@@ -60,6 +65,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   /// The chip choice: a source id, or null for "All". Reset whenever the
   /// query text changes.
   String? _filter;
+
+  /// Whether the field or a control beside it has the focus.
+  bool _editing = false;
 
   @override
   void dispose() {
@@ -157,22 +165,68 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Row(
-            children: [
-              Expanded(child: _field()),
-              IconButton(
-                key: searchSourcesButtonKey,
-                tooltip: SearchScreenText.sourcesButton,
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-                icon: const Icon(Icons.tune),
-                onPressed: () => unawaited(showSearchSourcesSheet(context)),
-              ),
-            ],
+          // Only listens, so the focus may move from the field to a control
+          // of the row (Tab on a hardware keyboard) without "Done" leaving.
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            includeSemantics: false,
+            onFocusChange: (focused) => setState(() => _editing = focused),
+            child: Row(
+              children: [
+                Expanded(child: _field()),
+                IconButton(
+                  key: searchSourcesButtonKey,
+                  tooltip: SearchScreenText.sourcesButton,
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  icon: const Icon(Icons.tune),
+                  onPressed: () => unawaited(showSearchSourcesSheet(context)),
+                ),
+                if (_editing && ref.watch(keyboardNeedsAWayOutProvider))
+                  _done(context),
+              ],
+            ),
           ),
         ),
         if (state.banner case final banner?) _banner(theme, banner),
         Expanded(child: _body(state)),
       ],
+    );
+  }
+
+  /// The visible way out of the keyboard, which hides the tab bar: a touch
+  /// outside the field does the same, but nobody using VoiceOver or Switch
+  /// Control would find that. It says "Done" and not "Cancel" because the
+  /// query and its results stay; the field's own button clears them.
+  Widget _done(BuildContext context) {
+    void leave() => FocusManager.instance.primaryFocus?.unfocus();
+    // Large text on a narrow phone: the word would leave the field no room.
+    final compact =
+        MediaQuery.textScalerOf(context).scale(14) > 20 &&
+        MediaQuery.sizeOf(context).width < 480;
+    if (compact) {
+      return IconButton(
+        key: searchDoneKey,
+        tooltip: SearchScreenText.doneLabel,
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+        icon: const Icon(Icons.keyboard_hide),
+        onPressed: leave,
+      );
+    }
+    return TextButton(
+      key: searchDoneKey,
+      style: TextButton.styleFrom(
+        minimumSize: const Size(44, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+      ),
+      onPressed: leave,
+      child: const Text(
+        SearchScreenText.done,
+        semanticsLabel: SearchScreenText.doneLabel,
+      ),
     );
   }
 
