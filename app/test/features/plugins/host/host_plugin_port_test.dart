@@ -1,6 +1,7 @@
 // The Plugins screens' ports over a started plugin host (task 8.6 of
 // add-plugin-runtime; design W9): the real host with the bundled first-party
-// plugins, read through the adapter.
+// plugins, read through the adapter. The app holds the TEST ONLY key, which also
+// signs the older LibriVox below.
 
 import 'dart:async';
 import 'dart:convert';
@@ -24,6 +25,7 @@ import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../support/plugin_package.dart';
+import '../../../support/test_only_app_bundle.dart';
 
 const _librivox = 'org.golpo.librivox';
 
@@ -59,6 +61,7 @@ Future<PluginHostReady> _startedHost({
   final host = buildAppPluginHost(
     database: db,
     root: Directory(p.join(dir.path, pluginInstallDirectoryName)),
+    bundle: TestOnlyAppBundle(),
     presenter: _NoSheets(),
     appVersion: '9.9.9',
     secureStore: InMemorySecureKeyValueStore(),

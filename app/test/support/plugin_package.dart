@@ -4,5 +4,9 @@
 library;
 
 export '../../../tools/plugin-fixtures/lib/package_signer.dart'
-    show TestSigningKey, signRevocationList, signedPackageEntries;
+    show
+        TestSigningKey,
+        signPackageAgain,
+        signRevocationList,
+        signedPackageEntries;
 export '../../../tools/plugin-fixtures/lib/zip_builder.dart' show buildZip;

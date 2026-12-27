@@ -1,7 +1,8 @@
 /// Steps of "Ids of the first-party plugins are reserved"
 /// (`features/plugin-management/reserved-plugin-ids.feature`; the change
 /// `open-store-plugins`, design D6): a real [PluginHost] that offers the
-/// shipped bundled plugins, so LibriVox is in the index and not installed.
+/// bundled plugins, so LibriVox is in the index and not installed. The app
+/// holds the TEST ONLY key, which signs the first-party package of the link.
 /// "the install is refused with the message {string}" is reused from
 /// `release_server_steps.dart` and reads `installOutcome`.
 library;
@@ -15,6 +16,7 @@ import '../support/fake_release_server.dart';
 import '../support/host_world.dart';
 import '../support/install_residue.dart';
 import '../support/package_signer.dart';
+import '../support/test_only_app.dart';
 import '../support/zip_builder.dart';
 import 'management_update_steps.dart' show firstPartyBadgeLabel;
 import 'release_server_steps.dart' show releaseServer;
@@ -46,7 +48,7 @@ void registerReservedIdSteps(StepRegistry registry) {
       ctx,
       args,
     ) async {
-      final world = await HostWorld.create();
+      final world = await testOnlyWorld();
       addTearDown(world.close);
       world.bundledPlugins = BundledPluginMode.offer;
       expect(await world.launch(), isA<PluginHostReady>());

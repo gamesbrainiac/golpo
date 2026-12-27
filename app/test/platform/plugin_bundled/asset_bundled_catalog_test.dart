@@ -1,12 +1,14 @@
 // The bundled plugin index and its package are declared by golpo_plugin_host
 // and bundled into the app (PLG-505). The packages are written by
-// tools/bundle-plugins.sh (REF-209) and signed with the TEST ONLY placeholder
-// first-party key.
+// tools/bundle-plugins.sh (REF-209); who signed them, and that their placeholder
+// marks are right, is checked in the plugin host's bundled_seeding_test.dart.
 import 'package:flutter/foundation.dart' show FlutterError;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/platform/plugin_bundled/asset_bundled_catalog.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
+
+import '../../support/test_only_app_bundle.dart';
 
 /// A bundle without any asset.
 final class _EmptyBundle extends CachingAssetBundle {
@@ -36,9 +38,6 @@ void main() {
         'org.golpo.gutenberg',
       ]),
     );
-    // Signed with the TEST ONLY placeholder key (see the index).
-    expect(index.entries.every((e) => e.placeholder), isTrue);
-
     final packages = await AssetBundledPluginCatalog(productBuild: false)
         .packages();
     expect(packages.map((p) => p.id), index.entries.map((e) => e.id));
@@ -60,18 +59,40 @@ void main() {
   });
 
   test('a placeholder package is never listed in a product build', () async {
-    expect(
-      await AssetBundledPluginCatalog(productBuild: true).packages(),
-      isEmpty,
+    Future<List<String>> listed(
+      TestOnlyAppBundle bundle, {
+      required bool productBuild,
+    }) async => [
+      for (final p in await AssetBundledPluginCatalog(
+        bundle: bundle,
+        productBuild: productBuild,
+      ).packages())
+        p.id,
+    ];
+
+    final all = TestOnlyAppBundle();
+    expect(await listed(all, productBuild: true), isEmpty);
+    expect(await listed(all, productBuild: false), hasLength(3));
+    // Only the marked one is left out.
+    final one = TestOnlyAppBundle(
+      placeholder: (id) => id == 'org.golpo.gutenberg',
     );
+    expect(await listed(one, productBuild: true), [
+      'org.golpo.librivox',
+      'org.golpo.openlibrary',
+    ]);
   });
 
   test('a product build reserves the ids of placeholder entries too', () async {
-    expect(await AssetBundledPluginCatalog(productBuild: true).reservedIds(), {
-      'org.golpo.librivox',
-      'org.golpo.openlibrary',
-      'org.golpo.gutenberg',
-    });
+    for (final bundle in [null, TestOnlyAppBundle()]) {
+      expect(
+        await AssetBundledPluginCatalog(
+          bundle: bundle,
+          productBuild: true,
+        ).reservedIds(),
+        {'org.golpo.librivox', 'org.golpo.openlibrary', 'org.golpo.gutenberg'},
+      );
+    }
   });
 
   test('a missing index is an error the seeder reports', () async {

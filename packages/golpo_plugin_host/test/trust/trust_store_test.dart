@@ -151,23 +151,32 @@ void main() {
       expect(PublisherKey.fromKeyId(key.keyId), key);
     });
 
-    test('is still the TEST ONLY development placeholder', () {
-      // When the owner ships the production key, this test fails on purpose:
-      // update it, `docs/first-party-key.md` and the board note together.
+    test('is none of the other public keys the tests sign with', () {
+      // Only those in [testOnlyKeyIds] would be refused by a product build.
       final keys = FirstPartyKeys.parse(
         file.readAsBytesSync(),
         productBuild: false,
       );
-      expect(keys.isDevelopmentPlaceholder, isTrue);
-      expect(keys.keys.single, _fp.key);
+      for (final testKey in [_pub, _other, _k3, _k4]) {
+        expect(keys.contains(testKey.keyId), isFalse);
+      }
+      expect(keys.isDevelopmentPlaceholder, keys.contains(_fp.keyId));
     });
 
     test('a product build refuses the placeholder', () {
-      expect(
-        () => FirstPartyKeys.parse(file.readAsBytesSync(), productBuild: true),
-        throwsA(isA<PlaceholderFirstPartyKeyError>()),
-      );
       for (final testKey in [_fp, _pub, _other]) {
+        final bytes = _keyFile(_keyFileJson([testKey.keyId]));
+        expect(
+          FirstPartyKeys.parse(
+            bytes,
+            productBuild: false,
+          ).isDevelopmentPlaceholder,
+          isTrue,
+        );
+        expect(
+          () => FirstPartyKeys.parse(bytes, productBuild: true),
+          throwsA(isA<PlaceholderFirstPartyKeyError>()),
+        );
         expect(
           () => FirstPartyKeys.of([testKey.key], productBuild: true),
           throwsA(isA<PlaceholderFirstPartyKeyError>()),

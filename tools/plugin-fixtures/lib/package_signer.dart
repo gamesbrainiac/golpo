@@ -11,6 +11,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
@@ -119,6 +120,29 @@ Future<List<ZipEntry>> signedPackageEntries(
     if (withIcon) ZipEntry('icon.png', storedIcon ?? pngIcon),
     if (signatureBytes != null) ZipEntry('signature', signatureBytes),
   ];
+}
+
+/// The package [archive] signed again by [signer]: the same manifest (but for
+/// the key id), bundle and icon, whoever signed it before.
+Future<Uint8List> signPackageAgain(
+  Stream<List<int>> archive,
+  TestSigningKey signer,
+) async {
+  final base = Directory.systemTemp.createTempSync('golpo-sign-again-');
+  try {
+    final staged = await ArchiveReader(stagingBase: base).readStream(archive);
+    final manifest =
+        jsonDecode(utf8.decode(staged.manifestBytes)) as Map<String, Object?>
+          ..['keyId'] = signer.keyId;
+    return buildZip([
+      ZipEntry(manifestEntryName, utf8.encode(jsonEncode(manifest))),
+      for (final f in [staged.bundle, ?staged.icon])
+        ZipEntry(f.name, File(f.path).readAsBytesSync()),
+      ZipEntry(signatureEntryName, await signer.signatureFileFor(manifest)),
+    ]);
+  } finally {
+    base.deleteSync(recursive: true);
+  }
 }
 
 /// A revocation list file for the `list` object [body] signed by [signer]

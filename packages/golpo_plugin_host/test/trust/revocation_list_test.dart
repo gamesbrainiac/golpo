@@ -176,18 +176,32 @@ void main() {
       expect(result.snapshot.source, RevocationSource.shipped);
     });
 
-    test('is reproducible with the signing tool while it is signed by the '
-        'TEST ONLY placeholder', () async {
+    test('is written exactly as the signing tools write a list', () {
       final bytes = file.readAsBytesSync();
-      final list = RevocationList.parse(bytes);
-      if (list.signerKeyId != _fp.keyId) {
-        markTestSkipped('signed by a production key');
-        return;
-      }
       final json = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
-      final body = json['list']! as Map<String, Object?>;
-      expect(await signRevocationList(body, _fp), bytes);
+      final written = RevocationList.encode(
+        json['list']! as Map<String, Object?>,
+        keyId: json['keyId']! as String,
+        signature: base64Url.decode(
+          base64Url.normalize(json['sig']! as String),
+        ),
+      );
+      expect(utf8.decode(bytes), utf8.decode(written));
     });
+  });
+
+  test('signing an empty list gives the same signature every time', () async {
+    // The development list as it was first shipped, signed by the TEST ONLY
+    // first-party key.
+    final json = jsonDecode(
+      utf8.decode(await _signed(_body(1))),
+    ) as Map<String, Object?>;
+    expect(json['keyId'], _fp.keyId);
+    expect(
+      json['sig'],
+      'e5M1B51rBBvxGPqpmnESzcHMjzmMHw_l9nLa8z9Y2lankjghcXxfesGzjuNkPkwKZ0R8'
+      'yOfsIUkStJkl0pfNCQ',
+    );
   });
 
   group('format', () {
