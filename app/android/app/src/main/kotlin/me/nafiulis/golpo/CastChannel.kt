@@ -5,14 +5,25 @@ import android.os.Handler
 import android.os.Looper
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
+import com.google.android.gms.cast.Cast
 import com.google.android.gms.cast.CastDevice
 import com.google.android.gms.cast.CastMediaControlIntent
+import com.google.android.gms.cast.CastStatusCodes
+import com.google.android.gms.cast.MediaInfo
+import com.google.android.gms.cast.MediaLoadRequestData
+import com.google.android.gms.cast.MediaSeekOptions
+import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastOptions
+import com.google.android.gms.cast.framework.CastSession
 import com.google.android.gms.cast.framework.OptionsProvider
+import com.google.android.gms.cast.framework.SessionManager
+import com.google.android.gms.cast.framework.SessionManagerListener
 import com.google.android.gms.cast.framework.SessionProvider
+import com.google.android.gms.cast.framework.media.RemoteMediaClient
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
+import com.google.android.gms.common.api.PendingResult
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -20,7 +31,8 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
- * Cast discovery for the "Play on" picker (add-playback task 7.8), through
+ * Cast for Golpo: discovery for the "Play on" picker (add-playback task 7.8) and the session with
+ * the chosen receiver (task 7.23), through
  * `play-services-cast-framework`. Channel `me.nafiulis.golpo/cast`:
  *
  * - `startDiscovery` (`appId`, the receiver application id from Dart's
@@ -30,15 +42,20 @@ import java.util.concurrent.Executors
  *   Receivers are pushed to Dart as the `devices` call, a list of
  *   `{id, name}` maps, now and on every change while scanning.
  * - `stopDiscovery`: stops the scan; answers null.
- * - The session calls (`connect`, `load`, `play`, `pause`, `seek`,
- *   `setRate`, `setVolume`, `disconnect`) are answered `notImplemented`
- *   until the Cast session task (PLY-709).
+ * - The session calls: `connect` (`session`, a number Dart picks, and `id`), `load` (`url`,
+ *   `positionMs`, `contentType`?), `play`, `pause`, `seek` (`positionMs`), `setRate` (`rate`),
+ *   `setVolume` (`volume`), `requestStatus` (answers a status map or null) and `disconnect`
+ *   (`stopReceiver`). [CastSessionController] holds their rules. A failure is an error whose code
+ *   is a [CastFailure.code]; it has no message and no details.
+ * - Pushed to Dart during a session, each with its `session` number: `connection` (`state`:
+ *   `connected`, `reconnecting`, `disconnected`) and `status` (`status`: a status map).
  *
- * It needs no activity (the scan is a MediaRouter callback), so
- * [GolpoApplication] registers it on every engine.
+ * It needs no activity (the scan is a MediaRouter callback, the session belongs to the process), so
+ * [GolpoApplication] registers it on every engine with the application context; an activity that
+ * is recreated changes nothing. [unregister] ends the session of an engine that is gone.
  *
  * **Everything that touches Google Play services is in this file** (this
- * class and [CastOptionsProvider]) plus the one Gradle dependency and the
+ * class, [SdkCastGateway] and [CastOptionsProvider]) plus the one Gradle dependency and the
  * manifest meta-data for the options provider, so the open distribution can
  * keep them a deliberate, optional dependency of both flavours
  * (add-open-distribution task 2.11, design: the open APK may carry the library but nothing
@@ -61,6 +78,10 @@ class CastChannel private constructor(
     private var selector: MediaRouteSelector? = null
     private var callback: MediaRouter.Callback? = null
 
+    /** The session side; null until the Cast framework started. */
+    private var sessions: CastSessionController? = null
+    private var closed = false
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "startDiscovery" -> startDiscoveryGuarded(call.argument<String>("appId"), result)
@@ -68,8 +89,70 @@ class CastChannel private constructor(
                 stopDiscovery()
                 result.success(null)
             }
+            in SESSION_CALLS -> onSessionCall(call, ChannelCastReply(result))
             else -> result.notImplemented()
         }
+    }
+
+    private fun onSessionCall(call: MethodCall, reply: CastReply) {
+        val cast = sessions
+        if (cast == null) {
+            // Without the framework there is no session to leave either.
+            return if (call.method == "disconnect") reply.success(null) else reply.failure(CastFailure.UNAVAILABLE)
+        }
+        val bad = { reply.failure(CastFailure.BAD_ARGUMENTS) }
+        val position = call.number("positionMs")?.toLong()
+        when (call.method) {
+            "connect" -> {
+                val token = call.number("session")?.toLong()
+                val id = call.argument<Any>("id") as? String
+                if (token == null || id.isNullOrEmpty()) bad() else cast.connect(token, id, reply)
+            }
+            "load" -> {
+                val url = call.argument<Any>("url") as? String
+                val contentType = call.argument<Any>("contentType") as? String
+                if (url == null || position == null) bad() else cast.load(url, position, contentType, reply)
+            }
+            "play" -> cast.play(reply)
+            "pause" -> cast.pause(reply)
+            "seek" -> if (position == null) bad() else cast.seek(position, reply)
+            "setRate" -> call.number("rate")?.let { cast.setRate(it.toDouble(), reply) } ?: bad()
+            "setVolume" -> call.number("volume")?.let { cast.setVolume(it.toDouble(), reply) } ?: bad()
+            "requestStatus" -> cast.requestStatus(reply)
+            "disconnect" -> cast.disconnect(call.argument<Any>("stopReceiver") != false, reply)
+        }
+    }
+
+    private fun MethodCall.number(name: String): Number? = argument<Any>(name) as? Number
+
+    private fun startSessions(castContext: CastContext) {
+        if (sessions != null) return
+        val gateway = SdkCastGateway(context, castContext.sessionManager)
+        val timers = CastTimers { delayMs, block ->
+            val task = Runnable { block() }
+            main.postDelayed(task, delayMs)
+            CastTimer { main.removeCallbacks(task) }
+        }
+        val events = object : CastEvents {
+            override fun connection(token: Long, state: CastConnection) =
+                channel.invokeMethod("connection", mapOf("session" to token, "state" to state.wire))
+
+            override fun status(token: Long, status: CastStatus) =
+                channel.invokeMethod("status", mapOf("session" to token, "status" to status.toMap()))
+        }
+        val controller = CastSessionController(gateway, timers, events)
+        gateway.listen(controller)
+        sessions = controller
+    }
+
+    /** The engine is gone: the scan and the session end and nothing keeps this object. */
+    private fun close() {
+        closed = true
+        channel.setMethodCallHandler(null)
+        stopDiscovery()
+        sessions?.close()
+        sessions = null
+        worker.shutdown()
     }
 
     /**
@@ -91,12 +174,13 @@ class CastChannel private constructor(
 
     private fun startDiscovery(appId: String?): String {
         if (callback != null) return "scanning"
+        if (closed) return "unavailable"
         return try {
             receiverAppId = appId?.takeIf { it.isNotEmpty() }
                 ?: CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID
             // Creates the shared Cast context (reads CastOptionsProvider) and
             // fails when the framework cannot start.
-            CastContext.getSharedInstance(context)
+            startSessions(CastContext.getSharedInstance(context))
             val mediaRouter = MediaRouter.getInstance(context)
             val routeSelector = MediaRouteSelector.Builder()
                 .addControlCategory(CastMediaControlIntent.categoryForCast(receiverAppId))
@@ -146,14 +230,21 @@ class CastChannel private constructor(
         val devices = mediaRouter.routes
             .filter { !it.isDefaultOrBluetooth && it.matchesSelector(routeSelector) }
             .map { route ->
-                val id = CastDevice.getFromBundle(route.extras)?.deviceId ?: route.id
-                mapOf("id" to id, "name" to route.name)
+                mapOf("id" to castDeviceId(route), "name" to route.name)
             }
         channel.invokeMethod("devices", devices)
     }
 
     companion object {
         private const val CHANNEL = "me.nafiulis.golpo/cast"
+        private val SESSION_CALLS = setOf(
+            "connect", "load", "play", "pause", "seek", "setRate", "setVolume", "requestStatus", "disconnect",
+        )
+        private val engines = HashMap<BinaryMessenger, CastChannel>()
+
+        /** The id Dart knows a receiver by. */
+        fun castDeviceId(route: MediaRouter.RouteInfo): String =
+            CastDevice.getFromBundle(route.extras)?.deviceId ?: route.id
 
         /** The receiver application id [CastOptionsProvider] hands the framework. */
         @Volatile
@@ -168,8 +259,210 @@ class CastChannel private constructor(
                 GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) ==
                     ConnectionResult.SUCCESS
             }
-            channel.setMethodCallHandler(CastChannel(context, channel, availability))
+            val cast = CastChannel(context.applicationContext, channel, availability)
+            channel.setMethodCallHandler(cast)
+            synchronized(engines) { engines.put(messenger, cast) }?.close()
         }
+
+        /** The Flutter engine of [messenger] is gone. */
+        fun unregister(messenger: BinaryMessenger) {
+            synchronized(engines) { engines.remove(messenger) }?.close()
+        }
+    }
+}
+
+/** Passes one answer on; [CastSessionController] sees to it that there is exactly one. */
+private class ChannelCastReply(private val result: MethodChannel.Result) : CastReply {
+    override fun success(value: Any?) = result.success(value)
+
+    override fun failure(why: CastFailure) = result.error(why.code, null, null)
+}
+
+/**
+ * [CastGateway] over the Cast SDK, for one [CastSessionController]. It holds the application context
+ * only. A session starts by selecting the receiver's route, which the SDK's `SessionManager` follows.
+ */
+private class SdkCastGateway(
+    context: Context,
+    private val manager: SessionManager,
+) : CastGateway {
+    /** Held for as long as sessions may run: MediaRouter itself keeps only a weak reference to it. */
+    private val router = MediaRouter.getInstance(context)
+    private var listener: CastGatewayListener? = null
+
+    /** The session whose media client and volume are listened to. */
+    private var watched: CastSession? = null
+    private var client: RemoteMediaClient? = null
+
+    private val sessionListener = object : SessionManagerListener<CastSession> {
+        override fun onSessionStarting(session: CastSession) {
+            listener?.onStarting(session)
+        }
+
+        override fun onSessionStarted(session: CastSession, sessionId: String) {
+            watch(session)
+            listener?.onStarted(session)
+        }
+
+        override fun onSessionStartFailed(session: CastSession, error: Int) = over(session)
+
+        override fun onSessionEnding(session: CastSession) {}
+
+        override fun onSessionEnded(session: CastSession, error: Int) = over(session)
+
+        override fun onSessionResuming(session: CastSession, sessionId: String) {}
+
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) {
+            watch(session)
+            listener?.onResumed(session)
+        }
+
+        override fun onSessionResumeFailed(session: CastSession, error: Int) = over(session)
+
+        override fun onSessionSuspended(session: CastSession, reason: Int) {
+            listener?.onSuspended(session)
+        }
+    }
+
+    private val mediaCallback = object : RemoteMediaClient.Callback() {
+        override fun onStatusUpdated() {
+            listener?.onMediaChanged()
+        }
+    }
+
+    private val volumeListener = object : Cast.Listener() {
+        override fun onVolumeChanged() {
+            listener?.onVolumeChanged()
+        }
+    }
+
+    fun listen(to: CastGatewayListener) {
+        listener = to
+        manager.addSessionManagerListener(sessionListener, CastSession::class.java)
+    }
+
+    override fun close() {
+        listener = null
+        unwatch()
+        manager.removeSessionManagerListener(sessionListener, CastSession::class.java)
+    }
+
+    private fun over(session: CastSession) {
+        if (watched === session) unwatch()
+        listener?.onEnded(session)
+    }
+
+    private fun watch(session: CastSession) {
+        unwatch()
+        watched = session
+        session.addCastListener(volumeListener)
+        client = session.remoteMediaClient?.also { it.registerCallback(mediaCallback) }
+    }
+
+    private fun unwatch() {
+        client?.unregisterCallback(mediaCallback)
+        client = null
+        watched?.removeCastListener(volumeListener)
+        watched = null
+    }
+
+    override fun hasSession(): Boolean = manager.currentCastSession != null
+
+    override fun select(deviceId: String): Boolean {
+        val route = router.routes.firstOrNull {
+            it.isEnabled && !it.isDefaultOrBluetooth && CastChannel.castDeviceId(it) == deviceId
+        } ?: return false
+        // Selecting the selected route again would start nothing.
+        if (route.isSelected) router.unselect(MediaRouter.UNSELECT_REASON_DISCONNECTED)
+        router.selectRoute(route)
+        return true
+    }
+
+    override fun end(stopReceiver: Boolean) {
+        manager.endCurrentSession(stopReceiver)
+        // A start that is not a session yet ends with its route.
+        val route = router.selectedRoute
+        if (!route.isDefaultOrBluetooth && CastDevice.getFromBundle(route.extras) != null) {
+            router.unselect(
+                if (stopReceiver) MediaRouter.UNSELECT_REASON_STOPPED else MediaRouter.UNSELECT_REASON_DISCONNECTED,
+            )
+        }
+    }
+
+    private fun send(done: (CastOutcome) -> Unit, request: RemoteMediaClient.() -> PendingResult<out RemoteMediaClient.MediaChannelResult>) {
+        val media = client ?: return done(CastOutcome.FAILED)
+        media.request().setResultCallback { result ->
+            done(
+                when (result.status.statusCode) {
+                    CastStatusCodes.SUCCESS -> CastOutcome.DONE
+                    CastStatusCodes.REPLACED -> CastOutcome.REPLACED
+                    else -> CastOutcome.FAILED
+                },
+            )
+        }
+    }
+
+    override fun load(url: String, positionMs: Long, contentType: String?, done: (CastOutcome) -> Unit) = send(done) {
+        val item = MediaInfo.Builder(url).setStreamType(MediaInfo.STREAM_TYPE_BUFFERED)
+        if (contentType != null) item.setContentType(contentType)
+        load(
+            MediaLoadRequestData.Builder()
+                .setMediaInfo(item.build())
+                .setAutoplay(false)
+                .setCurrentTime(positionMs)
+                .setPlaybackRate(1.0)
+                .build(),
+        )
+    }
+
+    override fun play(done: (CastOutcome) -> Unit) = send(done) { play() }
+
+    override fun pause(done: (CastOutcome) -> Unit) = send(done) { pause() }
+
+    override fun seek(positionMs: Long, done: (CastOutcome) -> Unit) = send(done) {
+        seek(
+            MediaSeekOptions.Builder()
+                .setPosition(positionMs)
+                .setResumeState(MediaSeekOptions.RESUME_STATE_UNCHANGED)
+                .build(),
+        )
+    }
+
+    override fun setRate(rate: Double, done: (CastOutcome) -> Unit) = send(done) { setPlaybackRate(rate) }
+
+    override fun requestStatus(done: (CastOutcome) -> Unit) = send(done) { requestStatus() }
+
+    override fun setVolume(volume: Double) {
+        val session = checkNotNull(watched)
+        session.volume = volume
+        // Turning a muted speaker up is meant to be heard.
+        if (volume > 0 && session.isMute) session.isMute = false
+    }
+
+    override fun volume(): Double? = watched?.volume
+
+    override fun media(): CastMedia? {
+        val media = client ?: return null
+        val status = media.mediaStatus ?: return null
+        val info = status.mediaInfo
+        return CastMedia(
+            state = when (status.playerState) {
+                MediaStatus.PLAYER_STATE_PLAYING -> CastPlayerState.PLAYING
+                MediaStatus.PLAYER_STATE_PAUSED -> CastPlayerState.PAUSED
+                MediaStatus.PLAYER_STATE_BUFFERING, MediaStatus.PLAYER_STATE_LOADING -> CastPlayerState.BUFFERING
+                MediaStatus.PLAYER_STATE_IDLE -> when (status.idleReason) {
+                    MediaStatus.IDLE_REASON_FINISHED -> CastPlayerState.FINISHED
+                    // Stopped by somebody else, or not playable: either way the receiver gave it up.
+                    MediaStatus.IDLE_REASON_CANCELED, MediaStatus.IDLE_REASON_ERROR -> CastPlayerState.FAILED
+                    else -> CastPlayerState.NONE
+                }
+                else -> CastPlayerState.NONE
+            },
+            positionMs = media.approximateStreamPosition,
+            durationMs = info?.streamDuration,
+            rate = status.playbackRate,
+            url = info?.contentId,
+        )
     }
 }
 
@@ -177,10 +470,18 @@ class CastChannel private constructor(
  * The Cast framework's options, named in the manifest: the receiver
  * application is the one Dart sent with `startDiscovery`
  * (the Default Media Receiver unless `CastReceiverConfig.appId` says otherwise).
+ *
+ * A saved session is never resumed: after a restart the listener chooses the speaker again (spec "No
+ * automatic cast"). The reconnection service stays on (the default), because it brings a running
+ * session back after a network drop. Without `CastMediaOptions` the SDK shows no media notification
+ * and makes no media session next to Golpo's own.
  */
 class CastOptionsProvider : OptionsProvider {
     override fun getCastOptions(context: Context): CastOptions =
-        CastOptions.Builder().setReceiverApplicationId(CastChannel.receiverAppId).build()
+        CastOptions.Builder()
+            .setReceiverApplicationId(CastChannel.receiverAppId)
+            .setResumeSavedSession(false)
+            .build()
 
     override fun getAdditionalSessionProviders(context: Context): List<SessionProvider>? = null
 }
