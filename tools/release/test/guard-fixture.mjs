@@ -10,6 +10,8 @@ export const ABIS = ['arm64-v8a', 'armeabi-v7a', 'x86_64'];
 const MACHINE = { 'arm64-v8a': 183, 'armeabi-v7a': 40, x86_64: 62 };
 export const openTexts = (platform = 'android') => [...list.markers, ...list.addresses].filter((m) => m.in === 'dart' && m.platforms.includes(platform)).map((m) => m.text);
 const SHARED = ['Open-source licences', 'Library', 'Storytime'];
+/** What every build of either edition holds, less the texts of `without`: the install routes and the warning of an unverified plugin. */
+const bothTexts = (without) => [...SHARED, ...list.inBoth.map((m) => m.text)].filter((t) => !without.includes(t));
 
 /** A zip of { name: Buffer or string }. Entries are deflated. `twice` lists a name a second time. */
 export function zip(files, { twice } = {}) {
@@ -52,17 +54,17 @@ export function zip(files, { twice } = {}) {
 const dartString = (text) => Buffer.from(text, /[^\u0000-\u00ff]/.test(text) ? 'utf16le' : 'latin1');
 const body = (texts) => Buffer.concat([Buffer.from('\0_kDartSnapshotData\0_kDartSnapshotText\0'), ...texts.flatMap((t) => [dartString(t), Buffer.alloc(2)])]);
 
-export function elf(abi, texts) {
+export function elf(abi, texts, without = []) {
   const head = Buffer.alloc(64);
   head.writeUInt32BE(0x7f454c46, 0);
   head.writeUInt16LE(MACHINE[abi], 18);
-  return Buffer.concat([head, body([...SHARED, ...texts])]);
+  return Buffer.concat([head, body([...bothTexts(without), ...texts])]);
 }
 
 const CPU = { arm64: 0x0100000c, x86_64: 0x01000007 };
 
 /** An Apple universal binary of { abi: texts }, as Xcode makes it (also when there is only arm64). */
-export function macho(slices) {
+export function macho(slices, without = []) {
   const abis = Object.keys(slices);
   const fat = Buffer.alloc(8 + 20 * abis.length);
   fat.writeUInt32BE(0xcafebabe, 0);
@@ -72,7 +74,7 @@ export function macho(slices) {
     const head = Buffer.alloc(32);
     head.writeUInt32LE(0xfeedfacf, 0);
     head.writeUInt32LE(CPU[abi], 4);
-    const part = Buffer.concat([head, body([...SHARED, ...slices[abi]])]);
+    const part = Buffer.concat([head, body([...bothTexts(without), ...slices[abi]])]);
     fat.writeUInt32BE(CPU[abi], 8 + 20 * i);
     fat.writeUInt32BE(offset, 8 + 20 * i + 8);
     fat.writeUInt32BE(part.length, 8 + 20 * i + 12);
@@ -85,15 +87,15 @@ export function macho(slices) {
 const idOf = (flavour) => `me.nafiulis.golpo${flavour === 'open' ? '.open' : ''}`;
 const CHANNEL = 'me.nafiulis.golpo/install_source';
 
-/** The files of an APK. `texts(abi)` are the open-only texts of that ABI's snapshot; `extra` adds or replaces files (null removes). */
-export function apkFiles(flavour, { texts = () => (flavour === 'open' ? openTexts() : []), dex = flavour === 'open' ? CHANNEL : '', extra = {} } = {}) {
+/** The files of an APK. `texts(abi)` are the open-only texts of that ABI's snapshot, `without(abi)` the texts of both editions it lacks; `extra` adds or replaces files (null removes). */
+export function apkFiles(flavour, { texts = () => (flavour === 'open' ? openTexts() : []), without = () => [], dex = flavour === 'open' ? CHANNEL : '', extra = {} } = {}) {
   const files = {
     'AndroidManifest.xml': Buffer.from(idOf(flavour), 'utf16le'),
     'classes.dex': `dex\n035\0me.nafiulis.golpo/downloads\0${dex}`,
     'assets/flutter_assets/assets/plugins/org.golpo.one.golpo': zip({ 'manifest.json': '{"id":"org.golpo.one"}' }),
   };
   for (const abi of ABIS) {
-    files[`lib/${abi}/libapp.so`] = elf(abi, texts(abi));
+    files[`lib/${abi}/libapp.so`] = elf(abi, texts(abi), without(abi));
     files[`lib/${abi}/libflutter.so`] = 'engine';
   }
   return prune({ ...files, ...extra });
@@ -111,11 +113,11 @@ export function aabFiles(flavour, options) {
   return out;
 }
 
-export function appFiles(flavour, { texts = flavour === 'open' ? openTexts('ios') : [], extra = {} } = {}) {
+export function appFiles(flavour, { texts = flavour === 'open' ? openTexts('ios') : [], without = [], extra = {} } = {}) {
   return prune({
     'Info.plist': `<plist><string>${idOf(flavour)}</string></plist>`,
     Runner: 'native',
-    'Frameworks/App.framework/App': macho({ arm64: texts }),
+    'Frameworks/App.framework/App': macho({ arm64: texts }, without),
     ...extra,
   });
 }

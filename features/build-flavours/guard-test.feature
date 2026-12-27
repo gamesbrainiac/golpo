@@ -1,7 +1,8 @@
 @build-flavours @tooling
 Feature: Guard test separates the flavours
-  The guard scans built artefacts: the store build holds no open-only install
-  code and the open build holds all of it.
+  The guard scans built artefacts: the store build holds nothing of the open
+  edition's distribution and the open build holds all of it. Both hold the
+  plugin install routes together with the unverified warning.
 
   @wip @OPN-114
   Scenario: Store build is clean
@@ -24,7 +25,6 @@ Feature: Guard test separates the flavours
     Then the guard test fails
     And it names the leaked symbol
 
-  @wip @OSP-304
   Scenario: Unverified warning missing from a build
     Given an artefact of each flavour with the plugin install routes but without the unverified warning
     When the guard test scans both artefacts
