@@ -715,6 +715,7 @@ agents:
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
+  nrl-302: { model: sonnet, role: builder }
   loc-503: { model: opus, role: builder }
   loc-803: { model: sonnet, role: builder }
   loc-601: { model: sonnet, role: builder }
@@ -20931,14 +20932,18 @@ Log:
 - 2026-12-27T19:46:14Z nrl-201: done
 
 ### NRL-301 Request log in the SDK's test harness
-status: backlog
+status: done
+agent: nrl-301
 depends: NRL-103
 group: log-plugin-requests
 priority: high
-updated: 2026-12-27T17:24:14Z
+updated: 2026-12-27T20:02:58Z
 
 Log:
 - 2026-12-27T17:24:14Z lead: added by lead
+- 2026-12-27T20:02:57Z nrl-301: claimed
+- 2026-12-27T20:02:57Z nrl-301: merged; tooling suite 360 passed, 0 undefined; full gate = lead gate n
+- 2026-12-27T20:02:58Z nrl-301: done
 
 ### NRL-302 Document how to read the request log
 status: backlog

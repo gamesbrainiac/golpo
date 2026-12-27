@@ -12,5 +12,5 @@
 
 ## 3. SDK and documentation
 
-- [ ] 3.1 Record request entries in the mock host and print them for a failed test (verify: `npm --prefix packages/plugin_sdk test` passes; model: sonnet; depends: 1.3)
+- [x] 3.1 Record request entries in the mock host and print them for a failed test (verify: `npm --prefix packages/plugin_sdk test` passes; model: sonnet; depends: 1.3)
 - [ ] 3.2 Document how to read the request log in the troubleshooting and security guides, the limits page and the plugin skill, with one worked example of a refused host (verify: `make check-docs` passes; model: sonnet; depends: 2.1, 3.1)
