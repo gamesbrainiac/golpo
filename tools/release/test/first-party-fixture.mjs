@@ -4,16 +4,19 @@
 //
 //   node first-party-fixture.mjs DIR     does all the owner's steps in the empty folder DIR and leaves the result there
 //     (packages/golpo_plugin_host/test/install/first_party_signing_test.dart gives it to the real installer)
-import { appendFileSync, chmodSync, cpSync, mkdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createPrivateKey } from 'node:crypto';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { APP_KEYS_FILE, TEST_KEYS_FILE } from '../first-party-packages.mjs';
+import { APP_KEYS_FILE, NEVER_RELEASED_FILE, TEST_KEYS_FILE } from '../first-party-packages.mjs';
 import { REAL_ROOT } from './android-open-fixture.mjs';
 import { git, randomPassword } from './sign-apk-fixture.mjs';
 
-export const PLUGINS = ['org.golpo.librivox', 'org.golpo.openlibrary', 'org.golpo.gutenberg'];
+/** The plugins of a finished version. */
+export const PLUGINS = ['org.golpo.librivox', 'org.golpo.openlibrary'];
+/** In development bundles only, by the fixed rule. */
+export const GUTENBERG = 'org.golpo.gutenberg';
 export const SIGNED = 'build/first-party';
 export const POLICY_FILE = 'plugins/org.golpo.gutenberg/POLICY.md';
 export const REVOKED_FILE = 'packages/golpo_plugin_host/assets/trust/revoked.json';
@@ -28,15 +31,18 @@ export function createFirstPartyFixture(base) {
   copy('tools', (p) => !/\/(node_modules|test|build)$/.test(p) && !p.includes('/tools/mock-store'));
   copy('packages/golpo_plugin_host/assets');
   copy(TEST_KEYS_FILE);
+  copy(NEVER_RELEASED_FILE);
   copy('app/assets/plugins');
-  for (const id of PLUGINS) {
+  for (const id of [...PLUGINS, GUTENBERG]) {
     for (const name of ['manifest.json', 'icon.svg', 'src']) copy(`plugins/${id}/${name}`);
     symlinkSync(join(REAL_ROOT, 'plugins', id, 'node_modules'), join(f.root, 'plugins', id, 'node_modules'));
   }
+  // the most that could speak for Project Gutenberg: a real contact, and an owner's review of today that names it
   copy(POLICY_FILE);
-  // the owner's review of today, whatever the real file says (its sign-off ages)
-  const policy = join(f.root, POLICY_FILE);
-  writeFileSync(policy, readFileSync(policy, 'utf8').replace(/^Date:.*$/m, `Date: ${new Date().toISOString().slice(0, 10)}`));
+  const contact = 'https://github.com/gamesbrainiac/golpo';
+  const edit = (file, from, to) => writeFileSync(join(f.root, file), readFileSync(join(f.root, file), 'utf8').replace(from, to));
+  edit(`plugins/${GUTENBERG}/src/contact.ts`, /^export const CONTACT\s*=.*$/m, `export const CONTACT = '${contact}';`);
+  edit(POLICY_FILE, /^Date:.*$/m, `Date: ${new Date().toISOString().slice(0, 10)}\nContact: ${contact}`);
   // every test starts from the TEST ONLY key, also when the real repository holds the owner's
   const testKey = JSON.parse(readFileSync(join(REAL_ROOT, TEST_KEYS_FILE), 'utf8')).keys[0].keyId;
   writeFileSync(join(f.root, APP_KEYS_FILE), `{"format": "golpo-first-party-keys", "version": 1, "keys": ["${testKey}"]}\n`);
@@ -94,12 +100,6 @@ export function secretNeedles({ file, passphrase }) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const f = createFirstPartyFixture(process.argv[2]);
-  // The contact of the Gutenberg plugin is a placeholder today; here it is a made-up real one that the review names, so
-  // that all three plugins are ones a finished app offers.
-  const contact = 'https://contact-of-a-test.golpo.test/';
-  const source = join(f.root, 'plugins/org.golpo.gutenberg/src/contact.ts');
-  writeFileSync(source, readFileSync(source, 'utf8').replace(/^export const CONTACT\s*=.*$/m, `export const CONTACT = '${contact}';`));
-  appendFileSync(join(f.root, POLICY_FILE), `Contact: ${contact}\n`);
   const key = newKey(f, 'throwaway.key');
   putIntoApp(f, key);
   must(runSignPlugins(f, key));

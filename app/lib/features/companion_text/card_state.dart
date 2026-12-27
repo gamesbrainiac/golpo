@@ -9,8 +9,8 @@ import 'package:golpo_core/golpo_core.dart';
 abstract final class CompanionCardText {
   static const heading = 'Companion text';
   static const unlinkedExplanation =
-      'Read along with this audiobook. Find a text online or add an EPUB, '
-      'MOBI or TXT file from this device.';
+      'Read along with this audiobook. Add an EPUB, MOBI or TXT file from '
+      'this device, or find a text through a plugin.';
   static const findText = 'Find a text';
   static const addFile = 'Add a file';
   static const read = 'Read';

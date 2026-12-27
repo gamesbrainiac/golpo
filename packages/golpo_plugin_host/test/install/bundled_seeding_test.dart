@@ -119,16 +119,8 @@ void main() {
   test('a product build is offered exactly the plugins that a finished app may '
       'have', () async {
     // Marked as placeholder, so left out of a product build: every package
-    // that a public TEST ONLY key signed, and Project Gutenberg while its
-    // contact address is one (tools/guardrails/gutenberg-contact.sh).
-    final guard =
-        '${assets.path}/../../../tools/guardrails/'
-        'gutenberg-contact.sh';
-    final contact = await Process.run('sh', [guard]);
-    expect(contact.exitCode, 0, reason: '${contact.stderr}');
-    final contactIsPlaceholder =
-        (contact.stdout as String).trim() == 'placeholder';
-
+    // that a public TEST ONLY key signed, and every plugin that no finished
+    // version has (neverReleasedPluginIds), which another key never signs.
     final packages = await _FolderCatalog(assets, index).packages();
     for (final (i, entry) in index.entries.indexed) {
       final signedInPublic = testOnlyKeyIds.contains(
@@ -136,8 +128,7 @@ void main() {
       );
       expect(
         entry.placeholder,
-        signedInPublic ||
-            (entry.id == 'org.golpo.gutenberg' && contactIsPlaceholder),
+        signedInPublic || neverReleasedPluginIds.contains(entry.id),
         reason: entry.id,
       );
     }

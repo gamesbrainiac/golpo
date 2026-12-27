@@ -166,7 +166,7 @@ fi
 
 # The committed bundled packages (app/assets/plugins) must equal a fresh bundle of the sources
 # (REF-209), or, once the app holds the owner's key, what the owner signed (REF-213: a NOTICE line names the plugins that
-# need a signature before the next release); the gate test proves LibriVox bundles while Gutenberg stays refused without sign-off.
+# need a signature before the next release).
 if bundle_check="$("$REPO_ROOT/tools/bundle-plugins.sh" --check)"; then
   grep "^bundle-plugins: NOTICE" <<<"$bundle_check" || true
   echo "bundled plugins up to date: PASS"
@@ -182,17 +182,11 @@ else
   echo "golpo-plugin skill mirrors up to date: FAIL (run npm --prefix packages/plugin_sdk run sync:skill)"
   status=1
 fi
-if sh "$REPO_ROOT/tools/guardrails/test/bundle-plugins-gate_test.sh"; then
-  echo "bundle-plugins gate: PASS"
-else
-  echo "bundle-plugins gate: FAIL"
-  status=1
-fi
-# A release bundle never holds the development-only reference plugin (REF-515).
+# A release bundle never holds the development-only reference plugin (REF-515) nor Project Gutenberg (OSP-604).
 if sh "$REPO_ROOT/tools/guardrails/test/bundle-plugins-release_test.sh"; then
-  echo "bundle-plugins release excludes org.golpo.mockstore: PASS"
+  echo "bundle-plugins release excludes org.golpo.mockstore and org.golpo.gutenberg: PASS"
 else
-  echo "bundle-plugins release excludes org.golpo.mockstore: FAIL"
+  echo "bundle-plugins release excludes org.golpo.mockstore and org.golpo.gutenberg: FAIL"
   status=1
 fi
 
@@ -254,13 +248,6 @@ if npm --prefix "$MOCK_STORE_DIR" test; then
   echo "mock_store (vitest): PASS"
 else
   echo "mock_store (vitest): FAIL"
-  status=1
-fi
-
-if sh "$REPO_ROOT/tools/guardrails/test/gutenberg-policy-signoff_test.sh"; then
-  echo "gutenberg policy sign-off gate: PASS"
-else
-  echo "gutenberg policy sign-off gate: FAIL"
   status=1
 fi
 

@@ -27,7 +27,10 @@ The iOS ids and names are set by Xcode configurations (see [iOS](#ios) below), n
 
 ## Plugins at the first start
 
-The `open` edition installs the three plugins it ships at its first start. The `store` edition starts without plugins and
+The plugins of a finished version are LibriVox and Open Library. A development build also has Project Gutenberg, as an
+example; no finished version ever has it (`neverReleasedPluginIds` in
+`packages/golpo_plugin_host/lib/src/install/never_released.dart`), so a listener links a text from a file there.
+The `open` edition installs its plugins at its first start. The `store` edition starts without plugins and
 offers them under Settings, Plugins and Settings, Plugins, Add plugin; each is installed only after the listener accepts
 its consent screen. An update of either edition keeps the installed plugins, their settings and their keys.
 `editionBundledPlugins` in `app/lib/features/plugins/host/plugin_host_providers.dart` is the one place that decides it.

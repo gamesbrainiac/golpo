@@ -32,8 +32,8 @@ final class _Ctx implements MigrationContext {
   ]) async => [for (final r in await db.customSelect(sql).get()) r.data];
 }
 
-/// The bundled plugins as a release build lists them: no placeholder entry
-/// (the rule of the app's `AssetBundledPluginCatalog`).
+/// The bundled plugins as a release build lists them (what the app's
+/// `AssetBundledPluginCatalog` does).
 final class _ReleaseCatalog implements BundledPluginCatalog {
   _ReleaseCatalog(this.dir, this.index);
   final Directory dir;
@@ -44,26 +44,21 @@ final class _ReleaseCatalog implements BundledPluginCatalog {
 
   @override
   Future<List<BundledPluginPackage>> packages() async => [
-    for (final e in index.entries)
-      if (!e.placeholder)
-        BundledPluginPackage(
-          id: e.id,
-          version: e.version,
-          name: e.name,
-          description: e.description,
-          open: () => Stream.value(
-            Uint8List.fromList(File('${dir.path}/${e.file}').readAsBytesSync()),
-          ),
+    for (final e in index.offeredEntries(productBuild: true))
+      BundledPluginPackage(
+        id: e.id,
+        version: e.version,
+        name: e.name,
+        description: e.description,
+        open: () => Stream.value(
+          Uint8List.fromList(File('${dir.path}/${e.file}').readAsBytesSync()),
         ),
+      ),
   ];
 }
 
 void main() {
-  const ids = [
-    'org.golpo.librivox',
-    'org.golpo.openlibrary',
-    'org.golpo.gutenberg',
-  ];
+  const ids = ['org.golpo.librivox', 'org.golpo.openlibrary'];
   final repo = Directory('tools/release').existsSync() ? '.' : '../..';
   late Directory tmp;
   late String copy;

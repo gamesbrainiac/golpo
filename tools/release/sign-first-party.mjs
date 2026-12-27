@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { APP_KEYS_FILE, PackagesError, TEST_KEYS_FILE, TEST_KEY_LABEL, appHoldsTestKey, appKeyIds, appKeysText, isTestKeyId, loadSdk, signedProblems, testKeys } from './first-party-packages.mjs';
+import { APP_KEYS_FILE, PackagesError, TEST_KEYS_FILE, TEST_KEY_LABEL, appHoldsTestKey, appKeyIds, appKeysText, isTestKeyId, loadSdk, neverReleased, signedProblems, testKeys } from './first-party-packages.mjs';
 import { writeNewKey } from './release-key.mjs';
 import { rawPublicKey } from './release-signature.mjs';
 import { openKey, readKeyFile } from './sign-release.mjs';
@@ -36,8 +36,8 @@ const WHAT = 'first-party plugin key';
 const GUIDE = 'docs/first-party-key.md';
 const REVOKED_FILE = 'packages/golpo_plugin_host/assets/trust/revoked.json';
 const OUT = 'build/first-party';
-/** A development-only plugin that the owner's key must never vouch for, whatever the bundler lists. */
-const NEVER = 'org.golpo.mockstore';
+/** The development-only plugin; like the plugins that are never released, the owner's key never vouches for it. */
+const MOCK_STORE = 'org.golpo.mockstore';
 const COMMANDS = ['sign', 'new-key', 'app-key', 'revocations'];
 const USAGE = `usage: make sign-first-party KEY=FILE [DRY_RUN=1]
        tools/release/sign-first-party.sh new-key|app-key|revocations --key FILE [--passphrase-stdin]`;
@@ -73,14 +73,13 @@ async function openOwnerKey(state, bytes, opts, { dryRun = false } = {}) {
 
 // ------------------------------------------------------------------------------------------------------ the plugins
 
-/** Builds the plugins without a signature into `dir`; returns the bundler's lines about plugins it left out. */
+/** Builds the plugins of a finished version without a signature into `dir`. */
 function buildUnsigned(dir, say) {
   say('building the plugins');
   const env = { GOLPO_BUNDLE_OUT_DIR: dir };
   for (const name of ['PATH', 'HOME', 'TMPDIR']) if (process.env[name] !== undefined) env[name] = process.env[name];
   const r = spawnSync(join(root, 'tools/bundle-plugins.sh'), ['--for-signing'], { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) refuse(`the plugins could not be built; the last lines were:\n  ${`${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split('\n').slice(-6).join('\n  ')}`);
-  return r.stderr.split('\n').flatMap((line) => /^bundle-plugins: (left out: .*)$/.exec(line)?.[1] ?? []);
 }
 
 async function signPlugins(opts, state, say) {
@@ -98,10 +97,11 @@ async function signPlugins(opts, state, say) {
   const signedDir = join(state.work, 'signed');
   mkdirSync(freshDir);
   mkdirSync(signedDir);
-  const leftOut = buildUnsigned(freshDir, say);
+  buildUnsigned(freshDir, say);
   const index = JSON.parse(readFileSync(join(freshDir, 'index.json'), 'utf8'));
-  if (index.plugins.length === 0) refuse('every plugin was left out, so there is nothing to sign');
-  if (index.plugins.some((p) => p.id === NEVER)) refuse('the development-only mock store plugin is among the plugins; it is never signed');
+  if (index.plugins.length === 0) refuse('no plugin was built, so there is nothing to sign');
+  // the fixed rule, whatever the bundler lists
+  for (const id of [MOCK_STORE, ...neverReleased(root)]) if (index.plugins.some((p) => p.id === id)) refuse(`${id} is among the plugins, and it is never signed: no finished version of Golpo has it`);
 
   // from here on with the key, and with no other program
   let key;
@@ -147,8 +147,6 @@ async function signPlugins(opts, state, say) {
   }
   say(`${dryRun ? 'PRACTICE RUN, nothing in the project was changed. S' : 'PASS: s'}igned with ${key.keyId}${testKey ? ' (TEST ONLY)' : ', the key in the app'}`);
   for (const { id, version } of index.plugins) process.stdout.write(`  signed: ${id} ${version}\n`);
-  for (const line of leftOut) process.stdout.write(`  ${line}\n`);
-  for (const p of index.plugins.filter((e) => e.placeholder)) process.stdout.write(`  note: a finished app does not offer ${p.id} yet: its contact address is still a placeholder\n`);
   say(`the files are in ${out}`);
   if (!dryRun) say('next: make bundle-plugins RELEASE=1');
 }

@@ -19710,11 +19710,11 @@ Log:
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: doing
 agent: osp-304
-lease: 2026-12-27T09:08:41Z
+lease: 2026-12-27T09:48:46Z
 depends: OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T08:23:41Z
+updated: 2026-12-27T09:03:46Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
@@ -19722,6 +19722,11 @@ Log:
 - 2026-12-27T08:11:45Z osp-304: claimed
 - 2026-12-27T08:22:36Z osp-304: heartbeat
 - 2026-12-27T08:23:41Z osp-304: heartbeat
+- 2026-12-27T08:40:17Z osp-304: heartbeat
+- 2026-12-27T08:43:39Z osp-304: heartbeat
+- 2026-12-27T08:43:43Z osp-304: heartbeat
+- 2026-12-27T09:03:40Z osp-304: heartbeat
+- 2026-12-27T09:03:46Z osp-304: heartbeat
 
 ### OSP-305 The parity run compares the file, link, repository, manifest and unpacked safety tests in both editions; `store-routes-absent` is replaced by the first-start job of each edition, and every entry left in `EXCLUDED` has a reason ... [opus; tasks.md 3.5]
 status: backlog
@@ -19849,13 +19854,12 @@ Log:
 - 2026-12-27T07:36:07Z osp-601: done
 
 ### OSP-604 Keep Project Gutenberg out of finished versions for good; the store edition offers LibriVox and Open Library only [opus; tasks.md 6.4]
-status: doing
+status: done
 agent: osp-604
-lease: 2026-12-27T09:18:48Z
 depends: OSP-602,OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T08:33:48Z
+updated: 2026-12-27T09:18:19Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
@@ -19863,6 +19867,10 @@ Log:
 - 2026-12-27T08:23:43Z osp-604: heartbeat
 - 2026-12-27T08:30:19Z osp-604: heartbeat
 - 2026-12-27T08:33:48Z osp-604: heartbeat
+- 2026-12-27T08:43:41Z osp-604: heartbeat
+- 2026-12-27T09:03:42Z osp-604: heartbeat
+- 2026-12-27T09:18:19Z osp-604: Built on worktree-agent-ac3543e04d7dc0675. Fixed rule neverReleasedPluginIds, read by app and tools. Full make check on e30fad85: five PASS. Main (REF-212) merged after it; only focused tests run on that merge, all pass. Open: about 23 tests expect Gutenberg in the committed bundle and fail once the owner's signed bundle is committed.
+- 2026-12-27T09:18:19Z osp-604: done
 
 ### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
 status: backlog
@@ -20125,13 +20133,17 @@ Log:
 ### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
 status: doing
 agent: ref-213
-lease: 2026-12-27T09:21:37Z
+lease: 2026-12-27T10:01:37Z
 depends: REF-212
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T08:36:37Z
+updated: 2026-12-27T09:16:37Z
 
 Log:
 - 2026-12-27T07:59:59Z lead: added by lead
 - 2026-12-27T08:36:37Z ref-213: claimed
+- 2026-12-27T08:43:42Z ref-213: heartbeat
+- 2026-12-27T08:54:14Z ref-213: heartbeat
+- 2026-12-27T09:03:44Z ref-213: heartbeat
+- 2026-12-27T09:16:37Z ref-213: heartbeat
 

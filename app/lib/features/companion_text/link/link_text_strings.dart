@@ -17,8 +17,8 @@ abstract final class LinkTextStrings {
   static const addedFromDevice = 'Added from this device';
   static const noTextSource = 'No text source is enabled';
   static const noTextSourceBody =
-      'Turn on a plugin that offers free texts, or choose an EPUB, MOBI or '
-      'TXT file from this device.';
+      'Choose an EPUB, MOBI or TXT file from this device. Golpo has no text '
+      'source of its own, but a plugin you add can offer one.';
   static const openPlugins = 'Settings, Plugins';
   static const offlineNote =
       'You are offline. Texts already on this device can still be linked.';

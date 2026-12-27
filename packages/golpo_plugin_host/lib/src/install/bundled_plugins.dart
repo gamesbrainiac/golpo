@@ -71,6 +71,7 @@ import 'consent_request.dart';
 import 'install_outcome.dart';
 import 'install_source.dart';
 import 'installer.dart';
+import 'never_released.dart';
 import 'publisher_keys.dart';
 
 /// The `plugin_bundled_seeded` table (library feature `plugin`, version 7):
@@ -133,8 +134,9 @@ abstract interface class BundledPluginCatalog {
   Future<List<BundledPluginPackage>> packages();
 
   /// The id of every plugin in the index, including entries [packages] leaves
-  /// out (a placeholder in a product build): only the first-party key may
-  /// publish under them (open-store-plugins design D6). May throw; the
+  /// out (a placeholder in a product build), and [neverReleasedPluginIds]:
+  /// only the first-party key may publish under them (open-store-plugins
+  /// design D6). May throw; the
   /// installer then refuses packages that are not first-party.
   Future<Set<String>> reservedIds();
 }
@@ -243,8 +245,22 @@ final class BundledPluginIndex {
 
   final List<BundledIndexEntry> entries;
 
-  /// The id of every entry, placeholders included.
-  Set<String> get ids => {for (final e in entries) e.id};
+  /// The entries this app build lists. A product build leaves out every
+  /// placeholder and, by the fixed rule, every [neverReleasedPluginIds],
+  /// also when its package is in the bundle and signed.
+  List<BundledIndexEntry> offeredEntries({required bool productBuild}) => [
+    for (final e in entries)
+      if (!productBuild ||
+          !e.placeholder && !neverReleasedPluginIds.contains(e.id))
+        e,
+  ];
+
+  /// The ids reserved for Golpo's own key: every entry, placeholders
+  /// included, and the plugins that a finished version does not even list.
+  Set<String> get ids => {
+    for (final e in entries) e.id,
+    ...neverReleasedPluginIds,
+  };
 
   /// Not blank and at most [max] characters, counted as the manifest rules
   /// count them.

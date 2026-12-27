@@ -276,8 +276,8 @@ plain sentence (for example "This book is protected by DRM and cannot be used in
 **Find a text** opens the Link a text screen (`app/lib/features/companion_text/link/`): a search
 field prefilled with the book's title and author, a format filter (All, EPUB, MOBI, TXT), results
 grouped by plugin and marked "Free text", an "Already on this device" section for unlinked texts,
-and **Choose a file** for the picker. With no enabled texts plugin it says so and points to Settings,
-Plugins; offline it says so and still lists the texts on the device. Choosing a result downloads it
+and **Choose a file** for the picker. With no enabled texts plugin, as in every
+finished version until the user adds one, it says so, names Choose a file first and points to Settings, Plugins; offline it says so and still lists the texts on the device. Choosing a result downloads it
 through the download manager (see above); it links when it is ready. A text result in the Search tab
 works the same way after "Choose an audiobook", a sheet that ranks the library by title and author
 similarity. Texts found on the Search tab never open a reader.
@@ -406,7 +406,8 @@ truncated archive.
   inside a book, annotations, a dictionary, sentence-level alignment or a speech model, text bytes in
   a backup, and any DRM handling.
 - The Project Gutenberg plugin (`plugins/org.golpo.gutenberg/`) is a demonstration with a frozen
-  catalogue and a placeholder contact; it is left out of release builds.
+  catalogue. Development builds have it; no finished version does (owner decision of 2026-12-27), so there a
+  text comes from a file or from a plugin that the user added.
 
 ## Where the code differs from the design
 

@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { neverReleased } from '../release/first-party-packages.mjs';
 import { LIBRARIES_FILE } from './android-libraries.mjs';
 import { loadPolicy } from './licences.mjs';
 import { readZipBytes } from './zip.mjs';
@@ -107,13 +108,15 @@ export function bundleModules(js) {
 
 /**
  * What is inside the bundled plugin packages (app/assets/plugins/*.golpo): their own code, the plugin SDK's
- * runtime module (MIT, packages/plugin_sdk/LICENSE) and, for Project Gutenberg, a catalogue of book titles.
+ * runtime module (MIT, packages/plugin_sdk/LICENSE). The page is the one of a finished version, so a plugin that no
+ * finished version has (neverReleased) is not named: Project Gutenberg, whose catalogue is public domain and needs no notice.
  * Any module that is none of those makes this throw: third-party code in a plugin needs an entry first.
  */
 export function pluginNotices(root) {
   const dir = join(root, 'app/assets/plugins');
   const index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8'));
-  const names = (index.plugins ?? index).map((p) => p.file ?? p.path ?? p.id ?? p.name).filter(Boolean);
+  const never = neverReleased(root);
+  const names = (index.plugins ?? index).filter((p) => !never.includes(p.id)).map((p) => p.file ?? p.path ?? p.id ?? p.name).filter(Boolean);
   const bundles = names.length ? names : [];
   const seen = [];
   for (const file of bundles) {
@@ -136,15 +139,6 @@ export function pluginNotices(root) {
       text:
         `Each bundled plugin (${seen.join(', ')}) contains the small runtime module of the Golpo plugin SDK, ` +
         `@golpoaudio/plugin-sdk. Its licence:\n\n${sdk}\n`,
-    },
-    {
-      covers: ['plugins:gutenberg-catalogue'],
-      label: 'Project Gutenberg catalogue (inside the Project Gutenberg plugin)',
-      text:
-        'The Project Gutenberg plugin contains a snapshot of the titles, authors and book numbers of the Project Gutenberg ' +
-        'catalogue (https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv). Project Gutenberg states that its catalogue ' +
-        'data are granted to the public domain. "Project Gutenberg" is a registered trademark of the Project Gutenberg ' +
-        'Literary Archive Foundation; the app is not affiliated with it.\n',
     },
   ];
 }

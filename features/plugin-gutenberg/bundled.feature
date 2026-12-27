@@ -1,8 +1,8 @@
 @plugin-gutenberg @tooling
 Feature: Gutenberg is bundled in development builds and enabled by default
-  Development builds carry the Project Gutenberg package, seeded on first
-  launch and restorable without network access. While its contact is the
-  placeholder, a release build never lists it.
+  Development builds carry the Project Gutenberg package as an example, seeded
+  on first launch and restorable without network access. No finished version
+  has it, whatever its contact, its policy review or the signing key says.
 
   Scenario: Fresh install has Gutenberg
     Given the Gutenberg plugin is loaded on the harness
@@ -14,27 +14,12 @@ Feature: Gutenberg is bundled in development builds and enabled by default
     When the user removes Project Gutenberg and taps "Restore built-in plugins" while offline
     Then Project Gutenberg is reinstalled from the app bundle and enabled
 
-  Scenario: Placeholder contact keeps Gutenberg out of release builds
-    Given the Gutenberg plugin is loaded on the harness
-    And the Gutenberg contact is the placeholder
-    When the bundling step packs the first-party plugins
-    Then the bundled index marks Project Gutenberg as a placeholder entry, a release build does not list it and a development build still seeds it
-
-  Scenario: Real contact needs a fresh review
-    Given the Gutenberg plugin is loaded on the harness
-    And the Gutenberg contact is changed to a real address
-    When the Gutenberg policy sign-off does not name that same contact
-    Then the bundling step refuses the Gutenberg plugin and bundles nothing
-
-  @wip @OSP-604
-  Scenario: Signed contact lets release builds carry Gutenberg
-    Given the Gutenberg plugin is loaded on the harness
-    And the Gutenberg contact is Golpo's public GitHub page and the owner's sign-off names it
-    When the bundling step packs the first-party plugins with a production key
-    Then the bundled index does not mark Project Gutenberg as a placeholder and a release build lists it
+  Scenario: Finished versions never hold Gutenberg
+    Given the Gutenberg contact is Golpo's public GitHub page and the policy review is signed
+    When the bundling step packs the plugins of a finished version with a production key
+    Then the bundle holds no Project Gutenberg package and its index does not list it
 
   Scenario: Email address as contact is refused
-    Given the Gutenberg plugin is loaded on the harness
-    And the Gutenberg contact is an email address that the sign-off names
+    Given the Gutenberg contact is an email address
     When the bundling step packs the first-party plugins
     Then the bundling step refuses the Gutenberg plugin and bundles nothing
