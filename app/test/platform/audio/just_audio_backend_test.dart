@@ -422,13 +422,20 @@ void main() {
         },
       );
 
-      test('a linked document that fails to load is fileMissing', () async {
-        const doc = 'content://docs/tree/x/document/story.m4b';
-        start(broken: {doc});
-        await backend.load(const [BackendSource(doc)]);
-        expect(errors.single.kind, BackendErrorKind.fileMissing);
-        expect(errors.single.fileIndex, 0);
-      });
+      for (final doc in [
+        'content://docs/tree/x/document/story.m4b',
+        'bookmark:0f8fad5b-d9cb-469f-a165-70867728950e',
+        'bookmark:0f8fad5b-d9cb-469f-a165-70867728950e/Disc%201/01.mp3',
+      ]) {
+        test('a linked document that fails to load is fileMissing: '
+            '${doc.split(':').first}', () async {
+          start(broken: {doc});
+          await backend.load([BackendSource(doc)]);
+          expect(errors.single.kind, BackendErrorKind.fileMissing);
+          expect(errors.single.fileIndex, 0);
+          expect(errors.single.message, '(0)', reason: 'no name of a file');
+        });
+      }
 
       test('an existing file that fails is a decode error', () async {
         start(broken: {_a});

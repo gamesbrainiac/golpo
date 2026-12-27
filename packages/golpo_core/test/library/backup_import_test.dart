@@ -998,6 +998,25 @@ void main() {
       expect((await partOf(b)).link, isNotNull);
     });
 
+    test(
+      'only in iCloud: keeps its reference, whatever size is known',
+      () async {
+        final backup = await linkedBackup();
+        b.docs
+          ..addDocument(
+            _uri('story.m4b'),
+            displayName: 'story.m4b',
+            downloaded: false,
+          )
+          ..seedGrant(_uri('story.m4b'));
+
+        await b.import(backup, BackupImportMode.replace);
+
+        expect((await partOf(b)).link?.documentUri, _uri('story.m4b'));
+        expect((await b.progress.getProgress('story-id'))!.positionMs, 90000);
+      },
+    );
+
     test('changed size: restored as missing without the reference', () async {
       final backup = await linkedBackup();
       b.document('story.m4b', [...audio, 1, 2, 3]);

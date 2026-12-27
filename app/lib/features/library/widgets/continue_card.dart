@@ -56,12 +56,19 @@ class ContinueCard extends StatelessWidget {
     final state = availability?.status ?? AvailabilityStatus.available;
     final percent = (fraction.clamp(0.0, 1.0) * 100).round();
     final left = state == AvailabilityStatus.missing ? null : timeLeft;
+    final needsDownload = availability?.needsDownload ?? false;
     final progressText = switch (state) {
+      AvailabilityStatus.missing ||
+      AvailabilityStatus.partial when needsDownload => 'Not downloaded',
       AvailabilityStatus.missing => 'File missing',
       AvailabilityStatus.partial => 'Partly missing',
       AvailabilityStatus.available => '$percent%',
     };
     final spoken = switch (state) {
+      AvailabilityStatus.missing when needsDownload =>
+        'not downloaded to this device, cannot be played',
+      AvailabilityStatus.partial when needsDownload =>
+        '$percent percent played, some files not downloaded',
       AvailabilityStatus.missing =>
         availability?.accessRemoved ?? false
             ? 'file missing, access to it was removed, cannot be played'

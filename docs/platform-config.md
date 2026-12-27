@@ -94,23 +94,27 @@ Asserted by `app/test/platform/backup_exclusion_test.dart` (both XML files, ever
 
 iOS keeps keychain items when the app is deleted. Plugin management must therefore call `PluginSecureStorageService.deleteForPlugin` before every fresh install of a plugin id (not only on removal), so a new plugin never inherits an old one's tokens. The installer does this (`PluginInstaller.wipeLeftoverSecrets`, wired in `PluginHost`): it deletes the secure storage and the secret settings under the id before a fresh install writes anything, never before an update, and the install fails when they cannot be deleted.
 
-## Linked files on iOS (LIB-230)
+## Linked files on iOS (LIB-230, LIB-231)
 
-Design L11 of `add-library`. **Switched off** (`iosLinkingEnabled` in `app/lib/platform/documents/ios_linking.dart`): until linked books can be played, checked, found again and deleted there (LIB-231), an iPhone copies picked files as before.
+Design L11 of `add-library`: "Add books" links the chosen files and folders and plays them from where they are, as on Android. The switch is `iosLinkingEnabled` in `app/lib/platform/documents/ios_linking.dart`; off, an iPhone copies picked files and offers no folder. Books copied before stay copied, and "Find the file" copies for them.
 
 | Part | Where | What it does |
 |---|---|---|
 | Picker | `app/ios/Runner/Documents/DocumentPicker.swift`, channel `me.nafiulis.golpo/document_picker` | `UIDocumentPickerViewController` with `asCopy: false`. The `file_picker` package always copies picked files on iOS, so it is not used for this |
-| Access | `LinkedDocuments.swift`, `DocumentsChannel.swift`, channel `me.nafiulis.golpo/documents` | The calls Android answers (`persistedGrants`, `stat`, `listTree`, `open`, ...). Access to a file is begun for one call, or from `open` to `close`, and always ended |
+| Access | `LinkedDocuments.swift`, `DocumentsChannel.swift`, channel `me.nafiulis.golpo/documents` | The calls Android answers (`persistedGrants`, `stat`, `listTree`, `open`, ...). Access to a file is begun for one call, or from `open` or `hold` to `close`, and always ended |
+| Playing | `app/lib/platform/audio/linked_files_player.dart`, call `hold` | AVPlayer opens files, not `bookmark:` addresses, so the player gets each file's path at the moment a book is loaded |
 | Bookmarks | `BookmarkStore.swift`, `Library/Application Support/LinkedBookmarks/<id>.plist` | One entry per picked file or folder. The library stores only the address: `bookmark:<id>`, or `bookmark:<id>/<path>` for a file in a folder |
 
 - **No Info.plist key, entitlement or permission** is needed: the user gives access by choosing the file.
 - **The bookmark data stays in Swift**: it is in no channel answer, library row, Golpo backup, device backup, log or error text. Error texts are fixed sentences without a name or path. The random id is in Golpo's backup, as Android's document address is; on another device it leads nowhere and the book says "File missing".
 - **Not a database table**, as the design first had it: the store plays the part of the grant list that Android keeps itself, so releasing unused entries (delete, replace, the start-up sweep) works unchanged and there is no schema version for it.
-- **Renamed or moved files are found again**, because a bookmark follows its file; a bookmark that went stale is written anew. A deleted file, also one in "Recently Deleted", is missing.
-- **A file that is only in iCloud** (`notDownloaded`) is not linked and not downloaded behind the user's back: the summary says to download it in the Files app. A linked file whose download was removed later still counts as present; opening it fails with `notDownloaded`.
+- **Renamed or moved files are found again**, because a bookmark follows its file; a bookmark that went stale is written anew. A deleted file, also one in "Recently Deleted", is missing; "Find the file" links the file or folder the user chooses, keeps position, bookmarks and chapters, and releases the old bookmark.
+- **Access while a book is loaded** is held for all of its files (once for a folder), also paused, in the background and across a change of file, because AVPlayer opens the next file only when it gets there. It ends once: when the next book is loaded, when loading fails, when the player stops (also before a book is deleted) and when the app ends.
+- **Deleting a linked book** releases its bookmark and never touches the file; there is no option to delete the file too. Nothing on the Swift side can write to or delete a file of the user.
+- **A file path** goes from Swift to the player only. It is never stored, shown or logged, and the system's error text for a linked file (which holds its name) is dropped.
+- **A file that is only in iCloud** (`notDownloaded`) is not linked and not downloaded behind the user's back: the summary says to download it in the Files app. A linked file whose download was removed later keeps its link and says "Not downloaded" instead of "File missing"; it is not played (that would make iOS download it) until the user has downloaded it in the Files app.
 
-Checked by `make test-ios-rules` (the Swift rules on the Mac), `app/test/platform/ios_bookmarks_test.dart` and the simulator journey `ios-link` ([device-tests.md](device-tests.md)). Only an iPhone shows the picker itself, files of other apps and iCloud Drive, and access after a restart of the phone.
+Checked by `make test-ios-rules` (the Swift rules on the Mac), `app/test/platform/ios_bookmarks_test.dart` `app/test/platform/audio/linked_files_player_test.dart` and the simulator journeys `ios-link` and `ios-linked-playback` ([device-tests.md](device-tests.md)). Only an iPhone shows the picker itself, files of other apps and iCloud Drive, and access after a restart of the phone.
 
 ## Plugin sign-in (PLG-408)
 

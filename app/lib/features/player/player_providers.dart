@@ -8,10 +8,12 @@ import 'package:golpo/features/downloads/downloads_options.dart';
 import 'package:golpo/features/library/library_providers.dart';
 import 'package:golpo/features/player/library_first_book_source.dart';
 import 'package:golpo/features/player/sleep_timer_providers.dart';
+import 'package:golpo/platform/audio/audio_player_port.dart';
 import 'package:golpo/platform/audio/audio_service_setup.dart';
 import 'package:golpo/platform/audio/audio_session_adapter.dart';
 import 'package:golpo/platform/audio/golpo_audio_handler.dart';
 import 'package:golpo/platform/audio/just_audio_backend.dart';
+import 'package:golpo/platform/audio/linked_files_player.dart';
 import 'package:golpo/platform/audio/notification_permission_adapter.dart';
 import 'package:golpo/platform/audio/spoken_audio_session.dart';
 import 'package:golpo/platform/audio/system_notices.dart';
@@ -40,12 +42,23 @@ import 'package:golpo_core/library_import_io.dart';
 // observe the media session, mediaSessionConnectorProvider. On the host the
 // default connector does nothing.
 
+/// Makes the platform player. On iOS it also opens linked files, which
+/// AVPlayer cannot by their address (add-library design L11); ExoPlayer opens
+/// `content:` addresses itself.
+AudioPlayerPort platformAudioPlayer() =>
+    defaultTargetPlatform == TargetPlatform.iOS
+    ? LinkedFilesPlayer(JustAudioPlayerPort(android: false))
+    : JustAudioPlayerPort(
+        android: defaultTargetPlatform == TargetPlatform.android,
+      );
+
 /// The platform audio backend: just_audio. Disposed with the scope. The
 /// audio session adapter, where there is one, configures the session at the
 /// first load.
 final audioBackendProvider = Provider<AudioBackend>((ref) {
   final session = ref.watch(audioSessionPortProvider);
   final backend = JustAudioBackend(
+    createPlayer: platformAudioPlayer,
     configureSession: session is AudioSessionAdapter
         ? session.prepare
         : configureSpokenAudioSession,

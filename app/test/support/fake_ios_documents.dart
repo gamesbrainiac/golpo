@@ -30,7 +30,14 @@ final _free = _libc.lookupFunction<_FreeC, _FreeDart>('free');
 final class FakeIosDocuments {
   final Map<String, (String path, List<int>? content)> _kept = {};
   final Map<int, int> _opened = {};
+  final Set<int> _held = {};
   int _next = 1;
+
+  /// Paths whose content is only in iCloud.
+  final Set<String> onlyInCloud = {};
+
+  /// Lists the player holds and has not given back.
+  int get heldLists => _held.length;
 
   /// Files opened and not closed.
   int get openFiles => _opened.length;
@@ -64,6 +71,7 @@ final class FakeIosDocuments {
   }
 
   Object? _link(MethodCall call) {
+    if (call.method == 'heldForTest') return openFiles + heldLists;
     expect(call.method, 'linkForTest');
     final args = call.arguments as Map;
     final path = args['path'] as String;
@@ -103,6 +111,16 @@ final class FakeIosDocuments {
         : '$path/${uri.substring(slash + 1).split('/').map(Uri.decodeComponent).join('/')}';
   }
 
+  /// The path of a file that can be read now.
+  String _readable(String uri) {
+    final path = _pathOf(uri);
+    _info(uri, path);
+    if (onlyInCloud.contains(path)) {
+      throw PlatformException(code: 'notDownloaded');
+    }
+    return path;
+  }
+
   Map<String, Object?> _info(String uri, String path) {
     final stat = FileStat.statSync(path);
     if (stat.type == FileSystemEntityType.notFound) {
@@ -113,6 +131,7 @@ final class FakeIosDocuments {
       'displayName': path.split('/').last,
       if (stat.type == FileSystemEntityType.file) 'size': stat.size,
       'lastModified': stat.modified.millisecondsSinceEpoch,
+      'downloaded': !onlyInCloud.contains(path),
     };
   }
 
@@ -159,7 +178,7 @@ final class FakeIosDocuments {
             },
         ];
       case 'open':
-        final path = _pathOf(args['uri'] as String);
+        final path = _readable(args['uri'] as String);
         final name = [...utf8.encode(path), 0];
         final c = _malloc(name.length)
           ..asTypedList(name.length).setAll(0, name);
@@ -168,7 +187,24 @@ final class FakeIosDocuments {
         if (fd < 0) throw PlatformException(code: 'notFound');
         _opened[fd] = fd;
         return {'handle': fd, 'fd': fd, 'size': File(path).lengthSync()};
+      case 'hold':
+        final handle = 1000000 + _next++;
+        _held.add(handle);
+        return {
+          'handle': handle,
+          'files': [
+            for (final uri in (args['uris'] as List).cast<String>())
+              () {
+                try {
+                  return {'path': _readable(uri)};
+                } on PlatformException catch (e) {
+                  return {'error': e.code};
+                }
+              }(),
+          ],
+        };
       case 'close':
+        if (_held.remove(args['handle'])) return null;
         final fd = _opened.remove(args['handle']);
         if (fd != null) _close(fd);
         return null;

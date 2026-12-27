@@ -8,9 +8,11 @@ import Foundation
 /// - `platformGrantLimit()`: iOS sets none for kept bookmarks, so a number nobody reaches.
 /// - `takeGrant(uri)`: checks that access is still there; only the picker can give it.
 /// - `releaseGrant(uri)`.
-/// - `stat(uris)`: per uri `{uri, displayName, size, lastModified}` or `{uri, error, message}`.
+/// - `stat(uris)`: per uri `{uri, displayName, size, lastModified, downloaded}` or `{uri, error, message}`.
 /// - `listTree(treeUri, maxDepth, maxEntries, ignoreDeeper)`.
 /// - `open(uri)`: `{handle, fd, size}`; the file's access is kept until `close(handle)`.
+/// - `hold(uris)` (iOS only, for the player): `{handle, files}`, per uri `{path}` or `{error}`; access
+///   to all of them is kept until `close(handle)`.
 ///
 /// Error codes: `revoked`, `notFound`, `notDownloaded`, `limitExceeded`, `other`. `notSeekable` and
 /// `openStream` do not exist here: a file is either on the device, and readable in place, or not
@@ -67,6 +69,15 @@ enum DocumentsChannel {
       case "open":
         let file = try documents.open(uri)
         return ["handle": file.handle, "fd": Int(file.descriptor), "size": file.size] as [String: Any]
+      case "hold":
+        let held = documents.hold(args["uris"] as? [String] ?? [])
+        let files = held.files.map { file -> [String: Any] in
+          switch file {
+          case .success(let path): return ["path": path]
+          case .failure(let failure): return ["error": failure.rawValue]
+          }
+        }
+        return ["handle": held.handle, "files": files] as [String: Any]
       case "close":
         documents.close(args["handle"] as? Int ?? 0)
         return nil
@@ -93,6 +104,7 @@ enum DocumentsChannel {
     var map: [String: Any] = ["uri": info.address, "displayName": info.name]
     map["size"] = info.size
     map["lastModified"] = info.modifiedMs
+    map["downloaded"] = info.isDownloaded
     return map
   }
 }
