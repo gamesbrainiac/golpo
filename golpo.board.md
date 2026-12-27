@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  txt-332: { model: sonnet, role: builder }
   ref-213: { model: sonnet, role: builder }
   osp-604: { model: sonnet, role: builder }
   osp-304: { model: opus, role: builder }
@@ -20146,4 +20147,27 @@ Log:
 - 2026-12-27T08:54:14Z ref-213: heartbeat
 - 2026-12-27T09:03:44Z ref-213: heartbeat
 - 2026-12-27T09:16:37Z ref-213: heartbeat
+
+### REF-214 Keep a development plugin bundle beside the signed release bundle
+status: backlog
+depends: REF-213
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T09:19:04Z
+
+Log:
+- 2026-12-27T09:19:04Z lead: added by lead
+
+### TXT-332 Link a text: hide the text search field while no plugin offers texts
+status: doing
+agent: txt-332
+lease: 2026-12-27T10:04:05Z
+depends: TXT-331
+group: add-companion-texts
+priority: high
+updated: 2026-12-27T09:19:05Z
+
+Log:
+- 2026-12-27T09:19:04Z lead: added by lead
+- 2026-12-27T09:19:05Z txt-332: claimed
 
