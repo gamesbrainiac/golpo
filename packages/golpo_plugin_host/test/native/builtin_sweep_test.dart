@@ -33,8 +33,13 @@ import 'builtin_sweep_cases.dart';
 /// engine needed (from half a second to for ever).
 const _bound = Duration(milliseconds: 250);
 
-/// Without a line from the child for this long, it hangs.
+/// Without a line from the child for this long, it hangs. Counted from its
+/// first line: before that no engine code has run.
 const _hang = Duration(seconds: 60);
+
+/// How long the child may take to its first line, on a machine busy with
+/// other work.
+const _start = Duration(minutes: 3);
 
 const _workers = 4;
 
@@ -83,17 +88,17 @@ Future<List<_Row>> _child(String mode, List<String> names) async {
   var current = 'the start';
   var hung = false;
   var done = false;
-  Timer arm() => Timer(_hang, () {
+  Timer arm(Duration limit) => Timer(limit, () {
     hung = true;
     p.kill(ProcessSignal.sigkill);
   });
-  var dog = arm();
+  var dog = arm(_start);
   final lines = p.stdout
       .transform(utf8.decoder)
       .transform(const LineSplitter());
   await for (final line in lines) {
     dog.cancel();
-    dog = arm();
+    dog = arm(_hang);
     final f = line.split('\t');
     switch (f.first) {
       case 'START':
@@ -117,7 +122,7 @@ Future<List<_Row>> _child(String mode, List<String> names) async {
   final exit = await p.exitCode;
   dog.cancel();
   final stderr = await errors;
-  expect(hung, isFalse, reason: 'no end after $_hang: $current');
+  expect(hung, isFalse, reason: 'no line in time: $current');
   expect(done, isTrue, reason: 'the child died ($exit) in $current:\n$stderr');
   return rows;
 }
