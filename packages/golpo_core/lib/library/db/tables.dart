@@ -441,6 +441,38 @@ class TextCorrectionPoints extends Table {
   Set<Column<Object>> get primaryKey => {bookId, audioChapterId, audioMs};
 }
 
+/// Places in the text that listening found (locate-by-listening design D7).
+/// Same columns as [TextCorrectionPoints], in a table of their own so that
+/// the user's points stay untouched. Rows go with the book. Device-local:
+/// never part of a backup.
+@DataClassName('TextHeardPointRow')
+class TextHeardPoints extends Table {
+  /// The audiobook.
+  TextColumn get bookId =>
+      text().references(Items, #id, onDelete: KeyAction.cascade)();
+
+  /// The audio chapter's id, as in [TextCorrectionPoints].
+  TextColumn get audioChapterId => text()();
+
+  /// Audio position inside the chapter, in milliseconds.
+  IntColumn get audioMs =>
+      integer().check(const CustomExpression<bool>('"audio_ms" >= 0'))();
+
+  /// Zero-based text block holding the word.
+  IntColumn get textBlock =>
+      integer().check(const CustomExpression<bool>('"text_block" >= 0'))();
+
+  /// Word offset inside the chapter.
+  IntColumn get wordOffset =>
+      integer().check(const CustomExpression<bool>('"word_offset" >= 0'))();
+
+  /// When the place was found.
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {bookId, audioChapterId, audioMs};
+}
+
 /// Recent searches (add-search-and-downloads design D4): the query text and
 /// when it was last run, nothing else. Device-local: never part of a backup
 /// (the backup exporter writes only its registered sections).

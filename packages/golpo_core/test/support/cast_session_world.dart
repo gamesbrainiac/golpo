@@ -22,40 +22,57 @@ final class CastWorld {
     this.playback, {
     List<Duration> files = const [Duration(hours: 1)],
     double maxRate = 2,
+    this.served,
+    String extension = 'mp3',
   }) {
     receiver = SimulatedCastReceiver(
       playback.clock,
       maxRate: maxRate,
+      // Served addresses end in a token, not in the file's name.
+      defaultDuration: files.first,
       durations: {
         for (var i = 0; i < files.length; i++)
-          '/books/${PlaybackWorld.bookId}/${i + 1}.mp3': files[i],
+          '/books/${PlaybackWorld.bookId}/${i + 1}.$extension': files[i],
       },
     );
     playback
       ..wrapBackend = _wrap
-      ..defineBook(files);
+      ..defineBook(files, extension: extension);
   }
 
   /// A world of its own, outside a scenario.
   factory CastWorld.standalone({
     List<Duration> files = const [Duration(hours: 1)],
     double maxRate = 2,
+    RemoteMediaAddresses? served,
+    String extension = 'mp3',
   }) => CastWorld(
     PlaybackWorld.of(ScenarioContext()),
     files: files,
     maxRate: maxRate,
+    served: served,
+    extension: extension,
   );
 
   /// The world of [ctx], made on first use.
-  static CastWorld of(ScenarioContext ctx, {double maxRate = 2}) =>
+  static CastWorld of(
+    ScenarioContext ctx, {
+    double maxRate = 2,
+    String extension = 'mp3',
+  }) =>
       (ctx.state['castWorld'] ??= CastWorld(
             PlaybackWorld.of(ctx),
             maxRate: maxRate,
+            extension: extension,
           ))
           as CastWorld;
 
   /// The engine, its store and the clock.
   final PlaybackWorld playback;
+
+  /// The addresses the session uses instead of [addresses] (the real file
+  /// server), or null.
+  final RemoteMediaAddresses? served;
 
   /// The speaker's side.
   late final SimulatedCastReceiver receiver;
@@ -104,7 +121,7 @@ final class CastWorld {
     session = RemotePlaybackSession(
       transport: client,
       output: output,
-      addresses: addresses,
+      addresses: served ?? addresses,
       clock: playback.clock,
     );
     player.statuses.listen(check);

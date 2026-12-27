@@ -16,6 +16,9 @@
 /// audiobook's own deletion drops the rows through the foreign key cascade
 /// and the marker through the repository's settings clean-up.
 ///
+/// Places found by listening (`text_heard_points`) are never preserved: they
+/// can be found again, so any unlink removes them.
+///
 /// Readers of the three tables (group 3 of the change) MUST go through the
 /// book's link: a book without a linked text has no matches to show even
 /// when preserved rows exist.
@@ -43,6 +46,10 @@ extension PreservedBookData on LibraryDatabase {
     return row?.value;
   }
 
+  /// Removes the places found by listening of [bookId].
+  Future<void> dropHeardPoints(String bookId) =>
+      (delete(textHeardPoints)..where((t) => t.bookId.equals(bookId))).go();
+
   /// Records that the rows of [bookId] now belong to the unlinked [textId].
   Future<void> markPreserved(String bookId, String textId) => into(settings)
       .insertOnConflictUpdate(
@@ -57,8 +64,8 @@ extension PreservedBookData on LibraryDatabase {
     settings,
   )..where((t) => t.key.equals(preservedMarkerKey(bookId)))).go();
 
-  /// Removes the matches, reading position and correction points of
-  /// [bookId] and its marker.
+  /// Removes the matches, reading position and correction points (both
+  /// kinds) of [bookId] and its marker.
   Future<void> dropBookDerivedData(String bookId) async {
     await (delete(
       textChapterMatches,
@@ -69,6 +76,7 @@ extension PreservedBookData on LibraryDatabase {
     await (delete(
       textCorrectionPoints,
     )..where((t) => t.bookId.equals(bookId))).go();
+    await dropHeardPoints(bookId);
     await (delete(
       settings,
     )..where((t) => t.key.equals('companion.readingFree.$bookId'))).go();

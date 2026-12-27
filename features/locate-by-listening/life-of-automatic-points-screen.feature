@@ -2,7 +2,6 @@
 Feature: Life of automatic points
   They can be found again, so they go sooner than the listener's own.
 
-  @wip @LOC-502
   Scenario: Clear both kinds
     Given a chapter with one own and two automatic points
     When the listener chooses to clear its corrections

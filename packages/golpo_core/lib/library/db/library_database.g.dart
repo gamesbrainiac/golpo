@@ -5818,6 +5818,450 @@ class TextCorrectionPointsCompanion
   }
 }
 
+class $TextHeardPointsTable extends TextHeardPoints
+    with TableInfo<$TextHeardPointsTable, TextHeardPointRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TextHeardPointsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES items (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _audioChapterIdMeta = const VerificationMeta(
+    'audioChapterId',
+  );
+  @override
+  late final GeneratedColumn<String> audioChapterId = GeneratedColumn<String>(
+    'audio_chapter_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _audioMsMeta = const VerificationMeta(
+    'audioMs',
+  );
+  @override
+  late final GeneratedColumn<int> audioMs = GeneratedColumn<int>(
+    'audio_ms',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"audio_ms" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _textBlockMeta = const VerificationMeta(
+    'textBlock',
+  );
+  @override
+  late final GeneratedColumn<int> textBlock = GeneratedColumn<int>(
+    'text_block',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"text_block" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _wordOffsetMeta = const VerificationMeta(
+    'wordOffset',
+  );
+  @override
+  late final GeneratedColumn<int> wordOffset = GeneratedColumn<int>(
+    'word_offset',
+    aliasedName,
+    false,
+    check: () => const CustomExpression<bool>('"word_offset" >= 0'),
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bookId,
+    audioChapterId,
+    audioMs,
+    textBlock,
+    wordOffset,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'text_heard_points';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TextHeardPointRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('audio_chapter_id')) {
+      context.handle(
+        _audioChapterIdMeta,
+        audioChapterId.isAcceptableOrUnknown(
+          data['audio_chapter_id']!,
+          _audioChapterIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_audioChapterIdMeta);
+    }
+    if (data.containsKey('audio_ms')) {
+      context.handle(
+        _audioMsMeta,
+        audioMs.isAcceptableOrUnknown(data['audio_ms']!, _audioMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_audioMsMeta);
+    }
+    if (data.containsKey('text_block')) {
+      context.handle(
+        _textBlockMeta,
+        textBlock.isAcceptableOrUnknown(data['text_block']!, _textBlockMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textBlockMeta);
+    }
+    if (data.containsKey('word_offset')) {
+      context.handle(
+        _wordOffsetMeta,
+        wordOffset.isAcceptableOrUnknown(data['word_offset']!, _wordOffsetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wordOffsetMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bookId, audioChapterId, audioMs};
+  @override
+  TextHeardPointRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TextHeardPointRow(
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
+      audioChapterId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}audio_chapter_id'],
+      )!,
+      audioMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}audio_ms'],
+      )!,
+      textBlock: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}text_block'],
+      )!,
+      wordOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}word_offset'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TextHeardPointsTable createAlias(String alias) {
+    return $TextHeardPointsTable(attachedDatabase, alias);
+  }
+}
+
+class TextHeardPointRow extends DataClass
+    implements Insertable<TextHeardPointRow> {
+  /// The audiobook.
+  final String bookId;
+
+  /// The audio chapter's id, as in [TextCorrectionPoints].
+  final String audioChapterId;
+
+  /// Audio position inside the chapter, in milliseconds.
+  final int audioMs;
+
+  /// Zero-based text block holding the word.
+  final int textBlock;
+
+  /// Word offset inside the chapter.
+  final int wordOffset;
+
+  /// When the place was found.
+  final DateTime createdAt;
+  const TextHeardPointRow({
+    required this.bookId,
+    required this.audioChapterId,
+    required this.audioMs,
+    required this.textBlock,
+    required this.wordOffset,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['book_id'] = Variable<String>(bookId);
+    map['audio_chapter_id'] = Variable<String>(audioChapterId);
+    map['audio_ms'] = Variable<int>(audioMs);
+    map['text_block'] = Variable<int>(textBlock);
+    map['word_offset'] = Variable<int>(wordOffset);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  TextHeardPointsCompanion toCompanion(bool nullToAbsent) {
+    return TextHeardPointsCompanion(
+      bookId: Value(bookId),
+      audioChapterId: Value(audioChapterId),
+      audioMs: Value(audioMs),
+      textBlock: Value(textBlock),
+      wordOffset: Value(wordOffset),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory TextHeardPointRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TextHeardPointRow(
+      bookId: serializer.fromJson<String>(json['bookId']),
+      audioChapterId: serializer.fromJson<String>(json['audioChapterId']),
+      audioMs: serializer.fromJson<int>(json['audioMs']),
+      textBlock: serializer.fromJson<int>(json['textBlock']),
+      wordOffset: serializer.fromJson<int>(json['wordOffset']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bookId': serializer.toJson<String>(bookId),
+      'audioChapterId': serializer.toJson<String>(audioChapterId),
+      'audioMs': serializer.toJson<int>(audioMs),
+      'textBlock': serializer.toJson<int>(textBlock),
+      'wordOffset': serializer.toJson<int>(wordOffset),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  TextHeardPointRow copyWith({
+    String? bookId,
+    String? audioChapterId,
+    int? audioMs,
+    int? textBlock,
+    int? wordOffset,
+    DateTime? createdAt,
+  }) => TextHeardPointRow(
+    bookId: bookId ?? this.bookId,
+    audioChapterId: audioChapterId ?? this.audioChapterId,
+    audioMs: audioMs ?? this.audioMs,
+    textBlock: textBlock ?? this.textBlock,
+    wordOffset: wordOffset ?? this.wordOffset,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  TextHeardPointRow copyWithCompanion(TextHeardPointsCompanion data) {
+    return TextHeardPointRow(
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      audioChapterId: data.audioChapterId.present
+          ? data.audioChapterId.value
+          : this.audioChapterId,
+      audioMs: data.audioMs.present ? data.audioMs.value : this.audioMs,
+      textBlock: data.textBlock.present ? data.textBlock.value : this.textBlock,
+      wordOffset: data.wordOffset.present
+          ? data.wordOffset.value
+          : this.wordOffset,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextHeardPointRow(')
+          ..write('bookId: $bookId, ')
+          ..write('audioChapterId: $audioChapterId, ')
+          ..write('audioMs: $audioMs, ')
+          ..write('textBlock: $textBlock, ')
+          ..write('wordOffset: $wordOffset, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bookId,
+    audioChapterId,
+    audioMs,
+    textBlock,
+    wordOffset,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TextHeardPointRow &&
+          other.bookId == this.bookId &&
+          other.audioChapterId == this.audioChapterId &&
+          other.audioMs == this.audioMs &&
+          other.textBlock == this.textBlock &&
+          other.wordOffset == this.wordOffset &&
+          other.createdAt == this.createdAt);
+}
+
+class TextHeardPointsCompanion extends UpdateCompanion<TextHeardPointRow> {
+  final Value<String> bookId;
+  final Value<String> audioChapterId;
+  final Value<int> audioMs;
+  final Value<int> textBlock;
+  final Value<int> wordOffset;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const TextHeardPointsCompanion({
+    this.bookId = const Value.absent(),
+    this.audioChapterId = const Value.absent(),
+    this.audioMs = const Value.absent(),
+    this.textBlock = const Value.absent(),
+    this.wordOffset = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TextHeardPointsCompanion.insert({
+    required String bookId,
+    required String audioChapterId,
+    required int audioMs,
+    required int textBlock,
+    required int wordOffset,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : bookId = Value(bookId),
+       audioChapterId = Value(audioChapterId),
+       audioMs = Value(audioMs),
+       textBlock = Value(textBlock),
+       wordOffset = Value(wordOffset),
+       createdAt = Value(createdAt);
+  static Insertable<TextHeardPointRow> custom({
+    Expression<String>? bookId,
+    Expression<String>? audioChapterId,
+    Expression<int>? audioMs,
+    Expression<int>? textBlock,
+    Expression<int>? wordOffset,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (bookId != null) 'book_id': bookId,
+      if (audioChapterId != null) 'audio_chapter_id': audioChapterId,
+      if (audioMs != null) 'audio_ms': audioMs,
+      if (textBlock != null) 'text_block': textBlock,
+      if (wordOffset != null) 'word_offset': wordOffset,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TextHeardPointsCompanion copyWith({
+    Value<String>? bookId,
+    Value<String>? audioChapterId,
+    Value<int>? audioMs,
+    Value<int>? textBlock,
+    Value<int>? wordOffset,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return TextHeardPointsCompanion(
+      bookId: bookId ?? this.bookId,
+      audioChapterId: audioChapterId ?? this.audioChapterId,
+      audioMs: audioMs ?? this.audioMs,
+      textBlock: textBlock ?? this.textBlock,
+      wordOffset: wordOffset ?? this.wordOffset,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
+    }
+    if (audioChapterId.present) {
+      map['audio_chapter_id'] = Variable<String>(audioChapterId.value);
+    }
+    if (audioMs.present) {
+      map['audio_ms'] = Variable<int>(audioMs.value);
+    }
+    if (textBlock.present) {
+      map['text_block'] = Variable<int>(textBlock.value);
+    }
+    if (wordOffset.present) {
+      map['word_offset'] = Variable<int>(wordOffset.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TextHeardPointsCompanion(')
+          ..write('bookId: $bookId, ')
+          ..write('audioChapterId: $audioChapterId, ')
+          ..write('audioMs: $audioMs, ')
+          ..write('textBlock: $textBlock, ')
+          ..write('wordOffset: $wordOffset, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $RecentSearchesTable extends RecentSearches
     with TableInfo<$RecentSearchesTable, RecentSearchRow> {
   @override
@@ -8157,6 +8601,9 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
       $TextReadingPositionsTable(this);
   late final $TextCorrectionPointsTable textCorrectionPoints =
       $TextCorrectionPointsTable(this);
+  late final $TextHeardPointsTable textHeardPoints = $TextHeardPointsTable(
+    this,
+  );
   late final $RecentSearchesTable recentSearches = $RecentSearchesTable(this);
   late final $DownloadsTable downloads = $DownloadsTable(this);
   late final $DownloadFilesTable downloadFiles = $DownloadFilesTable(this);
@@ -8231,6 +8678,7 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
     textChapterMatches,
     textReadingPositions,
     textCorrectionPoints,
+    textHeardPoints,
     recentSearches,
     downloads,
     downloadFiles,
@@ -8306,6 +8754,13 @@ abstract class _$LibraryDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('text_correction_points', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'items',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('text_heard_points', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -8527,6 +8982,27 @@ final class $$ItemsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _textCorrectionPointsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$TextHeardPointsTable, List<TextHeardPointRow>>
+  _textHeardPointsRefsTable(_$LibraryDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.textHeardPoints,
+        aliasName: 'items__id__text_heard_points__book_id',
+      );
+
+  $$TextHeardPointsTableProcessedTableManager get textHeardPointsRefs {
+    final manager = $$TextHeardPointsTableTableManager(
+      $_db,
+      $_db.textHeardPoints,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _textHeardPointsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -8832,6 +9308,31 @@ class $$ItemsTableFilterComposer
           }) => $$TextCorrectionPointsTableFilterComposer(
             $db: $db,
             $table: $db.textCorrectionPoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> textHeardPointsRefs(
+    Expression<bool> Function($$TextHeardPointsTableFilterComposer f) f,
+  ) {
+    final $$TextHeardPointsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.textHeardPoints,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TextHeardPointsTableFilterComposer(
+            $db: $db,
+            $table: $db.textHeardPoints,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9237,6 +9738,31 @@ class $$ItemsTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> textHeardPointsRefs<T extends Object>(
+    Expression<T> Function($$TextHeardPointsTableAnnotationComposer a) f,
+  ) {
+    final $$TextHeardPointsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.textHeardPoints,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TextHeardPointsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.textHeardPoints,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> downloadsRefs<T extends Object>(
     Expression<T> Function($$DownloadsTableAnnotationComposer a) f,
   ) {
@@ -9310,6 +9836,7 @@ class $$ItemsTableTableManager
             bool textChapterMatchesRefs,
             bool textReadingPositionsRefs,
             bool textCorrectionPointsRefs,
+            bool textHeardPointsRefs,
             bool downloadsRefs,
             bool playQueueEntriesRefs,
           })
@@ -9407,6 +9934,7 @@ class $$ItemsTableTableManager
                 textChapterMatchesRefs = false,
                 textReadingPositionsRefs = false,
                 textCorrectionPointsRefs = false,
+                textHeardPointsRefs = false,
                 downloadsRefs = false,
                 playQueueEntriesRefs = false,
               }) {
@@ -9420,6 +9948,7 @@ class $$ItemsTableTableManager
                     if (textChapterMatchesRefs) db.textChapterMatches,
                     if (textReadingPositionsRefs) db.textReadingPositions,
                     if (textCorrectionPointsRefs) db.textCorrectionPoints,
+                    if (textHeardPointsRefs) db.textHeardPoints,
                     if (downloadsRefs) db.downloads,
                     if (playQueueEntriesRefs) db.playQueueEntries,
                   ],
@@ -9595,6 +10124,26 @@ class $$ItemsTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (textHeardPointsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Item,
+                          $ItemsTable,
+                          TextHeardPointRow,
+                          $TextHeardPointsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ItemsTableReferences
+                              ._textHeardPointsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ItemsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).textHeardPointsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                       if (downloadsRefs)
                         await $_getPrefetchedDataByColumns<
                           Item,
@@ -9664,6 +10213,7 @@ typedef $$ItemsTableProcessedTableManager =
         bool textChapterMatchesRefs,
         bool textReadingPositionsRefs,
         bool textCorrectionPointsRefs,
+        bool textHeardPointsRefs,
         bool downloadsRefs,
         bool playQueueEntriesRefs,
       })
@@ -13042,6 +13592,355 @@ typedef $$TextCorrectionPointsTableProcessedTableManager =
       TextCorrectionPointRow,
       PrefetchHooks Function({bool bookId})
     >;
+typedef $$TextHeardPointsTableCreateCompanionBuilder =
+    TextHeardPointsCompanion Function({
+      required String bookId,
+      required String audioChapterId,
+      required int audioMs,
+      required int textBlock,
+      required int wordOffset,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$TextHeardPointsTableUpdateCompanionBuilder =
+    TextHeardPointsCompanion Function({
+      Value<String> bookId,
+      Value<String> audioChapterId,
+      Value<int> audioMs,
+      Value<int> textBlock,
+      Value<int> wordOffset,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$TextHeardPointsTableReferences
+    extends
+        BaseReferences<
+          _$LibraryDatabase,
+          $TextHeardPointsTable,
+          TextHeardPointRow
+        > {
+  $$TextHeardPointsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ItemsTable _bookIdTable(_$LibraryDatabase db) =>
+      db.items.createAlias('text_heard_points__book_id__items__id');
+
+  $$ItemsTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<String>('book_id')!;
+
+    final manager = $$ItemsTableTableManager(
+      $_db,
+      $_db.items,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TextHeardPointsTableFilterComposer
+    extends Composer<_$LibraryDatabase, $TextHeardPointsTable> {
+  $$TextHeardPointsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get audioChapterId => $composableBuilder(
+    column: $table.audioChapterId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get audioMs => $composableBuilder(
+    column: $table.audioMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get textBlock => $composableBuilder(
+    column: $table.textBlock,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get wordOffset => $composableBuilder(
+    column: $table.wordOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ItemsTableFilterComposer get bookId {
+    final $$ItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextHeardPointsTableOrderingComposer
+    extends Composer<_$LibraryDatabase, $TextHeardPointsTable> {
+  $$TextHeardPointsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get audioChapterId => $composableBuilder(
+    column: $table.audioChapterId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get audioMs => $composableBuilder(
+    column: $table.audioMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get textBlock => $composableBuilder(
+    column: $table.textBlock,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get wordOffset => $composableBuilder(
+    column: $table.wordOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ItemsTableOrderingComposer get bookId {
+    final $$ItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextHeardPointsTableAnnotationComposer
+    extends Composer<_$LibraryDatabase, $TextHeardPointsTable> {
+  $$TextHeardPointsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get audioChapterId => $composableBuilder(
+    column: $table.audioChapterId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get audioMs =>
+      $composableBuilder(column: $table.audioMs, builder: (column) => column);
+
+  GeneratedColumn<int> get textBlock =>
+      $composableBuilder(column: $table.textBlock, builder: (column) => column);
+
+  GeneratedColumn<int> get wordOffset => $composableBuilder(
+    column: $table.wordOffset,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ItemsTableAnnotationComposer get bookId {
+    final $$ItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.items,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.items,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TextHeardPointsTableTableManager
+    extends
+        RootTableManager<
+          _$LibraryDatabase,
+          $TextHeardPointsTable,
+          TextHeardPointRow,
+          $$TextHeardPointsTableFilterComposer,
+          $$TextHeardPointsTableOrderingComposer,
+          $$TextHeardPointsTableAnnotationComposer,
+          $$TextHeardPointsTableCreateCompanionBuilder,
+          $$TextHeardPointsTableUpdateCompanionBuilder,
+          (TextHeardPointRow, $$TextHeardPointsTableReferences),
+          TextHeardPointRow,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$TextHeardPointsTableTableManager(
+    _$LibraryDatabase db,
+    $TextHeardPointsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TextHeardPointsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TextHeardPointsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TextHeardPointsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> bookId = const Value.absent(),
+                Value<String> audioChapterId = const Value.absent(),
+                Value<int> audioMs = const Value.absent(),
+                Value<int> textBlock = const Value.absent(),
+                Value<int> wordOffset = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TextHeardPointsCompanion(
+                bookId: bookId,
+                audioChapterId: audioChapterId,
+                audioMs: audioMs,
+                textBlock: textBlock,
+                wordOffset: wordOffset,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String bookId,
+                required String audioChapterId,
+                required int audioMs,
+                required int textBlock,
+                required int wordOffset,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TextHeardPointsCompanion.insert(
+                bookId: bookId,
+                audioChapterId: audioChapterId,
+                audioMs: audioMs,
+                textBlock: textBlock,
+                wordOffset: wordOffset,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TextHeardPointsTable, TextHeardPointRow>(table),
+                  $$TextHeardPointsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$TextHeardPointsTableReferences
+                            ._bookIdTable(db),
+                        referencedColumn: $$TextHeardPointsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TextHeardPointsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$LibraryDatabase,
+      $TextHeardPointsTable,
+      TextHeardPointRow,
+      $$TextHeardPointsTableFilterComposer,
+      $$TextHeardPointsTableOrderingComposer,
+      $$TextHeardPointsTableAnnotationComposer,
+      $$TextHeardPointsTableCreateCompanionBuilder,
+      $$TextHeardPointsTableUpdateCompanionBuilder,
+      (TextHeardPointRow, $$TextHeardPointsTableReferences),
+      TextHeardPointRow,
+      PrefetchHooks Function({bool bookId})
+    >;
 typedef $$RecentSearchesTableCreateCompanionBuilder =
     RecentSearchesCompanion Function({
       required String foldKey,
@@ -14651,6 +15550,8 @@ class $LibraryDatabaseManager {
       $$TextReadingPositionsTableTableManager(_db, _db.textReadingPositions);
   $$TextCorrectionPointsTableTableManager get textCorrectionPoints =>
       $$TextCorrectionPointsTableTableManager(_db, _db.textCorrectionPoints);
+  $$TextHeardPointsTableTableManager get textHeardPoints =>
+      $$TextHeardPointsTableTableManager(_db, _db.textHeardPoints);
   $$RecentSearchesTableTableManager get recentSearches =>
       $$RecentSearchesTableTableManager(_db, _db.recentSearches);
   $$DownloadsTableTableManager get downloads =>

@@ -250,14 +250,25 @@ final class ChannelCastClient implements CastClient {
   }
 
   @override
-  Future<void> connect(String id) async {
+  Future<void> connect(String id, {bool takeOver = false}) async {
     final device = _devices.where((d) => d.id == id).firstOrNull;
     if (device == null) throw const CastCallException('connect', 'notFound');
     _end();
     final session = ++_session;
     _receiver = device;
     try {
-      await _call<void>('connect', {'session': session, 'id': id});
+      await _call<void>('connect', {
+        'session': session,
+        'id': id,
+        if (takeOver) 'takeOver': true,
+      });
+    } on CastCallException catch (error) {
+      if (session == _session) _end();
+      // The receiver plays for another app (add-playback task 7.14).
+      if (error.call == 'connect' && error.code == 'busy') {
+        throw const RemoteReceiverBusy();
+      }
+      rethrow;
     } on Object {
       if (session == _session) _end();
       rethrow;
@@ -310,7 +321,8 @@ final class ChannelCastClient implements CastClient {
 
 /// A Cast session call that failed. It names the [call] and a [code] of the
 /// Android side's `CastFailure` (`notFound`, `timeout`, `failed`,
-/// `notConnected`, `ended`, `superseded`, `badArguments`, `unavailable`) or
+/// `notConnected`, `ended`, `superseded`, `badArguments`, `unavailable`, `busy`
+/// on a connect that [RemoteReceiverBusy] reports) or
 /// `malformed`, so it is safe to log.
 final class CastCallException implements Exception {
   /// Creates the failure of [call].

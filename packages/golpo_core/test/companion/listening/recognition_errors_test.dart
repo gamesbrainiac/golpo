@@ -4,8 +4,6 @@
 @Timeout(Duration(seconds: 30))
 library;
 
-import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:golpo_core/golpo_core.dart';
@@ -92,12 +90,6 @@ void main() {
     );
   });
 
-  List<Map<String, Object?>> samplesOf(String file) =>
-      ((jsonDecode(File('test/fixtures/listening/$file').readAsStringSync())
-                  as Map<String, Object?>)['samples']!
-              as List)
-          .cast();
-
   HeardWindow heardIn(Map<String, Object?> sample, int lengthMs) => HeardWindow(
     startMs: 0,
     endMs: lengthMs,
@@ -149,7 +141,7 @@ void main() {
   }
 
   group('real recognitions of a human narrator', () {
-    for (final s in samplesOf('human-recognitions.json')) {
+    for (final s in listeningSamples('human-recognitions.json')) {
       test(
         '${s['engine']}, section ${s['section']} at ${s['atSecond']} s',
         () async {
@@ -166,7 +158,9 @@ void main() {
   });
 
   group('real recognitions of synthetic voices', () {
-    for (final (i, s) in samplesOf('synthetic-recognitions.json').indexed) {
+    for (final (i, s) in listeningSamples(
+      'synthetic-recognitions.json',
+    ).indexed) {
       final seconds = s['seconds']! as int;
       test('$i: ${s['engine']}, ${s['kind']}, $seconds s', () async {
         final heard = heardIn(s, seconds * 1000);

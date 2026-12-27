@@ -5,8 +5,9 @@
 /// the matched text chapter, the whole-book flag and the correction points go
 /// in, one [ChapterEstimate] comes out, whatever the case (proportional,
 /// corrected, very short chapter, whole-book, or no estimate with a reason).
-/// [ChapterEstimateSource] reads the flag and the points from the library
-/// database and rebuilds the estimate when either changes. No engine, no
+/// [ChapterEstimateSource] reads the flag and the points (the user's own and
+/// those found by listening, see [mergeAnchors]) from the library database and
+/// rebuilds the estimate when any of them changes. No engine, no
 /// files.
 library;
 
@@ -17,6 +18,7 @@ import '../link/link_types.dart' show TextCorrectionPoint;
 import '../matching/audio_chapters.dart' show AudioChapterOrigin;
 import 'body_word_space.dart';
 import 'correction_points.dart';
+import 'heard_points.dart';
 import 'position_map.dart';
 import 'word_index.dart';
 
@@ -28,7 +30,7 @@ enum EstimateKind {
   /// The chapter by word proportion, no usable correction point.
   proportional,
 
-  /// Piecewise linear through the chapter's correction points.
+  /// Piecewise linear through the chapter's correction points of either kind.
   corrected,
 
   /// A very short chapter: the reader shows the chapter start and never
@@ -112,7 +114,8 @@ final class ChapterEstimate {
   /// The body space of a whole-book estimate.
   final BodyWordSpace? body;
 
-  /// How many correction points the estimate passes through.
+  /// How many correction points the estimate passes through, the user's own
+  /// and those found by listening.
   final int points;
 
   /// Whether the reader shows a marker and may auto-scroll.
@@ -306,15 +309,18 @@ final class ChapterEstimateSource {
   /// A source over [db].
   ChapterEstimateSource(this._db)
     : _points = CorrectionPointStore(_db),
+      _heard = HeardPointStore(_db),
       _flag = WholeBookEstimateStore(_db);
 
   final LibraryDatabase _db;
   final CorrectionPointStore _points;
+  final HeardPointStore _heard;
   final WholeBookEstimateStore _flag;
 
   /// The estimate of audio chapter [audioChapter] of [bookId] now. The
   /// correction points are those stored for [audioChapter] (a whole-book
-  /// audiobook has the single chapter 0).
+  /// audiobook has the single chapter 0), and with them the places found by
+  /// listening that agree with every one of them.
   Future<ChapterEstimate> estimate({
     required String bookId,
     required int audioChapter,
@@ -328,10 +334,13 @@ final class ChapterEstimateSource {
     durationMs: durationMs,
     textChapter: textChapter,
     wholeBook: await _flag.isOn(bookId),
-    points: await _points.pointsFor(bookId, audioChapter),
+    points: mergeAnchors(
+      await _points.pointsFor(bookId, audioChapter),
+      await _heard.pointsFor(bookId, audioChapter),
+    ),
   );
 
-  /// [estimate] again whenever the book's correction points or its switch
+  /// [estimate] again whenever the book's points of either kind or its switch
   /// change (and once at the start). When the chapter's match changes the
   /// matcher discards that chapter's points, which emits here too; a caller
   /// whose match input ([textChapter], [durationMs]) changes calls this
@@ -346,7 +355,11 @@ final class ChapterEstimateSource {
   }) => _db
       .customSelect(
         'SELECT 1',
-        readsFrom: {_db.textCorrectionPoints, _db.companionTexts},
+        readsFrom: {
+          _db.textCorrectionPoints,
+          _db.textHeardPoints,
+          _db.companionTexts,
+        },
       )
       .watch()
       .asyncMap(
