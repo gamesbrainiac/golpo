@@ -20689,3 +20689,13 @@ updated: 2026-12-27T14:27:52Z
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
 
+### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
+status: backlog
+depends: PLY-607
+group: add-playback
+priority: high
+updated: 2026-12-27T14:32:03Z
+
+Log:
+- 2026-12-27T14:32:03Z lead: added by lead
+
