@@ -711,6 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  ref-214: { model: sonnet, role: builder }
   osp-501: { model: opus, role: builder }
   osp-701: { model: opus, role: builder }
   osp-401: { model: opus, role: builder }
@@ -20207,14 +20208,17 @@ Log:
 - 2026-12-27T10:41:31Z ref-213: done
 
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
-status: backlog
+status: doing
+agent: ref-214
+lease: 2026-12-27T11:27:07Z
 depends: REF-213
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T09:19:04Z
+updated: 2026-12-27T10:42:07Z
 
 Log:
 - 2026-12-27T09:19:04Z lead: added by lead
+- 2026-12-27T10:42:07Z ref-214: claimed
 
 ### TXT-332 Link a text: hide the text search field while no plugin offers texts
 status: done
@@ -20244,4 +20248,14 @@ updated: 2026-12-27T10:25:58Z
 
 Log:
 - 2026-12-27T10:25:58Z lead: added by lead
+
+### REF-215 Allow the release changelog in the build check
+status: backlog
+depends: REF-213
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T10:42:06Z
+
+Log:
+- 2026-12-27T10:42:06Z lead: added by lead
 
