@@ -10540,12 +10540,14 @@ Log:
 - 2026-12-26T19:59:26Z srd-401: done
 
 ### SRD-402 Implement the journey as an integration test on the Android emulator in podman CI and on the iOS simulator on the macOS runner
-status: ready
+status: doing
+agent: srd-402
+lease: 2026-12-27T02:36:29Z
 depends: SRD-401, PLG-702
 group: add-search-and-downloads
 priority: low
 tags: model:opus, integration
-updated: 2026-12-26T20:25:50Z
+updated: 2026-12-27T01:51:29Z
 
 OpenSpec: `openspec/changes/add-search-and-downloads/tasks.md` task 4.2. Model tier: opus.
 
@@ -10556,6 +10558,7 @@ Acceptance:
 Log:
 - 2026-12-26T20:25:40Z srd-402: claimed
 - 2026-12-26T20:25:50Z srd-402: released
+- 2026-12-27T01:51:29Z srd-402: claimed
 
 ### SRD-403 Add fault-injection integration tests: process kill mid-download, link expiry, Wi-Fi loss, disk full and sign-in expiry each recover without duplicate library books
 status: backlog
@@ -17156,15 +17159,18 @@ Log:
 - 2026-12-27T01:36:27Z lib-230: done
 
 ### LIB-231 iOS: play, check, relocate and delete linked books through bookmarks with startAccessingSecurityScopedResource around reads and playback (design L11)
-status: backlog
+status: doing
+agent: lib-231
+lease: 2026-12-27T02:36:30Z
 depends: LIB-230,LIB-223,LIB-320,LIB-121
 group: add-library
 priority: low
-updated: 2026-12-15T22:40:51Z
+updated: 2026-12-27T01:51:30Z
 
 Log:
 - 2026-12-15T22:40:26Z lib-plan: added by lib-plan
 - 2026-12-15T22:40:51Z lib-plan: OpenSpec add-library tasks.md 2.31; model: sonnet; verify: `cd app && fvm flutter test integration_test/ios_linked_playback_test.dart` passes on the simulator; also make check passes; scenarios already written @wip @LIB-231 (plan commit lib-plan)
+- 2026-12-27T01:51:30Z lib-231: claimed
 
 ### PLG-801 Add plugin feature version 10 (plugin_settings: plugin id, key, JSON value) with LibraryPluginSettingsStore implementing PluginSettingsStore plus a validated write and reset path and a per-plugin change stream, wiped by plugin (full text in tasks.md 8.1)
 status: done
