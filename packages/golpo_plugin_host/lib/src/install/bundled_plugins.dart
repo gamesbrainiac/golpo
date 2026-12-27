@@ -19,6 +19,16 @@
 /// auto-consented. In App Store-safe mode the installer already allows
 /// bundled sources, so seeding and restoring work there.
 ///
+/// **Seed or offer** (open-store-plugins design D3). What follows describes
+/// [BundledPluginMode.seed], the default. In [BundledPluginMode.offer] a
+/// launch installs nothing: it only brings installed bundled plugins to a
+/// newer bundled version, and every other one is
+/// [BundledSeedStatus.offered], whether it was removed or never installed.
+/// [BundledPluginSeeder.restoreBuiltIns] installs nothing either. In both
+/// modes [BundledPluginSeeder.installOffered] installs one bundled plugin
+/// after asking the caller's consent hook, which only ever sees a package
+/// that is first-party and has the listed id and version.
+///
 /// **First launch.** [BundledPluginSeeder.seedOnFirstLaunch] installs every
 /// bundled plugin that was never seeded. "Seeded" is remembered per plugin
 /// id in `plugin_bundled_seeded` (library feature `plugin`, version 7), so
@@ -290,6 +300,17 @@ final class BundledSeedStore {
   }
 }
 
+/// What an app start does with the bundled plugins (open-store-plugins
+/// design D3). The app chooses; the host knows no edition.
+enum BundledPluginMode {
+  /// Installs every bundled plugin that was never installed.
+  seed,
+
+  /// Installs none; the user installs them one by one
+  /// ([BundledPluginSeeder.installOffered]).
+  offer,
+}
+
 /// What happened to one bundled plugin.
 enum BundledSeedStatus {
   /// Installed now.
@@ -301,6 +322,18 @@ enum BundledSeedStatus {
   /// Seeded before and not installed now (the user removed it): left alone
   /// by [BundledPluginSeeder.seedOnFirstLaunch].
   removedByUser,
+
+  /// Not installed, and left so because the mode is
+  /// [BundledPluginMode.offer].
+  offered,
+
+  /// The user did not accept the consent screen of
+  /// [BundledPluginSeeder.installOffered]; nothing was installed.
+  cancelled,
+
+  /// [BundledPluginSeeder.installOffered] was asked for an id the catalog
+  /// does not list.
+  notBundled,
 
   /// Installed at an older version, a newer one is bundled and the
   /// installer has no update handler: nothing changed.
@@ -347,6 +380,7 @@ final class BundledSeedResult {
   bool get isProblem => switch (status) {
     BundledSeedStatus.notFirstParty ||
     BundledSeedStatus.mismatch ||
+    BundledSeedStatus.notBundled ||
     BundledSeedStatus.failed ||
     BundledSeedStatus.invalidEntry ||
     BundledSeedStatus.catalogUnavailable => true,
@@ -393,6 +427,7 @@ final class BundledPluginSeeder {
     required this.installer,
     required this.catalog,
     required this.store,
+    this.mode = BundledPluginMode.seed,
     this.updateConsent = _declineUpdates,
   });
 
@@ -400,23 +435,78 @@ final class BundledPluginSeeder {
   final BundledPluginCatalog catalog;
   final BundledSeedStore store;
 
+  /// Whether a launch installs the bundled plugins or only offers them.
+  final BundledPluginMode mode;
+
   /// The consent hook the update path may use for a newer bundled version
   /// (a permission change needs the user's approval; the default declines).
-  /// Fresh installs never use it: they accept a first-party package without
-  /// a sheet.
+  /// Fresh installs never use it: seeding and restoring accept a first-party
+  /// package without a sheet, [installOffered] asks its caller's hook.
   final ConsentHook updateConsent;
 
   Future<void> _queue = Future.value();
 
   /// Installs every bundled plugin that was never seeded, and offers newer
-  /// bundled versions of installed ones to the update path. Idempotent.
+  /// bundled versions of installed ones to the update path. In
+  /// [BundledPluginMode.offer] only the second part. Idempotent.
   Future<BundledSeedReport> seedOnFirstLaunch() =>
       _serialized(() => _run(restore: false));
 
   /// Installs every bundled plugin that is not installed now ("Restore
   /// built-in plugins"). Never resets or downgrades an installed plugin.
+  /// Installs nothing in [BundledPluginMode.offer], where no plugin is
+  /// installed without the user's consent.
   Future<BundledSeedReport> restoreBuiltIns() =>
       _serialized(() => _run(restore: true));
+
+  /// Installs the bundled plugin [pluginId] in either mode, after [consent].
+  ///
+  /// The package is read from the catalog, so no network is used, and goes
+  /// through the installer. [consent] is asked only for a package that is
+  /// signed by the first-party key and has the listed id and version;
+  /// anything else is refused before it ([BundledSeedStatus.notFirstParty],
+  /// [BundledSeedStatus.mismatch]). An installed plugin is left alone
+  /// ([BundledSeedStatus.current]), also when a newer version is bundled:
+  /// that is an update.
+  ///
+  /// Not serialised with the other calls: it waits for the user, and the
+  /// installer decides between two installs of one id.
+  Future<BundledSeedResult> installOffered(
+    String pluginId, {
+    required ConsentHook consent,
+    InstallCancellation? cancellation,
+  }) async {
+    final List<BundledPluginPackage> packages;
+    try {
+      packages = await catalog.packages();
+    } on Object catch (_) {
+      return BundledSeedResult(
+        pluginId,
+        '',
+        BundledSeedStatus.catalogUnavailable,
+      );
+    }
+    final package = packages.where((p) => p.id == pluginId).firstOrNull;
+    if (package == null) {
+      return BundledSeedResult(pluginId, '', BundledSeedStatus.notBundled);
+    }
+    if (SemanticVersion.tryParse(package.version) == null) {
+      return BundledSeedResult(
+        pluginId,
+        package.version,
+        BundledSeedStatus.invalidEntry,
+      );
+    }
+    if (await installer.installed.contains(pluginId)) {
+      await store.markSeeded(pluginId);
+      return BundledSeedResult(
+        pluginId,
+        package.version,
+        BundledSeedStatus.current,
+      );
+    }
+    return _installFresh(package, consent: consent, cancellation: cancellation);
+  }
 
   Future<T> _serialized<T>(Future<T> Function() body) {
     final run = _queue.then((_) => body());
@@ -484,13 +574,30 @@ final class BundledPluginSeeder {
       };
     }
 
+    if (mode == BundledPluginMode.offer) {
+      return result(BundledSeedStatus.offered);
+    }
     if (!restore && await store.isSeeded(package.id)) {
       return result(BundledSeedStatus.removedByUser);
     }
+    return _installFresh(package);
+  }
+
+  /// Installs [package], whose id is not installed. A package that is not
+  /// first-party, or not the one the catalog lists, is declined before
+  /// [consent] is asked; without [consent] a good one is accepted.
+  Future<BundledSeedResult> _installFresh(
+    BundledPluginPackage package, {
+    ConsentHook? consent,
+    InstallCancellation? cancellation,
+  }) async {
+    BundledSeedResult result(BundledSeedStatus s, InstallOutcome o) =>
+        BundledSeedResult(package.id, package.version, s, outcome: o);
 
     BundledSeedStatus? declined;
     final outcome = await installer.install(
       BundledPluginSource(package),
+      cancellation: cancellation,
       consent: (request) async {
         if (request.trust != TrustLevel.firstParty) {
           declined = BundledSeedStatus.notFirstParty;
@@ -501,14 +608,15 @@ final class BundledPluginSeeder {
           declined = BundledSeedStatus.mismatch;
           return ConsentDecision.decline;
         }
-        return ConsentDecision.accept;
+        return consent == null ? ConsentDecision.accept : consent(request);
       },
     );
     switch (outcome) {
       case Installed():
         await store.markSeeded(package.id);
         return result(BundledSeedStatus.installed, outcome);
-      case InstallConflict():
+      case InstallConflict() ||
+          UpdateRefused(reason: UpdateRefusal.sameVersion):
         // Another install of the id won the race.
         await store.markSeeded(package.id);
         return result(BundledSeedStatus.current, outcome);
@@ -516,6 +624,8 @@ final class BundledPluginSeeder {
         return result(BundledSeedStatus.notFirstParty, outcome);
       case InstallCancelled() when declined != null:
         return result(declined!, outcome);
+      case InstallCancelled() when consent != null:
+        return result(BundledSeedStatus.cancelled, outcome);
       default:
         return result(BundledSeedStatus.failed, outcome);
     }

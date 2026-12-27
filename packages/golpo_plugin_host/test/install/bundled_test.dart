@@ -128,10 +128,12 @@ void main() {
   BundledPluginSeeder seeder({
     PluginInstaller? using,
     ConsentHook? updateConsent,
+    BundledPluginMode mode = BundledPluginMode.seed,
   }) => BundledPluginSeeder(
     installer: using ?? installer(),
     catalog: catalog,
     store: BundledSeedStore(db, clock: () => now),
+    mode: mode,
     updateConsent: updateConsent ?? (_) async => ConsentDecision.decline,
   );
 
@@ -293,6 +295,195 @@ void main() {
       expect((await InstalledPluginStore(db).byId(_firstId))!.version, '2.0.0');
     });
   });
+
+  group('offer mode', () {
+    BundledPluginSeeder offering({PluginInstaller? using}) =>
+        seeder(mode: BundledPluginMode.offer, using: using);
+
+    test('the default mode is seed', () {
+      expect(
+        BundledPluginSeeder(
+          installer: installer(),
+          catalog: catalog,
+          store: BundledSeedStore(db),
+        ).mode,
+        BundledPluginMode.seed,
+      );
+    });
+
+    test('a launch installs nothing and reads no package', () async {
+      await addFixtureCatalog();
+      final before = await InstallState.capture(root, db);
+      for (var launch = 0; launch < 2; launch++) {
+        final report = await offering().seedOnFirstLaunch();
+        expect(report.problems, isEmpty);
+        expect(report.results.map((r) => r.status), [
+          BundledSeedStatus.offered,
+          BundledSeedStatus.offered,
+        ]);
+      }
+      expect(catalog.opens, 0);
+      await expectNoResidue(root, db, before);
+    });
+
+    test('restoring installs nothing either', () async {
+      await addFixtureCatalog();
+      final report = await offering().restoreBuiltIns();
+      expect(
+        report.results.map((r) => r.status),
+        everyElement(BundledSeedStatus.offered),
+      );
+      expect(await installedIds(), isEmpty);
+    });
+
+    test('plugins an earlier version seeded stay, and a removed one stays '
+        'removed', () async {
+      await addFixtureCatalog();
+      await seeder().seedOnFirstLaunch();
+      await removeById(_firstId);
+
+      final report = await offering().seedOnFirstLaunch();
+      expect(report.of(_firstId)!.status, BundledSeedStatus.offered);
+      expect(report.of(_secondId)!.status, BundledSeedStatus.current);
+      expect(await installedIds(), [_secondId]);
+    });
+
+    test(
+      'an installed plugin is brought to the newer bundled version',
+      () async {
+        catalog.add(_firstId, '1.2.0', await _package(_fp));
+        await seeder().seedOnFirstLaunch();
+        catalog
+          ..add(_firstId, '1.3.0', await _package(_fp, version: '1.3.0'))
+          ..add(
+            _secondId,
+            '1.0.0',
+            await _package(_fp, id: _secondId, version: '1.0.0'),
+          );
+        final updater = PluginUpdater(
+          db: db,
+          trustStore: TrustStore(db, firstParty: _firstParty, clock: () => now),
+          root: root,
+          storeSafe: false,
+          clock: () => now,
+        );
+        final report = await offering(using: updater.installer)
+            .seedOnFirstLaunch();
+        expect(report.of(_firstId)!.outcome, isA<Updated>());
+        expect(report.of(_secondId)!.status, BundledSeedStatus.offered);
+        final all = await InstalledPluginStore(db).all();
+        expect(all.map((p) => (p.pluginId, p.version)), [(_firstId, '1.3.0')]);
+      },
+    );
+  });
+
+  for (final mode in BundledPluginMode.values) {
+    group('installOffered in ${mode.name} mode', () {
+      late List<ConsentRequest> asked;
+
+      setUp(() => asked = []);
+
+      Future<BundledSeedResult> offered(
+        String id, {
+        ConsentDecision answer = ConsentDecision.accept,
+      }) => seeder(mode: mode).installOffered(
+        id,
+        consent: (r) async {
+          asked.add(r);
+          expect(await installedIds(), isEmpty, reason: 'asked first');
+          return answer;
+        },
+      );
+
+      Future<void> expectRefusedUnasked(
+        String id,
+        BundledSeedStatus status,
+      ) async {
+        final before = await InstallState.capture(root, db);
+        final result = await offered(id);
+        expect(result.status, status);
+        expect(result.isProblem, isTrue);
+        expect(asked, isEmpty, reason: 'refused before the consent hook');
+        await expectNoResidue(root, db, before);
+      }
+
+      test('asks, then installs only that plugin and marks it', () async {
+        await addFixtureCatalog();
+        final result = await offered(_firstId);
+        expect(result.status, BundledSeedStatus.installed);
+        final request = asked.single;
+        expect(request.pluginId, _firstId);
+        expect(request.trust, TrustLevel.firstParty);
+        expect(request.requiresRiskAcknowledgement, isFalse);
+        expect(request.sourceKind, InstallSourceKind.bundled);
+        expect(await installedIds(), [_firstId]);
+        expect(await BundledSeedStore(db).all(), {_firstId});
+      });
+
+      test('a declined consent installs nothing', () async {
+        await addFixtureCatalog();
+        final before = await InstallState.capture(root, db);
+        final result = await offered(_firstId, answer: ConsentDecision.decline);
+        expect(result.status, BundledSeedStatus.cancelled);
+        expect(result.isProblem, isFalse);
+        expect(asked, hasLength(1));
+        await expectNoResidue(root, db, before);
+      });
+
+      test('a package signed by another key is refused unasked', () async {
+        catalog.add(_firstId, '1.2.0', await _package(_pub));
+        await expectRefusedUnasked(_firstId, BundledSeedStatus.notFirstParty);
+      });
+
+      test('an unsigned package is refused unasked', () async {
+        catalog.add(_firstId, '1.2.0', await _package(null));
+        await expectRefusedUnasked(_firstId, BundledSeedStatus.notFirstParty);
+      });
+
+      test('a package with another id is refused unasked', () async {
+        catalog.add(_firstId, '1.2.0', await _package(_fp, id: _secondId));
+        await expectRefusedUnasked(_firstId, BundledSeedStatus.mismatch);
+      });
+
+      test('a package with another version is refused unasked', () async {
+        catalog.add(_firstId, '1.2.0', await _package(_fp, version: '1.1.0'));
+        await expectRefusedUnasked(_firstId, BundledSeedStatus.mismatch);
+      });
+
+      test('a damaged package fails alone', () async {
+        await addFixtureCatalog();
+        catalog.add(_firstId, '1.2.0', const [1, 2, 3]);
+        await expectRefusedUnasked(_firstId, BundledSeedStatus.failed);
+        expect((await offered(_secondId)).status, BundledSeedStatus.installed);
+      });
+
+      test('an id that is not bundled is refused', () async {
+        await addFixtureCatalog();
+        await expectRefusedUnasked(
+          'org.example.other',
+          BundledSeedStatus.notBundled,
+        );
+      });
+
+      test('an unreadable catalog is reported', () async {
+        catalog.failure = StateError('no assets');
+        await expectRefusedUnasked(
+          _firstId,
+          BundledSeedStatus.catalogUnavailable,
+        );
+      });
+
+      test('an installed plugin is left alone', () async {
+        await addFixtureCatalog();
+        await offered(_firstId);
+        final before = await InstallState.capture(root, db);
+        asked.clear();
+        expect((await offered(_firstId)).status, BundledSeedStatus.current);
+        expect(asked, isEmpty);
+        await expectNoResidue(root, db, before);
+      });
+    });
+  }
 
   group('crash and failure', () {
     test(

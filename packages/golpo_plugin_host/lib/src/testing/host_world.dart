@@ -130,6 +130,15 @@ final class HostWorld {
   /// Whether this is a product (release) build.
   bool productBuild = false;
 
+  /// Whether the app build seeds or offers its bundled plugins.
+  BundledPluginMode bundledPlugins = BundledPluginMode.seed;
+
+  /// The bundled plugins of the app build; default: the shipped ones.
+  BundledPluginCatalog catalog = FolderBundledCatalog.app();
+
+  /// Makes the plugins' HTTP clients; default: the real one.
+  PluginHttpClientFactory? httpClientFor;
+
   /// The key loader; default: the shipped key file, parsed as the app does
   /// for [productBuild].
   FirstPartyKeysLoader? keys;
@@ -146,7 +155,9 @@ final class HostWorld {
         () async =>
             FirstPartyKeys.parse(shippedKeyBytes(), productBuild: productBuild),
     revocationList: () async => shippedRevocationBytes(),
-    catalog: FolderBundledCatalog.app(),
+    catalog: catalog,
+    bundledPlugins: bundledPlugins,
+    httpClientFor: httpClientFor,
     secureStore: secureStore,
     signInPresenter: NoSignInPresenter(),
     appVersion: '1.0.0',

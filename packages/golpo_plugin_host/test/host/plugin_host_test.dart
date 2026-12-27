@@ -125,6 +125,55 @@ void main() {
     });
   });
 
+  group('offered plugins', () {
+    const id = 'org.golpo.librivox';
+
+    test('a host that offers starts without a plugin, installs the one the '
+        'user accepts and keeps a removed one removed', () async {
+      world.bundledPlugins = BundledPluginMode.offer;
+      final first = await world.launch() as PluginHostReady;
+      expect(first.seeding!.problems, isEmpty);
+      expect(await world.installedRows(), isEmpty);
+      expect(world.ready.scheduler.pluginIds, isEmpty);
+
+      final asked = <ConsentRequest>[];
+      Future<ConsentDecision> accept(ConsentRequest r) async {
+        asked.add(r);
+        return ConsentDecision.accept;
+      }
+
+      final result = await world.ready.installOffered(id, consent: accept);
+      expect(result.status, BundledSeedStatus.installed);
+      expect(asked.single.pluginId, id);
+      expect(world.ready.state.stateOf(id), isA<PluginEnabled>());
+      expect(world.ready.scheduler.pluginIds, [id]);
+
+      await world.restart();
+      expect(world.ready.state.stateOf(id), isA<PluginEnabled>());
+
+      expect(await world.ready.remove(id), isA<Removed>());
+      final again = await world.restart() as PluginHostReady;
+      expect(again.seeding!.of(id)!.status, BundledSeedStatus.offered);
+      expect(await world.installedRows(), isEmpty);
+    });
+
+    test('the default is to seed', () {
+      world.host = world.newHost();
+      expect(world.host!.bundledPlugins, BundledPluginMode.seed);
+      final bare = PluginHost(
+        database: world.db,
+        root: world.root,
+        firstPartyKeys: () async => throw StateError('not started'),
+        revocationList: () async => null,
+        catalog: FolderBundledCatalog.app(),
+        secureStore: world.secureStore,
+        signInPresenter: NoSignInPresenter(),
+        appVersion: '1.0.0',
+      );
+      expect(bare.bundledPlugins, BundledPluginMode.seed);
+    });
+  });
+
   group('without a verified revocation list', () {
     test('a fresh device installs nothing and runs nothing', () async {
       final host = PluginHost(
