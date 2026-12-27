@@ -20,7 +20,7 @@ APP="${E2E_APP:-$REPO_ROOT/build/e2e-ios/Runner.app}"
 rm -rf "$BUILT" "$APP"
 (cd "$REPO_ROOT/app" && FLUTTER_XCODE_GOLPO_BUNDLE_ID_SUFFIX=.e2e FLUTTER_XCODE_GOLPO_DISPLAY_NAME="Golpo test" \
   flutter_cmd build ios --simulator --debug --flavor open --target integration_test/e2e/main.dart \
-  --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_E2E=true)
+  --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_E2E=true)
 if [[ ! -d "$BUILT" ]]; then
   echo "error: the test copy was not found at $BUILT" >&2
   exit 1

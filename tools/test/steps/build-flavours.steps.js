@@ -119,7 +119,7 @@ Given('the store build runs its full journey tests', { timeout: 20 * 60_000 }, f
   if (fresh) return;
   const r = spawnSync('bash', ['-c',
     'source tools/lib/toolchain.sh && cd app && flutter_cmd test --dart-define=GOLPO_FLAVOUR=store '
-    + '--dart-define=GOLPO_STORE_SAFE=true test/flavour/no_releases_requests_test.dart'],
+    + 'test/flavour/no_releases_requests_test.dart'],
   { cwd: repo, encoding: 'utf8', timeout: 19 * 60_000, env: { ...process.env, REPO_ROOT: repo } });
   assert.equal(r.status, 0, `the store journeys failed (${r.status}): ${(r.stdout ?? '').slice(-2000)}${r.stderr ?? ''}`);
 });

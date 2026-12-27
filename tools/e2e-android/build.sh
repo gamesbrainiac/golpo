@@ -24,7 +24,7 @@ APK="$REPO_ROOT/app/build/app/outputs/flutter-apk/app-e2e-$MODE.apk"
 rm -f "$APK"
 node "$SCRIPT_DIR/fixtures.mjs"
 (cd "$REPO_ROOT/app" && flutter_cmd build apk "--$MODE" --flavor e2e --target integration_test/e2e/main.dart \
-  --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_STORE_SAFE=false --dart-define=GOLPO_E2E=true)
+  --dart-define=GOLPO_FLAVOUR=open --dart-define=GOLPO_E2E=true)
 if [[ ! -f "$APK" ]]; then
   echo "error: the test copy was not found at $APK" >&2
   exit 1

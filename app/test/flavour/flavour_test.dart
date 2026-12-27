@@ -110,12 +110,6 @@ void main() {
           rel(f),
     ];
 
-    test('GOLPO_STORE_SAFE is read only by the plugin host policy', () {
-      expect(readersOf('GOLPO_STORE_SAFE'), [
-        'packages/golpo_plugin_host/lib/src/policy.dart',
-      ]);
-    });
-
     test('GOLPO_FLAVOUR and GOLPO_RELEASES_REPO are read only here', () {
       expect(readersOf('GOLPO_FLAVOUR'), ['app/lib/flavour/flavour.dart']);
       expect(readersOf('GOLPO_RELEASES_REPO'), [

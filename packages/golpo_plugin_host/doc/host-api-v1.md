@@ -753,7 +753,7 @@ OAuth redirect address.
 
 | Flavour | `host.auth.callbackUrl` |
 | --- | --- |
-| store (`GOLPO_STORE_SAFE=true`) | `golpo-plugin://callback/<plugin id>` |
+| store | `golpo-plugin://callback/<plugin id>` |
 | open | `golpo-open-plugin://callback/<plugin id>` |
 
 For example `golpo-open-plugin://callback/org.example.store`. A plugin

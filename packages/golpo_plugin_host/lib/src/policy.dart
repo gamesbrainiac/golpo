@@ -849,18 +849,6 @@ const int maxRevocationSequence = 0x7fffffff;
 const int maxRevocationListDepth = 5;
 
 // ==========================================================================
-// Edition
-// ==========================================================================
-
-/// Whether this is the store edition, from the build define
-/// `GOLPO_STORE_SAFE`. It restricts no plugin: both editions install any
-/// plugin under the same rules (open-store-plugins design D1). What still
-/// reads it is about distribution (the app's flavour and the sign-in callback
-/// scheme), until task 4.3 of that change removes it. This is the only place
-/// the define is read (docs/store-safe-mode.md).
-const bool golpoStoreSafe = bool.fromEnvironment('GOLPO_STORE_SAFE');
-
-// ==========================================================================
 // Development hosts (add-reference-plugins design D9)
 // ==========================================================================
 
@@ -868,7 +856,7 @@ const bool golpoStoreSafe = bool.fromEnvironment('GOLPO_STORE_SAFE');
 /// in development builds that talk to the local mock store, never in any
 /// store, release or open release build. A compile-time constant read from
 /// the build define `GOLPO_DEV_HOSTS` (`--dart-define=GOLPO_DEV_HOSTS=true`),
-/// exactly like [golpoStoreSafe]: with it false (the default) the
+/// never by a setting: with it false (the default) the
 /// development code of `services/dev_hosts.dart` is unreachable and
 /// tree-shaken, so the development CA, the name list and the address
 /// exemption are absent from the build. See

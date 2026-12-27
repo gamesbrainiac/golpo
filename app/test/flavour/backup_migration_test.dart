@@ -15,7 +15,7 @@
 // It does not compile the app twice; the cross-flavour runner (OPN-109)
 // and a committed fixture would be needed for that, and the design allows
 // neither (D10 only asks for this test). The test is meant to pass under
-// both `--dart-define=GOLPO_FLAVOUR=store --dart-define=GOLPO_STORE_SAFE=true`
+// both `--dart-define=GOLPO_FLAVOUR=store`
 // and the default (open) defines.
 //
 // Real throughout: database files, the real exporter with the zlib
