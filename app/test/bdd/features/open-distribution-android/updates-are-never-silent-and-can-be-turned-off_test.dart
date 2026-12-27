@@ -17,19 +17,19 @@ void main() {
     testWidgets('''Download is user-initiated''', (tester) async {
       await aNewVersionIsAnnounced(tester);
       await nothingIsDownloadedUntilTheUserTapsDownload(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Check turned off''', (tester) async {
       await theUserTurnsOff(tester, 'Check for updates');
       await noRequestIsMadeToTheReleasesRepositoryIncludingOnLaterLaunches(
         tester,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Update control is accessible''', (tester) async {
       await aScreenReaderFocusesTheUpdateBanner(tester);
       await itAnnouncesTheVersionTheNotesSummaryAndTheDownloadActionAndTheTargetIsAtLeastPt(
         tester,
         44,
       );
-    }, tags: ['wip']);
+    });
   });
 }
