@@ -25,6 +25,7 @@ import 'package:golpo_plugin_host/src/policy.dart';
 import 'package:golpo_plugin_host/src/runtime/quickjs_sandbox.dart';
 import 'package:test/test.dart';
 
+import '../support/native_child.dart';
 import 'builtin_sweep_cases.dart';
 
 /// What a call may use past its budget: several times the worst measured
@@ -59,6 +60,9 @@ Directory get _packageDir {
   throw StateError('package folder not found from ${Directory.current}');
 }
 
+/// The child, built once for all its runs.
+late String _program;
+
 typedef _Row = ({
   String name,
   int code,
@@ -73,12 +77,7 @@ Future<List<_Row>> _child(String mode, List<String> names) async {
   final dir = Directory.systemTemp.createTempSync('golpo-sweep');
   addTearDown(() => dir.deleteSync(recursive: true));
   final list = File('${dir.path}/names')..writeAsStringSync(names.join('\n'));
-  final p = await Process.start(Platform.resolvedExecutable, [
-    'run',
-    'test/native/builtin_sweep_child.dart',
-    mode,
-    list.path,
-  ], workingDirectory: _packageDir.path);
+  final p = await Process.start(_program, [mode, list.path]);
   final errors = p.stderr.transform(utf8.decoder).join();
   final rows = <_Row>[];
   var current = 'the start';
@@ -150,6 +149,13 @@ void _expectBounded(List<_Row> rows) {
 }
 
 void main() {
+  setUpAll(() async {
+    _program = await buildNativeChild(
+      _packageDir,
+      'test/native/builtin_sweep_child.dart',
+    );
+  });
+
   test('every built-in of the sweep ends within a small overshoot of its CPU '
       'budget', () async {
     final names = [for (final c in sweepCases) c.name];
