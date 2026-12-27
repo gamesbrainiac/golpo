@@ -19,7 +19,7 @@ void main() {
       await audioChapterIsMatchedToTextChapter(tester, 6, 6);
       await listeningFindsTheWordsInTextChapter(tester, 7);
       await aLineSaysThatThisSoundsLikeChapterAndNoMatchHasChanged(tester, 7);
-    }, tags: ['wip']);
+    });
     testWidgets('''Suggestion accepted''', (tester) async {
       await theLineSuggestsTextChapterForAudioChapter(tester, 7, 6);
       await theListenerChooses(tester, 'Match this chapter');
@@ -28,12 +28,12 @@ void main() {
         6,
         7,
       );
-    }, tags: ['wip']);
+    });
     testWidgets('''Suggestion refused''', (tester) async {
       await theListenerChooses(tester, 'Not now');
       await theLineGoesAwayAndDoesNotComeBackForThisChapterWhileThePlayerStaysOpen(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

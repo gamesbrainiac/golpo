@@ -23,6 +23,6 @@ void main() {
       await aWidthOfPointsAndPercentTextSize(tester, 320, 200);
       await eachStateOfTheTextTabAndTheSwitchIsShown(tester);
       await everyWordCanBeReadAndEveryActionCanBeReached(tester);
-    }, tags: ['wip']);
+    });
   });
 }

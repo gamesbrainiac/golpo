@@ -143,7 +143,7 @@ Not found: a statement by Apple on use in the background or on limits for the on
 
 - [Human narrators are recognised less well than the synthetic voices of the trial] -> thresholds that prefer "not sure"; the owner's checklist counts hits with a real book.
 - [A wrong but sure hit moves the text] -> limits of D4, own points win, Undo, clear.
-- [The system unloads language data] -> `support` is asked before each recognition; "not available" with the reason.
+- [The system unloads language data] -> `support` is asked before each recognition; "not available" with the reason, and "Find my place" puts the question about language data again, for the language of the text. A pause never does.
 - [Battery and heat are not measured] -> triggers of D5; the owner's checklist looks at the battery page after an evening.
 - [Text and audio are different editions] -> few agreeing words, so "not sure".
 - [Another change takes schema version 9 first] -> the storage task takes the next free number.
