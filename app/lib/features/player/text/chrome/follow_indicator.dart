@@ -47,7 +47,10 @@ class FollowIndicatorButton extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final FollowIndicator(:enabled, :on, :label) = indicator;
     final (icon, color) = switch (indicator) {
-      FollowIndicator(enabled: false) => (Icons.wrong_location, scheme.error),
+      FollowIndicator(enabled: false) => (
+        Icons.wrong_location,
+        topRowRed(scheme),
+      ),
       FollowIndicator(on: true) => (Icons.my_location, scheme.primary),
       _ => (Icons.location_disabled, scheme.onSurfaceVariant),
     };

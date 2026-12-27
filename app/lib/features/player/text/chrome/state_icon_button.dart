@@ -5,6 +5,13 @@ import 'package:material_ui/material_ui.dart';
 /// The smallest touch target of the buttons in the top row.
 const double topRowTarget = 48;
 
+/// The red of "not found" on an icon of the top row. The dark theme's error
+/// colour is a pale pink made for text; an icon that says its state by its
+/// colour has to be plainly red.
+Color topRowRed(ColorScheme scheme) => scheme.brightness == Brightness.dark
+    ? const Color(0xFFFF5546)
+    : scheme.error;
+
 /// An icon button of the Text tab's top row that shows a state
 /// (locate-by-listening task 6.4): by its colour and by the shape of its
 /// icon, and in words in its tooltip and to a screen reader.

@@ -10,6 +10,7 @@ import 'package:golpo/features/player/text/chrome/listen_from_chapter.dart';
 import 'package:golpo/features/player/text/chrome/paragraph_actions_providers.dart';
 import 'package:golpo/features/player/text/chrome/reader_screen_body.dart';
 import 'package:golpo/features/player/text/chrome/reader_top_row.dart';
+import 'package:golpo/features/player/text/chrome/state_icon_button.dart';
 import 'package:golpo/features/player/text/follow_providers.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
@@ -445,7 +446,7 @@ String followIndicatorText(WidgetTester tester) {
         ? (Icons.my_location, scheme.primary)
         : text.endsWith(', off')
         ? (Icons.location_disabled, scheme.onSurfaceVariant)
-        : (Icons.wrong_location, scheme.error),
+        : (Icons.wrong_location, topRowRed(scheme)),
   );
   return text;
 }

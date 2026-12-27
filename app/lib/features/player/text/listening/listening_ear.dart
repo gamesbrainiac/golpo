@@ -56,7 +56,7 @@ class ListeningEar extends StatelessWidget {
   /// The colour of [state].
   static Color colorOf(EarState state, ColorScheme scheme) => switch (state) {
     EarState.found => scheme.primary,
-    EarState.notFound => scheme.error,
+    EarState.notFound => topRowRed(scheme),
     EarState.none ||
     EarState.working ||
     EarState.unavailable => scheme.onSurfaceVariant,
