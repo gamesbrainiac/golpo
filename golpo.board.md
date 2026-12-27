@@ -712,6 +712,8 @@ agents:
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
   loc-801: { model: opus, role: builder }
+  loc-604: { model: opus, role: builder }
+  loc-605: { model: opus, role: builder }
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
@@ -20954,4 +20956,24 @@ updated: 2026-12-27T17:24:14Z
 
 Log:
 - 2026-12-27T17:24:14Z lead: added by lead
+
+### LOC-604 Ear and position as icon buttons in the top row of the Text tab, states by colour, messages that go by themselves
+status: backlog
+depends: LOC-603
+group: locate-by-listening
+priority: urgent
+updated: 2026-12-27T20:17:01Z
+
+Log:
+- 2026-12-27T20:17:01Z lead: added by lead
+
+### LOC-605 Explain a failure of listening: own messages, one more try, the last attempts in Settings, and the cause found
+status: backlog
+depends: LOC-603
+group: locate-by-listening
+priority: urgent
+updated: 2026-12-27T20:17:01Z
+
+Log:
+- 2026-12-27T20:17:01Z lead: added by lead
 
