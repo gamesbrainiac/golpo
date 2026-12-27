@@ -6,9 +6,10 @@
 // editions here is what the first start does with the plugins the app ships; each run proves its own edition's half
 // (FIRST_START), and that is not compared.
 //
-// parity.mjs runs every compared job once per flavour, one process at a time. Widen the set freely; narrowing it, or
+// parity.mjs runs every compared job once per flavour, one process at a time; the jobs of a package that reads no
+// edition define (EDITION_FREE_PACKAGES) run once and are not compared. Widen the set freely; narrowing it, or
 // adding to EXCLUDED or FLAVOUR_SPECIFIC, needs review. The edition is never a reason to exclude a test.
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFeatureFile } from '../trace/parse-feature.mjs';
@@ -109,6 +110,37 @@ export const FIRST_START_FILE = 'test/flavour/first_start_test.dart';
  */
 export const FLAVOUR_SPECIFIC = [];
 
+/**
+ * The packages that must read no edition define. Their code is the same in both editions, so their jobs run once
+ * ("run once: reads no edition"), not twice and compared. `editionReaders` finds a package that reads one again: its
+ * jobs then run in both flavours at once, and test/safety-set.test.mjs fails until the read is gone or the package is
+ * given its own review.
+ */
+export const EDITION_FREE_PACKAGES = ['packages/golpo_plugin_host', 'packages/golpo_core'];
+export const EDITION_DEFINES = ['GOLPO_FLAVOUR', 'GOLPO_RELEASES_REPO', 'GOLPO_STORE_SAFE'];
+
+/** Reading an edition define, or naming the app's flavour constants, in code (comment lines are ignored). */
+const EDITION_READ = new RegExp(`(${EDITION_DEFINES.join('|')})|\\bgolpoFlavour(Define|Named)?\\b|\\bGOLPO_FLAVOUR\\b`);
+
+function dartFiles(dir) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return ['.dart_tool', 'node_modules', 'build', '.git'].includes(e.name) ? [] : dartFiles(p);
+    return e.name.endsWith('.dart') ? [p] : [];
+  });
+}
+
+/** The files of `pkg` (relative to repo) whose code names an edition define, with the first such line. */
+export function editionReaders(repo, pkg) {
+  const found = [];
+  for (const file of dartFiles(join(repo, pkg))) {
+    const line = readFileSync(file, 'utf8').split('\n').find((l) => !l.trimStart().startsWith('//') && EDITION_READ.test(l));
+    if (line) found.push({ file: file.slice(repo.length + 1), line: line.trim() });
+  }
+  return found;
+}
+
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function featureFiles(dir) {
@@ -140,6 +172,14 @@ export function hostDomainScenarios(repo) {
  */
 export function safetyJobs(repo) {
   const scenarios = hostDomainScenarios(repo);
+  const jobs = jobList(repo, scenarios);
+  // A job whose package reads no edition define runs once, in the store run, and must pass; it is not compared.
+  return jobs.map((j) => (!j.onlyIn && EDITION_FREE_PACKAGES.includes(j.dir) && editionReaders(repo, j.dir).length === 0
+    ? { ...j, onlyIn: 'store', once: true, mustPass: /./ }
+    : j));
+}
+
+function jobList(repo, scenarios) {
   return [
     {
       part: 'app', tool: 'flutter', dir: 'app',
