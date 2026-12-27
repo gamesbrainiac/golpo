@@ -46,10 +46,12 @@ class _Builder {
     String name,
     String description,
     List<String> list,
-    List<String> canonical,
-  ) => lists.add({
+    List<String> canonical, {
+    String? apiVersion,
+  }) => lists.add({
     'name': name,
     'description': description,
+    'apiVersion': ?apiVersion,
     'patterns': list,
     'expected': {'ok': true, 'canonical': canonical},
   });
@@ -60,10 +62,12 @@ class _Builder {
     String name,
     String description,
     List<String> list,
-    List<(int?, String)> errors,
-  ) => lists.add({
+    List<(int?, String)> errors, {
+    String? apiVersion,
+  }) => lists.add({
     'name': name,
     'description': description,
+    'apiVersion': ?apiVersion,
     'patterns': list,
     'expected': {
       'ok': false,
@@ -85,10 +89,12 @@ class _Builder {
     String description,
     List<String> pats,
     String host,
-    bool allowed,
-  ) => matches.add({
+    bool allowed, {
+    String? apiVersion,
+  }) => matches.add({
     'name': 'host-$name',
     'description': description,
+    'apiVersion': ?apiVersion,
     'patterns': pats,
     'host': host,
     'expected': {'allowed': allowed},
@@ -99,10 +105,12 @@ class _Builder {
     String description,
     List<String> pats,
     String url,
-    bool allowed,
-  ) => matches.add({
+    bool allowed, {
+    String? apiVersion,
+  }) => matches.add({
     'name': 'url-$name',
     'description': description,
+    'apiVersion': ?apiVersion,
     'patterns': pats,
     'url': url,
     'expected': {'allowed': allowed},
@@ -119,6 +127,7 @@ Map<String, Object?> allowlistVectors() {
   _lists(b);
   _hosts(b);
   _urls(b);
+  _anyHost(b);
   return {
     'format': vectorFormat,
     'note':
@@ -1081,4 +1090,168 @@ void _urls(_Builder b) {
     'https://example.org/',
     ['example.org', '*.example.org'],
   );
+}
+
+/// The entry `*`, any public website (plugin API 1.3, allow-any-host).
+void _anyHost(_Builder b) {
+  const api = '1.3';
+  b.okList(
+    'any-host-alone',
+    'From API 1.3 on, * alone means any public website.',
+    ['*'],
+    ['*'],
+    apiVersion: api,
+  );
+  b.okList(
+    'any-host-beside-named-hosts',
+    '* may stand beside named hosts; all are recorded in order.',
+    ['api.example.org', '*', '*.cdn.example.org'],
+    ['api.example.org', '*', '*.cdn.example.org'],
+    apiVersion: api,
+  );
+  b.badList(
+    'any-host-needs-api-1-3',
+    '* below API 1.3; the other entries are judged as always.',
+    ['api.example.org', '*', '*.com'],
+    [(1, 'any-host-needs-newer-api'), (2, 'wildcard-on-public-suffix')],
+    apiVersion: '1.2',
+  );
+  b.badList(
+    'any-host-twice',
+    '* twice is a duplicate.',
+    ['*', '*'],
+    [(1, 'duplicate')],
+    apiVersion: api,
+  );
+  b.badList(
+    'any-host-look-alikes',
+    'No other use of a star means any website.',
+    ['**', '*.*', '*x', '*.com', '*.co.uk', '*.', ' *', '*:443', 'https://*'],
+    [
+      (0, 'bad-wildcard'),
+      (1, 'bad-wildcard'),
+      (2, 'bad-wildcard'),
+      (3, 'wildcard-on-public-suffix'),
+      (4, 'wildcard-on-public-suffix'),
+      (5, 'invalid-host-name'),
+      (6, 'not-host-name'),
+      (7, 'not-host-name'),
+      (8, 'not-host-name'),
+    ],
+    apiVersion: api,
+  );
+
+  void host(
+    String name,
+    String why,
+    String host, {
+    required bool allowed,
+    List<String> list = const ['*'],
+  }) => b.host('any-$name', why, list, host, allowed, apiVersion: api);
+  void url(
+    String name,
+    String why,
+    String url, {
+    required bool allowed,
+    List<String> list = const ['*'],
+  }) => b.url('any-$name', why, list, url, allowed, apiVersion: api);
+
+  for (final (name, why, value) in const [
+    ('two-labels', 'A public name nobody listed.', 'example.net'),
+    ('deep-name', 'A name of any depth.', 'x7.a.b.cdn-of-the-day.net'),
+    (
+      'mixed-case',
+      'Case and one trailing dot do not matter.',
+      'CDN.Example.NET.',
+    ),
+    ('unicode', 'A Unicode name.', 'bücher.example'),
+    (
+      'public-suffix-host',
+      'A public suffix that is itself a host holds real files.',
+      's3.amazonaws.com',
+    ),
+    ('digits-first', 'A label may start with digits.', '1.2.3.example.net'),
+  ]) {
+    host(name, why, value, allowed: true);
+  }
+  for (final (name, why, value) in const [
+    (
+      'single-label',
+      'A single label is a name on the local network.',
+      'printer',
+    ),
+    ('public-suffix-label', 'A top-level domain alone.', 'com'),
+    ('localhost', 'localhost.', 'localhost'),
+    ('localhost-dot', 'localhost with a trailing dot.', 'localhost.'),
+    ('under-localhost', 'A name under localhost.', 'a.localhost'),
+    ('local', 'A multicast DNS name.', 'router.local'),
+    (
+      'local-upper-case',
+      'The same in upper case, with a dot.',
+      'Router.LOCAL.',
+    ),
+    ('localdomain', 'A local-only name.', 'nas.localdomain'),
+    ('lan', 'A local-only name.', 'nas.lan'),
+    ('home', 'A local-only name.', 'nas.home'),
+    ('corp', 'A local-only name.', 'intra.corp'),
+    ('intranet', 'A local-only name.', 'www.intranet'),
+    ('internal', 'A private-use name.', 'metadata.google.internal'),
+    ('home-arpa', 'The home network domain.', 'nas.home.arpa'),
+    ('onion', 'A special-use name.', 'abc.onion'),
+    ('alt', 'A special-use name.', 'abc.alt'),
+    ('invalid', 'A special-use name.', 'abc.invalid'),
+    ('test', 'A name under test must be named.', 'mock-store.golpo.test'),
+    ('ipv4', 'An IPv4 literal.', '93.184.216.34'),
+    ('ipv4-short', 'An IPv4 short form.', '127.1'),
+    ('ipv4-decimal', 'IPv4 as one number.', '2130706433'),
+    ('ipv4-hex', 'IPv4 in hex.', '0x7f000001'),
+    ('ipv4-hex-last-label', 'A last label in hex.', 'example.0x7f'),
+    ('ipv4-octal', 'IPv4 with octal parts.', '0177.0.0.1'),
+    ('ipv6', 'An IPv6 literal.', '::1'),
+    ('ipv6-brackets', 'An IPv6 literal in brackets.', '[2606:4700::1111]'),
+    ('star', 'The entry itself is no host.', '*'),
+    ('empty', 'An empty host.', ''),
+    ('underscore', 'A name that is not a host name.', 'a_b.example.net'),
+    ('port', 'A port in the host.', 'example.net:443'),
+  ]) {
+    host(name, why, value, allowed: false);
+  }
+  host(
+    'test-when-named',
+    'A named entry beside * still counts by itself.',
+    'mock-store.golpo.test',
+    allowed: true,
+    list: const ['*', 'mock-store.golpo.test'],
+  );
+  url(
+    'https',
+    'HTTPS to a public name.',
+    'https://example.net/f',
+    allowed: true,
+  );
+  url(
+    'port-443',
+    'The default port written out.',
+    'https://example.net:443/f',
+    allowed: true,
+  );
+  for (final (name, why, value) in const [
+    ('http', 'HTTPS only.', 'http://example.net/f'),
+    ('ftp', 'HTTPS only.', 'ftp://example.net/f'),
+    ('port', 'Port 443 only.', 'https://example.net:8443/f'),
+    ('port-80', 'Port 443 only.', 'https://example.net:80/f'),
+    ('userinfo', 'No user info.', 'https://user:pw@example.net/f'),
+    ('user', 'No user info.', 'https://user@example.net/f'),
+    ('ipv4', 'No IP literal.', 'https://93.184.216.34/f'),
+    ('ipv6', 'No IP literal.', 'https://[2606:4700::1111]/f'),
+    ('ipv4-hex', 'No IP literal.', 'https://0x7f.1/f'),
+    ('ipv4-escaped', 'No escaped IP literal.', 'https://127%2E0%2E0%2E1/f'),
+    ('single-label', 'No single-label name.', 'https://printer/f'),
+    ('localhost', 'No local name.', 'https://localhost/f'),
+    ('local', 'No local name.', 'https://router.local/f'),
+    ('backslash', 'No ambiguous URL text.', r'https://example.net\\f'),
+    ('no-host', 'No empty host.', 'https:///f'),
+  ]) {
+    url(name, why, value, allowed: false);
+  }
 }

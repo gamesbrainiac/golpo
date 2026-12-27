@@ -1,6 +1,6 @@
 ---
 title: Plugin author docs
-targets: "1.2"
+targets: "1.3"
 ---
 
 # Golpo plugin docs

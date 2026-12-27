@@ -3,6 +3,7 @@
 /// are the strings of the screen itself, which the core has no use for.
 library;
 
+import 'package:golpo/features/plugins/detail/plugin_detail_text.dart';
 import 'package:golpo_core/golpo_core.dart';
 
 abstract final class SearchScreenText {
@@ -97,8 +98,12 @@ abstract final class SearchScreenText {
   static const textsLine = 'Searches free texts';
 
   /// The domains line of a source in the sheet.
-  static String domainsLine(List<String> domains) =>
-      domains.isEmpty ? 'No domains declared' : domains.join(', ');
+  static String domainsLine(List<String> domains) => domains.isEmpty
+      ? 'No domains declared'
+      : [
+          if (domains.contains(anyHostPermission)) anyWebsiteLine,
+          ...namedDomains(domains),
+        ].join(', ');
 
   /// What a section's control says when its rate-limit wait is over.
   static String rateLimitLifted(String name) => 'You can try $name again';

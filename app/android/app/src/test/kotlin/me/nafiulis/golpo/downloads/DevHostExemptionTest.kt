@@ -145,6 +145,27 @@ class DevHostExemptionTest {
         assertEquals(NativeEvent.Completed(10), run(parse(startMap()), net))
     }
 
+    /** `*` (any public website) never reaches a development host. */
+    @Test
+    fun anyWebsiteDoesNotReachADevelopmentHost() {
+        for ((name, lookups) in listOf(store to 0, "librivox.org" to 1)) {
+            val url = "https://$name/c1.mp3"
+            val names = listOf(store, "librivox.org")
+            // Every run starts without the part file of the one before.
+            File(staging.root, "e1/0.part").delete()
+            val net = FakeNet(mapOf(name to listOf(configured)))
+            net.responses.add(ok)
+            assertRefused(run(parse(startMap(url = url, names = names, allowlist = listOf("*"))), net))
+            assertEquals(lookups, net.lookups.size)
+            assertTrue(net.connected.isEmpty())
+            // Named beside it, the name works as before.
+            assertEquals(
+                NativeEvent.Completed(10),
+                run(parse(startMap(url = url, names = names, allowlist = listOf("*", name))), net),
+            )
+        }
+    }
+
     @Test
     fun aRedirectIsCheckedAgainPerHop() {
         val net = FakeNet(mapOf(store to listOf(configured), "other.golpo.test" to listOf(configured)))

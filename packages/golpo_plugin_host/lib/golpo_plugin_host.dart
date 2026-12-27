@@ -71,6 +71,7 @@ export 'src/runtime/runtime_errors.dart';
 export 'src/runtime/runtime_state.dart';
 export 'src/runtime/watchdog.dart';
 export 'src/runtime/worker_protocol.dart' show SandboxLimits;
+export 'src/samples/sample_fetcher.dart';
 export 'src/services/dev_hosts.dart'
     show
         DevHostOverrides,

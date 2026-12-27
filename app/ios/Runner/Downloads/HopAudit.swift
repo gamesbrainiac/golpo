@@ -66,9 +66,9 @@ enum HopAudit {
   ///
   /// The record's `addressExemption` (DEBUG compiles started with
   /// development hosts only) lets a listed name's hop connect to exactly
-  /// the configured address; nothing else changes.
+  /// the configured address, when the allowlist names that host (`*` does
+  /// not reach it); nothing else changes.
   static func judge(hops: [HopFact], record: JournalRecord) -> HopVerdict {
-    let exemption = record.addressExemption
     if hops.isEmpty {
       return HopVerdict(checked: false, refusal: nil, kind: nil, summary: "none reported")
     }
@@ -88,6 +88,7 @@ enum HopAudit {
         host = t.host
       }
       hosts.append(host)
+      let exemption = allowlist.exemption(record.addressExemption, for: host)
       if let status = hop.status, (300...399).contains(status), status != 304 { redirects += 1 }
       let vettedBefore = host == record.originHost || record.vettedHosts.contains(host)
       if let address = hop.remoteAddress {

@@ -191,6 +191,8 @@ final class LinkUpdateRig {
       overrides: {
         'id': id,
         'version': version,
+        // `*` needs plugin API 1.3.
+        if (network.contains('*')) 'apiVersion': '1.3',
         'capabilities': ['search'],
         'permissions': {'network': network, 'secureStorage': true},
       },

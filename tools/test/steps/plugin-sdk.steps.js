@@ -79,6 +79,23 @@ Given('the manifest allows the network permission {string}', function (permissio
   editManifest(this, (m) => m.permissions.network.push(permission));
 });
 
+// The manifest of the project (made here when the scenario has none yet) for one API version and one network permission.
+function forApiAndNetwork(api, permission) {
+  editManifest(this, (m) => {
+    m.apiVersion = api;
+    m.permissions.network = [permission];
+  });
+}
+
+Given('a plugin project for API {string} with the network permission {string}', function (api, permission) {
+  createProject(this, ['search']);
+  this.sdk.entries = { ...CONFORMING_ENTRIES.search };
+  writeSource(this);
+  forApiAndNetwork.call(this, api, permission);
+});
+
+Given('the project is for API {string} with the network permission {string}', forApiAndNetwork);
+
 Given('the manifest allows only the domain {string}', function (domain) {
   editManifest(this, (m) => {
     m.permissions.network = [domain];

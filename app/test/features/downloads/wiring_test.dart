@@ -604,4 +604,11 @@ final class _ScriptedBookPorts implements PluginBookPorts {
 
   @override
   Future<DomainAllowlist?> allowlistOf(String pluginId) async => null;
+
+  @override
+  Future<File?> downloadSample(
+    String pluginId,
+    Uri url,
+    Future<void> cancelled,
+  ) async => null;
 }

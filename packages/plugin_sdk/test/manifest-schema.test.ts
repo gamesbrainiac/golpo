@@ -57,6 +57,11 @@ const VALIDATOR_ONLY: readonly { rule: string; fields: RegExp; vectors: readonly
     ],
   },
   {
+    rule: 'The network entry `*` needs apiVersion 1.3 or later: a rule across two members.',
+    fields: /^permissions\.network\[/,
+    vectors: ['any-host-api-1-0', 'any-host-api-1-1', 'any-host-api-1-2'],
+  },
+  {
     rule: 'The rules of a sign-in entry: one exact host, matched by a network entry, no duplicates, plus the entry grammar.',
     fields: /^permissions\.(network|signIn)\[/,
     vectors: [
@@ -64,6 +69,8 @@ const VALIDATOR_ONLY: readonly { rule: string; fields: RegExp; vectors: readonly
     'sign-in-apex-of-network-wildcard',
     'sign-in-two-levels-below-network-wildcard',
     'sign-in-wildcard-entry',
+    'any-host-as-sign-in-domain',
+    'any-host-does-not-cover-a-local-sign-in-host',
     'sign-in-duplicate-after-normalisation',
     'sign-in-invalid-ipv4-literal',
     'sign-in-invalid-ipv6-literal',

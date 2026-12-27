@@ -333,16 +333,17 @@ export const PATTERN_PROBLEMS: Readonly<Record<string, string>> = {
   'public-suffix': 'a public suffix',
   'wildcard-on-public-suffix': 'a wildcard on a public suffix',
   'bad-wildcard': 'a wildcard that is not one leading `*.` label',
+  'any-host-needs-newer-api': '`*` in a manifest that declares an API version below 1.3',
 };
 
 const ACCEPTED_ENTRIES = ['exact-host', 'wildcard-host', 'uppercase', 'one-trailing-dot', 'idn-unicode-label', 'under-private-suffix'] as const;
 const REFUSED_ENTRIES = [
   'scheme', 'port', 'path', 'userinfo', 'ipv4', 'ipv6-bracketed', 'localhost', 'dot-local', 'single-label', 'public-suffix-multi-level',
-  'wildcard-tld', 'bare-star', 'wildcard-in-the-middle', 'underscore',
+  'wildcard-tld', 'wildcard-double-star', 'wildcard-in-the-middle', 'underscore',
 ] as const;
 const MATCH_EXAMPLES = [
   'host-exact', 'host-exact-uppercase', 'host-wildcard-one-label', 'host-exact-subdomain', 'host-wildcard-apex', 'host-wildcard-two-labels',
-  'host-attacker-suffix', 'host-with-port', 'host-ipv4',
+  'host-attacker-suffix', 'host-with-port', 'host-ipv4', 'host-any-two-labels', 'host-any-single-label', 'host-any-ipv4', 'host-any-test',
 ] as const;
 const REDIRECT_EXAMPLES = ['off the allowlist (spec)', 'plain HTTP on an allowlisted host', 'IPv4 literal', 'allowlisted name as userinfo', 'other port', 'allowlisted host (control)'] as const;
 const ADDRESS_EXAMPLES = ['loopback', 'private 10/8 (spec)', 'private 192.168/16', 'cloud metadata', 'IPv6 unique local', 'IPv4-mapped loopback (spec)', 'public then private'] as const;
@@ -509,6 +510,7 @@ function permissionsPart(layout: Layout, types: TypeProgram, document: LimitsDoc
       '- A wildcard entry, such as `*.archive.org`, allows hosts exactly one label below it, and not the host itself. List both to allow both.',
       '- The host normalises each entry: it lowercases ASCII, removes one trailing dot and turns a Unicode label into its A-label. Two entries that are equal after normalising are duplicates.',
       '- The host refuses an IP address, a local or reserved name, a public suffix and a wildcard on a public suffix.',
+      '- The entry `*`, since API 1.3, allows any public website. It may stand beside named hosts. It never allows an IP address, a single-label name, a local or reserved name, or a name under `.test`. A manifest that declares an earlier API version is refused. See [Contact any website](../guides/security.md#contact-any-website).',
     ].join('\n'),
     'Entries the host accepts and refuses:',
     table(['Entry', 'Result', 'Why'], [...acceptedRows, ...refusedRows]),

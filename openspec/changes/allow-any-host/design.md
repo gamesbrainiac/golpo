@@ -1,0 +1,74 @@
+# Design
+
+## Context
+
+`DomainAllowlist` (`packages/golpo_core/lib/src/plugins/domain_allowlist.dart`) is the one gate for a plugin's URLs. It has three ports: `HostRules.kt` (`app/android/`), `TransferRules.swift` (`app/ios/`) and `allowlist.ts` (`packages/plugin_sdk/src/manifest/`), held together by shared vectors. The patterns travel to the native engines as strings. Address vetting, pinning, the redirect limit and header rules are separate checks and already run on every hop.
+
+## Goals / Non-Goals
+
+Goals: one opt-in entry for any public website, with the same meaning in all four implementations; no weaker rule for anybody else. Non-goals: see the proposal.
+
+## Decisions
+
+### D1. `"*"` is a third kind of entry, not a wildcard
+
+`DomainPattern` gains an any-host form whose text is `*`. It matches a normalised host that looks public (D2). `*.com`, `*.co.uk`, `**`, `*.*`, `*x` stay refused by the grammar. Alternative: treat it as a wildcard over the root. Rejected, because the wildcard means exactly one label.
+
+### D2. The matcher checks the name's shape
+
+A named entry can never be `localhost`, `printer` or `router.lan`, because the entry itself is refused when the manifest is read. So being on the list was the only thing that kept such hosts out. The any-host form therefore matches only a name that:
+
+- `normalizeHostName` accepts, which refuses an IP literal in every spelling;
+- has at least two labels;
+- does not end in a special-use or local-only label (`specialUseNames`), nor in `test`. A named entry may end in `test` (the mock store does); `"*"` does not cover it, so the development store is reachable only by a plugin that names it.
+
+A public suffix that is itself a host (`s3.amazonaws.com`) is covered: real files live there.
+
+### D3. Only a plugin's manifest may use it
+
+`DomainAllowlist.parse` also serves the app's own requests: the update check, package downloads and the repository resolver, some with a host taken from a URL. `parse` therefore keeps refusing `*` unless the caller passes `allowAnyHost: true`, which only the manifest paths do. A URL whose host is `*` stays an error.
+
+### D4. Plugin API 1.3
+
+`hostSupportedApi` and the SDK's `HOST_API` become 1.3. The network rule reports `manifest.invalid-permission` for `permissions.network[i]` when a lower version declares `*`: `"*" (any public website) needs apiVersion 1.3 or later`. No host member is added.
+
+### D5. Development hosts
+
+The exemption for the mock store (add-reference-plugins D9) applied to a listed development name that passed the allowlist. It now also needs an entry that names the host, exact or wildcard (`namesHost`), in the Dart client, the Kotlin hop policy and the Swift audit. With only `"*"`, a development name is treated like any other host: public trust roots, and a private address is refused.
+
+### D6. Files whose address carries a secret
+
+The narrowing of add-librivox-debrid D11 stays. Such a file keeps the entries under its URL's own registrable domain. When the plugin declares `"*"`, the narrowed list also gets the registrable domain itself and a single-label wildcard for each level between it and the URL's host (`*.weur.cdn.example` and `*.cdn.example` for `n1.weur.cdn.example`), so the link itself works on a host nobody listed and a redirect elsewhere is still refused. The list never holds `*`. This is stricter than an ordinary file of the same plugin on purpose: the address itself is the key. Alternative: an any-depth form for the engines. Rejected: a new pattern form in three matchers for a case nobody has seen.
+
+### D7. Samples
+
+A sample URL goes to the platform audio player, which resolves names and follows redirects itself. The list was the only thing between a plugin and a private address there. For a plugin with `"*"` the host now downloads the sample through `SecureHttpClient` (every rule above, `SampleLimits`: 20 MiB, 60 seconds) into a temporary file, and the player gets the file. The file is deleted when the sample stops. Plugins with a named list stream as before.
+
+### D8. Wording
+
+One set of texts in `plugin_detail_text.dart`, used by the consent sheet, the update sheet, the detail screen and the search sources sheet, in both editions:
+
+- line: "Can contact any website";
+- explanation: "This plugin isn't limited to a list of websites. It can send what you type into it to any site.", or with secret settings or secure storage "... It can send what you type into it, including keys you enter, to any site.";
+- with secret settings, the storage line under "Keys you can enter" no longer says "to the hosts listed above", which would be untrue.
+
+The consent sheet draws the line as the existing bordered warning. In the update sheet it is a warning under "New access".
+
+### D9. What the permission difference counts
+
+`"*"` is an addition unless the old version had it. Named hosts added beside an existing `"*"` are no addition when it already covers them. Dropping `"*"` is a removal and needs no consent; a named host that stays, or that `"*"` covered, is then no addition.
+
+## Risks / Trade-offs
+
+- [A plugin with `"*"` can send anything it knows anywhere] -> said on every consent screen; the network guide tells authors to list hosts when they can; revocation still applies.
+- [A custom header such as `X-Api-Key` is not dropped on a redirect by `host.fetch`, and with `"*"` the target can be any host] -> unchanged rule, stated in the security guide. Descriptor headers of downloads never leave the first origin.
+- [On iOS the system may follow a redirect while the app is suspended, and the engine judges it afterwards] -> as before; a request to a private host needs a trusted certificate there, and the body is discarded.
+- [Four matchers may drift] -> the shared vectors gain any-host cases for all of them.
+
+## Migration Plan
+
+None. No stored data changes. Going back to an app with API 1.2 shows such a plugin as "Needs update".
+
+## Open Questions
+
+None.

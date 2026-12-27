@@ -20,21 +20,29 @@ class SecurityVectorsTest {
     @Test
     fun hostNormalisationMatchesDart() {
         val failures = ArrayList<String>()
-        for (v in vectors["hosts"] as List<Map<String, Any?>>) {
-            val host = v["host"] as String
-            val expected = v["normalized"] as String?
-            val got = HostRules.normalizeHostName(host)
-            if (got != expected) failures.add("$host: Dart $expected, Kotlin $got")
+        for (section in listOf("hosts", "anyHosts")) {
+            for (v in vectors[section] as List<Map<String, Any?>>) {
+                val host = v["host"] as String
+                val expected = v["normalized"] as String?
+                val got = HostRules.normalizeHostName(host)
+                if (got != expected) failures.add("$host: Dart $expected, Kotlin $got")
+            }
         }
         assertTrue(failures.joinToString("\n"), failures.isEmpty())
     }
 
     @Test
-    fun hostMatchingMatchesDart() {
-        val allowlist = Allowlist.parse(vectors["hostPatterns"] as List<String>)
+    fun hostMatchingMatchesDart() = checkHosts("hostPatterns", "hosts")
+
+    /** `*`, any public website: the matcher checks the host's shape itself. */
+    @Test
+    fun anyWebsiteHostMatchingMatchesDart() = checkHosts("anyHostPatterns", "anyHosts")
+
+    private fun checkHosts(patterns: String, hosts: String) {
+        val allowlist = Allowlist.parse(vectors[patterns] as List<String>)
         assertNotNull("patterns in normal form", allowlist)
         val failures = ArrayList<String>()
-        for (v in vectors["hosts"] as List<Map<String, Any?>>) {
+        for (v in vectors[hosts] as List<Map<String, Any?>>) {
             val host = v["host"] as String
             val expected = v["allowed"] as Boolean
             if (allowlist!!.allowsHost(host) != expected) failures.add("$host: Dart $expected")
@@ -43,10 +51,15 @@ class SecurityVectorsTest {
     }
 
     @Test
-    fun urlChecksMatchDartOrRefuseMore() {
-        val allowlist = Allowlist.parse(vectors["urlPatterns"] as List<String>)!!
+    fun urlChecksMatchDartOrRefuseMore() = checkUrls("urlPatterns", "urls")
+
+    @Test
+    fun anyWebsiteUrlChecksMatchDartOrRefuseMore() = checkUrls("anyHostPatterns", "anyUrls")
+
+    private fun checkUrls(patterns: String, urls: String) {
+        val allowlist = Allowlist.parse(vectors[patterns] as List<String>)!!
         val failures = ArrayList<String>()
-        for (v in vectors["urls"] as List<Map<String, Any?>>) {
+        for (v in vectors[urls] as List<Map<String, Any?>>) {
             val url = v["url"] as String
             val dart = v["allowed"] as Boolean
             val native = v["native"] as Boolean? ?: dart

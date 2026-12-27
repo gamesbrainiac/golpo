@@ -56,6 +56,7 @@ const exampleHosts = [
   'www.gutenberg.org',
   'openlibrary.org',
   'covers.openlibrary.org',
+  'x7.cdn-of-the-day.net',
 ];
 
 /// A server context presenting the TEST ONLY leaf [name]: `example` (the
@@ -342,13 +343,14 @@ final class HttpsHarness {
   final requests = <ReceivedRequest>[];
   final _openResponses = <HttpResponse>{};
 
-  /// A client for [allowlist] wired to this world.
+  /// A client for a plugin with [allowlist] (`*` included), wired to this
+  /// world.
   SecureHttpClient client(
     List<String> allowlist, {
     SecureHttpTimeouts timeouts = const SecureHttpTimeouts(),
     bool trustTestCa = true,
   }) => SecureHttpClient(
-    allowlist: DomainAllowlist.parse(allowlist),
+    allowlist: DomainAllowlist.parse(allowlist, allowAnyHost: true),
     resolver: resolver,
     connector: connector,
     timeouts: timeouts,

@@ -941,6 +941,18 @@ abstract final class SearchCoverLimits {
   static const int maxBytes = 2 * 1024 * 1024;
 }
 
+/// Limits of a sample the host downloads itself, for a plugin that may
+/// contact any website (allow-any-host design D7). App-only, like
+/// [SearchCoverLimits].
+abstract final class SampleLimits {
+  /// Largest sample, counted after decompression: 20 MB.
+  static const int maxBytes = 20 * 1024 * 1024;
+
+  /// Longest download of a sample, from the first name lookup to the last
+  /// byte.
+  static const Duration timeout = Duration(seconds: 60);
+}
+
 /// Limits of the plugin detail screen's acquisition history (add-search-and-
 /// downloads, task 2.12). App-only, like [SearchCoverLimits].
 abstract final class AcquisitionHistoryLimits {
