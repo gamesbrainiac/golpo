@@ -711,9 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
-  osp-501: { model: sonnet, role: builder }
-  osp-701: { model: sonnet, role: builder }
-  osp-401: { model: sonnet, role: builder }
+  osp-501: { model: opus, role: builder }
+  osp-701: { model: opus, role: builder }
+  osp-401: { model: opus, role: builder }
   txt-332: { model: sonnet, role: builder }
   ref-213: { model: sonnet, role: builder }
   osp-604: { model: sonnet, role: builder }
@@ -19751,61 +19751,77 @@ Log:
 - 2026-12-27T09:37:04Z osp-304: done
 
 ### OSP-401 Change the `flavour-and-flag-agree`, `building-with-a-flavour` and `nothing-remote-can-flip-the-flavour` features to the one constant and add "Sign-in callback follows the flavour", tagged `@wip` [haiku; tasks.md 4.1]
-status: doing
+status: done
 agent: osp-401
-lease: 2026-12-27T10:23:16Z
 depends: OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T09:38:16Z
+updated: 2026-12-27T09:40:49Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
 - 2026-12-27T09:38:16Z osp-401: claimed
+- 2026-12-27T09:38:58Z osp-401: claimed
+- 2026-12-27T09:40:48Z osp-401: features changed to the one constant, new scenario 'Sign-in callback follows the flavour' (@wip @OSP-402); make trace OK, none missing or undefined
+- 2026-12-27T09:40:49Z osp-401: done
 
 ### OSP-402 Read the edition from `GOLPO_FLAVOUR` alone, in one commit: `app/lib/flavour/flavour.dart`, `update_check_policy.dart`, `install_source_text.dart`, `backup_text.dart`, `app/android/app/build.gradle.kts` (`golpoCallbackScheme`) ... [opus; tasks.md 4.2]
-status: backlog
+status: done
+agent: osp-401
 depends: OSP-303,OSP-401
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:10Z
+updated: 2026-12-27T09:52:31Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
+- 2026-12-27T09:40:49Z osp-401: claimed
+- 2026-12-27T09:52:31Z osp-401: edition read from GOLPO_FLAVOUR alone; PluginHost requires signInFlavour; store APK manifest holds golpo-plugin, not golpo-open-plugin
+- 2026-12-27T09:52:31Z osp-401: done
 
 ### OSP-403 Remove `GOLPO_STORE_SAFE`: the constant and `resolveStoreSafe` in `policy.dart`, the define in `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, ... [sonnet; tasks.md 4.3]
-status: backlog
+status: doing
+agent: osp-401
+lease: 2026-12-27T10:48:44Z
 depends: OSP-304,OSP-305,OSP-402
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:11Z
+updated: 2026-12-27T10:03:44Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
+- 2026-12-27T09:52:32Z osp-401: claimed
+- 2026-12-27T10:03:44Z osp-401: heartbeat
 
 ### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
-status: doing
+status: done
 agent: osp-501
-lease: 2026-12-27T10:23:17Z
 depends: OSP-301
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T09:38:17Z
+updated: 2026-12-27T09:39:29Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
 - 2026-12-27T09:38:17Z osp-501: claimed
+- 2026-12-27T09:38:47Z osp-501: claimed
+- 2026-12-27T09:39:29Z osp-501: both scenarios and steps say both editions, @wip @OSP-502; make trace OK (0 missing, 0 tag errors)
+- 2026-12-27T09:39:29Z osp-501: done
 
 ### OSP-502 Plugin author documents: `publishing.md`, `getting-started.md`, `troubleshooting.md`, `glossary.md` and `account.md` under `docs/plugins/guides/`, the generated `errors.md` and `limits.md` through their sources ... [sonnet; tasks.md 5.2]
-status: backlog
+status: done
+agent: osp-501
 depends: OSP-303,OSP-501
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:16Z
+updated: 2026-12-27T09:42:41Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
 - 2026-12-27T00:32:16Z lead: Reread design D4, D7, D9 and task 5.4 after NET-101 (plugins may contact any website): consent then no longer names every site for such a plugin.
+- 2026-12-27T09:39:29Z osp-501: claimed
+- 2026-12-27T09:42:41Z osp-501: author docs, SDK README, skill and trust-levels fragment say both editions; npm test 4136 passed, check:docs clean, the two publishing scenarios pass
+- 2026-12-27T09:42:41Z osp-501: done
 
 ### OSP-503 Listener and developer documents: the edition table and texts in `README.md`, `docs/flavours.md` (what differs, the guard, first start, update, backup), `docs/device-tests.md` and the comment in `tools/e2e-android/build.sh`, ... [sonnet; tasks.md 5.3]
 status: backlog
@@ -19818,15 +19834,20 @@ Log:
 - 2026-12-27T00:32:12Z lead: added by lead
 
 ### OSP-504 Review position: rewrite sections 8 to 10 of `packages/golpo_plugin_host/doc/trust-and-policy.md` and `doc/host-api-v1.md` from design D9, with draft review notes that name plugin installs plainly, replace D10, D11, W8 and the ... [opus; tasks.md 5.4]
-status: backlog
+status: doing
+agent: osp-501
+lease: 2026-12-27T10:48:44Z
 depends: OSP-303
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:17Z
+updated: 2026-12-27T10:03:44Z
 
 Log:
 - 2026-12-27T00:32:12Z lead: added by lead
 - 2026-12-27T00:32:17Z lead: See OSP-502 log: NET-101 weakens the argument 'consent names every web site'.
+- 2026-12-27T09:42:42Z osp-501: claimed
+- 2026-12-27T09:46:02Z osp-501: heartbeat
+- 2026-12-27T10:03:44Z osp-501: heartbeat
 
 ### OSP-505 Bring the older texts in line: compare each requirement of this change with its older copy in `add-plugin-runtime`, `add-open-distribution` (also design D1 and D9 and the proposal), `add-reference-plugins` and ... [sonnet; tasks.md 5.5]
 status: backlog
@@ -19891,27 +19912,34 @@ Log:
 - 2026-12-27T09:18:19Z osp-604: done
 
 ### OSP-701 Write the scenarios of "Reporting a problem with a plugin" in `features/plugin-management/`, tagged `@wip`, with stubs [haiku; tasks.md 7.1]
-status: doing
+status: done
 agent: osp-701
-lease: 2026-12-27T10:23:17Z
 depends: OSP-101
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T09:38:17Z
+updated: 2026-12-27T09:41:47Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
 - 2026-12-27T09:38:17Z osp-701: claimed
+- 2026-12-27T09:38:48Z osp-701: claimed
+- 2026-12-27T09:41:47Z osp-701: six scenarios written with stubs, plugin-management registered in in-progress.txt, sync check 0 and make trace OK (deferred to OSP-702)
+- 2026-12-27T09:41:47Z osp-701: done
 
 ### OSP-702 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text ... [opus; tasks.md 7.2]
-status: backlog
+status: doing
+agent: osp-701
+lease: 2026-12-27T10:48:44Z
 depends: OSP-701
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T00:32:14Z
+updated: 2026-12-27T10:03:44Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
+- 2026-12-27T09:41:47Z osp-701: claimed
+- 2026-12-27T09:52:23Z osp-701: heartbeat
+- 2026-12-27T10:03:44Z osp-701: heartbeat
 
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
 status: backlog
@@ -20154,11 +20182,11 @@ Log:
 ### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
 status: doing
 agent: ref-213
-lease: 2026-12-27T10:08:40Z
+lease: 2026-12-27T10:48:39Z
 depends: REF-212
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T09:23:40Z
+updated: 2026-12-27T10:03:39Z
 
 Log:
 - 2026-12-27T07:59:59Z lead: added by lead
@@ -20168,6 +20196,9 @@ Log:
 - 2026-12-27T09:03:44Z ref-213: heartbeat
 - 2026-12-27T09:16:37Z ref-213: heartbeat
 - 2026-12-27T09:23:40Z ref-213: heartbeat
+- 2026-12-27T09:43:38Z ref-213: heartbeat
+- 2026-12-27T09:46:57Z ref-213: heartbeat
+- 2026-12-27T10:03:39Z ref-213: heartbeat
 
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
 status: backlog
@@ -20180,13 +20211,12 @@ Log:
 - 2026-12-27T09:19:04Z lead: added by lead
 
 ### TXT-332 Link a text: hide the text search field while no plugin offers texts
-status: doing
+status: done
 agent: txt-332
-lease: 2026-12-27T10:14:24Z
 depends: TXT-331
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T09:29:24Z
+updated: 2026-12-27T10:06:40Z
 
 Log:
 - 2026-12-27T09:19:04Z lead: added by lead
@@ -20194,4 +20224,8 @@ Log:
 - 2026-12-27T09:22:28Z txt-332: claimed
 - 2026-12-27T09:23:41Z txt-332: heartbeat
 - 2026-12-27T09:29:24Z txt-332: heartbeat
+- 2026-12-27T09:43:40Z txt-332: heartbeat
+- 2026-12-27T10:03:40Z txt-332: heartbeat
+- 2026-12-27T10:06:39Z txt-332: Link a text hides the search field while no enabled plugin offers texts; gate green (5 PASS), commit 2466fa5d
+- 2026-12-27T10:06:40Z txt-332: done
 

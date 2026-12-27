@@ -1,14 +1,24 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/companion_text/link/link_text_screen.dart';
-import 'package:golpo_core/golpo_core.dart' show TextFormatFilter;
+import 'package:golpo_core/golpo_core.dart'
+    show PluginCapability, TextFormatFilter;
+import 'package:golpo_plugin_host/golpo_plugin_host.dart' show PluginEnabled;
 
 import '../support/player_ui_harness.dart';
+import '../support/plugin_ui_harness.dart';
 
 /// Usage: every action remains reachable
 Future<void> everyActionRemainsReachable(WidgetTester tester) async {
+  // The search field is an action only while an enabled plugin offers texts.
+  final offersTexts = pluginScenario.plugins.any(
+    (p) =>
+        p.capabilities.contains(PluginCapability.texts) &&
+        p.state is PluginEnabled,
+  );
+  if (!offersTexts) expect(find.byKey(linkTextFieldKey), findsNothing);
   for (final key in [
     linkTextBackKey,
-    linkTextFieldKey,
+    if (offersTexts) linkTextFieldKey,
     linkTextChooseFileKey,
   ]) {
     await tester.ensureVisible(find.byKey(key));

@@ -35,6 +35,7 @@ import '../support/library_harness.dart';
 import '../support/link_text_harness.dart';
 import '../support/player_ui_harness.dart';
 import '../support/plugin_ui_harness.dart';
+import '../support/search_harness.dart';
 import '../support/secret_settings_harness.dart';
 import '../support/selection_checks.dart';
 import '../support/shell_harness.dart';
@@ -77,7 +78,11 @@ final _surfaces = [
     'link a text',
     'features/companion_text/link/link_text_screen.dart',
     linkTextFieldKey,
-    (tester) async => openLinkScreen(tester),
+    (tester) async {
+      // The field is there while a plugin offers texts.
+      addTextsPlugin('Project Gutenberg');
+      await openLinkScreen(tester);
+    },
   ),
   _Surface(
     'edit a book',

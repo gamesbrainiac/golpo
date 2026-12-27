@@ -70,6 +70,8 @@ class LinkTextScreen extends ConsumerStatefulWidget {
 
 class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
   final _text = TextEditingController();
+  final _fieldFocus = FocusNode(debugLabel: 'link-text-field');
+  final _fileFocus = FocusNode(debugLabel: 'link-text-choose-file');
   var _filter = TextFormatFilter.all;
   var _started = false;
   var _busy = false;
@@ -87,22 +89,23 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
         (_, _) => _maybeStart(),
         fireImmediately: true,
       )
-      ..listenManual(
-        installedPluginsProvider,
-        (_, _) => _maybeStart(),
-        fireImmediately: true,
-      );
+      ..listenManual(installedPluginsProvider, (previous, next) {
+        _maybeStart();
+        _pluginsChanged(previous?.value, next.value);
+      }, fireImmediately: true);
   }
 
   @override
   void dispose() {
     _text.dispose();
+    _fieldFocus.dispose();
+    _fileFocus.dispose();
     super.dispose();
   }
 
-  List<InstalledPluginView>? get _textPlugins => ref
-      .read(installedPluginsProvider)
-      .value
+  static List<InstalledPluginView>? _enabledTexts(
+    List<InstalledPluginView>? all,
+  ) => all
       ?.where(
         (p) =>
             p.capabilities.contains(PluginCapability.texts) &&
@@ -110,6 +113,28 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
             p.suspension == null,
       )
       .toList();
+
+  List<InstalledPluginView>? get _textPlugins =>
+      _enabledTexts(ref.read(installedPluginsProvider).value);
+
+  /// The search field is there only while an enabled plugin offers texts
+  /// (and not before the plugin list is known, so it never flashes).
+  bool get _fieldShown => _textPlugins?.isNotEmpty ?? false;
+
+  /// A plugin was switched on or off while the screen is open. Switched off
+  /// last: the field goes, and focus (with the keyboard) moves to "Choose a
+  /// file". Switched on first: the search starts for what the field holds.
+  void _pluginsChanged(
+    List<InstalledPluginView>? before,
+    List<InstalledPluginView>? after,
+  ) {
+    final had = _enabledTexts(before)?.isNotEmpty ?? false;
+    final has = _enabledTexts(after)?.isNotEmpty ?? false;
+    if (had && !has && _fieldFocus.hasFocus) _fileFocus.requestFocus();
+    if (!had && has && _started && before != null) {
+      ref.read(linkTextQueryControllerProvider).submit(_text.text);
+    }
+  }
 
   void _maybeStart() {
     if (_started) return;
@@ -328,7 +353,7 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
     final textPlugins = _textPlugins;
     final noPlugin = textPlugins != null && textPlugins.isEmpty;
     final entries = <Widget>[
-      _field(),
+      if (_fieldShown) _field(),
       _chooseFileButton(),
       _filterGroup(),
       if (_message != null) _messageBanner(_message!),
@@ -370,6 +395,7 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
       child: TextField(
         key: linkTextFieldKey,
         controller: _text,
+        focusNode: _fieldFocus,
         textInputAction: TextInputAction.search,
         onChanged: _changed,
         onSubmitted: _submit,
@@ -402,6 +428,7 @@ class _LinkTextScreenState extends ConsumerState<LinkTextScreen> {
     alignment: Alignment.centerLeft,
     child: OutlinedButton.icon(
       key: linkTextChooseFileKey,
+      focusNode: _fileFocus,
       style: OutlinedButton.styleFrom(minimumSize: const Size(44, 44)),
       onPressed: () => unawaited(_chooseFile()),
       icon: const Icon(Icons.folder_open),
