@@ -19681,13 +19681,12 @@ Log:
 - 2026-12-27T05:45:38Z osp-301: done
 
 ### OSP-303 Remove the store restrictions from the app, as one commit that can be reverted: the link, repository, manifest and file controls, their source factories and the plugin update checker work in both editions ... [opus; tasks.md 3.3]
-status: doing
+status: done
 agent: osp-301
-lease: 2026-12-27T08:28:42Z
 depends: OSP-302
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T07:43:42Z
+updated: 2026-12-27T08:06:56Z
 
 Log:
 - 2026-12-27T00:32:09Z lead: added by lead
@@ -19701,6 +19700,9 @@ Log:
 - 2026-12-27T07:03:44Z osp-301: heartbeat
 - 2026-12-27T07:23:45Z osp-301: heartbeat
 - 2026-12-27T07:43:42Z osp-301: heartbeat
+- 2026-12-27T08:03:41Z osp-301: heartbeat
+- 2026-12-27T08:06:56Z osp-301: one full make check green at 047b4660, covers OSP-201 to 205 too
+- 2026-12-27T08:06:56Z osp-301: done
 
 ### OSP-304 The artefact guard proves the new rule: a list `inBoth` with the install routes, the unverified warning and the risk tick, the distribution texts as the only open-only markers, and the new wording of `inNoBuild` ... [opus; tasks.md 3.4]
 status: backlog
@@ -20086,11 +20088,11 @@ Log:
 ### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
 status: doing
 agent: ref-212
-lease: 2026-12-27T08:28:41Z
+lease: 2026-12-27T08:48:40Z
 depends: REF-211
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T07:43:41Z
+updated: 2026-12-27T08:03:40Z
 
 Log:
 - 2026-12-27T06:15:19Z lead: added by lead
@@ -20101,6 +20103,7 @@ Log:
 - 2026-12-27T07:23:43Z ref-212: heartbeat
 - 2026-12-27T07:36:25Z ref-212: heartbeat
 - 2026-12-27T07:43:41Z ref-212: heartbeat
+- 2026-12-27T08:03:40Z ref-212: heartbeat
 
 ### REF-213 Sign Golpo's plugins only before a release: the full check accepts unsigned changes, release-prepare refuses them
 status: backlog
