@@ -62,11 +62,11 @@ const listeningPermissionLost =
 /// The way to ask for the permission again.
 const listeningAllow = 'Allow';
 
-/// The device does not know the language.
+/// The device does not know the language. A note: the switch still works for
+/// books in other languages.
 String listeningLanguageUnsupported(String? language) =>
     'This device does not recognise ${language ?? 'this language'} by '
-    'itself, so this cannot be turned on. A different device language in the '
-    'system settings may help.';
+    'itself; it works for books in other languages.';
 
 /// The device or system version cannot do it.
 const listeningDeviceUnsupported =

@@ -68,7 +68,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
     final controller = ref.read(listeningSwitchProvider.notifier);
     final on = value?.on ?? false;
     final language = SearchStrings.languageName(
-      ref.watch(listeningLanguageProvider),
+      value?.language ?? ref.watch(listeningLanguageProvider),
     );
     final message = value == null ? null : _message(value, language);
     void toggle() => unawaited(on ? controller.turnOff() : controller.turnOn());
@@ -183,8 +183,7 @@ class _ListeningSectionState extends ConsumerState<ListeningSection>
             listeningAllow,
             () => unawaited(controller.tryAgain()),
           ),
-          ListeningSwitchProblem.permissionRefused ||
-          ListeningSwitchProblem.languageUnsupported => _button(
+          ListeningSwitchProblem.permissionRefused => _button(
             listeningOpenSettingsKey,
             listeningOpenSettings,
             () => unawaited(

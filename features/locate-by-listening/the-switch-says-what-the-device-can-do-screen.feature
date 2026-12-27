@@ -7,6 +7,11 @@ Feature: The switch says what the device can do
     When the listener turns the switch on
     Then it is on, without a download question
 
+  Scenario: Device language without recognition
+    Given the device runs in a language it cannot recognise and a linked text is in a language that is ready
+    When the listener turns the switch on
+    Then it is on, without a download question
+
   Scenario: Device cannot recognise speech by itself
     Given the system offers no recognition on the device
     When the listener looks at the switch

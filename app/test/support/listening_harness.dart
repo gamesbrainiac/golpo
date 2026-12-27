@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:golpo/platform/system_settings/system_settings_opener.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart' show Text;
 
+import 'library_harness.dart';
 import 'player_ui_harness.dart';
 import 'shell_harness.dart';
 
@@ -31,6 +33,7 @@ FakeSpeechWindowRecogniser get testRecogniser {
       _shown = false;
       _opener = null;
       prepareGate = null;
+      supportByLanguage.clear();
     });
   }
   return _recogniser!;
@@ -61,6 +64,10 @@ List<Override> listeningOverrides() {
   ];
 }
 
+/// What `support` answers for a language, where the test wants one language
+/// to differ from the rest. Cleared after each test.
+final Map<String, SpeechSupport> supportByLanguage = {};
+
 /// Set it to hold the answer of `prepare` (the permission question or the
 /// language data load) until the test completes it.
 Completer<void>? prepareGate;
@@ -72,7 +79,8 @@ final class _GatedRecogniser implements SpeechWindowRecogniser {
   final FakeSpeechWindowRecogniser _inner;
 
   @override
-  Future<SpeechSupport> support(String language) => _inner.support(language);
+  Future<SpeechSupport> support(String language) async =>
+      supportByLanguage[language] ?? await _inner.support(language);
 
   @override
   Future<SpeechSupport> prepare(
@@ -139,4 +147,30 @@ Future<void> tapListeningSwitch(WidgetTester tester) async {
     tester.getTopLeft(find.byKey(listeningSwitchKey)) + const Offset(24, 24),
   );
   await tester.pumpAndSettle();
+}
+
+var _linked = 0;
+
+/// Links a text in [language] to a new audiobook of the library, as the
+/// switch sees it when it asks about the languages of the texts.
+Future<void> linkTextInLanguage(String language) async {
+  await testLibrary.ready;
+  final book = await testLibrary.addBook('Book ${++_linked}');
+  final db = testLibrary.db;
+  await db
+      .into(db.companionTexts)
+      .insert(
+        CompanionTextsCompanion.insert(
+          id: 'text-$_linked',
+          bookId: Value(book.id),
+          format: 'epub',
+          title: 'T$_linked',
+          language: Value(language),
+          sourceKind: 'device',
+          size: 1,
+          sha256: 'x$_linked',
+          convertedVersion: 1,
+          importedAt: DateTime.utc(2026, 1, 1),
+        ),
+      );
 }
