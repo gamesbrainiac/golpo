@@ -210,6 +210,36 @@ final class _Journey {
       (await tester.runAsync(body)) as T;
 
   /// Waits for [done]; a journey that gives up says where it stood.
+  /// Whether the mark itself, not only its paragraph, is on the screen.
+  bool get markOnPage {
+    final layer = find.byKey(readerMarkerKey);
+    if (layer.evaluate().isEmpty) return false;
+    final row = tester.getRect(layer);
+    final mark =
+        (tester.widget<CustomPaint>(layer).painter! as ReaderMarkerPainter)
+            .markRect(row.size)
+            .shift(row.topLeft);
+    final page = tester.getRect(find.byType(CustomScrollView).first);
+    return mark.top >= page.top && mark.bottom <= page.bottom;
+  }
+
+  /// Waits until the text has brought the mark onto the screen (at the latest
+  /// with the next sample of the position, so in a second or two), then lets
+  /// the scrolling, the ripple and the change of colour end: a picture shows
+  /// what the listener is left with.
+  Future<void> settled() async {
+    await until(
+      tester,
+      'the mark is on the screen',
+      () => markOnPage,
+      limit: const Duration(seconds: 4),
+    );
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(markOnPage, isTrue, reason: 'the mark went off again; $here');
+  }
+
   Future<void> see(String what, FutureOr<bool> Function() done) async {
     try {
       await until(tester, what, done, limit: const Duration(seconds: 30));
@@ -668,6 +698,7 @@ final class _Journey {
     final point = (await heardPoints(0)).single;
     expect(point.textBlock, narrator.$2);
     expect(find.byKey(placeUndoKey), findsOneWidget);
+    await settled();
     await picture('found');
     _saw(
       'found: from paragraph ${estimate?.$2} to ${narrator.$2} at word '
@@ -705,6 +736,7 @@ final class _Journey {
     expectAskedForHere();
     await see('the text goes to the place', () => marker == narrator);
     expect(await heardPoints(0), hasLength(1));
+    await settled();
     await picture('asked');
     _saw('asked: $here');
   }
