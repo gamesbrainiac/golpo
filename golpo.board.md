@@ -711,7 +711,7 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
-  ref-214: { model: sonnet, role: builder }
+  ref-214: { model: opus, role: builder }
   osp-501: { model: opus, role: builder }
   osp-701: { model: opus, role: builder }
   osp-401: { model: opus, role: builder }
@@ -19772,22 +19772,23 @@ agent: osp-401
 depends: OSP-303,OSP-401
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T09:52:31Z
+updated: 2026-12-27T10:45:36Z
 
 Log:
 - 2026-12-27T00:32:10Z lead: added by lead
 - 2026-12-27T09:40:49Z osp-401: claimed
 - 2026-12-27T09:52:31Z osp-401: edition read from GOLPO_FLAVOUR alone; PluginHost requires signInFlavour; store APK manifest holds golpo-plugin, not golpo-open-plugin
 - 2026-12-27T09:52:31Z osp-401: done
+- 2026-12-27T10:45:36Z osp-401: the first full check FAILED: 239 plugin host tests ran an account plugin without the sign-in flavour; being fixed and the full check repeated
 
 ### OSP-403 Remove `GOLPO_STORE_SAFE`: the constant and `resolveStoreSafe` in `policy.dart`, the define in `tools/lib/flavour.sh`, `tools/test.sh`, `tools/e2e-android/build.sh`, `tools/e2e-ios/build.sh`, ... [sonnet; tasks.md 4.3]
 status: doing
 agent: osp-401
-lease: 2026-12-27T11:08:41Z
+lease: 2026-12-27T11:37:57Z
 depends: OSP-304,OSP-305,OSP-402
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:23:41Z
+updated: 2026-12-27T10:52:57Z
 
 Log:
 - 2026-12-27T00:32:11Z lead: added by lead
@@ -19795,6 +19796,9 @@ Log:
 - 2026-12-27T10:03:44Z osp-401: heartbeat
 - 2026-12-27T10:07:36Z osp-401: heartbeat
 - 2026-12-27T10:23:41Z osp-401: heartbeat
+- 2026-12-27T10:45:36Z osp-401: heartbeat
+- 2026-12-27T10:45:39Z osp-401: heartbeat
+- 2026-12-27T10:52:57Z osp-401: heartbeat
 
 ### OSP-501 Change the two publishing scenarios in `features/plugin-author-docs/authoring-guidance.feature` and their steps in `tools/test/steps/plugin-author-docs.steps.js` to "both editions", tagged `@wip` [haiku; tasks.md 5.1]
 status: done
@@ -19931,13 +19935,12 @@ Log:
 - 2026-12-27T09:41:47Z osp-701: done
 
 ### OSP-702 Add "Report a problem with this plugin" to the plugin detail screen of both editions: a function that builds the address from the name and version alone, the existing address sheet and `externalLinkLauncherProvider`, and the text ... [opus; tasks.md 7.2]
-status: doing
+status: done
 agent: osp-701
-lease: 2026-12-27T11:08:42Z
 depends: OSP-701
 group: open-store-plugins
 priority: high
-updated: 2026-12-27T10:23:42Z
+updated: 2026-12-27T10:56:45Z
 
 Log:
 - 2026-12-27T00:32:14Z lead: added by lead
@@ -19945,6 +19948,10 @@ Log:
 - 2026-12-27T09:52:23Z osp-701: heartbeat
 - 2026-12-27T10:03:44Z osp-701: heartbeat
 - 2026-12-27T10:23:42Z osp-701: heartbeat
+- 2026-12-27T10:45:39Z osp-701: heartbeat
+- 2026-12-27T10:55:40Z osp-701: heartbeat
+- 2026-12-27T10:56:45Z osp-701: report button, address function, sheet text and no-browser text built (0ca69dcb); full make check exit 0 with five PASS, store debug APK builds; not merged to main yet
+- 2026-12-27T10:56:45Z osp-701: done
 
 ### OSP-801 Remove the `@wip` tags left by this change and run every proof on the finished state [sonnet; tasks.md 8.1]
 status: backlog
@@ -20210,15 +20217,18 @@ Log:
 ### REF-214 Keep a development plugin bundle beside the signed release bundle
 status: doing
 agent: ref-214
-lease: 2026-12-27T11:27:07Z
+lease: 2026-12-27T11:33:33Z
 depends: REF-213
 group: add-reference-plugins
 priority: high
-updated: 2026-12-27T10:42:07Z
+updated: 2026-12-27T10:48:33Z
 
 Log:
 - 2026-12-27T09:19:04Z lead: added by lead
 - 2026-12-27T10:42:07Z ref-214: claimed
+- 2026-12-27T10:45:38Z ref-214: heartbeat
+- 2026-12-27T10:45:39Z ref-214: heartbeat
+- 2026-12-27T10:48:33Z ref-214: claimed
 
 ### TXT-332 Link a text: hide the text search field while no plugin offers texts
 status: done
