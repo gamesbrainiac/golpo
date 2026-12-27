@@ -22,6 +22,17 @@ The device's player opens some samples by itself. Golpo writes that it did so an
 
 Per plugin, off at first, on the plugin's log screen. While on, entries of `host.fetch` also have request and response headers and at most 2,000 characters of a text body each way, redacted. Bodies are never kept for sign-in exchanges, for a request that carries a secret of the plugin in its body, for binary content or for file transfers. It turns itself off after 24 hours, because bodies may hold personal data and cost space. Backups hold neither the switch nor the log.
 
+How it is kept safe:
+
+- The switch is `PluginLogStore.detail` (`RequestLogDetail`): the time it ends, as a setting that no backup holds and that is deleted with the plugin. It counts both when a request starts and when its entry is written.
+- A body is redacted before it is cut. Of an answer the first 8,000 characters are taken, without the word that their end would cut; links to files are shortened as in D3, all links while a download link is made; then secrets are hidden and the rest is cut to 2,000.
+- A request's body is checked as a whole, up to 32 KB. When it holds a registered secret, something that looks like one, or is larger, neither body of that request is kept: the answer may repeat it. The check is made again when the log is read, for a secret learned later.
+- A sign-in is recognised by its entry point (`signIn`, `signOut`) and by the words of such an exchange (`grant_type`, `code_verifier`, `access_token` and the like) in the address or in either body, because plugins also renew access during a search.
+- Header values are hidden by the redactor's rules, by a wider list of names, and when a secret is split over several headers.
+- A body that is left out has a note that says why: `sign-in`, `secret`, `binary` or `too-large`.
+
+Entries that were detailed stay in the log after the switch is off, until newer ones push them out or the user clears the log.
+
 ## D5 Limits
 
 Request entries have their own bound (500 entries, 512 KB) beside the 1,000 entries of the plugin's own messages, so a chatty plugin cannot push out its own messages and the reverse. Equal requests directly after one another (a download asking again and again) are folded into one entry with a count and the time of the last; anything between them starts a new entry. Writing goes through the buffered store and never delays a request.

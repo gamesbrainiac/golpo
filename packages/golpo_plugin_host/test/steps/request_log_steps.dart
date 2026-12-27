@@ -9,9 +9,10 @@ import 'dart:convert';
 
 import 'package:golpo_bdd/golpo_bdd.dart';
 import 'package:golpo_core/golpo_core.dart';
+import 'package:golpo_core/playback/testing.dart';
 import 'package:golpo_plugin_host/golpo_plugin_host.dart';
 import 'package:golpo_plugin_host/testing.dart';
-import 'package:test/test.dart' show addTearDown;
+import 'package:test/test.dart' show addTearDown, pumpEventQueue;
 
 void _expect(bool ok, String message) {
   if (!ok) throw StateError(message);
@@ -22,6 +23,13 @@ const _source = r'''
 async function search(query) {
   const job = JSON.parse(query.text);
   if (job.say) host.log.info(job.say);
+  if (job.sendKey) {
+    const key = await host.settings.secret('torboxApiKey');
+    await host.fetch(job.url + '?v=' + encodeURIComponent(key), {
+      headers: { 'X-Part': key },
+    });
+    return { items: [] };
+  }
   for (let i = 0; i < (job.times || 1); i++) {
     try {
       await host.fetch(job.url + (job.times ? i : ''));
@@ -30,24 +38,40 @@ async function search(query) {
   return { items: [] };
 }
 function getDetails() { return null; }
+function signOut() { return null; }
+function getAccount() { return null; }
+function acquire() { return null; }
+async function signIn() {
+  await host.fetch('https://api.example.org/token', {
+    method: 'POST',
+    body: 'code=one-time-code',
+  });
+  return null;
+}
 ''';
 
 /// How long the server of these scenarios may take for its answer.
 const _patience = Duration(milliseconds: 400);
 
 final class _World {
-  _World(this.lab);
+  _World(this.lab, this.clock);
 
   final SecretLeakLab lab;
 
+  /// The time of the log and of its switch.
+  final FakeClock clock;
+
   static Future<_World> create(ScenarioContext ctx, List<String> hosts) async {
+    final clock = FakeClock();
     final lab = await SecretLeakLab.create(
       source: _source,
       network: hosts,
+      capabilities: const {PluginCapability.search, PluginCapability.account},
       timeouts: const SecureHttpTimeouts(responseHead: _patience),
+      logClock: clock,
     );
     addTearDown(lab.dispose);
-    final world = _World(lab);
+    final world = _World(lab, clock);
     ctx['requestLog'] = world;
     return world;
   }
@@ -233,28 +257,186 @@ void registerRequestLogSteps(StepRegistry registry) {
         'The newest is "${newest.message}"',
       );
     });
+  _registerDetailSteps(registry);
   for (final step in _later) {
     registry.define(step, (ctx, args) => throw UnimplementedError(step));
   }
 }
 
-/// Steps of the scenarios of NRL-102 and NRL-103.
+/// The page of these scenarios.
+const _page = 'https://api.example.org/page';
+
+void _registerDetailSteps(StepRegistry registry) {
+  registry
+    ..define(
+      'the user typed a key in its settings',
+      (ctx, args) => _world(ctx).lab.setKeys(),
+    )
+    ..define(
+      'its detailed request log is on',
+      (ctx, args) => _world(ctx).lab.logs.detail.turnOn(leakPluginId),
+    )
+    ..define('its search sends that key as a header and as a query value', (
+      ctx,
+      args,
+    ) async {
+      final world = _world(ctx);
+      world.lab.server.on('https://$leakHost/k', (r) {
+        ctx['requestLog.query'] = r.uri.queryParameters['v'];
+        return r.response.close();
+      });
+      await world.search({'sendKey': true, 'url': 'https://$leakHost/k'});
+    })
+    ..define('the request entry shows {string} in both places', (
+      ctx,
+      args,
+    ) async {
+      final world = _world(ctx);
+      final info = await world.info();
+      final header = info.requestHeaders!.entries
+          .singleWhere((h) => h.key.toLowerCase() == 'x-part')
+          .value
+          .single;
+      _expect(
+        header == args[0] && info.url == 'https://$leakHost/k?v=${args[0]}',
+        'It shows ${info.url} and the header "$header"',
+      );
+      final sent = world.lab.server.requests.single;
+      _expect(
+        sent.header('x-part') == leakKeyA &&
+            ctx['requestLog.query'] == leakKeyA,
+        'The plugin did not send the key',
+      );
+    })
+    ..define('the key is nowhere in its log or the export of it', (
+      ctx,
+      args,
+    ) async {
+      final lab = _world(ctx).lab;
+      final export = await lab.logs.export(leakPluginId);
+      final rows = await lab.db.customSelect('SELECT * FROM plugin_logs').get();
+      _expect(export.isNotEmpty && rows.isNotEmpty, 'The log is empty');
+      final found = SecretScan(const [leakKeyA, leakKeyB]).findInText(
+        [
+          for (final e in export) '${e.message} ${e.fieldsJson}',
+          for (final r in rows) jsonEncode(r.data),
+        ].join('\n'),
+      );
+      _expect(found.isEmpty, 'The log holds $found');
+    })
+    ..define('{string} answers with a page that begins {string}', (ctx, args) {
+      _world(ctx).lab.server.on(args[0]! as String, (r) {
+        r.response
+          ..headers.set('content-type', 'text/plain; charset=utf-8')
+          ..write('${args[1]}${' and so on' * 1000}');
+        return r.response.close();
+      });
+    })
+    ..define(
+      'its search fetches the page with the detailed request log off and '
+      'then on',
+      (ctx, args) async {
+        final world = _world(ctx);
+        await world.search({'url': _page});
+        await world.lab.logs.detail.turnOn(leakPluginId);
+        await world.search({'url': _page});
+      },
+    )
+    ..define(
+      'only the second request entry holds headers and the text {string}',
+      (ctx, args) async {
+        final all = await _world(ctx).entries();
+        _expect(all.length == 2, 'The log has ${all.length} request entries');
+        final first = PluginRequestInfo.of(all.first)!;
+        final second = PluginRequestInfo.of(all.last)!;
+        _expect(
+          !first.isDetailed &&
+              first.responseBody == null &&
+              !all.first.fieldsJson!.contains('${args[0]}'),
+          'The first entry holds ${all.first.fieldsJson}',
+        );
+        _expect(
+          second.requestHeaders!.isNotEmpty &&
+              second.responseHeaders!.isNotEmpty &&
+              second.responseBody!.startsWith('${args[0]}') &&
+              second.responseBody!.length == maxRequestLogBodyChars,
+          'The second entry holds ${all.last.fieldsJson}',
+        );
+      },
+    )
+    ..define('it exchanges a sign-in code at {string}', (ctx, args) async {
+      final lab = _world(ctx).lab;
+      lab.server.on(args[0]! as String, (r) {
+        r.response
+          ..headers.set('content-type', 'application/json')
+          ..write('{"account": "one-time-answer"}');
+        return r.response.close();
+      });
+      await lab.scheduler.call(leakPluginId, 'signIn');
+      _expect(
+        utf8.decode(lab.server.requests.single.body) == 'code=one-time-code',
+        'The code was not sent',
+      );
+    })
+    ..define('the request entry has no request body and no response body', (
+      ctx,
+      args,
+    ) async {
+      final entry = await _world(ctx).only();
+      final info = PluginRequestInfo.of(entry)!;
+      _expect(
+        info.isDetailed &&
+            info.requestBody == null &&
+            info.responseBody == null &&
+            info.requestBodyNote == RequestBodyNote.signIn &&
+            info.responseBodyNote == RequestBodyNote.signIn &&
+            !entry.fieldsJson!.contains('one-time'),
+        'The entry holds ${entry.fieldsJson}',
+      );
+    })
+    ..define('{int} hours have passed and its search fetches the page', (
+      ctx,
+      args,
+    ) async {
+      final world = _world(ctx);
+      ctx['requestLog.shown'] = <bool>[];
+      final watch = world.lab.logs.detail
+          .watch(leakPluginId)
+          .listen(
+            (until) =>
+                (ctx['requestLog.shown']! as List<bool>).add(until != null),
+          );
+      addTearDown(watch.cancel);
+      await pumpEventQueue();
+      world.clock.advance(Duration(hours: args[0]! as int));
+      await world.search({'url': _page});
+    })
+    ..define('the request entry holds neither headers nor bodies', (
+      ctx,
+      args,
+    ) async {
+      final entry = await _world(ctx).only();
+      _expect(
+        !PluginRequestInfo.of(entry)!.isDetailed &&
+            !entry.fieldsJson!.contains('Once upon') &&
+            !entry.fieldsJson!.contains('Body'),
+        'The entry holds ${entry.fieldsJson}',
+      );
+    })
+    ..define('the switch of the detailed request log shows off', (ctx, args) {
+      final shown = ctx['requestLog.shown']! as List<bool>;
+      _expect(shown.first && !shown.last, 'The switch showed $shown');
+      _expect(
+        !_world(ctx).lab.logs.detail.isOn(leakPluginId),
+        'The switch is still on',
+      );
+    });
+}
+
+/// Steps of the scenario of NRL-102.
 const _later = [
-  'the user typed a key in its settings',
-  'its detailed request log is on',
-  'its search sends that key as a header and as a query value',
-  'the request entry shows {string} in both places',
-  'the key is nowhere in its log or the export of it',
   'a book of it is downloaded from {string} with the query {string} and a '
       'sentinel',
   'the request entry names the host {string} and the parameter {string}',
   'the sentinel is nowhere in its log or the export of it',
-  '{string} answers with a page that begins {string}',
-  'its search fetches the page with the detailed request log off and then on',
-  'only the second request entry holds headers and the text {string}',
-  'it exchanges a sign-in code at {string}',
-  'the request entry has no request body and no response body',
-  '{int} hours have passed and its search fetches the page',
-  'the request entry holds neither headers nor bodies',
-  'the switch of the detailed request log shows off',
 ];

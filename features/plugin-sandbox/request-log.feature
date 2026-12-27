@@ -39,7 +39,6 @@ Feature: Every request of a plugin is logged
     Then its log has one request entry from Golpo: "GET" "https://api.example.org/slow"
     And the request entry says that the time ran out while waiting for the answer, with the seconds waited
 
-  @wip @NRL-103
   Scenario: Key in a request is hidden
     Given a requesting plugin that may contact "api.example.org"
     And the user typed a key in its settings
@@ -55,21 +54,18 @@ Feature: Every request of a plugin is logged
     Then the request entry names the host "cdn.example.org" and the parameter "token"
     And the sentinel is nowhere in its log or the export of it
 
-  @wip @NRL-103
   Scenario: Body kept only while detailed
     Given a requesting plugin that may contact "api.example.org"
     And "https://api.example.org/page" answers with a page that begins "Once upon a time"
     When its search fetches the page with the detailed request log off and then on
     Then only the second request entry holds headers and the text "Once upon a time"
 
-  @wip @NRL-103
   Scenario: Sign-in body never kept
     Given a requesting plugin that may contact "api.example.org"
     And its detailed request log is on
     When it exchanges a sign-in code at "https://api.example.org/token"
     Then the request entry has no request body and no response body
 
-  @wip @NRL-103
   Scenario: Detailed log ends by itself
     Given a requesting plugin that may contact "api.example.org"
     And "https://api.example.org/page" answers with a page that begins "Once upon a time"

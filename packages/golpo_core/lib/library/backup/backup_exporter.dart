@@ -61,6 +61,10 @@ const List<String> backupSecretSettingMarkers = [
   'token',
 ];
 
+/// The settings that say until when the detailed request log of a plugin is
+/// on: `requestLog.detailUntil.<pluginId>` (the plugin host writes them).
+const String requestLogDetailSettingPrefix = 'requestLog.detailUntil.';
+
 /// Whether the setting [key] with [value] stays out of a backup.
 ///
 /// Excluded: keys containing one of [backupSecretSettingMarkers] (any case),
@@ -68,7 +72,8 @@ const List<String> backupSecretSettingMarkers = [
 /// `downloads.network.<pluginId>` keys; other `downloads.` keys stay), the
 /// watched folder's `content://` tree address (only the exporting device holds
 /// a permission grant for it), the per-install update-check memory
-/// (`updates.`) and the download hand-off memory (`download.handoff.`), and
+/// (`updates.`), the download hand-off memory (`download.handoff.`), the
+/// switch of the detailed request log ([requestLogDetailSettingPrefix]) and
 /// values that contain [storageRootPath] (a device-specific absolute
 /// path; backups hold relative paths only).
 bool isBackupSettingExcluded(
@@ -102,6 +107,8 @@ bool isBackupSettingExcluded(
   // The listening switch, with its permission and language data, is this
   // device's: a restored backup starts with it off.
   if (lower == listeningSettingKey) return true;
+  // The detailed request log of a plugin is on for a day on this device.
+  if (key.startsWith(requestLogDetailSettingPrefix)) return true;
   if (backupSecretSettingMarkers.any(lower.contains)) return true;
   return storageRootPath != null &&
       storageRootPath.isNotEmpty &&

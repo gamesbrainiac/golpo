@@ -14,6 +14,7 @@ import '../runtime/host_bridge.dart';
 import '../runtime/host_work.dart';
 import 'redaction.dart';
 import 'request_log.dart';
+import 'request_log_detail.dart';
 import 'secret_registry.dart';
 
 /// Rewrites an entry. The store applies its built-in [SecretRedactor] to
@@ -129,7 +130,8 @@ final class PluginLogStore implements PluginLogSink {
     this.flushDelay = logFlushDelay,
     this.flushBatchEntries = logFlushBatchEntries,
     this.maxBufferedEntries = maxBufferedLogEntries,
-  }) : _secrets = SecretRedactor(secrets);
+  }) : _secrets = SecretRedactor(secrets),
+       detail = RequestLogDetail(DriftSettingsStore(db), clock: _clock);
 
   /// The library database.
   final LibraryDatabase db;
@@ -142,6 +144,9 @@ final class PluginLogStore implements PluginLogSink {
 
   /// Most entries held in memory.
   final int maxBufferedEntries;
+
+  /// The switch of the detailed request log. Wiped with a plugin's log.
+  final RequestLogDetail detail;
 
   final Clock _clock;
   final SecretRedactor _secrets;
@@ -251,6 +256,7 @@ final class PluginLogStore implements PluginLogSink {
     _timer = null;
     await flush();
     _disposed = true;
+    await detail.dispose();
     await _changes.close();
   }
 
@@ -297,7 +303,12 @@ final class PluginLogStore implements PluginLogSink {
         try {
           prepared.add(
             _bounded(
-              requestEntryOf(pending.record, pending.time, _secrets),
+              requestEntryOf(
+                pending.record,
+                pending.time,
+                _secrets,
+                detailed: detail.isOn(pending.record.pluginId),
+              ),
               pending.record.pluginId,
               pending.time,
               request: true,
@@ -683,7 +694,7 @@ final class PluginLogStore implements PluginLogSink {
         time: redacted.time,
         level: redacted.level,
         message: requestMessageOf(redacted.fields) ?? redacted.message,
-        fields: redacted.fields,
+        fields: boundRequestFields(redacted.fields),
         callId: redacted.callId,
         entryPoint: redacted.entryPoint,
         fromHost: true,
@@ -717,6 +728,7 @@ final class PluginLogStore implements PluginLogSink {
     // plugin that is gone.
     _generations[pluginId] = generationOf(pluginId) + 1;
     await clear(pluginId);
+    await detail.turnOff(pluginId);
   }
 
   /// Redacts, makes safe and bounds [entry]. Always applies the built-in
@@ -753,7 +765,8 @@ final class PluginLogStore implements PluginLogSink {
     if (fields != null) {
       try {
         final text = _safeText(jsonEncode(fields));
-        if (text.length <= maxLogFieldsChars) {
+        final most = request ? maxRequestLogFieldsChars : maxLogFieldsChars;
+        if (text.length <= most) {
           fieldsJson = text;
         } else {
           message = '$message [fields omitted]';

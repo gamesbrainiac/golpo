@@ -67,6 +67,8 @@ export 'src/logging/request_log.dart'
         RequestCause,
         RequestPurpose,
         RequestStage;
+export 'src/logging/request_log_detail.dart'
+    show RequestBodyNote, RequestLogDetail;
 export 'src/logging/secret_registry.dart'
     show InMemorySecretRegistry, SecretMatcher, SecretRegistry, redactionMarker;
 export 'src/plugin_host.dart';

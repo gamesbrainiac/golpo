@@ -513,6 +513,34 @@ const int maxRequestLogParamNameChars = 32;
 /// out.
 const int requestLogParamNameDigits = 4;
 
+/// How long the detailed request log of a plugin stays on: 24 hours
+/// (log-plugin-requests spec, "Detailed request log").
+const Duration requestLogDetailDuration = Duration(hours: 24);
+
+/// Longest beginning of a text body a detailed entry shows: 2,000 characters
+/// (log-plugin-requests spec, "Detailed request log").
+const int maxRequestLogBodyChars = 2000;
+
+/// The beginning of a body that is redacted before it is cut to
+/// [maxRequestLogBodyChars], in characters: long enough that hiding secrets
+/// in it rarely leaves less than that to show.
+const int requestLogBodyWindowChars = 8000;
+
+/// The bytes of an answer kept in memory for [requestLogBodyWindowChars]: a
+/// character is at most four.
+const int requestLogBodyWindowBytes = 4 * requestLogBodyWindowChars;
+
+/// Largest request body that is checked for secrets as a whole (32 KB). With
+/// a larger one a detailed entry shows no body at all.
+const int maxRequestLogRequestBodyBytes = 32 * 1024;
+
+/// Most headers a detailed entry shows each way.
+const int maxRequestLogHeaders = 40;
+
+/// Longest `fields` JSON of a request entry (32 KB of characters). A detailed
+/// entry over it loses its bodies, then its headers.
+const int maxRequestLogFieldsChars = 32 * 1024;
+
 /// Default number of entries a log query or watch returns.
 const int logQueryDefaultLimit = 100;
 

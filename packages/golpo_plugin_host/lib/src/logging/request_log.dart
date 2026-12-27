@@ -41,11 +41,17 @@
 /// | `count`       | how many equal requests in a row this entry stands for, from 2 |
 /// | `until`       | with `count`, when the last of them ended (ISO 8601, UTC) |
 ///
+/// While the detailed log of the plugin is on, an entry of `host.fetch` also
+/// has `requestHeaders`, `responseHeaders`, and `requestBody` or
+/// `requestBodyNote` and `responseBody` or `responseBodyNote`: see
+/// `request_log_detail.dart`.
+///
 /// `ms` and `until` are of the last request of a folded entry; the entry's
 /// own time is the end of the first.
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:golpo_core/golpo_core.dart';
 
@@ -54,6 +60,7 @@ import '../runtime/host_bridge.dart';
 import '../services/secure_http_client.dart';
 import 'log_store.dart';
 import 'redaction.dart';
+import 'request_log_detail.dart';
 
 /// What a request was made for.
 enum RequestPurpose {
@@ -166,6 +173,7 @@ final class PluginRequestRecord {
     this.stage,
     this.cause,
     this.detail,
+    this.capture,
   });
 
   final String pluginId;
@@ -187,6 +195,9 @@ final class PluginRequestRecord {
   final RequestStage? stage;
   final String? cause;
   final String? detail;
+
+  /// What a detailed entry adds, or null.
+  final RequestCapture? capture;
 }
 
 /// Writes request entries. See the library comment.
@@ -194,6 +205,9 @@ final class PluginRequestLog {
   PluginRequestLog(this._store);
 
   final PluginLogStore _store;
+
+  /// The switch of the detailed log.
+  RequestLogDetail get detail => _store.detail;
 
   /// Starts the entry of a request to [url] for [pluginId]. [allowlist] lets
   /// it say which rule refused an address.
@@ -259,6 +273,7 @@ final class PluginRequestTrace implements SecureHttpObserver {
   int? _status;
   String? _contentType;
   int Function()? _received;
+  RequestCapture? _capture;
   bool _ended = false;
 
   // ---- SecureHttpObserver ----------------------------------------------
@@ -274,6 +289,11 @@ final class PluginRequestTrace implements SecureHttpObserver {
     _method = method;
     _address = '$url';
     _sent = body?.length ?? 0;
+    final fetch =
+        _purpose == RequestPurpose.fetch || _purpose == RequestPurpose.signIn;
+    _capture = fetch && _store.detail.isOn(_pluginId)
+        ? RequestCapture(requestHeaders: headers, requestBody: body)
+        : null;
   }
 
   @override
@@ -286,6 +306,7 @@ final class PluginRequestTrace implements SecureHttpObserver {
   void onHopResponse(int statusCode, Map<String, List<String>> headers) {
     _status = statusCode;
     _contentType = headers['content-type']?.join(', ');
+    _capture?.responseHeaders = headers;
   }
 
   @override
@@ -303,6 +324,7 @@ final class PluginRequestTrace implements SecureHttpObserver {
     _status = null;
     _contentType = null;
     _received = null;
+    _capture = null;
   }
 
   @override
@@ -314,7 +336,11 @@ final class PluginRequestTrace implements SecureHttpObserver {
   void asks(String method) => _method = method;
 
   /// The whole answer has been read; what follows is not network time.
-  void bodyRead() => _answeredAt ??= _clock.elapsed;
+  /// [bytes] is that answer; a detailed entry copies its beginning.
+  void bodyRead([Uint8List? bytes]) {
+    _answeredAt ??= _clock.elapsed;
+    if (bytes != null) _capture?.keepResponse(bytes);
+  }
 
   /// The request was answered and the caller could use the answer.
   void answered() => _end();
@@ -451,6 +477,7 @@ final class PluginRequestTrace implements SecureHttpObserver {
         stage: stage,
         cause: cause,
         detail: detail,
+        capture: (stage?.nothingSent ?? false) ? null : _capture,
       ),
     );
   }
@@ -521,12 +548,14 @@ String _seconds(Duration d) {
 
 /// [record] as a log entry with every secret hidden and every text bounded.
 /// Whole texts are redacted first and cut afterwards, so a cut never leaves
-/// the half of a secret that redaction would have known.
+/// the half of a secret that redaction would have known. [detailed] is
+/// whether the detailed log is on now.
 PluginLogEntry requestEntryOf(
   PluginRequestRecord record,
   DateTime time,
-  SecretRedactor redactor,
-) {
+  SecretRedactor redactor, {
+  required bool detailed,
+}) {
   final file = record.purpose.isFile || _asksForFile(record);
   final signIn = record.purpose == RequestPurpose.signIn;
   final fields = <String, Object?>{
@@ -549,6 +578,17 @@ PluginLogEntry requestEntryOf(
     'stage': ?record.stage?.id,
     'cause': ?record.cause,
     if (record.detail case final detail?) 'detail': _clean(detail),
+    if (record.capture case final capture? when detailed)
+      ...requestDetailFields(
+        capture,
+        pluginId: record.pluginId,
+        address: record.address,
+        signIn: signIn,
+        fileCall: _fileCalls.contains(record.entryPoint),
+        redactor: redactor,
+        clean: _clean,
+        shortLink: _shortLink,
+      ),
   };
   final redacted = redactor.redact(
     PluginLogEntry(
@@ -562,7 +602,7 @@ PluginLogEntry requestEntryOf(
       fromHost: true,
     ),
   );
-  final bounded = boundRequestFields(redacted.fields);
+  final bounded = _fitRequestFields(boundRequestFields(redacted.fields));
   return PluginLogEntry(
     pluginId: record.pluginId,
     time: time,
@@ -593,14 +633,29 @@ const String requestEntryKind = 'request';
 Map<String, Object?>? boundRequestFields(Map<String, Object?>? fields) {
   if (fields == null) return null;
   return {
-    for (final MapEntry(:key, :value) in fields.entries)
+    for (final MapEntry(:key, :value) in recheckRequestDetail(fields).entries)
       key: value is String ? cutLogText(value, _limitOf(key)) : value,
   };
+}
+
+/// [fields] without the bodies, then without the headers, when they are too
+/// large to be stored.
+Map<String, Object?>? _fitRequestFields(Map<String, Object?>? fields) {
+  if (fields == null || !fields.containsKey('requestHeaders')) return fields;
+  bool fits(Map<String, Object?> f) =>
+      jsonEncode(f).length <= maxRequestLogFieldsChars;
+  if (fits(fields)) return fields;
+  final less = withoutRequestBodies(fields, RequestBodyNote.tooLarge);
+  if (fits(less)) return less;
+  return less
+    ..remove('requestHeaders')
+    ..remove('responseHeaders');
 }
 
 int _limitOf(String field) => switch (field) {
   'url' => maxRequestLogAddressChars,
   'detail' || 'params' => maxRequestLogDetailChars,
+  'requestBody' || 'responseBody' => maxRequestLogBodyChars,
   _ => maxRequestLogWordChars,
 };
 
@@ -650,6 +705,22 @@ String _fileAddress(String address) {
   if (uri == null || uri.host.isEmpty) return '…';
   return '${_clean(uri.scheme)}://${_clean(uri.host)}/…${_extensionOf(uri)}';
 }
+
+/// [link] shortened to host and extension when it leads to a file whose
+/// address is a key to it, or [always].
+String _shortLink(String link, {required bool always}) {
+  final uri = Uri.tryParse(link);
+  if (uri == null) return '…';
+  final extension = _extensionOf(uri);
+  final file = extension.isNotEmpty && !_pageExtensions.contains(extension);
+  return file || always ? _fileAddress(link) : link;
+}
+
+/// Endings of pages, data and pictures: such an address is shown whole.
+const _pageExtensions = {
+  '.gif', '.htm', '.html', '.jpeg', '.jpg', '.json', '.png', '.webp', //
+  '.xhtml', '.xml',
+};
 
 /// Whether plugin code asks a file's own address while it looks for the link
 /// to hand over: that address is already the link.
@@ -776,6 +847,12 @@ final class PluginRequestInfo {
     required this.detail,
     required this.count,
     required this.until,
+    required this.requestHeaders,
+    required this.responseHeaders,
+    required this.requestBody,
+    required this.requestBodyNote,
+    required this.responseBody,
+    required this.responseBodyNote,
   });
 
   /// [entry] as a request, or null when it is something else: a message, or
@@ -817,6 +894,12 @@ final class PluginRequestInfo {
       detail: text('detail'),
       count: f['count'] is int ? number('count') : 1,
       until: DateTime.tryParse(text('until') ?? ''),
+      requestHeaders: _headersOf(f['requestHeaders']),
+      responseHeaders: _headersOf(f['responseHeaders']),
+      requestBody: text('requestBody'),
+      requestBodyNote: text('requestBodyNote'),
+      responseBody: text('responseBody'),
+      responseBodyNote: text('responseBodyNote'),
     );
   }
 
@@ -846,6 +929,20 @@ final class PluginRequestInfo {
   /// When the last of them ended, or null for one.
   final DateTime? until;
 
+  /// The headers sent and got, or null when the entry is not a detailed one.
+  final Map<String, List<String>>? requestHeaders;
+  final Map<String, List<String>>? responseHeaders;
+
+  /// The beginning of each text body, and [RequestBodyNote] when one that was
+  /// sent or came is left out.
+  final String? requestBody;
+  final String? requestBodyNote;
+  final String? responseBody;
+  final String? responseBodyNote;
+
+  /// Whether it holds anything of the detailed log, which may be personal.
+  bool get isDetailed => requestHeaders != null || responseHeaders != null;
+
   /// Whether it belongs in a list of failed requests: it ended early, or the
   /// server answered with an error. A cancelled one did not fail.
   bool get failed =>
@@ -853,6 +950,19 @@ final class PluginRequestInfo {
       // not-a-limit: HTTP statuses that report an error (RFC 9110)
       (status ?? 0) >= 400;
 }
+
+Map<String, List<String>>? _headersOf(Object? value) =>
+    value is! Map<String, Object?>
+    ? null
+    : {
+        for (final MapEntry(:key, :value) in value.entries)
+          key: [
+            if (value is List<Object?>)
+              for (final v in value) '$v'
+            else
+              '$value',
+          ],
+      };
 
 T? _byId<T>(List<T> values, String Function(T) id, Object? wanted) {
   for (final v in values) {

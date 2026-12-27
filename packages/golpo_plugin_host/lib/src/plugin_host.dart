@@ -536,6 +536,7 @@ final class PluginHost implements EnrichmentPlugins {
         enforcer: parts.enforcer,
         shippedList: shipped,
       );
+      await parts.logs.detail.load();
     } on Object catch (e, s) {
       _report('The plugin host could not start', e, s);
       await _teardown();

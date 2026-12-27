@@ -269,7 +269,7 @@ final class PluginFetchService {
         ),
       );
       final bytes = await response.readBytes();
-      trace?.bodyRead();
+      trace?.bodyRead(bytes);
       final result = await finish(
         _Answer(
           method: parsed.method,

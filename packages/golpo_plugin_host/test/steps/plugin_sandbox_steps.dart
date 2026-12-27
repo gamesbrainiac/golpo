@@ -1078,11 +1078,17 @@ void _registerLogSteps(StepRegistry registry) {
       );
       ctx['sandbox.fetchEntry'] = fetch.single;
     })
+    ..define('the detailed request log of the plugin is on', (ctx, args) async {
+      final lab = await _lab(ctx);
+      await lab.logs.detail.turnOn(lab.spec('plugin').id);
+    })
     ..define('the {string} header value is shown as {string}', (ctx, args) {
       final entry = ctx['sandbox.fetchEntry']! as StoredPluginLog;
-      final request = entry.fields!['request']! as Map<String, Object?>;
-      final headers = request['headers']! as Map<String, Object?>;
-      final value = headers[args[0]]! as String;
+      final headers = PluginRequestInfo.of(entry)!.requestHeaders!;
+      final name = headers.keys.singleWhere(
+        (k) => k.toLowerCase() == '${args[0]}'.toLowerCase(),
+      );
+      final value = headers[name]!.single;
       // The scheme word of the header stays readable, the credential is
       // replaced (`Bearer [redacted]`): see the redaction rules.
       _expect(

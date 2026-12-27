@@ -292,12 +292,13 @@ final class SecretLeakLab {
   /// [source], [capabilities] and [network] replace the lab plugin's code
   /// (default [leakPluginSource]), capabilities (`search`) and allowlist
   /// (default [leakHost] only), for a proof that needs another entry point.
-  /// [timeouts] are those of its requests.
+  /// [timeouts] are those of its requests, [logClock] the time of its log.
   static Future<SecretLeakLab> create({
     String source = leakPluginSource,
     Set<PluginCapability> capabilities = const {PluginCapability.search},
     List<String> network = const [leakHost],
     SecureHttpTimeouts timeouts = const SecureHttpTimeouts(),
+    Clock logClock = const SystemClock(),
   }) async {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final dir = Directory.systemTemp.createTempSync('golpo-secret-leak-');
@@ -305,7 +306,7 @@ final class SecretLeakLab {
     final db = LibraryDatabase(NativeDatabase(dbFile));
     final server = await HttpsHarness.start();
     final lab = SecretLeakLab._(dir, dbFile, db, server);
-    await lab._wire(source, capabilities, network, timeouts);
+    await lab._wire(source, capabilities, network, timeouts, logClock);
     return lab;
   }
 
@@ -341,6 +342,7 @@ final class SecretLeakLab {
     Set<PluginCapability> caps,
     List<String> network,
     SecureHttpTimeouts timeouts,
+    Clock logClock,
   ) async {
     // The app's features, as `libraryFeatureRegistryProvider` builds them.
     features = LibraryFeatureRegistry()
@@ -366,7 +368,7 @@ final class SecretLeakLab {
       declarations: _declared,
       secrets: secrets,
     );
-    logs = PluginLogStore(db, secrets: registry);
+    logs = PluginLogStore(db, secrets: registry, clock: logClock);
     requests = PluginRequestLog(logs);
     final fetch = PluginFetchService(
       pluginId: leakPluginId,
