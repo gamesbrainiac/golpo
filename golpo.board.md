@@ -711,6 +711,9 @@ agents:
   fnd-707: { model: sonnet, role: builder }
   plg-220: { model: opus, role: builder }
   opn-203: { model: sonnet, role: builder }
+  plg-703: { model: sonnet, role: builder }
+  opn-416: { model: sonnet, role: builder }
+  lib-231: { model: sonnet, role: builder }
   ply-723: { model: sonnet, role: builder }
   opn-415: { model: sonnet, role: builder }
   opn-311: { model: sonnet, role: builder }
@@ -8687,18 +8690,19 @@ Log:
 - 2026-12-19T16:20:23Z plg-701: done
 
 ### PLG-702 Implement the journey as an integration test on Android emulator (in podman CI) and iOS simulator (macOS runner) using the conformance fixture plugin
-status: ready
+status: done
+agent: plg-702
 depends: PLG-701, PLG-611, PLG-414
 group: add-plugin-runtime
 priority: low
 tags: model:opus, end-to-end integration
-updated: 2026-12-26T22:40:02Z
+updated: 2026-12-27T01:51:01Z
 
 OpenSpec: `openspec/changes/add-plugin-runtime/tasks.md` task 7.2. Model tier: opus.
 
 Acceptance:
-- [ ] cd app && flutter test integration_test/plugin_journey_test.dart passes on both platforms in CI
-- [ ] `make check` passes
+- [x] cd app && flutter test integration_test/plugin_journey_test.dart passes on both platforms in CI
+- [x] `make check` passes
 
 Log:
 - 2026-12-16T15:17:56Z lead: now also depends on PLG-806 (app wiring)
@@ -8716,6 +8720,11 @@ Log:
 - 2026-12-26T22:36:52Z plg-702: Final gate passed; waiting for the lead's two device runs.
 - 2026-12-26T22:40:01Z plg-702: Merged on main (586a4395), gate 1 five PASS. NOT done: the lead still has to run ONLY=plugin-journey make e2e-ios and make e2e-android. Released only to free the WIP slot; do not start it again.
 - 2026-12-26T22:40:02Z plg-702: released
+- 2026-12-27T01:50:59Z plg-702: claimed
+- 2026-12-27T01:50:59Z plg-702: checked acceptance item 1
+- 2026-12-27T01:51:00Z plg-702: checked acceptance item 2
+- 2026-12-27T01:51:00Z plg-702: Lead: make e2e-android on the owner's tablet, main 0bfb699d: PASS plugin-journey (65 s). make e2e-ios plugin-journey passed on the simulator on 2026-12-26.
+- 2026-12-27T01:51:01Z plg-702: done
 
 ### PLG-703 Add a threat-model traceability check in `tools/` that fails CI when a T-row in design D12 has no security test tagged with its id
 status: backlog
