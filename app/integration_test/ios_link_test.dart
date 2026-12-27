@@ -48,6 +48,7 @@ import 'package:golpo_core/library_import_io.dart';
 
 import '../test/support/import_harness.dart';
 import 'support/ios_link_world.dart';
+import 'support/plugin_world.dart' show until;
 
 const _audio = {'.mp3', '.m4a', '.m4b', '.aac', '.flac', '.opus', '.wav'};
 
@@ -164,6 +165,12 @@ void main() {
     });
     expect(status, AvailabilityStatus.missing);
     await tester.pumpAndSettle();
+    await until(
+      tester,
+      'the book to say "File missing"',
+      () => find.textContaining('File missing').evaluate().isNotEmpty,
+      limit: const Duration(seconds: 15),
+    );
     expect(find.textContaining('File missing'), findsWidgets);
     debugPrint('LINK deleted: the book says "File missing"');
     await world.close();

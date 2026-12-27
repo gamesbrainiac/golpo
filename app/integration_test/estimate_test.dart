@@ -94,6 +94,9 @@ import '../test/support/shell_harness.dart';
 
 const _bookTitle = 'Estimate Journey';
 
+/// How long [_Run.waitFor] waits for what the journey expects.
+const _waitLimit = Duration(seconds: 15);
+
 /// The three audio chapters, in milliseconds: chapter metadata of one
 /// one-hour file (the length the library fixtures give a file), titled like
 /// the text's headings so the matcher pairs them by title.
@@ -278,6 +281,28 @@ final class _Run {
       await tester.pump(const Duration(seconds: 1));
     }
   }
+
+  /// Waits, one [settle] round at a time, until [done] holds: for what the app
+  /// does through files, a database and isolates, which takes as long as the
+  /// machine needs. A fixed number of rounds is not a wait. When [what] has
+  /// not come after [_waitLimit] of real time the test fails with "gave up
+  /// waiting: [what]".
+  Future<void> waitFor(String what, bool Function() done) async {
+    final watch = Stopwatch()..start();
+    while (!done()) {
+      if (watch.elapsed > _waitLimit) fail('gave up waiting: $what');
+      await settle(1);
+    }
+  }
+
+  /// Whether the engine is up and holds the book [bookId].
+  bool get bookLoaded {
+    final state = container.read(playbackEngineProvider).value?.state;
+    return state != null && state.bookId == bookId;
+  }
+
+  /// Whether a widget with [key] is on the screen.
+  bool shows(Key key) => find.byKey(key).evaluate().isNotEmpty;
 
   /// [seconds] of simulated wall time with the audio running: the backend
   /// clock, the scroll policy clock and the frames move together, a second at
@@ -474,6 +499,17 @@ final class _Run {
   /// The reader saved the place that is at the top of the page now.
   Future<void> expectPlaceSaved(String step) async {
     await settle(6); // the reader's and the saver's debounce
+    final watch = Stopwatch()..start();
+    while (true) {
+      final saved = [for (final r in await reading()) (r.$2, r.$3)];
+      if (saved.length == 1 && saved.single == topOfPage()) break;
+      if (watch.elapsed > _waitLimit) {
+        fail(
+          'gave up waiting: $step: the saved place to be the top of the page',
+        );
+      }
+      await settle(1);
+    }
     expect(
       [for (final r in await reading()) (r.$2, r.$3)],
       [topOfPage()],
@@ -556,13 +592,11 @@ final class _Run {
     required String step,
   }) async {
     // chapter loads and landings take real time: wait for the label and the marker
-    for (
-      var i = 0;
-      i < 40 && (_labelNodes().isEmpty || markerRow() == null || !markerOnPage);
-      i++
-    ) {
-      await settle(1);
-    }
+    await waitFor(
+      '$step: the label "$readerMarkerLabel", the painted marker and the '
+      'marker on the page',
+      () => _labelNodes().isNotEmpty && markerRow() != null && markerOnPage,
+    );
     expect(audioAt, (chapter, ms), reason: '$step: the audio position');
     final handWord = _handWord(ms, anchors ?? _plain(chapter));
     expect(handWord, word, reason: '$step: the worked-out word');
@@ -645,13 +679,22 @@ void main() {
     await run.drive(() => linked);
     expect(result, CardActionResult.done);
 
+    await run.waitFor(
+      'the book "$_bookTitle" in the library list',
+      () => find.text(_bookTitle).evaluate().isNotEmpty,
+    );
     await tester.tap(find.text(_bookTitle));
     await run.settle();
+    await run.waitFor('the player to hold the book', () => run.bookLoaded);
     await run.command((e) => e.pause());
     await run.command(
       (e) => e.setSmartRewind(SmartRewindPolicy.standard().withEnabled(false)),
     );
     await run.seekIn(0, 0);
+    await run.waitFor(
+      'the Text tab of the player',
+      () => run.shows(playerTabTextKey),
+    );
     await tester.tap(find.byKey(playerTabTextKey));
     await run.settle(30);
     await run.expectAt(0, 0, ms: 0, word: 1, step: 'start');
@@ -828,8 +871,18 @@ void main() {
           ),
     );
     await run.open(reuseDatabase: true);
+    await run.waitFor(
+      'the resume card (mini player) after the restart',
+      () => run.shows(miniPlayerOpenKey),
+    );
     await tester.tap(find.byKey(miniPlayerOpenKey));
     await run.settle();
+    await run.waitFor(
+      'the player after the restart: its Text tab or the reader',
+      () =>
+          run.shows(playerTabTextKey) ||
+          find.byType(ReaderView).evaluate().isNotEmpty,
+    );
     if (find.byKey(playerTabTextKey).evaluate().isNotEmpty) {
       await tester.tap(find.byKey(playerTabTextKey));
     }
@@ -976,11 +1029,27 @@ void main() {
           .timeout(const Duration(seconds: 20)),
     );
     await _expectArrivedAfterReattach(merged);
+    await merged.waitFor(
+      'the book "$_bookTitle" in the restored library list',
+      () => find.text(_bookTitle).evaluate().isNotEmpty,
+    );
     await tester.tap(find.text(_bookTitle).first);
     await merged.settle();
+    await merged.waitFor(
+      'the player to hold the book',
+      () => merged.bookLoaded,
+    );
     await merged.command((e) => e.pause());
+    await merged.waitFor(
+      'the mini player of the restored library',
+      () => merged.shows(miniPlayerOpenKey),
+    );
     await tester.tap(find.byKey(miniPlayerOpenKey));
     await merged.settle();
+    await merged.waitFor(
+      'the Text tab of the player',
+      () => merged.shows(playerTabTextKey),
+    );
     await tester.tap(find.byKey(playerTabTextKey));
     await merged.settle(30);
     await merged.expectAt(

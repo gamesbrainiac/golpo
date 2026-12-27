@@ -40,6 +40,7 @@ import '../../test/support/fake_connectivity_source.dart';
 import '../../test/support/import_harness.dart';
 import '../../test/support/library_harness.dart';
 import '../../test/support/shell_harness.dart';
+import 'plugin_world.dart' show until;
 
 /// The picker with the user's choice made: [chosen] is what they tapped.
 final class ChosenPicker implements IosDocumentPicker {
@@ -162,6 +163,11 @@ final class IosLinkWorld {
       await tester.tap(find.byKey(choice));
       await tester.pump(const Duration(milliseconds: 100));
     });
+    await until(
+      tester,
+      'the summary "1 book imported"',
+      () => find.text('1 book imported').evaluate().isNotEmpty,
+    );
     expect(find.text('1 book imported'), findsWidgets);
     clearMessages();
     await tester.pumpAndSettle();
