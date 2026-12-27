@@ -11374,7 +11374,7 @@ depends: REF-209, REF-108
 group: add-reference-plugins
 priority: low
 tags: model:sonnet, librivox plugin (`plugins/org.golpo.librivox/`)
-updated: 2026-12-27T06:03:58Z
+updated: 2026-12-27T06:15:18Z
 
 OpenSpec: `openspec/changes/add-reference-plugins/tasks.md` task 2.11. Model tier: sonnet.
 
@@ -11389,6 +11389,7 @@ Log:
 - 2026-12-27T05:32:01Z ref-211: heartbeat
 - 2026-12-27T05:50:32Z ref-211: heartbeat
 - 2026-12-27T06:03:58Z ref-211: heartbeat
+- 2026-12-27T06:15:18Z ref-211: Lead: merged; gate ref-211-gate-1.log read by the lead, exit 0, all five stages PASS. The old acceptance (GitHub workflow) is replaced by the owner's decision of a local command, see task 2.11.
 
 ### REF-301 Write `features/plugin-open-library/*.feature` mirroring every plugin-open-library spec scenario (tagged `@plugin-open-library`) with failing step definitions on the SDK harness
 status: done
@@ -20006,11 +20007,11 @@ Log:
 ### TXT-331 Suggest a correction when chapter lengths show a shift
 status: doing
 agent: txt-331
-lease: 2026-12-27T06:55:08Z
+lease: 2026-12-27T07:01:14Z
 depends: TXT-330
 group: add-companion-texts
 priority: high
-updated: 2026-12-27T06:10:08Z
+updated: 2026-12-27T06:16:14Z
 
 Log:
 - 2026-12-27T05:31:39Z lead: added by lead
@@ -20019,6 +20020,7 @@ Log:
 - 2026-12-27T05:52:30Z txt-331: claimed
 - 2026-12-27T06:04:03Z txt-331: heartbeat
 - 2026-12-27T06:10:08Z txt-331: heartbeat
+- 2026-12-27T06:16:14Z txt-331: heartbeat
 
 ### DBR-709 Debrid: say when a provider's fetch is stuck instead of 'Waiting in its queue'
 status: doing
@@ -20049,4 +20051,14 @@ Log:
 - 2026-12-27T06:07:24Z lead: added by lead
 - 2026-12-27T06:08:47Z ref-739: claimed
 - 2026-12-27T06:14:54Z ref-739: claimed
+
+### REF-212 Tests independent of the shipped plugin key; release-prepare refuses the TEST ONLY key
+status: backlog
+depends: REF-211
+group: add-reference-plugins
+priority: high
+updated: 2026-12-27T06:15:19Z
+
+Log:
+- 2026-12-27T06:15:19Z lead: added by lead
 
