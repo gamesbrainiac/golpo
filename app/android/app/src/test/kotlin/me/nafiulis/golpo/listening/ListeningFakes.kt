@@ -11,6 +11,7 @@ class FakeMarks : DeviceMarks {
     override var risk: String? = null
     override var refused = false
     override var disturbed = 0
+    override var unread = 0
 }
 
 /** Time that passes only when a test says so. */

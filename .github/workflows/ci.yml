@@ -67,6 +67,18 @@ jobs:
         if: always()
         run: |
           grep -aE '^(PASS|FAIL) (format|analyze|test|bdd|trace)$|^Total:' /tmp/golpo-ci/check.log | tee -a "$GITHUB_STEP_SUMMARY" || true
+          # The analyzer and formatter lines are text from files of the push: they go only through grep, tr and
+          # sed into the summary file, inside a code fence, never into a shell command or a workflow expression.
+          if grep -aqE '^ *(error|warning|info|hint) [-•] |^Changed .+[.]dart$' /tmp/golpo-ci/check.log; then
+            {
+              echo
+              echo '#### Analyzer and formatter lines'
+              echo
+              echo '~~~text'
+              grep -aEm 100 '^ *(error|warning|info|hint) [-•] |^Changed .+[.]dart$' /tmp/golpo-ci/check.log | tr -d '`<>&\r' | sed 's/^\(.\{0,200\}\).*/\1/'
+              echo '~~~'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -198,6 +198,7 @@ final class ChannelSpeechWindowRecogniser implements SpeechWindowRecogniser {
     'reserve',
     'download',
     'read',
+    'misses',
     'risk',
   ];
 

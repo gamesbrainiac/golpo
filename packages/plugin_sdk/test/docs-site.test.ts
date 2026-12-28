@@ -13,7 +13,11 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { addressesOf, checkSite } from "../src/docs/check-site.js";
-import { buildDocs, writeExpandedPages } from "../src/docs/site.js";
+import {
+  buildDocs,
+  landingSourcesFor,
+  writeExpandedPages,
+} from "../src/docs/site.js";
 import { scanText } from "../scripts/public-text.mjs";
 
 // The check over the built docs site (the folder `make docs-site` publishes under /golpo/). Each test plants one
@@ -27,7 +31,11 @@ let pristine: string;
 let site: string;
 
 function build(out: string): void {
-  const result = buildDocs({ docsDir: docs, outDir: out });
+  const result = buildDocs({
+    docsDir: docs,
+    outDir: out,
+    landing: landingSourcesFor(resolve(docs, "../..")),
+  });
   expect(result.diagnostics).toEqual([]);
   writeFileSync(join(out, ".nojekyll"), "");
 }
@@ -93,9 +101,15 @@ describe("the built docs site", () => {
     }
   });
 
-  it("holds only pages and assets of docs/plugins, plus .nojekyll", () => {
+  it("holds only pages of docs/plugins, the landing page's own files, plus .nojekyll", () => {
     for (const name of filesUnder(site)) {
-      expect(name === ".nojekyll" || name.endsWith(".html"), name).toBe(true);
+      expect(
+        name === ".nojekyll" ||
+          name.endsWith(".html") ||
+          name.startsWith("landing/pictures/") ||
+          name.startsWith("landing/fonts/"),
+        name,
+      ).toBe(true);
     }
   });
 
@@ -182,7 +196,7 @@ describe("the built docs site", () => {
   });
 
   it("allows its own embedded tab icon and no other embedded address", () => {
-    expect(readFileSync(join(site, "index.html"), "utf8")).toContain(
+    expect(readFileSync(join(site, "README.html"), "utf8")).toContain(
       'rel="icon"',
     );
     expect(problems()).toEqual([]);
@@ -217,15 +231,17 @@ describe("the built docs site", () => {
     ).toBe(true);
   });
 
-  it("fails when the landing page does not link to a page", () => {
-    const index = readFileSync(join(site, "index.html"), "utf8").replace(
+  it("fails when the docs start page does not link to a page", () => {
+    const start = readFileSync(join(site, "README.html"), "utf8").replace(
       /href="guides\/troubleshooting\.html[^"]*"/g,
       'href="#content"',
     );
-    writeFileSync(join(site, "index.html"), index);
+    writeFileSync(join(site, "README.html"), start);
     expect(
       problems().some((p) =>
-        p.includes("landing page does not link to guides/troubleshooting.html"),
+        p.includes(
+          "README.html: the docs start page does not link to guides/troubleshooting.html",
+        ),
       ),
     ).toBe(true);
   });

@@ -50,7 +50,8 @@ enum ListeningProblem {
   /// another file of the book may do.
   audioUnreadable,
 
-  /// The system's recognition failed, also when it was tried once more.
+  /// The system's recognition failed, also when it was tried once more, or did
+  /// not start in time.
   recognitionFailed,
 
   /// The linked text could not be read or searched.

@@ -41,14 +41,14 @@ export const RULES = Object.freeze([
   [/^tools\/(lib|quickjs|psl)\//, BOTH, 'shared build scripts and native sources'],
   [/^tools\/(versions\.env|bundle-plugins\.sh)$/, BOTH, 'pinned versions and the plugin bundler'],
   [
-    /^tools\/(analyze\.sh|audit|bdd|bench|board|brand|build-check|check\.sh|check-docs|ci|container|cucumber\.cjs|coverage|docs-check|doctor|e2e-android|e2e-ios|fake-range-server|flavour-parity|format\.sh|fuzz|guardrails|hooks|mock-store|package-lock\.json|package\.json|plugin-fixtures|plugin-fixtures\.sh|push-report|release|run\.sh|setup\.sh|test|test-watch|test\.sh|trace)(\/|$)/,
+    /^tools\/(analyze\.sh|audit|bdd|bench|board|brand|build-check|check\.sh|check-docs|ci|container|cucumber\.cjs|coverage|docs-check|doctor|e2e-android|e2e-ios|fake-range-server|flavour-parity|format\.sh|fuzz|guardrails|hooks|landing-shots\.sh|mock-store|package-lock\.json|package\.json|plugin-fixtures|plugin-fixtures\.sh|push-report|release|run\.sh|setup\.sh|test|test-watch|test\.sh|trace)(\/|$)/,
     NONE,
     'tooling that checks, documents or releases',
   ],
   // the repository root
   [/^(Makefile|pubspec\.yaml|pubspec\.lock|\.fvmrc|\.tool-versions)$/, BOTH, 'the root build files'],
   [
-    /^(docs|openspec|features|\.agents|\.claude|\.github)\/|^(README\.md|CHANGELOG\.md|LICENSE|golpo\.board\.md|CODEOWNERS|Containerfile|\.containerignore|\.editorconfig|\.gitignore|\.gitleaks\.toml|\.mcp\.json|analysis_options\.yaml|lefthook\.yml)$/,
+    /^(docs|openspec|features|\.agents|\.claude|\.github)\/|^(AGENTS\.md|README\.md|CHANGELOG\.md|LICENSE|golpo\.board\.md|CODEOWNERS|Containerfile|\.containerignore|\.editorconfig|\.gitignore|\.gitleaks\.toml|\.mcp\.json|analysis_options\.yaml|lefthook\.yml)$/,
     NONE,
     'documentation (the CHANGELOG.md of `make release-bump` too), plan text, features, repository settings',
   ],

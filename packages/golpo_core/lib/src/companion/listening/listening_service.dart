@@ -640,6 +640,7 @@ final class ListeningService {
           SpeechWindowFailure.audioNotOnDevice ||
           SpeechWindowFailure.audioUnreadable ||
           SpeechWindowFailure.otherRecording ||
+          SpeechWindowFailure.notStarted ||
           SpeechWindowFailure.clockUncertain => false,
         },
       };
@@ -787,6 +788,7 @@ final class ListeningService {
     SpeechWindowFailure.clockUncertain => true,
     SpeechWindowFailure.audioUnreadable ||
     SpeechWindowFailure.otherRecording ||
+    SpeechWindowFailure.notStarted ||
     SpeechWindowFailure.notReady ||
     SpeechWindowFailure.audioNotOnDevice ||
     SpeechWindowFailure.failed => false,
@@ -799,6 +801,7 @@ final class ListeningService {
     SpeechWindowFailure.audioNotOnDevice => ListeningProblem.audioNotOnDevice,
     SpeechWindowFailure.clockUncertain => ListeningProblem.fileUnsuitable,
     SpeechWindowFailure.audioUnreadable => ListeningProblem.audioUnreadable,
+    SpeechWindowFailure.notStarted ||
     SpeechWindowFailure.failed => ListeningProblem.recognitionFailed,
     SpeechWindowFailure.otherRecording => ListeningProblem.otherRecording,
     SpeechWindowFailure.notReady => switch (await _supportNow(language)) {

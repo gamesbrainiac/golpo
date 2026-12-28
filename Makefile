@@ -2,7 +2,7 @@ SHELL := /usr/bin/env bash
 .DEFAULT_GOAL := help
 include tools/versions.env
 
-.PHONY: check trace help setup bdd format format-fix analyze test run build-android brand-icons build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android check-play-services android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check check-docs sdk-pack-check docs-site
+.PHONY: check trace help setup bdd format format-fix analyze test run build-android brand-icons build-android-store build-android-open build-ios build-ios-store build-ios-open test-ios-rules ios-smoke build-android-host build-android-dev install-android install-android-store install-android-open run-android run-android-store run-android-open test-tools-android check-play-services android-smoke test-tools-bench bench-cold-start plugin-fixtures docs-check check-docs sdk-pack-check docs-site landing-shots
 
 help: ## Show this help
 	@awk 'BEGIN { FS = ":.*## " } /^[a-zA-Z_-]+:.*## / { printf "%-12s %s\n", $$1, $$2 }' $(abspath $(firstword $(MAKEFILE_LIST))) | sort
@@ -225,11 +225,14 @@ sdk-pack-check: ## Build the plugin SDK tarball, fail on any file outside its al
 docs-check: ## Run the fenced shell blocks of every document marked <!-- docs-check --> (not part of make check); ARGS="docs/x.md"
 	node tools/docs-check/docs-check.mjs $(ARGS)
 
-docs-site: ## Build the plugin docs site (docs/plugins only) into build/docs-site, add .nojekyll, check it; see docs/publishing-the-docs-site.md
+docs-site: ## Build the project site (landing page + docs/plugins) into build/docs-site, add .nojekyll, check it; see docs/publishing-the-docs-site.md
 	rm -rf $(CURDIR)/build/docs-site
-	npm --prefix packages/plugin_sdk run docs:build -- --out $(CURDIR)/build/docs-site
+	npm --prefix packages/plugin_sdk run docs:build -- --landing --out $(CURDIR)/build/docs-site
 	touch $(CURDIR)/build/docs-site/.nojekyll
 	npm --prefix packages/plugin_sdk run check:docs-site -- --site $(CURDIR)/build/docs-site
+
+landing-shots: ## Renew the pictures of the landing page (app/test/landing/goldens); look at them, then check the page's words
+	tools/landing-shots.sh
 
 check-docs: ## Short gate for a change to README.md and docs/**/*.md only; refuses any other change
 	node tools/check-docs/check-docs.mjs $(ARGS)
@@ -407,7 +410,8 @@ container-%:
 release-prepare: export GOLPO_TAG = $(TAG)
 release-prepare: export GOLPO_DRY_RUN = $(DRY_RUN)
 release-prepare: export GOLPO_CODE_REPO = $(CODE_REPO)
-release-prepare: ## Verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), then build the four artefact groups in /Users/Shared/golpo-build into build/release/<version>/: TAG=v1.4.0 [DRY_RUN=1] [CODE_REPO=owner/name]
+release-prepare: export GOLPO_NOTES = $(NOTES)
+release-prepare: ## Check the owner-approved notes, verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), build the four artefact groups into build/release/<version>/, then print the plan summary and AltStore source preview and stop (publishes nothing): TAG=v1.4.0 [DRY_RUN=1] [NOTES=<approved notes file>] [CODE_REPO=owner/name]
 	@node tools/release/prepare.mjs
 
 release-bump: export GOLPO_BUMP_VERSION = $(VERSION)

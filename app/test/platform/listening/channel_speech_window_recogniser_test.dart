@@ -146,11 +146,18 @@ void main() {
         'other': 'x',
       },
       {'system': 'DictationTranscriber', 'installed': 'yes'},
+      {
+        'system': 'SpeechRecognizer',
+        'misses': '1',
+        'read': '520ms',
+        'limit': '3000ms',
+      },
     ];
     expect(
       await recogniser.facts('en'),
       'SpeechTranscriber status=unclear format=16000x1 '
-      'download=NSURLErrorDomain -1009; DictationTranscriber installed=yes',
+      'download=NSURLErrorDomain -1009; DictationTranscriber installed=yes; '
+      'SpeechRecognizer limit=3000ms read=520ms misses=1',
     );
     expect(argumentsOf('facts'), {'language': 'en'});
     answer = (_) => 'x';

@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
-import { buildDocs } from './site.js';
+import { layoutFor } from './paths.js';
+import { buildDocs, landingSourcesFor } from './site.js';
 
 export interface CliDefaults {
   /** The docs source folder used when `--docs` is not given. */
@@ -8,9 +9,10 @@ export interface CliDefaults {
   readonly out: string;
 }
 
-const USAGE = `usage: npm run docs:build -- [--docs <docs/plugins folder>] [--out <output folder>]
+const USAGE = `usage: npm run docs:build -- [--docs <docs/plugins folder>] [--out <output folder>] [--landing]
 
-Builds the plugin author docs to static HTML. Exit codes: 0 built, 1 the docs have
+Builds the plugin author docs to static HTML. With --landing it also writes the project landing page as index.html
+(make docs-site); the docs start page is README.html either way, and without --landing index.html is a copy of it. Exit codes: 0 built, 1 the docs have
 problems (printed as <page>:<line>: <message>; nothing is written), 2 bad arguments.`;
 
 type Write = (text: string) => void;
@@ -24,11 +26,16 @@ export function runDocsBuildCli(
 ): number {
   let docs = defaults.docs;
   let out = defaults.out;
+  let withLanding = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? '';
     if (arg === '--help' || arg === '-h') {
       stdout(`${USAGE}\n`);
       return 0;
+    }
+    if (arg === '--landing') {
+      withLanding = true;
+      continue;
     }
     const match = /^--(docs|out)(?:=(.*))?$/.exec(arg);
     if (!match) {
@@ -44,7 +51,7 @@ export function runDocsBuildCli(
     else out = resolve(value);
   }
 
-  const result = buildDocs({ docsDir: docs, outDir: out });
+  const result = buildDocs({ docsDir: docs, outDir: out, landing: withLanding ? landingSourcesFor(layoutFor(docs).repoRoot) : undefined });
   if (!result.ok) {
     for (const message of result.diagnostics) stderr(`${message}\n`);
     stderr(`docs build failed: ${result.diagnostics.length} problem(s), no output written\n`);

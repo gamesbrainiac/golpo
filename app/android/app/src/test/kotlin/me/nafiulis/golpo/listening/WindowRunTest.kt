@@ -19,7 +19,11 @@ class WindowRunTest {
     private var isRead = true
     private val sound = ByteArray(SoundFeed.STEP * 3) { 7 }
 
-    private val run = WindowRun(
+    private val reads = ArrayList<Long>()
+
+    private val run = newRun()
+
+    private fun newRun() = WindowRun(
         "en",
         sound,
         { FakeEngine(languages).also(engines::add) },
@@ -28,6 +32,7 @@ class WindowRunTest {
         marks,
         later,
         { feeds += it },
+        { reads += it },
         done = { outcomes += it },
     )
 
@@ -58,15 +63,167 @@ class WindowRunTest {
         assertAllClosed()
     }
 
+    private val notStarted = WindowOutcome.Failure(WindowFailure.NOT_STARTED, "pipe-not-read")
+
+    /** One recognition of its own that nobody reads. */
+    private fun miss() {
+        isRead = false
+        newRun().begin()
+        later.pass(WindowRun.READ_LIMIT_MS)
+    }
+
+    /** One recognition of its own whose reader begins [after] so many ms. */
+    private fun readAfter(after: Long) {
+        isRead = false
+        newRun().begin()
+        later.pass(after)
+        pipes.last().isRead = true
+        feeds.last().run()
+        engines.last().listener!!.heard("word")
+        engines.last().listener!!.ended()
+    }
+
     @Test
-    fun `an unread pipe stops it after half a second and marks the device`() {
+    fun `an unread pipe stops it after 3 seconds and marks nothing`() {
         isRead = false
         begin()
-        later.pass(499)
+        later.pass(2_999)
         assertTrue(outcomes.isEmpty())
         later.pass(1)
-        assertEquals(WindowOutcome.Failure(WindowFailure.NOT_READY, "pipe-not-read"), outcomes.single())
+        assertEquals(notStarted, outcomes.single())
+        assertNull(marks.risk)
+        assertEquals(1, marks.unread)
+        assertTrue(reads.isEmpty())
+        assertAllClosed()
+    }
+
+    @Test
+    fun `a reader that begins after 600 ms, or just before the limit, is in time`() {
+        for (after in listOf(600L, 2_999L)) {
+            outcomes.clear()
+            readAfter(after)
+            assertEquals(listOf("word"), (outcomes.single() as WindowOutcome.Words).words)
+            assertNull(marks.risk)
+            assertEquals(0, marks.unread)
+        }
+    }
+
+    @Test
+    fun `the time until it read is told once`() {
+        isRead = false
+        begin()
+        later.pass(600)
+        pipes.single().isRead = true
+        feeds.single().run()
+        later.pass(5_000)
+        assertEquals(listOf(620L), reads)
+        assertTrue("the limit is over", outcomes.isEmpty())
+    }
+
+    @Test
+    fun `three in a row mark the device`() {
+        repeat(2) { miss() }
+        assertNull(marks.risk)
+        miss()
         assertEquals("pipe-not-read", marks.risk)
+        assertEquals(
+            listOf(notStarted, notStarted, WindowOutcome.Failure(WindowFailure.NOT_READY, "pipe-not-read")),
+            outcomes,
+        )
+    }
+
+    @Test
+    fun `a recognition that read ends the count, whatever became of it`() {
+        repeat(2) { miss() }
+        readAfter(600)
+        repeat(2) { miss() }
+        assertNull(marks.risk)
+        isRead = true
+        newRun().begin()
+        feeds.last().run()
+        engines.last().listener!!.failed(11)
+        assertEquals(0, marks.unread)
+        marks.unread = 2
+        val cancelled = newRun()
+        cancelled.begin()
+        feeds.last().run()
+        cancelled.cancel()
+        assertEquals("cancelled after it had read", 0, marks.unread)
+    }
+
+    @Test
+    fun `a cancel or an error before the reading neither counts nor ends the count`() {
+        marks.unread = 2
+        isRead = false
+        val cancelled = newRun()
+        cancelled.begin()
+        later.pass(2_000)
+        cancelled.cancel()
+        assertEquals(WindowOutcome.Cancelled, outcomes.last())
+        assertEquals(2, marks.unread)
+        newRun().begin()
+        engines.last().listener!!.failed(8)
+        assertEquals(WindowOutcome.Failure(WindowFailure.FAILED, "SpeechRecognizer 8"), outcomes.last())
+        assertEquals(2, marks.unread)
+        later.pass(10_000)
+        assertNull(marks.risk)
+    }
+
+    @Test
+    fun `an answer without words before anybody read is a miss`() {
+        isRead = false
+        for (end in listOf<(SpeechListener) -> Unit>({ it.failed(7) }, { it.failed(6) }, { it.ended() })) {
+            marks.unread = 0
+            engines.clear()
+            newRun().begin()
+            later.pass(1_500)
+            end(engines.single().listener!!)
+            assertEquals(notStarted, outcomes.last())
+            assertEquals(1, marks.unread)
+        }
+    }
+
+    @Test
+    fun `the second try has the limit too and is one miss of its own`() {
+        marks.unread = 2
+        begin()
+        isRead = false
+        engines[0].listener!!.failed(7)
+        assertEquals("the first try has read", 0, marks.unread)
+        later.pass(2_999)
+        assertTrue(outcomes.isEmpty())
+        later.pass(1)
+        assertEquals(notStarted, outcomes.single())
+        assertEquals(1, marks.unread)
+        assertNull(marks.risk)
+        assertAllClosed()
+    }
+
+    @Test
+    fun `a recording during the longer wait stops it at once`() {
+        isRead = false
+        begin()
+        later.pass(2_000)
+        recordings.become(41)
+        assertEquals("stopped at once", 1, engines.single().ended)
+        assertTrue(pipes.single().closed)
+        later.pass(200)
+        recordings.become()
+        assertEquals("microphone-opened", marks.risk)
+        assertEquals("not a miss", 0, marks.unread)
+        assertAllClosed()
+    }
+
+    @Test
+    fun `a recording whose message is late is seen at the limit`() {
+        isRead = false
+        begin()
+        later.pass(2_500)
+        recordings.now = setOf(41)
+        later.pass(500)
+        assertTrue("judged first", outcomes.isEmpty())
+        recordings.become()
+        assertEquals("microphone-opened", marks.risk)
         assertAllClosed()
     }
 

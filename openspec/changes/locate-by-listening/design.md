@@ -148,6 +148,8 @@ Until then Android shows no switch. Devices below API 33 never get one. On API 3
 
 **First real run of Golpo's own code (owner's tablet, 2026-12-28): a false alarm.** The recogniser's log shows 0.50 s for loading its model (51:52.283 to 51:52.780) and "ready" right after; Golpo had cancelled at 51:52.733 because nobody had read the pipe within 500 ms, and marked the device for good. `checkRecognitionSupport` wakes the process but does not load the model. `dumpsys audio` shows no recording. So the pipe limit measures a slow start, not a microphone; only the recordings tell of that. What replaces the limit is task 4.4.
 
+**Second real run, with the 3 s limit (same tablet, 2026-12-28 23:57): it works.** The recogniser began to read after 530 ms (the old limit would have failed again), gave 50 words in 6.3 s, and Golpo found the place: chapter 1, word 133, where the clock said about 132. Misses 0; `dumpsys audio` shows no recording during the run.
+
 **Answered (owner, 2026-12-28): "Up to 3 seconds".** This replaces the 500 ms named above.
 
 - The recogniser has 3 s from `startListening` to read the pipe. If it has not, Golpo stops it; the device is not marked, and a listener who asked reads that it did not work this time and can be tried again. An attempt of Golpo's own stays silent.

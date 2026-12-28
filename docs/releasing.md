@@ -640,7 +640,7 @@ The list of changes that a release page shows is not generated and published as 
    `status=approved sha256=<hash of everything below that line>`. No script, test route or tool approves; only this
    command does, and a test scans the repository for any other caller.
 
-`make release-notes-check FILE=<file>` is the check that `make release-prepare` makes before it builds anything. It
+`make release-notes-check FILE=<file>` is the check that `make release-prepare` makes as its very first step, before it verifies or builds anything (it makes it again at the end, in the plan step, in case the file changed meanwhile). It
 refuses a file that is missing (and says to make a draft), a file that is still a draft (and says the owner approves
 it by hand) and a file that was changed after approval, by a single character or a status line put back by hand (and
 says the owner reads it again and approves it again). The hash is the only seal, and there is no key in it: it shows that
@@ -659,8 +659,11 @@ heading at the top of `CHANGELOG.md` (the file is made when it is missing). The 
 owner approved them, when the version is not `<major>.<minor>.<patch>` or `-rc.<n>` (no leading `v`), or when the
 changelog has a heading for the version already. Read the diff, commit it, then tag.
 
-`make release-prepare TAG=v1.4.0` runs its steps in order and stops at the first that fails, with one sentence that
-names it and ends in "Nothing was built." (after the build step: "No build result of this run is left."). The first step is `verify`, which checks in this order: the tag shape;
+`make release-prepare TAG=v1.4.0 [NOTES=<approved notes file>]` runs its steps in order (`notes`, `verify`, `build`, `plan`) and stops at the first that fails, with one sentence that
+names it and ends in "Nothing was built." (after the build step: "No build result of this run is left."). The first step is `notes`: the tag shape,
+then the notes file (default `build/release/notes-draft.md`) must be approved by the owner and unchanged
+([the change list](#the-change-list-of-a-release-task-43-drafted-by-a-command-approved-by-the-owner)). It comes first so that
+a draft costs a second, not the hour of `verify` and the 16 minutes of the build. The second step is `verify`, which checks in this order: the tag shape;
 that the tag exists, is the checked-out commit and is on the default branch (`origin/main`); that `app/pubspec.yaml` and
 `CHANGELOG.md` agree with the tag; that the app holds the owner's plugin key and not the TEST ONLY one
 ([how to put it in](first-party-key.md)); that every plugin of the release bundle (`app/release_plugins`) is signed with that key and is what its sources give now
@@ -670,7 +673,7 @@ GitHub API; `CODE_REPO=<owner/name>` names the repository when `origin` does not
 `make audit`. The test steps run on the developer machine whatever the owner chooses. With no network the APK check says
 it could not check and the run stops. `DRY_RUN=1` runs the same steps on a branch with no tag: no tag is needed, the
 default branch is not asked, and the TEST ONLY plugin key (with it no plugin can be signed yet) and a "could not check" of the APK check are reported and
-passed; an APK that is seen still stops it. The `build` step follows `verify` (below); the plan and publish steps are added after it.
+passed; an APK that is seen still stops it. The `build` step follows `verify` and the `plan` step ends the run (both below). Publishing is a separate command, `make release-publish` (task 4.9).
 
 ### The build step of `make release-prepare` (task 4.6)
 
@@ -709,6 +712,33 @@ archives within archives, the compiled libraries, the dex files and plists, and 
 name of this account exactly as the system spells it, as a word (so `me.nafiulis.golpo` is no hit for the user
 `nafiul`, and neither is "Nafiul Islam" in a licence text), the home folder and the checkout. One hit, or an archive it cannot open, stops the run and removes the result.
 `node tools/release/path-scan.mjs --root . build/release/<version>/*` runs the same search by hand.
+
+### The plan step of `make release-prepare` (task 4.7): the run ends with a summary
+
+The last step reads the build result and **prints** a plan; then the command ends. It signs, uploads, tags and publishes nothing, writes no
+file, makes no network request and does not touch the releases repository. It checks the notes again first (the file could have changed
+during the build) and stops with one sentence, printing no summary, when the notes are not approved, when an asset of the build result is
+missing (it names it), when the build result holds a link instead of a file, when `BUILD-IDENTITY.json` is not valid or when the AltStore
+source preview would not pass the pinned schema (it gives the validator's reasons).
+
+The summary lists, in this order:
+
+1. the version and version code, the commit and build run of `BUILD-IDENTITY.json`, and the folder of the build result;
+2. the approved notes as they will be published, with their hash;
+3. the asset names of the release after signing: the four APKs, the IPA, `SHA256SUMS`, `SHA256SUMS.sig`, `provenance.json`, `provenance.json.sig`, `golpo-release.pub`;
+4. **the SHA-256 and size of every UNSIGNED build output** (a folder, the store archive, has no single hash). The Android files are
+   debug-signed placeholders and the iOS files carry no signature: signing changes the APKs, so these hashes are **never** to be compared
+   with the published ones;
+5. the checksum policy: the final `SHA256SUMS` is computed by `make release-publish` **after** signing, over the signed assets;
+6. the AltStore source entry this release would add, made by `altstore.mjs` on the app's base source (`tools/release/altstore/base.json`;
+   the published `source.json` is read only when publishing) and validated against the pinned schema. The date in it is the time of the plan.
+   A pre-release is never listed, and the summary says so instead;
+7. the owner's next steps: read the plan, then run `make release-publish TAG=<tag>`.
+
+Text that comes from the notes or from file names goes through `plain()` before it is printed: control and non-ASCII characters show as `?`
+(the notes themselves are unchanged). **A dry run needs approved notes too** (it performs every step except signing and publishing): with a draft
+or without a notes file it stops in the first step, and the owner or the lead makes and approves a practice file first (`NOTES=<file>`). Its summary says
+that it is a rehearsal and that the owner tags the commit and runs the command again without `DRY_RUN`; it never tells the owner to publish.
 
 ## The unsigned IPA for iPhone (task 3.2)
 
