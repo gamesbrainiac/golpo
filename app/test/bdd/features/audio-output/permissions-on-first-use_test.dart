@@ -21,18 +21,18 @@ void main() {
       await aFreshInstall(tester);
       await theAppIsUsedForLocalPlaybackOnly(tester);
       await noLocalNetworkOrNearbyDevicesPromptAppears(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Explanation first''', (tester) async {
       await thePermissionWasNeverRequested(tester);
       await theUserFirstOpensThePicker(tester);
       await anExplanationIsShownBeforeTheSystemPrompt(tester);
-    }, tags: ['wip']);
+    });
     testWidgets('''Permission denied''', (tester) async {
       await theUserDeniedThePermission(tester);
       await thePickerOpens(tester);
       await phoneWiredAndBluetoothOutputsWorkAndARowExplainsHowToAllowCastDevicesInSettings(
         tester,
       );
-    }, tags: ['wip']);
+    });
   });
 }

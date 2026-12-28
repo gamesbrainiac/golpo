@@ -8,7 +8,6 @@ Feature: Remote playback
     When the user picks Cast speaker "Kitchen"
     Then "Kitchen" plays from about 20:00 and the phone is silent
 
-  @wip @PLY-712
   Scenario: Start on AirPlay
     Given a book plays on an iPhone
     When the user picks an AirPlay speaker in the system picker
@@ -19,7 +18,6 @@ Feature: Remote playback
     When the app is backgrounded
     Then playback continues and the controls stay available
 
-  @wip @PLY-712
   Scenario: AirPlay stays in the background on iOS
     Given iOS and a book plays on an AirPlay speaker
     When the app is backgrounded
