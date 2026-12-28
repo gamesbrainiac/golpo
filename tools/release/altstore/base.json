@@ -22,7 +22,9 @@
       ],
       "appPermissions": {
         "entitlements": [],
-        "privacy": {}
+        "privacy": {
+          "NSSpeechRecognitionUsageDescription": "Golpo turns a few seconds of your audiobook into words on this device to find your place in the text. It does not use the microphone."
+        }
       }
     }
   ]
