@@ -284,17 +284,17 @@ When an audiobook has no chapter metadata, its files SHALL act as chapters if th
 #### Scenario: Single file, no chapters
 - **GIVEN** a one-file audiobook without chapters and a 27-chapter text
 - **WHEN** the text is linked
-- **THEN** the card shows the no-chapters message with the whole-book estimate switch off, and the reader shows no marker and does not auto-scroll
+- **THEN** the card shows the no-chapters message with the whole-book estimate switch off, and the reader has no estimated place and does not auto-scroll
 
 #### Scenario: Opting in to the whole-book estimate
 - **GIVEN** a one-file audiobook without chapters and a linked text
 - **WHEN** the user turns on "Estimate position over the whole book (rough)"
-- **THEN** the reader follows by whole-book word proportion with the marker, and the choice is still on after restart
+- **THEN** the reader follows by whole-book word proportion with an estimated place, and the choice is still on after restart
 
 #### Scenario: Opting out again
 - **GIVEN** the whole-book estimate is on
 - **WHEN** the user turns it off
-- **THEN** the marker and auto-scroll stop and stored correction points are kept for later
+- **THEN** the estimated place and auto-scroll stop and stored correction points are kept for later
 
 #### Scenario: Whole-book estimate can be corrected
 - **GIVEN** a one-file audiobook without chapters with the whole-book estimate on and far off
@@ -347,7 +347,7 @@ Word offsets per paragraph and chapter SHALL be indexed once when the text is li
 - **THEN** each recomputation stays within 1 millisecond and audio output shows no underruns or position drift
 
 ### Requirement: Auto-scroll while following
-While following, the Text tab SHALL keep the estimated place, the end of the margin marker, in view by smooth, infrequent scrolling, also inside a paragraph that is longer than the page. It SHALL use a dead band so small estimate changes do not scroll, SHALL never scroll backwards for a backward seek smaller than that dead band, and SHALL jump rather than animate when reduced motion is on. It SHALL work in portrait and landscape.
+While following, the Text tab SHALL keep the estimated place in view by smooth, infrequent scrolling, also inside a paragraph that is longer than the page. It SHALL use a dead band so small estimate changes do not scroll, SHALL never scroll backwards for a backward seek smaller than that dead band, and SHALL jump rather than animate when reduced motion is on. It SHALL work in portrait and landscape.
 
 #### Scenario: Smooth and infrequent
 - **GIVEN** the reader is following and the estimated paragraph is inside the comfortable zone
@@ -361,7 +361,7 @@ While following, the Text tab SHALL keep the estimated place, the end of the mar
 #### Scenario: Paragraph longer than the page
 - **GIVEN** the reader is following in a paragraph that is longer than the page
 - **WHEN** the audio is read through that paragraph
-- **THEN** the end of the bar stays on the page
+- **THEN** the estimated place stays on the page
 
 #### Scenario: Tiny backward seek
 - **WHEN** the user seeks back 5 seconds and the estimated paragraph is still in view
@@ -377,52 +377,52 @@ While following, the Text tab SHALL keep the estimated place, the end of the mar
 - **WHEN** the audio advances
 - **THEN** auto-scroll behaves as in portrait
 
-### Requirement: Margin marker and follow indicator
-The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph (its shape: see "The marker grows with the reading"), with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin. While the ear of `locate-by-listening` works, it stands in for the indicator.
+### Requirement: Estimated place and follow indicator
+The Text tab SHALL NOT draw anything beside the text for the estimated place: no bar, mark, highlight or triangle, and no highlight of a sentence or word, on any device and with listening on or off (owner, 2026-12-28: "Just get rid of the side tracker since we are listening to the audio to find our position"). The text follows the audio by scrolling to the estimated place (see "Auto-scroll while following"), and screen readers SHALL read the accessible label "Audio is about here" on the paragraph the audio is estimated to be in. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. While the ear of `locate-by-listening` works, it stands in for the indicator.
 
-#### Scenario: Marker beside the paragraph
+#### Scenario: Nothing is drawn beside the paragraph
 - **WHEN** the estimated paragraph is on screen
-- **THEN** a marker appears in the margin beside it and the paragraph text is not highlighted
+- **THEN** nothing is drawn in the margin beside it and the paragraph text is not highlighted
 
-#### Scenario: Marker label
-- **WHEN** a screen reader focuses the marker
+#### Scenario: Estimated paragraph label
+- **WHEN** a screen reader focuses the estimated paragraph
 - **THEN** it reads "Audio is about here"
 
-#### Scenario: Marker off screen
+#### Scenario: Estimate off screen
 - **GIVEN** the user scrolled far from the estimate
 - **WHEN** the estimated paragraph is out of view
-- **THEN** no marker is drawn and the "Estimated position" indicator is shown as off
+- **THEN** the "Estimated position" indicator is shown as off
 
-### Requirement: The marker grows with the reading
-The marker SHALL be a slim vertical bar with round ends, on every device and with listening on or off. It SHALL start at the top of the estimated paragraph's text and end at the estimated place in it, SHALL have a smallest visible length, and SHALL keep clear of the letters and of the line of a block quote. While the audio plays, it SHALL grow smoothly at the pace of the estimate and the playback speed; while the audio stands still, so SHALL the bar. The next paragraph SHALL start a new bar. A corrected place SHALL move its end there calmly, up or down; a seek and a new chapter SHALL place it at once. With reduced motion it SHALL move in steps.
+### Requirement: Nothing is drawn beside the text
+The Text tab SHALL draw nothing beside the text while the audio plays, pauses or is moved: the estimated place SHALL be followed only by the text scrolling to it, also inside a paragraph that is longer than the page. A new paragraph being estimated, a corrected place and a faster playback speed SHALL change where the text scrolls to, never what is drawn.
 
-#### Scenario: The bar grows as the paragraph is read
+#### Scenario: Nothing is drawn as the paragraph is read
 - **GIVEN** the reader is following and the audio plays in the middle of a paragraph
 - **WHEN** the audio plays on inside the paragraph
-- **THEN** the bar still starts at the top of the paragraph and its end is further down
+- **THEN** nothing is drawn beside the text
 
-#### Scenario: Twice the speed
+#### Scenario: The text follows at twice the speed
 - **GIVEN** the reader is following and the audio plays in the middle of a paragraph
 - **WHEN** the listener doubles the playback speed
-- **THEN** the bar grows twice as fast
+- **THEN** the estimated place moves twice as fast and nothing is drawn beside the text
 
-#### Scenario: The bar stands still on pause
+#### Scenario: Nothing is drawn on pause
 - **GIVEN** the reader is following and the audio plays in the middle of a paragraph
 - **WHEN** the listener pauses in the middle of the paragraph
-- **THEN** the bar does not grow
+- **THEN** the estimated place stands still and nothing is drawn beside the text
 
-#### Scenario: The next paragraph starts a new bar
+#### Scenario: The text follows into the next paragraph
 - **GIVEN** the reader is following and the audio plays in the middle of a paragraph
 - **WHEN** the audio plays on into the next paragraph
-- **THEN** a short bar is at the top of the next paragraph and no other is drawn
+- **THEN** the next paragraph is the estimated one and nothing is drawn beside the text
 
 ### Requirement: Manual scroll turns following off
-Scrolling by hand SHALL turn following off and stop auto-scroll; the marker SHALL keep tracking the estimate while it is in view. Auto-scroll SHALL resume only when the user turns following back on (see "Turning follow back on"), never on its own when the audio changes chapter.
+Scrolling by hand SHALL turn following off and stop auto-scroll; the estimated place SHALL keep tracking the audio. Auto-scroll SHALL resume only when the user turns following back on (see "Turning follow back on"), never on its own when the audio changes chapter.
 
 #### Scenario: User scrolls
 - **GIVEN** the reader is following
 - **WHEN** the user drags the text
-- **THEN** auto-scroll stops, the marker keeps tracking the estimate and the indicator is shown as off
+- **THEN** auto-scroll stops, the estimated place keeps tracking the audio and the indicator is shown as off
 
 #### Scenario: Resume
 - **GIVEN** following is off
@@ -440,7 +440,7 @@ Tapping a paragraph SHALL offer "I'm hearing this", which stores a correction po
 #### Scenario: Add a point
 - **GIVEN** the estimate puts the audio at paragraph 20 while the narrator is reading paragraph 35
 - **WHEN** the user taps paragraph 35 and chooses "I'm hearing this"
-- **THEN** the marker moves to paragraph 35 and later positions interpolate from there to the chapter end
+- **THEN** the estimated place moves to paragraph 35 and later positions interpolate from there to the chapter end
 
 #### Scenario: Contradicting point replaces earlier points
 - **GIVEN** points exist at audio 10:00 to paragraph 30 and audio 20:00 to paragraph 60
@@ -493,11 +493,11 @@ Tapping a paragraph SHALL also offer "Listen from about here", which seeks the a
 - **THEN** "Listen from about here" is not offered
 
 ### Requirement: Estimate boundaries and fallbacks
-Unmatched chapters and audiobooks without chapter metadata (other than the one-file case above) SHALL get no auto-scroll and no marker. Very short chapters (under 30 seconds or 100 words) SHALL use the chapter start without scrolling. Seeking SHALL update the estimate at once. Pausing or a sleep timer SHALL leave the marker in place. Remote outputs (Cast, AirPlay) SHALL behave identically because only position is used.
+Unmatched chapters and audiobooks without chapter metadata (other than the one-file case above) SHALL get no auto-scroll and no estimated place. Very short chapters (under 30 seconds or 100 words) SHALL use the chapter start without scrolling. Seeking SHALL update the estimate at once. Pausing or a sleep timer SHALL leave the estimated place where it is. Remote outputs (Cast, AirPlay) SHALL behave identically because only position is used.
 
 #### Scenario: Unmatched chapter
 - **WHEN** the audio is in an unmatched chapter
-- **THEN** there is no marker, no auto-scroll and the existing note is shown
+- **THEN** there is no estimated place, no auto-scroll and the existing note is shown
 
 #### Scenario: Very short chapter
 - **GIVEN** a matched chapter of 20 seconds
@@ -506,12 +506,12 @@ Unmatched chapters and audiobooks without chapter metadata (other than the one-f
 
 #### Scenario: Pause and sleep timer
 - **WHEN** playback pauses or the sleep timer fires
-- **THEN** the marker stays at the last estimated paragraph
+- **THEN** the estimated place stays at the last estimated paragraph
 
 #### Scenario: Casting
 - **GIVEN** playback is on a Cast speaker
 - **WHEN** the audio advances
-- **THEN** the marker and auto-scroll behave as on the phone speaker
+- **THEN** the estimated place and auto-scroll behave as on the phone speaker
 
 ### Requirement: Accessibility of the estimate
 Screen reader users SHALL be able to jump to the estimated paragraph with the "Estimated position" toggle action rather than having focus moved automatically. The paragraph actions SHALL be reachable as screen reader actions and have 44 by 44 point targets. System text scaling and reader font size changes SHALL NOT change the estimate, because it is based on word offsets. While the ear of `locate-by-listening` works, it stands in for the indicator.

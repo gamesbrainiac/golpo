@@ -6,7 +6,7 @@ Feature: Manual scroll turns following off
   Scenario: User scrolls
     Given the reader is following
     When the user drags the text
-    Then auto-scroll stops, the marker keeps tracking the estimate and the indicator is shown as off
+    Then auto-scroll stops, the estimated place keeps tracking the audio and the indicator is shown as off
 
   Scenario: Resume
     Given following is off

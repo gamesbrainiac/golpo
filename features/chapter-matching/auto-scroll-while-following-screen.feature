@@ -10,4 +10,4 @@ Feature: Auto-scroll while following
   Scenario: Paragraph longer than the page
     Given the reader is following in a paragraph that is longer than the page
     When the audio is read through that paragraph
-    Then the end of the bar stays on the page
+    Then the estimated place stays on the page

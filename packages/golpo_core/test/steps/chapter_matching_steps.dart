@@ -730,7 +730,7 @@ void _defineWholeBookSteps(StepRegistry registry) {
       args,
     ) async {
       final w = await _wholeBook(ctx);
-      // Off by default, with no marker and no scroll.
+      // Off by default, with no estimated place and no scroll.
       expect(await w.flag.isOn('x'), isFalse);
       final e = await w.estimate();
       expect(e.kind, EstimateKind.none);
@@ -741,27 +741,24 @@ void _defineWholeBookSteps(StepRegistry registry) {
       expect(args[0], 'Estimate position over the whole book (rough)');
       expect(await w.flag.set('x', on: true), isTrue);
     })
-    ..define(
-      'the reader follows by whole-book word proportion with the marker, and '
-      'the choice is still on after restart',
-      (ctx, args) async {
-        final w = await _wholeBook(ctx);
-        // A restart: a second connection to the same database file.
-        final reopened = w.device.reopenDatabase();
-        addTearDown(reopened.close);
-        expect(await WholeBookEstimateStore(reopened).isOn('x'), isTrue);
-        final e = await w.estimate(ChapterEstimateSource(reopened));
-        expect(e.kind, EstimateKind.wholeBook);
-        final body = w.index.bodyWords;
-        for (final ms in [0, 1, 3600000, 18000000, 35999999, 36000000]) {
-          final word = proportionalWord(ms, _WholeBookWorld.durationMs, body);
-          final at = e.at(ms)!;
-          expect(at.word, word, reason: 'at $ms');
-          final where = w.index.locateBodyWord(word)!;
-          expect((at.chapter, at.block), (where.chapter, where.block));
-        }
-      },
-    )
+    ..define('the reader follows by whole-book word proportion with an estimated place, and '
+        'the choice is still on after restart', (ctx, args) async {
+      final w = await _wholeBook(ctx);
+      // A restart: a second connection to the same database file.
+      final reopened = w.device.reopenDatabase();
+      addTearDown(reopened.close);
+      expect(await WholeBookEstimateStore(reopened).isOn('x'), isTrue);
+      final e = await w.estimate(ChapterEstimateSource(reopened));
+      expect(e.kind, EstimateKind.wholeBook);
+      final body = w.index.bodyWords;
+      for (final ms in [0, 1, 3600000, 18000000, 35999999, 36000000]) {
+        final word = proportionalWord(ms, _WholeBookWorld.durationMs, body);
+        final at = e.at(ms)!;
+        expect(at.word, word, reason: 'at $ms');
+        final where = w.index.locateBodyWord(word)!;
+        expect((at.chapter, at.block), (where.chapter, where.block));
+      }
+    })
     ..define('the whole-book estimate is on', (ctx, args) async {
       final w = await _wholeBook(ctx);
       await w.flag.set('x', on: true);
@@ -783,23 +780,20 @@ void _defineWholeBookSteps(StepRegistry registry) {
       final w = await _wholeBook(ctx);
       expect(await w.flag.set('x', on: false), isTrue);
     })
-    ..define(
-      'the marker and auto-scroll stop and stored correction points are kept '
-      'for later',
-      (ctx, args) async {
-        final w = await _wholeBook(ctx);
-        final e = await w.estimate();
-        expect(e.kind, EstimateKind.none);
-        expect(e.hasEstimate, isFalse);
-        expect(e.at(3600000), isNull);
-        expect(await w.points.pointsFor('x', 0), hasLength(1));
-        // Turning it on again finds the point where it was.
-        await w.flag.set('x', on: true);
-        final back = await w.estimate();
-        expect(back.at(3600000)!.chapter, 2);
-        expect(back.at(3600000)!.block, 0);
-      },
-    )
+    ..define('the estimated place and auto-scroll stop and stored correction points are kept '
+        'for later', (ctx, args) async {
+      final w = await _wholeBook(ctx);
+      final e = await w.estimate();
+      expect(e.kind, EstimateKind.none);
+      expect(e.hasEstimate, isFalse);
+      expect(e.at(3600000), isNull);
+      expect(await w.points.pointsFor('x', 0), hasLength(1));
+      // Turning it on again finds the point where it was.
+      await w.flag.set('x', on: true);
+      final back = await w.estimate();
+      expect(back.at(3600000)!.chapter, 2);
+      expect(back.at(3600000)!.block, 0);
+    })
     ..define(
       'a one-file audiobook without chapters with the whole-book estimate on '
       'and far off',

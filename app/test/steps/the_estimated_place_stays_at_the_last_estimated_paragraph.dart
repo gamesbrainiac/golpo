@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/auto_scroll_harness.dart';
 
-/// Usage: the marker stays at the last estimated paragraph
-Future<void> theMarkerStaysAtTheLastEstimatedParagraph(
+/// Usage: the estimated place stays at the last estimated paragraph
+Future<void> theEstimatedPlaceStaysAtTheLastEstimatedParagraph(
   WidgetTester tester,
 ) async {
   final f = followScenario;

@@ -213,28 +213,25 @@ final class _Journey {
   Future<T> real<T>(Future<T> Function() body) async =>
       (await tester.runAsync(body)) as T;
 
-  /// Whether the end of the mark, where the audio is, is on the screen; not
-  /// only its paragraph, or its upper part beside words that are read.
+  /// Whether the paragraph the audio is estimated to be in is on the screen:
+  /// the middle of its text is inside the page, not only its row built above
+  /// or below it.
   bool get markOnPage {
-    final layer = find.byKey(readerMarkerKey);
-    if (layer.evaluate().isEmpty) return false;
-    final row = tester.getRect(layer);
-    final mark =
-        (tester.widget<CustomPaint>(layer).painter! as ReaderMarkerPainter)
-            .endRect(row.size)
-            .shift(row.topLeft);
+    final lines = _besideMarker.evaluate();
+    if (lines.isEmpty) return false;
+    final text = tester.getRect(find.byWidget(lines.first.widget));
     final page = tester.getRect(find.byType(CustomScrollView).first);
-    return mark.top >= page.top && mark.bottom <= page.bottom;
+    return text.center.dy >= page.top && text.center.dy <= page.bottom;
   }
 
-  /// Waits until the text has brought the mark onto the screen (at the latest
+  /// Waits until the text has brought the place onto the screen (at the latest
   /// with the next sample of the position, so in a second or two), then lets
   /// the scrolling, the ripple and the change of colour end: a picture shows
   /// what the listener is left with.
   Future<void> settled() async {
     await until(
       tester,
-      'the mark is on the screen',
+      'the estimated paragraph is on the screen',
       () => markOnPage,
       limit: const Duration(seconds: 4),
     );
@@ -284,10 +281,12 @@ final class _Journey {
 
   // ------------------------------------------------------- what is on screen
 
-  /// The paragraph the marker "Audio is about here" is beside.
+  /// The paragraph labelled "Audio is about here".
   Finder get _besideMarker => find.descendant(
     of: find.ancestor(
-      of: find.byKey(readerMarkerKey),
+      of: find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == readerMarkerLabel,
+      ),
       matching: find.byWidgetPredicate(
         (w) => switch (w.key) {
           ValueKey<String>(:final value) => value.startsWith('reader-block-'),

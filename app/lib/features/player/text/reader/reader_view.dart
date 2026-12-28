@@ -14,7 +14,6 @@ import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_placement.dart';
 import 'package:golpo/features/player/text/reader/reader_source.dart';
 import 'package:golpo/features/player/text/reader_text_styles.dart';
-import 'package:golpo/theme/golpo_palette.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -51,7 +50,7 @@ const readerBackKey = ValueKey('reader-back');
 /// Key of a chapter's retry row.
 const readerChapterRetryKey = ValueKey('reader-chapter-retry');
 
-/// Key of the marker gutter strip of the top-level block at [globalIndex].
+/// Key of the empty gutter strip of the top-level block at [globalIndex].
 ValueKey<String> readerGutterKey(int globalIndex) =>
     ValueKey('reader-gutter-$globalIndex');
 
@@ -64,8 +63,8 @@ ValueKey<String> readerBlockKey(int globalIndex) =>
 class ReaderController extends ChangeNotifier implements ReaderPlacer {
   _ReaderViewState? _state;
 
-  /// Where the margin marker is drawn (null: nowhere). Listened to by the
-  /// marker layer of each row, so moving it never rebuilds the text.
+  /// The estimated place (null: none). Listened to by the label of each row,
+  /// so moving it never rebuilds the text.
   final ValueNotifier<ReaderMarker?> markerListenable =
       ValueNotifier<ReaderMarker?>(null);
 
@@ -792,25 +791,25 @@ class _ReaderViewState extends State<ReaderView> {
     return (top, object.size.height);
   }
 
-  /// How far below the top of row [g] of height [height] the margin marker
-  /// ends for the place [fraction] down the block.
-  double _markerEndIn(int g, double height, double fraction) {
+  /// How far below the top of row [g] of height [height] the estimated place
+  /// is for the place [fraction] down the block.
+  double _placeEndIn(int g, double height, double fraction) {
     final top = _firstPadding(g) + _gapOf(g);
-    return top + readerMarkerEnd(fraction, height - top - _lastPadding(g));
+    return top + readerPlaceEnd(fraction, height - top - _lastPadding(g));
   }
 
   double _firstPadding(int g) => g == 0 ? readerTopPadding : 0;
   double _lastPadding(int g) => g == _total - 1 ? readerBottomPadding : 0;
 
   /// How far the text must scroll for the place [fraction] down block [g] (the
-  /// end of the margin marker there) to sit at [anchor] of the viewport's
+  /// estimated place there) to sit at [anchor] of the viewport's
   /// height: positive moves forward (the text goes up), negative moves back.
   double? _placeOffset(int g, double fraction, double anchor) {
     final row = _rowGeometry(g);
     final viewport = _viewportBox();
     if (row == null || viewport == null) return null;
     final (top, height) = row;
-    final place = _markerEndIn(g, height, fraction);
+    final place = _placeEndIn(g, height, fraction);
     var wanted = anchor * viewport.size.height;
     // The first block of a chapter is never put lower than its own top at
     // the top of the view: the end of the chapter before it (and the
@@ -829,7 +828,7 @@ class _ReaderViewState extends State<ReaderView> {
     final (top, height) = row;
     final h = viewport.size.height;
     return ViewportFacts(
-      markerFraction: (top + _markerEndIn(g!, height, fraction)) / h,
+      markerFraction: (top + _placeEndIn(g!, height, fraction)) / h,
       blockInView: top + height > 0.5 && top < h,
     );
   }
@@ -1282,10 +1281,6 @@ class _ReaderViewState extends State<ReaderView> {
         bodySize * (styles.body.height ?? 1.5) * readerPlaceholderLines;
 
     final markers = widget.controller?.markerListenable;
-    final markerColor = readerMarkerColor(
-      styles,
-      (Theme.of(context).extension<GolpoPalette>() ?? GolpoPalette.dark).accent,
-    );
 
     double extraGap(int c, int b) =>
         b == 0 && c > 0 ? styles.paragraphSpacing * 3 : 0;
@@ -1347,39 +1342,21 @@ class _ReaderViewState extends State<ReaderView> {
                 top: _firstPadding(g),
                 bottom: _lastPadding(g),
               ),
-              child: Stack(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        key: readerGutterKey(g),
-                        width: readerGutterWidth,
-                      ),
-                      Expanded(
-                        child: markers == null
-                            ? child
-                            : ReaderMarkerLabel(
-                                marker: markers,
-                                chapter: c,
-                                block: b,
-                                enabled: resident != null,
-                                child: child,
-                              ),
-                      ),
-                    ],
+                  SizedBox(key: readerGutterKey(g), width: readerGutterWidth),
+                  Expanded(
+                    child: markers == null
+                        ? child
+                        : ReaderMarkerLabel(
+                            marker: markers,
+                            chapter: c,
+                            block: b,
+                            enabled: resident != null,
+                            child: child,
+                          ),
                   ),
-                  if (markers != null)
-                    Positioned.fill(
-                      child: ReaderMarkerLayer(
-                        marker: markers,
-                        chapter: c,
-                        block: b,
-                        enabled: resident != null,
-                        textTop: gapOf(g),
-                        color: markerColor,
-                      ),
-                    ),
                 ],
               ),
             ),

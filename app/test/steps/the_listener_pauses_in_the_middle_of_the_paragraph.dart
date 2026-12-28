@@ -6,9 +6,6 @@ import '../support/auto_scroll_harness.dart';
 Future<void> theListenerPausesInTheMiddleOfTheParagraph(
   WidgetTester tester,
 ) async {
-  final f = followScenario..setPlaying(false);
+  followScenario.setPlaying(false);
   await tester.pump();
-  f.markedLengths
-    ..clear()
-    ..add(f.markerLength(tester));
 }

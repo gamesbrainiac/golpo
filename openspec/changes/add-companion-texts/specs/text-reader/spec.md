@@ -222,12 +222,12 @@ The Text tab SHALL show distinct states: loading, ready, converting, "Text file 
 - **WHEN** the converter throws while opening a chapter
 - **THEN** the Text tab shows the failure state with Retry and Unlink and the audio keeps playing
 
-### Requirement: Margin marker and paragraph actions in the Text tab
-The reader SHALL reserve a margin gutter for the "Audio is about here" marker, SHALL open "I'm hearing this" and "Listen from about here" when a paragraph is tapped without requiring a long-press, and SHALL keep link taps, text selection and appearance settings working. The estimate itself is defined in chapter-matching.
+### Requirement: Gutter and paragraph actions in the Text tab
+The reader SHALL keep an empty margin gutter at the start of the text, with nothing drawn in it, so that the text keeps its width (the bar that once stood there is gone: see chapter-matching, "Nothing is drawn beside the text"), SHALL open "I'm hearing this" and "Listen from about here" when a paragraph is tapped without requiring a long-press, and SHALL keep link taps, text selection and appearance settings working. The estimate itself is defined in chapter-matching.
 
 #### Scenario: Gutter at any font size
 - **WHEN** the user picks the largest font size and widest margins
-- **THEN** the marker gutter remains visible and does not overlap text
+- **THEN** the empty gutter keeps its width and does not overlap text
 
 #### Scenario: Tap a paragraph
 - **WHEN** the user taps a paragraph that contains no link

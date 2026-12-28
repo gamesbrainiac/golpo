@@ -395,10 +395,12 @@ void main() {
     String title() => heading.evaluate().isEmpty
         ? '(no reader)'
         : tester.widget<Text>(heading).data!;
-    // The paragraph the marker "Audio is about here" is beside.
+    // The paragraph labelled "Audio is about here".
     String beside() {
       final marked = find.ancestor(
-        of: find.byKey(readerMarkerKey),
+        of: find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == readerMarkerLabel,
+        ),
         matching: find.byWidgetPredicate(
           (w) =>
               w.key is ValueKey<String> &&
@@ -410,13 +412,13 @@ void main() {
         matching: find.byType(RichText),
       );
       return lines.evaluate().isEmpty
-          ? '(no marker)'
+          ? '(no estimated paragraph)'
           : tester.widget<RichText>(lines.first).text.toPlainText();
     }
 
     String here() =>
         'audio chapter ${(audio().chapterIndex ?? -1) + 1} '
-        '(${audio().isPlaying ? 'playing' : 'paused'}), text "${title()}", marker beside '
+        '(${audio().isPlaying ? 'playing' : 'paused'}), text "${title()}", the estimate is in '
         '"${beside().split('.').first.replaceAll('\n', ' ')}"';
     // Waits for [done]; a journey that gives up says where it stood.
     Future<void> see(String what, bool Function() done) async {

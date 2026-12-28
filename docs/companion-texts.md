@@ -320,7 +320,7 @@ matching audio chapter".
 
 Inside a matched chapter the reader scrolls to an **estimated position** by proportion of words
 (no speech model in the app; the optional help of the phone's own speech recognition is described
-below): a **margin marker** in the gutter, a slim bar that grows down the paragraph as it is read, the position button named "Estimated
+below): nothing drawn beside the text (the page scrolls to the place), the position button named "Estimated
 position, on" or "off" and an auto-scroll that only moves when the place leaves the comfortable zone
 of the screen, at most every 2 seconds. Tapping a paragraph opens its action sheet: **I'm hearing
 this** adds a correction point, **Listen from about here** seeks the audio to that paragraph, and

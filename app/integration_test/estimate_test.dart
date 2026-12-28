@@ -441,13 +441,15 @@ final class _Run {
         ),
   );
 
-  /// The paragraph the painted marker is beside (the row it is drawn in).
+  /// The paragraph labelled "Audio is about here" (the row it is in).
   (int, int)? markerRow() {
-    final marker = find.byKey(readerMarkerKey);
-    if (marker.evaluate().isEmpty) return null;
+    final label = find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == readerMarkerLabel,
+    );
+    if (label.evaluate().isEmpty) return null;
     final row = find
         .ancestor(
-          of: marker,
+          of: label,
           matching: find.byWidgetPredicate(
             (w) =>
                 w.key is ValueKey<String> &&
@@ -464,17 +466,21 @@ final class _Run {
     return null;
   }
 
-  /// Whether the end of the painted marker, where the audio is, is on the
-  /// page, not only on a row that is built above or below it.
+  /// Whether the labelled paragraph is on the page: the middle of its text is
+  /// inside the reader, not only a row that is built above or below it.
   bool get markerOnPage {
-    final marker = find.byKey(readerMarkerKey);
-    if (marker.evaluate().isEmpty) return false;
+    final at = markerRow();
+    if (at == null) return false;
     final page = tester.getRect(find.byType(ReaderView));
-    final row = tester.getRect(marker);
-    final painter =
-        tester.widget<CustomPaint>(marker).painter! as ReaderMarkerPainter;
-    final y = row.top + painter.endRect(row.size).center.dy;
-    return y >= page.top && y <= page.bottom;
+    final text = tester.getRect(
+      find
+          .descendant(
+            of: find.byType(ReaderView),
+            matching: paragraph(at.$1, at.$2),
+          )
+          .first,
+    );
+    return text.center.dy >= page.top && text.center.dy <= page.bottom;
   }
 
   /// The text chapter and block at the top of the page: the place the reader
@@ -591,7 +597,7 @@ final class _Run {
   /// [chapter] (exactly: every step lands on a seek or a whole simulated
   /// second), the hand rule over [anchors] gives [word] and [block], and the
   /// reader shows exactly that: "Audio is about here" on one paragraph and
-  /// the painted marker beside the same paragraph, on the page.
+  /// the same paragraph on the page, with nothing drawn beside it.
   Future<void> expectAt(
     int chapter,
     int block, {
@@ -600,10 +606,9 @@ final class _Run {
     List<(int, int)>? anchors,
     required String step,
   }) async {
-    // chapter loads and landings take real time: wait for the label and the marker
+    // chapter loads and landings take real time: wait for the label and the page
     await waitFor(
-      '$step: the label "$readerMarkerLabel", the painted marker and the '
-      'marker on the page',
+      '$step: the label "$readerMarkerLabel" and its paragraph on the page',
       () => _labelNodes().isNotEmpty && markerRow() != null && markerOnPage,
     );
     expect(audioAt, (chapter, ms), reason: '$step: the audio position');
@@ -615,8 +620,8 @@ final class _Run {
       reason: '$step: the worked-out paragraph',
     );
     expect(labelled(), (chapter, block), reason: '$step: "$readerMarkerLabel"');
-    expect(markerRow(), (chapter, block), reason: '$step: the painted marker');
-    expect(markerOnPage, isTrue, reason: '$step: the marker is on the page');
+    expect(markerRow(), (chapter, block), reason: '$step: the labelled row');
+    expect(markerOnPage, isTrue, reason: '$step: the paragraph is on the page');
   }
 }
 

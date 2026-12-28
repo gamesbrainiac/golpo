@@ -319,7 +319,7 @@ text chapter, a block and a fraction of the block, never pixels.
 | `kAutoScrollAnchor` | 0.30: the estimated place goes to 30 percent of the viewport |
 | `kAutoScrollDuration` | 400 ms ease-out; an instant jump when reduced motion is on |
 
-- A scroll is issued only when the estimated place (the end of the margin marker) leaves the zone, so
+- A scroll is issued only when the estimated place leaves the zone, so
   a paragraph longer than the page scrolls along. A need inside the interval waits and is issued when the interval has passed, if it
   still exists.
 - A backward move (a seek) scrolls only when the block, or the place in a long block, is out of view. Seeks are not detected as
@@ -352,27 +352,23 @@ per open reader that drives the policy; `ReaderScreenBody` creates it and feeds 
   (`notLaidOut` for another chapter or a block not built); `placeAt(chapter, block, fraction, anchor,
   animated, duration)` puts that place at `anchor` of the viewport height (ease-out when animated and the
   block is built, otherwise the landing logic of a jump, instant) and answers finished, interrupted (the
-  user took over) or unavailable; `setMarker`. The first block of a chapter is never put lower than its
+  user took over) or unavailable; `setMarker` (the estimated place). The first block of a chapter is never put lower than its
   own top at the top of the view, so a chapter change does not show the end of the chapter before it.
 - **Callbacks.** `scrollFinished` / `scrollInterrupted` from the result of `placeAt` and from the
   reader's user-scroll report; `followJumpLanded` right after `jumpSettled` (a jump to the estimate goes
   to the estimated paragraph when its estimate is known, else to the chapter start and the next sample
   lands at the estimate; an `openSaved` jump passes `atEstimate: false`); `refollowed` after the
   indicator, Cover and back, and "Listen from this chapter".
-- **Margin marker** (`reader/reader_marker.dart`): a bar, 4 points wide with round ends, painted in the
-  row's start gutter from the top of the block's content (below the gap above it) to the estimated
-  fraction of it, at least 12 points long. `readerMarkerEnd` is the one rule for where it ends;
-  `viewportFacts` and `placeAt` use it too, so auto-scroll looks after the END of the bar. Each sample
-  gives the place and the pace (`ReaderMarker.perSecond`: `ChapterEstimate.blockPaceAt` times the
-  playback speed); the bar goes on from there by itself, one step for about one pixel (at most 25 frames
-  a second), and only this layer is painted, never the text. It stops when the audio pauses, waits for
-  data, or the tab or the app is hidden, and by itself 2 seconds after the last sample. An end up to 1.5
-  seconds of reading too far down waits for the narrator, one that is behind catches up in a second; a
-  larger difference is a correction and takes 450 ms, up or down. A seek and a new block are placed at
-  once. With reduced motion the bar moves once a second. It is drawn only for
-  a block whose chapter is in memory; accent colour when it keeps 3:1 against the page, else the text
-  colour; mirrored for right-to-left texts; excluded from semantics. It follows the estimate while the
-  reader is free. A very short chapter has it at the chapter start.
+- **Nothing beside the text** (`reader/reader_marker.dart`, locate-by-listening task 6.8). The bar
+  that once stood in the start gutter (tasks 3.21 and 6.7) is gone, on every device, with listening on
+  or off: the gutter is an empty strip of the same width, so the text does not re-wrap. The reader is
+  still told the estimated place (`ReaderMarker`: chapter, block, fraction; `setMarker`), and
+  `readerPlaceEnd` is the one rule for where in a block that place is (at least 12 points from the top
+  of its content, below the gap above it, at most its end); `viewportFacts` and `placeAt` use it, so
+  auto-scroll looks after that place inside a paragraph longer than the page. `ReaderMarkerLabel` gives
+  the paragraph the place is in the label "Audio is about here" for screen readers, only for a block
+  whose chapter is in memory. It follows the estimate while the reader is free. A very short chapter has
+  it at the chapter start.
 - **Screen readers.** The indicator keeps its label ("Estimated position, on/off"); the custom action
   "Go to the estimated position" turns following on and lands at the estimate (or lands again when
   already following). Where the ear stands in for the indicator it has the same action, its hint says that
@@ -503,14 +499,14 @@ constant only between two neighbouring anchors. The rule and its integer arithme
   skipped and nothing added, at a steady pace.
 - The chapter start of the audio is where the text chapter starts, and the audio chapter ends where
   the text ends.
-- The match is right. A wrong match gives a confident, wrong marker; fix it on the review screen
+- The match is right. A wrong match gives a confident, wrong place; fix it on the review screen
   (changing a chapter's match discards that chapter's corrections only).
 
 **Limits.**
 
 - **Narration pace varies.** Pauses, dramatic readings, dialogue against description and chapters
-  read by several voices make the true pace uneven, so the marker can be a paragraph or several off
-  inside a long chapter. The marker is "about here", not a highlight of the spoken word. The error is
+  read by several voices make the true pace uneven, so the estimated place can be a paragraph or several off
+  inside a long chapter. The place is "about here", not a highlight of the spoken word. The error is
   bounded between anchors, and a correction point resets it locally.
 - **Spoken intros and outros.** A LibriVox disclaimer or "This is chapter 3, read by ..." shifts every
   later word. One correction point after the intro removes most of it. On an iPhone with listening
@@ -519,7 +515,7 @@ constant only between two neighbouring anchors. The rule and its integer arithme
   licence, Project Gutenberg boilerplate) is not counted, so a text's licence does not stretch the
   first chapter. A matter chapter is never given a position. Matter the classifier does not know
   (another language, an unusual heading) is counted as narrated words.
-- **Unmatched chapters** (audio with no text, or "No match") get no estimate and no marker: the
+- **Unmatched chapters** (audio with no text, or "No match") get no estimate and no estimated place: the
   reader stays where it is and says "No matching text for this chapter". An uncertain match is
   followed and estimated like a confident one.
 - **Texts that differ from the recording.** An abridged recording, a different edition, notes read
@@ -533,11 +529,10 @@ constant only between two neighbouring anchors. The rule and its integer arithme
 - **Cost.** The word index is built once when the text is converted; each update is two binary
   searches. Nothing runs on the audio thread.
 
-**The marker.** A slim bar in the reader's start-side gutter. It starts at the top of the estimated
-paragraph and grows down as the paragraph is read, at the narrator's pace and the playback speed; its
-lower end means "the audio is about here". The next paragraph starts a new bar. It does not highlight text, is not announced
-by screen readers, and follows the estimate even while the reader is free (not following), where it
-never scrolls the page.
+**The estimated place.** Nothing is drawn for it: no bar, mark or highlight beside the text. The text
+scrolls to it while following. Screen readers read "Audio is about here" on the paragraph it is in,
+without an announcement and without moving focus, and the place follows the estimate even while the
+reader is free (not following), where it never scrolls the page.
 
 **The follow indicator.** The position button (48 by 48 points) in the top row, beside Contents and
 Appearance. While finding the place by listening is on and works, it is not shown and the ear does its job
@@ -552,7 +547,7 @@ Appearance. While finding the place by listening is on and works, it is not show
 "Following the audio chapter" means the reader follows the audio at chapter level but there is
 no estimate to place inside the chapter (unmatched, very short, whole-book estimate off, or the index
 is not ready). "Estimated position" means an estimate exists; on also scrolls
-the page to keep the marker in the comfortable zone (see "Auto-scroll"), off leaves the reader still.
+the page to keep the estimated place in the comfortable zone (see "Auto-scroll"), off leaves the reader still.
 With no match the indicator is disabled: a tap or a long press only shows the note "No matching text for
 this chapter" again, which was shown for a few seconds when the chapter began. Another chapter can be
 chosen in Contents. Constants:
@@ -757,8 +752,8 @@ chapter-relative position in milliseconds (media time), so playback speed cannot
   Callers do not change: `wordAt`, `blockAt`, `estimate` and `msOfBlock` binary-search the anchors.
 - **Corrections** (`PositionMap.withCorrections(chapter:, durationMs:, points:)`). A stored point
   `(audioMs, word)` becomes the anchor `(audioMs, word)`: "at `audioMs`, `word` words have been
-  narrated", so the word at that millisecond is the point's word and the marker is on its block (the
-  tapped paragraph's first word puts the marker on that paragraph, `blockFraction` one word into it).
+  narrated", so the word at that millisecond is the point's word and the estimated place is in its block (the
+  tapped paragraph's first word puts the place in that paragraph, `blockFraction` one word into it).
   Between anchors the offset is linear, with the same integer rule as the proportional map
   (`offset = w0 + ceil((ms - t0) * (w1 - w0) / (t1 - t0))`). Example: 100 paragraphs of 10 words over
   40 minutes, point `20:00 -> word 341` (paragraph 35); at 10:00 the offset is 0 + 600000 * 341 /
@@ -773,7 +768,7 @@ chapter-relative position in milliseconds (media time), so playback speed cannot
   proportional map.
 - **Very short chapters** (spec "Estimate boundaries and fallbacks"): a chapter under
   `CompanionTextLimits.veryShortChapterMs` (30 s) OR under `veryShortChapterWords` (100 counted
-  words) has the reason `NoEstimateReason.veryShort`: no marker, no scroll, the reader shows the
+  words) has the reason `NoEstimateReason.veryShort`: no estimated place, no scroll, the reader shows the
   chapter start (`blockAt` is 0, `msOfBlock` is 0, `wordAt` is 0, `estimate` is null). The spec does
   not say whether both limits must hold; either one triggers the rule (the cautious reading).
   `PositionMap.proportional` does not apply it (it is the bare rule); `withCorrections` and
@@ -852,24 +847,23 @@ off for them; with it on, the ear does the same (step 3) and only the red button
 LibriVox test book and its Gutenberg text work). This has not been run on a device for this page.
 
 1. Open the book, switch to **Text**, and check the card on the book says "N of M audio chapters
-   matched". The position button in the top row is in the accent colour and a bar shows in the gutter.
-2. Play. The bar should grow smoothly down the paragraph and start again at the next one; on pause it
-   stands still. After a minute its end should sit within a few paragraphs of what you hear, and the page
-   should scroll only when the marker leaves the middle band of the screen, at most every 2 seconds.
-3. Scroll by hand: the position button turns grey and the page stops moving, but the marker keeps moving.
-   Tap it: the page lands at the marker and follows again.
-4. Seek far ahead and back in the scrubber: the marker jumps to the new place and the page follows
-   once, without bouncing.
-5. Tap the paragraph you are hearing, choose **I'm hearing this**. The marker moves onto that
-   paragraph. Seek to the chapter's start and to its end: the marker stays correct at both ends and is
+   matched". The position button in the top row is in the accent colour and nothing is drawn in the margin.
+2. Play. Nothing is drawn beside the text; the page follows the audio. After a minute the paragraph in the
+   middle band of the screen should sit within a few paragraphs of what you hear, and the page
+   should scroll only when the estimated place leaves that band, at most every 2 seconds.
+3. Scroll by hand: the position button turns grey and the page stops moving. Tap it: the page lands
+   at the estimated place and follows again.
+4. Seek far ahead and back in the scrubber: the page goes to the new place once, without bouncing.
+5. Tap the paragraph you are hearing, choose **I'm hearing this**. The page goes to that
+   paragraph. Seek to the chapter's start and to its end: the place stays correct at both ends and is
    proportional between. Close and reopen the app: the correction is kept.
 6. Tap another paragraph and choose **Listen from about here**: the audio seeks near it.
 7. Go to a chapter with no text (credits): "No matching text for this chapter" shows for a few seconds, the
    position button is red, and nothing scrolls. Turn on reduced motion in the system settings: scrolling is instant.
-8. Choose **Clear corrections for this chapter**, confirm, and check the marker returns to the
+8. Choose **Clear corrections for this chapter**, confirm, and check the page returns to the
    proportional place.
 
-If the marker is always late or early by the same amount in one chapter, that is a spoken intro: add
+If the page is always late or early by the same amount in one chapter, that is a spoken intro: add
 one correction after it. If it is far off in every chapter, the text probably differs from the recording.
 
 ## Tests and features

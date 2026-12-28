@@ -5,7 +5,7 @@ Feature: Correction points ("I'm hearing this")
   Scenario: Add a point
     Given the estimate puts the audio at paragraph 20 while the narrator is reading paragraph 35
     When the user taps paragraph 35 and chooses "I'm hearing this"
-    Then the marker moves to paragraph 35 and later positions interpolate from there to the chapter end
+    Then the estimated place moves to paragraph 35 and later positions interpolate from there to the chapter end
 
   Scenario: Contradicting point replaces earlier points
     Given points exist at audio 10:00 to paragraph 30 and audio 20:00 to paragraph 60

@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/auto_scroll_harness.dart';
 
-/// Usage: auto-scroll stops, the marker keeps tracking the estimate and the indicator is shown as off
+/// Usage: auto-scroll stops, the estimated place keeps tracking the audio and the indicator is shown as off
 Future<void>
-autoscrollStopsTheMarkerKeepsTrackingTheEstimateAndTheIndicatorIsShownAsOff(
+autoscrollStopsTheEstimatedPlaceKeepsTrackingTheAudioAndTheIndicatorIsShownAsOff(
   WidgetTester tester,
 ) async {
   final f = followScenario;

@@ -24,6 +24,7 @@ import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo_core/golpo_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../support/auto_scroll_harness.dart' show expectNothingBesideText;
 import '../../../support/chrome_harness.dart';
 import '../../../support/estimate_a11y_harness.dart';
 import '../../../support/paragraph_actions_harness.dart';
@@ -112,18 +113,12 @@ void main() {
       releaseEstimateA11y();
     });
 
-    _test('is not drawn as text: the marker stays outside the semantics', (
+    _test('is on one paragraph only and nothing is drawn beside it', (
       tester,
     ) async {
       final s = await openEstimateA11y(tester);
-      expect(
-        find.descendant(
-          of: find.byKey(readerMarkerKey),
-          matching: find.byType(Semantics),
-        ),
-        findsNothing,
-      );
       expect(markerNodes(tester), hasLength(1));
+      expectNothingBesideText(tester);
       s.handle.dispose();
     });
 
@@ -132,7 +127,6 @@ void main() {
     ) async {
       final s = await openEstimateA11y(tester);
       await s.rig.userDrag(tester, dy: -3000);
-      expect(find.byKey(readerMarkerKey), findsNothing);
       expect(markerNodes(tester), isEmpty);
       s.handle.dispose();
     });
@@ -308,7 +302,7 @@ void main() {
         );
         expect(tester.takeException(), isNull);
         expect(labelledBlock(tester), f.estimatedBlock);
-        expect(f.markerRect(tester), isNotNull, reason: 'brought into view');
+        expect(f.markerBlock(tester), isNotNull, reason: 'brought into view');
         expect(f.markerBlock(tester), f.global(1, f.estimatedBlock));
         final toggle = tester.getSize(find.byKey(followIndicatorKey));
         expect(toggle.height, greaterThanOrEqualTo(48));

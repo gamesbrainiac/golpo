@@ -5,6 +5,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:golpo/features/player/text/chrome/follow_indicator.dart';
+import 'package:golpo/features/player/text/reader/reader_limits.dart';
 import 'package:golpo/features/player/text/reader/reader_marker.dart';
 import 'package:golpo/features/player/text/reader/reader_view.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -55,9 +56,6 @@ extension AutoScrollRigHelpers on FollowRig {
         .first,
   );
 
-  /// How long the marker is.
-  double markerLength(WidgetTester tester) => markerRect(tester)!.height;
-
   /// Plays [audio] of audio time quickly: ten seconds of audio each second.
   Future<void> advance(WidgetTester tester, Duration audio) async {
     final steps = audio.inSeconds ~/ 10;
@@ -92,46 +90,34 @@ extension AutoScrollRigHelpers on FollowRig {
   /// The global index of block [b] of text chapter [c].
   int global(int c, int b) => source.globalIndex(c, b);
 
-  /// The rectangle of the whole marker on screen, or null when none is drawn.
-  Rect? markerRect(WidgetTester tester) =>
-      _markerPart(tester, (painter, size) => painter.markRect(size));
+  /// The paragraph row that carries the label "Audio is about here" (the
+  /// estimated place), or an empty finder when it is not built.
+  Finder get _labelled => find.ancestor(
+    of: find.byWidgetPredicate(
+      (w) => w is Semantics && w.properties.label == readerMarkerLabel,
+    ),
+    matching: find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('reader-block-'),
+    ),
+  );
 
-  /// The rectangle of its lower end, where the audio is.
-  Rect? markerEnd(WidgetTester tester) =>
-      _markerPart(tester, (painter, size) => painter.endRect(size));
-
-  Rect? _markerPart(
-    WidgetTester tester,
-    Rect Function(ReaderMarkerPainter painter, Size size) part,
-  ) {
-    final f = find.byKey(readerMarkerKey);
-    if (f.evaluate().isEmpty) return null;
-    final box = tester.renderObject<RenderBox>(f);
-    final paint = tester.widget<CustomPaint>(f);
-    final painter = paint.painter! as ReaderMarkerPainter;
-    return part(painter, box.size).shift(box.localToGlobal(Offset.zero));
-  }
-
-  /// Where the marker ends, as a fraction of the reader's height.
+  /// Where the estimated place is, as a fraction of the reader's height, or
+  /// null when its paragraph is not on screen.
   double? markerFraction(WidgetTester tester) {
-    final rect = markerRect(tester);
-    if (rect == null) return null;
-    final view = tester.getRect(find.byType(CustomScrollView));
-    return (rect.bottom - view.top) / view.height;
+    if (_labelled.evaluate().isEmpty) return null;
+    final at = controller.markerListenable.value!;
+    return controller
+        .viewportFacts(at.chapter, at.block, at.fraction)
+        .markerFraction;
   }
 
-  /// The global index of the block the marker is in, or null.
+  /// The global index of the paragraph the estimated place is in, or null
+  /// while it is not on screen.
   int? markerBlock(WidgetTester tester) {
-    final f = find.byKey(readerMarkerKey);
-    if (f.evaluate().isEmpty) return null;
-    final row = find.ancestor(
-      of: f,
-      matching: find.byWidgetPredicate(
-        (w) =>
-            w.key is ValueKey<String> &&
-            (w.key! as ValueKey<String>).value.startsWith('reader-block-'),
-      ),
-    );
+    final row = _labelled;
+    if (row.evaluate().isEmpty) return null;
     final key = tester.widget(row.first).key! as ValueKey<String>;
     return int.parse(key.value.substring('reader-block-'.length));
   }
@@ -225,5 +211,24 @@ void expectNoHighlight(WidgetTester tester) {
       if (span is TextSpan) expect(span.style?.backgroundColor, isNull);
       return true;
     });
+  }
+}
+
+/// Nothing is drawn beside the text (locate-by-listening task 6.8): every
+/// gutter that is built keeps its width and is empty.
+void expectNothingBesideText(WidgetTester tester) {
+  final gutters = find.byWidgetPredicate(
+    (w) =>
+        w.key is ValueKey<String> &&
+        (w.key! as ValueKey<String>).value.startsWith('reader-gutter-'),
+  );
+  expect(gutters, findsWidgets);
+  for (final gutter in gutters.evaluate()) {
+    final strip = find.byWidget(gutter.widget);
+    expect(tester.getSize(strip).width, readerGutterWidth);
+    expect(
+      find.descendant(of: strip, matching: find.byType(Widget)),
+      findsNothing,
+    );
   }
 }

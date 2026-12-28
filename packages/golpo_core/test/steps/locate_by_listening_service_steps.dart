@@ -379,7 +379,7 @@ void registerLocateByListeningServiceSteps(StepRegistry registry) {
       (ctx, args) async => (await _rig(ctx)).pauseAndWait(_noon),
     )
     ..define(
-      'the marker moves to the paragraph being read and later positions follow from there',
+      'the estimated place moves to the paragraph being read and later positions follow from there',
       (ctx, args) async {
         final rig = await _rig(ctx);
         expect(await rig.paragraphAt(0, _noon.inMilliseconds), 159);

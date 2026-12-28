@@ -6,12 +6,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/auto_scroll_harness.dart';
 
-/// Usage: there is no marker, no auto-scroll and the existing note is shown
-Future<void> thereIsNoMarkerNoAutoscrollAndTheExistingNoteIsShown(
+/// Usage: there is no estimated place, no auto-scroll and the existing note is shown
+Future<void> thereIsNoEstimatedPlaceNoAutoscrollAndTheExistingNoteIsShown(
   WidgetTester tester,
 ) async {
   final f = followScenario;
-  expect(f.markerRect(tester), isNull);
+  expect(f.markerBlock(tester), isNull);
   expect(f.scrollsSoFar, 0);
   expect(f.controller.location, f.marked);
   // Said and shown when the chapter began, and again on a long press.

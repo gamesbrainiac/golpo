@@ -2,8 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/auto_scroll_harness.dart';
 
-/// Usage: the marker and auto-scroll behave as on the phone speaker
-Future<void> theMarkerAndAutoscrollBehaveAsOnThePhoneSpeaker(
+/// Usage: the estimated place and auto-scroll behave as on the phone speaker
+Future<void> theEstimatedPlaceAndAutoscrollBehaveAsOnThePhoneSpeaker(
   WidgetTester tester,
 ) async {
   final f = followScenario;
