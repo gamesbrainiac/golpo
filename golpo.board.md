@@ -21148,14 +21148,17 @@ Log:
 - 2026-12-28T08:34:24Z srd-422: done
 
 ### LOC-608 Take the bar in the margin of the text away
-status: ready
+status: done
+agent: loc-608
 depends: LOC-607
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T10:42:45Z
+updated: 2026-12-28T11:44:02Z
 
 Log:
 - 2026-12-28T10:42:45Z lead: added by lead
+- 2026-12-28T11:44:01Z loc-608: claimed
+- 2026-12-28T11:44:02Z loc-608: done
 
 ### LOC-609 Put a heard place on the last words heard, also near a chapter's end
 status: done
