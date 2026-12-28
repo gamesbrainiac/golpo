@@ -21350,3 +21350,33 @@ updated: 2026-12-28T18:55:32Z
 Log:
 - 2026-12-28T18:55:32Z lead: added by lead
 
+### PLY-726 Cast a linked book whose address has no file extension
+status: ready
+depends: PLY-724
+group: add-playback
+priority: low
+updated: 2026-12-28T19:08:57Z
+
+Log:
+- 2026-12-28T19:08:57Z lead: added by lead
+
+### PLY-727 Keep Wi-Fi and CPU awake while the phone serves a cast with the screen off
+status: ready
+depends: PLY-724
+group: add-playback
+priority: low
+updated: 2026-12-28T19:08:57Z
+
+Log:
+- 2026-12-28T19:08:57Z lead: added by lead
+
+### PLY-725 Owner: test casting on a real Cast speaker with the Android app (checklist B21)
+status: backlog
+depends: PLY-724,PLY-726,PLY-727
+group: add-playback
+priority: low
+updated: 2026-12-28T19:09:04Z
+
+Log:
+- 2026-12-28T19:09:04Z lead: added by lead
+
