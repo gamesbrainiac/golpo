@@ -77,42 +77,6 @@ void _expectSame(PositionMap a, PositionMap b, int durationMs, int blocks) {
 }
 
 void main() {
-  test(
-    'the pace is the slope of the estimate, between points and at the ends',
-    () {
-      final index = WordIndex(converterVersion: 1, chapters: [_hundred]);
-      // 1000 words in 40 minutes, 500 of them in the first 10.
-      final estimate = buildChapterEstimate(
-        index: index,
-        origin: AudioChapterOrigin.metadata,
-        durationMs: _forty,
-        textChapter: 0,
-        points: [_p(10 * _minute, 500)],
-      );
-      for (final (minute, words) in [(5, 500 / 600), (25, 500 / 1800)]) {
-        final ms = minute * _minute + 700;
-        final pace = estimate.blockPaceAt(ms);
-        expect(pace, closeTo(words / 10, 1e-9));
-        expect(
-          estimate.at(ms + 1000)!.blockFraction -
-              estimate.at(ms)!.blockFraction,
-          closeTo(pace, 1e-9),
-        );
-      }
-      expect(estimate.blockPaceAt(-1), greaterThan(0));
-      expect(estimate.blockPaceAt(_forty), 0);
-      expect(
-        buildChapterEstimate(
-          index: index,
-          origin: AudioChapterOrigin.metadata,
-          durationMs: _forty,
-          textChapter: null,
-        ).blockPaceAt(5),
-        0,
-      );
-    },
-  );
-
   group('zero correction points', () {
     test('the map is the proportional map', () {
       final rng = Random(319);
@@ -314,7 +278,6 @@ void main() {
       for (final minute in [30, 35, 40]) {
         final at = map.estimate(minute * _minute)!;
         expect((at.word, at.block, at.blockFraction), (1000, 99, 1));
-        expect(map.paceAt(minute * _minute), 0);
       }
       // The inverse never looks into the part without words.
       for (var block = 0; block < 100; block++) {

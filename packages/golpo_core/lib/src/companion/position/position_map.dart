@@ -282,16 +282,6 @@ final class PositionMap {
     return offset > _chapter.totalWords ? _chapter.totalWords : offset;
   }
 
-  /// How many counted words pass in a millisecond of audio at [positionMs]:
-  /// the slope of the map there. 0 when there is no estimate and at or after
-  /// the end of the chapter.
-  double paceAt(int positionMs) {
-    if (noEstimate != null || positionMs >= durationMs) return 0;
-    final s = _segmentOfMs(positionMs < 0 ? 0 : positionMs);
-    return (_anchorWords[s + 1] - _anchorWords[s]) /
-        (_anchorMs[s + 1] - _anchorMs[s]);
-  }
-
   /// The block (of the chapter's full block list) at [positionMs], or -1 when
   /// there is no estimate. Allocation free.
   int blockAt(int positionMs) {
