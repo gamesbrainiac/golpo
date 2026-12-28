@@ -5,7 +5,8 @@
 //
 // SHA256SUMS: one line per listed file, `<64 hex digits>  <name>` (two spaces, the text-mode format), sorted by name, so
 // `shasum -a 256 -c SHA256SUMS` (macOS) and `sha256sum -c SHA256SUMS` (Linux) both work in the folder of the downloads.
-// Listed: the four APKs, the IPA `golpo-open-<version>.ipa`, `provenance.json` and `golpo-release.pub` when present.
+// Listed: the four APKs and the IPA `golpo-open-<version>.ipa` (both required: the build step of make release-prepare makes
+// them together, task 4.6), `provenance.json` and `golpo-release.pub` when present.
 // Never listed: `SHA256SUMS` itself and the signature files (`SHA256SUMS.sig`, `provenance.json.sig`).
 //
 // PLACEHOLDER builds (debug-signed, named PLACEHOLDER-DEBUG-SIGNED-...) never get a real name, a SHA256SUMS or notes:
@@ -131,7 +132,7 @@ export function generateChecksums({ dir, version, root, env = process.env, check
   const name = checkedVersion(version);
   const names = listFolder(dir);
   refusePlaceholders(names);
-  const wanted = apkNames(name);
+  const wanted = [...apkNames(name), ipaName(name)];
   const problems = [];
   for (const w of wanted) if (!names.includes(w)) problems.push(`${w}: missing from ${dir}`);
   for (const n of names) {
@@ -194,7 +195,7 @@ export function checkChecksums({ dir, version }) {
     }
   }
   for (const n of unlisted) problems.push(`${n}: in ${dir} but not listed in ${SUMS_NAME}`);
-  for (const w of apkNames(name)) if (!listedNames.has(w)) problems.push(`${w}: not listed in ${SUMS_NAME} (every release lists the four APKs)`);
+  for (const w of [...apkNames(name), ipaName(name)]) if (!listedNames.has(w)) problems.push(`${w}: not listed in ${SUMS_NAME} (every release lists the four APKs and the IPA)`);
   for (const e of entries) {
     if (UNLISTED.includes(e.name)) problems.push(`${e.name}: must not be listed in ${SUMS_NAME}`);
     else if (!isLinkable(e.name, name) && !isPlaceholderName(e.name)) problems.push(`${e.name}: not a release asset of ${name}`);

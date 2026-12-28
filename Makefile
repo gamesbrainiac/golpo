@@ -406,7 +406,7 @@ container-%:
 release-prepare: export GOLPO_TAG = $(TAG)
 release-prepare: export GOLPO_DRY_RUN = $(DRY_RUN)
 release-prepare: export GOLPO_CODE_REPO = $(CODE_REPO)
-release-prepare: ## Verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), build nothing: TAG=v1.4.0 [DRY_RUN=1] [CODE_REPO=owner/name]
+release-prepare: ## Verify that a tag may be released (tag, version, make check, flavour-parity, coverage, audit, guards), then build the four artefact groups in /Users/Shared/golpo-build into build/release/<version>/: TAG=v1.4.0 [DRY_RUN=1] [CODE_REPO=owner/name]
 	@node tools/release/prepare.mjs
 
 release-bump: export GOLPO_BUMP_VERSION = $(VERSION)

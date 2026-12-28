@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
-import { ABIS, SUMS_NAME, apkNames, generateChecksums, stageAssets } from '../assets.mjs';
+import { ABIS, SUMS_NAME, apkNames, generateChecksums, ipaName, stageAssets } from '../assets.mjs';
 import { cases, getJson, plannedRelease, publishedAssets, startFakeReleasesApi, structureProblems, updaterPattern } from './updater-compat-model.mjs';
 
 const answers = join(dirname(fileURLToPath(import.meta.url)), 'updater-compat');
@@ -99,9 +99,10 @@ describe('the release structure', () => {
     });
     const out = join(dir, 'out');
     stageAssets({ apks, version: '1.5.0', outDir: out });
+    writeFileSync(join(out, ipaName('1.5.0')), 'a stand-in IPA');
     generateChecksums({ dir: out, version: '1.5.0', root: dir, check: () => ({ publishable: true, problems: [], notes: [], files: [] }) });
     const names = readdirSync(out).sort();
-    assert.deepEqual(names, [...apkNames('1.5.0'), SUMS_NAME].sort());
+    assert.deepEqual(names, [...apkNames('1.5.0'), ipaName('1.5.0'), SUMS_NAME].sort());
     for (const n of names) assert.ok(publishedAssets('1.5.0').includes(n), n);
   });
 });
