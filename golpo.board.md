@@ -17001,17 +17001,23 @@ Log:
 - 2026-12-28T23:06:04Z opn-407: done
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
-status: backlog
+status: doing
+agent: opn-408
+lease: 2026-12-28T23:51:13Z
 depends: OPN-407, OPN-207
 group: add-open-distribution
 priority: low
 tags: model:opus, release pipeline
+updated: 2026-12-28T23:06:13Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.8. Model tier: opus.
 
 Acceptance:
 - [ ] `cd tools/release && npm test -- secrets-policy` passes on the workflow YAML for secret scope, fork exclusion and token scope
 - [ ] `make check` passes
+
+Log:
+- 2026-12-28T23:06:13Z opn-408: claimed
 
 ### OPN-409 Implement the publish step with signing, `SHA256SUMS` over the signed assets, draft creation, upload, post-upload hash verification, publication and the final single-commit source update, with compensating actions on failure
 status: backlog
@@ -21492,24 +21498,30 @@ Log:
 - 2026-12-28T18:55:32Z lead: added by lead
 
 ### PLY-726 Cast a linked book whose address has no file extension
-status: ready
+status: doing
+agent: ply-726
+lease: 2026-12-28T23:51:13Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T19:08:57Z
+updated: 2026-12-28T23:06:13Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
+- 2026-12-28T23:06:13Z ply-726: claimed
 
 ### PLY-727 Keep Wi-Fi and CPU awake while the phone serves a cast with the screen off
-status: ready
+status: doing
+agent: ply-726
+lease: 2026-12-28T23:51:14Z
 depends: PLY-724
 group: add-playback
 priority: low
-updated: 2026-12-28T19:08:57Z
+updated: 2026-12-28T23:06:14Z
 
 Log:
 - 2026-12-28T19:08:57Z lead: added by lead
+- 2026-12-28T23:06:14Z ply-726: claimed
 
 ### PLY-725 Owner: test casting on a real Cast speaker with the Android app (checklist B21)
 status: backlog
