@@ -238,11 +238,15 @@ When `acquire` resolves with status `pending` the host SHALL show "Waiting for M
 - **THEN** checking continues in the background and the Downloads tab shows the title as waiting for confirmation
 
 ### Requirement: Uncertain outcome after confirmation
-If `acquire` fails with `network`, times out or the plugin faults after the user confirmed, the host SHALL record the attempt as outcome unknown, refresh `getAccount` and entitlement, and tell the user "We could not confirm whether this went through". A retry SHALL carry a warning and require a fresh confirmation.
+If `acquire` fails with `network`, times out or the plugin faults after the user confirmed, the host SHALL record the attempt as outcome unknown, refresh `getAccount` and entitlement, and tell the user "We could not confirm whether this went through". The same SHALL hold when the host stops the call after the plugin was given it, because the plugin is removed, turned off or paused; a call stopped before that was never sent and SHALL be recorded as failed. An update SHALL wait for the answer of a running `acquire`, and that answer counts. A retry SHALL carry a warning and require a fresh confirmation.
 
 #### Scenario: Timeout after confirm
 - **WHEN** `acquire` exceeds its deadline
 - **THEN** the attempt is recorded "unknown", the balance is refreshed and the message is shown
+
+#### Scenario: Plugin removed or turned off during the spend
+- **WHEN** the plugin is removed or turned off while its `acquire` runs
+- **THEN** the attempt is recorded "unknown", the message is shown, and "Try again" carries the duplicate warning
 
 #### Scenario: Balance shows a spend
 - **WHEN** the refreshed balance is lower than before and `getDownload` succeeds
