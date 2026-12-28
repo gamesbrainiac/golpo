@@ -1,6 +1,6 @@
 /// Keeps one copy of an audiobook that a book holds more than once, and
 /// remembers the listener's answer (add-search-and-downloads task 4.10,
-/// design D17). Nothing here runs without the listener's choice, except the
+/// design D18). Nothing here runs without the listener's choice, except the
 /// sweep of files a committed choice left behind.
 library;
 
@@ -194,7 +194,7 @@ final class BookCopyKeeper {
   }
 
   /// Keeps copy [kept] of [asked] (what the listener saw) and removes the
-  /// others: see design D17 for the order. Never throws. A second call for
+  /// others: see design D18 for the order. Never throws. A second call for
   /// the same book while one runs gets the result of the first.
   Future<KeepCopyResult> keepOnly(
     String bookId,

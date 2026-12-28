@@ -916,6 +916,66 @@ void _registerLifecycleSteps(StepRegistry registry) {
             lab.scheduler.stateOf(slow.plugin.id) == PluginRuntimeState.busy,
         'Plugin ${args[1]} had finished',
       );
+    })
+    ..define('{int} plugins that each run the hostile fixture {string}', (
+      ctx,
+      args,
+    ) async {
+      final lab = await _lab(ctx);
+      final names = [for (var i = 1; i <= (args[0]! as int); i++) 'hung$i'];
+      for (final name in names) {
+        lab.add(name, args[1]! as String);
+      }
+      ctx['sandbox.hungNames'] = names;
+    })
+    ..define('all of them hang in a search call and plugin {string} receives '
+        'a search call', (ctx, args) async {
+      final lab = _labOrNull(ctx)!;
+      await lab.ensure();
+      final names = ctx['sandbox.hungNames']! as List<String>;
+      ctx['sandbox.hung'] = [
+        for (final name in names) lab.start(name, 'search'),
+      ];
+      for (final name in names) {
+        await lab.dispatcher.waitFor(lab.spec(name).id);
+      }
+      ctx['sandbox.fast'] = lab.start(args[0]! as String, 'search');
+      await pumpEventQueue();
+    })
+    ..define('the call of plugin {string} starts within {int} seconds', (
+      ctx,
+      args,
+    ) async {
+      final lab = _labOrNull(ctx)!;
+      final fast = ctx['sandbox.fast']! as LabCall;
+      _expect(!fast.done, 'The plugin did not have to wait');
+      // The clock stops there: an answer means it started in time.
+      lab.clock.advance(Duration(seconds: args[1]! as int));
+      final outcome = await fast.result;
+      _expect(outcome is Map, 'Plugin ${args[0]} did not answer: $outcome');
+    })
+    ..define('at most {int} runtimes are loaded', (ctx, args) {
+      final loaded = _labOrNull(ctx)!.scheduler.loadedRuntimes.length;
+      _expect(loaded <= (args[0]! as int), '$loaded runtimes are loaded');
+      _expect(args[0] == pluginMaxLoadedRuntimes, 'not the policy cap');
+    })
+    ..define('one hanging call fails with {string} and no plugin has a '
+        'fault', (ctx, args) {
+      final lab = _labOrNull(ctx)!;
+      final hung = ctx['sandbox.hung']! as List<LabCall>;
+      final ended = [
+        for (final c in hung)
+          if (c.done) c.outcome,
+      ];
+      _expect(
+        ended.length == 1 &&
+            ended.single is PluginRateLimited &&
+            (ended.single! as PluginRateLimited).code == args[0],
+        'The hanging calls ended with $ended',
+      );
+      for (final name in ctx['sandbox.hungNames']! as List<String>) {
+        _expect(lab.observer(name).faults.isEmpty, '$name has a fault');
+      }
     });
 }
 

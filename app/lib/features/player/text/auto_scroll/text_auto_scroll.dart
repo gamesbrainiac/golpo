@@ -239,6 +239,25 @@ class TextAutoScroll {
     _sample();
   }
 
+  /// [landNow], unless the estimated place already is in the comfortable zone
+  /// (the ear while the text follows: nothing has to move then).
+  void landUnlessInZone() {
+    if (_disposed) return;
+    final audio = _follow.state.audioChapter;
+    final at = audio == null ? null : estimatedPositionFor(audio);
+    if (at != null && _reader.isReady) {
+      final place = _reader
+          .viewportFacts(at.chapter, at.block, at.blockFraction)
+          .markerFraction;
+      if (place != null &&
+          place >= kAutoScrollZoneTop &&
+          place <= kAutoScrollZoneBottom) {
+        return;
+      }
+    }
+    landNow();
+  }
+
   /// The estimated place of audio chapter [audioChapter] now, or null when
   /// there is none (no index yet, no estimate, another chapter playing).
   EstimatedPosition? estimatedPositionFor(int audioChapter) {

@@ -185,7 +185,7 @@ When matching reruns because the text, the audio chapters or the audiobook's met
 - **THEN** its row is cleared and a notice states how many manual matches were dropped
 
 ### Requirement: Text tab follows the audio chapter
-The Text tab SHALL by default follow the audio chapter: when playback enters a new audio chapter that has a match, the reader SHALL move to the matched text chapter at the estimated position, unless following is off. A follow indicator SHALL be visible while following, named "Following the audio chapter" when no estimate exists, otherwise "Estimated position".
+The Text tab SHALL by default follow the audio chapter: when playback enters a new audio chapter that has a match, the reader SHALL move to the matched text chapter at the estimated position, unless following is off. A follow indicator SHALL be visible while following, named "Following the audio chapter" when no estimate exists, otherwise "Estimated position". While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Audio advances to the next chapter
 - **GIVEN** the Text tab is following and chapter 3 ends
@@ -207,7 +207,7 @@ The Text tab SHALL by default follow the audio chapter: when playback enters a n
 - **THEN** the reader follows to the matched chapter
 
 ### Requirement: Leaving follow mode
-Scrolling the text by hand, choosing a chapter from the text contents, or following a link to another chapter SHALL stop following. The text SHALL then stay where the user left it, including when the audio enters another chapter. The "Estimated position" indicator SHALL remain visible in its off state.
+Scrolling the text by hand, choosing a chapter from the text contents, or following a link to another chapter SHALL stop following. The text SHALL then stay where the user left it, including when the audio enters another chapter. The "Estimated position" indicator SHALL remain visible in its off state. While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Navigate to another chapter
 - **WHEN** the user picks chapter 10 in the text contents while audio is in chapter 4
@@ -239,7 +239,7 @@ When the reader shows a text chapter that is matched to an audio chapter other t
 - **THEN** the action is not shown and a note says "No matching audio chapter"
 
 ### Requirement: Turning follow back on
-The "Estimated position" indicator SHALL be a toggle. Tapping it while off SHALL move the reader to the estimated paragraph (the chapter start when no estimate exists) and resume following. Switching from the Text tab to Cover and back SHALL also resume following. If the playing chapter has no match the indicator SHALL be disabled, in the error colour, and be named "No matching text for this audio chapter".
+The "Estimated position" indicator SHALL be a toggle. Tapping it while off SHALL move the reader to the estimated paragraph (the chapter start when no estimate exists) and resume following. Switching from the Text tab to Cover and back SHALL also resume following. If the playing chapter has no match the indicator SHALL be disabled, in the error colour, and be named "No matching text for this audio chapter". While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Tap the indicator
 - **GIVEN** the reader is in text chapter 10, not following, and audio is in chapter 4
@@ -373,7 +373,7 @@ While following, the Text tab SHALL keep the estimated paragraph in view by smoo
 - **THEN** auto-scroll behaves as in portrait
 
 ### Requirement: Margin marker and follow indicator
-The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph, with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin.
+The Text tab SHALL show a subtle marker in the margin beside the estimated paragraph, with the accessible label "Audio is about here". It SHALL NOT highlight a sentence or word. The indicator SHALL be an icon button in the top row of the Text tab with the spoken name "Estimated position": in the accent colour while following, grey while not, in the error colour without a matching text, each with its own icon shape. The marker SHALL be a shape plus position, not colour alone, and SHALL keep 3 to 1 contrast against the margin. While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Marker beside the paragraph
 - **WHEN** the estimated paragraph is on screen
@@ -486,7 +486,7 @@ Unmatched chapters and audiobooks without chapter metadata (other than the one-f
 - **THEN** the marker and auto-scroll behave as on the phone speaker
 
 ### Requirement: Accessibility of the estimate
-Screen reader users SHALL be able to jump to the estimated paragraph with the "Estimated position" toggle action rather than having focus moved automatically. The paragraph actions SHALL be reachable as screen reader actions and have 44 by 44 point targets. System text scaling and reader font size changes SHALL NOT change the estimate, because it is based on word offsets.
+Screen reader users SHALL be able to jump to the estimated paragraph with the "Estimated position" toggle action rather than having focus moved automatically. The paragraph actions SHALL be reachable as screen reader actions and have 44 by 44 point targets. System text scaling and reader font size changes SHALL NOT change the estimate, because it is based on word offsets. While the ear of `locate-by-listening` works, it stands in for the indicator.
 
 #### Scenario: Jump by action
 - **GIVEN** a screen reader is focused on the Text tab and the audio advances

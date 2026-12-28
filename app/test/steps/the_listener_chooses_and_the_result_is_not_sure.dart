@@ -7,7 +7,7 @@ Future<void> theListenerChoosesAndTheResultIsNotSure(
   WidgetTester tester,
   String param1,
 ) async {
-  final tab = await openListeningTab(tester);
+  final tab = listeningTabOrNull ?? await openListeningTab(tester);
   tab.narrator = (_, _) => null;
   await tab.tapText(tester, param1);
 }

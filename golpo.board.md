@@ -719,6 +719,8 @@ agents:
   txt-329: { model: sonnet, role: builder }
   loc-606: { model: opus, role: builder }
   srd-421: { model: opus, role: builder }
+  loc-607: { model: opus, role: builder }
+  srd-422: { model: opus, role: builder }
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
@@ -20836,13 +20838,12 @@ Log:
 - 2026-12-27T17:43:53Z srd-404: done
 
 ### SRD-407 Keep one plugin from being locked out by six hanging ones
-status: doing
+status: done
 agent: srd-407
-lease: 2026-12-28T06:54:42Z
 depends: SRD-404
 group: add-search-and-downloads
 priority: low
-updated: 2026-12-28T06:09:42Z
+updated: 2026-12-28T06:59:09Z
 
 Log:
 - 2026-12-27T14:27:52Z lead: added by lead
@@ -20851,6 +20852,10 @@ Log:
 - 2026-12-28T05:49:42Z srd-407: heartbeat
 - 2026-12-28T05:53:39Z srd-407: heartbeat
 - 2026-12-28T06:09:42Z srd-407: heartbeat
+- 2026-12-28T06:29:41Z srd-407: heartbeat
+- 2026-12-28T06:49:42Z srd-407: heartbeat
+- 2026-12-28T06:59:09Z srd-407: 8eed7d64: a plugin waiting 3 s for a place gets the longest running call stopped (slot-needed, no fault; spends and sign-ins kept); make check green, host suite green after merging SRD-409
+- 2026-12-28T06:59:09Z srd-407: done
 
 ### PLY-608 On iPhone the player's clock equals the audio after a seek, also in variable rate MP3 files
 status: ready
@@ -21047,13 +21052,12 @@ Log:
 - 2026-12-27T22:32:21Z lead: added by lead
 
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
-status: doing
+status: done
 agent: loc-606
-lease: 2026-12-28T07:06:52Z
 depends: LOC-605
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T06:21:52Z
+updated: 2026-12-28T07:10:39Z
 
 Log:
 - 2026-12-28T05:53:49Z lead: added by lead
@@ -21067,14 +21071,20 @@ Log:
 - 2026-12-28T06:18:48Z loc-606: heartbeat
 - 2026-12-28T06:18:51Z loc-606: heartbeat
 - 2026-12-28T06:21:52Z loc-606: heartbeat
+- 2026-12-28T06:29:42Z loc-606: heartbeat
+- 2026-12-28T06:49:42Z loc-606: heartbeat
+- 2026-12-28T07:03:28Z loc-606: heartbeat
+- 2026-12-28T07:04:40Z loc-606: built on worktree-agent-a6ed2969c1874e625 (af18e741); gate: all suites pass except the tasks.md parser, which fails on main too (b6dd7d32, SRD-421 has 'depends: -'); left open for the lead to merge and close
+- 2026-12-28T07:10:38Z loc-606: Merged; the one gate failure was the plan line 4.10, fixed on main; 560 Text tab tests and make e2e-ios ONLY=listening pass on main
+- 2026-12-28T07:10:39Z loc-606: done
 
 ### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
 status: doing
 agent: srd-421
-lease: 2026-12-28T07:07:52Z
+lease: 2026-12-28T07:56:14Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T06:22:52Z
+updated: 2026-12-28T07:11:14Z
 
 Log:
 - 2026-12-28T06:03:05Z lead: added by lead
@@ -21083,4 +21093,37 @@ Log:
 - 2026-12-28T06:16:00Z srd-421: heartbeat
 - 2026-12-28T06:18:46Z srd-421: heartbeat
 - 2026-12-28T06:22:52Z srd-421: heartbeat
+- 2026-12-28T06:29:43Z srd-421: heartbeat
+- 2026-12-28T06:38:42Z srd-421: heartbeat
+- 2026-12-28T06:41:23Z srd-421: heartbeat
+- 2026-12-28T06:49:43Z srd-421: heartbeat
+- 2026-12-28T07:11:14Z srd-421: heartbeat
+
+### LOC-607 A vertical bar that grows with the reading replaces the triangle in the margin
+status: doing
+agent: loc-607
+lease: 2026-12-28T08:01:54Z
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T07:16:54Z
+
+Log:
+- 2026-12-28T06:49:26Z lead: added by lead
+- 2026-12-28T06:49:26Z loc-607: claimed
+- 2026-12-28T06:49:43Z loc-607: heartbeat
+- 2026-12-28T07:05:04Z loc-607: heartbeat
+- 2026-12-28T07:11:15Z loc-607: heartbeat
+- 2026-12-28T07:16:54Z loc-607: heartbeat
+
+### SRD-422 Ask plugins less often while searching: 2 s after typing, 3 letters, library at once, recent results kept
+status: doing
+agent: srd-422
+lease: 2026-12-28T08:04:08Z
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-28T07:19:08Z
+
+Log:
+- 2026-12-28T07:19:08Z lead: added by lead
+- 2026-12-28T07:19:08Z srd-422: claimed
 

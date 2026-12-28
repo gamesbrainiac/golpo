@@ -57,6 +57,7 @@ class ListeningScope extends ConsumerStatefulWidget {
     required this.message,
     required this.onAsked,
     required this.onFound,
+    required this.onGoToEstimate,
     required this.builder,
     super.key,
   });
@@ -81,15 +82,28 @@ class ListeningScope extends ConsumerStatefulWidget {
   /// Where the reasons are shown.
   final PassingMessage message;
 
-  /// "Find my place" was chosen.
+  /// "Find my place" was chosen: brings the text back to the audio at once.
+  /// Called on every tap, also while it listens already.
   final VoidCallback onAsked;
 
   /// It found the place.
   final VoidCallback onFound;
 
+  /// Brings the text back without listening, for a screen reader; null while
+  /// the audio chapter has no place in the text.
+  final VoidCallback? onGoToEstimate;
+
   /// Builds the Text tab around [ear], null while listening is switched off,
   /// and [under], null while there is nothing to answer or to take back.
-  final Widget Function(BuildContext context, Widget? ear, Widget? under)
+  /// [earWorks] is false when the ear cannot bring the text back: switched
+  /// off, or not possible with this text or on this device. It stays true
+  /// while that is not known yet.
+  final Widget Function(
+    BuildContext context,
+    Widget? ear,
+    Widget? under, {
+    required bool earWorks,
+  })
   builder;
 
   @override
@@ -262,13 +276,18 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     _question = null;
   }
 
+  /// The ear was tapped.
+  void _tapped() {
+    widget.onAsked();
+    unawaited(_ask());
+  }
+
   Future<void> _ask() async {
     final service = _service;
     if (service == null || _asking || _preparing) return;
     _asking = true;
     final offered = _state.suggestion;
     final announce = announcerFor(context);
-    widget.onAsked();
     try {
       await service.findMyPlace();
       if (!mounted || !identical(service, _service)) return;
@@ -321,6 +340,8 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     final service = _service;
     if (service == null || _asking || _preparing) return;
     _keepFocus();
+    // The yes goes on with what was asked for; a scroll after it counts.
+    widget.onAsked();
     setState(() {
       _preparing = true;
       _question = null;
@@ -447,16 +468,25 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     null => null,
   };
 
-  /// Why it cannot listen here at all, or null.
-  String? get _unavailable {
+  /// Why it cannot listen here at all, or null; also null while that is not
+  /// known yet.
+  String? get _impossible {
     if (!widget.textSearchable) return textNotSearchable;
     if (_state.blocked case final blocked?) {
       return listeningProblemText(blocked);
     }
-    return _service == null || widget.text == null
+    final services = _services.read();
+    return !services.isLoading && services.value == null
         ? listeningProblemText(ListeningProblem.notReady)
         : null;
   }
+
+  /// Why it cannot listen now, or null.
+  String? get _unavailable =>
+      _impossible ??
+      (_service == null || widget.text == null
+          ? listeningProblemText(ListeningProblem.notReady)
+          : null);
 
   Widget _earButton() {
     final unavailable = _unavailable;
@@ -480,7 +510,8 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
       state: state,
       value: value,
       focusNode: _find,
-      onListen: unavailable == null ? () => unawaited(_ask()) : null,
+      onListen: unavailable == null ? _tapped : null,
+      onGoToEstimate: widget.onGoToEstimate,
       onExplain: reason == null ? null : () => _say(reason),
     );
   }
@@ -490,6 +521,7 @@ class _ListeningScopeState extends ConsumerState<ListeningScope> {
     context,
     widget.enabled ? _earButton() : null,
     widget.enabled && _service != null ? _under() : null,
+    earWorks: widget.enabled && _impossible == null,
   );
 
   Widget? _under() {

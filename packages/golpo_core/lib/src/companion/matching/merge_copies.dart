@@ -1,5 +1,5 @@
 /// Chapter matches and points of a book that loses all but one of its copies
-/// (add-search-and-downloads task 4.10, design D17). Everything here is keyed
+/// (add-search-and-downloads task 4.10, design D18). Everything here is keyed
 /// by audio chapter INDEX, so it has to be written again when chapters go.
 library;
 

@@ -1,5 +1,5 @@
 /// Recognises complete copies of one audiobook among the files of a book
-/// (add-search-and-downloads task 4.10, design D17). Pure: only what the
+/// (add-search-and-downloads task 4.10, design D18). Pure: only what the
 /// library stores, no audio is read.
 ///
 /// The chapter list is cut into equal runs that each start at a file border.
@@ -16,7 +16,7 @@ import 'package:crypto/crypto.dart';
 import '../models.dart';
 import '../normalize.dart';
 
-/// The limits of the rule; design D17 says why they are safe.
+/// The limits of the rule; design D18 says why they are safe.
 abstract final class BookCopyLimits {
   /// How far the lengths of one chapter may differ between two copies.
   static const int chapterToleranceMs = 2000;

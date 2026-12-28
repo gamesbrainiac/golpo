@@ -1662,6 +1662,7 @@ belong to the package spec and are not part of the API. They are left out.
 | Longest wait in the queue | 60 | seconds | `pluginQueueWaitLimit` (`policy.dart`) |
 | Host requests in flight per call | 64 | requests | `maxHostCallsInFlight` (`policy.dart`) |
 | Loaded runtimes at once | 6 | runtimes | `pluginMaxLoadedRuntimes` (`policy.dart`) |
+| Wait for a place, when all are busy, before the longest running call is stopped | 3 | seconds | `pluginPlacePatience` (`policy.dart`) |
 | Idle time before unload | 5 | minutes | `pluginIdleUnloadAfter` (`policy.dart`) |
 | Faults that suspend a plugin | 5 | faults | `pluginFaultSuspendThreshold` (`policy.dart`) |
 | Window the faults are counted in | 10 | minutes | `pluginFaultWindow` (`policy.dart`) |

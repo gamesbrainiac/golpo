@@ -1,5 +1,5 @@
 /// Lets a book go and takes it back while its files change under it
-/// (add-search-and-downloads task 4.10, design D17).
+/// (add-search-and-downloads task 4.10, design D18).
 library;
 
 import '../library/book_launcher.dart';

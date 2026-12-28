@@ -313,6 +313,10 @@ final class PluginRuntime {
   /// Host requests of the call in flight that are waiting for a service.
   int get pendingHostRequests => _active?.ops.length ?? 0;
 
+  /// Whether the call in flight has opened a host-owned sheet for the user
+  /// ([HostRequest.pauseForUser]), still open or not.
+  bool get askedUser => _active?.askedUser ?? false;
+
   /// How many loads succeeded so far: each one is a fresh QuickJS runtime
   /// (with the bundle re-hashed and re-evaluated), so a change shows that
   /// the runtime was recreated.
@@ -853,6 +857,7 @@ final class PluginRuntime {
       return null;
     }
     final token = Object();
+    call.askedUser = true;
     if (op.waits.isEmpty) {
       op.waitingSince = clock.now;
       final left = call.deadline?.remaining ?? Duration.zero;
@@ -1240,6 +1245,9 @@ final class _ActiveCall {
 
   /// Whether the worker was abandoned during this call.
   bool abandoned = false;
+
+  /// Whether a host-owned sheet was opened for the user during this call.
+  bool askedUser = false;
 
   /// Time waited for the user in earlier stretches (task 2.19).
   Duration userWaited = Duration.zero;

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:golpo/features/player/text/chrome/follow_indicator.dart'
+    show followGoToEstimateLabel;
 import 'package:golpo/features/player/text/chrome/state_icon_button.dart';
 import 'package:golpo/features/player/text/listening/listening_text.dart';
 import 'package:golpo_core/golpo_core.dart';
@@ -38,6 +40,7 @@ class ListeningEar extends StatelessWidget {
     required this.onListen,
     required this.onExplain,
     required this.focusNode,
+    this.onGoToEstimate,
     super.key = findMyPlaceKey,
   });
 
@@ -51,6 +54,10 @@ class ListeningEar extends StatelessWidget {
 
   /// Says why no place was found; null when there is nothing to explain.
   final VoidCallback? onExplain;
+
+  /// The screen reader action that brings the text back to the audio without
+  /// listening; null where there is no such place.
+  final VoidCallback? onGoToEstimate;
   final FocusNode focusNode;
 
   /// The colour of [state].
@@ -65,16 +72,20 @@ class ListeningEar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final explain = onExplain;
+    final goToEstimate = onListen == null ? null : onGoToEstimate;
     return StateIconButton(
       icon: EarIcon(state),
       color: colorOf(state, Theme.of(context).colorScheme),
       tooltip: '$findMyPlaceLabel: $value',
       label: findMyPlaceLabel,
       value: value,
+      hint: goToEstimate == null ? null : findMyPlaceHint,
       focusNode: focusNode,
       onPressed: onListen,
       onExplain: explain,
       actions: {
+        const CustomSemanticsAction(label: followGoToEstimateLabel):
+            ?goToEstimate,
         if (explain != null && onListen != null)
           const CustomSemanticsAction(label: sayWhyLabel): explain,
       },

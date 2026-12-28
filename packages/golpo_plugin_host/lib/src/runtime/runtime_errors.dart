@@ -369,7 +369,13 @@ enum RateLimitReason {
 
   /// The call waited `pluginQueueWaitLimit` behind other calls of the same
   /// plugin without starting.
-  queueWait('queue-wait');
+  queueWait('queue-wait'),
+
+  /// The call was running and was stopped, because every loaded runtime was
+  /// busy and another plugin had waited `pluginPlacePatience` for one. The
+  /// one reason of a call the plugin has seen; never given to a spend, a
+  /// sign-in or a sign-out.
+  slotNeeded('slot-needed');
 
   const RateLimitReason(this.wireName);
 
@@ -388,9 +394,10 @@ final class PluginGenerationChanged extends PluginRuntimeException {
   String toString() => 'PluginGenerationChanged($pluginId, ${cause.name})';
 }
 
-/// The host refused a call to a busy plugin without delivering it: the
-/// spec's `rate-limited` code, raised by the scheduler (task 2.8), never by
-/// plugin code. Not a plugin fault: it does not count toward suspension.
+/// The host refused a call to a busy plugin without delivering it, or stopped
+/// it to make room ([RateLimitReason.slotNeeded]): the spec's `rate-limited`
+/// code, raised by the scheduler (task 2.8), never by plugin code. Not a
+/// plugin fault: it does not count toward suspension.
 final class PluginRateLimited extends PluginRuntimeException {
   const PluginRateLimited(this.reason, {required this.retryAfterSeconds});
 

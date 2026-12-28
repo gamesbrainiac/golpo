@@ -161,6 +161,9 @@ Settings shows "Last attempts" while the switch is on: the newest 20, each with 
 
 Size and length are rounded to two digits: exact ones could tell which book it is. An attempt has no field for a word, a title, a chapter, a file name, a path or an id. Names that come from the system must have the form of D1, or they are dropped. The list is in memory only: it needs no migration and no rule for backups, and it is gone when the app closes or the switch is turned off. The price is that a failure must be copied before the app is closed.
 
+### D9c. One button instead of two (owner, 2026-12-28)
+After trying "Find my place" on the iPhone the owner said: "Since it works so well, there's no need to have the 'Live location' button anymore if this feature is enabled. Just listen and adjust position." So the position button goes while the ear works, and the ear does its job too: a tap turns following on and goes to the estimate at once, then the result corrects it, unless the listener has scrolled since. While the text follows and the estimate is in the comfortable zone, the tap moves nothing. Turning following off is a scroll. The button stays where the ear is greyed out for good (nothing else would bring the text back) and as the red notice of an audio chapter without a text. While the state is still loading, neither the button nor an empty place for it is shown, so nothing flickers. With a question open (language data, permission) or after a refusal the ear can still be tapped, so it still brings the text back.
+
 ### D10. Privacy declarations
 - Nothing that was recognised is stored, logged, shown or exported. The attempts of D9b hold counts and technical names only, stay in memory, and leave the app only when the listener copies them.
 - iPhone privacy manifest: no change. Speech recognition is not named among the categories on Apple's page about required reason APIs that we could read; `NSPrivacyCollectedDataTypes` stays empty.
