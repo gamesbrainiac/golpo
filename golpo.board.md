@@ -829,6 +829,7 @@ agents:
   loc-402: { model: opus, role: builder }
   fnd-605: { model: sonnet, role: builder }
   ply-712: { model: sonnet, role: builder }
+  ref-740: { model: sonnet, role: builder }
 ---
 
 # Golpo
@@ -21360,18 +21361,22 @@ Log:
 - 2026-12-28T18:53:21Z lead: done
 
 ### OPN-601 Find out what AltStore PAL needs and ask the owner whether to go on
-status: backlog
-depends: OPN-504
+status: done
+agent: lead
 group: add-open-distribution
 priority: low
-updated: 2026-12-28T18:55:31Z
+updated: 2026-12-28T19:55:05Z
 
 Log:
 - 2026-12-28T18:55:31Z lead: added by lead
+- 2026-12-28T19:54:43Z lead: moved to ready
+- 2026-12-28T19:54:43Z lead: claimed
+- 2026-12-28T19:54:44Z lead: answers with sources in design D12; go-ahead asked from the owner
+- 2026-12-28T19:55:05Z lead: done
 
 ### OPN-602 Build what an AltStore PAL release needs: spec, listing, package check, guides
 status: backlog
-depends: OPN-601,OPN-408
+depends: OPN-601,OPN-408,OPN-504
 group: add-open-distribution
 priority: low
 updated: 2026-12-28T18:55:32Z
@@ -21420,11 +21425,14 @@ Log:
 - 2026-12-28T19:09:04Z lead: added by lead
 
 ### REF-740 Landing page for the project site, with app pictures that stay up to date
-status: ready
+status: doing
+agent: ref-740
+lease: 2026-12-28T20:35:32Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-28T19:50:02Z
+updated: 2026-12-28T19:50:32Z
 
 Log:
 - 2026-12-28T19:50:02Z lead: added by lead
+- 2026-12-28T19:50:32Z ref-740: claimed
 
