@@ -1950,12 +1950,12 @@ Log:
 ### FND-605 Write `AGENTS.md`: the agent loop, scope rules, commands, review rule and 150-word report format, and the standard brief template
 status: doing
 agent: fnd-605
-lease: 2026-12-28T21:50:19Z
+lease: 2026-12-28T22:08:10Z
 depends: FND-603
 group: bootstrap-foundation
 priority: medium
 tags: model:haiku, agent workflow
-updated: 2026-12-28T21:05:19Z
+updated: 2026-12-28T21:23:10Z
 
 OpenSpec: `openspec/changes/bootstrap-foundation/tasks.md` task 6.5. Model tier: haiku.
 
@@ -1981,6 +1981,7 @@ Log:
 - 2026-12-28T20:50:20Z fnd-605: heartbeat
 - 2026-12-28T21:02:23Z fnd-605: heartbeat
 - 2026-12-28T21:05:19Z fnd-605: heartbeat
+- 2026-12-28T21:23:10Z fnd-605: heartbeat
 
 ### FND-606 Add concurrency tests for claiming, lease expiry and the acceptance gate against the pinned boardy version
 status: done
@@ -16951,12 +16952,12 @@ Log:
 ### OPN-407 Add the `prepare` job: changelog, plan summary listing version, asset names, hashes of the unsigned build outputs and notes, and a source preview validated against the schema; the release run ends here
 status: doing
 agent: opn-407
-lease: 2026-12-28T21:50:21Z
+lease: 2026-12-28T22:08:11Z
 depends: OPN-403, OPN-406, OPN-305
 group: add-open-distribution
 priority: low
 tags: model:sonnet, release pipeline
-updated: 2026-12-28T21:05:21Z
+updated: 2026-12-28T21:23:11Z
 
 OpenSpec: `openspec/changes/add-open-distribution/tasks.md` task 4.7. Model tier: sonnet.
 
@@ -16970,6 +16971,7 @@ Log:
 - 2026-12-28T20:49:53Z opn-407: claimed
 - 2026-12-28T20:53:38Z opn-407: heartbeat
 - 2026-12-28T21:05:21Z opn-407: heartbeat
+- 2026-12-28T21:23:11Z opn-407: heartbeat
 
 ### OPN-408 Create the secret inventory with scopes (key, keystore passwords, repository-scoped token as repository secrets) and the secrets-policy test: secrets referenced only in `publish.yml`, which is dispatch-only, owner-actor-only and tag-ref-only, never in build or fork-triggered workflows
 status: backlog
@@ -21492,10 +21494,10 @@ Log:
 ### REF-740 Landing page for the project site, with app pictures that stay up to date
 status: doing
 agent: ref-740
-lease: 2026-12-28T22:03:35Z
+lease: 2026-12-28T22:08:11Z
 group: add-reference-plugins
 priority: high
-updated: 2026-12-28T21:18:35Z
+updated: 2026-12-28T21:23:11Z
 
 Log:
 - 2026-12-28T19:50:02Z lead: added by lead
@@ -21510,15 +21512,16 @@ Log:
 - 2026-12-28T21:05:20Z ref-740: heartbeat
 - 2026-12-28T21:09:35Z ref-740: heartbeat
 - 2026-12-28T21:18:35Z ref-740: heartbeat
+- 2026-12-28T21:23:11Z ref-740: heartbeat
 
 ### LOC-404 Android listening: a slow start of the recogniser must not switch it off
 status: doing
 agent: loc-404
-lease: 2026-12-28T21:51:18Z
+lease: 2026-12-28T22:08:12Z
 depends: LOC-402
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T21:06:18Z
+updated: 2026-12-28T21:23:12Z
 
 Log:
 - 2026-12-28T20:53:10Z lead: added by lead
@@ -21526,6 +21529,7 @@ Log:
 - 2026-12-28T21:04:19Z loc-404: heartbeat
 - 2026-12-28T21:05:22Z loc-404: heartbeat
 - 2026-12-28T21:06:18Z loc-404: heartbeat
+- 2026-12-28T21:23:12Z loc-404: heartbeat
 
 ### SRD-423 No "Free" tag in search; "This book is available." on the details page
 status: ready
