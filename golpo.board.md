@@ -720,6 +720,7 @@ agents:
   loc-606: { model: opus, role: builder }
   srd-421: { model: opus, role: builder }
   loc-607: { model: opus, role: builder }
+  srd-422: { model: opus, role: builder }
   nrl-101: { model: opus, role: builder }
   nrl-201: { model: opus, role: builder }
   nrl-301: { model: sonnet, role: builder }
@@ -21080,10 +21081,10 @@ Log:
 ### SRD-421 Notice the same audiobook twice in one book and ask which copy to keep
 status: doing
 agent: srd-421
-lease: 2026-12-28T07:34:43Z
+lease: 2026-12-28T07:56:14Z
 group: add-search-and-downloads
 priority: high
-updated: 2026-12-28T06:49:43Z
+updated: 2026-12-28T07:11:14Z
 
 Log:
 - 2026-12-28T06:03:05Z lead: added by lead
@@ -21096,18 +21097,33 @@ Log:
 - 2026-12-28T06:38:42Z srd-421: heartbeat
 - 2026-12-28T06:41:23Z srd-421: heartbeat
 - 2026-12-28T06:49:43Z srd-421: heartbeat
+- 2026-12-28T07:11:14Z srd-421: heartbeat
 
 ### LOC-607 A vertical bar that grows with the reading replaces the triangle in the margin
 status: doing
 agent: loc-607
-lease: 2026-12-28T07:50:04Z
+lease: 2026-12-28T08:01:54Z
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T07:05:04Z
+updated: 2026-12-28T07:16:54Z
 
 Log:
 - 2026-12-28T06:49:26Z lead: added by lead
 - 2026-12-28T06:49:26Z loc-607: claimed
 - 2026-12-28T06:49:43Z loc-607: heartbeat
 - 2026-12-28T07:05:04Z loc-607: heartbeat
+- 2026-12-28T07:11:15Z loc-607: heartbeat
+- 2026-12-28T07:16:54Z loc-607: heartbeat
+
+### SRD-422 Ask plugins less often while searching: 2 s after typing, 3 letters, library at once, recent results kept
+status: doing
+agent: srd-422
+lease: 2026-12-28T08:04:08Z
+group: add-search-and-downloads
+priority: high
+updated: 2026-12-28T07:19:08Z
+
+Log:
+- 2026-12-28T07:19:08Z lead: added by lead
+- 2026-12-28T07:19:08Z srd-422: claimed
 
