@@ -242,10 +242,22 @@ abstract interface class FileFinisher {
 }
 
 /// Gives the descriptor of an [entry] the manager has none for in memory
-/// (after a restart), or null when there is none.
+/// (after a restart), or null when there is none. Throws
+/// [DescriptorLookupRefused] when the plugin's account is the reason.
 typedef DescriptorLookup = Future<DownloadDescriptor?> Function(
   DownloadEntry entry,
 );
+
+/// The plugin gave no descriptor because of its account: the entry needs
+/// [attention], as after a refresh that ended so ([accountAttentionOf]).
+final class DescriptorLookupRefused implements Exception {
+  const DescriptorLookupRefused(this.attention);
+
+  final RefreshAttention attention;
+
+  @override
+  String toString() => 'DescriptorLookupRefused(${attention.code})';
+}
 
 /// Where an entry's files live under the downloads directory (design D9).
 /// Entry ids are host-generated, so no name comes from a plugin.
@@ -843,7 +855,12 @@ final class DownloadManager {
     );
     final missing = needsBytes ? await _ensureDescriptor(entry) : null;
     if (missing != null) {
-      await _needAttention(entry.id, entry.state, missing);
+      await _needAttention(
+        entry.id,
+        entry.state,
+        missing.code,
+        fix: missing.fix,
+      );
       return;
     }
     await _advance(entry, start: _entryMove(entry.state, EntryEvent.start));
@@ -853,15 +870,24 @@ final class DownloadManager {
   /// memory, or the [DescriptorLookup]'s (after a restart) once it matches
   /// the stored files structurally (file count, sizes, hashes, MIME types,
   /// scheme; `compareRefreshedDescriptor`). Null when it is there, else the
-  /// needs-attention reason ([descriptorUnavailable], [descriptorMismatch]).
-  Future<String?> _ensureDescriptor(DownloadEntry entry) async {
+  /// needs-attention reason and fix: [descriptorUnavailable] or
+  /// [descriptorMismatch] with [retryFix], or what the account needs
+  /// ([DescriptorLookupRefused]).
+  Future<({String code, String fix})?> _ensureDescriptor(
+    DownloadEntry entry,
+  ) async {
     if (_descriptors.containsKey(entry.id)) return null;
-    final looked = await _lookup?.call(entry);
-    if (looked == null) return descriptorUnavailable;
+    final DownloadDescriptor? looked;
+    try {
+      looked = await _lookup?.call(entry);
+    } on DescriptorLookupRefused catch (e) {
+      return (code: e.attention.code, fix: e.attention.fix);
+    }
+    if (looked == null) return (code: descriptorUnavailable, fix: retryFix);
     final stored = await _store.find(entry.id);
     if (stored == null ||
         compareRefreshedDescriptor(stored, looked, looked) != null) {
-      return descriptorMismatch;
+      return (code: descriptorMismatch, fix: retryFix);
     }
     _descriptors[entry.id] = looked;
     return null;
@@ -933,7 +959,8 @@ final class DownloadManager {
       await _needAttention(
         entry.id,
         entry.state,
-        missing ?? descriptorMismatch,
+        missing?.code ?? descriptorMismatch,
+        fix: missing?.fix ?? retryFix,
       );
       return;
     }

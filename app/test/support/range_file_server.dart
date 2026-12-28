@@ -27,13 +27,19 @@ final class ServedFile {
   /// connection until [release]. Null: send everything.
   int? holdAfter;
 
-  final List<Completer<void>> _held = [];
+  /// Held responses; completed with whether the rest is sent.
+  final List<Completer<bool>> _held = [];
 
   /// Lets every held response finish.
-  void release() {
+  void release() => _end(sendRest: true);
+
+  /// Breaks the connection of every held response, the rest unsent.
+  void drop() => _end(sendRest: false);
+
+  void _end({required bool sendRest}) {
     holdAfter = null;
     for (final c in _held) {
-      if (!c.isCompleted) c.complete();
+      if (!c.isCompleted) c.complete(sendRest);
     }
     _held.clear();
   }
@@ -99,12 +105,12 @@ base class RangeFiles {
       if (!ranged && hold != null && hold < total) {
         response.add(file.bytes.sublist(0, hold));
         await response.flush();
-        final released = Completer<void>();
+        final released = Completer<bool>();
         file._held.add(released);
         final waiting = _holding[name] ??= Completer<void>();
         if (!waiting.isCompleted) waiting.complete();
-        await released.future;
-        response.add(file.bytes.sublist(hold));
+        // Closing short of the declared length breaks the connection.
+        if (await released.future) response.add(file.bytes.sublist(hold));
       } else {
         response.add(file.bytes.sublist(start));
       }

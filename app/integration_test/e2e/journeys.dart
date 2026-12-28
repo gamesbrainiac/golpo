@@ -5,6 +5,7 @@ library;
 
 import '../background_engine_test.dart' as background_engine;
 import '../companion_text_journey_test.dart' as companion_text;
+import '../download_faults_test.dart' as download_faults;
 import '../estimate_test.dart' as estimate;
 import '../incoming_files_test.dart' as incoming_files;
 import '../ios_keyboard_test.dart' as ios_keyboard;
@@ -44,6 +45,7 @@ const journeys = <String, Journey>{
   'plugin-sandbox': Journey(plugin_sandbox.main),
   'plugin-journey': Journey(plugin_journey.main),
   'search-download-play': Journey(search_download_play.main),
+  'download-faults': Journey(download_faults.main),
   'background-engine': Journey(background_engine.main),
   'companion-text': Journey(companion_text.main),
   'listening': Journey(listening.main),

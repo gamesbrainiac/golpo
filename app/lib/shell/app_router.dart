@@ -26,6 +26,7 @@ import 'package:golpo/features/settings/settings_screen.dart';
 import 'package:golpo/features/settings/unlinked_texts_screen.dart';
 import 'package:golpo/shell/app_shell.dart';
 import 'package:golpo/shell/destinations.dart';
+import 'package:golpo/shell/sub_page_route.dart';
 import 'package:golpo_core/golpo_core.dart' show SearchResultVm;
 import 'package:material_ui/material_ui.dart';
 
@@ -67,21 +68,21 @@ GoRouter buildRouter({
             AppRoutes.library,
             const LibraryScreen(),
             routes: [
-              GoRoute(
+              SubPageRoute(
                 path: libraryBookRoutePattern,
                 name: libraryBookRouteName,
                 builder: (context, state) => LibraryBookDetailScreen(
                   bookId: state.pathParameters['id'] ?? '',
                 ),
                 routes: [
-                  GoRoute(
+                  SubPageRoute(
                     path: chapterMatchesRoutePath,
                     name: chapterMatchesRouteName,
                     builder: (context, state) => ChapterMatchesScreen(
                       bookId: state.pathParameters['id'] ?? '',
                     ),
                   ),
-                  GoRoute(
+                  SubPageRoute(
                     path: linkTextRoutePath,
                     name: linkTextRouteName,
                     builder: (context, state) => LinkTextScreen(
@@ -90,14 +91,14 @@ GoRouter buildRouter({
                   ),
                 ],
               ),
-              GoRoute(
+              SubPageRoute(
                 path: libraryFolderRoutePattern,
                 name: 'libraryFolder',
                 builder: (context, state) => LibraryFolderScreen(
                   folderId: state.pathParameters['id'] ?? '',
                 ),
               ),
-              GoRoute(
+              SubPageRoute(
                 path: libraryStorageRoutePath,
                 name: libraryStorageRouteName,
                 builder: (context, state) => const LibraryStorageScreen(),
@@ -109,7 +110,7 @@ GoRouter buildRouter({
             AppRoutes.search,
             const SearchScreen(),
             routes: [
-              GoRoute(
+              SubPageRoute(
                 path: pluginBookRoutePattern,
                 name: pluginBookRouteName,
                 builder: (context, state) {
@@ -129,44 +130,44 @@ GoRouter buildRouter({
             AppRoutes.settings,
             const SettingsScreen(),
             routes: [
-              GoRoute(
+              SubPageRoute(
                 path: playbackSettingsRoutePath,
                 name: playbackSettingsRouteName,
                 builder: (context, state) => const PlaybackSettingsScreen(),
               ),
-              GoRoute(
+              SubPageRoute(
                 path: unlinkedTextsRoutePath,
                 name: unlinkedTextsRouteName,
                 builder: (context, state) => const UnlinkedTextsScreen(),
               ),
-              GoRoute(
+              SubPageRoute(
                 path: listeningAttemptsRoutePath,
                 name: listeningAttemptsRouteName,
                 builder: (context, state) => const ListeningAttemptsScreen(),
               ),
-              GoRoute(
+              SubPageRoute(
                 path: acquisitionHistoryRoutePath,
                 name: acquisitionHistoryRouteName,
                 builder: (context, state) => const AcquisitionHistoryScreen(),
               ),
-              GoRoute(
+              SubPageRoute(
                 path: pluginsRoutePath,
                 name: pluginsRouteName,
                 builder: (context, state) => const PluginListScreen(),
                 routes: [
-                  GoRoute(
+                  SubPageRoute(
                     path: addPluginRoutePath,
                     name: addPluginRouteName,
                     builder: (context, state) => const AddPluginScreen(),
                   ),
-                  GoRoute(
+                  SubPageRoute(
                     path: pluginDetailRoutePattern,
                     name: pluginDetailRouteName,
                     builder: (context, state) => PluginDetailScreen(
                       pluginId: state.pathParameters['id'] ?? '',
                     ),
                     routes: [
-                      GoRoute(
+                      SubPageRoute(
                         path: pluginLogRoutePath,
                         name: pluginLogRouteName,
                         builder: (context, state) => PluginLogScreen(

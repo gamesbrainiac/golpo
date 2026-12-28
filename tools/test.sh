@@ -356,6 +356,19 @@ else
   status=1
 fi
 
+# Every other release test. The steps above name their files; a file nobody named was never run, and two tests failed
+# on main unseen (2026-12-28: the AltStore listing lacked the speech recognition permission). So this step takes what is left.
+release_rest=()
+for release_test in "$REPO_ROOT"/tools/release/test/*.test.mjs; do
+  grep -qF "\$REPO_ROOT/tools/release/test/$(basename "$release_test")" "$REPO_ROOT/tools/test.sh" || release_rest+=("$release_test")
+done
+if [ "${#release_rest[@]}" -gt 0 ] && node --test "${release_rest[@]}"; then
+  echo "all other release tests (node --test): PASS"
+else
+  echo "all other release tests (node --test): FAIL"
+  status=1
+fi
+
 # AltStore source release check (OPN-305): every check with a good source and one fault, notes against a localhost server.
 if node --test "$REPO_ROOT/tools/release/test/source-check.test.mjs"; then
   echo "AltStore source release check (node --test): PASS"
