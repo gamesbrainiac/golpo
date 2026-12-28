@@ -21158,12 +21158,15 @@ Log:
 - 2026-12-28T10:42:45Z lead: added by lead
 
 ### LOC-609 Put a heard place on the last words heard, also near a chapter's end
-status: ready
+status: done
+agent: loc-609
 depends: LOC-605
 group: locate-by-listening
 priority: high
-updated: 2026-12-28T10:42:45Z
+updated: 2026-12-28T11:30:32Z
 
 Log:
 - 2026-12-28T10:42:45Z lead: added by lead
+- 2026-12-28T11:30:31Z loc-609: claimed
+- 2026-12-28T11:30:32Z loc-609: done
 
