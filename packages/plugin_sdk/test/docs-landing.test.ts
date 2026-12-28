@@ -210,7 +210,7 @@ describe("the landing page", () => {
       " ",
     );
     expect(text).toContain("There’s no download yet.");
-    expect(text).toContain("iPhone only");
+    expect(text).toContain("Android 13 or later");
     expect(text).toContain("off until you switch it on");
     for (const word of [
       /Mock Store/i,
