@@ -816,6 +816,8 @@ agents:
   fnd-506: { model: sonnet, role: builder }
   srd-330: { model: sonnet, role: builder }
   plg-214: { model: opus, role: builder }
+  loc-608: { model: sonnet, role: builder }
+  loc-609: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -21144,4 +21146,24 @@ Log:
 - 2026-12-28T08:33:23Z srd-422: heartbeat
 - 2026-12-28T08:34:24Z srd-422: 00618aa2: plugins 2 s after typing, from 3 letters; library at once; 10 min memory; refresh. Gate: 5 PASS, bdd 1763 passed
 - 2026-12-28T08:34:24Z srd-422: done
+
+### LOC-608 Take the bar in the margin of the text away
+status: ready
+depends: LOC-607
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T10:42:45Z
+
+Log:
+- 2026-12-28T10:42:45Z lead: added by lead
+
+### LOC-609 Put a heard place on the last words heard, also near a chapter's end
+status: ready
+depends: LOC-605
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T10:42:45Z
+
+Log:
+- 2026-12-28T10:42:45Z lead: added by lead
 
