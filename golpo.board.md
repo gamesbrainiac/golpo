@@ -20835,14 +20835,16 @@ Log:
 - 2026-12-28T17:16:08Z loc-806: done
 
 ### LOC-401 Owner's answer
-status: backlog
+status: done
 depends: LOC-805
 group: locate-by-listening
 priority: high
-updated: 2026-12-27T14:16:59Z
+updated: 2026-12-28T17:56:53Z
 
 Log:
 - 2026-12-27T14:16:59Z lead: added by lead
+- 2026-12-28T17:56:52Z lead: owner 2026-12-28: yes, build it, after the trial on the tablet (design D6)
+- 2026-12-28T17:56:53Z lead: moved to done
 
 ### LOC-402 Recognise a window on Android 13 and later in ListeningChannel.kt
 status: backlog
