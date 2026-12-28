@@ -763,6 +763,7 @@ final class _Journey {
     expect(markOnPage, isTrue);
     await picture('asked');
     await see('the highlight goes', () => markedText(tester) == null);
+    shown.stop();
     expect(
       shown.elapsed,
       greaterThan(readerHighlightTime - const Duration(milliseconds: 500)),
