@@ -264,6 +264,27 @@ void main() {
     });
   });
 
+  // What keeps the phone's CPU awake while the speaker plays (task 7.27).
+  test('the media service is told "playing" without a break, over the end of '
+      'a file and a drop, until the pause', () async {
+    final w = CastWorld.standalone(files: [_m(1), _m(30)]);
+    await w.playOnKitchen(_s(50));
+    w.states.clear();
+    await w.advance(_s(20));
+    expect(w.receiver.url!.pathSegments.first, '1', reason: 'second file');
+    w.client.dropConnection();
+    await w.advance(_s(10));
+    w.client.restoreConnection();
+    await w.advance(_s(10));
+    w.expectOnKitchen(playing: true);
+    bool playing(PlaybackState s) => mediaSessionProcessing(s.status).$2;
+    expect(w.states, isNotEmpty);
+    expect(w.states.where((s) => !playing(s)), isEmpty);
+    await w.playback.pause();
+    await w.settle();
+    expect(playing(w.state), isFalse);
+  });
+
   group('drop', () {
     test('and return: the position follows the speaker', () async {
       await w.playOnKitchen(_m(10));

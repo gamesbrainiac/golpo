@@ -1189,6 +1189,10 @@ speaker, so look at them first:
   app" with Take over and Cancel, and the other app plays on until Take over.
 - Screen off for 30 minutes while a book from the phone plays on "Kitchen":
   it goes on (the phone serves the file and must keep Wi-Fi and CPU awake).
+  Note the Android version: from Android 14 the system may ignore the Wi-Fi
+  lock while the screen is off (design decision 23). While it plays,
+  `adb shell dumpsys wifi` lists the lock `golpo:cast`; after a pause it does
+  not.
 - The volume buttons change "Kitchen" while Golpo shows.
 
 #### Check 100. Scenario: Cast speaker lost

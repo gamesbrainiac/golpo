@@ -156,7 +156,7 @@ class CastChannel private constructor(
             override fun status(token: Long, status: CastStatus) =
                 channel.invokeMethod("status", mapOf("session" to token, "status" to status.toMap()))
         }
-        val controller = CastSessionController(gateway, timers, events, memory)
+        val controller = CastSessionController(gateway, timers, events, memory, WifiLockHold(context))
         gateway.listen(controller)
         sessions = controller
     }
