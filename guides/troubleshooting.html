@@ -162,6 +162,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <td>The plugin stopped working</td>
 <td>Check for <code>plugin-fault</code> entries. Five faults in 10 minutes suspend the plugin.</td>
 </tr>
+<tr>
+<td>A call fails and you do not know which request failed</td>
+<td>Read the request log. See <a href="#read-the-request-log">Read the request log</a>.</td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -172,7 +176,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <li>Build the bundle with <code>golpo-plugin build</code>. The build runs <code>validate</code> first.</li>
 <li>Test the plugin with <code>golpo-plugin test --conformance</code>. The suite uses your fixtures and no network.</li>
 <li>Make the package with <code>golpo-plugin pack</code>. Then check it with <code>golpo-plugin verify</code>.</li>
-<li>Install the package in the app. Read the message the app shows, and the plugin log.</li>
+<li>Install the package in the app. Read the message the app shows, and the plugin log. Open &quot;Failed requests&quot; first. See <a href="#read-the-request-log">Read the request log</a>.</li>
 </ol>
 <p>The security guide, <code>guides/security.md</code>, explains the <a href="glossary.html#sandbox">sandbox</a> limits behind many <code>plugin-fault</code> reasons.</p>
 <h2 id="read-the-harness-output">Read the harness output</h2>
@@ -186,7 +190,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <li>Add <code>--fixtures &lt;dir&gt;</code> to use another folder of <code>host.fetch</code> answers.</li>
 <li>Exit code 0 means every check passed. Exit code 1 means a check failed. Exit code 2 means the suite could not run, for example because the manifest is invalid.</li>
 </ul>
-<p>The conformance report does not print plugin log entries. Read the log entries in the app, or use the log in your own tests.</p>
+<p>The report does not print the entries of <code>host.log</code>. A failed check does print the requests that the plugin made in it. See <a href="#read-the-request-log">Read the request log</a>.</p>
 <h2 id="read-hostlog">Read host.log</h2>
 <p>Your plugin writes to its log with <code>host.log.debug</code>, <code>host.log.info</code>, <code>host.log.warn</code> and <code>host.log.error</code>. Each call writes one entry at that level. A string message is kept as it is. Any other message is written as JSON text.</p>
 <ul>
@@ -196,7 +200,139 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </ul>
 <p>The reference page for <code>host.log</code> lists the signatures and limits.</p>
 <h2 id="the-per-plugin-log-viewer">The per-plugin log viewer</h2>
-<p>Each plugin has a log screen in the app. Open Settings, then Plugins, then the plugin, then &quot;Activity log&quot;. It lists the entries with their level, time and <a href="glossary.html#entry-point">entry point</a>. &quot;Export log&quot; saves them to a text file. Secrets are redacted in both. The harness keeps log entries in memory for your tests, and the conformance report does not show them.</p>
+<p>Each plugin has a log screen in the app. Open Settings, then Plugins, then the plugin, then &quot;Activity log&quot;. It lists the messages of <code>host.log</code> and the requests of the plugin, with their level, time and <a href="glossary.html#entry-point">entry point</a>. Secrets are redacted in the list, in a copy and in an export. The harness keeps log entries in memory for your tests. The next section covers the requests.</p>
+<h2 id="read-the-request-log">Read the request log</h2>
+<p>Golpo writes one entry to the plugin's activity log for every network request made for the plugin. When a plugin does not work, read this log before you change code. It tells you what the plugin asked for, what came back and, for a request that failed, where it stopped and why.</p>
+<h3 id="find-it-in-the-app">Find it in the app</h3>
+<p>Open Settings, then Plugins, then the plugin, then &quot;Activity log&quot;. The choices at the top narrow the list:</p>
+<ul>
+<li>&quot;All&quot; lists every entry.</li>
+<li>&quot;Requests&quot; lists the requests only.</li>
+<li>&quot;Failed requests&quot; lists the requests that were refused, got no usable answer or got a status of 400 and up. A request that was cancelled is not listed. The count of each choice is in its label.</li>
+</ul>
+<p>Tap an entry to see all its details. &quot;Copy entry&quot; copies them as text. &quot;Log options&quot; is closed at first. Under it are three things:</p>
+<ul>
+<li>&quot;Detailed log&quot; adds headers and the beginning of the contents to each new request of the plugin. It is off at first, it ends by itself after 24 hours, and it covers <code>host.fetch</code> only. Turn it on, let the plugin try again, then read the new entry.</li>
+<li>&quot;Export log&quot; saves every entry to a text file, also those not listed now. When the log holds contents from the detailed log, the app first warns that they may hold personal data.</li>
+<li>&quot;Clear log&quot; removes all messages and requests of this plugin after you confirm. The plugin, its settings and the user's books stay as they are.</li>
+</ul>
+<p>The log keeps the newest 500 request entries of a plugin, apart from the plugin's own messages. Equal requests directly after each other are one entry, which ends with &quot;(3 times in a row)&quot;.</p>
+<h3 id="what-an-entry-says">What an entry says</h3>
+<p>An entry holds:</p>
+<ul>
+<li>the method and the address;</li>
+<li>the purpose: a request of the plugin, a sign-in, a cover, a sample, an audiobook file or a text file;</li>
+<li>the call and the entry point that made the request, such as &quot;Call 12, getDetails&quot;;</li>
+<li>the status of the answer, the content type, the bytes sent and received, and the time it took;</li>
+<li>for a redirect, its number after the first address;</li>
+<li>for a failure, where it ended and why.</li>
+</ul>
+<p>The stage is one of these: refused by a rule, name lookup, connection, securing the connection, waiting, reading, size limit or cancelled. A request whose time ran out while it waited for a free place has the stage queue.</p>
+<p>&quot;Codes for the developer&quot; shows the stage and the cause, such as <code>refused, host-not-in-manifest</code>.</p>
+<p>A server that answers with an error status did answer. Its entry has a status and no stage, and its level is a warning.</p>
+<p>Downloads of audiobook and text files show less. Each file is one entry, and its redirects are not entries of their own. The entry shows the host, the file extension and the names of the address parameters, never the path or a parameter value. A refused redirect is explained in the entry of the file. A sample is a file and follows the same rule.</p>
+<h3 id="common-causes">Common causes</h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>What the entry says</th>
+<th>Cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;nothing was sent&quot; and &quot;<code>cdn.example.net</code> is missing from permissions.network&quot; (stage <code>refused</code>, cause <code>host-not-in-manifest</code>)</td>
+<td>The plugin asked for a host, or was redirected to one, that the manifest does not list.</td>
+<td>List the host in <code>permissions.network</code>, or use <code>&quot;*&quot;</code>. See the worked example below.</td>
+</tr>
+<tr>
+<td>&quot;The time for a request (20 s) ran out while waiting for the answer&quot; (stage <code>waiting</code>, cause <code>timeout</code>)</td>
+<td>The server took longer than the limit of one fetch, 20 seconds in all, redirects and queueing included.</td>
+<td>Ask the service for less, or for smaller pages. Do not make requests in a loop. See <a href="../reference/limits.html#fetchdeadlinems"><code>fetchDeadlineMs</code></a>.</td>
+</tr>
+<tr>
+<td>Status 401 or 403: &quot;The server wants a valid sign-in or key&quot; or &quot;does not allow this request&quot;</td>
+<td>The key or session is missing, expired or wrong.</td>
+<td>Check the header or parameter that carries it. Read the detailed log for the headers that were sent. Throw <code>auth-required</code> when the user must sign in again.</td>
+</tr>
+<tr>
+<td>Status 404: &quot;The server has nothing at this address&quot;</td>
+<td>The address is wrong, or the item is gone.</td>
+<td>Compare the address with the service's documentation. Throw <code>not-entitled</code> with the reason <code>not-found</code> when the item is gone.</td>
+</tr>
+<tr>
+<td>Status 429: &quot;The server got too many requests and asks to wait&quot;</td>
+<td>The service is limiting requests.</td>
+<td>Throw <code>rate-limited</code> with <code>retryAfterSeconds</code>. Make fewer requests.</td>
+</tr>
+<tr>
+<td>Stage <code>size</code>: &quot;The answer was larger than Golpo allows&quot; (cause <code>response-too-large</code>)</td>
+<td>The answer is larger than the limit of one fetch, or larger than a value may be when it crosses into the sandbox. See <a href="../reference/limits.html#fetchmaxresponsebytes"><code>fetchMaxResponseBytes</code></a>.</td>
+<td>Ask for a page or a field list. Never fetch a whole catalogue. Give files in a download descriptor.</td>
+</tr>
+<tr>
+<td>Stage <code>lookup</code>, <code>connect</code> or <code>tls</code> (causes <code>dns-failed</code>, <code>connect-failed</code>, <code>tls-failed</code>)</td>
+<td>The service is down, the name is wrong, or its certificate is not valid. Nothing was sent.</td>
+<td>Open the address in a browser. Check the spelling of the host.</td>
+</tr>
+<tr>
+<td>In <code>golpo-plugin test</code>: &quot;No fixture answers this request&quot; (cause <code>no-fixture</code>)</td>
+<td>The plugin made a request that no fixture answers. The harness never uses the network.</td>
+<td>Add a fixture for it, or fix the address. The entry names the nearest fixture and what differs, when one does.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="a-worked-example-a-refused-cdn-host">A worked example: a refused CDN host</h3>
+<p>A plugin fetches a cover from <code>cdn.example.net</code> in <code>getDetails</code>. Its manifest lists only <code>books.example.org</code>. The call fails with <code>network</code> and the reason <code>domain-not-allowed</code>. That reason does not say which host was refused.</p>
+<p>Open the &quot;Activity log&quot; of the plugin and choose &quot;Failed requests&quot;. One entry is listed. Its row says &quot;Refused by Golpo&quot;. Open it and use &quot;Copy entry&quot;. Among other lines, the copy holds:</p>
+<pre tabindex="0"><code class="language-text">Golpo plugin log entry: org.example.myplugin
+Address: https://cdn.example.net/covers/dune.jpg
+Status: Nothing was sent (Refused by Golpo)
+Cause: cdn.example.net is missing from permissions.network
+Method: GET
+Purpose: Request of the plugin
+Asked in: Call 12, getDetails
+Where it ended: Golpo refused it before anything was sent
+Codes for the developer: refused, host-not-in-manifest</code></pre>
+<p><code>golpo-plugin test --conformance</code> shows the same cause. The failed check lists the requests that the plugin made in it:</p>
+<pre tabindex="0"><code class="language-text">  FAIL  search.result-shape    Every result passes the app&#39;s contract validators (a rejection fails, dropped fields warn)
+        - getDetails (details of dune) ended with a network error (&quot;The URL is not on this plugin&#39;s network allowlist&quot;) instead of a result, so its result could not be checked: make the sample call succeed (fixtures, or the samples in conformance.json)
+        requests in this check (4):
+          1. [info] GET https://books.example.org/search?q=dune, status 200, 70 bytes
+          2. [info] GET https://books.example.org/search?q=dune, status 200, 70 bytes
+          3. [info] GET https://books.example.org/books/dune, status 200, 113 bytes
+          4. [error] GET https://cdn.example.net/covers/dune.jpg, nothing was sent [refused: host-not-in-manifest]
+             cdn.example.net is missing from permissions.network</code></pre>
+<p>There are two ways to fix it.</p>
+<ol>
+<li><strong>List the host.</strong> Add <code>cdn.example.net</code> to <code>permissions.network</code> in <code>manifest.json</code>, and to the <code>permissions</code> of <code>definePlugin</code> in <code>src/index.ts</code>. Build again. The user reads the host before the install. An update that adds a host asks the user again. This is the better way when you know the host.</li>
+<li><strong>Use <code>&quot;*&quot;</code>.</strong> Add <code>&quot;*&quot;</code> to <code>permissions.network</code> and set <code>apiVersion</code> to <code>1.3</code> or later. The plugin may then reach any public website. The user reads &quot;Can contact any website&quot; before the install and again at each update that adds it. Use it only when the service gives out file links on hosts that you cannot list. See <a href="security.html#contact-any-website">Contact any website</a>.</li>
+</ol>
+<p>Either way, the test needs a fixture for the new request. The next run of <code>golpo-plugin test --conformance</code> fails the check <code>bundle.fixtures</code>, and the request log says why:</p>
+<pre tabindex="0"><code class="language-text">  FAIL  bundle.fixtures      Every host.fetch request the plugin makes is answered by a recorded fixture
+        - no fixture answers GET https://cdn.example.net/covers/dune.jpg: record one with the SDK&#39;s record mode, or add it to the plugin&#39;s fixtures directory (the suite never reaches the network)
+        requests in this check (4):
+          ...
+          4. [error] GET https://cdn.example.net/covers/dune.jpg, nothing was sent [refused: no-fixture]
+             No fixture answers this request: none of the 2 fixtures has this host and path</code></pre>
+<p>Add the fixture and the check passes. In the app, the same request now has a status and the plugin gets its answer.</p>
+<h3 id="read-the-requests-in-your-own-tests">Read the requests in your own tests</h3>
+<p><code>MockHost</code> keeps a log of the requests of the plugin under test. Read it from the <code>requestLog</code> of the host. Its entries have the fields of the app's entries. Each has <code>kind</code>, <code>v</code>, <code>purpose</code>, <code>method</code>, <code>url</code>, <code>status</code>, <code>sent</code>, <code>received</code> and <code>level</code>, and a failed one has <code>stage</code>, <code>cause</code> and <code>detail</code>. It adds <code>seq</code> and <code>time</code>. The harness has no real clock, so there is no duration, and it never holds headers or contents. The harness makes only the purpose <code>fetch</code>. Secrets are replaced by <code>[REDACTED]</code>.</p>
+<ul>
+<li><code>requestLog.entries</code> lists the entries, oldest first.</li>
+<li><code>requestLog.lines()</code> lists them as the lines of the output above.</li>
+<li><code>requestLog.after(seq)</code> lists the entries after <code>seq</code>. Take <code>requestLog.lastSeq</code> before a call to get the entries that one call made.</li>
+</ul>
+<p>The types of the harness are not part of the plugin types that the docs samples compile against, so the sample below is an excerpt. This test code, which runs outside the sandbox, lists the requests that never left the device, each with its cause:</p>
+<pre tabindex="0"><code class="language-ts">const refused = mockHost.requestLog.entries
+  .filter((entry) =&gt; entry.stage === &#39;refused&#39;)
+  .map((entry) =&gt; `${entry.url}: ${entry.cause}`);
+// [&#39;https://cdn.example.net/covers/dune.jpg: host-not-in-manifest&#39;]</code></pre>
+<p>Here <code>mockHost</code> is the <code>MockHost</code> of your test, after the plugin ran. Compare <code>refused</code> with <code>[]</code> in the test. A test that fails with <code>network</code> then names the host. For the example above, <code>mockHost.requestLog.lines()</code> returns:</p>
+<pre tabindex="0"><code class="language-text">[info] GET https://books.example.org/books/dune, status 200, 113 bytes
+[error] GET https://cdn.example.net/covers/dune.jpg, nothing was sent. cdn.example.net is missing from permissions.network [refused: host-not-in-manifest]</code></pre>
 <h2 id="check-the-package-with-validate-and-verify">Check the package with validate and verify</h2>
 <p><code>golpo-plugin validate [path]</code> checks <code>manifest.json</code> only. It takes a plugin folder or a manifest file. It prints each problem as <code>&lt;code&gt;  &lt;field&gt;: &lt;detail&gt;</code>. It exits with 0 when the manifest is valid. It exits with 1 when it has problems, and with 2 on a usage error.</p>
 <pre tabindex="0"><code class="language-sh">golpo-plugin validate path/to/plugin</code></pre>
@@ -323,10 +459,6 @@ manifest.invalid-field  id: must be reverse-DNS: lowercase letters, digits and h
 <td><code>package.bundle-missing</code></td>
 <td>validation</td>
 </tr>
-<tr>
-<td><code>package.unpacked-disabled</code></td>
-<td>validation</td>
-</tr>
 </tbody>
 </table>
 </div>
@@ -414,14 +546,15 @@ manifest.invalid-field  id: must be reverse-DNS: lowercase letters, digits and h
 <h3 id="packagebundle-missing"><code>package.bundle-missing</code></h3>
 <p>Cause: the bundle file that the manifest names is not beside the manifest.</p>
 <p>Fix: run <code>golpo-plugin build</code>, then check that the manifest names the file the build wrote.</p>
-<h3 id="packageunpacked-disabled"><code>package.unpacked-disabled</code></h3>
-<p>Cause: the store edition of the app was asked to install an unpacked plugin. The store edition installs only the plugins that come with it.</p>
-<p>Fix: install the plugin in the open edition of the app. A packed <code>.golpo</code> file does not help in the store edition.</p>
 <h2 id="faq">FAQ</h2>
 <h3 id="why-does-validate-pass-but-the-app-rejects-my-plugin">Why does validate pass, but the app rejects my plugin?</h3>
 <p><code>validate</code> checks only <code>manifest.json</code>. The app also checks the bundle, the icon, the hashes and the signature. Run <code>golpo-plugin verify</code> on the package to see the app's checks.</p>
 <h3 id="why-is-my-plugin-shown-as-unverified">Why is my plugin shown as unverified?</h3>
 <p>Only a key in the app's trust store makes a plugin <code>first-party</code>, and you cannot add a key there. Your plugin is <code>unverified</code> either way. Sign it anyway, because the app pins the key. Then only you can update the plugin.</p>
+<h3 id="which-edition-of-the-app-installs-my-plugin">Which edition of the app installs my plugin?</h3>
+<p>Both. The store edition and Golpo Open install a plugin from a file, a link or a repository address, with the same checks and warnings. See <a href="publishing.html#which-edition-your-listeners-need">publishing</a>.</p>
+<h3 id="why-does-sign-in-work-in-one-edition-only">Why does sign-in work in one edition only?</h3>
+<p>Each edition has its own callback address, and the store probably knows only one of them. Register both. See <a href="account.html#the-callback-address">the callback address</a>.</p>
 <h3 id="does-pack-warn-about-an-unsigned-plugin">Does <code>pack</code> warn about an unsigned plugin?</h3>
 <p>Yes. <code>pack</code> writes an unsigned package and prints a warning. Give <code>--allow-unsigned</code> when an unsigned package is what you want. The warning goes away.</p>
 <h3 id="why-does-sign-refuse-my-key-file">Why does <code>sign</code> refuse my key file?</h3>

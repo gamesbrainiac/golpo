@@ -124,7 +124,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <main id="content">
 <h1 id="account-guide">Account guide</h1>
 <p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>account</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs four <a href="glossary.html#entry-point">entry points</a>: <code>signIn</code>, <code>signOut</code>, <code>getAccount</code> and <code>acquire</code>.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.2. It builds one small plugin, included from <code>examples/account/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first. Read <a href="security.html">Security, privacy and sandbox</a> too, because an account plugin holds the user's tokens and spends their <a href="glossary.html#credit">credits</a>.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.3. It builds one small plugin, included from <code>examples/account/</code>, and explains each part. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first. Read <a href="security.html">Security, privacy and sandbox</a> too, because an account plugin holds the user's tokens and spends their <a href="glossary.html#credit">credits</a>.</p>
 <p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a>, <a href="../reference/host-api.html">Host API reference</a> and <a href="../reference/limits.html">Limits, permissions and trust levels</a>.</p>
 <h2 id="when-to-use-account">When to use account</h2>
 <p>Use <code>account</code> when a store keeps an account for the user. Your plugin must be able to sign in to it, read its balance and obtain a title for credits. A plugin that only lists free titles does not need it.</p>
@@ -209,7 +209,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 </tbody>
 </table>
 </div>
-<p>For the example plugin the store edition gives <code>golpo-plugin://callback/org.example.account</code>. Register that address with the store as the redirect address. A store that takes one address needs the address of the open edition, the only edition that can install your plugin. A store that takes several can hold both.</p>
+<p>Listeners can install your plugin in both editions, so register both addresses with the store as redirect addresses. For the example plugin these are <code>golpo-plugin://callback/org.example.account</code> and <code>golpo-open-plugin://callback/org.example.account</code>. With only one of them registered, sign-in fails in the other edition.</p>
+<p>Some stores take only one redirect address for each client. Then register a second client for the other edition, and pick the client id by the start of <code>host.auth.callbackUrl</code>. If you can register only one client, tell your listeners which edition can sign in.</p>
 <p>Do not build the address yourself. Read it at run time. The sheet completes only when the page goes to exactly this address, with an optional query or fragment. Another plugin's address, or the other edition's address, does not complete it.</p>
 <p>This sample reads the address on the SDK harness, which acts as the store edition:</p>
 <pre tabindex="0"><code class="language-ts">export async function redirectAddress(): Promise&lt;string&gt; {
@@ -747,12 +748,13 @@ npm test</code></pre>
 <p>Each <code>host.fetch</code> request needs a fixture in <code>fixtures/</code>, or the call fails. A fixture pins the headers it names. The example's fixtures pin <code>authorization</code> and <code>idempotency-key</code>, so they prove that the plugin sends the token. Replace a secret in a recorded fixture with <code>[REDACTED]</code> to match any value. Check each fixture before you commit it.</p>
 <p>A <code>host.fetch</code> call with <code>responseType: 'json'</code> rejects with <code>network</code> reason <code>invalid-json</code> for an empty body. Give every fixture of such a request a JSON body, as a real store does.</p>
 <p>The conformance suite judges only the calls that <code>conformance.json</code> and the fixtures reach. The example has its own tests in <code>test/account.test.ts</code>. They use <code>bundlePlugin</code> and <code>MockHost</code> from the SDK. <code>MockHost</code> gives you a mock clock, a fake secure storage that you can seed and read, and an <code>openSignIn</code> option that plays the sheet. They check the sign-in values, the state check, the cancel, signed-out answers, refresh and rotation, the 401 retry, the wipe and the purchase mapping. Copy the pattern for your own plugin: add <code>vitest</code> to your project and run <code>npx vitest run</code>.</p>
-<p>A test cannot show the real sheet, the warning or the confirmation. Those belong to the host. Install the plugin in the open edition of the app to see them.</p>
+<p>A test cannot show the real sheet, the warning or the confirmation. Those belong to the host. Install the plugin in the app to see them. Sign in once in each edition, because each uses its own callback address.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
 <ul>
 <li><strong>Checking no <code>state</code>.</strong> Another app can be offered the redirect on Android. Compare <code>state</code> before you use the code, and never retry on a mismatch.</li>
 <li><strong>Making secrets with <code>Math.random</code>.</strong> The sandbox seeds it from the clock. Use <code>host.crypto.randomBytes</code>.</li>
 <li><strong>Building the redirect address by hand.</strong> The address differs by edition. Send <code>host.auth.callbackUrl</code> as given.</li>
+<li><strong>Registering one callback address.</strong> Sign-in then works in one edition only. Register both.</li>
 <li><strong>Leaving a sign-in host out of <code>permissions.network</code>.</strong> The manifest is refused. Every <code>permissions.signIn</code> host must be matched by a network entry.</li>
 <li><strong>A <code>url</code> on a subdomain.</strong> The host of the <code>url</code> must be exactly one entry of <code>permissions.signIn</code>.</li>
 <li><strong>Keeping tokens outside secure storage.</strong> A token in <code>host.storage</code>, a setting or a log can leak. Use <code>host.secureStorage</code>.</li>

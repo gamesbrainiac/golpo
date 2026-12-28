@@ -134,7 +134,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <h3 id="descriptor">Descriptor</h3>
 <p>An object that a plugin returns to tell the host where a file is and how to get it. A download descriptor comes from <code>getDownload</code>. A text descriptor comes from <code>getTextDownload</code>. The host checks a descriptor before any transfer starts.</p>
 <h3 id="host-api">Host API</h3>
-<p>The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.2. A plugin declares the version it uses in <code>apiVersion</code>.</p>
+<p>The set of members that the host gives a plugin, and the entry points that the host calls. This documentation targets host API 1.3. A plugin declares the version it uses in <code>apiVersion</code>.</p>
 <p><strong>Host object.</strong> The object named <code>host</code> that a plugin uses to reach the network, storage, settings, the log and the sign-in sheet. Each member needs a grant from the manifest. A member that is not granted does not exist.</p>
 <h3 id="sandbox">Sandbox</h3>
 <p>The engine that runs plugin code, with limits on CPU time, memory and the size of values. A plugin reaches the outside world only through the host object. The limits are listed in the limits reference.</p>
@@ -147,7 +147,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <h3 id="content-key">Content key</h3>
 <p>The key and the initialisation values that decrypt a downloaded file. A content key has a scheme, such as <code>aes-256-ctr</code>, and base64 values of the length that the scheme needs. The host registers the values as secrets.</p>
 <h2 id="other-terms">Other terms</h2>
-<p><strong>Edition.</strong> One of the two builds of the app. The store edition installs no plugin beyond the ones that come with it. The open edition also installs plugins from a link or a file.</p>
+<p><strong>Edition.</strong> One of the two builds of the app. Both install any plugin from a link, a repository address or a file, with the same consent screen and warnings. The store edition starts without plugins and offers LibriVox and Open Library in Settings. The open edition, Golpo Open, has these two installed. Each edition has its own <a href="account.html#the-callback-address">callback address</a>.</p>
 <p><strong>Bundle.</strong> The JavaScript file that holds the plugin code. The manifest names it in <code>bundle.file</code>, and <code>bundle.sha256</code> holds its hash. <code>golpo-plugin build</code> writes it.</p>
 <p><strong>Package.</strong> The form in which a plugin is installed. A packed package is a <code>.golpo</code> archive. An unpacked package is the same files, kept in a folder that a web server or a repository serves.</p>
 <p><strong>Icon.</strong> An optional <code>.png</code> or <code>.svg</code> file that the manifest names. <code>icon.sha256</code> holds its hash.</p>

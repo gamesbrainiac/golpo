@@ -326,6 +326,31 @@ export async function refreshSession(): Promise&lt;void&gt; {
   host.log.info(&#39;session refreshed&#39;, { expiresInSeconds: reply.expires_in });
 }</code></pre>
 <p>Write a fixture by hand, or record one with the <code>record</code> option of <code>MockHost</code> in a script of your own. The <code>golpo-plugin test</code> command has no record flag. Record mode redacts tokens, cookies and secret-named fields from the files it writes, and it refuses to run when the <code>CI</code> variable is set. Check every fixture before you commit it, and replace any secret that is left with <code>[REDACTED]</code>.</p>
+<h2 id="what-the-request-log-holds">What the request log holds</h2>
+<p>Golpo writes an entry to the plugin's activity log for every network request made for it. The user can read, copy and export these entries. The troubleshooting guide, <code>guides/troubleshooting.md</code>, shows how to read them. This section says what is in them.</p>
+<h3 id="what-it-never-holds">What it never holds</h3>
+<ul>
+<li><strong>Keys and tokens.</strong> Every entry passes the same redaction as <code>host.log</code>, so a registered secret appears as <code>[redacted]</code>. That covers the values of <code>secret</code> settings, secure storage, <code>Authorization</code> and <code>Cookie</code> headers and the callback address of a sign-in. See <a href="#what-the-host-hides">What the host hides</a>.</li>
+<li><strong>Sign-in contents.</strong> The address of a sign-in shows its origin, its path and the names of its query parameters, never their values. The detailed log keeps no headers or contents of a sign-in exchange, and none of a request that carries a secret in its body.</li>
+<li><strong>Private parts of download links.</strong> A link to an audiobook, text or sample file may open the file for anybody who holds it. Such an entry shows the host, the file extension and the names of the parameters. It never shows the path or a value.</li>
+<li><strong>User info.</strong> A user name or password in an address never appears.</li>
+</ul>
+<h3 id="what-it-can-hold">What it can hold</h3>
+<ul>
+<li><strong>Search terms and other values in an address.</strong> For <code>host.fetch</code> the entry shows the whole address after redaction, with the query. A search for a title or a name is visible in it.</li>
+<li><strong>Headers and contents, while the detailed log is on.</strong> The user turns it on per plugin. It then keeps the headers of each request and answer of <code>host.fetch</code>, and the first 2000 characters of a text body each way. It does not keep a body of binary content or of a file transfer. It turns itself off after 24 hours. Entries made while it was on stay in the log until newer ones replace them or the user clears the log.</li>
+</ul>
+<p>A body can hold names, titles and other personal data. Do not ask a user to turn the detailed log on for a service that sends more than the plugin needs.</p>
+<h3 id="its-limits">Its limits</h3>
+<p>The log hides what the host knows or can recognise. A secret that your plugin changed itself, such as a hash, a reversed or re-encoded value or one split over two parameters, cannot be recognised. A token that arrives in an answer under an unusual name, and that the plugin has not stored, may stay readable in the detailed log. A request body larger than 32 KiB is not checked, so the detailed log keeps no body for it.</p>
+<h3 id="look-over-an-export-before-you-send-it">Look over an export before you send it</h3>
+<p>The user saves the log with &quot;Export log&quot;. The file has one line for each entry, oldest first. Each line has the time in UTC, the level, who asked, a readable message and all fields as JSON. Ask the user to send it only to you. Before you pass it on, or before you attach it to a public report:</p>
+<ol>
+<li>Search the file for <code>authorization</code>, <code>cookie</code>, <code>token</code>, <code>key</code>, <code>secret</code>, <code>password</code> and <code>session</code>. Each value should read <code>[redacted]</code>.</li>
+<li>Search for <code>requestBody</code> and <code>responseBody</code>. A line that has them came from the detailed log. Read each one for names, e-mail addresses and anything the user searched for.</li>
+<li>Read the addresses that carry a query. They show the search terms.</li>
+<li>Remove or replace what you find. Send a short excerpt of the failing requests rather than the whole file.</li>
+</ol>
 <h2 id="spend-credits-only-with-the-hosts-confirmation">Spend credits only with the host's confirmation</h2>
 <p>The host owns the confirmation of every credit spend. It shows a sheet that names the title, your plugin and the exact number of credits. No setting of the app or of your plugin skips it. The host calls <code>acquire</code> only after the user taps.</p>
 <ul>
@@ -480,7 +505,7 @@ export async function refreshSession(): Promise&lt;void&gt; {
 </tr>
 <tr>
 <td>No secret reaches a log or an error message</td>
-<td>Run your tests, then read the plugin's log in the app after a sign-in. Look for <code>[redacted]</code> where you expect a secret and for nothing readable.</td>
+<td>Run your tests, then read the plugin's log in the app after a sign-in, requests included. Look for <code>[redacted]</code> where you expect a secret and for nothing readable.</td>
 </tr>
 <tr>
 <td>The build finds no banned code</td>

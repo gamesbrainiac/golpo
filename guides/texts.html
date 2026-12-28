@@ -124,7 +124,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <main id="content">
 <h1 id="texts-guide">Texts guide</h1>
 <p>This guide shows you how to write a <a href="glossary.html#plugin">plugin</a> with the <code>texts</code> <a href="glossary.html#capability">capability</a>. The <a href="glossary.html#manifest">manifest</a> declares the capability. The capability needs two <a href="glossary.html#entry-point">entry points</a>: <code>searchTexts</code> and <code>getTextDownload</code>.</p>
-<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.2. Its worked example is the Project Gutenberg plugin. The code on this page is the plugin's real source, from <code>plugins/org.golpo.gutenberg/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a>. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first.</p>
+<p>The guide targets <a href="glossary.html#host-api">host API</a> 1.3. Its worked example is the Project Gutenberg plugin. The code on this page is the plugin's real source, from <code>plugins/org.golpo.gutenberg/</code> in the <a href="https://github.com/gamesbrainiac/golpo">Golpo repository</a>. If you have not made a plugin yet, do <a href="getting-started.html">Getting started</a> first.</p>
 <p>The tables below cover the fields you must get right. For every field and limit, see <a href="../reference/entry-points.html">Entry points reference</a>, <a href="../reference/errors.html">Error code reference</a> and <a href="../reference/limits.html">Limits, permissions and trust levels</a>.</p>
 <h2 id="when-to-use-texts">When to use texts</h2>
 <p>Use <code>texts</code> when your plugin lets the user find an ebook or a plain text for an audiobook they own. The catalogue can be a public library of free books, a store or a feed.</p>
@@ -135,7 +135,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 2.5rem 0; }
 <h3 id="no-drm">No DRM</h3>
 <p>Golpo does not support ebooks with DRM. The app rejects an EPUB or MOBI that is encrypted or protected. The message says &quot;This book is protected by DRM and cannot be used in Golpo&quot;. It never tries to remove or bypass DRM, and it never asks for or stores a key for a text. So a text descriptor cannot carry a <a href="glossary.html#content-key">content key</a>: the host rejects one. Offer only files without DRM. If a catalogue mixes protected and open files, leave the protected ones out of <code>formats</code>.</p>
 <h3 id="the-example-is-a-demonstration">The example is a demonstration</h3>
-<p>The Project Gutenberg plugin shows how a texts plugin is built. It is not a finished service. Read this before you copy it:</p>
+<p>The Project Gutenberg plugin shows how a texts plugin is built. It is not a finished service, and only development builds of Golpo contain it: no released version does. Read this before you copy it:</p>
 <ul>
 <li>Its catalogue is a frozen, cut-down copy of the Project Gutenberg catalogue file. It was downloaded once, on 2026-12-16, and is part of the plugin. It is never refreshed.</li>
 <li><code>searchTexts</code> searches that copy inside the <a href="glossary.html#sandbox">sandbox</a> and sends no request. So a title added to Project Gutenberg after that day is not found.</li>
