@@ -819,6 +819,7 @@ agents:
   loc-608: { model: sonnet, role: builder }
   loc-609: { model: opus, role: builder }
   plg-222: { model: opus, role: builder }
+  loc-610: { model: opus, role: builder }
 ---
 
 # Golpo
@@ -21047,15 +21048,17 @@ Log:
 ### PLG-222 A plugin that hashes without pause stays clearly inside the 5-point rule on dropped frames
 status: doing
 agent: plg-222
-lease: 2026-12-28T13:23:48Z
+lease: 2026-12-28T13:30:23Z
 depends: PLG-220
 group: add-plugin-runtime
 priority: medium
-updated: 2026-12-28T12:38:48Z
+updated: 2026-12-28T12:45:23Z
 
 Log:
 - 2026-12-27T22:32:21Z lead: added by lead
 - 2026-12-28T12:38:48Z plg-222: claimed
+- 2026-12-28T12:39:28Z plg-222: heartbeat
+- 2026-12-28T12:45:23Z plg-222: heartbeat
 
 ### LOC-606 Take the position button out of the top row while listening is switched on and usable; the ear brings the text back
 status: done
@@ -21176,4 +21179,17 @@ Log:
 - 2026-12-28T10:42:45Z lead: added by lead
 - 2026-12-28T11:30:31Z loc-609: claimed
 - 2026-12-28T11:30:32Z loc-609: done
+
+### LOC-610 Highlight the text a sync goes to for 3 seconds, no Undo after a found place
+status: doing
+agent: loc-610
+lease: 2026-12-28T13:32:24Z
+depends: LOC-608,LOC-609
+group: locate-by-listening
+priority: high
+updated: 2026-12-28T12:47:24Z
+
+Log:
+- 2026-12-28T12:47:24Z lead: added by lead
+- 2026-12-28T12:47:24Z loc-610: claimed
 
